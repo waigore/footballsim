@@ -331,3 +331,36 @@ func test_the_register_verb_proves_every_rule_with_no_deal_engine() -> void:
 		assert_true(bool(out.get("ok", false)),
 			"the register verb failed on %s: %s" % [inject, JSON.stringify(out)])
 		assert_eq(str(out.get("injected", "")), inject, "the verb lost its injection name")
+
+
+func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:
+	var season := _fresh("Registration Edges", ["PL"], true)
+	assert_true(MarketRegistration.row("", "PL").is_empty(), "an empty player still rows")
+	assert_true(MarketRegistration.rows_of("", "PL").is_empty(), "an empty club still lists")
+	assert_true(MarketRegistration.selectable("", "PL"), "an empty player is not selectable")
+	assert_eq(MarketRegistration.close("", "x"), 0, "an empty close still wrote")
+	assert_eq(str(MarketRegistration.declare("", "PL").get("code", "")), "no_save",
+		"an empty declare still ran")
+	assert_eq(str(MarketRegistration.admit("", _club_in("PL"), "PL").get("code", "")),
+		"no_player", "an empty admit still ran")
+	assert_eq(str(MarketRegistration.admit(_player_at(_club_in("PL")), "missing", "PL")
+		.get("code", "")), "no_club", "a missing club still admitted")
+	var full := {"slots": MarketEligibility.slots() + 1, "homegrown": 0, "club_trained": 0,
+		"association": 0, "non_eu": 0}
+	assert_in("list_full", MarketEligibility.breaches("PL", "ENG", full),
+		"a domestic breach missed list_full")
+	assert_in("homegrown_min", MarketEligibility.breaches("PL", "ENG",
+		{"slots": 20, "homegrown": 0, "club_trained": 0, "association": 0, "non_eu": 0}),
+		"a domestic breach missed homegrown")
+	assert_in("association_trained_min", MarketEligibility.breaches("UCL", "ENG",
+		{"slots": 20, "homegrown": 8, "club_trained": 4, "association": 0, "non_eu": 0}),
+		"a UEFA breach missed association_trained_min")
+	assert_in("italy_club_min", MarketEligibility.breaches("SA", "ITA",
+		{"slots": 20, "homegrown": 0, "club_trained": 0, "association": 0, "non_eu": 0}),
+		"an Italian breach missed italy_club_min")
+	var declared := MarketRegistration.declare_entrants(season.save)
+	assert_true(bool(declared.get("ok", false)), "UEFA entrants could not declare")
+	assert_gte(int(declared.get("declared", 0)), 1, "no UEFA entrant was declared")
+	var listed := MarketDealRules.list_verdict({
+		"to_club_id": _club_in("PL"), "player_id": "missing-player"})
+	assert_false(bool(listed.get("ok", true)), "a missing player still cleared the list")

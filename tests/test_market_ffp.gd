@@ -264,6 +264,28 @@ func test_a_monitored_season_tick_books_nothing() -> void:
 	assert_eq(int(out.get("booked", 0)), 0, "season one booked a deduction on a tick")
 
 
+func test_ffp_null_and_empty_edges() -> void:
+	var season := _fresh("FFP Edges")
+	var club_id := _club()
+	assert_eq(int(MarketFFP.tick(null, DATE).get("embargoed", -1)), 0,
+		"a null tick still embargoed")
+	assert_eq(MarketFFP.apply_all(null), 0, "a null apply_all still deducted")
+	assert_false(MarketFFP.book("", "PL", 6, "x", DATE), "an empty book still wrote")
+	assert_false(MarketFFP.book(club_id, "", 6, "x", DATE), "a book without competition wrote")
+	assert_false(MarketFFP.book(club_id, "PL", 0, "x", DATE), "a zero-point book still wrote")
+	assert_eq(MarketFFP.apply_at_table_start(""), 0, "an empty apply still ran")
+	assert_eq(str(MarketFFP.association_of("")), "", "an empty club still has an association")
+	assert_eq(MarketFFP.allowed_loss("missing-association"),
+		MarketRules.count("ffp", "default_allowed_loss", 45000000),
+		"a missing association did not fall back")
+	assert_eq(MarketFFP.season_index(), season.save.season_index(),
+		"season_index lost the open save")
+	assert_eq(MarketFFP.apply_all(season.save), 0, "season one still applied deductions")
+	var status := MarketFFP.status(club_id, 1)
+	assert_in(str(status.get("state", "")), [MarketFFP.COMPLIANT, MarketFFP.BREACH],
+		"a live season had no FFP state")
+
+
 func _kv_value(page: Dictionary, label: String) -> String:
 	for block in page.get("blocks", []):
 		if str((block as Dictionary).get("k", "")) != "kv":

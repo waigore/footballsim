@@ -391,6 +391,10 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 		"an unknown trigger kind fired")
 	assert_eq(MarketLoanRegister.competition_of(""), "",
 		"an empty club still resolved a competition")
+	MarketLoanRegister.mark("missing-player", "missing-club", 0)
+	assert_false(MarketLoanRegister.apply({
+		"player_id": "", "loanee_club_id": "", "parent_club_id": "", "id": "",
+		"season_index": 0}), "an empty loan registration still applied")
 	assert_false(MarketLoanObligations.last_fixture_passed("", DATE),
 		"an empty loanee still passed its last fixture")
 	assert_true(MarketLoanObligations.linked_payload(null).is_empty(),
