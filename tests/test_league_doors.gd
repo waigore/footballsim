@@ -371,3 +371,19 @@ func test_the_delete_question_is_a_door_of_its_own() -> void:
 		gone.append(str(row["slug"]))
 	assert_false(gone.has(copy), "Enter did not delete the save")
 	assert_eq(screen.mode, LeagueScreen.MODE_LOAD, "answering the dialog left the load list")
+
+func test_market_and_save_doors_answer_through_the_hub() -> void:
+	_hub()
+	screen.click("transfer:news")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "transfer news did not open")
+	assert_false(LeagueMarketDoors.press(screen, "nope"), "an unknown market id was claimed")
+	LeagueMarketDoors.god(screen, "nocolon")
+	assert_true(LeagueMarketDoors.rewrite_terms("missing").is_empty(),
+		"a missing deal still yielded rewrite terms")
+	var held := screen.season
+	screen.season = null
+	LeagueSaveDoors.start_season(screen)
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "a null season start moved the surface")
+	screen.season = held
+	screen.click("deal:")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "an empty deal id left the news sheet")

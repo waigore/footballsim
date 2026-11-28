@@ -76,7 +76,7 @@ func close() -> void:
 
 
 func open_save(slug: String) -> void:
-	LeagueDoors.open_save(screen, slug)
+	LeagueSaveDoors.open_save(screen, slug)
 
 
 func bottom_bar(items: Array) -> float:
