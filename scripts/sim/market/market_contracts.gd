@@ -45,9 +45,9 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 	for cid in save.actives:
 		PLDatabase.execute(
 			"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
-			+ "kind, state, reason, deal_id, season_index, u21_exempt) "
+			+ "kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id) "
 			+ "SELECT p.id, c.competition_id, p.club_id, 'permanent', 'registered', '', '', ?, "
-			+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END "
+			+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
 			+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?;",
 			[save.season_index(), str(cid)])
 	MarketFinance.invalidate()
