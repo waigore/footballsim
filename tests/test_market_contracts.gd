@@ -8,6 +8,7 @@ const REVIEW := "2027-07-02"
 
 var opened: Array = []
 var shared: LeagueSeason = null
+var pristine_ready := false
 
 
 func before_all() -> void:
@@ -16,6 +17,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_contracts_pristine", "generated", "fixture_days", SEED,
+		["PL"], false)
+	assert_not_null(built, "the contracts pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
 
 
 func after_all() -> void:
@@ -23,6 +30,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	shared = null
+	pristine_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -36,8 +44,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created" % name)
+	assert_true(pristine_ready, "the contracts pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	shared = null
 	return season

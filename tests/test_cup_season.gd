@@ -40,7 +40,7 @@ func test_a_full_cup_season_reaches_every_final() -> void:
 	assert_not_null(season, "the cup season was not created")
 	var guard := 0
 	while season.save.status() != "complete" and guard < 900:
-		season.advance()
+		TestSeasonMint.fast_advance(season)
 		guard += 1
 	assert_eq(season.save.status(), "complete", "the season never finished")
 	for cid in ["FAC", "EFLC", "CS"]:

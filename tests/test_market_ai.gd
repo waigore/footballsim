@@ -8,6 +8,7 @@ const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
 
 var opened: Array = []
+var pristine_modes: Dictionary = {}
 
 
 func before_all() -> void:
@@ -16,12 +17,21 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	for mode in ["fixture_days", "every_day"]:
+		var built := LeagueSeason.create("_ai_pristine_%s" % mode, "generated", mode, SEED,
+			["PL"], false)
+		assert_not_null(built, "the AI pristine %s season was not created" % mode)
+		var snap := "pristine_%s.sqlite" % mode
+		TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+		built.close()
+		pristine_modes[mode] = snap
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
+	pristine_modes.clear()
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -35,8 +45,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String, mode: String = "fixture_days") -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", mode, SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created" % name)
+	assert_true(pristine_modes.has(mode), "the AI pristine %s season was never snapped" % mode)
+	var season := TestSeasonMint.restore(SAVE_DIR, name, str(pristine_modes[mode]))
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	MarketTick.invalidate()
 	MarketShortlist.reset()
@@ -275,8 +286,8 @@ func _signed_count() -> int:
 func _transcript(mode: String) -> Array:
 	var season := _fresh("AI Transcript " + mode, mode)
 	var guard := 0
-	while season.save.status() != "complete" and guard < 300:
-		season.advance()
+	while season.save.status() != "complete" and guard < 400:
+		TestSeasonMint.fast_advance(season)
 		guard += 1
 	var out: Array = []
 	for row in PLDatabase.rows(

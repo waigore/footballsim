@@ -8,6 +8,7 @@ const FIRST_LABEL := "2026-27"
 const SECOND_LABEL := "2027-28"
 
 var open_seasons: Array = []
+var finished_cache: Dictionary = {}
 
 
 func before_all() -> void:
@@ -22,6 +23,7 @@ func after_all() -> void:
 	for season in open_seasons:
 		(season as LeagueSeason).close()
 	open_seasons.clear()
+	finished_cache.clear()
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -39,28 +41,34 @@ func _track(season: LeagueSeason) -> LeagueSeason:
 	return season
 
 
+func _shape_key(cups: bool, comps: Array, uefa: bool) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for cid in comps:
+		parts.append(str(cid))
+	return "%s_%s_%s" % ["cups" if cups else "nocups", "_".join(parts),
+		"uefa" if uefa else "nouefa"]
+
+
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
 		uefa: bool = false) -> LeagueSeason:
-	var season := _track(LeagueSeason.create(name, "generated", "fixture_days", SEED, comps, cups,
-		[], uefa))
-	assert_not_null(season, "%s was not created" % name)
-	_mark_finished(season)
-	SeasonSettle.apply(season)
-	return season
+	var key := _shape_key(cups, comps, uefa)
+	if not finished_cache.has(key):
+		var built := LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
+			comps, cups, [], uefa)
+		assert_not_null(built, "the %s finished shape was not created" % key)
+		TestSeasonMint.mark_finished(built)
+		SeasonSettle.apply(built)
+		var snap := "%s.sqlite" % key
+		TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+		built.close()
+		finished_cache[key] = snap
+	var season := TestSeasonMint.restore(SAVE_DIR, name, str(finished_cache[key]))
+	assert_not_null(season, "%s was not restored" % name)
+	return _track(season)
 
 
 func _mark_finished(season: LeagueSeason) -> void:
-	for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture;"):
-		var home := str(row["home_club_id"])
-		var away := str(row["away_club_id"])
-		var hg := 3 if home < away else 1
-		var ag := 1 if home < away else 3
-		PLDatabase.execute(
-			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
-			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
-	season.record.standings.recompute()
-	season.save.set_status("complete")
-	season.save.reload()
+	TestSeasonMint.mark_finished(season)
 
 
 func _labels(season: LeagueSeason) -> Array:
