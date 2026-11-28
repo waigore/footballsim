@@ -160,7 +160,7 @@ static func list_verdict(deal: Dictionary) -> Dictionary:
 				str(checked.get("detail", ""))])
 	var domestic := str(club_row(buyer).get("competition_id", ""))
 	if domestic != "" and player != "":
-		var listed := MarketRegistration.admit(player, buyer, domestic)
+		var listed := MarketRegistrationGate.admit(player, buyer, domestic)
 		if not bool(listed.get("ok", false)):
 			return fail(LIST, str(listed.get("code", "list_full")))
 	return pass_with("")

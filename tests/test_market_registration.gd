@@ -139,7 +139,7 @@ func test_a_failed_permit_signs_him_and_leaves_him_ineligible() -> void:
 	assert_true(weak != "", "the seed has no weak non-European")
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, weak])
-	var out := MarketRegistration.register(weak, club_id, competition_id, "permanent", "",
+	var out := MarketRegistrationGate.register(weak, club_id, competition_id, "permanent", "",
 		season.save.season_index(), DATE)
 	assert_true(bool(out.get("ok", false)), "a permit failure voided the registration")
 	assert_eq(str(out.get("state", "")), MarketRegistration.INELIGIBLE,
@@ -176,7 +176,7 @@ func test_an_under_21_signing_consumes_no_slot() -> void:
 func test_a_ucl_entrant_declares_a_25_list_with_four_association_trained() -> void:
 	var season := _fresh("Registration UEFA", ["PL"], true)
 	var club_id := _club_in("PL")
-	var declared := MarketRegistration.declare(club_id, "UCL")
+	var declared := MarketRegistrationBoot.declare(club_id, "UCL")
 	assert_true(bool(declared.get("ok", false)), "a UCL entrant could not declare a list")
 	var counts := MarketRegistration.tally(club_id, "UCL")
 	assert_gte(int(counts["association"]), MarketEligibility.association_min(),
@@ -221,14 +221,14 @@ func test_a_registration_after_the_window_closes_is_refused() -> void:
 		+ "ORDER BY ovr DESC LIMIT 1;", [club_id, competition_id]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, outsider])
-	var out := MarketRegistration.register(outsider, club_id, competition_id, "permanent", "",
+	var out := MarketRegistrationGate.register(outsider, club_id, competition_id, "permanent", "",
 		season.save.season_index(), CLOSED)
 	assert_false(bool(out.get("ok", false)), "a registration landed after the window shut")
 	assert_eq(str(out.get("code", "")), MarketDealRules.WINDOW_CLOSED,
 		"the freeze does not name the window")
 	assert_true(MarketRegistration.row(outsider, competition_id).is_empty(),
 		"a refused registration wrote a row")
-	var open := MarketRegistration.register(outsider, club_id, competition_id, "permanent", "",
+	var open := MarketRegistrationGate.register(outsider, club_id, competition_id, "permanent", "",
 		season.save.season_index(), DATE)
 	assert_true(bool(open.get("ok", false)), "the same signing was refused in the window")
 
@@ -315,7 +315,7 @@ func test_the_club_page_shows_slots_homegrown_and_permit_flags() -> void:
 		+ "ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, weak])
-	MarketRegistration.register(weak, club_id, _competition(club_id), "permanent", "",
+	MarketRegistrationGate.register(weak, club_id, _competition(club_id), "permanent", "",
 		season.save.season_index())
 	PLRepository.shared().invalidate()
 	var flagged := WikiRegistration.flags(club_id)
@@ -338,12 +338,12 @@ func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:
 	assert_true(MarketRegistration.row("", "PL").is_empty(), "an empty player still rows")
 	assert_true(MarketRegistration.rows_of("", "PL").is_empty(), "an empty club still lists")
 	assert_true(MarketRegistration.selectable("", "PL"), "an empty player is not selectable")
-	assert_eq(MarketRegistration.close("", "x"), 0, "an empty close still wrote")
-	assert_eq(str(MarketRegistration.declare("", "PL").get("code", "")), "no_save",
+	assert_eq(MarketRegistrationGate.close("", "x"), 0, "an empty close still wrote")
+	assert_eq(str(MarketRegistrationBoot.declare("", "PL").get("code", "")), "no_save",
 		"an empty declare still ran")
-	assert_eq(str(MarketRegistration.admit("", _club_in("PL"), "PL").get("code", "")),
+	assert_eq(str(MarketRegistrationGate.admit("", _club_in("PL"), "PL").get("code", "")),
 		"no_player", "an empty admit still ran")
-	assert_eq(str(MarketRegistration.admit(_player_at(_club_in("PL")), "missing", "PL")
+	assert_eq(str(MarketRegistrationGate.admit(_player_at(_club_in("PL")), "missing", "PL")
 		.get("code", "")), "no_club", "a missing club still admitted")
 	var full := {"slots": MarketEligibility.slots() + 1, "homegrown": 0, "club_trained": 0,
 		"association": 0, "non_eu": 0}
@@ -358,7 +358,7 @@ func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:
 	assert_in("italy_club_min", MarketEligibility.breaches("SA", "ITA",
 		{"slots": 20, "homegrown": 0, "club_trained": 0, "association": 0, "non_eu": 0}),
 		"an Italian breach missed italy_club_min")
-	var declared := MarketRegistration.declare_entrants(season.save)
+	var declared := MarketRegistrationBoot.declare_entrants(season.save)
 	assert_true(bool(declared.get("ok", false)), "UEFA entrants could not declare")
 	assert_gte(int(declared.get("declared", 0)), 1, "no UEFA entrant was declared")
 	var listed := MarketDealRules.list_verdict({

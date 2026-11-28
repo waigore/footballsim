@@ -65,7 +65,7 @@ func _inject_ineligible(club_id: String) -> void:
 		return
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, weak])
-	MarketRegistration.register(weak, club_id, "PL", "permanent", "",
+	MarketRegistrationGate.register(weak, club_id, "PL", "permanent", "",
 		LeagueSave.current.season_index(), "2026-08-20")
 	PLRepository.shared().invalidate()
 
