@@ -6,10 +6,15 @@ static func available() -> bool:
 	return MarketLoanRecords.available() and MarketDeals.available()
 
 
-static func propose(save: LeagueSave, parent_id: String, loanee_id: String, player_id: String,
+static func propose(save_in: Variant, parent_id: String, loanee_id: String, player_id: String,
 		terms: Dictionary, date: String = "") -> Dictionary:
 	if parent_id == "" or loanee_id == "" or player_id == "" or not available():
 		return {"ok": false, "reason": MarketLoanRules.TERMS}
+	var save: LeagueSave = null
+	if save_in is LeagueSave:
+		save = save_in
+	elif save_in != null:
+		save = save_in.save as LeagueSave
 	var day := str(terms.get("start_date", date))
 	var index := 0
 	if save != null:

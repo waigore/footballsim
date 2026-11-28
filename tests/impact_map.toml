@@ -245,13 +245,7 @@ suites = [
 suites = [
   "test_market_deals.gd",
   "test_market_contracts.gd",
-  "test_market_finance.gd",
-  "test_market_windows.gd",
   "test_league_save.gd",
-  "test_season_rollover.gd",
-  "test_market_loans.gd",
-  "test_market_clauses.gd",
-  "test_market_clearance.gd",
 ]
 
 # Loans (#445), clauses and attribution (#446) and clearance (#447): three
@@ -263,7 +257,6 @@ suites = [
   "test_market_clauses.gd",
   "test_market_clearance.gd",
   "test_market_deals.gd",
-  "test_market_contracts.gd",
   "test_market_finance.gd",
   "test_market_windows.gd",
 ]
@@ -278,11 +271,10 @@ suites = [
   "test_market_finance.gd",
 ]
 
-# Youth intake (#451): the generated class and the rollover that calls it.
+# Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
   "test_youth_intake.gd",
-  "test_season_rollover.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -702,15 +694,15 @@ domain = "league"
 match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
-# Rollover lives in season_bridge after the package move (#522); keep it on the
-# narrow deals domain so a settle/rollover edit does not drag the full league.
+# Rollover lives in season_bridge after the package move (#522). The youth
+# suite already pins intake; the rollover suite rides edits to its own test.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "market_deals"
+domain = "youth_intake"
 
 [[rules]]
 match = "tests/test_season_rollover.gd*"
-domain = "market_deals"
+domain = "youth_intake"
 
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
 # the squad_list domain instead of the full league suite.

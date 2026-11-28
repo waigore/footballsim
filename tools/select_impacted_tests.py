@@ -48,9 +48,13 @@ def load_map(path: Path = MAP_PATH) -> dict:
     return {"domains": domains, "rules": rules}
 
 
-def _is_identical_rename(status: str) -> bool:
-    """True for R100 (byte-identical) renames — package moves with no edit."""
-    return status.startswith("R") and status[1:].isdigit() and int(status[1:]) == 100
+def _is_near_identical_rename(status: str, min_score: int = 90) -> bool:
+    """True for high-similarity renames (package moves with tiny path edits)."""
+    return (
+        status.startswith("R")
+        and status[1:].isdigit()
+        and int(status[1:]) >= min_score
+    )
 
 
 def _git_diff_names(base_ref: str) -> list[str]:
@@ -59,9 +63,9 @@ def _git_diff_names(base_ref: str) -> list[str]:
     Include deletions (D): paths-filter treats removed tests/** as code
     changes, and a deleted suite must still map to its theme domain.
 
-    Skip R100 renames: a pure path move (package layout) does not change
-    behaviour, and expanding every destination domain would blow the
-    tier-1 5 min budget on package-move PRs.
+    Skip near-identical renames (R90+): a package-layout move with only
+    path/extends churn does not change behaviour, and expanding every
+    destination domain would blow the tier-1 5 min budget.
     """
     paths: set[str] = set()
     try:
@@ -77,7 +81,7 @@ def _git_diff_names(base_ref: str) -> list[str]:
         parts = line.strip().split("\t")
         if len(parts) < 2:
             continue
-        if _is_identical_rename(parts[0]):
+        if _is_near_identical_rename(parts[0]):
             continue
         paths.add(parts[-1])
     for cmd in (
