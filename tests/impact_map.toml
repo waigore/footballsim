@@ -89,6 +89,13 @@ suites = [
   "test_back_request.gd",
 ]
 
+# main.gd alone: the match scene entry that constructs the engine. Kept off the
+# full match_input group so a one-line ctor change stays inside five minutes.
+[domains.main]
+suites = [
+  "test_match_input.gd",
+]
+
 # The pre-match briefing: its model, its pitch and doors, and the availability
 # it reads (#155–#157). A change in either layer can move the other. The one
 # competition a match is billed in (#209) rides here too: the briefing's caption
@@ -259,7 +266,23 @@ suites = [
   "test_market_contracts.gd",
   "test_market_finance.gd",
   "test_market_windows.gd",
+]
+
+# World AI (#450): the day tick, shortlist and completeness top-up. Kept off
+# market_levels so a loan/clause edit does not drag the AI suite into tier 1.
+[domains.market_ai]
+suites = [
   "test_market_ai.gd",
+  "test_market_deals.gd",
+  "test_market_windows.gd",
+  "test_market_finance.gd",
+]
+
+# Youth intake (#451): the generated class and the rollover that calls it.
+[domains.youth_intake]
+suites = [
+  "test_youth_intake.gd",
+  "test_season_rollover.gd",
 ]
 
 # Player encyclopedia page only: attributes, contracts, TRANSFER. Kept off the
@@ -273,7 +296,6 @@ suites = [
   "test_attr_view.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
-  "test_market_ai.gd",
 ]
 
 # God-mode season: saves, rules, calendar, season clock, synthetic events, the
@@ -629,11 +651,11 @@ domain = "market_deals"
 match = "scripts/sim/league/league_season_boot.gd*"
 domain = "squad_list"
 
-# Date advance between fixtures: market tick + availability only. Before the
+# Date advance between fixtures: market tick + AI day step. Before the
 # league_* catch-all so a clock edit stays inside the tier-1 budget.
 [[rules]]
 match = "scripts/sim/league/league_clock.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
@@ -714,30 +736,34 @@ domain = "market_levels"
 
 [[rules]]
 match = "scripts/sim/market/market_tick.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
-# rides the narrow level domain, not the whole league group, inside the budget.
+# rides the narrow AI domain, not market_levels or the whole league group.
 [[rules]]
 match = "scripts/sim/market/market_ai.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_needs.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_shortlist.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_completeness.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/data/market_valuation.gd*"
-domain = "market_levels"
+domain = "market_ai"
+
+[[rules]]
+match = "tests/test_market_ai.gd*"
+domain = "market_ai"
 
 # Market modules with their own suites (#451/#452/#453): intake, the list,
 # the news feed and the contract bootstrap ride the deal domain so a market
@@ -752,7 +778,11 @@ domain = "market_deals"
 
 [[rules]]
 match = "scripts/sim/market/youth_intake.gd*"
-domain = "market_deals"
+domain = "youth_intake"
+
+[[rules]]
+match = "tests/test_youth_intake.gd*"
+domain = "youth_intake"
 
 [[rules]]
 match = "scripts/sim/market/market_news.gd*"
@@ -1203,7 +1233,7 @@ domain = "match_input"
 
 [[rules]]
 match = "scripts/main.gd*"
-domain = "match_input"
+domain = "main"
 
 [[rules]]
 match = "scripts/match_scene.gd*"
