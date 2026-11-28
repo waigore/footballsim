@@ -1,0 +1,35 @@
+class_name MarketLoanRegister
+extends RefCounted
+
+
+static func apply(loan: Dictionary) -> bool:
+	var player_id := str(loan.get("player_id", ""))
+	var loanee := str(loan.get("loanee_club_id", ""))
+	var parent := str(loan.get("parent_club_id", ""))
+	var index := int(loan.get("season_index", 0))
+	var competition_id := competition_of(loanee)
+	MarketRegistration.close(player_id, parent, str(loan.get("id", "")))
+	var verdict := MarketRegistration.register(player_id, loanee, competition_id, "loan",
+		str(loan.get("id", "")), index)
+	return bool(verdict.get("ok", false)) \
+		and PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [loanee, player_id]) \
+		and MarketContracts.rehome(player_id, loanee) >= 0
+
+
+static func close(player_id: String, club_id: String) -> void:
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = 'closed', reason = 'returned' "
+		+ "WHERE club_id = ? AND state <> 'closed' AND player_id = ?;",
+		[club_id, player_id])
+
+
+static func mark(player_id: String, club_id: String, index: int) -> void:
+	var competition_id := competition_of(club_id)
+	if competition_id == "":
+		return
+	MarketRegistration.verify(player_id, club_id, competition_id, "permanent", "", index)
+
+
+static func competition_of(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+		[club_id]).get("competition_id", ""))

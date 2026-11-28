@@ -57,6 +57,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		],
 	})
 	finance_blocks(out, club_id)
+	squad_list_block(out, club_id)
 	var race := PositionRace.series(club_id)
 	if not race.is_empty():
 		out["blocks"].append({"k": "section",
@@ -74,6 +75,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
 	var absences := WikiAbsence.statuses(club_id)
+	var registrations := WikiRegistration.flags(club_id)
 	var view := AttrView.normalize(mode)
 	var full := view == "FULL"
 	out["blocks"].append({"k": "door", "items": [
@@ -106,11 +108,38 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		for i in range(squad_rows.size()):
 			var row: Dictionary = squad_rows[i]
 			row["cells"].append(str(absences.get(str(squad[i]["id"]), "")))
+	if not registrations.is_empty():
+		squad_head.append("LIST")
+		if absences.is_empty():
+			squad_widths = [0.08, 0.46, 0.16, 0.13, 0.17]
+			squad_text = [1, 2, 4]
+		else:
+			squad_widths = [0.07, 0.30, 0.12, 0.09, 0.26, 0.16]
+			squad_text = [1, 2, 4, 5]
+		for i in range(squad_rows.size()):
+			var row: Dictionary = squad_rows[i]
+			row["cells"].append(str(registrations.get(str(squad[i]["id"]), "")))
 	out["blocks"].append({
 		"k": "table", "cols": squad_head,
 		"widths": squad_widths, "text_cols": squad_text,
 		"rows": squad_rows,
 	})
+	var registration := WikiRegistration.summary(club_id)
+	if not registration.is_empty():
+		out["blocks"].append({"k": "section", "text": "REGISTRATION"})
+		var lines: Array = [
+			["STATE", str(registration["state"]).to_upper(), true],
+			["SLOTS", "%d / %d" % [int(registration["slots"]), int(registration["slots_max"])], false],
+			["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
+				int(registration["homegrown_min"])], false],
+			["ASSOCIATION", "%d / %d" % [int(registration["association"]),
+				int(registration["association_min"])], false],
+		]
+		if int(registration["non_eu_cap"]) >= 0:
+			lines.append(["NON-EU", "%d / %d" % [int(registration["non_eu"]),
+				int(registration["non_eu_cap"])], false])
+		out["blocks"].append({"k": "kv", "items": lines})
+	out["blocks"].append_array(uefa_lists(club_id))
 	out["blocks"].append({"k": "section", "text": "RESULTS  ·  %s" % WikiLedger.ledger_label()})
 	var results: Array = []
 	for fx in WikiModel.repo().fixtures(club_id, 8):
@@ -193,6 +222,68 @@ static func currency_doors() -> Array:
 		doors.append({"text": str(code), "id": "currency:" + str(code),
 			"on": str(code) == active})
 	return doors
+
+
+static func uefa_lists(club_id: String) -> Array:
+	var out: Array = []
+	if not SquadList.available():
+		return out
+	for competition_id in SquadList.entries(club_id):
+		var reading := SquadList.reading(club_id, str(competition_id))
+		if reading.is_empty():
+			continue
+		out.append({"k": "section", "text": "%s LIST  ·  %d / %d" % [
+			str(reading["name"]).to_upper(), int(reading["slots_used"]), int(reading["slots"])]})
+		out.append({"k": "kv", "items": [
+			["STATE", str(reading["state"]).to_upper(), true],
+			["ASSOCIATION-TRAINED", "%d / %d" % [int(reading["trained"]),
+				int(reading["trained_min"])], false],
+		]})
+		var rows: Array = []
+		for player in reading["players"]:
+			var state := str(player["state"])
+			var cells: Array = [str(player["name"]), str(player["pos"]).to_upper(),
+				"YES" if bool(player["trained"]) else "NO",
+				"UNDER 21" if bool(player["exempt"]) else state.to_upper()]
+			rows.append({"cells": cells,
+				"target": {"page": WikiModel.PLAYER, "id": str(player["id"])}})
+		out.append({"k": "table", "cols": ["PLAYER", "POS", "TRAINED", "STATE"],
+			"widths": [0.44, 0.16, 0.18, 0.22], "text_cols": [0, 1, 2, 3], "rows": rows})
+	return out
+
+
+static func squad_list_block(out: Dictionary, club_id: String) -> void:
+	if not MarketDealRecords.available():
+		return
+	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	var competition_id := str(club.get("competition_id", ""))
+	var reading := MarketLists.list_reading(club_id, competition_id)
+	out["blocks"].append({"k": "section", "text": "SQUAD LIST"})
+	out["blocks"].append({"k": "kv", "items": [
+		["SLOTS", "%d / %d" % [int(reading["used"]), int(reading["slots"])], true],
+		["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]), int(reading["homegrown_min"])], false],
+	]})
+	var rows: Array = []
+	for row in PLDatabase.rows(
+			"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt FROM player p "
+			+ "LEFT JOIN player_registration r ON r.player_id = p.id "
+			+ "AND r.competition_id = ? WHERE p.club_id = ? ORDER BY p.ord;",
+			[competition_id, club_id]):
+		var state_value: Variant = row.get("state", "")
+		var state := "" if state_value == null else str(state_value)
+		if state == "":
+			state = "registered"
+		var exempt: Variant = row.get("u21_exempt", 0)
+		var flag := "U21" if exempt != null and int(exempt) == 1 else ""
+		var reason_value: Variant = row.get("reason", "")
+		if reason_value != null and str(reason_value) != "":
+			flag = str(reason_value)
+		rows.append({"cells": [str(row.get("pos", "")), str(row.get("name", "")),
+			state.to_upper(), flag],
+			"target": {"page": WikiModel.PLAYER, "id": str(row.get("id", ""))}})
+	if not rows.is_empty():
+		out["blocks"].append({"k": "table", "cols": ["POS", "PLAYER", "REGISTRATION", "FLAG"],
+			"widths": [0.14, 0.48, 0.22, 0.16], "text_cols": [0, 1, 2, 3], "rows": rows})
 
 
 static func finance_blocks(out: Dictionary, club_id: String) -> void:
