@@ -236,7 +236,6 @@ suites = [
 suites = [
   "test_league_save.gd",
   "test_market_contracts.gd",
-  "test_season_rollover.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -291,6 +290,35 @@ suites = [
   "test_league_nav_stack.gd",
   "test_wiki_render.gd",
   "test_squad_list.gd",
+]
+
+# Registration (#448): lists, homegrown, association-trained, non-EU caps,
+# U21 exemption, permits and the window freeze, plus the club page's block.
+[domains.market_registration]
+suites = [
+  "test_market_registration.gd",
+  "test_market_deals.gd",
+  "test_market_contracts.gd",
+  "test_market_finance.gd",
+  "test_market_windows.gd",
+  "test_wiki_model.gd",
+  "test_wiki_season.gd",
+  "test_strongest_xi.gd",
+  "test_squad_list.gd",
+]
+
+# Financial fair play (#449): the rolling three-year measure, the embargo and
+# the points deduction at the next table start.
+[domains.market_ffp]
+suites = [
+  "test_market_ffp.gd",
+  "test_market_finance.gd",
+  "test_market_deals.gd",
+  "test_market_registration.gd",
+  "test_market_windows.gd",
+  "test_league_save.gd",
+  "test_league_table_order.gd",
+  "test_strongest_xi.gd",
 ]
 
 # Player encyclopedia page only: attributes, contracts, TRANSFER. Kept off the
@@ -522,7 +550,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/wiki_team.gd*"
-domain = "market_ui"
+domain = "market_registration"
 
 # ----------------------------------------------------------------- sim ---
 
@@ -755,6 +783,40 @@ domain = "squad_list"
 match = "tests/test_squad_list.gd*"
 domain = "squad_list"
 
+# Registration (#448): the list/permit model and the club page's reading.
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "scripts/sim/market/market_eligibility.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "scripts/ui/wiki_registration.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "tools/market_sim/register.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "tests/test_market_registration.gd*"
+domain = "market_registration"
+
+# Financial fair play (#449): the measure and the sanctions.
+[[rules]]
+match = "scripts/sim/market/market_ffp.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "tools/market_sim/ffp.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "tests/test_market_ffp.gd*"
+domain = "market_ffp"
+
 [[rules]]
 match = "scripts/data/market_deal_copy.gd*"
 domain = "market_deals"
@@ -789,13 +851,20 @@ domain = "market_levels"
 # The money and the clock hooks the new levels ride: the ledger kinds, the
 # amortisation the FFP line reads and the per-day tick that reviews loans. They
 # stay on the narrow level domain instead of the broad league group.
+# The FFP measure hooks the finance module and the month tick (#449): those
+# edits ride the FFP domain, which already runs finance and rollover, so a
+# one-line hook does not pull the whole level/AI group into tier 1.
+[[rules]]
+match = "scripts/sim/market/market_tick.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "market_ffp"
+
 [[rules]]
 match = "scripts/sim/market/market_finance*.gd*"
 domain = "market_levels"
-
-[[rules]]
-match = "scripts/sim/market/market_tick.gd*"
-domain = "market_ai"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit

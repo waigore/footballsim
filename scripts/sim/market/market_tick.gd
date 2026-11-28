@@ -31,6 +31,7 @@ static func step(save: LeagueSave, day: String) -> void:
 	if day.ends_with("-01"):
 		MarketFinanceFlows.month(day)
 		MarketFinanceFlows.tick_gates(save, day)
+		MarketFFP.tick(save, day)
 	MarketLoans.review(save, day)
 	if not enabled(save):
 		return
