@@ -377,6 +377,16 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 	assert_false(MarketLoans.triggered(season.save, {
 		"trigger_kind": "unknown", "loanee_club_id": loanee, "player_id": player}, DATE),
 		"an unknown trigger kind fired")
+	assert_eq(MarketLoanRegister.competition_of(""), "",
+		"an empty club still resolved a competition")
+	assert_false(MarketLoanObligations.last_fixture_passed("", DATE),
+		"an empty loanee still passed its last fixture")
+	assert_true(MarketLoanObligations.linked_payload(null).is_empty(),
+		"a null save still held a linked payload")
+	assert_false(MarketLoanObligations.season_over(null, DATE),
+		"a null save still ended the season")
+	assert_false(MarketLoanObligations.position_met("", 1),
+		"an empty club still met a league position")
 	assert_true(str(WikiPlayer._buy_label("obligation", 2_000_000)).begins_with("OBLIGATION"),
 		"the obligation buy label is wrong")
 	assert_eq(WikiPlayer._buy_label("none", 0), "NONE", "the plain buy label is wrong")
