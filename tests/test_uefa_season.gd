@@ -13,9 +13,9 @@ func _season() -> LeagueSeason:
 func _advance_to_complete(season: LeagueSeason, cap: int = 400) -> int:
 	var guard := 0
 	while guard < cap:
-		var result := season.advance()
-		if bool(result.get("complete", false)):
+		if season.save.status() == "complete":
 			break
+		TestSeasonMint.fast_advance(season)
 		guard += 1
 	return guard
 
@@ -45,8 +45,15 @@ func test_the_qualifying_path_opens_at_the_first_round() -> void:
 func test_the_league_phase_is_thirty_six_clubs() -> void:
 	var season := _season()
 	var guard := 0
-	while guard < 60 and not LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE):
-		season.advance()
+	while guard < 80:
+		var ready := true
+		for cid in LeagueUefa.IDS:
+			if not LeagueUefa.has_stage(str(cid), LeagueUefa.LEAGUE_STAGE):
+				ready = false
+				break
+		if ready:
+			break
+		TestSeasonMint.fast_advance(season)
 		guard += 1
 	assert_true(LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE),
 		"the UCL league phase never opened")
@@ -160,7 +167,7 @@ func test_a_lost_tie_drops_into_the_competition_below() -> void:
 	var season := _season()
 	var guard := 0
 	while guard < 40 and not LeagueUefa.has_stage("UEL", "Q3CH"):
-		season.advance()
+		TestSeasonMint.fast_advance(season)
 		guard += 1
 	var dropped := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM competition_member WHERE role LIKE 'drop:%';")

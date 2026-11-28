@@ -7,6 +7,7 @@ const SEED := 6460
 const DATE := "2026-08-20"
 
 var opened: Array = []
+var pristine_ready := false
 
 
 func before_all() -> void:
@@ -15,12 +16,19 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_clauses_pristine", "generated", "fixture_days", SEED,
+		["PL"], false)
+	assert_not_null(built, "the clauses pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
+	pristine_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -34,8 +42,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created" % name)
+	assert_true(pristine_ready, "the clauses pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
