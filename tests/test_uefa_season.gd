@@ -1,13 +1,54 @@
 extends GdToolsTest
 
 
+var SAVE_DIR := TestScratch.dir("saves_uefa_season_speed")
+var CACHE_DIR := TestScratch.dir("cache_uefa_season_speed")
 const SEED := 424242
 
+var opened: Array = []
+var pristine_ready := false
 
-func _season() -> LeagueSeason:
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_uefa_pristine", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	assert_not_null(built, "the UEFA pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	pristine_ready = false
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _season(name: String = "UEFA Path") -> LeagueSeason:
+	assert_true(pristine_ready, "the UEFA pristine season was never minted")
+	var previous: LeagueSeason = null
 	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
-	return LeagueSeason.create("UEFA Path", "generated", "fixture_days", SEED, ["PL"], false, [], true)
+		previous = LeagueSeason.active
+	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
 
 
 func _advance_to_complete(season: LeagueSeason, cap: int = 400) -> int:
@@ -21,7 +62,7 @@ func _advance_to_complete(season: LeagueSeason, cap: int = 400) -> int:
 
 
 func test_the_three_competitions_boot_on_the_shared_clock() -> void:
-	var season := _season()
+	var season := _season("UEFA Boot")
 	assert_true(season != null, "the season did not boot")
 	for cid in LeagueUefa.IDS:
 		var staged := PLDatabase.row(
@@ -31,7 +72,7 @@ func test_the_three_competitions_boot_on_the_shared_clock() -> void:
 
 
 func test_the_qualifying_path_opens_at_the_first_round() -> void:
-	var season := _season()
+	var season := _season("UEFA Qualifying")
 	for cid in LeagueUefa.IDS:
 		var first := LeagueUefa.first_round(cid)
 		assert_true(LeagueUefa.has_stage(cid, first), "%s did not draw %s" % [cid, first])
@@ -43,7 +84,7 @@ func test_the_qualifying_path_opens_at_the_first_round() -> void:
 
 
 func test_the_league_phase_is_thirty_six_clubs() -> void:
-	var season := _season()
+	var season := _season("UEFA League Phase")
 	var guard := 0
 	while guard < 80:
 		var ready := true
@@ -78,7 +119,7 @@ func test_the_league_phase_is_thirty_six_clubs() -> void:
 
 
 func test_a_full_season_crowns_three_winners() -> void:
-	var season := _season()
+	var season := _season("UEFA Full Season")
 	_advance_to_complete(season)
 	for cid in LeagueUefa.IDS:
 		var final := PLDatabase.row(
@@ -145,10 +186,10 @@ func _assert_the_higher_seed_hosts_the_second_leg(competition_id: String) -> voi
 
 
 func test_the_draw_is_deterministic_from_the_seed() -> void:
-	var first := _season()
+	var first := _season("UEFA Draw A")
 	var before := _fixtures_of("UCL")
 	first.close()
-	var second := _season()
+	var second := _season("UEFA Draw B")
 	var after := _fixtures_of("UCL")
 	assert_eq(before, after, "the same seed drew a different UCL")
 	second.close()
@@ -164,7 +205,7 @@ func _fixtures_of(competition_id: String) -> Array:
 
 
 func test_a_lost_tie_drops_into_the_competition_below() -> void:
-	var season := _season()
+	var season := _season("UEFA Drop")
 	var guard := 0
 	while guard < 40 and not LeagueUefa.has_stage("UEL", "Q3CH"):
 		TestSeasonMint.fast_advance(season)

@@ -75,5 +75,29 @@ static func fast_advance(season: LeagueSeason) -> void:
 		PLDatabase.transaction("COMMIT;")
 		season.record.standings.recompute()
 	for fx in special:
-		LeagueSeasonSim.fixture(season, fx)
+		_force_special(season, fx)
+	if not special.is_empty():
+		PLRepository.shared().invalidate()
 	season.roll_clock()
+
+
+static func _force_special(season: LeagueSeason, fx: Dictionary) -> void:
+	var cid := str(fx.get("competition_id", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	var fixture_id := str(fx.get("id", ""))
+	var hg := 2
+	var ag := 1
+	if LeagueUefa.is_continental(cid):
+		var stage := str(fx.get("stage", ""))
+		if stage == LeagueUefa.LEAGUE_STAGE:
+			season.record.report.save_result(fixture_id, hg, ag, home, away,
+				season.record.standings, cid)
+		else:
+			LeagueUefaState.record_engine(season, fx, hg, ag)
+			season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+		LeagueUefaState.after_played(season, fx)
+		return
+	LeagueCupTie.record_engine(season, fx, hg, ag)
+	season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+	LeagueCupState.after_played(season, fx)
