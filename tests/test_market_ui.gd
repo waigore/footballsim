@@ -194,6 +194,7 @@ class FakeScreen extends RefCounted:
 	var report: Dictionary = {}
 	var roundup: Array = []
 	var report_back := "hub"
+	var report_filter: Dictionary = {}
 	var interest_query := ""
 	var sys := {}
 	var cup_focus := ""
@@ -405,3 +406,55 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 			if str((pair as Array)[0]) == "REGISTRATION":
 				has_registration = true
 	assert_true(has_registration, "the player page carries no registration state")
+
+
+func test_the_market_views_and_their_edge_states() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	fake.mode = LeagueScreen.MODE_TRANSFERS
+	var hub := LeagueView.build(fake)
+	assert_false(hub.is_empty(), "the hub view is empty")
+	fake.deal_id = str(_signed_deal(0).get("id", ""))
+	fake.mode = LeagueScreen.MODE_DEAL
+	var deal := LeagueView.build(fake)
+	assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED,
+		"the inspector view lost its state")
+	fake.mode = LeagueScreen.MODE_NEWS
+	var news := LeagueView.build(fake)
+	assert_true(news.has("feed"), "the news view lost its feed")
+	LeagueNewsSheet.new().layout(Vector2(913, 411), news)
+	LeagueDealSheet.new().layout(Vector2(913, 411), {"empty": true, "touch": true})
+	var closed := {"windows": [{"country": "ENG", "open": false, "opens_on": "2027-06-10"}],
+		"any_open": false, "news": [], "free_agents": [], "movers": [], "touch": true,
+		"date": "2027-06-01"}
+	var closed_items: Array = LeagueTransferSheet.new().layout(Vector2(913, 411), closed)
+	assert_gt(closed_items.size(), 0, "the closed hub drew nothing")
+	fake.mode = LeagueScreen.MODE_REPORT
+	fake.roundup = [{"fixture": {"kickoff": DATE, "home_club_id": "a", "away_club_id": "b",
+		"home_goals": 1, "away_goals": 0, "status": "played", "competition_id": "PL",
+		"matchday": 1, "home_name": "Home", "away_name": "Away"},
+		"events": [], "score": [1, 0], "played": true}]
+	fake.report_filter = {}
+	var roundup := LeagueView.build(fake)
+	assert_true(roundup.has("market_news"), "the roundup view lost its digest")
+	LeagueDoors.open_deal(fake, "")
+	var clubs := _clubs()
+	var from: String = str(clubs[2])
+	var to: String = str(clubs[3])
+	var player := _player_at(from)
+	var forced := _propose(season, from, to, player, _terms(player))
+	LeagueDoors.god(fake, "force:" + forced)
+	assert_eq(str(MarketDealRecords.load(forced).get("state", "")), MarketDealRecords.SIGNED,
+		"the inspector force did not sign")
+	var block_from: String = str(clubs[4])
+	var blocked := _propose(season, block_from, str(clubs[5]), _player_at(block_from),
+		_terms(_player_at(block_from)))
+	LeagueDoors.god(fake, "block:" + blocked)
+	assert_eq(str(MarketDealRecords.load(blocked).get("state", "")), MarketDealRecords.BLOCKED,
+		"the inspector block did not land")
+	var rewrite_from: String = str(clubs[6])
+	var rewritten := _propose(season, rewrite_from, str(clubs[7]), _player_at(rewrite_from),
+		_terms(_player_at(rewrite_from)))
+	LeagueDoors.god(fake, "rewrite:" + rewritten)
+	assert_ne(str(MarketDealRecords.load(rewritten).get("state", "")), "",
+		"the inspector rewrite lost the deal")
