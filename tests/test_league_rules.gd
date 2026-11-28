@@ -32,8 +32,20 @@ func test_table_bands_follow_the_places() -> void:
 	assert_eq(LeagueRules.zone(18, r), "relegation", "18th is not relegated")
 	assert_eq(LeagueRules.zone(20, r), "relegation", "20th is not relegated")
 	assert_eq(LeagueRules.zone_label("ucl"), "UCL", "the UCL band has no label")
+	assert_eq(LeagueRules.zone_label("uel"), "UEL", "the UEL band has no label")
+	assert_eq(LeagueRules.zone_label("uecl"), "UECL", "the UECL band has no label")
+	assert_eq(LeagueRules.zone_label(""), "", "a neutral band invented a label")
 	var places := LeagueRules.places(r)
 	assert_eq(int(places["europe"]), 6, "the v1 European cut is not six clubs")
+
+
+func test_a_stored_row_overlays_the_competition_template() -> void:
+	var merged := LeagueRules.template_from("CH", {"weekend_bias": 0.5, "matchdays": 40})
+	assert_eq(int(merged["clubs"]), 24, "the Championship club count was lost")
+	assert_eq(int(merged["matchdays"]), 40, "the stored matchday count did not win")
+	assert_almost_eq(float(merged["weekend_bias"]), 0.5, 0.001, "the stored weekend bias did not win")
+	assert_eq(str(merged["playoff_format"]), "six_two_leg", "the Championship play-off format was lost")
+
 
 func test_normalising_a_partial_row_keeps_the_template() -> void:
 	var row := {"win_points": "2", "season_start": "2027-08-14", "weekend_bias": "0.9"}
