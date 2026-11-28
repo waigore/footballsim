@@ -22,23 +22,22 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Domestic cups + season-two pools | DR-20261128-17 / 22 / 36; [#455](https://github.com/waigore/footballsim/issues/455)–[#506](https://github.com/waigore/footballsim/issues/506) |
 | UEFA sim/hub; season-two pots; UEFA lists | DR-20261128-15 / 35 / 38; `squad_list.gd`; [#481](https://github.com/waigore/footballsim/issues/481), [#543](https://github.com/waigore/footballsim/pull/543) |
 | Multi-season settle, archive, age/retire | DR-20261128-30; [#440](https://github.com/waigore/footballsim/issues/440) |
-| Contracts, windows, money; FFP headroom | [#441](https://github.com/waigore/footballsim/issues/441)–[#443](https://github.com/waigore/footballsim/issues/443) |
+| Contracts, windows, money | [#441](https://github.com/waigore/footballsim/issues/441)–[#443](https://github.com/waigore/footballsim/issues/443) |
 | Deal engine; loans, clauses, clearance | [#444](https://github.com/waigore/footballsim/issues/444)–[#447](https://github.com/waigore/footballsim/issues/447) |
 | Market AI; youth; news; god UX; sandbox | [#450](https://github.com/waigore/footballsim/issues/450)–[#453](https://github.com/waigore/footballsim/issues/453), [#473](https://github.com/waigore/footballsim/issues/473), [#548](https://github.com/waigore/footballsim/pull/548), [#553](https://github.com/waigore/footballsim/pull/553); DR-20261128-31 / 40 |
+| Domestic registration; permits; abstract FFP | DR-20261128-41 / 42; `market_registration.gd`; `market_ffp.gd`; [#448](https://github.com/waigore/footballsim/issues/448)–[#449](https://github.com/waigore/footballsim/issues/449); [#563](https://github.com/waigore/footballsim/pull/563) |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Domestic registration | Homegrown, permits, non-EU / Italy — [#448](https://github.com/waigore/footballsim/issues/448); UEFA list live; [#563](https://github.com/waigore/footballsim/pull/563) |
-| 2 | Abstract FFP | Embargo + `season_penalty`; headroom live — [#449](https://github.com/waigore/footballsim/issues/449); [#563](https://github.com/waigore/footballsim/pull/563) |
-| 3 | Moves across encyclopedia / XI / ledger | Mid-season attribution — [#454](https://github.com/waigore/footballsim/issues/454) |
-| 4 | Native match hot loop | DR-20261123-02 under 120 s; tick still GDScript |
-| 5 | Cup-tied eligibility | Wiki deferred; needs domestic registration |
+| 1 | Moves across encyclopedia / XI / ledger | Mid-season attribution — [#454](https://github.com/waigore/footballsim/issues/454) |
+| 2 | Cup-tied eligibility | Wiki deferred; registration live; rule flip still off |
+| 3 | Native match hot loop | DR-20261123-02 under 120 s; tick still GDScript |
 
 ## Next pick
 
-**Domestic registration, homegrown and permits** ([#448](https://github.com/waigore/footballsim/issues/448); parent [#438](https://github.com/waigore/footballsim/issues/438)).
+**Moves across encyclopedia / XI / ledger** ([#454](https://github.com/waigore/footballsim/issues/454); parent [#438](https://github.com/waigore/footballsim/issues/438)).
 
 ## Out of scope / blocked
 
