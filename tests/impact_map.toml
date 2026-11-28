@@ -525,6 +525,14 @@ match = "scripts/ui/league_doors.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/league_market_doors.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/league_panel*.gd*"
 domain = "market_ui"
 
@@ -1286,6 +1294,14 @@ domain = "market_deals"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_market_doors.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
 domain = "league_ui"
 
 [[rules]]

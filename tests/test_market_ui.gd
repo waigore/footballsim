@@ -316,7 +316,7 @@ func test_every_market_surface_is_reachable_from_the_nav_and_returns() -> void:
 	LeaguePanelDoors.nav(fake, "transfers")
 	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "the panel did not open the hub")
 	var deal := _signed_deal(0)
-	LeagueDoors.open_deal(fake, str(deal["id"]))
+	LeagueMarketDoors.open_deal(fake, str(deal["id"]))
 	assert_eq(fake.mode, LeagueScreen.MODE_DEAL, "the hub did not open the inspector")
 	assert_eq(fake.nav.depth(), 1, "the inspector did not push a page")
 	LeagueDoors.back(fake)
@@ -437,24 +437,24 @@ func test_the_market_views_and_their_edge_states() -> void:
 	fake.report_filter = {}
 	var roundup := LeagueView.build(fake)
 	assert_true(roundup.has("market_news"), "the roundup view lost its digest")
-	LeagueDoors.open_deal(fake, "")
+	LeagueMarketDoors.open_deal(fake, "")
 	var clubs := _clubs()
 	var from: String = str(clubs[2])
 	var to: String = str(clubs[3])
 	var player := _player_at(from)
 	var forced := _propose(season, from, to, player, _terms(player))
-	LeagueDoors.god(fake, "force:" + forced)
+	LeagueMarketDoors.god(fake, "force:" + forced)
 	assert_eq(str(MarketDealRecords.load(forced).get("state", "")), MarketDealRecords.SIGNED,
 		"the inspector force did not sign")
 	var block_from: String = str(clubs[4])
 	var blocked := _propose(season, block_from, str(clubs[5]), _player_at(block_from),
 		_terms(_player_at(block_from)))
-	LeagueDoors.god(fake, "block:" + blocked)
+	LeagueMarketDoors.god(fake, "block:" + blocked)
 	assert_eq(str(MarketDealRecords.load(blocked).get("state", "")), MarketDealRecords.BLOCKED,
 		"the inspector block did not land")
 	var rewrite_from: String = str(clubs[6])
 	var rewritten := _propose(season, rewrite_from, str(clubs[7]), _player_at(rewrite_from),
 		_terms(_player_at(rewrite_from)))
-	LeagueDoors.god(fake, "rewrite:" + rewritten)
+	LeagueMarketDoors.god(fake, "rewrite:" + rewritten)
 	assert_ne(str(MarketDealRecords.load(rewritten).get("state", "")), "",
 		"the inspector rewrite lost the deal")

@@ -349,7 +349,7 @@ func test_the_podium_offers_new_season_on_desktop_and_phone() -> void:
 func test_the_new_season_door_rolls_over_and_lands_on_the_hub() -> void:
 	var season := _finished("Door Season")
 	var screen := FakeScreen.new(season)
-	LeagueDoors.start_season(screen)
+	LeagueSaveDoors.start_season(screen)
 	assert_eq(season.save.season_index(), 1, "the door did not start season two")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the door did not land on the hub")
 	assert_eq(screen.nav.depth(), 0, "the door left season one's pages behind")
