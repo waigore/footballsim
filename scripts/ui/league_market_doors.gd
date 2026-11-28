@@ -2,7 +2,7 @@ class_name LeagueMarketDoors
 extends RefCounted
 
 
-static func press(screen, id: String) -> bool:
+static func press(screen: Object, id: String) -> bool:
 	if id == "transfer:news":
 		LeagueDoors.go(screen, screen.MODE_NEWS)
 		return true

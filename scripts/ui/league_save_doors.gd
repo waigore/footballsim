@@ -17,7 +17,7 @@ static func start_season(screen: Object) -> void:
 	screen.refresh()
 
 
-static func create(screen) -> void:
+static func create(screen: Object) -> void:
 	var comps: Array = screen.wizard.get("competitions", ["PL"])
 	if comps.is_empty():
 		comps = ["PL"]
@@ -40,7 +40,7 @@ static func create(screen) -> void:
 	screen.refresh()
 
 
-static func open_save(screen, slug: String) -> void:
+static func open_save(screen: Object, slug: String) -> void:
 	LeagueSystemActions.unload(screen)
 	var opened: LeagueSeason = LeagueSeason.open(slug)
 	if opened == null:
@@ -52,7 +52,7 @@ static func open_save(screen, slug: String) -> void:
 	screen.open_season(opened, str(opened.state().get("status", "")) == "complete")
 
 
-static func delete_save(screen, slug: String) -> void:
+static func delete_save(screen: Object, slug: String) -> void:
 	if screen.season != null and screen.season.save.slug == slug:
 		LeagueSystemActions.unload(screen)
 	LeagueSaveCatalog.remove(slug)
