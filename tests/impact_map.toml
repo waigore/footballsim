@@ -719,7 +719,7 @@ domain = "market_levels"
 # the news feed and the contract bootstrap ride the deal domain so a market
 # change stays inside the tier-1 budget.
 [[rules]]
-match = "scripts/sim/market/market_contracts.gd*"
+match = "scripts/sim/market/market_contract*.gd*"
 domain = "market_deals"
 
 [[rules]]
