@@ -1,10 +1,10 @@
 extends "res://scripts/sim/match_engine_core.gd"
 
 
-const XG_SCALE := 0.50
+const XG_SCALE := 0.47
 
 
-const XG_CONTEST_ELASTICITY := 0.13
+const XG_CONTEST_ELASTICITY := 0.35
 
 
 const XG_HOME_EDGE := 0.0
@@ -54,8 +54,14 @@ func _calibrate_finishing() -> void:
 	var total: float = PoissonModel.HOME_XG + PoissonModel.AWAY_XG
 	var open: float = (PoissonModel.HOME_XG * exp(ex.x) + PoissonModel.AWAY_XG * exp(ex.y)) / total
 	var venue: float = exp(XG_HOME_EDGE)
-	xg_form[0] = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open
-	xg_form[1] = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open
+	var open_h: float = finishing_open_factor(open, exp(ex.x))
+	var open_a: float = finishing_open_factor(open, exp(ex.y))
+	xg_form[0] = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_h
+	xg_form[1] = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_a
+
+
+static func finishing_open_factor(fixture_open: float, side_open: float) -> float:
+	return fixture_open if side_open >= 1.0 else 1.0
 
 
 func team_players(t: int) -> Array:

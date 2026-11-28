@@ -236,8 +236,8 @@ func test_chance_quality_tracks_the_defence_faced() -> void:
 	var weak := MatchEngine.new(1, "ENG-MCI1", "ENG-IPS1")
 	var strong := MatchEngine.new(1, "ENG-MCI1", "ENG-NEW1")
 	var spot: Vector2 = weak.target_goal_pos(0) + Vector2(-14.0, 5.0)
-	var vs_weak: float = weak.expected_goals(spot, 0.0, 0) / _openness("ENG-MCI1", "ENG-IPS1")
-	var vs_strong: float = strong.expected_goals(spot, 0.0, 0) / _openness("ENG-MCI1", "ENG-NEW1")
+	var vs_weak: float = weak.expected_goals(spot, 0.0, 0) / _side_open("ENG-MCI1", "ENG-IPS1", true)
+	var vs_strong: float = strong.expected_goals(spot, 0.0, 0) / _side_open("ENG-MCI1", "ENG-NEW1", true)
 	assert_gt(vs_weak, vs_strong, "a shot against a weak defence was not worth more")
 	var ex_weak := PoissonModel.defence_exponents("ENG-MCI1", "ENG-IPS1")
 	var ex_strong := PoissonModel.defence_exponents("ENG-MCI1", "ENG-NEW1")
@@ -246,9 +246,15 @@ func test_chance_quality_tracks_the_defence_faced() -> void:
 		"the contest gap does not read the model's defensive exponent")
 
 
-func _openness(home: String, away: String) -> float:
+func _fixture_open(home: String, away: String) -> float:
 	var ex := PoissonModel.side_exponents(home, away)
 	return (PoissonModel.HOME_XG * exp(ex.x) + PoissonModel.AWAY_XG * exp(ex.y)) / (PoissonModel.HOME_XG + PoissonModel.AWAY_XG)
+
+
+func _side_open(home: String, away: String, for_home: bool) -> float:
+	var ex := PoissonModel.side_exponents(home, away)
+	var side: float = exp(ex.x) if for_home else exp(ex.y)
+	return MatchEngine.finishing_open_factor(_fixture_open(home, away), side)
 
 func test_chance_quality_tracks_how_open_the_fixture_is() -> void:
 
@@ -262,9 +268,20 @@ func test_chance_quality_tracks_how_open_the_fixture_is() -> void:
 	var eg := PoissonModel.exponent_terms("ENG-MCI1", "ENG-IPS1")
 	var ee := PoissonModel.exponent_terms("ENG-MCI1", "ENG-MCI1")
 	var contest: float = exp(MatchEngine.XG_CONTEST_ELASTICITY * ((eg["attack"].x + eg["defence"].x) - (ee["attack"].x + ee["defence"].x)))
-	var expected: float = contest * _openness("ENG-MCI1", "ENG-IPS1") / _openness("ENG-MCI1", "ENG-MCI1")
+	var expected: float = contest * _side_open("ENG-MCI1", "ENG-IPS1", true) / _side_open("ENG-MCI1", "ENG-MCI1", true)
 	assert_almost_eq(in_gap / in_even, expected, 0.001,
 		"the level gap between the anchors is not the model's openness")
+
+
+func test_a_dominated_side_does_not_get_the_full_open_lift() -> void:
+	var gap := MatchEngine.new(1, "ENG-MCI1", "ENG-IPS1")
+	var fixture: float = _fixture_open("ENG-MCI1", "ENG-IPS1")
+	var away_open: float = _side_open("ENG-MCI1", "ENG-IPS1", false)
+	assert_lt(away_open, fixture, "the weak away side still took the full open-fixture lift")
+	assert_lt(float(gap.xg_form[1]), float(gap.xg_form[0]),
+		"the dominated away side was priced at least as high as the favourite")
+	assert_lt(float(gap.xg_form[1]), fixture,
+		"the dominated away multiplier still sat on the raw fixture openness")
 
 func test_contest_factor_is_bounded_and_reads_the_ratings() -> void:
 
@@ -272,9 +289,9 @@ func test_contest_factor_is_bounded_and_reads_the_ratings() -> void:
 	var strong_home := MatchEngine.new(1, "ENG-MCI1", "ENG-IPS1")
 	var even := MatchEngine.new(1, "ENG-MCI1", "ENG-MCI1")
 	var strong_away := MatchEngine.new(1, "ENG-IPS1", "ENG-MCI1")
-	var gap_home: float = float(strong_home.xg_form[0]) / _openness("ENG-MCI1", "ENG-IPS1")
-	var evening: float = float(even.xg_form[0]) / _openness("ENG-MCI1", "ENG-MCI1")
-	var gap_away: float = float(strong_away.xg_form[0]) / _openness("ENG-IPS1", "ENG-MCI1")
+	var gap_home: float = float(strong_home.xg_form[0]) / _side_open("ENG-MCI1", "ENG-IPS1", true)
+	var evening: float = float(even.xg_form[0]) / _side_open("ENG-MCI1", "ENG-MCI1", true)
+	var gap_away: float = float(strong_away.xg_form[0]) / _side_open("ENG-IPS1", "ENG-MCI1", true)
 	assert_gt(gap_home, evening, "a top side against a weak defence did not get the better contest")
 	assert_lt(gap_away, evening, "a weak side at home was given the same contest as an even fixture")
 	for pair in [["ENG-MCI1", "ENG-IPS1"], ["ENG-MCI1", "ENG-MCI1"], ["ENG-MCI1", "ENG-ARS1"], ["ENG-IPS1", "ENG-MCI1"], ["ENG-IPS1", "ENG-ARS1"]]:
@@ -293,7 +310,7 @@ func test_equal_squads_carry_no_pricing_edge() -> void:
 		"equal squads did not read the same chance quality")
 	var goal: Vector2 = e.target_goal_pos(0)
 	var xg: float = e.expected_goals(goal + Vector2(-11.0, 0.0), 0.0, 0)
-	assert_between(xg, 0.061, 0.071, "a central 11 m chance is outside the calibrated band")
+	assert_between(xg, 0.060, 0.070, "a central 11 m chance is outside the calibrated band")
 
 func test_the_canonical_chance_sits_on_the_census_level() -> void:
 
@@ -302,5 +319,5 @@ func test_the_canonical_chance_sits_on_the_census_level() -> void:
 	var strong := MatchEngine.new(1, "ENG-MCI1", "ENG-IPS1")
 	var even_xg: float = even.expected_goals(even.target_goal_pos(0) + Vector2(-12.0, 0.0), 0.0, 0)
 	var strong_xg: float = strong.expected_goals(strong.target_goal_pos(0) + Vector2(-12.0, 0.0), 0.0, 0)
-	assert_between(even_xg, 0.051, 0.061, "the even fixture's chance left the calibrated level")
-	assert_between(strong_xg, 0.085, 0.097, "the rating-gap chance left the calibrated level")
+	assert_between(even_xg, 0.050, 0.061, "the even fixture's chance left the calibrated level")
+	assert_between(strong_xg, 0.108, 0.120, "the rating-gap chance left the calibrated level")
