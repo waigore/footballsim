@@ -1070,6 +1070,13 @@ domain = "pitch_queries"
 match = "scripts/data/league_save*.gd*"
 domain = "save"
 
+# The FFP deduction reads the table at recompute (#449). Nailed to the FFp
+# domain with the rollover and table-order suites, before the broad league rule,
+# so this one hook does not pull the whole league domain past the 5 min cap.
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "market_ffp"
+
 [[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
