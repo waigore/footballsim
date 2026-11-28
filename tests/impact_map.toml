@@ -817,7 +817,7 @@ domain = "squad_list"
 
 # Registration (#448): the list/permit model and the club page's reading.
 [[rules]]
-match = "scripts/sim/market/market_registration.gd*"
+match = "scripts/sim/market/market_registration*.gd*"
 domain = "market_registration"
 
 [[rules]]

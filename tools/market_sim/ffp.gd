@@ -62,7 +62,7 @@ static func _embargo_case(club_id: String, index: int) -> Dictionary:
 	var competition_id := str(PLDatabase.row(
 		"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
 	var embargoed := MarketFFP.embargoed(club_id, index + 1)
-	var blocked := MarketRegistration.admit(_outsider(club_id), club_id, competition_id)
+	var blocked := MarketRegistrationGate.admit(_outsider(club_id), club_id, competition_id)
 	var verdict := {
 		"ok": not embargoed or str(blocked.get("code", "")) == "ffp",
 		"embargoed": embargoed, "registration_code": str(blocked.get("code", "")),

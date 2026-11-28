@@ -92,7 +92,7 @@ static func _register_case(club_id: String, competition_id: String, date: String
 	if player.is_empty():
 		return {"ok": false, "reason": "no signing to attempt"}
 	_move_to_club(str(player["id"]), club_id)
-	return MarketRegistration.register(str(player["id"]), club_id, competition_id,
+	return MarketRegistrationGate.register(str(player["id"]), club_id, competition_id,
 		"permanent", "", _season_index(), date)
 
 
@@ -101,7 +101,7 @@ static func _permit_case(club_id: String, competition_id: String, date: String) 
 	if player.is_empty():
 		return {"ok": false, "reason": "no weak outsider"}
 	_move_to_club(str(player["id"]), club_id)
-	var out := MarketRegistration.register(str(player["id"]), club_id, competition_id,
+	var out := MarketRegistrationGate.register(str(player["id"]), club_id, competition_id,
 		"permanent", "", _season_index(), date)
 	var row := MarketRegistration.row(str(player["id"]), competition_id)
 	return {"ok": str(row.get("state", "")) == MarketRegistration.INELIGIBLE,
@@ -159,7 +159,7 @@ static func _permit_verdict(club_id: String, competition_id: String) -> Dictiona
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	var association := MarketEligibility.association_of_club(club)
-	var gate := MarketRegistration.permit(_weak_outsider(club_id).get("id", ""), club_id)
+	var gate := MarketRegistrationGate.permit(_weak_outsider(club_id).get("id", ""), club_id)
 	var threshold := MarketEligibility.permit_threshold(association)
 	if threshold <= 0:
 		return {"ok": true, "reason": "no permit regime in %s" % association}
@@ -172,7 +172,7 @@ static func _freeze_verdict(club_id: String, competition_id: String) -> Dictiona
 	if outsider.is_empty():
 		return {"ok": false, "reason": "no outsider"}
 	var closed := "2026-10-20"
-	var out := MarketRegistration.register(str(outsider["id"]), club_id, competition_id,
+	var out := MarketRegistrationGate.register(str(outsider["id"]), club_id, competition_id,
 		"permanent", "", _season_index(), closed)
 	return {"ok": str(out.get("code", "")) == MarketDealRules.WINDOW_CLOSED,
 		"code": str(out.get("code", "")), "date": closed}

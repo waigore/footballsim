@@ -100,7 +100,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 	var season_index := int(deal.get("season_index", 0))
 	var kind := str(deal.get("kind", "permanent"))
 	if seller != "":
-		MarketRegistration.close(player_id, seller, str(deal.get("id", "")))
+		MarketRegistrationGate.close(player_id, seller, str(deal.get("id", "")))
 	var state := SquadList.REGISTERED
 	if str(mode.get("registration", "")) == "refuse":
 		state = SquadList.INELIGIBLE
@@ -108,13 +108,13 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 		return state
 	if state == SquadList.INELIGIBLE:
 		var player := MarketRegistration.player_of(player_id)
-		MarketRegistration.write(player_id, competition_id, buyer, kind,
+		MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
 			SquadList.INELIGIBLE, MarketDealRules.LIST, str(deal.get("id", "")), season_index,
 			str(player.get("homegrown_club_id", "")),
 			MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
 			MarketDealRules.LIST)
 	else:
-		var registered := MarketRegistration.register(player_id, buyer, competition_id, kind,
+		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
 			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal))
 		state = str(registered.get("state", SquadList.REGISTERED))
 		if not bool(registered.get("ok", false)):
@@ -122,7 +122,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 			if not forced:
 				return state
 			var signed := MarketRegistration.player_of(player_id)
-			MarketRegistration.write(player_id, competition_id, buyer, kind,
+			MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
 				SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
 				str(deal.get("id", "")), season_index,
 				str(signed.get("homegrown_club_id", "")),

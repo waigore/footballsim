@@ -129,7 +129,7 @@ func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
 		+ "ORDER BY ovr DESC LIMIT 1;", [club_id, competition_id]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, outsider])
-	var out := MarketRegistration.register(outsider, club_id, competition_id, "permanent", "",
+	var out := MarketRegistrationGate.register(outsider, club_id, competition_id, "permanent", "",
 		1, DATE)
 	assert_false(bool(out.get("ok", false)), "an embargoed club registered a signing")
 	assert_eq(str(out.get("code", "")), MarketDealRules.FFP, "the refusal does not name FFP")
