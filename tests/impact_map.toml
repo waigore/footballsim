@@ -334,6 +334,17 @@ suites = [
   "test_market_contracts.gd",
 ]
 
+# League rules templates/store/facade: kept off the full league domain so a
+# rules-module edit stays inside the tier-1 five-minute budget.
+[domains.league_rules]
+suites = [
+  "test_league_rules.gd",
+  "test_league_rules_migration.gd",
+  "test_german_relegation.gd",
+  "test_league_season.gd",
+  "test_season_rollover.gd",
+]
+
 # God-mode season: saves, rules, calendar, season clock, synthetic events, the
 # chosen XI and the league surfaces. One group, because a change in any layer
 # can move the season loop. The sheet-geometry suite rides here too: the hub's
@@ -1108,6 +1119,16 @@ domain = "save"
 [[rules]]
 match = "scripts/data/league_standings.gd*"
 domain = "market_ffp"
+
+# Rules templates/store/facade (#578): ahead of the broad league_* rule so a
+# rules-only edit does not pull the whole season domain past five minutes.
+[[rules]]
+match = "scripts/data/league_rules*.gd*"
+domain = "league_rules"
+
+[[rules]]
+match = "tests/test_league_rules*.gd*"
+domain = "league_rules"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"
