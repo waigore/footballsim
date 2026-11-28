@@ -72,7 +72,7 @@ func _clearance(season: LeagueSeason) -> void:
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
-	var deal := MarketDeals.propose(season, from, to, player, _deal_terms(player), DATE)
+	var deal := MarketDeals.propose(season.save, from, to, player, _deal_terms(player), DATE)
 	var agreed := MarketDeals.agree(str(deal.get("deal", "")), DATE)
 	print("EXIT clearance=", str(agreed.get("state", "")), " clears=", str(agreed.get("clears_on", "")))
 	scene.wiki_host.open_page(WikiModel.PLAYER, player)
@@ -107,7 +107,7 @@ func _deal_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 
 func _seal(season: LeagueSeason, from: String, to: String, player: String,
 		terms: Dictionary) -> Dictionary:
-	var deal := MarketDeals.propose(season, from, to, player, terms, DATE)
+	var deal := MarketDeals.propose(season.save, from, to, player, terms, DATE)
 	MarketDeals.agree(str(deal.get("deal", "")), DATE)
 	return MarketDeals.seal(str(deal.get("deal", "")), DATE)
 

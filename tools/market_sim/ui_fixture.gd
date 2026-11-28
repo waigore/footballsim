@@ -28,7 +28,7 @@ static func run(options: Dictionary) -> Dictionary:
 		var terms := {"fee": 5_000_000 + i * 500_000,
 			"wage": int(contract.get("wage", 5000)), "years": 3, "agent_fee": 0,
 			"signing_bonus": 0, "sell_on": 0.0}
-		var deal := str(MarketDeals.propose(season, from, to, player, terms, date).get("deal", ""))
+		var deal := str(MarketDeals.propose(season.save, from, to, player, terms, date).get("deal", ""))
 		if deal == "":
 			continue
 		MarketDeals.negotiate(deal, date)
@@ -44,7 +44,7 @@ static func run(options: Dictionary) -> Dictionary:
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;",
 		[str(clubs[5 % clubs.size()])]).get("id", ""))
 	if doomed_player != "":
-		var doomed := str(MarketDeals.propose(season, str(clubs[5 % clubs.size()]),
+		var doomed := str(MarketDeals.propose(season.save, str(clubs[5 % clubs.size()]),
 			str(clubs[0]), doomed_player, {"fee": 6_000_000,
 				"wage": int(MarketDealRecords.active_contract(doomed_player).get("wage", 5000)),
 				"years": 2, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0},

@@ -154,7 +154,7 @@ static func list_verdict(deal: Dictionary) -> Dictionary:
 	var buyer := str(deal.get("to_club_id", ""))
 	var player := str(deal.get("player_id", ""))
 	for competition_id in SquadList.entries(buyer):
-		var checked := SquadList.verdict(buyer, str(competition_id), player)
+		var checked := SquadListEligibility.verdict(buyer, str(competition_id), player)
 		if not bool(checked.get("ok", true)):
 			return fail(LIST, "%s: %s" % [
 				str(PLRepository.shared().competition_name(str(competition_id))),

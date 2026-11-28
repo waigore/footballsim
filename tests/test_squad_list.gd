@@ -114,7 +114,7 @@ func _fill_list(club: String, competition_id: String, seller: String) -> void:
 		"SELECT id FROM player WHERE club_id = ? AND age >= 21 ORDER BY id;", [club])
 	for row in squad:
 		SquadList.register(club, competition_id, str(row["id"]), SquadList.REGISTERED)
-	var used := SquadList.slots_used(club, competition_id)
+	var used := SquadListEligibility.slots_used(club, competition_id)
 	while used < SquadList.slots():
 		var rider := _extra_adult(seller)
 		assert_true(rider != "", "the league ran out of adults")
@@ -148,11 +148,11 @@ func test_the_seed_registers_every_uefa_entrant() -> void:
 func test_a_real_club_reads_a_twenty_five_slot_list() -> void:
 	var season := _europe("List Reading")
 	var club := _real_entrant("UCL")
-	var reading := SquadList.reading(club, "UCL")
+	var reading := SquadListBootstrap.reading(club, "UCL")
 	assert_false(reading.is_empty(), "the entrant publishes no list")
 	assert_eq(int(reading["slots"]), 25, "the list is not twenty-five slots")
 	assert_eq(int(reading["trained_min"]), 4, "the list lost its trained places")
-	assert_eq(int(reading["slots_used"]), SquadList.slots_used(club, "UCL"),
+	assert_eq(int(reading["slots_used"]), SquadListEligibility.slots_used(club, "UCL"),
 		"the reading disagrees with the list")
 	assert_true((reading["players"] as Array).size() > 0, "the list names nobody")
 	assert_eq(str(reading["competition"]), "UCL", "the reading names the wrong competition")
@@ -169,11 +169,11 @@ func test_an_under_21_player_takes_no_slot() -> void:
 		youth = str(row["id"])
 		break
 	assert_true(youth != "", "the entrant has no under-21 player")
-	assert_true(SquadList.exempt(youth), "an under-21 player was counted")
-	var before := SquadList.slots_used(club, "UCL")
+	assert_true(SquadListEligibility.exempt(youth), "an under-21 player was counted")
+	var before := SquadListEligibility.slots_used(club, "UCL")
 	SquadList.register(club, "UCL", youth, SquadList.REGISTERED)
-	assert_eq(SquadList.slots_used(club, "UCL"), before, "an exempt player consumed a slot")
-	var reading := SquadList.reading(club, "UCL")
+	assert_eq(SquadListEligibility.slots_used(club, "UCL"), before, "an exempt player consumed a slot")
+	var reading := SquadListBootstrap.reading(club, "UCL")
 	var exempt := 0
 	for player in reading["players"]:
 		if bool(player["exempt"]):
@@ -187,11 +187,11 @@ func test_the_twenty_sixth_signing_refuses_with_list_full() -> void:
 	var club := _eng_entrant()
 	var seller := _seller()
 	_fill_list(club, "UCL", seller)
-	assert_eq(SquadList.slots_used(club, "UCL"), SquadList.slots(),
+	assert_eq(SquadListEligibility.slots_used(club, "UCL"), SquadList.slots(),
 		"the list did not fill to its cap")
 	var rider := _extra_adult(seller)
 	assert_true(rider != "", "the seller has no adult left")
-	var verdict := SquadList.verdict(club, "UCL", rider)
+	var verdict := SquadListEligibility.verdict(club, "UCL", rider)
 	assert_false(bool(verdict.get("ok", true)), "a full list accepted a signing")
 	assert_eq(str(verdict.get("code", "")), SquadList.FULL, "the refusal has no code")
 	var agreed := MarketDeals.agree(_propose(season, seller, club, rider,
@@ -229,7 +229,7 @@ func test_the_club_page_shows_the_uefa_list() -> void:
 	var club := _real_entrant("UCL")
 	var page := WikiTeam.page(club)
 	var heading := "%s LIST  ·  %d / %d" % [LeagueUefa.name_of("UCL").to_upper(),
-		SquadList.slots_used(club, "UCL"), SquadList.slots()]
+		SquadListEligibility.slots_used(club, "UCL"), SquadList.slots()]
 	var found := false
 	var rows := 0
 	for block in page.get("blocks", []):
@@ -278,10 +278,10 @@ func test_a_refused_registration_also_refuses_the_uefa_row() -> void:
 
 func test_the_engine_refuses_an_empty_list_call() -> void:
 	assert_true(SquadList.entries("").is_empty(), "an empty club named a list")
-	assert_true(SquadList.reading("", "UCL").is_empty(), "an empty club read a list")
+	assert_true(SquadListBootstrap.reading("", "UCL").is_empty(), "an empty club read a list")
 	assert_eq(SquadList.state_of("", "UCL"), "", "an empty player held a state")
 	assert_false(SquadList.register("", "UCL", "", SquadList.REGISTERED), "an empty row wrote")
-	assert_true(bool(SquadList.verdict("", "UCL", "").get("ok", false)), "an empty verdict refused")
-	assert_true(bool(SquadList.verdict("ENG-ARS1", "PL", "x").get("ok", false)),
+	assert_true(bool(SquadListEligibility.verdict("", "UCL", "").get("ok", false)), "an empty verdict refused")
+	assert_true(bool(SquadListEligibility.verdict("ENG-ARS1", "PL", "x").get("ok", false)),
 		"a domestic competition was listed")
 	assert_true(SquadList.ineligible_ids("", "UCL").is_empty(), "an empty club refused a player")

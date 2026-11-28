@@ -119,7 +119,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 	for listed in SquadList.entries(buyer):
 		if str(listed) == competition_id:
 			continue
-		var ok := bool(SquadList.verdict(buyer, str(listed), player_id).get("ok", true))
+		var ok := bool(SquadListEligibility.verdict(buyer, str(listed), player_id).get("ok", true))
 		SquadList.register(buyer, str(listed), player_id,
 			SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
 			"" if ok and not refused else MarketDealRules.LIST,
