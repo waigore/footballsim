@@ -54,10 +54,20 @@ static func run(options: Dictionary) -> Dictionary:
 
 
 static func _play_out(season: LeagueSeason) -> bool:
-	var guard := 0
-	while season.save.status() != "complete" and guard < 900:
-		season.advance()
-		guard += 1
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id FROM league_fixture WHERE status <> 'played';"):
+		var home := str(row["home_club_id"])
+		var away := str(row["away_club_id"])
+		var hg := 3 if home < away else 1
+		var ag := 1 if home < away else 3
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+	season.save.set_status("complete")
+	season.save.reload()
 	return season.save.status() == "complete"
 
 
