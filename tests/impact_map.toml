@@ -551,6 +551,11 @@ domain = "market_ui"
 match = "scripts/ui/league_save_doors.gd*"
 domain = "market_ui"
 
+# Delete confirm only calls save lifecycle; keep it off the league catch-all.
+[[rules]]
+match = "scripts/ui/league_delete.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/ui/league_panel*.gd*"
 domain = "market_ui"
