@@ -62,7 +62,7 @@ func _terms(player_id: String, fee: int = 5_000_000) -> Dictionary:
 
 func _propose(season: LeagueSeason, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
-	return str(MarketDeals.propose(season, from, to, player, terms, date).get("deal", ""))
+	return str(MarketDeals.propose(season.save, from, to, player, terms, date).get("deal", ""))
 
 
 func _count(kind: String) -> int:

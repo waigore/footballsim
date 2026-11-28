@@ -748,7 +748,7 @@ domain = "market_deals"
 
 # UEFA squad lists (#448): their own read model, kept off the league domain.
 [[rules]]
-match = "scripts/sim/market/squad_list.gd*"
+match = "scripts/sim/market/squad_list*.gd*"
 domain = "squad_list"
 
 [[rules]]

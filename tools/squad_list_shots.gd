@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var club := _english_entrant()
 	var seller := _seller()
 	_fill_list(club, seller)
-	print("LIST %s used=%d/%d" % [club, SquadList.slots_used(club, "UCL"), SquadList.slots()])
+	print("LIST %s used=%d/%d" % [club, SquadListEligibility.slots_used(club, "UCL"), SquadList.slots()])
 	await _pose(Vector2(1600.0, 900.0), club, "issue448_uefa_list")
 	var rider := _extra_adult(seller)
 	if rider != "":
@@ -96,7 +96,7 @@ func _fill_list(club: String, seller: String) -> void:
 	for row in PLDatabase.rows(
 			"SELECT id FROM player WHERE club_id = ? AND age >= 21 ORDER BY id;", [club]):
 		SquadList.register(club, "UCL", str(row["id"]), SquadList.REGISTERED)
-	var used := SquadList.slots_used(club, "UCL")
+	var used := SquadListEligibility.slots_used(club, "UCL")
 	while used < SquadList.slots():
 		var rider := _extra_adult(seller)
 		if rider == "":

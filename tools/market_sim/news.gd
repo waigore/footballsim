@@ -30,7 +30,7 @@ static func run(options: Dictionary) -> Dictionary:
 		var fee := 5_000_000 + i * 250_000
 		var terms := {"fee": fee, "wage": int(contract.get("wage", 5000)), "years": 3,
 			"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
-		var deal := MarketDeals.propose(season, from, to, player, terms, date)
+		var deal := MarketDeals.propose(season.save, from, to, player, terms, date)
 		var deal_id := str(deal.get("deal", ""))
 		if deal_id == "":
 			failures.append({"deal": "", "reason": "propose"})
@@ -44,7 +44,7 @@ static func run(options: Dictionary) -> Dictionary:
 			MarketDeals.force(deal_id, date)
 		elif i % 7 == 5:
 			var other := str(clubs[(i + 2) % clubs.size()])
-			var blocked := MarketDeals.propose(season, from, other, player, terms, date)
+			var blocked := MarketDeals.propose(season.save, from, other, player, terms, date)
 			var blocked_id := str(blocked.get("deal", ""))
 			if blocked_id != "":
 				MarketDeals.block(blocked_id, date, "scripted veto")
@@ -60,7 +60,7 @@ static func run(options: Dictionary) -> Dictionary:
 		var failed_terms := {"fee": 6_000_000,
 			"wage": int(MarketDealRecords.active_contract(failed_player).get("wage", 5000)),
 			"years": 2, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
-		var doomed := MarketDeals.propose(season, failed_from, str(clubs[0]), failed_player,
+		var doomed := MarketDeals.propose(season.save, failed_from, str(clubs[0]), failed_player,
 			failed_terms, closed)
 		MarketDeals.agree(str(doomed.get("deal", "")), closed)
 	var kinds := {}

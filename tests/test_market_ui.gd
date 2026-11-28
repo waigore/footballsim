@@ -70,7 +70,7 @@ func _terms(player_id: String, fee: int = 100_000, wage: int = -1) -> Dictionary
 
 func _propose(season: LeagueSeason, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
-	return str(MarketDeals.propose(season, from, to, player, terms, date).get("deal", ""))
+	return str(MarketDeals.propose(season.save, from, to, player, terms, date).get("deal", ""))
 
 
 func _registration(player_id: String, club_id: String) -> Dictionary:
