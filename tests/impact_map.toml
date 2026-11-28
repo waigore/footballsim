@@ -441,6 +441,25 @@ suites = [
   "test_market_contracts.gd",
 ]
 
+# Shared season mint/snapshot helper for market and calendar suites. Mapped
+# narrowly so editing it does not trip tests/support/** full=true past the
+# tier-1 5 min budget.
+[domains.season_mint]
+suites = [
+  "test_cup_season.gd",
+  "test_market_ai.gd",
+  "test_market_clauses.gd",
+  "test_market_clearance.gd",
+  "test_market_contracts.gd",
+  "test_market_deals.gd",
+  "test_market_finance.gd",
+  "test_market_loans.gd",
+  "test_market_news.gd",
+  "test_market_windows.gd",
+  "test_season_rollover.gd",
+  "test_uefa_season.gd",
+]
+
 # Encyclopedia screens: page data, the sheet itself and every door into it.
 [domains.wiki]
 suites = [
@@ -1393,6 +1412,12 @@ domain = "hud_chrome"
 [[rules]]
 match = "tests/check_poisson_agreement.gd*"
 domain = "poisson"
+
+# Season mint helper: before the support/** catch-all so a mint edit stays on
+# its consumer suites inside the tier-1 5 min budget.
+[[rules]]
+match = "tests/support/season_mint.gd*"
+domain = "season_mint"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
