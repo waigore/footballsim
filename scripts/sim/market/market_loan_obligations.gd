@@ -2,7 +2,7 @@ class_name MarketLoanObligations
 extends RefCounted
 
 
-static func due(season: LeagueSeason, date: String) -> Array:
+static func due(_save: LeagueSave, date: String) -> Array:
 	var out: Array = []
 	if not MarketLoans.available() or date == "":
 		return out
@@ -16,23 +16,23 @@ static func due(season: LeagueSeason, date: String) -> Array:
 	return out
 
 
-static func review(season: LeagueSeason, date: String) -> Dictionary:
+static func review(save: LeagueSave, date: String) -> Dictionary:
 	var returned := 0
-	for loan_id in due(season, date):
+	for loan_id in due(save, date):
 		var out := MarketLoans.return_loan(str(loan_id), date)
 		if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
 			returned += 1
-	var triggered := fire(season, date)
+	var triggered := fire(save, date)
 	return {"returned": returned, "converted": triggered}
 
 
-static func fire(season: LeagueSeason, date: String) -> int:
+static func fire(save: LeagueSave, date: String) -> int:
 	var fired := 0
 	for loan in MarketLoanRecords.all_active():
 		var kind := str(loan.get("trigger_kind", ""))
 		if kind == "":
 			continue
-		if not triggered(season, loan, date):
+		if not triggered(save, loan, date):
 			continue
 		var out := MarketLoans.buy(str(loan.get("id", "")), date)
 		if str(out.get("state", "")) == MarketLoanRecords.CONVERTED:
@@ -47,7 +47,7 @@ static func trigger(loan_id: String, date: String) -> Dictionary:
 	return MarketLoans.buy(loan_id, date)
 
 
-static func triggered(season: LeagueSeason, loan: Dictionary, date: String) -> bool:
+static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
 	var kind := str(loan.get("trigger_kind", ""))
 	if kind == "":
 		return false
@@ -62,11 +62,11 @@ static func triggered(season: LeagueSeason, loan: Dictionary, date: String) -> b
 				+ "WHERE club_id = ? AND player_id = ?;", [loanee, player_id]).get("n", 0))
 			return apps >= needed
 		"club_promoted":
-			return promoted(season, loanee)
+			return promoted(save, loanee)
 		"league_position":
 			return position_met(loanee, int(value))
 		"season_end":
-			return season_over(season, date)
+			return season_over(save, date)
 	return false
 
 
@@ -85,10 +85,10 @@ static func last_fixture_passed(loanee_club_id: String, date: String) -> bool:
 	return int(any.get("n", 0)) > 0
 
 
-static func promoted(season: LeagueSeason, club_id: String) -> bool:
-	if season == null or season.record == null or season.save == null:
+static func promoted(save: LeagueSave, club_id: String) -> bool:
+	if save == null:
 		return false
-	var payload := SeasonSettle.stored_payload(season)
+	var payload := linked_payload(save)
 	for key in ["pyramid", "promotion"]:
 		var part: Dictionary = payload.get(key, {})
 		if part.is_empty():
@@ -100,6 +100,17 @@ static func promoted(season: LeagueSeason, club_id: String) -> bool:
 			if (entry as Dictionary).get("to_top", []).has(club_id):
 				return true
 	return false
+
+
+static func linked_payload(save: LeagueSave) -> Dictionary:
+	if save == null:
+		return {}
+	var stored: Variant = save.meta.get("linked_end", "")
+	if stored is String and str(stored) != "":
+		var parsed: Variant = JSON.parse_string(str(stored))
+		if parsed is Dictionary:
+			return parsed
+	return {}
 
 
 static func position_met(club_id: String, wanted: int) -> bool:
@@ -115,12 +126,14 @@ static func position_met(club_id: String, wanted: int) -> bool:
 	return false
 
 
-static func season_over(season: LeagueSeason, date: String) -> bool:
-	if season == null or season.record == null:
+static func season_over(save: LeagueSave, date: String) -> bool:
+	if save == null:
 		return false
-	if season.record.fixtures.unplayed() == 0:
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played';")
+	if int(row.get("n", 0)) == 0:
 		return true
-	if season.save == null:
+	if save.actives.is_empty():
 		return false
-	var end := str(season.save.rules.get("season_end", ""))
+	var end := str(save.rules_for(str(save.actives[0])).get("season_end", ""))
 	return end != "" and date >= end

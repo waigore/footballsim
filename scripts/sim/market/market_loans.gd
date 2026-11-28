@@ -6,16 +6,21 @@ static func available() -> bool:
 	return MarketLoanRecords.available() and MarketDeals.available()
 
 
-static func propose(season: LeagueSeason, parent_id: String, loanee_id: String, player_id: String,
+static func propose(save_in: Variant, parent_id: String, loanee_id: String, player_id: String,
 		terms: Dictionary, date: String = "") -> Dictionary:
 	if parent_id == "" or loanee_id == "" or player_id == "" or not available():
 		return {"ok": false, "reason": MarketLoanRules.TERMS}
+	var save: LeagueSave = null
+	if save_in is LeagueSave:
+		save = save_in
+	elif save_in != null:
+		save = save_in.save as LeagueSave
 	var day := str(terms.get("start_date", date))
 	var index := 0
-	if season != null and season.save != null:
-		index = season.save.season_index()
+	if save != null:
+		index = save.season_index()
 		if day == "":
-			day = season.save.current_date()
+			day = save.current_date()
 	if day == "":
 		return {"ok": false, "reason": "no_date"}
 	var id := loan_id(player_id, day)
@@ -132,24 +137,24 @@ static func buy(loan_id: String, date: String) -> Dictionary:
 	return out
 
 
-static func due(season: LeagueSeason, date: String) -> Array:
-	return MarketLoanObligations.due(season, date)
+static func due(_save: LeagueSave, date: String) -> Array:
+	return MarketLoanObligations.due(_save, date)
 
 
-static func review(season: LeagueSeason, date: String) -> Dictionary:
-	return MarketLoanObligations.review(season, date)
+static func review(save: LeagueSave, date: String) -> Dictionary:
+	return MarketLoanObligations.review(save, date)
 
 
-static func fire_obligations(season: LeagueSeason, date: String) -> int:
-	return MarketLoanObligations.fire(season, date)
+static func fire_obligations(save: LeagueSave, date: String) -> int:
+	return MarketLoanObligations.fire(save, date)
 
 
 static func trigger(loan_id: String, date: String) -> Dictionary:
 	return MarketLoanObligations.trigger(loan_id, date)
 
 
-static func triggered(season: LeagueSeason, loan: Dictionary, date: String) -> bool:
-	return MarketLoanObligations.triggered(season, loan, date)
+static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
+	return MarketLoanObligations.triggered(save, loan, date)
 
 
 static func answer(loan_id: String) -> Dictionary:
