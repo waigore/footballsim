@@ -181,3 +181,29 @@ func test_edge_dates_and_tick_guards() -> void:
 	assert_eq(MarketTick.walk(null, "2026-08-01", "2026-08-02"), 0, "a null walk still advances")
 	assert_eq(MarketTick.window_days("", "2026-08-02", "ENG"), 0, "a blank from-date still counts")
 	assert_true(MarketTick.roll(null, "2026-08-20", "deal") >= 0.0, "a null season cannot roll")
+
+
+func test_the_isolated_verb_reports_open_and_closed_and_names_no_deal_or_ledger() -> void:
+	var source := FileAccess.get_file_as_string("res://tools/market_sim/windows.gd")
+	for forbidden in ["MarketDeals", "MarketDealRecords", "MarketFinance", "MarketLedger",
+			"MarketLoans"]:
+		assert_false(source.contains(forbidden),
+			"the windows verb reads %s, so the run is not isolated" % forbidden)
+	var verb: Script = load("res://tools/market_sim/windows.gd")
+	var open_run: Dictionary = verb.run({"date": "2026-08-01"})
+	assert_true(bool(open_run.get("ok", false)), "the isolated verb refused an August date")
+	assert_eq(int(open_run.get("open", -1)), 4, "August does not open all four associations")
+	assert_eq((open_run.get("associations", []) as Array).size(), 4,
+		"the isolated verb dropped an association")
+	var shut_run: Dictionary = verb.run({"date": "2026-09-02"})
+	assert_true(bool(shut_run.get("ok", false)), "the isolated verb refused a September date")
+	assert_eq(int(shut_run.get("open", -1)), 0, "2 September still opens an association")
+	var fee: Dictionary = shut_run.get("fee", {})
+	assert_false(bool(fee.get("ok", true)), "the isolated verb signed a fee deal outside a window")
+	assert_eq(str(fee.get("reason", "")), "window_closed", "the isolated refusal has no reason")
+	assert_eq(str(fee.get("opens_on", "")), "2027-01-01", "the isolated refusal loses the opening")
+	var free: Dictionary = shut_run.get("free_agent", {})
+	assert_true(bool(free.get("ok", false)), "the isolated verb refused a free agent")
+	var blank: Dictionary = verb.run({"date": ""})
+	assert_true(bool(blank.get("ok", false)), "the isolated verb refused a default date")
+	assert_eq(int(blank.get("open", -1)), 4, "the default date does not fall in the summer window")
