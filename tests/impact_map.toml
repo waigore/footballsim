@@ -89,6 +89,13 @@ suites = [
   "test_back_request.gd",
 ]
 
+# main.gd alone: the match scene entry that constructs the engine. Kept off the
+# full match_input group so a one-line ctor change stays inside five minutes.
+[domains.main]
+suites = [
+  "test_match_input.gd",
+]
+
 # The pre-match briefing: its model, its pitch and doors, and the availability
 # it reads (#155–#157). A change in either layer can move the other. The one
 # competition a match is billed in (#209) rides here too: the briefing's caption
@@ -238,13 +245,7 @@ suites = [
 suites = [
   "test_market_deals.gd",
   "test_market_contracts.gd",
-  "test_market_finance.gd",
-  "test_market_windows.gd",
   "test_league_save.gd",
-  "test_season_rollover.gd",
-  "test_market_loans.gd",
-  "test_market_clauses.gd",
-  "test_market_clearance.gd",
 ]
 
 # Loans (#445), clauses and attribution (#446) and clearance (#447): three
@@ -256,10 +257,24 @@ suites = [
   "test_market_clauses.gd",
   "test_market_clearance.gd",
   "test_market_deals.gd",
-  "test_market_contracts.gd",
   "test_market_finance.gd",
   "test_market_windows.gd",
+]
+
+# World AI (#450): the day tick, shortlist and completeness top-up. Kept off
+# market_levels so a loan/clause edit does not drag the AI suite into tier 1.
+[domains.market_ai]
+suites = [
   "test_market_ai.gd",
+  "test_market_deals.gd",
+  "test_market_windows.gd",
+  "test_market_finance.gd",
+]
+
+# Youth intake (#451): the generated class only. Rollover keeps its own suite.
+[domains.youth_intake]
+suites = [
+  "test_youth_intake.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -289,7 +304,6 @@ suites = [
   "test_attr_view.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
-  "test_market_ai.gd",
 ]
 
 # God-mode season: saves, rules, calendar, season clock, synthetic events, the
@@ -513,35 +527,43 @@ domain = "market_ui"
 # ----------------------------------------------------------------- sim ---
 
 [[rules]]
-match = "scripts/sim/commentary.gd*"
+match = "scripts/sim/commentary/commentary.gd*"
 domain = "commentary"
 
 [[rules]]
-match = "scripts/sim/commentary_live.gd*"
+match = "scripts/sim/commentary/commentary_render.gd*"
 domain = "commentary"
 
 [[rules]]
-match = "scripts/sim/commentary_restarts.gd*"
+match = "scripts/sim/commentary/commentary_pick.gd*"
 domain = "commentary"
 
 [[rules]]
-match = "scripts/sim/commentary_bench.gd*"
+match = "scripts/sim/commentary/commentary_live.gd*"
 domain = "commentary"
 
 [[rules]]
-match = "scripts/sim/kits.gd*"
+match = "scripts/sim/commentary/commentary_restarts.gd*"
+domain = "commentary"
+
+[[rules]]
+match = "scripts/sim/commentary/commentary_bench.gd*"
+domain = "commentary"
+
+[[rules]]
+match = "scripts/sim/shared/kits.gd*"
 domain = "kits"
 
 [[rules]]
-match = "scripts/sim/poisson_model.gd*"
+match = "scripts/sim/shared/poisson_model.gd*"
 domain = "poisson"
 
 [[rules]]
-match = "scripts/sim/match_engine_actions.gd*"
+match = "scripts/sim/match_engine/match_engine_actions.gd*"
 domain = "finishing"
 
 [[rules]]
-match = "scripts/sim/match_contact.gd*"
+match = "scripts/sim/shared/match_contact.gd*"
 domain = "match_engine"
 
 [[rules]]
@@ -551,7 +573,7 @@ domain = "match_engine"
 # The keeper's own boot (KICKING): read into the long ball he strikes, so the
 # goal-kick lane and the on-ball keeper distribution both mount it.
 [[rules]]
-match = "scripts/sim/match_kicking.gd*"
+match = "scripts/sim/shared/match_kicking.gd*"
 domain = "match_engine"
 
 [[rules]]
@@ -559,103 +581,103 @@ match = "tests/test_kicking.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_duels.gd*"
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_rules.gd*"
+match = "scripts/sim/match_engine/match_engine_rules.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/match_engine_bench.gd*"
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/match_stats.gd*"
+match = "scripts/sim/shared/match_stats.gd*"
 domain = "match_stats"
 
 [[rules]]
-match = "scripts/sim/match_engine_clock.gd*"
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
 domain = "match_laws"
 
 # Snapshot serialize peeled off the clock: same laws suites still cover it.
 [[rules]]
-match = "scripts/sim/match_engine_snapshot.gd*"
+match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "match_laws"
 
 # Extra time and shootouts: the decider lane rides the clock it extends, and
 # its own lines ride with it.
 [[rules]]
-match = "scripts/sim/match_engine_decider.gd*"
+match = "scripts/sim/match_engine/match_engine_decider.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/commentary_extra_time.gd*"
+match = "scripts/sim/commentary/commentary_extra_time.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/match_engine_play.gd*"
+match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine.gd*"
+match = "scripts/sim/match_engine/match_engine.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_restarts.gd*"
+match = "scripts/sim/shared/match_restarts.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_core.gd*"
+match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_squad.gd*"
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_pitch.gd*"
+match = "scripts/sim/match_engine/match_engine_pitch.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_engine_presentation.gd*"
+match = "scripts/sim/match_engine/match_engine_presentation.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/match_ai.gd*"
+match = "scripts/sim/match/match_ai.gd*"
 domain = "match_engine"
 
 # Off-ball shape, press and marks: still the brain's suite (tactics + laws).
 [[rules]]
-match = "scripts/sim/match_ai_shapes.gd*"
+match = "scripts/sim/match/match_ai_shapes.gd*"
 domain = "match_engine"
 
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
 # suite: same theme, one boot.
 [[rules]]
-match = "scripts/sim/match_marking.gd*"
+match = "scripts/sim/shared/match_marking.gd*"
 domain = "tactics"
 
 # The on-ball half of the brain shares MatchAI's suite: off it no carrier
 # decision has a test.
 [[rules]]
-match = "scripts/sim/match_ai_choices.gd*"
+match = "scripts/sim/match/match_ai_choices.gd*"
 domain = "match_ai_choices"
 
 [[rules]]
-match = "scripts/sim/tactics.gd*"
+match = "scripts/sim/shared/tactics.gd*"
 domain = "tactics"
 
 # Season clock, calendar, synthetic events and the strongest XI: one theme.
 [[rules]]
-match = "scripts/sim/league_season.gd*"
+match = "scripts/sim/league/league_season.gd*"
 domain = "league"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
 # season domain into tier 1.
 [[rules]]
-match = "scripts/sim/league_europe*.gd*"
+match = "scripts/sim/league/league_europe*.gd*"
 domain = "europe"
 
 [[rules]]
@@ -664,31 +686,47 @@ domain = "europe"
 
 # The planner's suggested watches read the table and flag fixtures.
 [[rules]]
-match = "scripts/sim/league_planner.gd*"
+match = "scripts/sim/league/league_planner.gd*"
 domain = "league"
 
 # Cup pool rebuild (#506): before the league_* and market/** catch-alls.
 [[rules]]
-match = "scripts/sim/league_cup_pools.gd*"
+match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
+# Rollover lives in season_bridge after the package move (#522). The youth
+# suite already pins intake; the rollover suite rides edits to its own test.
 [[rules]]
-match = "scripts/sim/market/season_rollover.gd*"
-domain = "market_deals"
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "youth_intake"
 
 [[rules]]
 match = "tests/test_season_rollover.gd*"
-domain = "market_deals"
+domain = "youth_intake"
 
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
 # the squad_list domain instead of the full league suite.
 [[rules]]
-match = "scripts/sim/league_season_boot.gd*"
+match = "scripts/sim/league/league_season_boot.gd*"
 domain = "squad_list"
+
+# Date advance between fixtures: market tick + AI day step. Before the
+# league_* catch-all so a clock edit stays inside the tier-1 budget.
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "market_ai"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
-match = "scripts/sim/league_*.gd*"
+match = "scripts/sim/league/league_*.gd*"
+domain = "league"
+
+[[rules]]
+match = "scripts/sim/league/season_*.gd*"
+domain = "league"
+
+[[rules]]
+match = "scripts/sim/season_bridge/**"
 domain = "league"
 
 # UEFA list registration and list_check (#448): before the deal*.gd* rule so
@@ -752,35 +790,39 @@ domain = "market_levels"
 # amortisation the FFP line reads and the per-day tick that reviews loans. They
 # stay on the narrow level domain instead of the broad league group.
 [[rules]]
-match = "scripts/sim/market/market_finance.gd*"
+match = "scripts/sim/market/market_finance*.gd*"
 domain = "market_levels"
 
 [[rules]]
 match = "scripts/sim/market/market_tick.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
-# rides the narrow level domain, not the whole league group, inside the budget.
+# rides the narrow AI domain, not market_levels or the whole league group.
 [[rules]]
 match = "scripts/sim/market/market_ai.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_needs.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_shortlist.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/sim/market/market_completeness.gd*"
-domain = "market_levels"
+domain = "market_ai"
 
 [[rules]]
 match = "scripts/data/market_valuation.gd*"
-domain = "market_levels"
+domain = "market_ai"
+
+[[rules]]
+match = "tests/test_market_ai.gd*"
+domain = "market_ai"
 
 # Market modules with their own suites (#451/#452/#453): intake, the list,
 # the news feed and the contract bootstrap ride the deal domain so a market
@@ -795,7 +837,11 @@ domain = "market_deals"
 
 [[rules]]
 match = "scripts/sim/market/youth_intake.gd*"
-domain = "market_deals"
+domain = "youth_intake"
+
+[[rules]]
+match = "tests/test_youth_intake.gd*"
+domain = "youth_intake"
 
 [[rules]]
 match = "scripts/sim/market/market_news.gd*"
@@ -840,7 +886,7 @@ domain = "league"
 # Season availability and the pre-match briefing (#155–#157): the absence model,
 # its copy pack, the model/screen/host and the pitch all ride one domain.
 [[rules]]
-match = "scripts/sim/season_availability.gd*"
+match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
 
 [[rules]]
@@ -859,46 +905,46 @@ match = "scripts/data/match_billing.gd*"
 domain = "pre_match"
 
 [[rules]]
-match = "scripts/sim/fixture_calendar.gd*"
+match = "scripts/sim/shared/fixture_calendar.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/match_events.gd*"
+match = "scripts/sim/league/match_events.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/strongest_xi.gd*"
+match = "scripts/sim/league/strongest_xi.gd*"
 domain = "squad_list"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
 [[rules]]
-match = "scripts/sim/goal_highlight.gd*"
+match = "scripts/sim/goal/goal_highlight.gd*"
 domain = "league"
 
 # The AUTO clip's physics vignette: the same season theme as the pack it feeds.
 [[rules]]
-match = "scripts/sim/goal_vignette.gd*"
+match = "scripts/sim/goal/goal_vignette.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/goal_vignette_ai.gd*"
+match = "scripts/sim/goal/goal_vignette_ai.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/goal_vignette_cast.gd*"
+match = "scripts/sim/goal/goal_vignette_cast.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/goal_vignette_flight.gd*"
+match = "scripts/sim/goal/goal_vignette_flight.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/goal_vignette_penalty.gd*"
+match = "scripts/sim/goal/goal_vignette_penalty.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/league_highlights.gd*"
+match = "scripts/sim/league/league_highlights.gd*"
 domain = "league"
 
 [[rules]]
@@ -910,40 +956,40 @@ match = "scripts/view/highlight_director.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/match_manager.gd*"
+match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "managers"
 
 # Lever maps / apply and bench picks: same dugout as MatchManager, pinned by
 # the managers suite so a split cannot drift from the decision engine.
 [[rules]]
-match = "scripts/sim/match_manager_tactics.gd*"
+match = "scripts/sim/match_engine/match_manager_tactics.gd*"
 domain = "managers"
 
 [[rules]]
-match = "scripts/sim/match_manager_subs.gd*"
+match = "scripts/sim/match_engine/match_manager_subs.gd*"
 domain = "managers"
 
 # How long a dugout waits between tactical changes: the law's seven-minute floor
 # stretched by the manager's own `patience`. It is pinned by the managers suite
 # beside the decision engine it gates, so the domain is the same one.
 [[rules]]
-match = "scripts/sim/match_cadence.gd*"
+match = "scripts/sim/shared/match_cadence.gd*"
 domain = "managers"
 
 [[rules]]
-match = "scripts/sim/attributes.gd*"
+match = "scripts/sim/attrs/attributes.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/attr_roles.gd*"
+match = "scripts/sim/attrs/attr_roles.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/attr_keeper.gd*"
+match = "scripts/sim/attrs/attr_keeper.gd*"
 domain = "match_engine"
 
 [[rules]]
-match = "scripts/sim/pitch_queries.gd*"
+match = "scripts/sim/match/pitch_queries.gd*"
 domain = "pitch_queries"
 
 # ---------------------------------------------------------------- data ---
@@ -1231,7 +1277,7 @@ match = "tests/test_back_request.gd*"
 domain = "match_input"
 
 # The scene's presentation face, input router, clock loop and arena build share
-# main.gd's suite.
+# main.gd's suite (driven headlessly through the real main.gd).
 [[rules]]
 match = "scripts/view/match_view.gd*"
 domain = "match_input"
@@ -1245,6 +1291,10 @@ match = "scripts/view/match_playback.gd*"
 domain = "match_input"
 
 [[rules]]
+match = "scripts/main.gd*"
+domain = "main"
+
+[[rules]]
 match = "scripts/match_scene.gd*"
 domain = "hud_chrome"
 
@@ -1255,10 +1305,6 @@ domain = "match_input"
 
 [[rules]]
 match = "scripts/platform/**"
-domain = "hud_chrome"
-
-[[rules]]
-match = "scripts/main.gd*"
 domain = "hud_chrome"
 
 [[rules]]
