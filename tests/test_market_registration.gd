@@ -341,10 +341,16 @@ func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:
 	assert_eq(MarketRegistrationGate.close("", "x"), 0, "an empty close still wrote")
 	assert_eq(str(MarketRegistrationBoot.declare("", "PL").get("code", "")), "no_save",
 		"an empty declare still ran")
+	assert_eq(str(MarketRegistrationBoot.declare_entrants(null).get("reason", "")), "no_save",
+		"a missing save still declared entrants")
 	assert_eq(str(MarketRegistrationGate.admit("", _club_in("PL"), "PL").get("code", "")),
 		"no_player", "an empty admit still ran")
 	assert_eq(str(MarketRegistrationGate.admit(_player_at(_club_in("PL")), "missing", "PL")
 		.get("code", "")), "no_club", "a missing club still admitted")
+	assert_eq(str(MarketRegistrationGate.permit("", _club_in("PL")).get("reason", "")),
+		MarketRegistration.PERMIT, "an empty permit still cleared")
+	assert_eq(MarketRegistrationGate.verify("", _club_in("PL"), "PL", "permanent", "", -1),
+		MarketRegistration.REGISTERED, "an empty verify still wrote")
 	var full := {"slots": MarketEligibility.slots() + 1, "homegrown": 0, "club_trained": 0,
 		"association": 0, "non_eu": 0}
 	assert_in("list_full", MarketEligibility.breaches("PL", "ENG", full),
@@ -361,6 +367,24 @@ func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:
 	var declared := MarketRegistrationBoot.declare_entrants(season.save)
 	assert_true(bool(declared.get("ok", false)), "UEFA entrants could not declare")
 	assert_gte(int(declared.get("declared", 0)), 1, "no UEFA entrant was declared")
+	var quiet := _fresh("Registration Quiet", ["PL"], false)
+	var quiet_out := MarketRegistrationBoot.declare_entrants(quiet.save)
+	assert_true(bool(quiet_out.get("ok", false)), "a domestic-only save refused entrants")
+	assert_eq(int(quiet_out.get("declared", -1)), 0, "a quiet save still declared UEFA lists")
 	var listed := MarketDealRules.list_verdict({
 		"to_club_id": _club_in("PL"), "player_id": "missing-player"})
 	assert_false(bool(listed.get("ok", true)), "a missing player still cleared the list")
+
+
+func test_boot_skips_when_rows_exist_and_rewrites_when_cleared() -> void:
+	var season := _fresh("Registration Boot")
+	var skipped := MarketRegistrationBoot.bootstrap(season.save)
+	assert_true(bool(skipped.get("ok", false)), "a seeded save could not boot")
+	assert_true(bool(skipped.get("skipped", false)), "a seeded save rewrote every list")
+	PLDatabase.execute("DELETE FROM player_registration;")
+	var again := MarketRegistrationBoot.bootstrap(season.save)
+	assert_true(bool(again.get("ok", false)), "a cleared save could not boot")
+	assert_false(bool(again.get("skipped", false)), "a cleared save still skipped")
+	assert_gte(int(again.get("registered", 0)), 1, "a cleared save wrote no rows")
+	assert_gte(_count("SELECT COUNT(*) AS n FROM player_registration;"), 1,
+		"a cleared boot left the table empty")
