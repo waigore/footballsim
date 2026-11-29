@@ -1,0 +1,238 @@
+extends GdToolsTest
+
+
+const VERBS := ["ai", "clauses", "clearance", "contracts", "deal", "ffp", "ledger", "loan",
+	"move", "news", "register", "season", "ui-fixture", "windows", "youth"]
+const SINGLE_BUDGET_MS := 2000
+const WORLD_BUDGET_MS := 10000
+const AI_BUDGET_MS := 20000
+const UI_FORBIDDEN := ["res://scenes", "res://scripts/view", "res://scripts/ui",
+	"res://ui", "MatchEngine", "PitchView", "MatchView"]
+
+var opened: Array = []
+
+
+func before_all() -> void:
+	MarketSandbox.set_quiet(true)
+	TestMarketFixture.open("market_sandbox")
+
+
+func after_all() -> void:
+	TestMarketFixture.close_all(opened)
+	MarketSandbox.set_quiet(false)
+
+
+func test_every_verb_is_registered_and_has_its_own_file() -> void:
+	for verb in VERBS:
+		assert_true(MarketSandbox.has_verb(verb), "the sandbox dropped the %s verb" % verb)
+		var path := MarketSandbox.path_of(verb)
+		assert_true(FileAccess.file_exists(path), "the %s verb has no file at %s" % [verb, path])
+	var registered: Array = MarketSandbox.verbs()
+	assert_eq(registered.size(), VERBS.size(), "the sandbox registers a stray verb")
+
+
+func test_every_verb_loads_only_its_allowlist() -> void:
+	for verb in VERBS:
+		var loaded := MarketSandbox.loaded_modules(verb)
+		var allowed := MarketSandbox.allowlist(verb)
+		assert_true(MarketSandbox.isolated(verb),
+			"%s loads %s but allows %s" % [verb, JSON.stringify(loaded), JSON.stringify(allowed)])
+		assert_false(allowed.is_empty(), "the %s verb declares no allowlist" % verb)
+
+
+func test_the_contract_verb_cannot_load_the_deal_engine_and_the_deal_verb_cannot_load_ai() -> void:
+	var contracts := MarketSandbox.loaded_modules("contracts")
+	for forbidden in ["MarketDeals", "MarketDealCommit", "MarketAi"]:
+		assert_false(contracts.has(forbidden), "contracts quietly loaded %s" % forbidden)
+	var deal := MarketSandbox.loaded_modules("deal")
+	for forbidden in ["MarketAi", "MarketNews", "MarketCompleteness"]:
+		assert_false(deal.has(forbidden), "deal quietly loaded %s" % forbidden)
+	var windows := MarketSandbox.loaded_modules("windows")
+	assert_eq(windows, ["FixtureCalendar", "MarketWindows"],
+		"windows loads more than the calendar it reads")
+
+
+func test_no_verb_loads_a_scene_a_view_or_the_match_engine() -> void:
+	for verb in VERBS:
+		var source := FileAccess.get_file_as_string(MarketSandbox.path_of(verb))
+		for forbidden in UI_FORBIDDEN:
+			assert_false(source.contains(forbidden),
+				"the %s verb reaches for %s" % [verb, forbidden])
+
+
+func test_the_deal_verb_is_deterministic() -> void:
+	var first := MarketSandbox.transcript("deal", {"seed": "7043"})
+	var second := MarketSandbox.transcript("deal", {"seed": "7043"})
+	assert_eq(first, second, "the deal verb changed its transcript between runs")
+
+
+func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
+	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
+		var options := _fast_options(verb)
+		var first := MarketSandbox.transcript(verb, options)
+		var second := MarketSandbox.transcript(verb, options)
+		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
+func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
+	for verb in ["move", "news", "register", "contracts"]:
+		var options := _fast_options(verb)
+		var first := MarketSandbox.transcript(verb, options)
+		var second := MarketSandbox.transcript(verb, options)
+		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
+func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
+	var options := _fast_options("season")
+	var first := MarketSandbox.transcript("season", options)
+	var second := MarketSandbox.transcript("season", options)
+	assert_eq(first, second, "the season verb changed its transcript between runs")
+
+
+func test_the_youth_verb_is_byte_identical_on_a_repeat() -> void:
+	var options := _fast_options("youth")
+	var first := MarketSandbox.transcript("youth", options)
+	var second := MarketSandbox.transcript("youth", options)
+	assert_eq(first, second, "the youth verb changed its transcript between runs")
+
+
+func test_the_ui_fixture_and_ai_verbs_are_byte_identical_on_a_repeat() -> void:
+	for verb in ["ui-fixture", "ai"]:
+		var options := _fast_options(verb)
+		var first := MarketSandbox.transcript(verb, options)
+		var second := MarketSandbox.transcript(verb, options)
+		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
+func test_the_windows_verb_is_deterministic_and_isolated() -> void:
+	var options := {"date": "2026-08-01"}
+	var first: Dictionary = MarketSandbox.run("windows", options)
+	var second: Dictionary = MarketSandbox.run("windows", options)
+	assert_eq(JSON.stringify(first), JSON.stringify(second), "the windows verb drifted")
+	assert_eq(int(first.get("open", -1)), 4, "August does not open every association")
+	assert_true(MarketSandbox.isolated("windows"), "the windows verb is not isolated")
+
+
+func test_the_register_verb_forces_every_list_failure() -> void:
+	for inject in ["permit", "list_full", "homegrown_min", "non_eu_cap"]:
+		var out: Dictionary = MarketSandbox.run("register", {"competition": "PL", "inject": inject})
+		assert_true(bool(out.get("ok", false)),
+			"the register injection %s did not land: %s" % [inject, JSON.stringify(out)])
+		assert_true(MarketSandbox.is_failure_inject(inject), "%s is not a failure inject" % inject)
+	var u21: Dictionary = MarketSandbox.run("register", {"competition": "PL", "inject": "u21"})
+	assert_true(bool(u21.get("ok", false)), "the U21 exemption check did not hold")
+
+
+func test_the_ffp_verb_forces_an_embargo_and_a_deduction() -> void:
+	for inject in ["embargo", "deduction"]:
+		var out: Dictionary = MarketSandbox.run("ffp", {"inject": inject})
+		assert_true(bool(out.get("ok", false)),
+			"the ffp injection %s did not land: %s" % [inject, JSON.stringify(out)])
+		assert_eq(str(out.get("injected", "")), inject, "the ffp verb lost its injection name")
+
+
+func test_the_clearance_verb_forces_a_failed_clearance() -> void:
+	var out: Dictionary = MarketSandbox.run("clearance", {"inject": "clearance"})
+	assert_true(MarketSandbox.is_failure_inject("clearance"), "clearance is not a failure inject")
+	assert_eq(str(out.get("injected", "")), "clearance", "clearance lost its injection name")
+
+
+func test_the_move_verb_keeps_both_clubs_lines_with_no_ai_or_news_loaded() -> void:
+	var out: Dictionary = MarketSandbox.run("move", {})
+	assert_true(bool(out.get("ok", false)), "the move verb did not settle: %s" % JSON.stringify(out))
+	var clubs: Array = out.get("clubs", [])
+	assert_true(clubs.has(str(out.get("from", ""))), "the move dropped the old club's line")
+	assert_true(clubs.has(str(out.get("to", ""))), "the move wrote no line for the buying club")
+	assert_false((out.get("history", []) as Array).is_empty(), "the move wrote no history spell")
+	var loaded := MarketSandbox.loaded_modules("move")
+	for forbidden in ["MarketAi", "MarketNews"]:
+		assert_false(loaded.has(forbidden), "the move verb loaded %s" % forbidden)
+
+
+func test_the_shared_fixture_restores_a_pristine_market_save() -> void:
+	assert_true(TestMarketFixture.ready(), "the market fixture never minted a save")
+	var first := TestMarketFixture.fresh("Fixture A")
+	assert_not_null(first, "the fixture restored no save")
+	assert_true(bool(MarketWindows.state(TestMarketFixture.DATE, "ENG").get("open", false)),
+		"the fixture save is outside the summer window")
+	var deals := int(PLDatabase.row("SELECT COUNT(*) AS n FROM deal;").get("n", 0))
+	assert_eq(deals, 0, "the pristine save already holds a deal")
+	opened.append(first)
+	first.close()
+	var second := TestMarketFixture.fresh("Fixture B")
+	assert_not_null(second, "the fixture did not restore a second save")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM deal;").get("n", 0)), 0,
+		"the second restore inherited a deal")
+	opened.append(second)
+
+
+func test_the_cli_and_the_fixture_agree_on_the_same_args() -> void:
+	var options := {"date": "2026-08-01"}
+	MarketSandbox.begin({})
+	var via_sandbox := MarketSandbox.transcript("windows", options)
+	MarketSandbox.clean({})
+	MarketSandbox.begin({})
+	var via_direct: Dictionary = (load(MarketSandbox.path_of("windows")) as Script).run(options)
+	MarketSandbox.clean({})
+	assert_eq(JSON.stringify(via_direct), via_sandbox,
+		"the CLI path and the in-process path disagree on the windows transcript")
+
+
+func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
+	var budget := _budget(SINGLE_BUDGET_MS)
+	for verb in ["clauses", "clearance", "deal", "ffp", "ledger", "loan", "move", "news",
+			"register", "windows"]:
+		var started := Time.get_ticks_msec()
+		MarketSandbox.run(verb, _fast_options(verb))
+		var elapsed := Time.get_ticks_msec() - started
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+
+
+func test_the_world_scale_verbs_fit_their_own_budget() -> void:
+	var budget := _budget(WORLD_BUDGET_MS)
+	for verb in ["season", "youth"]:
+		var started := Time.get_ticks_msec()
+		MarketSandbox.run(verb, _fast_options(verb))
+		var elapsed := Time.get_ticks_msec() - started
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+
+
+func test_the_contracts_and_ui_fixture_verbs_fit_their_own_budget() -> void:
+	var budget := _budget(WORLD_BUDGET_MS)
+	for verb in ["contracts", "ui-fixture"]:
+		var started := Time.get_ticks_msec()
+		MarketSandbox.run(verb, _fast_options(verb))
+		var elapsed := Time.get_ticks_msec() - started
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+
+
+func test_the_ai_verb_lands_a_season_under_twenty_seconds() -> void:
+	var started := Time.get_ticks_msec()
+	var out: Dictionary = MarketSandbox.run("ai", {"clubs": "20", "days": "30"})
+	var elapsed := Time.get_ticks_msec() - started
+	var budget := _budget(AI_BUDGET_MS)
+	if budget > 0:
+		assert_lt(elapsed, budget, "the ai verb took %d ms" % elapsed)
+	assert_gt(int(out.get("signed", 0)), 0, "the ai verb signed nobody")
+
+
+func _budget(raw_ms: int) -> int:
+	return 0 if GdToolsNativeCoverage._active else raw_ms
+
+
+func _fast_options(verb: String) -> Dictionary:
+	match verb:
+		"ai":
+			return {"clubs": "20", "days": "30"}
+		"season":
+			return {"seasons": "1"}
+		"youth":
+			return {"seasons": "1", "clubs": "20"}
+		"contracts":
+			return {"clubs": "20", "days": "30"}
+		"ui-fixture":
+			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
+	return {}
