@@ -7,6 +7,9 @@ const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
 	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last"]
 
+static var _pristine: Dictionary = {}
+static var _restore_n := 0
+
 
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(str(options.get("seed", "7")))
@@ -26,16 +29,17 @@ static func run(options: Dictionary) -> Dictionary:
 	if plant != "" and not bool(MarketPlants.plant(plant).get("fuzz", false)):
 		return {"ok": false, "reason": "unsupported_plant", "plant": plant}
 	var started := Time.get_ticks_msec()
+	var assert_breach := MarketConstraints.assert_on_breach
 	MarketConstraints.assert_on_breach = false
-	var season := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
-		["PL", "LL"], true, ["England"], true)
+	var season := _open_season(seed_value, mode)
 	if season == null:
+		MarketConstraints.assert_on_breach = assert_breach
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
-	MarketSandbox.fund_wage_room()
 	var club_ids := _club_ids(clubs)
 	if club_ids.size() < 2:
 		season.close()
+		MarketConstraints.assert_on_breach = assert_breach
 		return {"ok": false, "reason": "not enough clubs"}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -120,7 +124,39 @@ static func run(options: Dictionary) -> Dictionary:
 		out["ok"] = bool(out["ok"]) and duration <= BUDGET_MS
 		MarketSandbox.say("fuzz --bench: %d ms (budget %d ms)" % [duration, BUDGET_MS])
 	_say(out, duration)
+	MarketConstraints.assert_on_breach = assert_breach
 	return out
+
+
+static func _open_season(seed_value: int, mode: String) -> LeagueSeason:
+	var key := "%d|%s" % [seed_value, mode]
+	if not _pristine.has(key):
+		var built := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
+			["PL", "LL"], true, ["England"], true)
+		if built == null:
+			return null
+		MarketSandbox.fund_wage_room()
+		built.save.ensure_open()
+		PLDatabase.close()
+		_pristine[key] = FileAccess.get_file_as_bytes(built.save.path)
+		built.close()
+		LeagueSeason.active = null
+		PLDatabase.close()
+	var bytes: PackedByteArray = _pristine[key]
+	if bytes.is_empty():
+		return null
+	_restore_n += 1
+	var slug := "fuzz_%d_%s_%d" % [seed_value, mode, _restore_n]
+	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
+	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
+	var out := FileAccess.open(dest, FileAccess.WRITE)
+	if out == null:
+		return null
+	out.store_buffer(bytes)
+	out.close()
+	LeagueSeason.active = null
+	PLDatabase.close()
+	return LeagueSeason.open(slug)
 
 
 static func _say(out: Dictionary, duration: int) -> void:
