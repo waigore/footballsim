@@ -8,6 +8,8 @@ extends RefCounted
 static func run(options: Dictionary) -> Dictionary:
 	if str(options.get("amort", "")).to_lower() in ["1", "true", "yes"]:
 		return _walk_amortisation(options)
+	if str(options.get("arrears", "")).to_lower() in ["1", "true", "yes"]:
+		return _walk_arrears(options)
 	var seed_value := int(options.get("seed", "7311"))
 	var clubs := maxi(int(options.get("clubs", "20")), 2)
 	var currency := str(options.get("currency", "GBP"))
@@ -67,6 +69,42 @@ static func run(options: Dictionary) -> Dictionary:
 		"prize_clubs": paid,
 		"cash": cash,
 	}
+
+
+static func _walk_arrears(options: Dictionary) -> Dictionary:
+	var seed_value := int(options.get("seed", "7511"))
+	var season := LeagueSeason.create("Ledger Arrears", "generated", "fixture_days", seed_value,
+		["PL"], false)
+	if season == null:
+		return {"ok": false, "reason": "the save could not be created",
+			"detail": LeagueSave.last_error}
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
+	var start := season.save.current_date()
+	var flags: Array = [MarketFinance.in_arrears(club_id)]
+	var cash: Array = [MarketFinance.cash(club_id)]
+	MarketSandbox.say("ledger --arrears: %s opens on %s with %d" % [
+		club_id, start, int(cash[0])])
+	MarketFinance.post(club_id, start, MarketFinance.KIND_WAGE,
+		-MarketFinance.cash(club_id) - 1000, "arrears walk")
+	MarketFinanceFlows.month(start)
+	flags.append(MarketFinance.in_arrears(club_id))
+	cash.append(MarketFinance.cash(club_id))
+	MarketFinance.post(club_id, start, MarketFinance.KIND_COMMERCIAL,
+		-MarketFinance.cash(club_id) + 10000000, "arrears walk")
+	MarketFinanceFlows.month(start)
+	flags.append(MarketFinance.in_arrears(club_id))
+	cash.append(MarketFinance.cash(club_id))
+	for i in range(flags.size()):
+		MarketSandbox.say("  %s: cash %s, in arrears %s" % [start,
+			MarketCurrency.format_units(int(cash[i])), str(bool(flags[i]))])
+	var agrees := true
+	for i in range(flags.size()):
+		if bool(flags[i]) != (int(cash[i]) < 0):
+			agrees = false
+	var cleared: bool = not bool(flags[2]) and bool(flags[1]) and int(cash[2]) >= 0
+	season.close()
+	return {"ok": agrees and cleared, "arrears": flags, "cash": cash}
 
 
 static func _walk_amortisation(options: Dictionary) -> Dictionary:

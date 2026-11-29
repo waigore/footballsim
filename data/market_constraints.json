@@ -198,22 +198,14 @@
     {
       "id": "C-ARREARS-01",
       "text": "After a month tick, cash < 0 means in arrears; cash >= 0 means clear.",
-      "tiers": [],
-      "scope": "arrears",
-      "deferred": {
-        "reason": "arrears land in #599",
-        "unblocked_by": 599
-      }
+      "tiers": ["A"],
+      "scope": "arrears"
     },
     {
       "id": "C-ARREARS-02",
       "text": "Arrears refuses an incoming registration (code arrears) unless the completeness exemption or a force stamp applies.",
-      "tiers": [],
-      "scope": "arrears",
-      "deferred": {
-        "reason": "arrears land in #599",
-        "unblocked_by": 599
-      }
+      "tiers": ["A"],
+      "scope": "arrears"
     }
   ]
 }

@@ -86,11 +86,11 @@ static func _sign(club_id: String, player: Dictionary, day: String) -> bool:
 	var deal_id := str(opened.get("deal", ""))
 	if deal_id == "":
 		return false
-	var agreed := MarketDeals.agree(deal_id, day, {})
+	var agreed := MarketDeals.agree(deal_id, day, {"completeness": true})
 	if str(agreed.get("state", "")) == MarketDealRecords.CLEARANCE_PENDING:
 		return false
 	if not bool(agreed.get("ok", false)):
 		return false
-	var done := MarketDeals.seal(deal_id, day, {})
+	var done := MarketDeals.seal(deal_id, day, {"completeness": true})
 	MarketNeeds.forget(club_id)
 	return str(done.get("state", "")) == MarketDealRecords.SIGNED

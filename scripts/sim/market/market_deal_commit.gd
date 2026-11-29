@@ -8,15 +8,19 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	var fault := str(mode.get("fault", ""))
+	var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
+	var exempt := forced or bool(mode.get("completeness", false))
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
 	_move_money(deal, date)
+	if forced and MarketFinance.in_arrears(buyer):
+		MarketDealRecords.event(deal_id, date, MarketDealRecords.SIGNED, "arrears_override")
 	MarketAttribution.apply(deal, date)
 	if fault == "contract":
 		return _rolled_back(deal_id, date, "injected", true)
 	if not _write_contract(deal, date):
 		return _rolled_back(deal_id, date, "contract", false)
-	var registration := _write_registration(deal, date, mode)
+	var registration := _write_registration(deal, date, mode, exempt)
 	if not bool(registration.get("ok", true)):
 		return _rolled_back(deal_id, date, "registration", false)
 	_history(deal, date)
@@ -109,7 +113,8 @@ static func _write_contract(deal: Dictionary, date: String) -> bool:
 		[club_id, number, player_id])
 
 
-static func _write_registration(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
+static func _write_registration(deal: Dictionary, date: String, mode: Dictionary = {},
+		exempt: bool = false) -> Dictionary:
 	var player_id := str(deal.get("player_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	var seller := str(deal.get("from_club_id", ""))
@@ -135,7 +140,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 			writes_ok = false
 	else:
 		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
-			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal))
+			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal), exempt)
 		state = str(registered.get("state", SquadList.REGISTERED))
 		if str(registered.get("code", "")) == MarketRegistrationGate.WRITE_FAILED:
 			return {"ok": false, "state": state}

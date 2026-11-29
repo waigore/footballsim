@@ -343,6 +343,7 @@ suites = [
 [domains.market_registration]
 suites = [
   "test_market_registration.gd",
+  "test_market_arrears.gd",
   "test_market_move.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
@@ -360,6 +361,7 @@ suites = [
 suites = [
   "test_market_ffp.gd",
   "test_market_finance.gd",
+  "test_market_arrears.gd",
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",

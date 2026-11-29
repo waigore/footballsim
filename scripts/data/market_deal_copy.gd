@@ -20,6 +20,7 @@ const REASONS := {
 	"terms_incomplete": "THE TERMS ARE INCOMPLETE",
 	"refused_consent": "THE PLAYER SAID NO",
 	"no_cash": "THE BUYER CANNOT PAY",
+	"arrears": "THE CLUB IS IN ARREARS",
 	"ffp": "OVER THE FFP LINE",
 	"list_refused": "THE LIST REFUSES HIM",
 	"no_clearance": "CLEARANCE FAILED",
