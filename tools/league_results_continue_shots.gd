@@ -31,7 +31,7 @@ func _initialize() -> void:
 	await _shot("issue-180-hub-desktop")
 	# CONTINUE settles the day's AUTO fixtures and lands on its results.
 	league.screen.click("continue")
-	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.roundup.size(),
+	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size(),
 		" day=", _roundup_day())
 	await _shot("issue-180-results-desktop")
 
@@ -57,9 +57,9 @@ func _scale_to(design_h: float) -> void:
 	scene._sync_overlay_scale()
 
 func _roundup_day() -> String:
-	if league.screen.roundup.is_empty():
+	if league.screen.state.roundup.is_empty():
 		return ""
-	return str((league.screen.roundup[0].get("fixture", {}) as Dictionary).get("kickoff", ""))
+	return str((league.screen.state.roundup[0].get("fixture", {}) as Dictionary).get("kickoff", ""))
 
 func _frames(count: int) -> void:
 	for i in range(count):

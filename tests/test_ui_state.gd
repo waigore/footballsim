@@ -70,11 +70,11 @@ func test_the_league_hub_state_lives_off_the_screen() -> void:
 	add_child(screen)
 	screen.mode = LeagueScreen.MODE_TABLE
 	assert_eq(screen.state.mode, LeagueScreen.MODE_TABLE, "the mode stayed on the screen")
-	screen.stats_filter["team"] = "MUN"
+	screen.state.stats_filter["team"] = "MUN"
 	assert_eq(screen.state.stats_filter["team"], "MUN", "a filter edit missed the state bag")
-	screen.wizard["name"] = "Held"
+	screen.state.wizard["name"] = "Held"
 	assert_eq(screen.state.wizard["name"], "Held", "a wizard edit missed the state bag")
-	assert_eq(screen.state.day, screen.day, "the day read from a second source")
+	assert_eq(screen.state.day, "", "the day bag did not start empty")
 	screen.queue_free()
 
 
@@ -105,7 +105,7 @@ func test_the_hub_binds_and_releases_its_season() -> void:
 	assert_null(game.menus.league.bus.season, "the hub kept a season it detached")
 
 
-func test_every_forwarded_field_reads_and_writes_the_bag() -> void:
+func test_every_hub_field_lives_on_the_state_bag() -> void:
 	var screen := LeagueScreen.new()
 	var fields := {
 		"wizard": {"name": "Held"},
@@ -130,8 +130,8 @@ func test_every_forwarded_field_reads_and_writes_the_bag() -> void:
 		"load_from": "menu",
 	}
 	for name in fields.keys():
-		screen.set(name, fields[name])
-		assert_eq(screen.get(name), fields[name], "the %s forwarder lost its value" % name)
+		screen.state.set(name, fields[name])
+		assert_eq(screen.state.get(name), fields[name], "the %s bag field lost its value" % name)
 	assert_eq(screen.state.month, "2026-08", "the bag did not take the month")
 	screen.queue_free()
 

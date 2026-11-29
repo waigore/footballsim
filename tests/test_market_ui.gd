@@ -187,32 +187,29 @@ class FakeScreen extends RefCounted:
 	var touch := false
 	var deal_id := ""
 	var market_view := ""
-	var month := ""
-	var day := ""
-	var days_cache := {}
-	var day_fixtures: Array = []
-	var report: Dictionary = {}
-	var roundup: Array = []
-	var report_back := "hub"
-	var report_filter: Dictionary = {}
-	var interest_query := ""
-	var sys := {}
-	var cup_focus := ""
-	var cups_round := ""
-	var draw_state := {}
-	var load_from := "menu"
+	var state := LeagueUiState.new()
 	var body = null
 	var focus := LeagueFieldFocus.new()
 	var delete := LeagueDelete.new()
 	var nav := LeagueNavStack.new()
 	var panel := LeaguePanel.new()
+	var pages = null
 	var refreshes := 0
 	func _init(owner: LeagueSeason) -> void:
 		season = owner
+		pages = self
 	func refresh() -> void:
 		refreshes += 1
 	func push_page() -> void:
 		nav.push(LeagueNavStack.snapshot(self))
+	func close() -> void:
+		pass
+	func show_report(_fixture_id: String) -> void:
+		pass
+	func show_roundup(_reports: Array) -> void:
+		pass
+	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
+		pass
 	func delete_confirm_open() -> bool:
 		return false
 
@@ -430,11 +427,11 @@ func test_the_market_views_and_their_edge_states() -> void:
 	var closed_items: Array = LeagueTransferSheet.new().layout(Vector2(913, 411), closed)
 	assert_gt(closed_items.size(), 0, "the closed hub drew nothing")
 	fake.mode = LeagueScreen.MODE_REPORT
-	fake.roundup = [{"fixture": {"kickoff": DATE, "home_club_id": "a", "away_club_id": "b",
+	fake.state.roundup = [{"fixture": {"kickoff": DATE, "home_club_id": "a", "away_club_id": "b",
 		"home_goals": 1, "away_goals": 0, "status": "played", "competition_id": "PL",
 		"matchday": 1, "home_name": "Home", "away_name": "Away"},
 		"events": [], "score": [1, 0], "played": true}]
-	fake.report_filter = {}
+	fake.state.report_filter = {}
 	var roundup := LeagueView.build(fake)
 	assert_true(roundup.has("market_news"), "the roundup view lost its digest")
 	LeagueMarketDoors.open_deal(fake, "")

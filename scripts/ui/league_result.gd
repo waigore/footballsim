@@ -53,7 +53,7 @@ func reveal() -> void:
 		game.hud_layer.visible = false
 	if game.menus == null or game.menus.shell == null or not game.menus.shell.active():
 		host.layer.visible = true
-	host.screen.open_season(host.season)
+	host.screen.pages.open_season(host.season)
 	host.screen.refresh()
 
 
