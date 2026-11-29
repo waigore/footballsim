@@ -24,5 +24,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [testing.md](testing.md) | Test + e2e budgets (≤5 min / ≤4 min) |
 | [market-sim.md](market-sim.md) | Market sandbox: one verb, one subsystem, headless |
 | [market-constraints.md](market-constraints.md) | Predicate registry + checker |
+| [lineup-constraints.md](lineup-constraints.md) | Lineup XI predicate registry + checker |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |
