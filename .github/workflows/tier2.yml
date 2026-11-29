@@ -63,6 +63,10 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: python tools/select_impacted_tests.py --check-complete
 
+      - name: Market formal model matches the registry
+        if: steps.project.outputs.ready == 'true'
+        run: python tools/check_market_constraints.py --alloy tools/formal/market/model.als
+
       - name: Full suite with coverage gate
         if: steps.project.outputs.ready == 'true'
         run: |

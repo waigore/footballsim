@@ -112,10 +112,10 @@ func _cash_formatter(_pounds: int, _code: String) -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 31, "the registry should hold 31 predicates")
-	assert_eq(int(counts["checked"]), 26, "26 predicates carry a tier")
+	assert_eq(int(counts["total"]), 39, "the registry should hold 39 predicates")
+	assert_eq(int(counts["checked"]), 34, "34 predicates carry a tier")
 	assert_eq(int(counts["deferred"]), 5, "5 predicates are deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 26, "every tiered predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 34, "every tiered predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
