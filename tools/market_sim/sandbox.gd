@@ -9,7 +9,8 @@ extends RefCounted
 const MODULES := [
 	"LeagueClock", "LeagueRules", "LeagueSave", "LeagueSeason", "LeagueSeasonSim",
 	"FixtureCalendar", "PLDatabase", "PLRepository", "StrongestXI", "TeamData",
-	"MarketAi", "MarketAttribution", "MarketCompleteness", "MarketContractReview",
+	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
+	"MarketContractReview",
 	"MarketContracts", "MarketCurrency", "MarketDealCommit", "MarketDealCopy",
 	"MarketDealRecords", "MarketDealRules", "MarketDeals", "MarketEligibility",
 	"MarketFFP", "MarketFinance", "MarketFinanceFlows", "MarketLists",
@@ -23,6 +24,7 @@ const MODULES := [
 
 const VERBS := {
 	"ai": "res://tools/market_sim/ai.gd",
+	"amort": "res://tools/market_sim/amort.gd",
 	"clauses": "res://tools/market_sim/clauses.gd",
 	"clearance": "res://tools/market_sim/clearance.gd",
 	"contracts": "res://tools/market_sim/contracts.gd",
@@ -42,6 +44,8 @@ const VERBS := {
 const ALLOWLISTS := {
 	"ai": ["FixtureCalendar", "LeagueRules", "LeagueSave", "LeagueSeason", "MarketCurrency",
 		"MarketDealRecords", "MarketValuation", "PLDatabase", "PLRepository"],
+	"amort": ["LeagueSave", "LeagueSeason", "MarketAmortisation", "MarketCurrency",
+		"MarketFinance", "PLDatabase"],
 	"clauses": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketAttribution",
 		"MarketDealRecords", "PLDatabase"],
 	"clearance": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "PLDatabase"],

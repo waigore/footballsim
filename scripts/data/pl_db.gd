@@ -10,6 +10,7 @@ static var cache_dir := CACHE_DIR
 static var _db: SQLite = null
 static var _open_path := ""
 static var _version := -1
+static var _depth := 0
 
 
 static func cache_directory() -> String:
@@ -154,11 +155,20 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	return true
 
 static func transaction(sql: String) -> bool:
-	return execute(sql)
+	if sql.begins_with("BEGIN"):
+		_depth += 1
+		return true if _depth > 1 else execute(sql)
+	if sql.begins_with("ROLLBACK"):
+		_depth = 0
+		return execute(sql)
+	var outer := _depth <= 1
+	_depth = maxi(_depth - 1, 0)
+	return execute(sql) if outer else true
 
 
 static func reset() -> void:
 	close()
+	_depth = 0
 	_version = -1
 
 static func current_path() -> String:

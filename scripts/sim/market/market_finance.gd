@@ -119,13 +119,19 @@ static func ledger_tail(club_id: String, limit: int = 8) -> Array:
 
 static func post(club_id: String, date: String, kind: String, amount: int,
 		counterparty: String = "", player_id: String = "", deal_id: String = "") -> bool:
+	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	return post_in_season(club_id, date, season, kind, amount, counterparty, player_id, deal_id)
+
+
+static func post_in_season(club_id: String, date: String, season_index: int, kind: String,
+		amount: int, counterparty: String = "", player_id: String = "",
+		deal_id: String = "") -> bool:
 	if club_id == "" or not KINDS.has(kind) or not available():
 		return false
-	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
 	if not PLDatabase.execute(
 			"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, "
 			+ "player_id, deal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
-			[season, date, club_id, kind, amount, counterparty, player_id, deal_id]):
+			[maxi(season_index, 0), date, club_id, kind, amount, counterparty, player_id, deal_id]):
 		return false
 	if not CASH_KINDS.has(kind):
 		return true
