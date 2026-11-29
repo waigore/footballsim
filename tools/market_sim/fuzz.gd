@@ -5,7 +5,7 @@ const START := "2026-08-20"
 const BUDGET_MS := 120000
 const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
-	"obligation", "window_edge_last"]
+	"obligation", "wage_refuse", "wage_force", "arrears", "window_edge_last"]
 
 
 static func run(options: Dictionary) -> Dictionary:
@@ -153,7 +153,8 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int, mode: St
 
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
-		"obligation"]
+		"obligation", "wage_budget", "wage_override", "arrears_refuse",
+		"arrears_completeness"]
 	if days >= 30:
 		required.append("month_tick")
 	for key in required:
@@ -179,6 +180,12 @@ static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerato
 		["block"])
 	seq = _add(actions, seq, mini(5, last), "obligation", pl[0], pl[mini(1, pl.size() - 1)],
 		["obligation"])
+	seq = _add(actions, seq, mini(5, last), "wage_refuse", pl[mini(1, pl.size() - 1)],
+		pl[mini(2, pl.size() - 1)], ["wage_budget"])
+	seq = _add(actions, seq, mini(5, last), "wage_force", pl[mini(1, pl.size() - 1)],
+		pl[mini(3, pl.size() - 1)], ["wage_override"])
+	seq = _add(actions, seq, mini(6, last), "arrears", pl[mini(2, pl.size() - 1)],
+		pl[mini(1, pl.size() - 1)], ["arrears_refuse", "arrears_completeness"])
 	seq = _add(actions, seq, last, "window_edge_last", pl[0], pl[mini(2, pl.size() - 1)],
 		["window_edge"])
 	var remaining := maxi(deals - SPECIALS.size(), 0)
@@ -242,6 +249,12 @@ static func _act(season: LeagueSeason, action: Dictionary, used: Dictionary,
 			return _block_deal(season, action, used, rng)
 		"obligation":
 			return _obligation(season, action, used, rng)
+		"wage_refuse":
+			return _wage(season, action, used, rng, false)
+		"wage_force":
+			return _wage(season, action, used, rng, true)
+		"arrears":
+			return _arrears(season, action, used, rng)
 		"month":
 			return {}
 		_:
@@ -342,6 +355,71 @@ static func _obligation(season: LeagueSeason, action: Dictionary, used: Dictiona
 	if state == MarketDealRecords.SIGNED:
 		out["cover"] = ["obligation"]
 	return out
+
+
+static func _wage(season: LeagueSeason, action: Dictionary, used: Dictionary,
+		rng: RandomNumberGenerator, forced: bool) -> Dictionary:
+	var from := str(action.get("from", ""))
+	var to := str(action.get("to", ""))
+	var player := _pick_player(from, used, rng)
+	if player == "":
+		return {}
+	var kept := str(PLDatabase.row(
+		"SELECT wage_budget FROM club_finance WHERE club_id = ?;", [to]).get("wage_budget", "0"))
+	PLDatabase.execute("UPDATE club_finance SET wage_budget = 1 WHERE club_id = ?;", [to])
+	var terms := _terms(player, rng, false)
+	terms["fee"] = 0
+	terms["wage"] = maxi(int(terms["wage"]), 5000)
+	var date := str(action.get("day", ""))
+	var opened := MarketDeals.propose(season.save, from, to, player, terms, date)
+	var deal_id := str(opened.get("deal", ""))
+	if deal_id == "":
+		PLDatabase.execute("UPDATE club_finance SET wage_budget = ? WHERE club_id = ?;",
+			[int(kept), to])
+		return {"reason": str(opened.get("reason", ""))}
+	used[player] = true
+	var out := {}
+	if forced:
+		out = _answer(MarketDeals.force(deal_id, date), deal_id)
+	else:
+		out = _answer(MarketDeals.agree(deal_id, date, {"allow_all_list": true}), deal_id)
+	var cover: Array = []
+	if not forced and str(out.get("reason", "")) == MarketDealRules.WAGE_BUDGET:
+		cover.append("wage_budget")
+	if forced and bool(out.get("signed", false)) and _stamped(deal_id, "wage_budget_override"):
+		cover.append("wage_override")
+	PLDatabase.execute("UPDATE club_finance SET wage_budget = ? WHERE club_id = ?;",
+		[int(kept), to])
+	out["cover"] = cover
+	return out
+
+
+static func _arrears(season: LeagueSeason, action: Dictionary, used: Dictionary,
+		rng: RandomNumberGenerator) -> Dictionary:
+	var to := str(action.get("to", ""))
+	var date := str(action.get("day", ""))
+	PLDatabase.execute("UPDATE club_finance SET cash = -1000000 WHERE club_id = ?;", [to])
+	MarketFinanceFlows.month(date)
+	var cover: Array = []
+	var player := _pick_player(to, used, rng)
+	if player == "":
+		return {"cover": cover}
+	used[player] = true
+	var competition := str(MarketDealRules.club_row(to).get("competition_id", ""))
+	if str(MarketRegistrationGate.admit(player, to, competition).get("code", "")) \
+			== MarketDealRules.ARREARS:
+		cover.append("arrears_refuse")
+	var exempt := MarketRegistrationGate.admit(player, to, competition, true)
+	if str(exempt.get("code", "")) != MarketDealRules.ARREARS:
+		cover.append("arrears_completeness")
+	return {"deal": "", "state": "", "reason": str(exempt.get("code", "")), "signed": false,
+		"cover": cover}
+
+
+static func _stamped(deal_id: String, reason: String) -> bool:
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM deal_event WHERE deal_id = ? AND reason = ?;",
+		[deal_id, reason]).get("n", 0)) == 1
 
 
 static func _answer(result: Dictionary, deal_id: String) -> Dictionary:
