@@ -1,7 +1,8 @@
 name: CI tier 2
 
-# Full unit suite + overall 90% coverage + full-catalogue UX VLM.
-# Does not block PR merge. Sticky GitHub issue (labels ci-tier2 + todo) for agents.
+# Full unit suite (four --shard K/4 runners) + merged 90% coverage +
+# full-catalogue UX VLM. Does not block PR merge. Sticky GitHub issue
+# (labels ci-tier2 + todo) for agents.
 # Until project.godot exists, the suite job no-ops successfully.
 
 on:
@@ -20,9 +21,13 @@ permissions:
 
 jobs:
   tests-full:
-    name: tests-full
+    name: tests-full shard ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,16 +68,78 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: python tools/select_impacted_tests.py --check-complete
 
-      - name: Full suite with coverage gate
+      - name: Full suite with coverage (shard)
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          gd-tools test --coverage --parallel 4 --timeout 600 --junit-xml .gd-tools/results.xml
-          gd-tools coverage show --min 90
+          gd-tools test --coverage --parallel 4 --timeout 600 \
+            --shard ${{ matrix.shard }}/4 \
+            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml"
+
+      - name: Upload shard coverage
+        if: ${{ always() && steps.project.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier2-coverage-${{ matrix.shard }}
+          path: |
+            .gd-tools/coverage/coverage.json
+            .gd-tools/coverage/plan.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
         run: echo 'tier 2 skipped (no project).'
+
+  # Shards run on separate runners so one slow suite cannot stretch the whole
+  # trunk gate; this job merges their coverage and enforces the single 90%
+  # number, so splitting the plan never lowers the bar.
+  coverage-gate:
+    name: coverage-gate
+    needs: tests-full
+    if: ${{ success() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Collect shard coverage
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tier2-coverage-*
+          path: .gd-tools/coverage-shards
+          merge-multiple: false
+
+      - name: Merge shard coverage and enforce 90%
+        if: steps.project.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools/coverage
+          cp "$(ls .gd-tools/coverage-shards/*/plan.json | head -n1)" .gd-tools/coverage/plan.json
+          gd-tools coverage merge .gd-tools/coverage-shards/*/coverage.json \
+            --output .gd-tools/coverage/coverage.json
+          gd-tools coverage show --min 90
 
   # The census is its own reusable workflow: the fixed grid is sharded across
   # jobs so a tens-of-seconds match does not blow a runner budget, and the same
@@ -125,7 +192,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, census, ux-vlm-catalogue]
+    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -177,7 +244,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full (full suite + 90% coverage), census, ux-vlm-catalogue
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, ux-vlm-catalogue
           ${ux_block}
 
           The **fix-tests** agent should clear suite/coverage failures; for UX
