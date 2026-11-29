@@ -3,13 +3,13 @@ extends RefCounted
 
 
 static func press(screen: Object, id: String) -> bool:
-	if id.begins_with(LeagueReportSheet.ALL_CHIP):
-		var comp := id.substr(LeagueReportSheet.ALL_CHIP.length())
+	if id.begins_with(LeagueReportFilters.ALL_CHIP):
+		var comp := id.substr(LeagueReportFilters.ALL_CHIP.length())
 		screen.state.report_filter["league"] = "" \
 			if str(screen.state.report_filter.get("league", "")) == comp else comp
 		screen.refresh()
 		return true
-	if id == LeagueReportSheet.INTEREST_CHIP:
+	if id == LeagueReportFilters.INTEREST_CHIP:
 		screen.state.report_filter["interest"] = not bool(screen.state.report_filter.get("interest", false))
 		screen.refresh()
 		return true
