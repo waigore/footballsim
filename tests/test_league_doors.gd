@@ -346,9 +346,9 @@ func test_the_delete_question_is_a_door_of_its_own() -> void:
 	screen.refresh()
 	var vp: Vector2 = screen.design_vp()
 	screen.click("delete:" + copy)
-	assert_eq(screen.button_at(ConfirmPrompt.confirm_rect(vp).get_center()), "delete_yes",
+	assert_eq(screen.button_at(screen.delete.rect_for("yes").get_center()), "delete_yes",
 		"the dialog's DELETE is not its own door")
-	assert_eq(screen.button_at(ConfirmPrompt.cancel_rect(vp).get_center()), "delete_no",
+	assert_eq(screen.button_at(screen.delete.rect_for("no").get_center()), "delete_no",
 		"the dialog's CANCEL is not its own door")
 	assert_eq(screen.button_at(Vector2(4.0, vp.y - 4.0)), "", "a press behind the dialog reached the list")
 	screen.overlay._process(0.0)
