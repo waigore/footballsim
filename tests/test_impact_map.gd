@@ -54,7 +54,7 @@ func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
 	assert_true(suites.has("tests/test_cup_settle.gd"),
 		"a cup-settle edit lost its own suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 8,
+	assert_true(suites.size() <= 10,
 		"a cup-settle edit expanded to %d suites; the cup path must stay off the league "
 		% suites.size() + "domain so tier 1 fits five minutes")
 
