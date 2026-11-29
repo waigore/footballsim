@@ -4,31 +4,49 @@ extends RefCounted
 
 static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
 	var deal_id := str(deal.get("id", ""))
+	var player_id := str(deal.get("player_id", ""))
+	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
+	var fault := str(mode.get("fault", ""))
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
 	_move_money(deal, date)
 	MarketAttribution.apply(deal, date)
-	if str(mode.get("fault", "")) == "contract":
-		PLDatabase.transaction("ROLLBACK;")
-		MarketDealRecords.event(deal_id, date, MarketDealRecords.AGREED, "injected")
-		return {"ok": false, "rolled_back": true, "reason": "injected",
-			"state": MarketDealRecords.AGREED}
+	if fault == "contract":
+		return _rolled_back(deal_id, date, "injected", true)
 	if not _write_contract(deal, date):
-		PLDatabase.transaction("ROLLBACK;")
-		return {"ok": false, "rolled_back": true, "reason": "contract",
-			"state": MarketDealRecords.AGREED}
+		return _rolled_back(deal_id, date, "contract", false)
 	var registration := _write_registration(deal, date, mode)
+	if not bool(registration.get("ok", true)):
+		return _rolled_back(deal_id, date, "registration", false)
 	_history(deal, date)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO save_meta (key, value) VALUES ('market_day', ?);", [date])
+	if fault == "pre_signed":
+		return _rolled_back(deal_id, date, "injected", true)
+	var reason := ""
+	if str(registration.get("state", "")) != MarketRegistration.REGISTERED:
+		reason = MarketDealRules.LIST
+	if not MarketDealRecords.write_state(deal_id, MarketDealRecords.SIGNED, date, reason):
+		return _rolled_back(deal_id, date, "state", false)
+	if not MarketDealRecords.event(deal_id, date, MarketDealRecords.SIGNED, reason):
+		return _rolled_back(deal_id, date, "event", false)
 	PLDatabase.transaction("COMMIT;")
-	var reason: String = "" if registration == "registered" else MarketDealRules.LIST
-	MarketDealRecords.set_state(deal_id, MarketDealRecords.SIGNED, date, reason)
+	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, date)
 	var out := _answer(deal_id)
-	out["registration"] = registration
+	out["registration"] = str(registration.get("state", ""))
 	out["cash"] = MarketFinance.cash(buyer)
 	out["headroom"] = MarketFinance.ffp_headroom(buyer)
 	return out
+
+
+static func _rolled_back(deal_id: String, date: String, reason: String,
+		injected: bool) -> Dictionary:
+	PLDatabase.transaction("ROLLBACK;")
+	if injected:
+		MarketDealRecords.event(deal_id, date, MarketDealRecords.AGREED, "injected")
+	return {"ok": false, "rolled_back": true, "reason": reason,
+		"state": MarketDealRecords.AGREED}
 
 
 static func _answer(deal_id: String) -> Dictionary:
@@ -59,7 +77,7 @@ static func _move_money(deal: Dictionary, date: String) -> void:
 		MarketFinance.post(buyer, date, MarketFinance.KIND_FEE, -fee, seller, player_id, deal_id)
 		if seller != "":
 			MarketFinance.post(seller, date, MarketFinance.KIND_FEE, fee, buyer, player_id, deal_id)
-		MarketFinance.post_amortisation(buyer, date, fee, int(deal.get("years", 1)), player_id)
+	MarketAmortisation.schedule(deal, date)
 	if agent > 0:
 		MarketFinance.post(buyer, date, MarketFinance.KIND_AGENT, -agent, "", player_id, deal_id)
 	if bonus > 0:
@@ -91,7 +109,7 @@ static func _write_contract(deal: Dictionary, date: String) -> bool:
 		[club_id, number, player_id])
 
 
-static func _write_registration(deal: Dictionary, date: String, mode: Dictionary = {}) -> String:
+static func _write_registration(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
 	var player_id := str(deal.get("player_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	var seller := str(deal.get("from_club_id", ""))
@@ -99,46 +117,52 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 	var competition_id := str(club.get("competition_id", ""))
 	var season_index := int(deal.get("season_index", 0))
 	var kind := str(deal.get("kind", "permanent"))
+	var writes_ok := true
 	if seller != "":
 		MarketRegistrationGate.close(player_id, seller, str(deal.get("id", "")))
 	var state := SquadList.REGISTERED
 	if str(mode.get("registration", "")) == "refuse":
 		state = SquadList.INELIGIBLE
 	if not MarketRegistration.available():
-		return state
+		return {"ok": true, "state": state}
 	if state == SquadList.INELIGIBLE:
 		var player := MarketRegistration.player_of(player_id)
-		MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
-			SquadList.INELIGIBLE, MarketDealRules.LIST, str(deal.get("id", "")), season_index,
-			str(player.get("homegrown_club_id", "")),
-			MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-			MarketDealRules.LIST)
+		if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
+				SquadList.INELIGIBLE, MarketDealRules.LIST, str(deal.get("id", "")), season_index,
+				str(player.get("homegrown_club_id", "")),
+				MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
+				MarketDealRules.LIST):
+			writes_ok = false
 	else:
 		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
 			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal))
 		state = str(registered.get("state", SquadList.REGISTERED))
+		if str(registered.get("code", "")) == MarketRegistrationGate.WRITE_FAILED:
+			return {"ok": false, "state": state}
 		if not bool(registered.get("ok", false)):
 			var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
 			if not forced:
-				return state
+				return {"ok": true, "state": state}
 			var signed := MarketRegistration.player_of(player_id)
-			MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
-				SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
-				str(deal.get("id", "")), season_index,
-				str(signed.get("homegrown_club_id", "")),
-				MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-				str(registered.get("code", MarketDealRules.LIST)))
+			if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
+					SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
+					str(deal.get("id", "")), season_index,
+					str(signed.get("homegrown_club_id", "")),
+					MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
+					str(registered.get("code", MarketDealRules.LIST))):
+				writes_ok = false
 			state = SquadList.INELIGIBLE
 	var refused := state == SquadList.INELIGIBLE
 	for listed_id in SquadList.entries(buyer):
 		if str(listed_id) == competition_id:
 			continue
 		var ok := bool(SquadListEligibility.verdict(buyer, str(listed_id), player_id).get("ok", true))
-		SquadList.register(buyer, str(listed_id), player_id,
-			SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
-			"" if ok and not refused else MarketDealRules.LIST,
-			str(deal.get("id", "")), season_index, kind)
-	return state
+		if not SquadList.register(buyer, str(listed_id), player_id,
+				SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
+				"" if ok and not refused else MarketDealRules.LIST,
+				str(deal.get("id", "")), season_index, kind):
+			writes_ok = false
+	return {"ok": writes_ok, "state": state}
 
 
 static func _history(deal: Dictionary, date: String) -> void:

@@ -276,6 +276,18 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
+# the AI join path and the transfer surfaces that read them.
+[domains.market_wars]
+suites = [
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_market_ai.gd",
+  "test_market_sandbox.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+]
+
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
@@ -300,6 +312,15 @@ suites = [
 [domains.market]
 suites = [
   "test_market_sandbox.gd",
+]
+
+# Multi-season amortisation (#588): the schedule table, the slices posted at
+# each season boundary, the disposal write-off and the isolated walk. Kept
+# narrow because the finance and FFP suites already pin the money and the
+# measure; a schedule edit re-runs those plus this suite.
+[domains.market_amortisation]
+suites = [
+  "test_market_amortisation.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -572,6 +593,10 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_deal_sheet.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
@@ -980,6 +1005,46 @@ domain = "market_ffp"
 match = "scripts/sim/market/market_finance*.gd*"
 domain = "market_levels"
 
+# Multi-season amortisation (#588): the schedule module and its own suite.
+# Ahead of the broad market rules so an amortisation edit runs the money,
+# measure and amortisation suites, not the whole league group.
+[[rules]]
+match = "scripts/sim/market/market_amortisation.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "tests/test_market_amortisation.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "tools/market_sim/amort.gd*"
+domain = "market_amortisation"
+
+# The season boundary that posts each slice (#588): the rollover suite already
+# proves the step, so the amortisation edit rides it with the money suites.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "market_amortisation"
+
+# The market constraints registry and its checker (#587): data and docs only.
+# Mapped so a registry edit fails the tier-1 impact gate rather than passing
+# silently; the lightest suite runs.
+[[rules]]
+match = "data/market_constraints.json"
+domain = "misc"
+
+[[rules]]
+match = "data/market_constraints.md"
+domain = "misc"
+
+[[rules]]
+match = "tools/check_market_constraints.py"
+domain = "misc"
+
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
 # rides the narrow AI domain, not market_levels or the whole league group.
@@ -1006,6 +1071,20 @@ domain = "market_ai"
 [[rules]]
 match = "tests/test_market_ai.gd*"
 domain = "market_ai"
+
+# Bidding wars (#613): the lifecycle, the records and the matrix. Before the
+# broad market rule so a war edit stays on the small war suites.
+[[rules]]
+match = "scripts/sim/market/market_war*.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tools/market_sim/war.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tests/test_market_wars.gd*"
+domain = "market_wars"
 
 # Squad-list quotas (#539): the frozen exemption, the provisional life and the
 # unlist repair. Placed before the broad sim/market and wiki rules so a quota

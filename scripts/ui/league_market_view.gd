@@ -26,7 +26,79 @@ static func hub(screen: Object) -> Dictionary:
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
 		"news": MarketNews.feed(index, 8), "news_count": MarketNews.count(index),
 		"free_agents": free_agents(8), "movers": movers(index, 6),
+		"wars": wars(index, 8), "recent_wars": recent_wars(index, day, 7),
 		"touch": bool(screen.touch), "deal": "",
+	}
+
+
+static func wars(index: int, limit: int) -> Array:
+	if not MarketWars.available():
+		return []
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT w.*, p.name AS player_name, c.name AS seller_name, "
+			+ "(SELECT COUNT(*) FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active') "
+			+ "AS bidders, (SELECT MAX(fee) FROM market_bid b WHERE b.war_id = w.id "
+			+ "AND b.state = 'active') AS lead FROM market_war w "
+			+ "JOIN player p ON p.id = w.player_id LEFT JOIN club c ON c.id = w.from_club_id "
+			+ "WHERE w.season_index = ? AND w.state = 'open' "
+			+ "ORDER BY w.closes_on, lead DESC, w.id LIMIT ?;", [index, maxi(limit, 1)]):
+		var item: Dictionary = row
+		item["player_name"] = player_name(str(row.get("player_id", "")))
+		item["seller_name"] = club_name(str(row.get("from_club_id", "")))
+		item["lead"] = int(row.get("lead", 0))
+		item["bidders"] = int(row.get("bidders", 0))
+		out.append(item)
+	return out
+
+
+static func recent_wars(index: int, day: String, days: int) -> Array:
+	if not MarketWars.available() or day == "":
+		return []
+	var out: Array = []
+	var since := FixtureCalendar.add_days(day, -maxi(days, 1))
+	for row in PLDatabase.rows(
+			"SELECT w.*, c.name AS seller_name FROM market_war w "
+			+ "LEFT JOIN club c ON c.id = w.from_club_id WHERE w.season_index = ? "
+			+ "AND w.state <> 'open' AND w.closes_on >= ? ORDER BY w.closes_on DESC, w.id "
+			+ "LIMIT 8;", [index, since]):
+		var item: Dictionary = row
+		item["player_name"] = player_name(str(row.get("player_id", "")))
+		item["seller_name"] = club_name(str(row.get("from_club_id", "")))
+		out.append(item)
+	return out
+
+
+static func war(screen: Object) -> Dictionary:
+	var war_id := str(screen.war_id)
+	var war := MarketWars.load_war(war_id)
+	if war.is_empty():
+		return {"empty": true, "war_id": war_id, "touch": bool(screen.touch),
+			"date": date(screen)}
+	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id, true))
+	var ordered: Array = []
+	for bid in ranked:
+		ordered.append(bid)
+	for bid in MarketWars.bids(war_id):
+		if str(bid.get("state", "")) == "active":
+			continue
+		ordered.append(bid)
+	var rows: Array = []
+	for bid in ordered:
+		var item: Dictionary = bid
+		item["buyer_name"] = club_name(str(bid.get("buyer_id", "")))
+		item["fee"] = int(bid.get("fee", 0))
+		item["score"] = float(bid.get("seller_score", 0.0))
+		rows.append(item)
+	return {
+		"empty": false, "war_id": war_id, "war": war, "date": date(screen),
+		"state": str(war.get("state", "")), "bids": rows,
+		"timeline": MarketWars.events(war_id),
+		"player_name": player_name(str(war.get("player_id", ""))),
+		"seller_name": club_name(str(war.get("from_club_id", ""))),
+		"closes_on": str(war.get("closes_on", "")), "opens_on": str(war.get("opens_on", "")),
+		"can_act": str(war.get("state", "")) == MarketWars.OPEN,
+		"touch": bool(screen.touch),
 	}
 
 

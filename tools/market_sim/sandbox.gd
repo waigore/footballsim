@@ -9,20 +9,23 @@ extends RefCounted
 const MODULES := [
 	"LeagueClock", "LeagueRules", "LeagueSave", "LeagueSeason", "LeagueSeasonSim",
 	"FixtureCalendar", "PLDatabase", "PLRepository", "StrongestXI", "TeamData",
-	"MarketAi", "MarketAttribution", "MarketCompleteness", "MarketContractReview",
+	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
+	"MarketContractReview",
 	"MarketContracts", "MarketCurrency", "MarketDealCommit", "MarketDealCopy",
 	"MarketDealRecords", "MarketDealRules", "MarketDeals", "MarketEligibility",
 	"MarketFFP", "MarketFinance", "MarketFinanceFlows", "MarketLists",
 	"MarketLoanObligations", "MarketLoanRecords", "MarketLoanRegister", "MarketLoanRules",
 	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPurse", "MarketRegistration",
 	"MarketRegistrationBoot", "MarketRegistrationGate", "MarketRules", "MarketSeed",
-	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWindows",
+	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWarMatrix",
+	"MarketWarRecords", "MarketWars", "MarketWindows", "PreMatchCopy",
 	"SquadList", "SquadListBootstrap", "SquadListEligibility",
 	"SeasonAgeing", "SeasonArchive", "SeasonRollover", "SeasonSettle", "YouthIntake",
 ]
 
 const VERBS := {
 	"ai": "res://tools/market_sim/ai.gd",
+	"amort": "res://tools/market_sim/amort.gd",
 	"clauses": "res://tools/market_sim/clauses.gd",
 	"clearance": "res://tools/market_sim/clearance.gd",
 	"contracts": "res://tools/market_sim/contracts.gd",
@@ -35,6 +38,7 @@ const VERBS := {
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",
 	"ui-fixture": "res://tools/market_sim/ui_fixture.gd",
+	"war": "res://tools/market_sim/war.gd",
 	"windows": "res://tools/market_sim/windows.gd",
 	"youth": "res://tools/market_sim/youth.gd",
 }
@@ -42,6 +46,8 @@ const VERBS := {
 const ALLOWLISTS := {
 	"ai": ["FixtureCalendar", "LeagueRules", "LeagueSave", "LeagueSeason", "MarketCurrency",
 		"MarketDealRecords", "MarketValuation", "PLDatabase", "PLRepository"],
+	"amort": ["LeagueSave", "LeagueSeason", "MarketAmortisation", "MarketCurrency",
+		"MarketFinance", "PLDatabase"],
 	"clauses": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketAttribution",
 		"MarketDealRecords", "PLDatabase"],
 	"clearance": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "PLDatabase"],
@@ -52,7 +58,8 @@ const ALLOWLISTS := {
 	"ffp": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketCurrency", "MarketFFP",
 		"MarketFinance", "MarketRegistrationGate", "PLDatabase"],
 	"ledger": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "LeagueSeasonSim",
-		"MarketCurrency", "MarketFinance", "MarketFinanceFlows", "PLDatabase"],
+		"MarketAmortisation", "MarketCurrency", "MarketFinance", "MarketFinanceFlows",
+		"PLDatabase"],
 	"loan": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketLoanRecords",
 		"MarketLoans", "PLDatabase"],
 	"move": ["LeagueSave", "LeagueSeason", "LeagueSeasonSim", "MarketDealRecords", "MarketDeals",
@@ -64,6 +71,9 @@ const ALLOWLISTS := {
 	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
 	"ui-fixture": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals",
 		"MarketNews", "PLDatabase"],
+	"war": ["LeagueSave", "LeagueSeason", "MarketAttribution", "MarketDealRecords",
+		"MarketDeals", "MarketNeeds", "MarketValuation", "MarketWarMatrix", "MarketWars",
+		"PLDatabase", "PLRepository", "PreMatchCopy"],
 	"windows": ["FixtureCalendar", "MarketWindows"],
 	"youth": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "PLDatabase", "SeasonAgeing",
 		"YouthIntake"],
@@ -73,7 +83,7 @@ const SCRATCH := "user://market_sim_cli"
 
 const FAILURE_INJECTS := [
 	"window_closed", "list", "list_full", "homegrown_min", "permit", "ffp", "clearance",
-	"registration", "fault", "window", "deduction", "embargo", "non_eu_cap",
+	"registration", "fault", "pre_signed", "window", "deduction", "embargo", "non_eu_cap",
 ]
 
 static var quiet := false

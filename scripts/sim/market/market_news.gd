@@ -7,6 +7,14 @@ const SIGNED := "signed"
 const BLOCKED := "blocked"
 const FAILED := "failed"
 const FORCED := "forced"
+const INTEREST_OPEN := "interest_open"
+const BID_RAISED := "bid_raised"
+const BID_WITHDRAWN := "bid_withdrawn"
+const WAR_RESOLVED := "war_resolved"
+const WAR_COLLAPSED := "war_collapsed"
+const WAR_BLOCKED := "war_blocked"
+const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
+	WAR_BLOCKED]
 
 const CAP := 500
 const RUMOUR_FEE := 5_000_000
@@ -31,6 +39,8 @@ static func on_state(deal_id: String, state: String, date: String) -> void:
 		return
 	var deal := MarketDealRecords.load(deal_id)
 	if deal.is_empty():
+		return
+	if str(deal.get("war_id", "")) != "":
 		return
 	if state == MarketDealRecords.NEGOTIATING:
 		if worthy(deal):
@@ -73,10 +83,32 @@ static func create(kind: String, deal: Dictionary, date: String) -> bool:
 	var season := int(deal.get("season_index", 0))
 	var ok := PLDatabase.execute(
 		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
-		+ "from_club_id, to_club_id, club_id, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
 		[season, date, kind, deal_id, str(deal.get("player_id", "")),
 		 str(deal.get("from_club_id", "")), str(deal.get("to_club_id", "")),
-		 str(deal.get("to_club_id", "")), key])
+		 str(deal.get("to_club_id", "")), str(deal.get("war_id", "")), key])
+	if not ok:
+		return false
+	prune(season)
+	return true
+
+
+static func war(kind: String, war: Dictionary, date: String, bidder_id: String = "",
+		_detail: String = "") -> bool:
+	if not available() or kind == "" or str(war.get("id", "")) == "":
+		return false
+	var war_id := str(war.get("id", ""))
+	var key := "%s|%s|%s" % [war_id, kind, bidder_id]
+	if not PLDatabase.row("SELECT id FROM market_news WHERE dedupe_key = ?;", [key]).is_empty():
+		return false
+	var season := int(war.get("season_index", 0))
+	var ok := PLDatabase.execute(
+		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		[season, date, kind, "", str(war.get("player_id", "")),
+		 str(war.get("from_club_id", "")), bidder_id, bidder_id, war_id, key])
 	if not ok:
 		return false
 	prune(season)
@@ -156,6 +188,18 @@ static func headline(item: Dictionary) -> String:
 			return "GOD BLOCKS %s TO %s" % [who.to_upper(), to.to_upper()]
 		FAILED:
 			return "%s MOVE FALLS THROUGH" % who.to_upper()
+		INTEREST_OPEN:
+			return "%s IN DEMAND AS BIDDING OPENS" % who.to_upper()
+		BID_RAISED:
+			return "%s BID RISES FOR %s" % [to.to_upper(), who.to_upper()]
+		BID_WITHDRAWN:
+			return "%s WITHDRAWS FROM THE RACE FOR %s" % [to.to_upper(), who.to_upper()]
+		WAR_RESOLVED:
+			return "%s JOINS %s" % [who.to_upper(), to.to_upper()]
+		WAR_COLLAPSED:
+			return "%s MOVE COLLAPSES" % who.to_upper()
+		WAR_BLOCKED:
+			return "GOD BLOCKS THE MOVE FOR %s" % who.to_upper()
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
 
 

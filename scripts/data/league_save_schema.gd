@@ -116,6 +116,10 @@ const TABLES := [
 	+ "club_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, "
 	+ "counterparty TEXT NOT NULL DEFAULT '', player_id TEXT NOT NULL DEFAULT '', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', amortisation INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS amort_schedule (deal_id TEXT NOT NULL, "
+	+ "club_id TEXT NOT NULL, player_id TEXT NOT NULL, season_index INTEGER NOT NULL, "
+	+ "amount INTEGER NOT NULL, posted INTEGER NOT NULL DEFAULT 0, "
+	+ "voided INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (deal_id, season_index));",
 	"CREATE TABLE IF NOT EXISTS deal (id TEXT PRIMARY KEY, "
 	+ "kind TEXT NOT NULL DEFAULT 'permanent', season_index INTEGER NOT NULL DEFAULT 0, "
 	+ "state TEXT NOT NULL DEFAULT 'proposed', from_club_id TEXT NOT NULL DEFAULT '', "
@@ -125,7 +129,8 @@ const TABLES := [
 	+ "sell_on REAL NOT NULL DEFAULT 0, window_id TEXT NOT NULL DEFAULT '', "
 	+ "reason TEXT NOT NULL DEFAULT '', god TEXT NOT NULL DEFAULT '', "
 	+ "opened_on TEXT NOT NULL DEFAULT '', signed_on TEXT NOT NULL DEFAULT '', "
-	+ "clears_on TEXT NOT NULL DEFAULT '', deal_terms TEXT NOT NULL DEFAULT '{}');",
+	+ "clears_on TEXT NOT NULL DEFAULT '', deal_terms TEXT NOT NULL DEFAULT '{}', "
+	+ "war_id TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS deal_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "deal_id TEXT NOT NULL, date TEXT NOT NULL DEFAULT '', state TEXT NOT NULL, "
 	+ "reason TEXT NOT NULL DEFAULT '');",
@@ -144,15 +149,39 @@ const TABLES := [
 	+ "wage_parent INTEGER NOT NULL DEFAULT 0, wage_loanee INTEGER NOT NULL DEFAULT 0, "
 	+ "fee INTEGER NOT NULL DEFAULT 0, option_kind TEXT NOT NULL DEFAULT 'none', "
 	+ "buy_fee INTEGER NOT NULL DEFAULT 0, trigger_kind TEXT NOT NULL DEFAULT '', "
-	+ "trigger_value TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', "
+	+ "trigger_value TEXT NOT NULL DEFAULT '', years INTEGER NOT NULL DEFAULT 3, "
+	+ "status TEXT NOT NULL DEFAULT 'active', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', returned_on TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS market_news (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
 	+ "kind TEXT NOT NULL, deal_id TEXT NOT NULL DEFAULT '', "
 	+ "player_id TEXT NOT NULL DEFAULT '', from_club_id TEXT NOT NULL DEFAULT '', "
 	+ "to_club_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
-	+ "dedupe_key TEXT NOT NULL DEFAULT '', "
+	+ "war_id TEXT NOT NULL DEFAULT '', dedupe_key TEXT NOT NULL DEFAULT '', "
 	+ "UNIQUE (dedupe_key));",
+	"CREATE TABLE IF NOT EXISTS market_war (id TEXT PRIMARY KEY, "
+	+ "season_index INTEGER NOT NULL DEFAULT 0, player_id TEXT NOT NULL, "
+	+ "from_club_id TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'permanent', "
+	+ "window_id TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', "
+	+ "opens_on TEXT NOT NULL DEFAULT '', closes_on TEXT NOT NULL DEFAULT '', "
+	+ "state TEXT NOT NULL DEFAULT 'open', winner_bid_id TEXT NOT NULL DEFAULT '', "
+	+ "winner_deal_id TEXT NOT NULL DEFAULT '', ask INTEGER NOT NULL DEFAULT 0, "
+	+ "god TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS market_bid (id TEXT PRIMARY KEY, "
+	+ "war_id TEXT NOT NULL, buyer_id TEXT NOT NULL, fee INTEGER NOT NULL DEFAULT 0, "
+	+ "wage INTEGER NOT NULL DEFAULT 0, years INTEGER NOT NULL DEFAULT 1, "
+	+ "agent_fee INTEGER NOT NULL DEFAULT 0, signing_bonus INTEGER NOT NULL DEFAULT 0, "
+	+ "sell_on REAL NOT NULL DEFAULT 0, loan_fee INTEGER NOT NULL DEFAULT 0, "
+	+ "obligation_kind TEXT NOT NULL DEFAULT 'none', buy_fee INTEGER NOT NULL DEFAULT 0, "
+	+ "clause_met INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'active', "
+	+ "reason TEXT NOT NULL DEFAULT '', opened_on TEXT NOT NULL DEFAULT '', "
+	+ "updated_on TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS market_war_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+	+ "war_id TEXT NOT NULL, date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, "
+	+ "bidder_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS market_war_block (player_id TEXT NOT NULL, "
+	+ "window_id TEXT NOT NULL DEFAULT '', war_id TEXT NOT NULL DEFAULT '', "
+	+ "date TEXT NOT NULL DEFAULT '', PRIMARY KEY (player_id, window_id));",
 	"CREATE TABLE IF NOT EXISTS season_penalty (club_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL, season_index INTEGER NOT NULL, "
 	+ "points INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', "
@@ -169,6 +198,8 @@ const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS player_contract_club_idx ON player_contract (club_id, status);",
 	"CREATE INDEX IF NOT EXISTS club_ledger_club_idx ON club_ledger (club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS club_ledger_season_idx ON club_ledger (season_index, date);",
+	"CREATE INDEX IF NOT EXISTS amort_schedule_due_idx "
+	+ "ON amort_schedule (club_id, season_index, posted, voided);",
 	"CREATE INDEX IF NOT EXISTS deal_player_idx ON deal (player_id, state);",
 	"CREATE INDEX IF NOT EXISTS deal_event_deal_idx ON deal_event (deal_id);",
 	"CREATE INDEX IF NOT EXISTS player_registration_club_idx ON player_registration (club_id, state);",
@@ -176,6 +207,14 @@ const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS player_loan_parent_idx ON player_loan (parent_club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS player_loan_loanee_idx ON player_loan (loanee_club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS season_penalty_club_idx ON season_penalty (club_id, season_index);",
+	"CREATE INDEX IF NOT EXISTS market_war_player_idx ON market_war (player_id, state);",
+	"CREATE INDEX IF NOT EXISTS market_war_state_idx ON market_war (state, closes_on);",
+	"CREATE UNIQUE INDEX IF NOT EXISTS market_war_live_idx ON market_war (player_id) "
+	+ "WHERE state = 'open';",
+	"CREATE INDEX IF NOT EXISTS market_bid_war_idx ON market_bid (war_id, state);",
+	"CREATE INDEX IF NOT EXISTS market_bid_buyer_idx ON market_bid (buyer_id, state);",
+	"CREATE INDEX IF NOT EXISTS market_war_event_war_idx ON market_war_event (war_id);",
+	"CREATE INDEX IF NOT EXISTS market_war_block_player_idx ON market_war_block (player_id);",
 ]
 
 
