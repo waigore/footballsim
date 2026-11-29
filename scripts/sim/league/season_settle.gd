@@ -9,6 +9,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	if not settled(season):
 		return {}
 	MarketWars.collapse_open(season.save.current_date())
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	var stored := stored_payload(season)
 	if not stored.is_empty():
 		return stored
