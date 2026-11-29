@@ -26,6 +26,27 @@ static func club_spells(club_id: String) -> Array:
 		+ "ORDER BY h.to_date DESC, p.name;", [club_id])
 
 
+static func club_transfer_blocks(club_id: String) -> Array:
+	var spells := club_spells(club_id)
+	if spells.is_empty():
+		return []
+	var rows: Array = []
+	for spell in spells:
+		rows.append({
+			"cells": [
+				str(spell.get("player_name", "")).to_upper(),
+				FixtureCalendar.day_label(str(spell.get("from_date", ""))),
+				FixtureCalendar.day_label(str(spell.get("to_date", ""))),
+			],
+			"target": {"page": WikiModel.PLAYER, "id": str(spell.get("player_id", ""))},
+		})
+	return [
+		{"k": "section", "text": "TRANSFERS"},
+		{"k": "table", "cols": ["PLAYER", "FROM", "TO"],
+			"widths": [0.46, 0.27, 0.27], "text_cols": [0, 1, 2], "rows": rows},
+	]
+
+
 static func player_club_lines(player_id: String) -> Array:
 	if player_id == "":
 		return []

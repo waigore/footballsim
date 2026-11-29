@@ -752,6 +752,10 @@ domain = "market_ui"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
+[[rules]]
+match = "scripts/ui/wiki_team_wars.gd*"
+domain = "market_ui"
+
 # Club money in arrears (#599): the club page's IN ARREARS row. Before the
 # wiki rules so the page edit rides the small arrears set.
 [[rules]]
@@ -759,7 +763,15 @@ match = "scripts/ui/wiki_team.gd*"
 domain = "market_arrears"
 
 [[rules]]
+match = "scripts/ui/wiki_team_finance.gd*"
+domain = "market_arrears"
+
+[[rules]]
 match = "scripts/ui/wiki_team.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
 domain = "market_registration"
 
 # ----------------------------------------------------------------- sim ---
@@ -1790,6 +1802,10 @@ domain = "market_levels"
 # squad_list instead of the full encyclopedia suite.
 [[rules]]
 match = "scripts/ui/wiki_team.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
 domain = "squad_list"
 
 [[rules]]

@@ -624,11 +624,11 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 	assert_gte(demand.size(), 1, "the player page lost IN DEMAND")
 	assert_eq(str((demand[0] as Dictionary).get("text", "")), "IN DEMAND",
 		"the player page renamed IN DEMAND")
-	var seller_blocks := WikiTeam.war_blocks(seller)
+	var seller_blocks := WikiTeamWars.blocks(seller)
 	assert_gte(seller_blocks.size(), 1, "the seller page lost LIVE INTEREST")
 	assert_eq(str((seller_blocks[0] as Dictionary).get("text", "")), "LIVE INTEREST",
 		"the seller page renamed LIVE INTEREST")
-	var buyer_blocks := WikiTeam.war_blocks(buyer)
+	var buyer_blocks := WikiTeamWars.blocks(buyer)
 	assert_gte(buyer_blocks.size(), 1, "the buyer page lost LIVE INTEREST")
 	LeagueMarketDoors.press(fake, "war:" + war_id)
 	assert_eq(fake.mode, LeagueScreen.MODE_WAR, "the war door did not open MODE_WAR")
