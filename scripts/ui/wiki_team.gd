@@ -261,9 +261,13 @@ static func squad_list_block(out: Dictionary, club_id: String) -> void:
 	var reading := MarketLists.list_reading(club_id, competition_id)
 	out["blocks"].append({"k": "section", "text": "SQUAD LIST"})
 	out["blocks"].append({"k": "kv", "items": [
+		["STATE", str(reading["state"]).to_upper(), true],
 		["SLOTS", "%d / %d" % [int(reading["used"]), int(reading["slots"])], true],
 		["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]), int(reading["homegrown_min"])], false],
 	]})
+	var projection: Dictionary = reading.get("projection", {})
+	if int(projection.get("lapses", 0)) > 0:
+		out["blocks"].append({"k": "note", "text": projection_line(reading)})
 	var rows: Array = []
 	for row in PLDatabase.rows(
 			"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt FROM player p "
@@ -273,11 +277,11 @@ static func squad_list_block(out: Dictionary, club_id: String) -> void:
 		var state_value: Variant = row.get("state", "")
 		var state := "" if state_value == null else str(state_value)
 		if state == "":
-			state = "registered"
+			state = MarketRegistration.REGISTERED
 		var exempt: Variant = row.get("u21_exempt", 0)
 		var flag := "U21" if exempt != null and int(exempt) == 1 else ""
 		var reason_value: Variant = row.get("reason", "")
-		if reason_value != null and str(reason_value) != "":
+		if reason_value != null and str(reason_value) != "" and str(reason_value) != state:
 			flag = str(reason_value)
 		rows.append({"cells": [str(row.get("pos", "")), str(row.get("name", "")),
 			state.to_upper(), flag],
@@ -285,6 +289,18 @@ static func squad_list_block(out: Dictionary, club_id: String) -> void:
 	if not rows.is_empty():
 		out["blocks"].append({"k": "table", "cols": ["POS", "PLAYER", "REGISTRATION", "FLAG"],
 			"widths": [0.14, 0.48, 0.22, 0.16], "text_cols": [0, 1, 2, 3], "rows": rows})
+
+
+static func projection_line(reading: Dictionary) -> String:
+	var projection: Dictionary = reading.get("projection", {})
+	var slots := int(projection.get("slots", 0))
+	var next := int(projection.get("next_used", 0))
+	var lapses := int(projection.get("lapses", 0))
+	var day := FixtureCalendar.day_label(str(projection.get("date", "")))
+	if day == "":
+		return "NEXT LIST %d / %d  ·  %d EXEMPT TURN 21" % [next, slots, lapses]
+	return "NEXT LIST %s  ·  %d / %d  ·  %d EXEMPT TURN 21" % [day, next, slots, lapses]
+
 
 
 static func transfer_history_blocks(club_id: String) -> Array:

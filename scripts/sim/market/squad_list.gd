@@ -10,6 +10,7 @@ const PROVISIONAL := "provisional"
 const INELIGIBLE := "ineligible"
 const PENDING := "pending"
 const CLOSED := "closed"
+const UNLISTED := "unlisted"
 
 const FULL := "list_full"
 
@@ -82,10 +83,11 @@ static func register(club_id: String, competition_id: String, player_id: String,
 		season_index: int = 0, kind: String = "permanent") -> bool:
 	if not available() or player_id == "" or competition_id == "":
 		return false
+	var exempt := 1 if MarketLists.under_21(player_id) else 0
 	return PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
-		+ "state, reason, deal_id, season_index) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
-		[player_id, competition_id, club_id, kind, state, reason, deal_id, season_index])
+		+ "state, reason, deal_id, season_index, u21_exempt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		[player_id, competition_id, club_id, kind, state, reason, deal_id, season_index, exempt])
 
 
 static func rows(club_id: String, competition_id: String) -> Array:
@@ -109,7 +111,7 @@ static func ineligible_ids(club_id: String, competition_id: String) -> Array:
 	if not is_uefa(competition_id):
 		return out
 	for row in rows(club_id, competition_id):
-		if [INELIGIBLE, PENDING].has(str(row.get("state", ""))):
+		if [INELIGIBLE, PENDING, UNLISTED].has(str(row.get("state", ""))):
 			out.append(str(row["player_id"]))
 	return out
 

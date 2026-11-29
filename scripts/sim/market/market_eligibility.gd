@@ -113,7 +113,7 @@ static func tally(players: Array, club_id: String, competition_id: String,
 		var row: Dictionary = raw
 		var nationality := str(row.get("nationality", ""))
 		var owned := is_homegrown(row, club_id)
-		if is_u21(row):
+		if bool(row.get("exempt", false)) or is_u21(row):
 			out["u21"] = int(out["u21"]) + 1
 		else:
 			out["slots"] = int(out["slots"]) + 1
@@ -154,7 +154,7 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 static func admits(competition_id: String, association: String, counts: Dictionary,
 		incoming: Dictionary) -> Array:
 	var after: Dictionary = counts.duplicate()
-	if not is_u21(incoming):
+	if not is_u21(incoming) and not bool(incoming.get("exempt", false)):
 		after["slots"] = int(after.get("slots", 0)) + 1
 	if is_homegrown(incoming, str(incoming.get("club_id", ""))):
 		after["homegrown"] = int(after.get("homegrown", 0)) + 1
