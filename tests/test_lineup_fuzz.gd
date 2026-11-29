@@ -118,6 +118,57 @@ func _assert_invariants(club: String, team: Dictionary, drawn: Dictionary) -> vo
 		assert_eq(keepers, 1, "the XI did not hold exactly one keeper while one was fit")
 
 
+func _ids(xi: Array) -> Array:
+	var out: Array = []
+	for p in xi:
+		out.append(str(p.get("id", "")))
+	return out
+
+
+func _other_club(club_id: String) -> String:
+	for id in TeamData.team_ids(COMP):
+		if str(id) != club_id:
+			return str(id)
+	return ""
+
+
+func _assert_saved_parity(season: LeagueSeason, club: String) -> void:
+	assert_true(StrongestXI.apply(club, COMP), "the fuzz XI was not saved")
+	PLRepository.shared().invalidate()
+	var team := TeamData.get_team(club)
+	var saved := LineupConstraints.saved_xi(team)
+	var picked := StrongestXI.pick(team, COMP)
+	assert_eq(_ids(saved), _ids(picked), "the saved XI is not the XI the pick fields")
+	assert_true(LineupConstraints.saved_matches(club, COMP),
+		"the saved-XI parity check reported a drift")
+	var fixture := {"competition_id": COMP, "matchday": 1}
+	var brief := PreMatchModel.build(club, _other_club(club), fixture, season)
+	assert_eq(_ids(brief.get("home_xi", [])), _ids(saved),
+		"the pre-match XI is not the saved XI")
+
+
+func test_the_saved_xi_is_the_xi_both_paths_field() -> void:
+	var season := _fresh("saved_parity")
+	var club := _club()
+	var roster := _roster(club)
+	var rng := RandomNumberGenerator.new()
+	for iteration in range(ITERATIONS):
+		rng.seed = SEED + iteration * 977
+		_draw(rng, roster)
+		_assert_saved_parity(season, club)
+	var saved := LineupConstraints.saved_xi(TeamData.get_team(club))
+	assert_true(saved.size() > 0, "the saved XI is empty")
+	var benched := str((saved[0] as Dictionary).get("id", ""))
+	PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [benched])
+	PLRepository.shared().invalidate()
+	assert_false(LineupConstraints.saved_matches(club, COMP),
+		"a drifted saved XI passed the parity check")
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not restored after the drift control")
+	PLRepository.shared().invalidate()
+	assert_true(LineupConstraints.saved_matches(club, COMP),
+		"the restored saved XI still drifts")
+
+
 func test_a_seeded_corpus_never_fields_an_ineligible_or_unavailable_player() -> void:
 	var season := _fresh("fuzz")
 	var club := _club()

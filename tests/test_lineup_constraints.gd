@@ -188,6 +188,31 @@ func test_exactly_one_keeper_when_a_keeper_is_fit() -> void:
 	assert_false(ids.has("C-LINEUP-03"), "a one-keeper XI reported the keeper breach")
 
 
+func test_an_unavailable_keeper_does_not_count_as_the_one_keeper() -> void:
+	var season := _fresh("keeper_unavailable")
+	var club := _club()
+	var keepers: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND role = 'GK' ORDER BY ord;", [club]):
+		keepers.append(str(row.get("id", "")))
+	assert_gte(keepers.size(), 2, "the squad needs two keepers for this check")
+	_suspend(club, str(keepers[0]))
+	PLRepository.shared().invalidate()
+	var xi := StrongestXI.pick(TeamData.get_team(club), COMP)
+	var fielded := 0
+	for p in xi:
+		if str(p.get("role", "")) == "GK":
+			fielded += 1
+	assert_eq(fielded, 1, "the XI did not field the one available keeper")
+	assert_true(_has(xi, str(keepers[1])), "the available keeper was not fielded")
+	assert_false(_has(xi, str(keepers[0])), "the suspended keeper was fielded")
+	var report := LineupConstraints.evaluate(TeamData.get_team(club), COMP, "", xi)
+	var ids: Array = []
+	for item in report:
+		ids.append(str(item.get("id", "")))
+	assert_false(ids.has("C-LINEUP-03"), "the fit keeper reported the keeper breach")
+
+
 func test_the_saved_xi_is_the_xi_both_paths_field() -> void:
 	var season := _fresh("saved")
 	var club := _club()

@@ -31,8 +31,10 @@ saved XI is the XI both paths field (`C-LINEUP-04`).
 
 Tier A is the runtime oracle below. Tier B is `tests/test_lineup_fuzz.gd`, a
 seeded corpus of eligibility and availability masks that proves the pick never
-fields an ineligible or unavailable player and holds one keeper when one is fit;
-it runs on CI tier 2, never the merge gate. Tier C is the Alloy model.
+fields an ineligible or unavailable player, holds one keeper when one is fit,
+and compares the saved XI with the XI the pick and the pre-match briefing field
+(`C-LINEUP-04`); it runs on CI tier 2, never the merge gate. Tier C is the Alloy
+model.
 
 ## Checker
 
