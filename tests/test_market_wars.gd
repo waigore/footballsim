@@ -451,3 +451,39 @@ func test_a_war_winner_keeps_one_headline() -> void:
 		"SELECT COUNT(*) AS n FROM market_news WHERE war_id = ? AND kind = ?;",
 		[war_id, MarketNews.WAR_RESOLVED]).get("n", 0))
 	assert_eq(headlines, 1, "the war wrote no single resolved headline")
+
+func test_war_guards_refuse_without_side_effects() -> void:
+	var season := _fresh("War Guards")
+	var player := _player_at(_club(0))
+	var incomplete := MarketWars.open(season.save, "", player, _terms(player, 6_000_000), DATE)
+	assert_false(bool(incomplete.get("ok", true)), "an empty buyer opened a war")
+	assert_eq(str(incomplete.get("reason", "")), "terms_incomplete",
+		"the incomplete open is unnamed")
+	assert_eq(str(MarketWars.join("war:missing", _club(1), _terms(player, 6_000_000), DATE)
+		.get("reason", "")), "war_closed", "a missing war still joined")
+	assert_eq(str(MarketWars.withdraw("war:missing", _club(1), DATE).get("reason", "")),
+		"no_war", "a missing withdraw is unnamed")
+	assert_eq(MarketWars.collapse_open(""), 0, "an empty collapse day closed wars")
+	assert_eq(int(MarketWars.due(season.save, "").get("resolved", -1)), 0,
+		"an empty due day resolved wars")
+	assert_eq(str(MarketWars.force("war:missing", "bid:missing", DATE).get("reason", "")),
+		"war_closed", "a missing force is unnamed")
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.collapse(war_id, DATE, "probe")
+	assert_eq(str(MarketWars.raise(war_id, _club(2), _terms(player, 7_000_000), DATE)
+		.get("reason", "")), "war_closed", "a collapsed war still raised")
+	assert_eq(str(MarketWars.block(war_id, DATE).get("reason", "")), "war_closed",
+		"a collapsed war still blocked")
+	assert_eq(str(MarketWars.force(war_id, "bid:missing", DATE).get("reason", "")),
+		"war_closed", "a collapsed force is unnamed")
+	assert_eq(str(MarketWars.resolve(war_id, DATE).get("state", "")), MarketWars.COLLAPSED,
+		"resolve reopened a collapsed war")
+	var other := _player_at(_club(0), 1)
+	var live := _open(season, _club(2), other)
+	var live_id := str(live.get("war", ""))
+	assert_eq(str(MarketWars.force(live_id, "bid:missing", DATE).get("reason", "")),
+		"no_bid", "a missing bid still forced")
+	MarketWars.withdraw(live_id, _club(2), DATE, "alone")
+	assert_eq(str(MarketWars.withdraw(live_id, _club(2), DATE).get("state", "")),
+		MarketWars.COLLAPSED, "a second withdraw on an empty war drifted")
