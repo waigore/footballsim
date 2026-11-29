@@ -170,6 +170,89 @@ func test_the_seller_matrix_excludes_wage_and_reads_the_derby() -> void:
 		"the meaningful fee threshold is not five million")
 	assert_false(MarketWarMatrix.meaningful({"fee": 4_000_000}, _small_buyer(), ""),
 		"a small fee opened a war for a small club")
+	assert_true(MarketWarMatrix.meaningful({"fee": 1, "clause_met": 1}, _club(1), ""),
+		"a clause-met bid is not meaningful")
+	assert_true(MarketWarMatrix.meaningful(
+		{"fee": 1, "kind": "loan", "obligation_kind": "obligation"}, _club(1), ""),
+		"a loan obligation is not meaningful")
+	assert_false(MarketWarMatrix.meaningful({"fee": 1}, "", ""),
+		"an empty buyer still reads as meaningful")
+
+
+func test_force_settles_a_chosen_bid() -> void:
+	var season := _fresh("War Force")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
+	var bid_id := str(MarketWarRecords.active_bid(war_id, _club(2)).get("id", ""))
+	var forced := MarketWars.force(war_id, bid_id, DATE)
+	assert_true(bool(forced.get("ok", false)) or str(forced.get("state", "")) != MarketWars.OPEN,
+		"force left the war open: %s" % str(forced))
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "force did not close the war")
+	assert_eq(str(final.get("god", "")), "force", "force did not mark the war")
+
+
+func test_withdrawing_the_last_bid_collapses_the_war() -> void:
+	var season := _fresh("War Collapse")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var out := MarketWars.withdraw(war_id, _club(1), DATE, "alone")
+	assert_eq(str(out.get("state", "")), MarketWars.COLLAPSED, "the last withdraw did not collapse")
+	assert_true(MarketWars.bids(war_id, true).is_empty(), "a collapsed war still has active bids")
+
+
+func test_raise_with_no_active_bid_joins() -> void:
+	var season := _fresh("War Raise Join")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var joined := MarketWars.raise(war_id, _club(2), _terms(player, 7_500_000), DATE)
+	assert_eq(str(joined.get("action", "")), "joined", "raise did not join a new bidder")
+	assert_eq(MarketWars.bids(war_id, true).size(), 2, "the raise-join lost a bid")
+
+
+func test_due_resolves_a_war_on_its_close_day() -> void:
+	var season := _fresh("War Due")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var war := MarketWars.load_war(war_id)
+	var closes := str(war.get("closes_on", DATE))
+	MarketWars._due_key = ""
+	var first := MarketWars.due(season.save, closes)
+	assert_true(bool(first.get("ok", false)), "due refused the close day")
+	assert_gte(int(first.get("resolved", 0)), 1, "due resolved no war")
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "due left the war open")
+	var again := MarketWars.due(season.save, closes)
+	assert_true(bool(again.get("skipped", false)), "due did not skip a second pass")
+
+
+func test_bidder_score_ranks_an_active_bid() -> void:
+	var season := _fresh("War Score")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var war := MarketWars.load_war(war_id)
+	var bid := MarketWarRecords.active_bid(war_id, _club(1))
+	var score := MarketWarMatrix.bidder_score(war, bid)
+	assert_gt(score, 0.0, "the bidder score stayed at zero")
+	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id))
+	assert_eq(ranked.size(), 1, "rank dropped the active bid")
+	assert_true(float((ranked[0] as Dictionary).get("seller_score", 0.0)) > 0.0,
+		"rank wrote no seller score")
+	assert_eq(MarketWarMatrix._bid_fee({"kind": "loan"},
+		{"obligation_kind": "obligation", "buy_fee": 9, "loan_fee": 1}), 9,
+		"an obligation loan fee is not the buy fee")
+	assert_eq(MarketWarMatrix._bid_fee({"kind": "loan"},
+		{"obligation_kind": "none", "loan_fee": 4}), 4,
+		"a loan fee is not the loan fee")
+	assert_eq(MarketWarMatrix._country(""), "", "an empty club still has a country")
+	assert_false(MarketWarMatrix._derby("", _club(1)), "an empty seller is a derby")
 
 
 func _small_buyer() -> String:

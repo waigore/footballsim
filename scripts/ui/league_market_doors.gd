@@ -52,7 +52,7 @@ static func god(screen: Object, rest: String) -> void:
 		"rewrite":
 			out = MarketDeals.rewrite(deal_id, rewrite_terms(deal_id), date)
 		"forcewar":
-			var cut_bid := deal_id.find(":")
+			var cut_bid := deal_id.find(":bid:")
 			if cut_bid > 0:
 				out = MarketWars.force(deal_id.substr(0, cut_bid), deal_id.substr(cut_bid + 1),
 					date)
