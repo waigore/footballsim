@@ -59,8 +59,8 @@ def domain_paths(domain: str, root: Path = ROOT) -> dict:
         "registry": data / f"{slug}_constraints.json",
         "page": data / f"{slug}_constraints.md",
         "plants": data / f"{slug}_plants.json",
-        "broken": root / "tools" / "formal" / slug / "broken",
-        "model": root / "tools" / "formal" / slug / "model.als",
+        "broken": root / "tools" / "formal" / domain / "broken",
+        "model": root / "tools" / "formal" / domain / "model.als",
         "oracle": root / DOMAINS[domain]["oracle"],
         "ownership": root / "data" / "constraint_ownership.json",
     }
