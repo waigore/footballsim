@@ -67,7 +67,7 @@ const ALLOWLISTS := {
 		"MarketFFPCommit", "MarketFFPMeasure", "MarketFFPSanctions", "MarketFinance",
 		"MarketRegistrationGate", "PLDatabase"],
 	"fuzz": ["FixtureCalendar", "LeaguePrizeSettle", "LeagueSave", "LeagueSeason",
-		"LeagueSeasonSim", "MarketConstraints", "MarketDealRecords", "MarketDeals",
+		"MarketConstraints", "MarketDealRecords", "MarketDeals",
 		"MarketDealRules", "MarketFinance", "MarketFinanceFlows", "MarketLoanObligations",
 		"MarketLoanRecords", "MarketLoans", "MarketPlants", "MarketRegistrationGate",
 		"PLDatabase"],

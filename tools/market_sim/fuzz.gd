@@ -434,16 +434,16 @@ static func _arrears(season: LeagueSeason, action: Dictionary, used: Dictionary,
 
 static func _cup(season: LeagueSeason, action: Dictionary) -> Dictionary:
 	var competition_id := "FAC"
-	for row in PLDatabase.rows(
-			"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
-			+ "ORDER BY position LIMIT 1;", [competition_id]):
-		var round_id := str(row["round_id"])
-		var fixtures := PLDatabase.rows(
-			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
-			+ "AND status <> 'played' ORDER BY id;", [competition_id, round_id])
-		for fx in fixtures:
-			LeagueSeasonSim.fixture(season, fx)
+	var round := PLDatabase.row(
+		"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
+		+ "ORDER BY position LIMIT 1;", [competition_id])
+	var round_id := str(round.get("round_id", ""))
 	var cover: Array = []
+	if round_id != "":
+		var date := str(action.get("day", ""))
+		if date == "":
+			date = str(season.save.current_date())
+		LeaguePrizeSettle.cup_round(competition_id, round_id, date)
 	var lines := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = ? AND counterparty LIKE 'FAC:%';",
 		[MarketFinance.KIND_PRIZE]).get("n", 0))
