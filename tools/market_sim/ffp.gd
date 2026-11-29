@@ -46,7 +46,31 @@ static func _case(club_id: String, season: LeagueSeason, inject: String,
 			return _embargo_case(club_id, season, index)
 		"deduction":
 			return _deduction_case(club_id, season, index)
+		"cost":
+			return _cost_case(club_id, index)
 	return _measure_case(club_id, index)
+
+
+static func _cost_case(club_id: String, index: int) -> Dictionary:
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;",
+		[club_id]).get("id", ""))
+	var deal := {"to_club_id": club_id, "player_id": player, "fee": 0, "years": 1,
+		"wage": 0, "agent_fee": 0, "signing_bonus": 5_000_000, "id": ""}
+	var seen := MarketFFP.projection(deal, index)
+	var verdict := MarketFFP.check_at_commit(deal, {})
+	var bonus := int(deal["signing_bonus"])
+	MarketSandbox.say("  cost           %s (a fee of zero, a %s bonus)"
+		% [MarketCurrency.format(int(seen["cost"])), MarketCurrency.format(bonus)])
+	MarketSandbox.say("  remaining      %s of %s"
+		% [MarketCurrency.format(int(seen["remaining"])), MarketCurrency.format(int(seen["headroom"]))])
+	var fits := int(seen["remaining"]) >= 0
+	return {
+		"ok": int(seen["cost"]) >= bonus and fits == bool(verdict.get("ok", false)),
+		"cost": int(seen["cost"]), "bonus": bonus,
+		"headroom": int(seen["headroom"]), "remaining": int(seen["remaining"]),
+		"code": str(verdict.get("code", "")), "note": str(verdict.get("note", "")),
+	}
 
 
 static func _measure_case(club_id: String, index: int) -> Dictionary:

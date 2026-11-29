@@ -281,6 +281,69 @@ func test_the_season_settle_collapses_every_open_war() -> void:
 	assert_eq(int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)), 0,
 		"an open war survived the settle")
+func test_a_live_war_refuses_a_bilateral_deal() -> void:
+	var season := _fresh("War Excludes Bargain")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	assert_eq(str(opened_war.get("state", "")), MarketWars.OPEN, "the war did not open")
+	var buyer := _club(3)
+	var cash := MarketFinance.cash(buyer)
+	var deal := str(MarketDeals.propose(season.save, seller, buyer, player,
+		_terms(player, 6_000_000), DATE).get("deal", ""))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_false(bool(agreed.get("ok", false)), "a bilateral deal bypassed the live war")
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.LIVE_WAR,
+		"the refusal does not name the live war")
+	assert_eq(MarketFinance.cash(buyer), cash, "a refused deal moved cash")
+	assert_false(MarketWars.live_for(player).is_empty(), "the refusal closed the war")
+
+
+func test_a_live_deal_refuses_a_new_war() -> void:
+	var season := _fresh("War Deal First")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var deal := str(MarketDeals.propose(season.save, seller, _club(1), player,
+		_terms(player, 6_000_000), DATE).get("deal", ""))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
+		"the deal did not go live: %s" % str(agreed.get("reason", "")))
+	var out := _open(season, _club(2), player)
+	assert_false(bool(out.get("ok", false)), "a war opened over a live deal")
+	assert_eq(str(out.get("reason", "")), MarketDealRules.LIVE_DEAL,
+		"the refusal does not name the live deal")
+	assert_true(MarketWars.live_for(player).is_empty(), "a refused war was stored")
+
+
+func test_a_war_winner_keeps_one_headline() -> void:
+	var season := _fresh("War Headline")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 6_500_000), DATE)
+	var war := MarketWars.load_war(war_id)
+	MarketWars.resolve(war_id, str(war.get("closes_on", DATE)))
+	var final := MarketWars.load_war(war_id)
+	assert_eq(str(final.get("state", "")), MarketWars.SETTLED,
+		"the war did not settle: %s" % str(final.get("state", "")))
+	var deal := MarketDealRecords.load(str(final.get("winner_deal_id", "")))
+	assert_eq(str(deal.get("war_id", "")), war_id, "the winner deal lost its war")
+	assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED, "the winner did not sign")
+	var doubled := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ? AND kind IN ('signed', 'forced');",
+		[str(final.get("winner_deal_id", ""))]).get("n", 0))
+	assert_eq(doubled, 0, "a war winner wrote a second headline")
+	var headlines := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE war_id = ? AND kind = ?;",
+		[war_id, MarketNews.WAR_RESOLVED]).get("n", 0))
+	assert_eq(headlines, 1, "the war wrote no single resolved headline")
+	MarketNews.on_state(str(final.get("winner_deal_id", "")), MarketDealRecords.SIGNED,
+		str(war.get("closes_on", DATE)))
+	var replayed := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ? AND kind IN ('signed', 'forced');",
+		[str(final.get("winner_deal_id", ""))]).get("n", 0))
+	assert_eq(replayed, 0, "on_state reused the winning deal as a plain signing")
 
 
 func _news_count(kind: String) -> int:
@@ -315,29 +378,6 @@ func test_every_war_step_writes_one_feed_item() -> void:
 	var bid := str(MarketWarRecords.active_bid(force_war, _club(8)).get("id", ""))
 	MarketWars.force(force_war, bid, DATE)
 	assert_eq(_news_count(MarketNews.FORCED), 1, "a forced winner wrote no headline")
-
-
-func test_a_resolved_war_writes_one_headline_not_a_deal_line() -> void:
-	var season := _fresh("War One Headline")
-	var player := _player_at(_club(0))
-	var war_id := str(_open(season, _club(1), player).get("war", ""))
-	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
-	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
-	MarketWars.resolve(war_id, closes)
-	var war := MarketWars.load_war(war_id)
-	assert_eq(str(war.get("state", "")), MarketWars.SETTLED, "the resolve did not settle")
-	var deal_id := str(war.get("winner_deal_id", ""))
-	var rows := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ?;", [deal_id]).get("n", 0))
-	assert_eq(rows, 0, "the winning deal wrote a second headline beside its war")
-	var war_rows := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM market_news WHERE war_id = ? AND kind = ?;",
-		[war_id, MarketNews.WAR_RESOLVED]).get("n", 0))
-	assert_eq(war_rows, 1, "a resolved war wrote no single headline")
-	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, closes)
-	var after := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ?;", [deal_id]).get("n", 0))
-	assert_eq(after, 0, "on_state reused the winning deal as a plain signing")
 
 
 func test_every_war_feed_row_opens_the_war_sheet() -> void:
