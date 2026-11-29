@@ -10,8 +10,8 @@ The market's named invariants live in one machine-readable registry,
 {"version": 1,
  "predicates": [
    {"id": "C-MONEY-01", "text": "…", "tiers": ["A", "B", "C"], "scope": "ledger"},
-   {"id": "C-WAGE-01", "text": "…", "tiers": [],
-    "deferred": {"reason": "the wage gate lands in #598", "unblocked_by": 598}}
+   {"id": "C-PRIZE-01", "text": "…", "tiers": [],
+    "deferred": {"reason": "prize by competition lands in #597", "unblocked_by": 597}}
  ]}
 ```
 
