@@ -1193,7 +1193,8 @@ func test_no_table_surface_paints_a_short_code() -> void:
 	for path in ["res://scripts/ui/league_table_view.gd", "res://scripts/ui/league_plan_rows.gd",
 			"res://scripts/ui/league_side_table.gd", "res://scripts/ui/wiki_league.gd",
 			"res://scripts/ui/wiki_ledger.gd", "res://scripts/ui/wiki_team.gd",
-			"res://scripts/ui/wiki_player_log.gd"]:
+			"res://scripts/ui/wiki_team_fixtures.gd", "res://scripts/ui/wiki_team_roster.gd",
+			"res://scripts/ui/wiki_team_wars.gd", "res://scripts/ui/wiki_player_log.gd"]:
 		var text: String = FileAccess.get_file_as_string(path)
 		assert_false(text.is_empty(), "%s did not load" % path)
 		assert_eq(text.find("club_abbr"), -1,

@@ -87,7 +87,7 @@ func test_the_squad_table_gains_the_face_columns_in_full() -> void:
 func test_the_keeper_squad_row_does_not_invent_a_face_bar() -> void:
 	var page := WikiTeam.page("ENG-MUN1")
 	assert_true(page.has("blocks"), "the club page did not build")
-	var bars := WikiTeam._bars({"role": "GK", "gk": {"div": 80, "han": 78, "kic": 70, "ref": 84, "spd": 60}})
+	var bars := WikiTeamRoster.bars({"role": "GK", "gk": {"div": 80, "han": 78, "kic": 70, "ref": 84, "spd": 60}})
 	assert_eq(int(bars[0]), 80, "the keeper row lost diving")
 	assert_eq(int(bars[5]), 0, "a keeper row invented a physical bar")
 
