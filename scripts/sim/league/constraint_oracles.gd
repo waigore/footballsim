@@ -1,0 +1,65 @@
+class_name ConstraintOracles
+extends RefCounted
+
+
+const TRACE_KEY := "rollover_trace"
+const CAP := ConstraintBreaches.CAP
+
+const REGISTRY := {
+	"settle": ["lineup"],
+	"rollover": ["rollover", "fixtures", "market"],
+}
+
+static var assert_on_breach := true
+
+
+static func after(commit: String, ctx: Dictionary = {}) -> Dictionary:
+	var reports: Array = []
+	var breached: Array = []
+	for domain in REGISTRY.get(commit, []):
+		var report := _scan(str(domain), ctx)
+		if report.is_empty():
+			continue
+		reports.append({"domain": str(domain), "report": report})
+		if not bool(report.get("ok", true)):
+			breached.append(str(domain))
+	return {"commit": commit, "ok": breached.is_empty(), "breached": breached,
+		"reports": reports}
+
+
+static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
+	match domain:
+		"lineup":
+			var script: Script = load("res://scripts/sim/league/lineup_constraints.gd")
+			return script.after_xi(ctx.get("team", {}), str(ctx.get("competition_id", "")),
+				str(ctx.get("stage", "")), ctx.get("xi", []))
+		"rollover":
+			var script: Script = load("res://scripts/sim/league/rollover_constraints.gd")
+			return script.scan("rollover", ctx)
+		"fixtures":
+			var script: Script = load("res://scripts/sim/league/fixtures_constraints.gd")
+			return script.scan("fixtures", ctx)
+		"market":
+			var script: Script = load("res://scripts/sim/market/market_constraints.gd")
+			return script.after_world()
+	return {}
+
+
+static func record(domain: String, found: Array) -> void:
+	ConstraintBreaches.record(domain, found)
+
+
+static func breaches() -> Dictionary:
+	return ConstraintBreaches.breaches()
+
+
+static func breaches_for(domain: String) -> Array:
+	return ConstraintBreaches.breaches_for(domain)
+
+
+static func clear() -> void:
+	ConstraintBreaches.clear()
+
+
+static func clear_domain(domain: String) -> void:
+	ConstraintBreaches.clear_domain(domain)
