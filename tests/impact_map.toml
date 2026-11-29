@@ -2201,7 +2201,7 @@ domain = "picker"
 # The picker's Control tree (#514): the view that lays out the cards, arrows,
 # chips and winner segments. Its own narrow domain, ahead of the broad ui rule.
 [[rules]]
-match = "scripts/ui/picker_view.gd*"
+match = "scripts/ui/picker_view*.gd*"
 domain = "picker"
 
 [[rules]]
