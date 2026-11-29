@@ -86,7 +86,7 @@ func _ledger(club_id: String, season: int, revenue: int, wages: int, amortisatio
 func test_each_term_is_measured_on_its_own() -> void:
 	var season := _fresh("FFP Terms")
 	var club_id := _club()
-	var index := MarketFFP.season_index()
+	var index := MarketFFPMeasure.season_index()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_COMMERCIAL, 50_000_000, "commercial")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_GATE, 20_000_000, "gate")
@@ -94,7 +94,7 @@ func test_each_term_is_measured_on_its_own() -> void:
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_WAGE, -30_000_000, "squad")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_AGENT, -5_000_000, "agent")
 	var am := MarketFinance.post_amortisation(club_id, DATE, 40_000_000, 4, "")
-	var measured := MarketFFP.earnings(club_id, index, index)
+	var measured := MarketFFPMeasure.earnings(club_id, index, index)
 	assert_eq(int(measured["revenue"]), 80_000_000, "revenue is not gate + commercial + prize")
 	assert_eq(int(measured["wages"]), 30_000_000, "wages are not the season's wage sum")
 	assert_eq(int(measured["amortisation"]), 10_000_000, "amortisation is not the fee spread")
@@ -106,15 +106,15 @@ func test_each_term_is_measured_on_its_own() -> void:
 func test_season_one_is_monitored_and_never_sanctioned() -> void:
 	var season := _shared()
 	var club_id := _club()
-	assert_eq(MarketFFP.season_index(), 0, "the save does not open in season one")
-	assert_true(MarketFFP.monitored(0), "season one is not monitored")
+	assert_eq(MarketFFPMeasure.season_index(), 0, "the save does not open in season one")
+	assert_true(MarketFFPMeasure.monitored(0), "season one is not monitored")
 	_breach(club_id, 0)
-	var status := MarketFFP.status(club_id, 0)
+	var status := MarketFFPMeasure.status(club_id, 0)
 	assert_lt(int(status["headroom"]), 0, "a club over the line still shows headroom")
 	assert_eq(str(status["state"]), MarketFFP.MONITORED, "season one carries a live sanction state")
 	assert_true(bool(status["compliant"]), "season one sanctioned a non-compliant club")
-	assert_false(MarketFFP.sanctioned(club_id, 0), "season one sanctioned a club")
-	assert_false(MarketFFP.embargoed(club_id, 0), "season one placed an embargo")
+	assert_false(MarketFFPMeasure.sanctioned(club_id, 0), "season one sanctioned a club")
+	assert_false(MarketFFPMeasure.embargoed(club_id, 0), "season one placed an embargo")
 
 
 func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
@@ -122,7 +122,7 @@ func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
 	var club_id := _club()
 	season.save.set_season(1, "2027-28")
 	_breach(club_id, 1)
-	assert_true(MarketFFP.sanctioned(club_id, 1), "the club is not over the line")
+	assert_true(MarketFFPMeasure.sanctioned(club_id, 1), "the club is not over the line")
 	var competition_id := _competition(club_id)
 	var outsider := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' "
@@ -144,14 +144,14 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 	var next := 1
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	_breach(club_id, next)
-	assert_true(MarketFFP.sanctioned(club_id, next), "the club is not over the line")
-	assert_true(MarketFFP.book_breach(club_id, competition_id, DATE, next),
+	assert_true(MarketFFPMeasure.sanctioned(club_id, next), "the club is not over the line")
+	assert_true(MarketFFPSanctions.book_breach(club_id, competition_id, DATE, next),
 		"the breach booked no deduction")
-	var pending := MarketFFP.pending(club_id, competition_id, next + 1)
+	var pending := MarketFFPSanctions.pending(club_id, competition_id, next + 1)
 	assert_false(pending.is_empty(), "the deduction is not booked for the next season")
-	assert_eq(int(pending.get("points", 0)), MarketFFP.deduction_points(),
+	assert_eq(int(pending.get("points", 0)), MarketFFPMeasure.deduction_points(),
 		"the booked points are not the rule's deduction")
-	assert_eq(MarketFFP.apply_at_table_start(competition_id, next + 1), 1,
+	assert_eq(MarketFFPSanctions.apply_at_table_start(competition_id, next + 1), 1,
 		"the table start did not apply the booked points")
 	var label := season.save.season_label()
 	season.save.set_season(next + 1, label)
@@ -159,13 +159,13 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 	var points := int(PLDatabase.row(
 		"SELECT points FROM league_table WHERE club_id = ? AND competition_id = ?;",
 		[club_id, competition_id]).get("points", 0))
-	assert_eq(points, -MarketFFP.deduction_points(), "the table did not carry the deduction")
+	assert_eq(points, -MarketFFPMeasure.deduction_points(), "the table did not carry the deduction")
 	season.record.standings.recompute()
 	var again := int(PLDatabase.row(
 		"SELECT points FROM league_table WHERE club_id = ? AND competition_id = ?;",
 		[club_id, competition_id]).get("points", 0))
-	assert_eq(again, -MarketFFP.deduction_points(), "a recompute applied the deduction twice")
-	assert_eq(MarketFFP.apply_at_table_start(competition_id, next + 1), 0,
+	assert_eq(again, -MarketFFPMeasure.deduction_points(), "a recompute applied the deduction twice")
+	assert_eq(MarketFFPSanctions.apply_at_table_start(competition_id, next + 1), 0,
 		"a second table start re-applied the deduction")
 	season.save.set_season(0, label)
 
@@ -175,16 +175,16 @@ func test_the_sheet_headroom_is_the_value_the_commit_check_uses() -> void:
 	var club_id := _club()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	var sheet := MarketFinance.ffp_headroom(club_id)
-	var measure := MarketFFP.headroom(club_id)
+	var measure := MarketFFPMeasure.headroom(club_id)
 	assert_eq(sheet, measure, "the sheet and the measure disagree")
 	var fee := sheet + 10_000_000
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var shown := _kv_value(page, "FFP HEADROOM")
 	assert_true(shown != "", "the club page lost its FFP headroom")
-	var verdict := MarketFFP.check_at_commit({"to_club_id": club_id, "fee": fee, "years": 1,
+	var verdict := MarketFFPCommit.check_at_commit({"to_club_id": club_id, "fee": fee, "years": 1,
 		"wage": 0, "agent_fee": 0}, {})
 	assert_false(bool(verdict.get("ok", false)), "the commit check passed over the headroom")
-	var over := MarketFFP.check_at_commit({"to_club_id": club_id, "fee": fee, "years": 1,
+	var over := MarketFFPCommit.check_at_commit({"to_club_id": club_id, "fee": fee, "years": 1,
 		"wage": 0, "agent_fee": 0}, {"force": true})
 	assert_true(bool(over.get("ok", false)), "force did not skip the FFP test")
 	assert_eq(str(over.get("note", "")), "ffp_override", "a forced deal was not logged")
@@ -193,13 +193,13 @@ func test_the_sheet_headroom_is_the_value_the_commit_check_uses() -> void:
 func test_a_uefa_entrant_is_not_assessed_against_a_uefa_rule_set() -> void:
 	var season := _fresh("FFP Domestic")
 	var club_id := _club()
-	var index := MarketFFP.season_index()
+	var index := MarketFFPMeasure.season_index()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
-	var as_domestic := MarketFFP.measure(club_id, index)
+	var as_domestic := MarketFFPMeasure.measure(club_id, index)
 	assert_eq(str(as_domestic["association"]), "ENG", "the domestic measure lost its association")
 	assert_eq(int(as_domestic["allowed"]),
-		MarketFFP.allowed_loss("ENG"), "the domestic threshold is not the association's")
-	var ucl := MarketFFP.allowed_loss("Europe")
+		MarketFFPMeasure.allowed_loss("ENG"), "the domestic threshold is not the association's")
+	var ucl := MarketFFPMeasure.allowed_loss("Europe")
 	assert_eq(ucl, MarketRules.count("ffp", "default_allowed_loss", 45000000),
 		"a UEFA association was given its own threshold")
 
@@ -225,7 +225,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 	season.save.set_season(1, "2027-28")
 	_breach(to, 1)
 	PLDatabase.execute("UPDATE club_finance SET cash = 500000000 WHERE club_id = ?;", [to])
-	assert_true(MarketFFP.sanctioned(to, 1), "the buyer is not over the line")
+	assert_true(MarketFFPMeasure.sanctioned(to, 1), "the buyer is not over the line")
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [from]).get("id", ""))
 	var contract := MarketDealRecords.active_contract(player)
@@ -247,10 +247,10 @@ func test_the_month_tick_embargoes_and_books() -> void:
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	_breach(club_id, 1)
 	season.save.set_season(1, "2027-28")
-	var out := MarketFFP.tick(season.save, DATE)
+	var out := MarketFFPSanctions.tick(season.save, DATE)
 	assert_gte(int(out.get("embargoed", 0)), 1, "the month tick found no embargoed club")
 	assert_gte(int(out.get("booked", 0)), 1, "the month tick booked no deduction")
-	var pending := MarketFFP.pending(club_id, competition_id, 2)
+	var pending := MarketFFPSanctions.pending(club_id, competition_id, 2)
 	assert_false(pending.is_empty(), "the tick did not book a next-season deduction")
 	season.save.set_season(0, "2026-27")
 
@@ -260,7 +260,7 @@ func test_a_monitored_season_tick_books_nothing() -> void:
 	var club_id := _club()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	_breach(club_id, 0)
-	var out := MarketFFP.tick(season.save, DATE)
+	var out := MarketFFPSanctions.tick(season.save, DATE)
 	assert_eq(int(out.get("embargoed", 0)), 0, "season one placed an embargo on a tick")
 	assert_eq(int(out.get("booked", 0)), 0, "season one booked a deduction on a tick")
 
@@ -268,21 +268,21 @@ func test_a_monitored_season_tick_books_nothing() -> void:
 func test_ffp_null_and_empty_edges() -> void:
 	var season := _fresh("FFP Edges")
 	var club_id := _club()
-	assert_eq(int(MarketFFP.tick(null, DATE).get("embargoed", -1)), 0,
+	assert_eq(int(MarketFFPSanctions.tick(null, DATE).get("embargoed", -1)), 0,
 		"a null tick still embargoed")
-	assert_eq(MarketFFP.apply_all(null), 0, "a null apply_all still deducted")
-	assert_false(MarketFFP.book("", "PL", 6, "x", DATE), "an empty book still wrote")
-	assert_false(MarketFFP.book(club_id, "", 6, "x", DATE), "a book without competition wrote")
-	assert_false(MarketFFP.book(club_id, "PL", 0, "x", DATE), "a zero-point book still wrote")
-	assert_eq(MarketFFP.apply_at_table_start(""), 0, "an empty apply still ran")
-	assert_eq(str(MarketFFP.association_of("")), "", "an empty club still has an association")
-	assert_eq(MarketFFP.allowed_loss("missing-association"),
+	assert_eq(MarketFFPSanctions.apply_all(null), 0, "a null apply_all still deducted")
+	assert_false(MarketFFPSanctions.book("", "PL", 6, "x", DATE), "an empty book still wrote")
+	assert_false(MarketFFPSanctions.book(club_id, "", 6, "x", DATE), "a book without competition wrote")
+	assert_false(MarketFFPSanctions.book(club_id, "PL", 0, "x", DATE), "a zero-point book still wrote")
+	assert_eq(MarketFFPSanctions.apply_at_table_start(""), 0, "an empty apply still ran")
+	assert_eq(str(MarketFFPMeasure.association_of("")), "", "an empty club still has an association")
+	assert_eq(MarketFFPMeasure.allowed_loss("missing-association"),
 		MarketRules.count("ffp", "default_allowed_loss", 45000000),
 		"a missing association did not fall back")
-	assert_eq(MarketFFP.season_index(), season.save.season_index(),
+	assert_eq(MarketFFPMeasure.season_index(), season.save.season_index(),
 		"season_index lost the open save")
-	assert_eq(MarketFFP.apply_all(season.save), 0, "season one still applied deductions")
-	var status := MarketFFP.status(club_id, 1)
+	assert_eq(MarketFFPSanctions.apply_all(season.save), 0, "season one still applied deductions")
+	var status := MarketFFPMeasure.status(club_id, 1)
 	assert_in(str(status.get("state", "")), [MarketFFP.COMPLIANT, MarketFFP.BREACH],
 		"a live season had no FFP state")
 
@@ -291,18 +291,18 @@ func test_the_commit_cost_counts_the_signing_bonus() -> void:
 	_fresh("FFP Bonus")
 	var club_id := _club()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
-	var room := MarketFFP.headroom(club_id)
+	var room := MarketFFPMeasure.headroom(club_id)
 	assert_gt(room, 0, "the scratch club has no headroom to spend")
 	var deal := {"to_club_id": club_id, "player_id": "", "fee": 0, "years": 1, "wage": 0,
 		"agent_fee": 0, "signing_bonus": room / 2, "id": ""}
-	assert_eq(MarketFFP.projected_cost(deal), room / 2, "a fee-free signing bonus was not costed")
-	var seen := MarketFFP.projection(deal)
+	assert_eq(MarketFFPCommit.projected_cost(deal), room / 2, "a fee-free signing bonus was not costed")
+	var seen := MarketFFPCommit.projection(deal)
 	assert_eq(int(seen["remaining"]), room - room / 2, "the bonus did not move the headroom")
 	assert_true(bool(seen["fits"]), "a bonus inside the headroom did not fit")
-	assert_true(bool(MarketFFP.check_at_commit(deal, {}).get("ok", false)),
+	assert_true(bool(MarketFFPCommit.check_at_commit(deal, {}).get("ok", false)),
 		"the gate refused a bonus inside the headroom")
 	deal["signing_bonus"] = room + 1
-	var over := MarketFFP.check_at_commit(deal, {})
+	var over := MarketFFPCommit.check_at_commit(deal, {})
 	assert_false(bool(over.get("ok", true)), "a bonus past the headroom passed the gate")
 	assert_eq(str(over.get("note", "")), "headroom", "the refusal does not name the headroom")
 
@@ -311,45 +311,45 @@ func test_the_commit_cost_has_every_term_exactly_once() -> void:
 	var deal := {"to_club_id": "club", "player_id": "", "fee": 10_000_000, "years": 4,
 		"wage": 100_000, "agent_fee": 1_000_000, "signing_bonus": 2_000_000, "id": ""}
 	var expected := 2_500_000 + 5_200_000 + 1_000_000 + 2_000_000
-	assert_eq(MarketFFP.projected_cost(deal), expected,
+	assert_eq(MarketFFPCommit.projected_cost(deal), expected,
 		"the commit cost is not amort + wage + agent + bonus")
 	deal.erase("signing_bonus")
-	assert_eq(MarketFFP.projected_cost(deal), expected - 2_000_000, "an absent bonus was still costed")
+	assert_eq(MarketFFPCommit.projected_cost(deal), expected - 2_000_000, "an absent bonus was still costed")
 	deal["years"] = 1
-	assert_eq(MarketFFP.projected_cost(deal), 10_000_000 + 5_200_000 + 1_000_000,
+	assert_eq(MarketFFPCommit.projected_cost(deal), 10_000_000 + 5_200_000 + 1_000_000,
 		"a one-year fee was not costed in full")
 
 
 func test_every_ledger_kind_has_exactly_one_ffp_term() -> void:
-	assert_eq(MarketFFP.unmapped_kinds(), [], "a ledger kind has no FFP term")
+	assert_eq(MarketFFPMeasure.unmapped_kinds(), [], "a ledger kind has no FFP term")
 	var seen := {}
 	for kind in MarketFinance.KINDS:
-		var name := MarketFFP.term(str(kind))
+		var name := MarketFFPMeasure.term(str(kind))
 		assert_in(name, MarketFFP.TERMS, "%s has no FFP term" % str(kind))
 		assert_false(seen.has(str(kind)), "%s is counted twice" % str(kind))
 		seen[str(kind)] = name
-	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
-	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_COST).size(), 3, "the cost kinds moved")
-	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
-	assert_eq(str(MarketFFP.term("mystery")), "", "an unknown kind was given a term")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 3, "the cost kinds moved")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
+	assert_eq(str(MarketFFPMeasure.term("mystery")), "", "an unknown kind was given a term")
 
 
 func test_the_measure_reads_revenue_and_costs_only() -> void:
 	_fresh("FFP Capital")
 	var club_id := _club()
-	var index := MarketFFP.season_index()
+	var index := MarketFFPMeasure.season_index()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_COMMERCIAL, 50_000_000, "commercial")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_WAGE, -30_000_000, "squad")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_AGENT, -5_000_000, "agent")
 	MarketFinance.post_amortisation(club_id, DATE, 40_000_000, 4, "")
-	var before := MarketFFP.earnings(club_id, index, index)
+	var before := MarketFFPMeasure.earnings(club_id, index, index)
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_FEE, -20_000_000, "seller")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_SELL_ON, -3_000_000, "seller")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_SOLIDARITY, -2_000_000, "training")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_TRAINING, -1_000_000, "home")
 	MarketFinance.post(club_id, DATE, MarketFinance.KIND_FFP, -4_000_000, "league")
-	var after := MarketFFP.earnings(club_id, index, index)
+	var after := MarketFFPMeasure.earnings(club_id, index, index)
 	assert_eq(int(after["measure"]), int(before["measure"]), "a capital kind moved the measure")
 	assert_eq(int(after["revenue"]), 50_000_000, "the revenue kinds moved")
 	assert_eq(int(after["wages"]), 30_000_000, "the wage term moved")

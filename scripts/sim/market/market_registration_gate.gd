@@ -18,7 +18,7 @@ static func admit(player_id: String, club_id: String, competition_id: String,
 		return {"ok": false, "code": "no_club"}
 	if not exempt and MarketFinance.in_arrears(club_id):
 		return {"ok": false, "code": MarketDealRules.ARREARS}
-	if MarketFFP.embargoed(club_id):
+	if MarketFFPMeasure.embargoed(club_id):
 		return {"ok": false, "code": MarketDealRules.FFP}
 	var association := MarketEligibility.association_of_club(club)
 	var counts := MarketRegistration.tally(club_id, competition_id)

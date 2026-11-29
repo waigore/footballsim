@@ -24,7 +24,7 @@ static func _same_measure(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var held: Dictionary = ctx.get("headroom", {})
 	for club_id in _clubs(ctx):
-		var measure := MarketFFP.headroom(club_id)
+		var measure := MarketFFPMeasure.headroom(club_id)
 		if held.has(club_id):
 			measure = int(held[club_id])
 		if MarketFinance.ffp_headroom(club_id) != measure:
@@ -46,7 +46,7 @@ static func _projection(ctx: Dictionary) -> Array:
 		documented += int((extra.get("training", {}) as Dictionary).get("amount", 0))
 		for row in extra.get("solidarity", []):
 			documented += int((row as Dictionary).get("amount", 0))
-		var projected := MarketFFP.projected_cost(deal)
+		var projected := MarketFFPCommit.projected_cost(deal)
 		if projected != documented:
 			out.append(ConstraintCommon.breach("C-FFP-02",
 				"the projection reads %d, the deal costs %d" % [projected, documented], deal_id))
@@ -73,7 +73,7 @@ static func _terms(ctx: Dictionary) -> Array:
 	var kinds: Array = ctx.get("kinds", MarketFinance.KINDS)
 	var held: Dictionary = ctx.get("terms", {})
 	for kind in kinds:
-		var expected := MarketFFP.term(str(kind))
+		var expected := MarketFFPMeasure.term(str(kind))
 		if expected == "":
 			out.append(ConstraintCommon.breach("C-FFP-03",
 				"kind '%s' has no FFP term" % str(kind)))
@@ -84,7 +84,7 @@ static func _terms(ctx: Dictionary) -> Array:
 					expected]))
 	var counted := 0
 	for name in MarketFFP.TERMS:
-		counted += MarketFFP.kinds_of(str(name)).size()
+		counted += MarketFFPMeasure.kinds_of(str(name)).size()
 	if counted != MarketFinance.KINDS.size():
 		out.append(ConstraintCommon.breach("C-FFP-03",
 			"the FFP term groups do not partition the ledger kinds"))

@@ -1212,7 +1212,7 @@ domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
 [[rules]]
-match = "scripts/sim/market/market_ffp.gd*"
+match = "scripts/sim/market/market_ffp*.gd*"
 domain = "market_ffp"
 
 [[rules]]
