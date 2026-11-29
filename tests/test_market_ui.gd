@@ -620,7 +620,7 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 		if str(item["kind"]) == "war":
 			assert_eq(str(item["id"]), "war:" + war_id, "a live war row is not a door")
 	assert_true(kinds.has("war"), "the hub layout lost its war row")
-	var demand := WikiPlayer.demand_blocks(player)
+	var demand := WikiPlayerDeals.demand_blocks(player)
 	assert_gte(demand.size(), 1, "the player page lost IN DEMAND")
 	assert_eq(str((demand[0] as Dictionary).get("text", "")), "IN DEMAND",
 		"the player page renamed IN DEMAND")
