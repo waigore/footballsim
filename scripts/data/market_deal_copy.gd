@@ -2,6 +2,8 @@ class_name MarketDealCopy
 extends RefCounted
 
 
+const REASON_CUP_TIED := "cup_tied"
+
 const STATES := {
 	"proposed": "NAMED",
 	"negotiating": "IN TALKS",
@@ -26,6 +28,7 @@ const REASONS := {
 	"list_refused": "THE LIST REFUSES HIM",
 	"no_clearance": "CLEARANCE FAILED",
 	"god_blocked": "BLOCKED BY GOD",
+	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
 
 

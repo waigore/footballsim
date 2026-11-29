@@ -11,8 +11,9 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 
 
 	var cid := str(fx.get("competition_id", ""))
-	StrongestXI.apply(str(fx["home_club_id"]), cid)
-	StrongestXI.apply(str(fx["away_club_id"]), cid)
+	var stage := str(fx.get("stage", ""))
+	StrongestXI.apply(str(fx["home_club_id"]), cid, stage)
+	StrongestXI.apply(str(fx["away_club_id"]), cid, stage)
 	season.watching_fixture = fixture_id
 	season.captured = []
 	return {
@@ -64,6 +65,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	season.record.report.save_result(fixture_id, home, away,
 		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid)
 	season.record.report.add_events(events)
+	_record_appearances(season.record, fixture_id, cid, engine)
 	if cup:
 		LeagueCupTie.record_engine(season, fx, home, away)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
@@ -84,3 +86,20 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 
 	season.state_changed.emit()
 	season.match_recorded.emit(season.report(fixture_id))
+
+
+static func _record_appearances(record: LeagueRecord, fixture_id: String,
+		competition_id: String, engine: MatchEngine) -> void:
+	if not LeagueCup.is_cup(competition_id) and not LeagueUefa.is_continental(competition_id):
+		return
+	if LeagueCup.kind(competition_id) == "supercup":
+		return
+	var by_club := {}
+	for raw in engine.appeared:
+		var p = raw
+		var club := str(engine.teams[int(p.team)]["id"])
+		if not by_club.has(club):
+			by_club[club] = []
+		(by_club[club] as Array).append(str(p.key))
+	for club in by_club:
+		record.report.record_appearances(fixture_id, str(club), by_club[club])

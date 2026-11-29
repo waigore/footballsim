@@ -54,8 +54,8 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var hxi := StrongestXI.pick(TeamData.get_team(home), cid)
-	var axi := StrongestXI.pick(TeamData.get_team(away), cid)
+	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
+	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi)
 	var table: LeagueStandings = null
 	if stage == LeagueUefa.LEAGUE_STAGE:
@@ -67,6 +67,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away,
 		table, cid)
 	season.record.report.add_events(events)
+	_record_appearances(season.record, fixture_id, cid, home, hxi, away, axi)
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events,
@@ -78,14 +79,16 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
-	var hxi := StrongestXI.pick(TeamData.get_team(home), cid)
-	var axi := StrongestXI.pick(TeamData.get_team(away), cid)
+	var stage := str(fx.get("stage", ""))
+	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
+	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi)
 	var table: LeagueStandings = null
 	if not LeagueCup.is_cup(cid):
 		table = season.record.standings
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away, table, cid)
 	season.record.report.add_events(events)
+	_record_appearances(season.record, fixture_id, cid, home, hxi, away, axi)
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events, home, away)
@@ -100,6 +103,25 @@ static func _events(fx: Dictionary, score: Vector2i, seed: int, hxi: Array,
 	events.append_array(MatchEvents.side(seed + 11, fixture_id, home, hxi, score.x))
 	events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, score.y))
 	return events
+
+
+static func _record_appearances(record: LeagueRecord, fixture_id: String, competition_id: String,
+		home: String, home_xi: Array, away: String, away_xi: Array) -> void:
+	if not LeagueCup.is_cup(competition_id) and not LeagueUefa.is_continental(competition_id):
+		return
+	if LeagueCup.kind(competition_id) == "supercup":
+		return
+	record.report.record_appearances(fixture_id, home, _ids(home_xi))
+	record.report.record_appearances(fixture_id, away, _ids(away_xi))
+
+
+static func _ids(xi: Array) -> Array:
+	var out: Array = []
+	for p in xi:
+		var id := str((p as Dictionary).get("id", ""))
+		if id != "":
+			out.append(id)
+	return out
 
 
 static func seed_for(season: LeagueSeason, fixture_id: String) -> int:

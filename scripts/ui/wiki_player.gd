@@ -39,9 +39,15 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		["HEIGHT", "%d CM" % int(p["height"]), false],
 		["SQUAD", "STARTING XI" if str(p["squad"]) == "starter" else "BENCH", false],
 	]
+	var status_parts: Array = []
 	var absence := WikiAbsence.status_of(str(p["club_id"]), player_id)
 	if absence != "":
-		summary.append(["STATUS", absence, false])
+		status_parts.append_array(Array(absence.split(WikiAbsence.SEPARATOR)))
+	for label in CupTied.labels_at(str(p["club_id"]), player_id):
+		if not status_parts.has(label):
+			status_parts.append(label)
+	if not status_parts.is_empty():
+		summary.append(["STATUS", WikiAbsence.SEPARATOR.join(PackedStringArray(status_parts)), false])
 	out["blocks"].append({"k": "kv", "items": summary})
 	out["blocks"].append({"k": "section", "text": "ATTRIBUTES"})
 	out["blocks"].append({"k": "door", "items": [
