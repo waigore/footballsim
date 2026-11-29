@@ -5,7 +5,7 @@ extends RefCounted
 var game = null
 
 
-func _init(host = null) -> void:
+func _init(host: Variant = null) -> void:
 	game = host
 
 
