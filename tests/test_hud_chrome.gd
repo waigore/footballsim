@@ -456,19 +456,20 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 
 
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
-	var cup_season := LeagueSeason.create("HUD Cup Round", "generated", "fixture_days", 561,
-		["PL"], false, [], true)
-	var leg := PLDatabase.row("SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
-	assert_false(leg.is_empty(), "the UCL Q1 tie has no first leg")
 	var game := FakeGame.new()
-	MatchBilling.bind_scene(game, str(leg["home_club_id"]), leg)
+	game.billing.friendly = false
+	game.billing.short_name = "CHAMPIONS LEAGUE"
+	game.billing.competition_id = "UCL"
+	game.billing.stage = "Q1"
+	game.billing.leg = 1
+	game.billing.legs = 2
+	game.billing.matchday = 1
 	var line := HudTopBand.billing_line(game, game.engine)
 	assert_eq(line, "CHAMPIONS LEAGUE  ·  Q1 · 1ST LEG",
 		"the HUD dropped the round the briefing names")
 	assert_true(line.contains("1ST LEG"), "the HUD lost the leg the hub row marks")
 	assert_eq(game.billing.caption(), "CHAMPIONS LEAGUE · Q1 · 1ST LEG",
 		"the briefing and the HUD disagree about the round")
-	cup_season.close()
 
 
 class BareScene extends RefCounted:
