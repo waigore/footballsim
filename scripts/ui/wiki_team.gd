@@ -357,13 +357,17 @@ static func finance_blocks(out: Dictionary, club_id: String) -> void:
 	if finance.is_empty():
 		return
 	out["blocks"].append({"k": "section", "text": "FINANCES"})
-	out["blocks"].append({"k": "kv", "items": [
+	var items: Array = [
 		["CASH", MarketCurrency.format(int(finance.get("cash", 0))), true],
 		["WAGE BILL", MarketCurrency.format(MarketFinance.annual_wages(club_id)) + " / SEASON", false],
 		["WAGE BUDGET", MarketCurrency.format(int(finance.get("wage_budget", 0))), false],
 		["FFP HEADROOM", MarketCurrency.format(MarketFinance.ffp_headroom(club_id)), false],
 		["REPUTATION", str(int(finance.get("reputation", 0))), false],
-	]})
+	]
+	if MarketFinance.in_arrears(club_id):
+		items.append(["IN ARREARS",
+			MarketCurrency.format(MarketFinance.arrears_shortfall(club_id)) + " SHORT", true])
+	out["blocks"].append({"k": "kv", "items": items})
 	out["blocks"].append({"k": "door", "items": currency_doors()})
 	var tail := MarketFinance.ledger_tail(club_id, 5)
 	if tail.is_empty():
