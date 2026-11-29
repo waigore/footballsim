@@ -450,6 +450,8 @@ func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
 	assert_true(bool(idle.get("skipped", false)), "the idle settle audit did not skip")
 	var idle_boundary := AvailabilityConstraints.after_boundary()
 	assert_true(bool(idle_boundary.get("skipped", false)), "the idle boundary audit did not skip")
+	var idle_yellow := AvailabilityConstraints.after_yellow()
+	assert_true(bool(idle_yellow.get("skipped", false)), "the idle yellow audit did not skip")
 	AvailabilityConstraints.audit_enabled = true
 	var report := AvailabilityConstraints.after_settle()
 	assert_true(report.has("ok"), "the enabled settle audit returned no report")
@@ -458,6 +460,9 @@ func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
 	var boundary := AvailabilityConstraints.after_boundary()
 	assert_true(bool(boundary.get("ok", false)),
 		"a clean boundary reported %s" % JSON.stringify(boundary.get("breaches")))
+	var yellow := AvailabilityConstraints.after_yellow()
+	assert_true(bool(yellow.get("ok", false)),
+		"a clean yellow reported %s" % JSON.stringify(yellow.get("breaches")))
 	AvailabilityConstraints.audit_enabled = false
 
 

@@ -434,6 +434,7 @@ suites = [
 [domains.availability_constraints]
 suites = [
   "test_availability_constraints.gd",
+  "test_availability_fuzz.gd",
   "test_season_availability.gd",
 ]
 
