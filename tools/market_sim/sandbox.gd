@@ -17,7 +17,8 @@ const MODULES := [
 	"MarketLoanObligations", "MarketLoanRecords", "MarketLoanRegister", "MarketLoanRules",
 	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPurse", "MarketRegistration",
 	"MarketRegistrationBoot", "MarketRegistrationGate", "MarketRules", "MarketSeed",
-	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWindows",
+	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWarMatrix",
+	"MarketWarRecords", "MarketWars", "MarketWindows", "PreMatchCopy",
 	"SquadList", "SquadListBootstrap", "SquadListEligibility",
 	"SeasonAgeing", "SeasonArchive", "SeasonRollover", "SeasonSettle", "YouthIntake",
 ]
@@ -37,6 +38,7 @@ const VERBS := {
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",
 	"ui-fixture": "res://tools/market_sim/ui_fixture.gd",
+	"war": "res://tools/market_sim/war.gd",
 	"windows": "res://tools/market_sim/windows.gd",
 	"youth": "res://tools/market_sim/youth.gd",
 }
@@ -69,6 +71,9 @@ const ALLOWLISTS := {
 	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
 	"ui-fixture": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals",
 		"MarketNews", "PLDatabase"],
+	"war": ["LeagueSave", "LeagueSeason", "MarketAttribution", "MarketDealRecords",
+		"MarketDeals", "MarketNeeds", "MarketValuation", "MarketWarMatrix", "MarketWars",
+		"PLDatabase", "PLRepository", "PreMatchCopy"],
 	"windows": ["FixtureCalendar", "MarketWindows"],
 	"youth": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "PLDatabase", "SeasonAgeing",
 		"YouthIntake"],

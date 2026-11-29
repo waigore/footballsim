@@ -3,9 +3,11 @@ extends RefCounted
 
 
 static func run_day(save: LeagueSave, day: String) -> Dictionary:
-	var out := {"signed": 0, "failed": 0, "cleared": 0}
+	var out := {"signed": 0, "failed": 0, "cleared": 0, "wars_opened": 0, "joins": 0,
+		"skipped": 0}
 	if save == null or day == "" or not MarketDeals.available():
 		return out
+	MarketWars.due(save, day)
 	out["cleared"] = resolve_clearances(day)
 	var seed_value := _seed(save)
 	var rate := MarketRules.number("ai", "deals_per_club_day", 0.028)
@@ -15,7 +17,14 @@ static func run_day(save: LeagueSave, day: String) -> Dictionary:
 		if _unit(seed_value, day, club_id, 1) >= rate:
 			continue
 		var verdict := _attempt(save, day, club_id, seed_value)
-		if str(verdict.get("state", "")) == MarketDealRecords.SIGNED:
+		var action := str(verdict.get("action", ""))
+		if action == "opened":
+			out["wars_opened"] = int(out["wars_opened"]) + 1
+		elif action == "joined":
+			out["joins"] = int(out["joins"]) + 1
+		elif action == "skipped":
+			out["skipped"] = int(out["skipped"]) + 1
+		elif str(verdict.get("state", "")) == MarketDealRecords.SIGNED:
 			out["signed"] = int(out["signed"]) + 1
 		elif str(verdict.get("state", "")) != "":
 			out["failed"] = int(out["failed"]) + 1
@@ -102,11 +111,20 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var current_wage := int(contract.get("wage", 0))
 	var wage := MarketValuation.weekly_wage(worth, current_wage)
 	var terms := {
-		"fee": fee, "wage": wage, "years": _years(seed_value, day, player_id),
+		"kind": MarketDeals.PERMANENT, "fee": fee, "wage": wage,
+		"years": _years(seed_value, day, player_id),
 		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0, "sell_on": 0.0,
+		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0,
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}
+	if MarketWarMatrix.meaningful(terms, club_id, player_id):
+		var war := MarketWars.open(save, club_id, player_id, terms, day)
+		var action := str(war.get("action", ""))
+		if not bool(war.get("ok", false)):
+			action = "skipped"
+		return {"war": str(war.get("war", "")), "state": "war", "action": action,
+			"reason": str(war.get("reason", ""))}
 	var opened := MarketDeals.propose(save, seller, club_id, player_id, terms, day)
 	var deal_id := str(opened.get("deal", ""))
 	if deal_id == "":

@@ -21,6 +21,9 @@ static func validate(deal: Dictionary, date: String, mode: Dictionary = {}) -> D
 	if MarketDealRecords.vetoed(str(deal.get("player_id", "")), str(deal.get("to_club_id", "")),
 			str(deal.get("window_id", ""))):
 		return fail(BLOCKED, "god blocked this buyer this window")
+	if MarketDealRecords.war_blocked(str(deal.get("player_id", "")),
+			str(deal.get("window_id", ""))):
+		return fail(BLOCKED, "god blocked this player this window")
 	for name in ORDER:
 		var verdict := check(str(name), deal, date, mode)
 		if not bool(verdict.get("ok", false)):

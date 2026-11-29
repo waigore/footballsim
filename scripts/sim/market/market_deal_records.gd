@@ -19,7 +19,7 @@ const LIVE := [PROPOSED, NEGOTIATING, AGREED, CLEARANCE_PENDING]
 
 const FIELDS := ["id", "kind", "season_index", "state", "from_club_id", "to_club_id", "player_id",
 	"fee", "wage", "signing_bonus", "agent_fee", "years", "sell_on", "window_id", "reason",
-	"god", "opened_on", "signed_on", "clears_on", "deal_terms"]
+	"god", "opened_on", "signed_on", "clears_on", "deal_terms", "war_id"]
 
 
 static var _ready_path := ""
@@ -135,6 +135,14 @@ static func vetoed(player_id: String, to_club_id: String, window_id: String) -> 
 	return not PLDatabase.row(
 		"SELECT id FROM deal WHERE player_id = ? AND to_club_id = ? AND window_id = ? "
 		+ "AND state = 'blocked' LIMIT 1;", [player_id, to_club_id, window_id]).is_empty()
+
+
+static func war_blocked(player_id: String, window_id: String) -> bool:
+	if player_id == "" or window_id == "" or not available():
+		return false
+	return not PLDatabase.row(
+		"SELECT player_id FROM market_war_block WHERE player_id = ? AND window_id = ? LIMIT 1;",
+		[player_id, window_id]).is_empty()
 
 
 static func active_contract(player_id: String) -> Dictionary:

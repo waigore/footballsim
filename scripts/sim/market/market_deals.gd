@@ -38,6 +38,7 @@ static func propose(save: LeagueSave, from_club_id: String, to_club_id: String,
 		"sell_on": float(terms.get("sell_on", 0.0)),
 		"opened_on": day,
 		"deal_terms": JSON.stringify(terms),
+		"war_id": str(terms.get("war_id", "")),
 	}
 	if not MarketDealRecords.create(row):
 		return {"ok": false, "reason": "could_not_write"}

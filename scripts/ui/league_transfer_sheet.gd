@@ -31,6 +31,22 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		y += 26.0
 	y += 6.0
+	var live_wars: Array = view.get("wars", [])
+	if not live_wars.is_empty() or not (view.get("recent_wars", []) as Array).is_empty():
+		items.append({"id": "", "kind": "caption", "label": "LIVE INTEREST",
+			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
+		y += 24.0
+		for item in live_wars:
+			var row: Dictionary = item
+			items.append({"id": "war:" + str(row.get("id", "")), "kind": "war",
+				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			y += row_h + GAP
+		for item in view.get("recent_wars", []):
+			var row: Dictionary = item
+			items.append({"id": "war:" + str(row.get("id", "")), "kind": "war_closed",
+				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			y += row_h + GAP
+		y += 6.0
 	items.append({"id": "", "kind": "caption", "label": "NEWS",
 		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 	items.append({"id": "transfer:news", "kind": "button", "label": "OPEN FEED",
@@ -45,7 +61,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		y += 26.0
 	for item in news:
 		var row: Dictionary = item
-		items.append({"id": "deal:" + str(row.get("deal_id", "")), "kind": "market_row",
+		var news_war := str(row.get("war_id", ""))
+		var door := ("war:" + news_war) if news_war != "" \
+			else ("deal:" + str(row.get("deal_id", "")))
+		items.append({"id": door, "kind": "market_row",
 			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + GAP
 	y += 6.0
@@ -121,6 +140,21 @@ func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
 			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6)
 			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5
 				+ UiChrome.RISE), str(news.get("headline", "")), 11, UiChrome.C_TEXT, bold)
+		elif kind == "war" or kind == "war_closed":
+			var war: Dictionary = item["row"]
+			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6)
+			var ink: Color = UiChrome.C_GOLD if kind == "war" else UiChrome.C_DIM
+			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5
+				+ UiChrome.RISE), "%s → %s" % [str(war.get("player_name", "")),
+					str(war.get("seller_name", ""))], 11, UiChrome.C_TEXT, bold)
+			var suffix := ""
+			if kind == "war":
+				suffix = "%d BIDDERS · %s" % [int(war.get("bidders", 0)),
+					MarketCurrency.format(int(war.get("lead", 0)))]
+			else:
+				suffix = str(war.get("state", "")).to_upper()
+			UiChrome.text_r(c, rect.end.x - 12.0, rect.position.y + rect.size.y * 0.5
+				+ UiChrome.RISE, suffix, 9, ink, bold)
 		elif kind == "free_agent":
 			var agent: Dictionary = item["row"]
 			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6)
