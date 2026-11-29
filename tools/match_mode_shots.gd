@@ -69,7 +69,9 @@ func _initialize() -> void:
 	scene.hud.set_hud_visible(true)
 	scene.menus.open_settings()
 	var shell = scene.menus.shell
-	var segs: Array = SettingsLayout.seg_rects(shell.design_vp())
+	var segs: Array = []
+	for mode in Prefs.MODES:
+		segs.append(shell.settings.rect_for("mode:" + mode))
 	for i in range(segs.size()):
 		shell.click((segs[i] as Rect2).get_center())
 		await _shot("issue164_settings_%s" % Prefs.MODES[i])
@@ -119,9 +121,12 @@ func _print_state(label: String) -> void:
 		chip, label_line, scene.fast_mode])
 
 func _print_settings(label: String) -> void:
-	var vp: Vector2 = scene.menus.shell.design_vp()
-	print("%s: settings vp=%s card=%s mode=%s segs=%s" % [label, vp, SettingsLayout.card_rect(vp),
-		scene.menus.shell.match_mode, SettingsLayout.seg_rects(vp)])
+	var sheet = scene.menus.shell.settings
+	var segs: Array = []
+	for mode in Prefs.MODES:
+		segs.append(sheet.rect_for("mode:" + mode))
+	print("%s: settings card=%s mode=%s segs=%s" % [label, sheet.rect_for("card"),
+		scene.menus.shell.match_mode, segs])
 
 func _frames(count: int) -> void:
 	for i in range(count):
