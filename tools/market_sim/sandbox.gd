@@ -7,8 +7,8 @@ extends RefCounted
 ## that quietly reaches for the deal engine fails its own allowlist gate.
 
 const MODULES := [
-	"LeagueClock", "LeagueCup", "LeagueCupState", "LeagueRules", "LeagueSave", "LeagueSeason",
-	"LeagueSeasonSim", "LeagueUefa", "LeagueUefaState",
+	"LeagueClock", "LeaguePrizeSettle", "LeagueRules", "LeagueSave", "LeagueSeason",
+	"LeagueSeasonSim",
 	"FixtureCalendar", "PLDatabase", "PLRepository", "StrongestXI", "TeamData",
 	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
 	"MarketContractReview",
@@ -36,10 +36,10 @@ const VERBS := {
 	"ffp": "res://tools/market_sim/ffp.gd",
 	"fuzz": "res://tools/market_sim/fuzz.gd",
 	"ledger": "res://tools/market_sim/ledger.gd",
-	"prize": "res://tools/market_sim/ledger.gd",
 	"loan": "res://tools/market_sim/loan.gd",
 	"move": "res://tools/market_sim/move.gd",
 	"news": "res://tools/market_sim/news.gd",
+	"prize": "res://tools/market_sim/prize.gd",
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",
 	"ui-fixture": "res://tools/market_sim/ui_fixture.gd",
@@ -65,17 +65,20 @@ const ALLOWLISTS := {
 	"ffp": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketCurrency", "MarketFFP",
 		"MarketFinance", "MarketRegistrationGate", "PLDatabase"],
 	"fuzz": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketConstraints",
-		"MarketDealRecords", "MarketDeals", "MarketFinanceFlows", "MarketLoanObligations",
-		"MarketLoanRecords", "MarketLoans", "PLDatabase"],
-	"ledger": ["FixtureCalendar", "LeagueCup", "LeagueCupState", "LeagueSave", "LeagueSeason",
-		"LeagueSeasonSim", "LeagueUefa", "LeagueUefaState", "MarketAmortisation",
-		"MarketCurrency", "MarketFinance", "MarketFinanceFlows", "PLDatabase"],
+		"MarketDealRecords", "MarketDeals", "MarketDealRules", "MarketFinanceFlows",
+		"MarketLoanObligations", "MarketLoanRecords", "MarketLoans", "MarketRegistrationGate",
+		"PLDatabase"],
+	"ledger": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "LeagueSeasonSim",
+		"MarketAmortisation", "MarketCurrency", "MarketFinance", "MarketFinanceFlows",
+		"PLDatabase"],
 	"loan": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketLoanRecords",
 		"MarketLoans", "PLDatabase"],
 	"move": ["LeagueSave", "LeagueSeason", "LeagueSeasonSim", "MarketDealRecords", "MarketDeals",
 		"PLDatabase", "StrongestXI", "TeamData"],
 	"news": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "MarketNews",
 		"PLDatabase"],
+	"prize": ["LeaguePrizeSettle", "LeagueSave", "LeagueSeason", "MarketCurrency",
+		"MarketFinanceFlows", "MarketPrize", "PLDatabase", "PLRepository"],
 	"register": ["LeagueSave", "LeagueSeason", "MarketDealRules", "MarketEligibility",
 		"MarketRegistration", "MarketRegistrationGate", "PLDatabase"],
 	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
@@ -165,8 +168,7 @@ static func path_of(verb: String) -> String:
 
 
 static func allowlist(verb: String) -> Array:
-	var key := "ledger" if verb == "prize" else verb
-	return (ALLOWLISTS.get(key, []) as Array).duplicate()
+	return (ALLOWLISTS.get(verb, []) as Array).duplicate()
 
 
 static func loaded_modules(verb: String) -> Array:

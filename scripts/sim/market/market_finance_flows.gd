@@ -146,13 +146,15 @@ static func season_end(season: LeagueSave, played_index: int) -> int:
 			"SELECT club_id, competition_id FROM league_table "
 			+ "ORDER BY competition_id, points DESC, (gf - ga) DESC, gf DESC, club_id;"):
 		var cid := str(row["competition_id"])
+		if not season.actives.has(cid):
+			continue
 		if not tables.has(cid):
 			tables[cid] = 0
 		tables[cid] = int(tables[cid]) + 1
 		var place := int(tables[cid])
-		var paid := MarketPrize.league_placed(cid, str(row["club_id"]), place,
-			MarketPurse.size(cid), date, played_index)
-		if paid > 0:
+		var prize := MarketPrize.league_prize(cid, place, MarketPurse.size(cid))
+		if prize > 0 and MarketPrize.pay(str(row["club_id"]), date, prize,
+				MarketPrize.tag(cid, str(place)), played_index):
 			posted += 1
 	return posted
 
@@ -178,3 +180,4 @@ static func roll(season: LeagueSave, start: String) -> int:
 			 MarketPurse.reputation(revenue, int(archived.get("position", 0)), clubs), start,
 			 season.season_index(), club_id]) else 0
 	return updated
+

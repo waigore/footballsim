@@ -137,6 +137,13 @@ static func tonight(save: LeagueSave) -> Array:
 	return out
 
 
+static func _prize(club_id: String, competition_id: String) -> int:
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger WHERE club_id = ? "
+		+ "AND kind = 'prize' AND counterparty LIKE ?;", [club_id, competition_id + ":%"])
+	return int(row.get("total", 0))
+
+
 static func honours(save: LeagueSave) -> Array:
 	var out: Array = []
 	for cid in active_ids(save):
@@ -157,7 +164,8 @@ static func honours(save: LeagueSave) -> Array:
 			"home_goals": int(tie.get("home_goals", 0)), "away_goals": int(tie.get("away_goals", 0)),
 			"pens_home": int(tie.get("pens_home", -1)), "pens_away": int(tie.get("pens_away", -1)),
 			"extra_time": int(tie.get("extra_time", 0)) == 1,
-			"winner_home": winner == home})
+			"winner_home": winner == home,
+			"prize": _prize(winner, competition_id)})
 	return out
 
 

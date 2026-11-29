@@ -123,70 +123,16 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	if not LeagueUefa.is_continental(competition_id):
 		return
 	var round_id := str(fixture.get("stage", ""))
-	if round_id == "":
+	if round_id == "" or not LeagueUefa.stage_complete(competition_id, round_id):
 		return
+	var date := season.save.current_date()
 	if round_id == LeagueUefa.LEAGUE_STAGE:
-		pay_win(season, fixture)
-		if not LeagueUefa.stage_complete(competition_id, round_id):
-			return
-		_pay_league_phase(season, competition_id)
+		LeaguePrizeSettle.uefa_place(competition_id, date)
 		advance(season, competition_id, round_id)
 		return
-	if not LeagueUefa.stage_complete(competition_id, round_id):
-		return
-	_pay_knockout(season, competition_id, round_id)
+	LeaguePrizeSettle.uefa_round(competition_id, round_id, date)
 	LeagueUefaKnockout.after_round(season, competition_id, round_id)
 	advance(season, competition_id, round_id)
-
-
-static func _pay_league_phase(season: LeagueSeason, competition_id: String) -> void:
-	if season == null or season.save == null:
-		return
-	var table: Array = []
-	for row in PLDatabase.rows(
-			"SELECT club_id FROM league_table WHERE competition_id = ? "
-			+ "ORDER BY points DESC, (gf - ga) DESC, gf DESC, club_id;", [competition_id]):
-		table.append({"club_id": str(row["club_id"])})
-	if not table.is_empty():
-		MarketPrize.uefa_place(competition_id, table, season.save.current_date(),
-			season.save.season_index())
-
-
-static func pay_win(season: LeagueSeason, fixture: Dictionary) -> void:
-	if season == null or season.save == null:
-		return
-	var competition_id := str(fixture.get("competition_id", ""))
-	if not LeagueUefa.is_continental(competition_id):
-		return
-	if str(fixture.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
-		return
-	var fixture_id := str(fixture.get("id", ""))
-	var row := PLDatabase.row(
-		"SELECT home_club_id, away_club_id, home_goals, away_goals, kickoff FROM league_fixture "
-		+ "WHERE id = ?;", [fixture_id])
-	if row.is_empty() or int(row.get("home_goals", 0)) == int(row.get("away_goals", 0)):
-		return
-	var winner := str(row["home_club_id"]) \
-		if int(row["home_goals"]) > int(row["away_goals"]) else str(row["away_club_id"])
-	MarketPrize.uefa_win(competition_id, winner, fixture_id,
-		str(row.get("kickoff", season.save.current_date())), season.save.season_index())
-
-
-static func _pay_knockout(season: LeagueSeason, competition_id: String, round_id: String) -> void:
-	if season == null or season.save == null:
-		return
-	var date := str(LeagueUefa.round_rule(competition_id, round_id).get("date", ""))
-	if date == "":
-		date = season.save.current_date()
-	var participants: Array = []
-	for row in PLDatabase.rows(
-			"SELECT home_club_id AS club_id FROM cup_tie WHERE competition_id = ? "
-			+ "AND round_id = ? UNION SELECT away_club_id FROM cup_tie WHERE competition_id = ? "
-			+ "AND round_id = ? ORDER BY club_id;",
-			[competition_id, round_id, competition_id, round_id]):
-		participants.append(str(row["club_id"]))
-	MarketPrize.uefa_knockout(competition_id, round_id, participants, date,
-		season.save.season_index())
 
 
 static func record_engine(season: LeagueSeason, fixture: Dictionary, home_goals: int,

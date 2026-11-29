@@ -32,7 +32,6 @@ func _init() -> void:
 	MarketSandbox.set_quiet(json)
 	MarketSandbox.begin(options)
 	var isolate := MarketSandbox.isolated(verb)
-	options["verb"] = verb
 	var result: Dictionary = MarketSandbox.run(verb, options)
 	MarketSandbox.set_quiet(false)
 	var payload := result.duplicate(true)
