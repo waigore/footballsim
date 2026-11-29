@@ -370,6 +370,22 @@ suites = [
   "test_lineup_fuzz.gd",
 ]
 
+# The season-geometry constraint domain (#672): the membership, European access,
+# pyramid balance and cup pool oracle, its plants and the registry. Its own
+# domain so an oracle edit never drags the whole league group into tier 1.
+[domains.season_geometry_constraints]
+suites = [
+  "test_season_geometry_constraints.gd",
+]
+
+# The season-geometry Tier B fuzz (#672): balanced membership swaps prove the
+# count and the known-tier membership hold. Its own domain so a fuzz edit never
+# enters the merge gate.
+[domains.season_geometry_fuzz]
+suites = [
+  "test_season_geometry_fuzz.gd",
+]
+
 # The seam (#676): the shared registry checker, the ownership map, the oracle
 # dispatch and the namespaced breach record. One small set so a seam edit runs
 # every domain oracle it can move.
@@ -1642,6 +1658,41 @@ domain = "lineup_constraints"
 [[rules]]
 match = "tools/formal/lineup/**"
 domain = "lineup_constraints"
+
+# The season-geometry constraint domain (#672): the geometry oracle, its plant
+# loader and the registry. The geometry_* prefix keeps these off the season_*
+# and league_* catch-alls.
+[[rules]]
+match = "scripts/sim/league/geometry_*.gd*"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tests/test_season_geometry_constraints.gd*"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tests/test_season_geometry_fuzz.gd*"
+domain = "season_geometry_fuzz"
+
+[[rules]]
+match = "data/season_geometry_constraints.json"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "data/season_geometry_constraints.md"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "data/season_geometry_plants.json"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tools/check_season_geometry_constraints.py"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tools/formal/season_geometry/**"
+domain = "season_geometry_constraints"
 
 # The seam (#676): the shared checker, the ownership map, the dispatch and the
 # plant loader. Ahead of every domain rule so a seam edit runs the domain

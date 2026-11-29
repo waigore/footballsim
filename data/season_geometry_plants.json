@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "league_member_moved",
+      "expected": ["C-GEOM-01"],
+      "scope": "league",
+      "sql": [
+        {
+          "sql": "UPDATE club SET competition_id = 'CH' WHERE id = (SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1);"
+        }
+      ],
+      "alloy": {"broken": "membership_count"}
+    },
+    {
+      "name": "second_european_entry",
+      "expected": ["C-GEOM-02"],
+      "scope": "europe",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) SELECT 'UEL', 'club', member_id, 'LP' FROM competition_member WHERE competition_id = 'UCL' AND member_kind = 'club' AND role = 'LP' LIMIT 1;"
+        }
+      ],
+      "alloy": {"broken": "double_european_entry"}
+    },
+    {
+      "name": "club_out_of_pyramid",
+      "expected": ["C-GEOM-03"],
+      "scope": "league",
+      "sql": [
+        {
+          "sql": "UPDATE club SET competition_id = 'ZZ' WHERE id = (SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1);"
+        }
+      ],
+      "alloy": {"broken": "two_league_membership"}
+    },
+    {
+      "name": "pyramid_unbalanced",
+      "expected": ["C-GEOM-04"],
+      "scope": "pyramid",
+      "sql": [
+        {
+          "sql": "UPDATE league_rules SET relegation_places = relegation_places + 1 WHERE competition_id = 'PL';"
+        }
+      ],
+      "alloy": {"broken": "unbalanced_pyramid"}
+    },
+    {
+      "name": "cup_double_entry",
+      "expected": ["C-GEOM-05"],
+      "scope": "cup",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) SELECT 'FAC', 'club', member_id, 'R3' FROM competition_member WHERE competition_id = 'FAC' AND member_kind = 'club' AND role = 'R1' LIMIT 1;"
+        }
+      ],
+      "alloy": {"broken": "cup_double_entry"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-GEOM-01"],
+      "scope": "league",
+      "miss": true,
+      "sql": [
+        {
+          "sql": "UPDATE club SET city = city;"
+        }
+      ]
+    }
+  ]
+}
