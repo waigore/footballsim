@@ -1,11 +1,6 @@
 class_name LeaguePrizeSettle
 extends RefCounted
 
-## The league side of the prize contract. It owns the shape decision (only this
-## package may read competition rules) and the participant list from the ties it
-## already wrote; `MarketPrize` owns every amount. Each crown is paid the day it
-## is decided, as one `prize` line per club tagged `<competition>:<round>`.
-
 
 static func cup_round(competition_id: String, round_id: String, date: String) -> int:
 	if competition_id == "" or round_id == "" or date == "":

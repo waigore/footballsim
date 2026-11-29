@@ -1,14 +1,6 @@
 class_name MarketPrize
 extends RefCounted
 
-## Every crown pays, and every payment is one `prize` ledger line whose
-## counterparty names the competition and the place or round it paid for. The
-## amounts live in `data/market_rules.json` §prize in three shapes: league place
-## curve, cup round pots, UEFA place curve, win bonus and knockout round pots.
-##
-## A cup or UEFA round pot is split equally between every club that played the
-## round, so the pot is the unit the rules data names and the split keeps the
-## season total inside the pool however many ties the round holds.
 
 const LEAGUE := "league"
 const CUP := "cup"

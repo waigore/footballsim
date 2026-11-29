@@ -142,6 +142,8 @@ static func season_end(season: LeagueSave, played_index: int) -> int:
 			"SELECT club_id, competition_id FROM league_table "
 			+ "ORDER BY competition_id, points DESC, (gf - ga) DESC, gf DESC, club_id;"):
 		var cid := str(row["competition_id"])
+		if not season.actives.has(cid):
+			continue
 		if not tables.has(cid):
 			tables[cid] = 0
 		tables[cid] = int(tables[cid]) + 1
