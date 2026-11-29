@@ -62,6 +62,22 @@ deferred table may only name them.
 | C-ARREARS-01 | After a month tick, the persisted `in_arrears` flag equals cash < 0 for every club with a `club_finance` row; a later tick that restores cash >= 0 clears it. | A, B, C |
 | C-ARREARS-02 | While in arrears, `MarketRegistrationGate.admit` refuses an incoming registration with code `arrears`, except on the completeness top-up path or under a force stamp (reason `arrears_override`). | A, B, C |
 
+## Plant corpus
+
+`data/market_plants.json` names every known-defect plant once: `name`,
+`expected` `C-*` ids, `scope`, `sql` (each string binds `?` to the deal; a
+`{sql, binds}` object names its arguments), typed
+`overrides`, the sandbox month flags, and for tier-C plants an `alloy.broken`
+stem under `tools/formal/market/broken/`. A plant flagged `miss` is the
+must-miss control: its SQL touches no checked column, so it must never report
+its id. The oracle sandbox, the fuzz verb, the constraint tests and
+`tools/check_alloy.py --broken-from` all read it, so one plant name always means
+the same breach story. `--plant` runs the clean scan first; a save that already
+reports the expected id fails with `dirty_save`. `--check` and `--plants` fail
+when a plant id is absent from the registry, a scope is unknown, a mapped
+broken variant is missing, a variant has no plant, the corpus holds no control,
+or a consumer keeps its own plant table.
+
 ## Where the rules live
 
 - Deals and the commit: [Transfers](transfers).

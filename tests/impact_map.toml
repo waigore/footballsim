@@ -754,6 +754,18 @@ domain = "market_ui"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
+[[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/wiki_player_deals.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/wiki_team_wars.gd*"
+domain = "market_ui"
+
 # Club money in arrears (#599): the club page's IN ARREARS row. Before the
 # wiki rules so the page edit rides the small arrears set.
 [[rules]]
@@ -761,7 +773,15 @@ match = "scripts/ui/wiki_team.gd*"
 domain = "market_arrears"
 
 [[rules]]
+match = "scripts/ui/wiki_team_finance.gd*"
+domain = "market_arrears"
+
+[[rules]]
 match = "scripts/ui/wiki_team.gd*"
+domain = "market_registration"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
 domain = "market_registration"
 
 # ----------------------------------------------------------------- sim ---
@@ -1202,6 +1222,12 @@ domain = "market"
 match = "tools/market_sim.sh"
 domain = "market"
 
+# The shared plant corpus (#649): the loader rides the constraint suite, and
+# its rule sits ahead of the broad tools/market_sim/*.gd* rule.
+[[rules]]
+match = "tools/market_sim/plants.gd*"
+domain = "market_constraints"
+
 # The constraint oracle and the Tier B fuzz (#587, #591): ahead of the
 # tools/market_sim/*.gd* catch-all so an oracle or fuzz edit runs its own suite
 # instead of only the sandbox.
@@ -1308,6 +1334,12 @@ domain = "market_constraints"
 
 [[rules]]
 match = "data/market_constraints.md"
+domain = "market_constraints"
+
+# The shared plant corpus (#649): data only, mapped so a plant edit runs the
+# constraint suite rather than passing the impact gate silently.
+[[rules]]
+match = "data/market_plants.json"
 domain = "market_constraints"
 
 [[rules]]
@@ -1776,10 +1808,22 @@ domain = "hud_chrome"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_levels"
 
+[[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "market_levels"
+
+[[rules]]
+match = "scripts/ui/wiki_player_deals.gd*"
+domain = "market_levels"
+
 # Club page UEFA list block (#448): before wiki_* so the list stays on
 # squad_list instead of the full encyclopedia suite.
 [[rules]]
 match = "scripts/ui/wiki_team.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
 domain = "squad_list"
 
 [[rules]]

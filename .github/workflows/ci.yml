@@ -62,6 +62,12 @@ jobs:
       - name: Check the registry against the prose mirror
         run: python tools/check_market_constraints.py --check --print-summary
 
+      - name: Check the plant corpus against the registry
+        run: python tools/check_market_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
+
   tools-hygiene:
     name: tools-hygiene
     runs-on: ubuntu-latest

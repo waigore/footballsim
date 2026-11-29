@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "money_mystery_kind",
+      "expected": ["C-MONEY-01"],
+      "scope": "world",
+      "sql": [
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount) SELECT 0, '2026-08-20', id, 'mystery', -1 FROM club LIMIT 1;"
+      ]
+    },
+    {
+      "name": "signed_after_commit",
+      "expected": ["C-MONEY-02"],
+      "scope": "deal",
+      "sql": ["UPDATE deal SET state = 'agreed' WHERE id = ?;"],
+      "fuzz": true,
+      "alloy": {"broken": "signed_after_commit"}
+    },
+    {
+      "name": "money_offbook_fee",
+      "expected": ["C-MONEY-04"],
+      "scope": "deal",
+      "sql": [
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, deal_id) SELECT 0, '2026-08-20', to_club_id, 'fee', -5000000, id FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "money_cash_formatter",
+      "expected": ["C-MONEY-05"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"formatter": {"resolve": "cash_bump", "delta": 1}}
+    },
+    {
+      "name": "one_shot_amort",
+      "expected": ["C-AMORT-01"],
+      "scope": "deal",
+      "sql": [
+        "DELETE FROM amort_schedule WHERE deal_id = ? AND season_index > (SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"
+      ],
+      "alloy": {"broken": "one_shot_amort"}
+    },
+    {
+      "name": "amort_window_short",
+      "expected": ["C-AMORT-02"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"amort_sum": {"resolve": "club_delta", "club": "buyer", "delta": -1}}
+    },
+    {
+      "name": "amort_ledger_dropped",
+      "expected": ["C-AMORT-03"],
+      "scope": "deal",
+      "sql": ["DELETE FROM club_ledger WHERE deal_id = ? AND kind = 'amortisation';"]
+    },
+    {
+      "name": "ffp_headroom_short",
+      "expected": ["C-FFP-01"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"headroom": {"resolve": "headroom_delta", "club": "buyer", "delta": -1}}
+    },
+    {
+      "name": "ffp_offbook_cost",
+      "expected": ["C-FFP-02"],
+      "scope": "deal",
+      "sql": [
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, deal_id) SELECT 0, '2026-08-20', to_club_id, 'prize', 5, id FROM deal WHERE id = ?;"
+      ],
+      "alloy": {"broken": "bonus_uncounted"}
+    },
+    {
+      "name": "ffp_unknown_kind",
+      "expected": ["C-FFP-03"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"kinds": {"resolve": "kinds_plus", "names": ["mystery"]}}
+    },
+    {
+      "name": "deal_order_swapped",
+      "expected": ["C-DEAL-01"],
+      "scope": "deal",
+      "sql": [],
+      "overrides": {
+        "order": ["club", "window", "terms", "consent", "cash", "wage_budget", "ffp", "list"]
+      }
+    },
+    {
+      "name": "deal_event_missing",
+      "expected": ["C-DEAL-02"],
+      "scope": "deal",
+      "sql": ["DELETE FROM deal_event WHERE deal_id = ? AND state = 'signed';"]
+    },
+    {
+      "name": "deal_two_live",
+      "expected": ["C-DEAL-03"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET state = 'proposed' WHERE id = ?;",
+        "INSERT INTO deal (id, kind, season_index, state, from_club_id, to_club_id, player_id, fee, wage, years, window_id, opened_on) SELECT 'deal:dup', kind, season_index, 'proposed', from_club_id, to_club_id, player_id, 0, 0, 1, window_id, '2026-08-20' FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "reg_club_stale",
+      "expected": ["C-REG-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE player SET club_id = 'nobody' WHERE id = (SELECT player_id FROM deal WHERE id = ?);"
+      ]
+    },
+    {
+      "name": "elig_ineligible",
+      "expected": ["C-ELIG-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE player_registration SET state = 'ineligible' WHERE player_id = (SELECT player_id FROM deal WHERE id = ?);",
+        "UPDATE deal SET reason = '' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "force_window_skip",
+      "expected": ["C-FORCE-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET god = 'force', reason = '', signed_on = '2027-03-15' WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "force_reason_swapped",
+      "expected": ["C-FORCE-02"],
+      "scope": "deal",
+      "sql": ["UPDATE deal SET god = 'force', reason = 'window_closed' WHERE id = ?;"]
+    },
+    {
+      "name": "force_list_refused",
+      "expected": ["C-FORCE-03"],
+      "scope": "deal",
+      "sql": ["UPDATE deal SET god = 'force', reason = 'list_refused' WHERE id = ?;"]
+    },
+    {
+      "name": "cash_negative",
+      "expected": ["C-CASH-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE club_finance SET cash = -1 WHERE club_id = (SELECT to_club_id FROM deal WHERE id = ?);"
+      ]
+    },
+    {
+      "name": "boot_red_cash",
+      "expected": ["C-BOOT-01"],
+      "scope": "boot",
+      "sql": [
+        "UPDATE club_finance SET cash = -1 WHERE club_id = (SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "wage_over_budget",
+      "expected": ["C-WAGE-01"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"wage_probe": {"ok": true, "code": "ok"}},
+      "alloy": {"broken": "wage_skipped"}
+    },
+    {
+      "name": "wage_override_missing_stamp",
+      "expected": ["C-WAGE-02"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"wage_forced": {"ok": true, "detail": ""}}
+    },
+    {
+      "name": "wage_short_line",
+      "expected": ["C-WAGE-03"],
+      "scope": "month",
+      "sql": [],
+      "month": true,
+      "overrides": {"wage_short": [{"club_id": "plant", "amount": 1}]}
+    },
+    {
+      "name": "oblig_conversion_unsigned",
+      "expected": ["C-OBLIG-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET kind = 'loan_converted' WHERE id = ?;",
+        "DELETE FROM deal_event WHERE deal_id = ? AND state = 'signed';"
+      ]
+    },
+    {
+      "name": "loan_fee_posted",
+      "expected": ["C-LOAN-01"],
+      "scope": "world",
+      "sql": [
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, status) SELECT 'loan:plant', player_id, from_club_id, to_club_id, season_index, 'active' FROM deal WHERE id = ?;",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, player_id) SELECT season_index, '2026-08-20', to_club_id, 'fee', -1, player_id FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "loan_convert_slices",
+      "expected": ["C-LOAN-02"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET kind = 'loan_converted' WHERE id = ?;",
+        "DELETE FROM amort_schedule WHERE deal_id = ? AND season_index > (SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"
+      ]
+    },
+    {
+      "name": "silent_red_cash",
+      "expected": ["C-ARREARS-01"],
+      "scope": "month",
+      "sql": [],
+      "month": true,
+      "red": true,
+      "silent": true,
+      "alloy": {"broken": "arrears_ignored"}
+    },
+    {
+      "name": "arrears_admit_allowed",
+      "expected": ["C-ARREARS-02"],
+      "scope": "month",
+      "sql": [],
+      "month": true,
+      "gate": true,
+      "overrides": {"gate": [{"ok": true, "code": "ok"}]}
+    },
+    {
+      "name": "missing_prize",
+      "expected": ["C-PRIZE-01"],
+      "scope": "world",
+      "sql": [
+        "DELETE FROM club_ledger WHERE id = (SELECT id FROM club_ledger WHERE kind = 'prize' AND counterparty LIKE 'PL:%' ORDER BY id LIMIT 1);"
+      ],
+      "prize": true
+    },
+    {
+      "name": "tv_twin",
+      "expected": ["C-PRIZE-02"],
+      "scope": "world",
+      "sql": [
+        {
+          "sql": "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) SELECT ?, '2026-08-20', club_id, 'commercial', amount, ? FROM club_ledger WHERE counterparty = ? LIMIT 1;",
+          "binds": ["prize_season", "tv_counterparty", "prize_counterparty"]
+        }
+      ],
+      "prize": true,
+      "alloy": {"broken": "tv_twin"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-MONEY-02"],
+      "scope": "deal",
+      "miss": true,
+      "sql": ["UPDATE deal SET war_id = 'control_noop' WHERE id = ?;"]
+    }
+  ]
+}

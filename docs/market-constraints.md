@@ -24,8 +24,9 @@ The market's named invariants live in one machine-readable registry,
 
 ```bash
 python tools/check_market_constraints.py --check --print-summary
+python tools/check_market_constraints.py --plants
 python tools/check_market_constraints.py --alloy tools/formal/market/model.als
-python tools/check_market_constraints.py --oracle tools/market_sim/constraints.gd
+python tools/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
 python tools/check_market_constraints.py --self-test
 ```
 
@@ -33,8 +34,25 @@ python tools/check_market_constraints.py --self-test
 entry has neither tiers nor a deferral, or a tier is not A/B/C. `--alloy`
 requires every `C-*` ID the model declares to exist in the registry, and every
 tier-C predicate to be declared; no model file prints `no model` and exits 0.
-`--oracle` reads the oracle's `DEFERRED` table and refuses a name the registry
-does not defer.
+`--oracle` reads the oracle's `DEFERRED` table and fails closed when the file or
+the table is missing, or when a name disagrees with the registry.
+
+## Plants
+
+`data/market_plants.json` is the one corpus of known-defect plants shared by
+the oracle sandbox, the fuzz verb, the constraint tests and the Alloy gate.
+Each plant carries a stable `name`, its expected `C-*` id, a `scope`, `sql`
+where `?` binds the deal, and optional typed `overrides`. A plant flagged
+`miss` is the must-miss control: its SQL touches no checked column, so it must
+never report its id, which proves the other plants do not catch by accident.
+`--plant` runs the clean scan first; a save that already reports the expected
+id fails with `dirty_save` instead of counting the plant caught. Alloy linkage
+is map-only: `alloy.broken` names a `tools/formal/market/broken/<stem>.als`,
+and `tools/check_alloy.py --broken-from data/market_plants.json` expands the
+list, so no workflow keeps a second variant list. `--check` and `--plants` fail
+on a plant id missing from the registry, an unknown scope, a missing broken
+file, an orphan variant, a corpus with no control plant, or a consumer that
+keeps its own plant table.
 
 CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
 

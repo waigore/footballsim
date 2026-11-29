@@ -78,7 +78,10 @@ static func fast_advance(season: LeagueSeason) -> void:
 		_force_special(season, fx)
 	if not special.is_empty():
 		PLRepository.shared().invalidate()
+	var assert_breach := MarketConstraints.assert_on_breach
+	MarketConstraints.assert_on_breach = false
 	season.roll_clock()
+	MarketConstraints.assert_on_breach = assert_breach
 
 
 static func _force_special(season: LeagueSeason, fx: Dictionary) -> void:

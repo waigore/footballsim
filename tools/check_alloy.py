@@ -22,6 +22,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT_S = 600
+BROKEN_DIR = ROOT / "tools" / "formal" / "market" / "broken"
+
+
+def broken_from_corpus(path: Path) -> list[str]:
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"{path}: the plant corpus is missing")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"{path}: not valid JSON ({error})")
+    out: list[str] = []
+    seen: set[str] = set()
+    plants = document.get("plants", []) if isinstance(document, dict) else []
+    for plant in plants:
+        alloy = plant.get("alloy") if isinstance(plant, dict) else None
+        stem = str(alloy.get("broken", "")) if isinstance(alloy, dict) else ""
+        if not stem or stem in seen:
+            continue
+        seen.add(stem)
+        variant = BROKEN_DIR / f"{stem}.als"
+        if not variant.is_file():
+            raise SystemExit(f"{path}: {stem} names no {variant}")
+        out.append(f"{stem}={variant}")
+    return out
 
 
 def _java() -> str:
@@ -70,12 +94,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--broken", action="append", default=[],
                         help="name=path; each must produce a counterexample")
+    parser.add_argument("--broken-from", type=Path, default=None,
+                        help="a plant corpus whose alloy maps name the broken variants")
     parser.add_argument("--fail-file", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.jar is None or not args.jar.exists():
         return _fail(["the Alloy jar is missing"], {"assert": "alloy"}, args.fail_file)
     if not args.model.exists():
         return _fail([f"{args.model} is missing"], {"assert": "model"}, args.fail_file)
+    broken = list(args.broken)
+    if args.broken_from is not None:
+        broken.extend(broken_from_corpus(args.broken_from))
 
     problems: list[str] = []
     code, instances, detail = _solve(args.jar, args.model, "C_*")
@@ -94,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         return _fail(problems, {"assert": "sanity", "detail": detail}, args.fail_file)
 
-    for spec in args.broken:
+    for spec in broken:
         if "=" not in spec:
             problems.append(f"malformed --broken {spec!r} (expected name=path)")
             continue
@@ -114,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.fail_file is not None:
         args.fail_file.parent.mkdir(parents=True, exist_ok=True)
         args.fail_file.write_text(json.dumps({"tier": "C", "ok": True}), encoding="utf-8")
-    print(f"alloy: model.als clean and satisfiable; {len(args.broken)} broken variant(s) caught")
+    print(f"alloy: model.als clean and satisfiable; {len(broken)} broken variant(s) caught")
     return 0
 
 
