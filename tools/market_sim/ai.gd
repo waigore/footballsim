@@ -48,13 +48,13 @@ static func run(options: Dictionary) -> Dictionary:
 	var fingerprint := str(JSON.stringify(transcript).hash())
 	var stranded := stranded_clubs()
 	var ok := signed > 0 and stranded.is_empty()
-	print("ai: %d clubs, %d days, %d deals signed, fingerprint %s" % [
+	MarketSandbox.say("ai: %d clubs, %d days, %d deals signed, fingerprint %s" % [
 		clubs, days, signed, fingerprint])
-	print("  spread %s" % spread)
+	MarketSandbox.say("  spread %s" % spread)
 	if not stranded.is_empty():
-		print("  stranded %s" % stranded)
+		MarketSandbox.say("  stranded %s" % stranded)
 	for entry in transcript.slice(0, 12):
-		print("  %s %s -> %s  %s  %s" % [str(entry.get("date", "")),
+		MarketSandbox.say("  %s %s -> %s  %s  %s" % [str(entry.get("date", "")),
 			str(entry.get("from", "")), str(entry.get("to", "")),
 			MarketCurrency.format(int(entry.get("fee", 0))), str(entry.get("state", ""))])
 	season.close()

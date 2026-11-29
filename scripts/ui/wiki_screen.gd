@@ -13,6 +13,7 @@ var mouse := Vector2(-1000, -1000)
 
 
 var holding := false
+var drag_from := Vector2(-10000, -10000)
 var buttons: Array = []
 var body: WikiBody = null
 
@@ -138,8 +139,8 @@ func _refresh() -> void:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
 	state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
-	var width: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-	strip.rebuild(state.page_data, f_bold, width)
+	var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
+	strip.rebuild(state.page_data, f_bold, band.size.x, band.size.y)
 	if body != null:
 		var box := body_rect(design_vp())
 		body.touch = touch
@@ -214,7 +215,7 @@ func _process(d: float) -> void:
 		body.mouse = mouse
 		body.position = box.position
 		body.size = box.size
-		var fresh: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-		if strip.stale(state.page_data, fresh):
-			strip.rebuild(state.page_data, f_bold, fresh)
+		var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
+		if strip.stale(page_data, band.size.x, band.size.y):
+			strip.rebuild(page_data, f_bold, band.size.x, band.size.y)
 	queue_redraw()

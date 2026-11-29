@@ -158,13 +158,25 @@ func test_escape_on_the_match_raises_a_confirm_and_cancel_returns() -> void:
 	assert_false(game.menus.active(), "cancelling the quit confirm left the shell up")
 	assert_true(game.hud_layer.visible, "cancelling the quit confirm hid the match")
 
+
+func test_the_confirm_doors_take_a_real_mouse_click() -> void:
+	game.menus.open_menu()
+	game.menus.shell.open_quit_confirm()
+	var cancel: Vector2 = game.menus.shell.confirm.rect_for("cancel").get_center()
+	_mouse_drag(cancel)
+	assert_true(game.menus.shell.confirm._no.hover, "hovering the cancel door did not light it")
+	assert_false(game.menus.shell.confirm._ok.hover, "the confirm door lit with the pointer elsewhere")
+	_mouse_press(cancel)
+	_mouse_release(cancel)
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "a real click on cancel left the confirm up")
+
 func test_the_menu_quit_door_asks_first() -> void:
 	game.menus.open_menu()
 	press(door("quit"))
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "Quit skipped the confirm")
-	var d: Rect2 = ConfirmPrompt.confirm_rect(vp())
+	var d: Rect2 = game.menus.shell.confirm.rect_for("confirm")
 	assert_gte(d.size.y, 44.0, "the quit button is too short to tap")
-	game.menus.shell.click(ConfirmPrompt.cancel_rect(vp()).position)
+	game.menus.shell.click(game.menus.shell.confirm.rect_for("cancel").position)
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "cancelling the quit confirm did not return to the menu")
 
 func test_escape_on_the_menu_asks_before_quitting() -> void:
@@ -384,8 +396,8 @@ func test_hit_tests_cover_every_sheet() -> void:
 	assert_eq(game.menus.shell.button_at(SettingsLayout.plus_rect(vp()).get_center()), "plus", "plus did not hit")
 	assert_eq(game.menus.shell.button_at(SettingsLayout.back_rect(vp()).get_center()), "back", "back did not hit")
 	game.menus.shell.open_quit_confirm()
-	assert_eq(game.menus.shell.button_at(ConfirmPrompt.confirm_rect(vp()).get_center()), "confirm", "quit did not hit")
-	assert_eq(game.menus.shell.button_at(ConfirmPrompt.cancel_rect(vp()).get_center()), "cancel", "cancel did not hit")
+	assert_eq(game.menus.shell.button_at(game.menus.shell.confirm.rect_for("confirm").get_center()), "confirm", "quit did not hit")
+	assert_eq(game.menus.shell.button_at(game.menus.shell.confirm.rect_for("cancel").get_center()), "cancel", "cancel did not hit")
 	assert_false(game.menus.shell.key(KEY_X), "the confirm took an unrelated key")
 	game.menus.shell.cancel_confirm()
 

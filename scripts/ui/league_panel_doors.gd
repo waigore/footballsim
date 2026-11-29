@@ -10,7 +10,7 @@ static func nav(screen, pose: String) -> void:
 		LeagueSystemActions.open(screen)
 		return
 	if pose == "interest":
-		screen.interest_query = ""
+		screen.state.interest_query = ""
 		LeagueDoors.go(screen, LeagueScreen.MODE_INTEREST)
 	elif pose == "fixtures":
 		LeagueDoors.go(screen, LeagueScreen.MODE_HUB)

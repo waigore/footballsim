@@ -125,20 +125,20 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	assert_true(game.menus.league_active(), "New League did not open the league surface")
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open")
 	press_id("mode:real")
-	assert_eq(str(screen().wizard["calendar_mode"]), "real", "the fixture mode was not taken")
+	assert_eq(str(screen().state.wizard["calendar_mode"]), "real", "the fixture mode was not taken")
 	press_id("adv:every_day")
-	assert_eq(str(screen().wizard["advance_mode"]), "every_day", "the advance mode was not taken")
+	assert_eq(str(screen().state.wizard["advance_mode"]), "every_day", "the advance mode was not taken")
 	press_id("wcups:England")
-	assert_eq(screen().wizard["cups_off"], ["England"],
+	assert_eq(screen().state.wizard["cups_off"], ["England"],
 		"the wizard's cups switch did not turn England off")
 
 
-	for i in range(str(screen().wizard["name"]).length() + 2):
+	for i in range(str(screen().state.wizard["name"]).length() + 2):
 		screen().key(KEY_BACKSPACE)
-	assert_eq(str(screen().wizard["name"]), "", "the wizard's default name did not clear")
+	assert_eq(str(screen().state.wizard["name"]), "", "the wizard's default name did not clear")
 	screen().key(KEY_A)
 	screen().key(KEY_B)
-	assert_eq(str(screen().wizard["name"]), "AB", "typing did not reach the name")
+	assert_eq(str(screen().state.wizard["name"]), "AB", "typing did not reach the name")
 	press_id("create")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
@@ -251,7 +251,7 @@ func test_continue_plays_the_autos_and_shows_the_roundup() -> void:
 	var before := int(LeagueSeason.active.record.fixtures.played())
 	press_id("continue")
 	if screen().mode == LeagueScreen.MODE_REPORT:
-		var results: Array = screen().roundup
+		var results: Array = screen().state.roundup
 		assert_gt(results.size(), 0, "the roundup is empty")
 		assert_eq(int(LeagueSeason.active.record.fixtures.played()), before + results.size(), "the ledger lost matches")
 		press_id("back")
@@ -347,7 +347,7 @@ func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 			break
 	assert_true(fixture != "", "no fixture has a stored clip")
 	game.menus.league.show_season(season)
-	screen().show_report(fixture)
+	screen().pages.show_report(fixture)
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	var door := ""
 	for item in screen().buttons:
@@ -366,7 +366,7 @@ func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 	game._skip()
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "skipping did not return to the report")
 	assert_true(bool(game.menus.league.layer.visible), "the report did not come back")
-	screen().open_season(season)
+	screen().pages.open_season(season)
 
 func test_the_number_keys_play_report_goals() -> void:
 	var season := LeagueSeason.active
@@ -380,26 +380,26 @@ func test_the_number_keys_play_report_goals() -> void:
 			fewest = goals
 			fixture = str(row["id"])
 	game.menus.league.show_season(season)
-	screen().show_report(fixture)
+	screen().pages.show_report(fixture)
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	assert_true(screen().key(KEY_1), "the first goal key was not taken")
 	assert_not_null(game.replay, "the key did not start a clip")
 	assert_false(screen().has_clip(fewest), "a goal beyond the report claims a clip")
 	game._skip()
 	assert_null(game.replay, "the clip did not end")
-	screen().open_season(season)
+	screen().pages.open_season(season)
 
 func test_the_report_still_reads_a_goal_less_match() -> void:
 	var season := LeagueSeason.active
 	game.menus.league.show_season(season)
-	screen().report = {"fixture": {"id": "", "home_name": "Home", "away_name": "Away"}, "events": [], "highlights": []}
+	screen().state.report = {"fixture": {"id": "", "home_name": "Home", "away_name": "Away"}, "events": [], "highlights": []}
 	screen().mode = LeagueScreen.MODE_REPORT
 	screen().refresh()
 	assert_false(screen().has_clip(0), "an empty report claims a clip")
 	screen().click("goal:0")
 	assert_null(game.replay, "an empty report started a clip")
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "the empty report left")
-	screen().open_season(LeagueSeason.active)
+	screen().pages.open_season(LeagueSeason.active)
 
 func test_the_table_shows_the_saved_bands() -> void:
 	press_id("table")
@@ -427,7 +427,7 @@ func test_the_calendar_opens_a_day_and_a_report() -> void:
 			break
 	assert_true(day_id != "", "no day has fixtures")
 	press_id(day_id)
-	assert_gt(screen().day_fixtures.size(), 0, "the day list is empty")
+	assert_gt(screen().state.day_fixtures.size(), 0, "the day list is empty")
 	press_id("month:1")
 	var next_month := str(screen().current_view()["month"])
 	assert_ne(next_month, "", "the month did not move")
@@ -440,7 +440,7 @@ func test_the_podium_reads_a_finished_season() -> void:
 	season.record.standings.recompute()
 	season.save.set_status("complete")
 	season.save.reload()
-	screen().open_season(season)
+	screen().pages.open_season(season)
 	assert_eq(screen().mode, LeagueScreen.MODE_PODIUM, "a finished season did not land on the podium")
 	var summary: Dictionary = screen().current_view()["summary"]
 	assert_false(summary.is_empty(), "the podium has no summary")
@@ -454,21 +454,21 @@ func test_the_load_list_opens_and_deletes_a_save() -> void:
 	game.menus.open_menu()
 	press(door("load_league").get_center())
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "Load League did not open the list")
-	assert_gte(screen().saves.size(), 1, "the load list is empty")
-	var slug := str(screen().saves[0]["slug"])
+	assert_gte(screen().state.saves.size(), 1, "the load list is empty")
+	var slug := str(screen().state.saves[0]["slug"])
 	press_id("open:" + slug)
 	assert_true(screen().mode == LeagueScreen.MODE_HUB or screen().mode == LeagueScreen.MODE_PODIUM,
 		"opening a save did not land on its season")
 	_leave_season()
 	game.menus.open_menu()
 	press(door("load_league").get_center())
-	var count_before: int = screen().saves.size()
-	var victim := str(screen().saves[0]["slug"])
+	var count_before: int = screen().state.saves.size()
+	var victim := str(screen().state.saves[0]["slug"])
 	press_id("delete:" + victim)
 	assert_true(screen().delete.is_open(), "the delete door did not ask")
-	assert_eq(screen().saves.size(), count_before, "the save went before the answer")
-	press(ConfirmPrompt.confirm_rect(vp()).get_center())
-	assert_eq(screen().saves.size(), count_before - 1, "the delete door did not remove the save")
+	assert_eq(screen().state.saves.size(), count_before, "the save went before the answer")
+	press(screen().delete.rect_for("yes").get_center())
+	assert_eq(screen().state.saves.size(), count_before - 1, "the delete door did not remove the save")
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "answering DELETE left the load list")
 
 
@@ -479,7 +479,7 @@ func test_every_save_on_a_long_load_list_is_reachable() -> void:
 	for i in range(30):
 		many.append({"slug": "lib%d" % i, "name": "Library %d" % i, "status": "in_progress",
 			"current_date": "2026-09-01", "matchday": i + 1, "path": "", "modified": i})
-	screen().saves = many
+	screen().state.saves = many
 	screen().body.scroll_to(0.0)
 	screen().refresh()
 	var tail := "open:lib29"
@@ -499,7 +499,7 @@ func test_every_save_on_a_long_load_list_is_reachable() -> void:
 		if str(item["id"]) == tail:
 			row = item["rect"]
 	assert_eq(screen().button_at(row.get_center()), tail, "the last save is stranded below the fold")
-	screen().saves = []
+	screen().state.saves = []
 	screen().body.scroll_to(0.0)
 	screen().refresh()
 
@@ -564,7 +564,7 @@ func test_every_league_pose_draws() -> void:
 	active.record.standings.recompute()
 	active.save.set_status("complete")
 	active.save.reload()
-	screen().open_season(active)
+	screen().pages.open_season(active)
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
@@ -575,9 +575,9 @@ func test_every_league_pose_draws() -> void:
 func test_the_wizard_reports_a_save_it_cannot_open() -> void:
 	game.menus.open_menu()
 	press(door("new_league").get_center())
-	screen().open_save("no-such-save")
+	screen().pages.open_save("no-such-save")
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "a broken save did not return to the wizard")
-	assert_true(str(screen().wizard["error"]) != "", "the wizard hid the error")
+	assert_true(str(screen().state.wizard["error"]) != "", "the wizard hid the error")
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
@@ -602,9 +602,9 @@ func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
 	press(door("new_league").get_center())
 	for i in range(30):
 		screen().key(KEY_A)
-	assert_lte(str(screen().wizard["name"]).length(), 24, "the name grew past its limit")
+	assert_lte(str(screen().state.wizard["name"]).length(), 24, "the name grew past its limit")
 	screen().key(KEY_BACKSPACE)
-	assert_true(str(screen().wizard["name"]).length() <= 24, "backspace broke the name")
+	assert_true(str(screen().state.wizard["name"]).length() <= 24, "backspace broke the name")
 	assert_false(screen().key(KEY_TAB), "an unrelated key was taken")
 
 func test_the_month_doors_and_an_empty_day_draw() -> void:
@@ -622,7 +622,7 @@ func test_the_month_doors_and_an_empty_day_draw() -> void:
 			break
 	if empty_day != "":
 		press_id(empty_day)
-		assert_eq(screen().day_fixtures.size(), 0, "an empty day listed fixtures")
+		assert_eq(screen().state.day_fixtures.size(), 0, "an empty day listed fixtures")
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
@@ -644,8 +644,8 @@ func test_a_report_with_every_event_kind_draws() -> void:
 		{"fixture_id": fixture_id, "minute": 3, "kind": "yellow", "player_id": "", "club_id": str(fx["away_club_id"]), "detail": "C. Player"},
 		{"fixture_id": fixture_id, "minute": 4, "kind": "red", "player_id": "", "club_id": str(fx["away_club_id"]), "detail": "D. Player"},
 	])
-	screen().open_season(season)
-	screen().show_report(fixture_id)
+	screen().pages.open_season(season)
+	screen().pages.show_report(fixture_id)
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	await get_tree().process_frame
 	screen().queue_redraw()
@@ -705,7 +705,7 @@ func test_table_rows_and_the_podium_door() -> void:
 	assert_eq(screen().mode, LeagueScreen.MODE_TABLE, "the podium table door did not open")
 	press_id("back")
 	LeagueSeason.active.save.set_status("in_progress")
-	screen().open_season(LeagueSeason.active)
+	screen().pages.open_season(LeagueSeason.active)
 	_leave_season()
 
 
@@ -734,7 +734,7 @@ func test_the_table_row_opens_the_club_page_and_back_returns() -> void:
 func test_pointer_motion_and_drag_are_not_clicks() -> void:
 	game.menus.open_menu()
 	press(door("new_league").get_center())
-	var before := str(screen().wizard["name"])
+	var before := str(screen().state.wizard["name"])
 	var motion := InputEventMouseMotion.new()
 	motion.position = Vector2(10, 10) * game.menus.shell.ui_scale
 	game._input(motion)
@@ -752,7 +752,7 @@ func test_pointer_motion_and_drag_are_not_clicks() -> void:
 	up.pressed = false
 	up.position = Vector2(320, 240)
 	game._input(up)
-	assert_eq(str(screen().wizard["name"]), before, "a drag clicked through to the wizard")
+	assert_eq(str(screen().state.wizard["name"]), before, "a drag clicked through to the wizard")
 	press_id("back")
 
 func test_deleting_the_active_save_returns_to_the_list() -> void:
@@ -761,7 +761,7 @@ func test_deleting_the_active_save_returns_to_the_list() -> void:
 	if LeagueSeason.active == null:
 		game.menus.open_menu()
 		press(door("load_league").get_center())
-		press_id("open:" + str(screen().saves[0]["slug"]))
+		press_id("open:" + str(screen().state.saves[0]["slug"]))
 	var season := LeagueSeason.active
 	assert_not_null(season, "no season is active to delete")
 	var slug := str(season.save.slug)
@@ -769,7 +769,7 @@ func test_deleting_the_active_save_returns_to_the_list() -> void:
 	press(door("load_league").get_center())
 	press_id("delete:" + slug)
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "the delete question left the list")
-	press(ConfirmPrompt.confirm_rect(vp()).get_center())
+	press(screen().delete.rect_for("yes").get_center())
 	assert_null(LeagueSeason.active, "the deleted season stayed active")
 	assert_null(screen().season, "the screen kept a deleted season")
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "the delete did not stay on the list")
@@ -891,7 +891,7 @@ func test_the_table_remembers_its_mode_in_the_save() -> void:
 	LeagueSeason.active.close()
 	var reopened := LeagueSeason.open(slug)
 	assert_not_null(reopened, "the save did not reopen")
-	screen().open_season(reopened)
+	screen().pages.open_season(reopened)
 	press_id("table")
 	assert_eq(view.mode, LeagueTableView.COMPACT, "the reopened season forgot its table reading")
 	heads = 0
@@ -1012,10 +1012,10 @@ func _drag(from: Vector2, to: Vector2, steps: int = 4) -> void:
 func _open_hub() -> void:
 	game.menus.open_menu()
 	press(door("load_league").get_center())
-	press_id("open:" + str(screen().saves[0]["slug"]))
+	press_id("open:" + str(screen().state.saves[0]["slug"]))
 	if screen().mode == LeagueScreen.MODE_PODIUM:
 		LeagueSeason.active.save.set_status("in_progress")
-		screen().open_season(LeagueSeason.active)
+		screen().pages.open_season(LeagueSeason.active)
 
 
 func _matchday_hub() -> Array:

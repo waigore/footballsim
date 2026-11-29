@@ -81,15 +81,15 @@ func test_enter_continues_the_hub_and_escape_walks_it_back() -> void:
 	assert_true(screen.key(KEY_BACKSPACE), "Backspace was not taken on the hub")
 	assert_true(screen.visible, "BACK at the root closed the season")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
-	screen.close()
+	screen.pages.close()
 
 func test_the_wizard_and_the_report_take_their_own_keys() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
-	screen.wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days", "error": ""}
+	screen.state.wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days", "error": ""}
 	assert_true(screen.key(KEY_A), "the wizard did not take a letter")
-	assert_eq(str(screen.wizard["name"]), "A", "the typed letter did not reach the name")
+	assert_eq(str(screen.state.wizard["name"]), "A", "the typed letter did not reach the name")
 	screen.mode = LeagueScreen.MODE_REPORT
-	screen.report = {"fixture": {"id": "gw01-HOM-AWY"}, "events": [], "highlights": []}
+	screen.state.report = {"fixture": {"id": "gw01-HOM-AWY"}, "events": [], "highlights": []}
 	assert_false(screen.key(KEY_5), "a goal key with no clip was taken")
 	assert_false(screen.has_clip(0), "an empty report claims a clip")
 
@@ -136,15 +136,15 @@ func test_the_simple_doors_reach_the_surface_and_the_season() -> void:
 	screen.click("name")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a repaint door changed the pose")
 	screen.click("mode:real")
-	assert_eq(str(screen.wizard["calendar_mode"]), "real", "a wizard choice was not taken")
+	assert_eq(str(screen.state.wizard["calendar_mode"]), "real", "a wizard choice was not taken")
 	screen.click("adv:every_day")
-	assert_eq(str(screen.wizard["advance_mode"]), "every_day", "an advance choice was not taken")
+	assert_eq(str(screen.state.wizard["advance_mode"]), "every_day", "an advance choice was not taken")
 
 func test_continue_settles_a_day_and_opens_the_roundup() -> void:
 	_hub()
 	screen.click("continue")
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the settled day did not show its roundup")
-	assert_false((screen.roundup as Array).is_empty(), "the roundup is empty")
+	assert_false((screen.state.roundup as Array).is_empty(), "the roundup is empty")
 
 func test_continue_opens_a_pending_watch_before_settling() -> void:
 	asked = []
@@ -226,7 +226,7 @@ func test_a_report_row_opens_the_sheet_for_its_fixture() -> void:
 	assert_true(played != "", "the settled day left no played fixture")
 	screen.click("match:" + played)
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a report row did not open its report")
-	assert_eq(str((screen.report.get("fixture", {}) as Dictionary).get("id", "")), played,
+	assert_eq(str((screen.state.report.get("fixture", {}) as Dictionary).get("id", "")), played,
 		"the report is for another fixture")
 
 func test_a_goal_door_plays_a_stored_clip_and_names_its_fixture() -> void:
@@ -237,7 +237,7 @@ func test_a_goal_door_plays_a_stored_clip_and_names_its_fixture() -> void:
 	screen.click("goal:0")
 	assert_true(played.is_empty(), "a goal away from the report was played")
 	screen.mode = LeagueScreen.MODE_REPORT
-	screen.report = {"fixture": {"id": "gw01-HOM-AWY"}, "highlights": [{"goal_index": 0}]}
+	screen.state.report = {"fixture": {"id": "gw01-HOM-AWY"}, "highlights": [{"goal_index": 0}]}
 	assert_true(screen.has_clip(0), "the report's own goal clip was not seen")
 	screen.click("goal:0")
 	assert_eq(played, ["gw01-HOM-AWY#0"], "the goal door did not name the clip's fixture")
@@ -250,19 +250,19 @@ func test_the_moved_doors_answer_on_their_own() -> void:
 	LeagueGoalDoors.play(screen, 7)
 	assert_false(LeagueGoalDoors.has_clip(screen, 7), "an ordinal the report never stored claimed a clip")
 	screen.mode = LeagueScreen.MODE_REPORT
-	screen.report = {"fixture": {"id": "gw01-HOM-AWY"}, "highlights": [{"goal_index": 0}]}
+	screen.state.report = {"fixture": {"id": "gw01-HOM-AWY"}, "highlights": [{"goal_index": 0}]}
 	assert_false(LeagueGoalDoors.has_clip(screen, 3), "a missing ordinal claimed a clip")
 	_hub()
 	assert_false(LeagueSeasonDoors.set_interest(screen, "", true), "an empty club is never a shortlist entry")
 	assert_true(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", true), "an add was refused")
-	assert_eq(str(screen.interest_query), "", "an add kept the search")
+	assert_eq(str(screen.state.interest_query), "", "an add kept the search")
 	assert_true(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", false), "a remove was refused")
 	screen.season = null
 	assert_false(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", true), "a surface with no season took a shortlist")
 	screen.mode = LeagueScreen.MODE_STATS
 	LeagueSeasonDoors.open_day(screen, "1990-01-01")
 	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "a day with no season moved the sheet")
-	assert_eq(screen.report_back, LeagueScreen.MODE_HUB, "an inert day door moved the report's return")
+	assert_eq(screen.state.report_back, LeagueScreen.MODE_HUB, "an inert day door moved the report's return")
 
 func test_the_panel_doors_jump_pose_and_bind_the_table() -> void:
 
@@ -278,10 +278,10 @@ func test_the_panel_doors_jump_pose_and_bind_the_table() -> void:
 	assert_eq(screen.nav.depth(), depth + 1, "the jump did not become one page of history")
 	LeaguePanelDoors.nav(screen, "interest")
 	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST, "the shortlist does not open from its panel row")
-	assert_eq(str(screen.interest_query), "", "the shortlist kept a search it never asked for")
+	assert_eq(str(screen.state.interest_query), "", "the shortlist kept a search it never asked for")
 	LeaguePanelDoors.nav(screen, "calendar")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the calendar does not open from its panel row")
-	assert_false(screen.days_cache.is_empty(), "the calendar opened with no day index")
+	assert_false(screen.state.days_cache.is_empty(), "the calendar opened with no day index")
 	LeaguePanelDoors.stats(screen, "stats:podium")
 	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "the podium does not open from the Stats sheet")
 	LeaguePanelDoors.stats(screen, "stats:reports")
@@ -304,7 +304,7 @@ func test_deleting_the_open_save_unloads_it_first() -> void:
 	assert_not_null(throwaway, "the throwaway season was not created")
 	screen.season = throwaway
 	screen.mode = LeagueScreen.MODE_LOAD
-	screen.saves = LeagueSaveCatalog.list()
+	screen.state.saves = LeagueSaveCatalog.list()
 	screen.refresh()
 	var slug := throwaway.save.slug
 	screen.click("delete:" + slug)
@@ -328,7 +328,7 @@ func test_deleting_the_open_save_unloads_it_first() -> void:
 	var copy := season.save.write_copy("Doors other copy")
 	assert_true(copy != "", "the stand-in save was not written")
 	screen.season = season
-	screen.saves = LeagueSaveCatalog.list()
+	screen.state.saves = LeagueSaveCatalog.list()
 	screen.refresh()
 	screen.click("delete:" + copy)
 	assert_eq(screen.season, season, "asking to delete another save unloaded the open one")
@@ -342,13 +342,13 @@ func test_the_delete_question_is_a_door_of_its_own() -> void:
 	assert_true(copy != "", "the kept save was not written")
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_LOAD
-	screen.saves = LeagueSaveCatalog.list()
+	screen.state.saves = LeagueSaveCatalog.list()
 	screen.refresh()
 	var vp: Vector2 = screen.design_vp()
 	screen.click("delete:" + copy)
-	assert_eq(screen.button_at(ConfirmPrompt.confirm_rect(vp).get_center()), "delete_yes",
+	assert_eq(screen.button_at(screen.delete.rect_for("yes").get_center()), "delete_yes",
 		"the dialog's DELETE is not its own door")
-	assert_eq(screen.button_at(ConfirmPrompt.cancel_rect(vp).get_center()), "delete_no",
+	assert_eq(screen.button_at(screen.delete.rect_for("no").get_center()), "delete_no",
 		"the dialog's CANCEL is not its own door")
 	assert_eq(screen.button_at(Vector2(4.0, vp.y - 4.0)), "", "a press behind the dialog reached the list")
 	screen.overlay._process(0.0)

@@ -23,25 +23,25 @@ func _initialize() -> void:
 	LeagueEuropeActions.open(screen)
 	await _shot("issue437_europe_hub")
 	LeagueEuropeActions.open_draw(screen, "UCL", "LP")
-	screen.europe_draw["revealed"] = 12
+	screen.state.europe_draw["revealed"] = 12
 	screen.refresh()
 	await _shot("issue437_draw")
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
-	screen.europe = {"comp": "UCL", "tab": "table", "round": ""}
+	screen.state.europe = {"comp": "UCL", "tab": "table", "round": ""}
 	screen.refresh()
 	await _shot("issue437_league_phase")
-	screen.europe["tab"] = "qualifying"
+	screen.state.europe["tab"] = "qualifying"
 	screen.refresh()
 	await _shot("issue437_qualifying")
 	_settle(season, "UCL", "LP")
 	LeagueEuropeDraws.mark_seen(season.save, "UCL", "KOPO")
-	screen.europe["tab"] = "bracket"
-	screen.europe["round"] = "KOPO"
+	screen.state.europe["tab"] = "bracket"
+	screen.state.europe["round"] = "KOPO"
 	screen.refresh()
 	await _shot("issue437_bracket")
 	screen.mode = LeagueScreen.MODE_CALENDAR
-	screen.calendar_filter = ""
-	screen.month = "2026-07"
+	screen.state.calendar_filter = ""
+	screen.state.month = "2026-07"
 	LeagueCalendar.open(screen)
 	await _shot("issue437_calendar")
 	_phone()
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	screen.refresh()
 	await _shot("issue437_hub_phone")
 	screen.mode = LeagueScreen.MODE_EUROPE_STAGE
-	screen.europe = {"comp": "UCL", "tab": "table", "round": ""}
+	screen.state.europe = {"comp": "UCL", "tab": "table", "round": ""}
 	screen.refresh()
 	await _shot("issue437_table_phone")
 	scene.get_window().size = Vector2i(1600, 900)

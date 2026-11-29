@@ -156,6 +156,8 @@ suites = [
   "test_chrome_density.gd",
   # Paint grammar of every door painted on a sheet (season, System, picker).
   "test_ui_chrome_doors.gd",
+  # The reusable confirm widget the quit and delete questions share (#514).
+  "test_ui_confirm_sheet.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -285,6 +287,15 @@ suites = [
   "test_squad_list.gd",
   "test_youth_intake.gd",
   "test_season_rollover.gd",
+]
+
+# The market sandbox (#473): its own gate. Behaviour stays on the per-level
+# domains (market_deals, market_levels, market_ai, market_ffp, and so on); this
+# domain exists so the sandbox, the shared fixture and the CLI run their own
+# suite without dragging every market behaviour suite into tier 1 at once.
+[domains.market]
+suites = [
+  "test_market_sandbox.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -874,7 +885,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "tools/market_sim/move.gd*"
-domain = "market_ui"
+domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
 [[rules]]
@@ -888,6 +899,33 @@ domain = "market_ffp"
 [[rules]]
 match = "tests/test_market_ffp.gd*"
 domain = "market_ffp"
+
+# The market sandbox (#473): the registry, the CLI, the shell wrapper, the
+# per-verb files and the shared fixture. Ahead of every broad market rule so a
+# sandbox or verb edit rides the narrow sandbox domain.
+[[rules]]
+match = "tools/market_sim/sandbox.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.sh"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim/*.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/support/market_fixture.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/test_market_sandbox.gd*"
+domain = "market"
 
 [[rules]]
 match = "scripts/data/market_deal_copy.gd*"
@@ -1272,6 +1310,13 @@ match = "scripts/ui/settings_layout.gd*"
 domain = "shell"
 
 [[rules]]
+match = "ui/components/**"
+domain = "ui_theme"
+
+# The painted confirm the quit and delete questions shared, retired for
+# ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still
+# expands to the shell it used to move; tier-1 never runs an empty selection.
+[[rules]]
 match = "scripts/ui/confirm_prompt.gd*"
 domain = "shell"
 
@@ -1422,6 +1467,12 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
+domain = "league_ui"
+
+# The overlay is the panel + confirm mount, not a season rule; a swap there
+# must not pull the 41-suite `league` domain past the tier-1 budget (#514).
+[[rules]]
+match = "scripts/ui/league_overlay.gd*"
 domain = "league_ui"
 
 [[rules]]
