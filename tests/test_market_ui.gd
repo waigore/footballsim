@@ -511,6 +511,58 @@ func test_the_war_sheet_lays_out_empty_and_live() -> void:
 			assert_true(bool(item.get("disabled", false)), "a closed war left BLOCK live")
 
 
+func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
+	var bids: Array = []
+	for i in range(6):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE if i % 2 == 0
+			else MarketWars.WITHDRAWN, "buyer_name": "Buyer %d" % i,
+			"fee": 9_000_000 - i * 500_000})
+	var timeline: Array = []
+	for i in range(6):
+		timeline.append({"date": DATE, "kind": "raise", "detail": "step %d" % i})
+	var view := {
+		"empty": false, "war_id": "war:phone:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_name": "Probe", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
+		"touch": true, "bids": bids, "timeline": timeline,
+	}
+	var vp := Vector2(360.0, 640.0)
+	assert_eq(MarketRules.count("war", "max_bidders", 6), 6, "a full war no longer holds six bids")
+	var items: Array = LeagueWarSheet.new().layout(vp, view)
+	var rows := 0
+	var block: Dictionary = {}
+	for item in items:
+		var rect: Rect2 = item["rect"]
+		assert_gte(rect.position.x, 0.0, "a war row starts left of the phone")
+		assert_lte(rect.end.x, vp.x, "a war row runs past the phone's right edge")
+		if str(item["kind"]) == "bid":
+			rows += 1
+		if str(item.get("id", "")) == "god:blockwar:war:phone:1":
+			block = item
+	assert_eq(rows, 6, "the six-bid war lost a bid row")
+	assert_false(block.is_empty(), "the six-bid war lost its BLOCK door")
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "a six-bid war does not scroll on a 360 phone")
+	var door: Rect2 = block["rect"]
+	assert_gt(door.end.y, body.position.y + body.size.y,
+		"the BLOCK door fits on the first screen")
+	body.scroll_to(body.max_scroll())
+	var on_screen := Rect2(door.position - Vector2(0.0, body.scroll), door.size)
+	assert_gte(on_screen.position.y, body.position.y, "scrolling lost the top of the BLOCK door")
+	assert_lte(on_screen.end.y, body.position.y + body.size.y + 0.5,
+		"the BLOCK door never scrolls into view")
+	assert_eq(body.hit(on_screen.get_center()), "god:blockwar:war:phone:1",
+		"the scrolled BLOCK door is not pressable")
+	body.free()
+	var desk_vp := Vector2(1600.0, 900.0)
+	var desk_view: Dictionary = view.duplicate()
+	desk_view["touch"] = false
+	var desk_body := LeagueBody.new()
+	desk_body.set_sheet(LeagueWarSheet.new().layout(desk_vp, desk_view), desk_vp, true, 0.0)
+	assert_eq(desk_body.max_scroll(), 0.0, "a six-bid war needs a scroll on desktop")
+	desk_body.free()
+
+
 func test_the_war_sheet_paints_its_body() -> void:
 	var view := {
 		"empty": false, "war_id": "war:paint:1", "date": DATE, "state": MarketWars.OPEN,
