@@ -25,6 +25,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `windows` | the association calendar | open and closed by date alone |
 | `ledger` | revenue, wages, amortisation, prize | ledger kinds, currency display |
 | `amort` / `ledger --amort` | one fee over N seasons, then a disposal | the slices, the sum, the write-off |
+| `ledger --arrears` | one club driven red, then back to black | the flag, the shortfall, the clear tick |
 | `deal` | one permanent move end to end | the validators, the commit, clearance |
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
