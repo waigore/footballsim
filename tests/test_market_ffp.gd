@@ -287,6 +287,89 @@ func test_ffp_null_and_empty_edges() -> void:
 		"a live season had no FFP state")
 
 
+func test_the_commit_cost_counts_the_signing_bonus() -> void:
+	_fresh("FFP Bonus")
+	var club_id := _club()
+	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
+	var room := MarketFFP.headroom(club_id)
+	assert_gt(room, 0, "the scratch club has no headroom to spend")
+	var deal := {"to_club_id": club_id, "player_id": "", "fee": 0, "years": 1, "wage": 0,
+		"agent_fee": 0, "signing_bonus": room / 2, "id": ""}
+	assert_eq(MarketFFP.projected_cost(deal), room / 2, "a fee-free signing bonus was not costed")
+	var seen := MarketFFP.projection(deal)
+	assert_eq(int(seen["remaining"]), room - room / 2, "the bonus did not move the headroom")
+	assert_true(bool(seen["fits"]), "a bonus inside the headroom did not fit")
+	assert_true(bool(MarketFFP.check_at_commit(deal, {}).get("ok", false)),
+		"the gate refused a bonus inside the headroom")
+	deal["signing_bonus"] = room + 1
+	var over := MarketFFP.check_at_commit(deal, {})
+	assert_false(bool(over.get("ok", true)), "a bonus past the headroom passed the gate")
+	assert_eq(str(over.get("note", "")), "headroom", "the refusal does not name the headroom")
+
+
+func test_the_commit_cost_has_every_term_exactly_once() -> void:
+	var deal := {"to_club_id": "club", "player_id": "", "fee": 10_000_000, "years": 4,
+		"wage": 100_000, "agent_fee": 1_000_000, "signing_bonus": 2_000_000, "id": ""}
+	var expected := 2_500_000 + 5_200_000 + 1_000_000 + 2_000_000
+	assert_eq(MarketFFP.projected_cost(deal), expected,
+		"the commit cost is not amort + wage + agent + bonus")
+	deal.erase("signing_bonus")
+	assert_eq(MarketFFP.projected_cost(deal), expected - 2_000_000, "an absent bonus was still costed")
+	deal["years"] = 1
+	assert_eq(MarketFFP.projected_cost(deal), 10_000_000 + 5_200_000 + 1_000_000,
+		"a one-year fee was not costed in full")
+
+
+func test_every_ledger_kind_has_exactly_one_ffp_term() -> void:
+	assert_eq(MarketFFP.unmapped_kinds(), [], "a ledger kind has no FFP term")
+	var seen := {}
+	for kind in MarketFinance.KINDS:
+		var name := MarketFFP.term(str(kind))
+		assert_in(name, MarketFFP.TERMS, "%s has no FFP term" % str(kind))
+		assert_false(seen.has(str(kind)), "%s is counted twice" % str(kind))
+		seen[str(kind)] = name
+	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
+	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_COST).size(), 3, "the cost kinds moved")
+	assert_eq(MarketFFP.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
+	assert_eq(str(MarketFFP.term("mystery")), "", "an unknown kind was given a term")
+
+
+func test_the_measure_reads_revenue_and_costs_only() -> void:
+	_fresh("FFP Capital")
+	var club_id := _club()
+	var index := MarketFFP.season_index()
+	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_COMMERCIAL, 50_000_000, "commercial")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_WAGE, -30_000_000, "squad")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_AGENT, -5_000_000, "agent")
+	MarketFinance.post_amortisation(club_id, DATE, 40_000_000, 4, "")
+	var before := MarketFFP.earnings(club_id, index, index)
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_FEE, -20_000_000, "seller")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_SELL_ON, -3_000_000, "seller")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_SOLIDARITY, -2_000_000, "training")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_TRAINING, -1_000_000, "home")
+	MarketFinance.post(club_id, DATE, MarketFinance.KIND_FFP, -4_000_000, "league")
+	var after := MarketFFP.earnings(club_id, index, index)
+	assert_eq(int(after["measure"]), int(before["measure"]), "a capital kind moved the measure")
+	assert_eq(int(after["revenue"]), 50_000_000, "the revenue kinds moved")
+	assert_eq(int(after["wages"]), 30_000_000, "the wage term moved")
+	assert_eq(int(after["amortisation"]), 10_000_000, "the amortisation term moved")
+	assert_eq(int(after["agent"]), 5_000_000, "the agent term moved")
+
+
+func test_the_ffp_verb_costs_a_bonus_against_the_headroom() -> void:
+	var script: Script = load("res://tools/market_sim/ffp.gd")
+	assert_not_null(script, "the ffp verb does not load")
+	var out: Dictionary = script.run({"inject": "cost"})
+	assert_true(bool(out.get("ok", false)), "the cost case failed: %s" % JSON.stringify(out))
+	var outcome: Dictionary = out.get("outcome", {})
+	assert_eq(int(outcome.get("bonus", 0)), 5_000_000, "the cost case lost its bonus")
+	assert_gte(int(outcome.get("cost", 0)), 5_000_000, "the bonus was not costed")
+	assert_eq(int(outcome.get("remaining", 0)),
+		int(outcome.get("headroom", 0)) - int(outcome.get("cost", 0)),
+		"the cost did not come off the headroom")
+
+
 func _kv_value(page: Dictionary, label: String) -> String:
 	for block in page.get("blocks", []):
 		if str((block as Dictionary).get("k", "")) != "kv":
