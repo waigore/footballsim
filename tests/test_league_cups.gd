@@ -291,26 +291,19 @@ func test_a_cup_result_leaves_the_league_ledger_alone() -> void:
 	assert_eq(int(apps_after["n"]), int(apps["n"]), "a cup tie wrote league player stats")
 
 func test_the_hub_counts_a_played_cup_tie_on_the_ledger() -> void:
-	var shared_slug := season.save.slug
-	var run := LeagueSeason.create("Cup Ledger", "generated", "fixture_days", SEED + 91,
-		["PL"], true)
-	assert_not_null(run, "the cup-ledger season could not be created")
-	var state := run.state()
-	var league_only := run.record.fixtures.played("PL") + run.record.fixtures.unplayed("PL")
+	var state := season.state()
+	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
 	assert_gt(int(state["total"]), league_only, "the hub total left the cups out")
-	assert_eq(int(state["played"]), run.record.fixtures.played(),
+	assert_eq(int(state["played"]), season.record.fixtures.played(),
 		"the hub played count is not the whole ledger")
 	var fx := _pending_cup_fixture()
 	assert_false(fx.is_empty(), "no cup fixture is pending")
-	LeagueSeasonSim.fixture(run, fx)
-	var after := run.state()
+	LeagueSeasonSim.fixture(season, fx)
+	var after := season.state()
 	assert_eq(int(after["played"]), int(state["played"]) + 1,
 		"a played cup tie did not move the hub count")
 	assert_eq(int(after["total"]), int(state["total"]),
 		"playing a cup tie changed the season total")
-	run.close()
-	season = LeagueSeason.open(shared_slug)
-	assert_not_null(season, "the shared cup season did not reopen")
 
 func _fa_pairs(owner: LeagueSeason) -> Array:
 	var out: Array = []
