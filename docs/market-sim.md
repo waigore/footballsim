@@ -35,6 +35,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `youth` | ageing, retirement and intake for N seasons | the intake shape, the exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
+| `war` | open, join, raise, withdraw, block, resolve | the war lifecycle, matrix signs, fingerprint |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only

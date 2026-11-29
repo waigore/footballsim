@@ -7,7 +7,7 @@ extends RefCounted
 ##   godot --headless --path . --script res://tools/market_sim.gd -- deal \
 ##     --from ENG-ARS1 --to ESP-ALA1 --fee 5000000 --inject clearance
 ##
-## --inject  none | list | clearance | fault | registration
+## --inject  none | list | clearance | fault | pre_signed | registration
 ##
 ## --wage  (no value) runs the wage-budget probe instead of a normal move: the
 ## buyer's bill is put one week past its budget, the deal must refuse with
@@ -60,6 +60,8 @@ static func run(options: Dictionary) -> Dictionary:
 				{"clearance": "fail"})
 		"fault":
 			done = MarketDeals.seal(deal_id, date, {"fault": "contract"})
+		"pre_signed":
+			done = MarketDeals.seal(deal_id, date, {"fault": "pre_signed"})
 		"registration":
 			done = MarketDeals.seal(deal_id, date, {"registration": "refuse"})
 		_:

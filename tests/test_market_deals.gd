@@ -325,6 +325,105 @@ func test_an_injected_fault_rolls_back_every_write() -> void:
 		"the rolled-back deal lost its state")
 
 
+func test_an_injected_pre_signed_fault_closes_the_crash_window() -> void:
+	var season := _fresh("Deal Pre Signed")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var ledger := _ledger_lines()
+	var cash_to := MarketFinance.cash(to)
+	var cash_from := MarketFinance.cash(from)
+	var day := _market_day()
+	var contracts := _count("SELECT COUNT(*) AS n FROM player_contract WHERE club_id = ?;", [to])
+	var deal := _propose(season, from, to, player, _terms(player))
+	assert_eq(str(MarketDeals.agree(deal, DATE).get("state", "")), MarketDealRecords.AGREED,
+		"the deal did not agree")
+	var done := MarketDeals.seal(deal, DATE, {"fault": "pre_signed"})
+	assert_false(bool(done.get("ok", true)), "a faulted commit reported success")
+	assert_true(bool(done.get("rolled_back", false)), "the fault did not roll back")
+	assert_eq(str(done.get("state", "")), MarketDealRecords.AGREED,
+		"a pre-signed rollback lost the agreed state")
+	assert_eq(_ledger_lines(), ledger, "the rolled-back commit left a ledger line")
+	assert_eq(MarketFinance.cash(to), cash_to, "the rolled-back commit moved the buyer's cash")
+	assert_eq(MarketFinance.cash(from), cash_from, "the rolled-back commit moved the seller's cash")
+	assert_eq(_market_day(), day, "the rolled-back commit stamped the market day")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_contract WHERE club_id = ?;", [to]),
+		contracts, "the rolled-back commit wrote a contract")
+	assert_eq(_player_club(player), from, "the rolled-back commit moved the player")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration WHERE deal_id = ?;", [deal]), 0,
+		"the rolled-back commit wrote a registration")
+	assert_eq(str(MarketDealRecords.load(deal).get("signed_on", "")), "",
+		"the rolled-back commit stamped signed_on")
+
+
+func test_a_registration_write_failure_rolls_back_the_whole_commit() -> void:
+	var season := _fresh("Deal Registration Write")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var ledger := _ledger_lines()
+	var cash_to := MarketFinance.cash(to)
+	var cash_from := MarketFinance.cash(from)
+	var day := _market_day()
+	var deal := _propose(season, from, to, player, _terms(player))
+	assert_eq(str(MarketDeals.agree(deal, DATE).get("state", "")), MarketDealRecords.AGREED,
+		"the deal did not agree")
+	MarketRegistrationGate.force_write_failure = true
+	var done := MarketDeals.seal(deal, DATE)
+	MarketRegistrationGate.force_write_failure = false
+	assert_false(bool(done.get("ok", true)), "a failed registration write committed")
+	assert_true(bool(done.get("rolled_back", false)),
+		"a failed registration write did not roll back")
+	assert_eq(str(done.get("reason", "")), "registration", "the rollback does not name the write")
+	assert_eq(_ledger_lines(), ledger, "the rolled-back commit left a ledger line")
+	assert_eq(MarketFinance.cash(to), cash_to, "the rolled-back commit moved the buyer's cash")
+	assert_eq(MarketFinance.cash(from), cash_from, "the rolled-back commit moved the seller's cash")
+	assert_eq(_market_day(), day, "the rolled-back commit stamped the market day")
+	assert_eq(_player_club(player), from, "the rolled-back commit moved the player")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM deal_event WHERE deal_id = ? AND state = 'signed';",
+		[deal]), 0, "the rolled-back commit wrote a signed event")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ?;", [deal]), 0,
+		"the rolled-back commit wrote the news projection")
+
+
+func test_a_second_seal_is_a_duplicate_that_moves_nothing() -> void:
+	var season := _fresh("Deal Repeat Seal")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var deal := _propose(season, from, to, player, _terms(player))
+	assert_eq(str(MarketDeals.agree(deal, DATE).get("state", "")), MarketDealRecords.AGREED,
+		"the deal did not agree")
+	assert_eq(str(MarketDeals.seal(deal, DATE).get("state", "")), MarketDealRecords.SIGNED,
+		"the deal did not sign")
+	var ledger := _ledger_lines()
+	var cash_to := MarketFinance.cash(to)
+	var cash_from := MarketFinance.cash(from)
+	var again := MarketDeals.seal(deal, DATE)
+	assert_true(bool(again.get("duplicate", false)), "a repeat seal was not read as a duplicate")
+	assert_eq(_ledger_lines(), ledger, "a repeat seal wrote a ledger line")
+	assert_eq(MarketFinance.cash(to), cash_to, "a repeat seal moved the buyer's cash")
+	assert_eq(MarketFinance.cash(from), cash_from, "a repeat seal moved the seller's cash")
+	assert_eq(_player_club(player), to, "a repeat seal moved the player again")
+
+
+func test_the_signed_write_sits_inside_one_transaction() -> void:
+	var source := FileAccess.get_file_as_string("res://scripts/sim/market/market_deal_commit.gd")
+	assert_true(source != "", "the commit module could not be read")
+	var begin := source.find("BEGIN TRANSACTION;")
+	var commit := source.find("COMMIT;")
+	var state := source.find("write_state(deal_id, MarketDealRecords.SIGNED")
+	var event := source.find("event(deal_id, date, MarketDealRecords.SIGNED")
+	var news := source.find("MarketNews.on_state")
+	assert_eq(source.count("BEGIN TRANSACTION;"), 1, "the commit opens more than one transaction")
+	assert_eq(source.count("COMMIT;"), 1, "the commit closes more than one transaction")
+	assert_gt(state, begin, "the signed write sits outside the transaction")
+	assert_gt(event, begin, "the signed event sits outside the transaction")
+	assert_gt(commit, state, "the signed write lands after COMMIT")
+	assert_gt(commit, event, "the signed event lands after COMMIT")
+	assert_gt(news, commit, "the news projection runs before COMMIT")
+
+
 func test_a_mid_season_move_keeps_the_old_line_and_the_history() -> void:
 	var season := _fresh("Deal History")
 	var from := _club_in("PL", 0)

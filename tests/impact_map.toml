@@ -274,6 +274,18 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
+# the AI join path and the transfer surfaces that read them.
+[domains.market_wars]
+suites = [
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_market_ai.gd",
+  "test_market_sandbox.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+]
+
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
@@ -579,6 +591,10 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_deal_sheet.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
@@ -1053,6 +1069,20 @@ domain = "market_ai"
 [[rules]]
 match = "tests/test_market_ai.gd*"
 domain = "market_ai"
+
+# Bidding wars (#613): the lifecycle, the records and the matrix. Before the
+# broad market rule so a war edit stays on the small war suites.
+[[rules]]
+match = "scripts/sim/market/market_war*.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tools/market_sim/war.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tests/test_market_wars.gd*"
+domain = "market_wars"
 
 # Squad-list quotas (#539): the frozen exemption, the provisional life and the
 # unlist repair. Placed before the broad sim/market and wiki rules so a quota
