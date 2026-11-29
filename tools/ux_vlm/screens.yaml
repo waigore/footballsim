@@ -62,6 +62,8 @@ screens:
       labels: [KICK OFF, CONTINUE]
     scripts:
       - scripts/ui/pre_match.gd
+      - scripts/ui/pre_match_view.gd
+      - scripts/ui/pre_match_side.gd
       - scripts/ui/pre_match_host.gd
       - scripts/ui/pre_match_model.gd
       - scripts/ui/pre_match_pitch.gd

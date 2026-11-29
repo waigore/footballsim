@@ -10,16 +10,15 @@ The market's named invariants live in one machine-readable registry,
 {"version": 1,
  "predicates": [
    {"id": "C-MONEY-01", "text": "…", "tiers": ["A", "B", "C"], "scope": "ledger"},
-   {"id": "C-PRIZE-01", "text": "…", "tiers": [],
-    "deferred": {"reason": "prize by competition lands in #597", "unblocked_by": 597}}
+   {"id": "C-PRIZE-01", "text": "…", "tiers": ["A", "B", "C"], "scope": "prize"}
  ]}
 ```
 
 - `id` matches `^C-[A-Z]+-\d{2}$` and is unique.
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
-- Deferred predicates are still listed; the oracle's `DEFERRED` table may name
-  only them.
+- Deferred predicates stay listed until their rule lands; the oracle's
+  `DEFERRED` table may name only them. The registry currently has none.
 
 ## Checker
 

@@ -7,53 +7,54 @@ static func ids() -> Array:
 
 
 static func check(ctx: Dictionary) -> Array:
-	if str(ctx.get("scope", "")) != "world" or not MarketFinance.available():
+	if str(ctx.get("scope", "")) not in ["world", "month"] or not MarketFinance.available():
 		return []
 	var out: Array = []
-	out.append_array(_shape())
-	out.append_array(_league_places())
+	out.append_array(_named())
+	out.append_array(_place_shape())
 	out.append_array(_cup_rounds())
-	out.append_array(_one_line())
+	out.append_array(_doubled())
 	out.append_array(_no_twin())
 	return out
 
 
-static func _shape() -> Array:
+static func _named() -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
-			"SELECT id, counterparty, amount, date FROM club_ledger WHERE kind = ? "
+			"SELECT club_id, counterparty, amount, date FROM club_ledger WHERE kind = ? "
 			+ "ORDER BY id LIMIT 4000;", [MarketFinance.KIND_PRIZE]):
 		var counterparty := str(row.get("counterparty", ""))
 		var parts := counterparty.split(":", true, 1)
 		if parts.size() != 2 or parts[0] == "" or parts[1] == "":
 			out.append(ConstraintCommon.breach("C-PRIZE-01",
-				"a prize line names no competition or event ('%s')" % counterparty))
+				"a prize line names no competition or event ('%s')" % counterparty,
+				str(row.get("club_id", ""))))
 			continue
 		if int(row.get("amount", 0)) <= 0:
 			out.append(ConstraintCommon.breach("C-PRIZE-01",
-				"a prize line (%s) is worth %d" % [counterparty, int(row.get("amount", 0))]))
+				"a prize line (%s) is worth %d" % [counterparty, int(row.get("amount", 0))],
+				str(row.get("club_id", ""))))
 		if str(row.get("date", "")) == "":
 			out.append(ConstraintCommon.breach("C-PRIZE-01",
-				"a prize line (%s) carries no settle date" % counterparty))
+				"a prize line (%s) carries no settle date" % counterparty,
+				str(row.get("club_id", ""))))
 	return out
 
 
-static func _league_places() -> Array:
+static func _place_shape() -> Array:
 	var out: Array = []
 	var season_index := _season_index()
 	for comp in PLRepository.shared().leagues():
 		var cid := str((comp as Dictionary).get("id", ""))
 		if cid == "":
 			continue
-		var fixtures := int(PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ?;",
-			[cid]).get("n", 0))
-		if fixtures <= 0:
-			continue
 		var pending := int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
 			+ "AND status <> 'played';", [cid]).get("n", 0))
-		if pending > 0:
+		var fixtures := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ?;",
+			[cid]).get("n", 0))
+		if fixtures <= 0 or pending > 0:
 			continue
 		var clubs := int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM league_table WHERE competition_id = ?;",
@@ -123,15 +124,15 @@ static func _cup_rounds() -> Array:
 	return out
 
 
-static func _one_line() -> Array:
+static func _doubled() -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
-			"SELECT club_id, counterparty, season_index, COUNT(*) AS n FROM club_ledger "
-			+ "WHERE kind = ? GROUP BY club_id, counterparty, season_index HAVING n > 1 "
-			+ "ORDER BY counterparty LIMIT 50;", [MarketFinance.KIND_PRIZE]):
+			"SELECT club_id, counterparty, COUNT(*) AS n FROM club_ledger "
+			+ "WHERE kind = ? GROUP BY club_id, counterparty, season_index "
+			+ "HAVING COUNT(*) > 1 LIMIT 200;", [MarketFinance.KIND_PRIZE]):
 		out.append(ConstraintCommon.breach("C-PRIZE-02",
-			"%s holds %d %s lines" % [str(row.get("club_id", "")), int(row.get("n", 0)),
-				str(row.get("counterparty", ""))]))
+			"a crown paid twice for %s" % str(row.get("counterparty", "")),
+			str(row.get("club_id", ""))))
 	return out
 
 
@@ -144,8 +145,9 @@ static func _no_twin() -> Array:
 		var cid := str(row.get("cid", ""))
 		var twins := int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = ? AND season_index = ? "
-			+ "AND counterparty = ?;", [MarketFinance.KIND_COMMERCIAL, int(row.get("season_index",
-				0)), "tv:" + cid]).get("n", 0))
+			+ "AND counterparty = ?;",
+			[MarketFinance.KIND_COMMERCIAL, int(row.get("season_index", 0)),
+				"tv:" + cid]).get("n", 0))
 		if twins > 0:
 			out.append(ConstraintCommon.breach("C-PRIZE-02",
 				"%s still posts %d competition TV twin lines" % [cid, twins]))
@@ -169,8 +171,7 @@ static func _paid_clubs(competition_id: String, round_id: String, season_index: 
 	for row in PLDatabase.rows(
 			"SELECT club_id FROM club_ledger WHERE kind = ? AND season_index = ? "
 			+ "AND counterparty = ? ORDER BY club_id;",
-			[MarketFinance.KIND_PRIZE, season_index,
-				competition_id + ":" + round_id]):
+			[MarketFinance.KIND_PRIZE, season_index, competition_id + ":" + round_id]):
 		out.append(str(row.get("club_id", "")))
 	return out
 
