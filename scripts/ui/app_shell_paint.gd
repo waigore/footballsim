@@ -14,8 +14,6 @@ func draw(vp: Vector2) -> void:
 		under = shell.prev_screen
 	if under == AppShell.SCREEN_MENU or under == AppShell.SCREEN_SETTINGS:
 		draw_backdrop(vp)
-		if under == AppShell.SCREEN_MENU:
-			shell.menu.draw(shell, vp, shell.fonts, shell.has_match, shell.volume, shell.touch)
 	elif shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.draw_rect(Rect2(Vector2.ZERO, vp), Color(0, 0, 0, 0.35))
 

@@ -38,6 +38,7 @@ func _clean() -> void:
 func _fresh(name: String) -> LeagueSeason:
 	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	TestMarketFixture.fund_wage_room(season)
 	opened.append(season)
 	shared = null
 	return season

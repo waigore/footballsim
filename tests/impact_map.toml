@@ -160,6 +160,8 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
+  # The menu Control tree and its door widget (#514).
+  "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).

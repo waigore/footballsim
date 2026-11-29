@@ -152,10 +152,7 @@ func test_a_menu_door_is_tappable_in_window_space() -> void:
 
 	game.menus.open_menu()
 	var shell = game.menus.shell
-	var door := Rect2()
-	for b in MenuScreen.door_rects(shell.design_vp(), false):
-		if str(b["id"]) == "settings":
-			door = b["rect"]
+	var door: Rect2 = shell.menu.rect_for("settings")
 	assert_gt(door.size.x, 0.0, "the settings door is missing")
 	var at: Vector2 = door.get_center() * shell.ui_scale
 	var down := InputEventMouseButton.new()

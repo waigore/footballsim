@@ -1,6 +1,5 @@
 class_name MenuScreen
-extends RefCounted
-
+extends Control
 
 const STILL_PATHS := [
 	"res://assets/menu/stadium.jpg",
@@ -17,28 +16,36 @@ const FADE := 1.8
 
 const FOOT := UiChrome.C_SOFT
 
-
 const TITLE_AIR := 9.0
 const TITLE_GAP := 8.0
-
 
 const DOOR_MIN := 44.0
 const DOOR_MAX := 56.0
 const DOOR_GAP_MAX := 12.0
 
-
 const TAGLINE_DROP := 25.0
 const TAGLINE_SIZE := 13
 const RULE_DROP := 36.0
+const RULE_W := 88.0
+const TAGLINE := "PREMIER LEAGUE MATCH SIMULATOR"
 
 const TAGLINE_FOOT := RULE_DROP + 3.0
 
-
 const SIZES := [96, 72, 64, 56, 48, 40, 32]
 
-var mouse := Vector2(-1000, -1000)
 var has_match := false
-var _cache := {}
+var volume := 0.7
+var touch := false
+
+var _brand: Label = null
+var _brand_tail: Label = null
+var _tagline: Label = null
+var _rule: ColorRect = null
+var _by_id: Dictionary = {}
+var _foot_rule: ColorRect = null
+var _foot_hint: Label = null
+var _foot_music: Label = null
+var _settled := Vector2.ZERO
 
 
 static func fade_alpha(t: float) -> float:
@@ -89,8 +96,8 @@ static func door_hints(has_match_now: bool) -> Dictionary:
 	return {"start": "ENTER", "resume": "", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
 
 
-static func footer_hint(has_match_now: bool, touch: bool) -> String:
-	if touch:
+static func footer_hint(has_match_now: bool, touch_now: bool) -> String:
+	if touch_now:
 		return "TAP A DOOR TO BEGIN"
 	return "ENTER  %s     ESC  QUIT" % door_label(primary_id(has_match_now))
 
@@ -142,65 +149,6 @@ static func door_rects(vp: Vector2, has_match_now: bool) -> Array:
 	return layout(vp, has_match_now)["doors"]
 
 
-func button_at(p: Vector2, vp: Vector2) -> String:
-	for b in door_rects(vp, has_match):
-		if (b["rect"] as Rect2).has_point(p):
-			return str(b["id"])
-	return ""
-
-func click(p: Vector2, vp: Vector2) -> String:
-	return button_at(p, vp)
-
-
-func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, has_match_now: bool, volume: float = 0.7, touch: bool = false) -> void:
-	has_match = has_match_now
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var compact: bool = vp.y < 620.0
-	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
-
-
-	var sheet := layout(vp, has_match_now, bold)
-	var title: Dictionary = sheet["title"]
-	if int(title["size"]) > 0:
-		var ty: float = float(title["y"])
-		UiChrome.wordmark(c, Vector2(mx, ty), int(title["size"]), bold)
-		if bool(title["tagline"]):
-			UiChrome.text(c, Vector2(mx + 2.0, ty + TAGLINE_DROP),
-				"PREMIER LEAGUE MATCH SIMULATOR", TAGLINE_SIZE, FOOT, med)
-			c.draw_rect(Rect2(mx + 2.0, ty + RULE_DROP, 88.0, 3.0), UiChrome.C_GOLD)
-	_draw_doors(c, fonts, touch, sheet["doors"], has_match_now)
-	if not compact:
-		c.draw_rect(Rect2(mx, vp.y - 62.0, vp.x - 2.0 * mx, 1.0), Color(1, 1, 1, 0.07))
-		UiChrome.text(c, Vector2(mx, vp.y - 40.0), footer_hint(has_match_now, touch), 12, FOOT, med)
-		UiChrome.text_r(c, vp.x - mx, vp.y - 40.0, "MENU MUSIC  %d%%" % int(round(volume * 100.0)), 12, FOOT, bold)
-
-func _draw_doors(c: CanvasItem, fonts: Dictionary, touch: bool, doors: Array, has_match_now: bool) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-
-
-	var primary := primary_id(has_match_now)
-	var hints: Dictionary = {} if touch else door_hints(has_match_now)
-	for b in doors:
-		var r: Rect2 = b["rect"]
-		var id: String = str(b["id"])
-		var hovered: bool = r.has_point(mouse)
-		if id == primary:
-			UiChrome.panel(c, _cache, r, UiChrome.C_GOLD.darkened(0.06 if hovered else 0.0), 8, Color(0.96, 0.78, 0.30, 0.85), 1)
-			UiChrome.text(c, Vector2(r.position.x + 22.0, r.position.y + r.size.y * 0.5 + 7.0), door_label(id), 20, Color(0.06, 0.06, 0.05), bold)
-			_hint(c, r, str(hints.get(id, "")), med, Color(0.20, 0.17, 0.08))
-		else:
-			var fill: Color = UiChrome.C_PANEL_LIGHT if hovered else UiChrome.C_PANEL
-			UiChrome.panel(c, _cache, r, fill, 8, Color(1, 1, 1, 0.14 if hovered else 0.08), 1)
-			UiChrome.text(c, Vector2(r.position.x + 22.0, r.position.y + r.size.y * 0.5 + 7.0), door_label(id), 20, UiChrome.C_TEXT, bold)
-			_hint(c, r, str(hints.get(id, "")), med, UiChrome.C_DIM)
-
-func _hint(c: CanvasItem, r: Rect2, s: String, font: Font, col: Color) -> void:
-	if s == "":
-		return
-	UiChrome.text_r(c, r.end.x - 20.0, r.position.y + r.size.y * 0.5 + 6.0, s, 10, col, font)
-
 static func door_label(id: String) -> String:
 	if id == "resume":
 		return "RESUME MATCH"
@@ -213,3 +161,195 @@ static func door_label(id: String) -> String:
 	if id == "quit":
 		return "QUIT"
 	return "START SIM"
+
+
+func _init() -> void:
+	name = "Menu"
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	_build()
+	visible = false
+
+
+func _build() -> void:
+	_brand = _label("Brand", &"Band", 96, UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT)
+	_brand.add_theme_color_override("font_color", UiTheme.color(&"text"))
+	add_child(_brand)
+
+	_brand_tail = _label("BrandTail", &"Band", 96, UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT)
+	_brand_tail.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_brand_tail)
+
+	_tagline = _label("Tagline", &"Body", TAGLINE_SIZE, TAGLINE, HORIZONTAL_ALIGNMENT_LEFT)
+	_tagline.add_theme_color_override("font_color", UiTheme.color(&"soft"))
+	add_child(_tagline)
+
+	_rule = ColorRect.new()
+	_rule.name = "Rule"
+	_rule.color = UiTheme.color(&"gold")
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rule)
+
+	for id in door_ids(true):
+		var door := MenuDoor.new()
+		door.name = "Door_" + str(id)
+		add_child(door)
+		_by_id[str(id)] = door
+
+	_foot_rule = ColorRect.new()
+	_foot_rule.name = "FootRule"
+	_foot_rule.color = Color(1.0, 1.0, 1.0, 0.07)
+	_foot_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_foot_rule)
+
+	_foot_hint = _label("FootHint", &"Body", 12, "", HORIZONTAL_ALIGNMENT_LEFT)
+	add_child(_foot_hint)
+
+	_foot_music = _label("FootMusic", &"Band", 12, "", HORIZONTAL_ALIGNMENT_RIGHT)
+	add_child(_foot_music)
+
+
+func show_menu(has_match_now: bool, volume_now: float, touch_now: bool, viewport: Vector2) -> void:
+	has_match = has_match_now
+	volume = volume_now
+	touch = touch_now
+	visible = true
+	_settled = Vector2.ZERO
+	settle(viewport)
+
+
+func hide_menu() -> void:
+	visible = false
+	for id in _by_id:
+		(_by_id[id] as MenuDoor).set_hover(false)
+
+
+func settle(viewport: Vector2 = Vector2.ZERO) -> void:
+	var vp := viewport
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = get_viewport_rect().size
+	size = vp
+	position = Vector2.ZERO
+	_settled = vp
+	var compact := vp.y < 620.0
+	var mx := clampf(vp.x * 0.07, 24.0, 96.0)
+	var sheet := layout(vp, has_match, UiTheme.bold())
+	_lay_title(vp, mx, sheet["title"])
+	_lay_doors(sheet["doors"])
+	_lay_foot(vp, mx, compact)
+
+
+func button_at(p: Vector2, vp: Vector2) -> String:
+	if not visible:
+		return ""
+	if vp != _settled:
+		settle(vp)
+	for id in _by_id:
+		var door: MenuDoor = _by_id[id]
+		if door.visible and Rect2(door.position, door.size).has_point(p):
+			return str(id)
+	return ""
+
+
+func rect_for(id: String) -> Rect2:
+	var door: MenuDoor = _by_id.get(id, null)
+	if door == null or not door.visible:
+		return Rect2()
+	return Rect2(door.position, door.size)
+
+
+func set_mouse(p: Vector2) -> void:
+	for id in _by_id:
+		var door: MenuDoor = _by_id[id]
+		door.set_hover(door.visible and Rect2(door.position, door.size).has_point(p))
+
+
+func _lay_title(vp: Vector2, mx: float, title: Dictionary) -> void:
+	var px := int(title.get("size", 0))
+	var show := px > 0
+	_brand.visible = show
+	_brand_tail.visible = show
+	_tagline.visible = show and bool(title.get("tagline", false))
+	_rule.visible = _tagline.visible
+	if not show:
+		return
+	var bold := UiTheme.bold()
+	var ty := float(title["y"])
+	var ascent: float = bold.get_ascent(px)
+	var top := ty - ascent
+	var height := float(px) * 1.28
+	_brand.add_theme_font_size_override("font_size", px)
+	_brand_tail.add_theme_font_size_override("font_size", px)
+	var head_w: float = bold.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var tail_w: float = bold.get_string_size(
+		UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var gap: float = float(px) * 0.22
+	_brand.position = Vector2(mx, top)
+	_brand.size = Vector2(head_w + 8.0, height)
+	_brand_tail.position = Vector2(mx + head_w + gap, top)
+	_brand_tail.size = Vector2(tail_w + 8.0, height)
+	if _tagline.visible:
+		var med := UiTheme.medium()
+		var tag_ascent: float = med.get_ascent(TAGLINE_SIZE)
+		_tagline.position = Vector2(mx + 2.0, ty + TAGLINE_DROP - tag_ascent)
+		_tagline.size = Vector2(maxf(vp.x - 2.0 * mx, 1.0), float(TAGLINE_SIZE) * 1.5)
+		_rule.position = Vector2(mx + 2.0, ty + RULE_DROP)
+		_rule.size = Vector2(RULE_W, 3.0)
+
+
+func _lay_doors(doors: Array) -> void:
+	var want := primary_id(has_match)
+	var hints := {} if touch else door_hints(has_match)
+	var seen := {}
+	for b in doors:
+		var id := str(b["id"])
+		seen[id] = true
+		var door: MenuDoor = _by_id.get(id, null)
+		if door == null:
+			continue
+		var r: Rect2 = b["rect"]
+		door.position = r.position
+		door.size = r.size
+		door.visible = true
+		door.setup(door_label(id), str(hints.get(id, "")), id == want)
+		door.settle()
+	for id in _by_id:
+		if not seen.has(id):
+			(_by_id[id] as MenuDoor).visible = false
+
+
+func _lay_foot(vp: Vector2, mx: float, compact: bool) -> void:
+	var show := not compact
+	_foot_rule.visible = show
+	_foot_hint.visible = show
+	_foot_music.visible = show
+	if not show:
+		return
+	var med := UiTheme.medium()
+	var bold := UiTheme.bold()
+	var top: float = vp.y - 40.0 - med.get_ascent(12)
+	var wide: float = maxf(vp.x - 2.0 * mx, 1.0)
+	_foot_rule.position = Vector2(mx, vp.y - 62.0)
+	_foot_rule.size = Vector2(wide, 1.0)
+	_foot_hint.position = Vector2(mx, top)
+	_foot_hint.size = Vector2(wide, 20.0)
+	_foot_hint.text = footer_hint(has_match, touch)
+	_foot_hint.add_theme_color_override("font_color", FOOT)
+	_foot_music.position = Vector2(mx, vp.y - 40.0 - bold.get_ascent(12))
+	_foot_music.size = Vector2(wide, 20.0)
+	_foot_music.text = "MENU MUSIC  %d%%" % int(round(volume * 100.0))
+
+
+func _label(node_name: String, role: StringName, px: int, text: String, align: int) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.theme_type_variation = role
+	label.text = text
+	label.horizontal_alignment = align
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", px)
+	return label

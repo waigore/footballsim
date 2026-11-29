@@ -34,10 +34,11 @@ func vp() -> Vector2:
 
 func door(id: String, has_match_now: bool = false) -> Rect2:
 	var waiting: bool = has_match_now or bool(game.menus.shell.has_match)
-	for b in MenuScreen.door_rects(vp(), waiting):
-		if str(b["id"]) == id:
-			return b["rect"]
-	return Rect2()
+	var menu: MenuScreen = game.menus.shell.menu
+	if waiting != bool(menu.has_match):
+		menu.has_match = waiting
+		menu.settle(vp())
+	return menu.rect_for(id)
 
 func press(r: Rect2) -> void:
 	game.menus.shell.click(r.position + r.size * 0.5)
@@ -238,8 +239,10 @@ func test_resume_is_offered_only_while_a_match_waits() -> void:
 	game.match_started = true
 	game.menus.open_menu()
 	var ids: Array = []
-	for b in MenuScreen.door_rects(vp(), true):
-		ids.append(str(b["id"]))
+	var menu: MenuScreen = game.menus.shell.menu
+	for id in MenuScreen.door_ids(true):
+		if menu.rect_for(str(id)).size.x > 0.0:
+			ids.append(str(id))
 	assert_true(ids.has("resume"), "a waiting match has no resume door")
 	press(door("resume", true))
 	assert_false(game.menus.active(), "Resume did not leave the menu")

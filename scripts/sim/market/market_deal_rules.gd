@@ -10,11 +10,14 @@ const TERMS := "terms_incomplete"
 const CONSENT := "refused_consent"
 const NO_CASH := "no_cash"
 const ARREARS := "arrears"
+const WAGE_BUDGET := "wage_budget"
 const FFP := "ffp"
 const LIST := "list_refused"
 const CLEARANCE := "no_clearance"
 const BLOCKED := "god_blocked"
-const ORDER := ["window", "club", "terms", "consent", "cash", "ffp", "list"]
+const ORDER := [
+	"window", "club", "terms", "consent", "cash", "wage_budget", "ffp", "list",
+]
 
 static func validate(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
 	if deal.is_empty():
@@ -44,6 +47,8 @@ static func check(name: String, deal: Dictionary, date: String, mode: Dictionary
 			return consent(deal, mode)
 		"cash":
 			return cash(deal, mode)
+		"wage_budget":
+			return wage_budget(deal, mode)
 		"ffp":
 			return ffp(deal, mode)
 		"list":
@@ -124,6 +129,41 @@ static func cash(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	if not MarketFinance.can_afford(buyer, needed):
 		return fail(NO_CASH, "the buying club cannot afford the deal")
 	return pass_with("")
+
+
+static func wage_budget(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
+	if bool(mode.get("force", false)) or str(deal.get("god", "")) == "force":
+		return pass_with("wage_budget_override")
+	if bool(mode.get("completeness", false)):
+		return pass_with("completeness")
+	if is_obligation(deal):
+		return pass_with("obligation")
+	if not wage_fits(deal):
+		var room := wage_headroom(str(deal.get("to_club_id", "")),
+			str(deal.get("player_id", "")))
+		return fail(WAGE_BUDGET, "the wage bill would pass the budget by %s"
+			% MarketWages.money(int(deal.get("wage", 0)) * 52 - room))
+	return pass_with("")
+
+
+static func wage_fits(deal: Dictionary) -> bool:
+	var room := wage_headroom(str(deal.get("to_club_id", "")), str(deal.get("player_id", "")))
+	if room < 0:
+		return true
+	return int(deal.get("wage", 0)) * 52 <= room
+
+
+static func wage_headroom(club_id: String, player_id: String = "") -> int:
+	var ceiling := MarketFinance.wage_budget(club_id)
+	if ceiling <= 0:
+		return -1
+	var bill := MarketFinance.annual_wages(club_id)
+	var held: Dictionary = {}
+	if player_id != "":
+		held = MarketDealRecords.active_contract(player_id)
+	if not held.is_empty() and str(held.get("club_id", "")) == club_id:
+		bill -= int(held.get("wage", 0)) * 52
+	return maxi(ceiling - bill, 0)
 
 
 static func ffp(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
