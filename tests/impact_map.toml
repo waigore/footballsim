@@ -846,6 +846,10 @@ match = "scripts/ui/league_report_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/league_report_actions.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/league_report_compact.gd*"
 domain = "market_ui"
 
@@ -2332,6 +2336,10 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_actions.gd*"
 domain = "league_ui"
 
 [[rules]]
