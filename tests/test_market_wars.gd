@@ -260,3 +260,24 @@ func _small_buyer() -> String:
 		"SELECT f.club_id FROM club_finance f JOIN club c ON c.id = f.club_id "
 		+ "WHERE c.competition_id = 'PL' ORDER BY f.reputation ASC, f.club_id LIMIT 1;",
 		[]).get("club_id", ""))
+
+
+func test_the_season_settle_collapses_every_open_war() -> void:
+	var season := _fresh("War Settle")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	assert_eq(str(MarketWars.load_war(war_id).get("state", "")), MarketWars.OPEN,
+		"the war did not open")
+	TestSeasonMint.mark_finished(season)
+	SeasonSettle.apply(season)
+	var collapsed := MarketWars.load_war(war_id)
+	assert_eq(str(collapsed.get("state", "")), MarketWars.COLLAPSED,
+		"the season settle left the war open")
+	var reasons: Array = []
+	for event in MarketWars.events(war_id):
+		reasons.append(str((event as Dictionary).get("detail", "")))
+	assert_true(reasons.has("season_end"), "the settle collapse carried no reason")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)), 0,
+		"an open war survived the settle")

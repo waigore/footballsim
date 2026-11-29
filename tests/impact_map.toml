@@ -885,6 +885,10 @@ match = "scripts/sim/league/league_*.gd*"
 domain = "league"
 
 [[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "market_wars"
+
+[[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
 

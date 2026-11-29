@@ -8,6 +8,7 @@ const LINKED_KEY := "linked_end"
 static func apply(season: LeagueSeason) -> Dictionary:
 	if not settled(season):
 		return {}
+	MarketWars.collapse_open(season.save.current_date())
 	var stored := stored_payload(season)
 	if not stored.is_empty():
 		return stored
