@@ -49,8 +49,8 @@ deferred table may only name them.
 | C-WAGE-01 | An agree or seal whose projected bill (`annual_wages` minus the replaced wage times 52 plus `wage` times 52) would pass `wage_budget` fails with reason `wage_budget` and moves no cash. | A, B, C |
 | C-WAGE-02 | A forced over-budget signing commits and writes, inside the commit transaction, one `deal_event` with reason `wage_budget_override`; the deal row carries `god = force`. No new column. | A, B, C |
 | C-WAGE-03 | The month's posted `wage` rows times 12 equal `annual_wages` within rounding, and `wage_budget` is recomputed whenever `revenue_base` changes. | A, B, C |
-| C-PRIZE-01 | Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed. | deferred #597 |
-| C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | deferred #597 |
+| C-PRIZE-01 | Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed. | A, B, C |
+| C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | A, B, C |
 | C-ARREARS-01 | After a month tick, the persisted `in_arrears` flag equals cash < 0 for every club with a `club_finance` row; a later tick that restores cash >= 0 clears it. | A, B, C |
 | C-ARREARS-02 | While in arrears, `MarketRegistrationGate.admit` refuses an incoming registration with code `arrears`, except on the completeness top-up path or under a force stamp (reason `arrears_override`). | A, B, C |
 

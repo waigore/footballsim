@@ -60,6 +60,10 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	var table: LeagueStandings = null
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		table = season.record.standings
+	var wc := str(fx.get("competition_id", ""))
+	if stage == LeagueUefa.LEAGUE_STAGE and LeagueUefa.is_continental(wc):
+		LeaguePrizeSettle.uefa_win(wc, fixture_id, home, away, score.x, score.y,
+			season.save.current_date())
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away,
 		table, cid)
 	season.record.report.add_events(events)
