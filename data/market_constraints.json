@@ -152,7 +152,7 @@
     },
     {
       "id": "C-FORCE-02",
-      "text": "The force matrix holds, row for row.",
+      "text": "The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an arrears_override stamp.",
       "tiers": [
         "A",
         "B",
@@ -206,7 +206,7 @@
     },
     {
       "id": "C-CASH-01",
-      "text": "After a non-force, non-obligation commit, buyer cash >= 0; force and obligation may go negative and surface as arrears at the next month tick.",
+      "text": "After a non-force, non-obligation commit, buyer cash >= 0. Force, obligation and the wage drain may go negative, and the next month tick surfaces that as arrears instead of silence.",
       "tiers": [
         "A"
       ],
@@ -214,25 +214,33 @@
     },
     {
       "id": "C-WAGE-01",
-      "text": "Agree/seal refuses when the projected annual bill exceeds wage_budget (reason wage_budget).",
-      "tiers": ["A"],
+      "text": "An agree or seal whose projected bill (annual_wages minus the replaced wage times 52 plus wage times 52) would pass wage_budget fails with reason wage_budget and moves no cash.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "wage"
     },
     {
       "id": "C-WAGE-02",
-      "text": "Force skips the wage check and records the override durably on the deal row (reason wage_budget plus god = force).",
-      "tiers": ["A"],
+      "text": "A forced over-budget signing commits and writes, inside the commit transaction, one deal_event with reason wage_budget_override; the deal row carries god = force. No new column.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "wage"
     },
     {
       "id": "C-WAGE-03",
-      "text": "Posted month wage rows times 12 = annual_wages within rounding, and wage_budget is recomputed whenever revenue_base changes.",
-      "tiers": [],
-      "scope": "wage",
-      "deferred": {
-        "reason": "the wage predicates are formalised in #593",
-        "unblocked_by": 593
-      }
+      "text": "The month's posted wage rows times 12 equal annual_wages within rounding, and wage_budget is recomputed whenever revenue_base changes.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "wage"
     },
     {
       "id": "C-PRIZE-01",
@@ -252,23 +260,23 @@
     },
     {
       "id": "C-ARREARS-01",
-      "text": "After a month tick, cash < 0 means in arrears; cash >= 0 means clear.",
-      "tiers": [],
-      "scope": "arrears",
-      "deferred": {
-        "reason": "arrears land in #599",
-        "unblocked_by": 599
-      }
+      "text": "After a month tick, the persisted in_arrears flag equals cash < 0 for every club with a club_finance row; a later tick that restores cash >= 0 clears it.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "arrears"
     },
     {
       "id": "C-ARREARS-02",
-      "text": "Arrears refuses an incoming registration (code arrears) unless the completeness exemption or a force stamp applies.",
-      "tiers": [],
-      "scope": "arrears",
-      "deferred": {
-        "reason": "arrears land in #599",
-        "unblocked_by": 599
-      }
+      "text": "While in arrears, MarketRegistrationGate.admit refuses an incoming registration with code arrears, except on the completeness top-up path or under a force stamp (reason arrears_override).",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "arrears"
     }
   ]
 }

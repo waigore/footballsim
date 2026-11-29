@@ -54,6 +54,50 @@ deferred table may only name them.
 | C-ARREARS-01 | After a month tick, the persisted `in_arrears` flag equals cash < 0 for every club with a `club_finance` row; a later tick that restores cash >= 0 clears it. | A, B, C |
 | C-ARREARS-02 | While in arrears, `MarketRegistrationGate.admit` refuses an incoming registration with code `arrears`, except on the completeness top-up path or under a force stamp (reason `arrears_override`). | A, B, C |
 
+## Tier A: the runtime oracle
+
+`scripts/sim/market/market_constraints.gd` reads the registry and delegates to
+one file per family under `scripts/sim/market/constraints/`. It is check only:
+it writes no ledger, deal or registration row, and it runs after the commit,
+never inside it, so it can never change an outcome.
+
+| Scope | Runs after | What it reads |
+|-------|-----------|---------------|
+| `deal` | a commit, and a clearance seal | one bundle: the deal row, its ledger rows, its schedule, its events |
+| `world` | a season rollover | every club and up to 400 signed deals |
+| `month` | a month tick | nothing yet: C-ARREARS-01 is deferred to #599 |
+| `rollback` | a rolled back commit | total cash and the ledger's high-water mark, armed before `BEGIN` |
+| `boot` | a save's bootstrap | C-BOOT-01 over the fresh finance rows |
+
+The oracle's `DEFERRED` table must equal the registry's deferred set:
+`python tools/check_market_constraints.py --check --oracle
+scripts/sim/market/market_constraints.gd` fails in either direction.
+
+**Severity.** Tests and the sandbox hard fail (non-zero exit, failed assert).
+Debug builds assert on the first breach. A release build records the breach
+once per `(predicate, deal_id)` in `save_meta['constraint_breaches']`, capped at
+64, and never crashes. `MarketConstraints.assert_on_breach` is the switch the
+sandbox and the suite turn off so a planted breach is reported, not fatal.
+
+**Proving it is not vacuous.** `tests/test_market_constraints.gd` plants a
+breach for every tiered ID and asserts the ID is reported; without the plant
+the same scan is clean. Two plants ship in the verb:
+
+```bash
+market_sim constraints --scope deal --plant signed_after_commit   # C-MONEY-02
+market_sim constraints --scope deal --plant one_shot_amort        # C-AMORT-01
+```
+
+**Cost.** `--bench` prints `after_deal` (best of nine) and the world scope (best
+of three). The bound is 2 ms and 400 ms. The deal scope reads one bundle of
+five statements; everything that needs a club-wide measure (C-AMORT-02,
+C-FFP-01, C-FFP-03, C-WAGE-*) runs at the rollover instead.
+
+**C-FFP-02 is now complete.** `MarketFFP.projected_cost` costs the amortisation,
+the wage, the agent fee, the signing bonus, solidarity and training; the commit
+gate and the oracle read the same function. Before this level a bonus-only
+signing passed the FFP gate and still moved headroom.
+
 ## Where the rules live
 
 - Deals and the commit: [Transfers](transfers).

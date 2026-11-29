@@ -2,11 +2,7 @@ class_name MarketConstraints
 extends RefCounted
 
 
-const DEFERRED := [
-	"C-WAGE-03",
-	"C-ARREARS-01",
-	"C-ARREARS-02",
-]
+const DEFERRED := []
 const SCOPES := ["deal", "world", "month", "rollback", "boot"]
 const META_KEY := "constraint_breaches"
 const CAP := 64
