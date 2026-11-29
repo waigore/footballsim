@@ -366,6 +366,28 @@ func test_the_whistle_card_lists_its_goals_on_both_metrics() -> void:
 			assert_lte(float(m["rect"].end.y), HudLayout.commentary_rect(vp).position.y, "the card covers the ticker (phone=%s, %d goals)" % [phone, sheet.size()])
 			hud.queue_free()
 
+func test_the_whistle_card_names_the_club_of_each_hidden_goal() -> void:
+	var eng := MatchEngine.new(558)
+	eng.goal_sheet = [
+		{"team": 0, "minute": 2, "scorer": "Amad", "own_goal": false},
+		{"team": 0, "minute": 32, "scorer": "B. Šeško", "own_goal": false},
+		{"team": 1, "minute": 51, "scorer": "E. Haaland", "own_goal": false},
+		{"team": 0, "minute": 63, "scorer": "M. Cunha", "own_goal": false},
+		{"team": 1, "minute": 77, "scorer": "P. Foden", "own_goal": false},
+		{"team": 1, "minute": 84, "scorer": "R. Lewis", "own_goal": false},
+	]
+	assert_eq(str(eng.teams[0]["data"]["abbr"]), "MUN", "the fixture's home club moved")
+	assert_eq(str(eng.teams[1]["data"]["abbr"]), "MCI", "the fixture's away club moved")
+	assert_eq(HudBannersBand.overflow_label(eng, 4), "+2 MCI",
+		"a phone's four shown goals hid two without naming their club")
+	assert_eq(HudBannersBand.overflow_label(eng, 3), "+1 MUN  +2 MCI",
+		"a marker hiding both clubs' goals named only one")
+	assert_eq(HudBannersBand.overflow_label(eng, 5), "+1 MCI", "the marker named the wrong club")
+	assert_eq(HudBannersBand.overflow_label(eng, 6), "", "a fully listed card still counted a hidden goal")
+	assert_eq(HudBannersBand.overflow_label(eng, 0), "+3 MUN  +3 MCI",
+		"a card that shows nothing attributed the hidden goals to one club")
+
+
 func test_the_momentum_meter_draws_inside_the_stats_card() -> void:
 
 
