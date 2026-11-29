@@ -24,6 +24,8 @@ func _second_half_over() -> void:
 		phase = "et_break"
 		half_break_timer = 3.0
 		_emit("extra_time", _narrate("extra_time", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
+		if manager != null:
+			manager.on_extra_time_break()
 		blackout()
 		return
 	_end_match()
@@ -37,6 +39,7 @@ func resume_after_break() -> void:
 		_begin_extra_time_second()
 
 func _begin_extra_time() -> void:
+	_grant_extra_time_bench()
 	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
 	for p in players:
 		p.stamina = minf(1.0, p.stamina + 0.03)
@@ -60,6 +63,8 @@ func _tick_extra_time_period() -> void:
 			phase = "et_break"
 			half_break_timer = 3.0
 			_emit("extra_time_break", _narrate("extra_time_break", {}, 0), -1, null)
+			if manager != null:
+				manager.on_extra_time_break()
 			blackout()
 		return
 	if half == 4 and clock >= ET_SECOND_END + float(added[3]):

@@ -294,6 +294,7 @@ func test_leaving_a_watch_early_finishes_and_saves_it() -> void:
 	game.engine.half = 2
 	game.engine.clock = 5399.9
 	game.engine.added[1] = 0.0
+	game.engine.score[0] = 1
 	game.menus.open_menu()
 	assert_true(game.menus.league_active(), "MENU left the season")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "MENU did not land on the hub")
@@ -325,6 +326,7 @@ func test_a_leftover_watch_finishes_behind_the_main_menu() -> void:
 	game.engine.half = 2
 	game.engine.clock = 5399.9
 	game.engine.added[1] = 0.0
+	game.engine.score[0] = 1
 	game.menus.open_menu()
 	_leave_season()
 	assert_true(game.menus.shell.active(), "the hub's MENU did not reach the main menu")

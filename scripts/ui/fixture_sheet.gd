@@ -90,6 +90,8 @@ func start(home: String, away: String) -> void:
 		game.menus.close()
 	game.match_started = true
 	game.seeded += randi_range(1, 9999)
+	if "match_rules" in game:
+		game.match_rules = {}
 	game.new_match(game.seeded)
 
 

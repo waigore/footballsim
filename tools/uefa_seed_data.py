@@ -610,6 +610,8 @@ COMPETITIONS = {
         "id": "UCL", "name": "UEFA Champions League",
         "short_name": "CHAMPIONS LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 8, "pots": 4},
             "season_start": "2026-07-07", "season_end": "2027-06-05",
             "rounds": [
@@ -642,6 +644,8 @@ COMPETITIONS = {
         "id": "UEL", "name": "UEFA Europa League",
         "short_name": "EUROPA LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 8, "pots": 4},
             "season_start": "2026-07-09", "season_end": "2027-05-26",
             "rounds": [
@@ -670,6 +674,8 @@ COMPETITIONS = {
         "id": "UECL", "name": "UEFA Conference League",
         "short_name": "CONFERENCE LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 6, "pots": 4},
             "season_start": "2026-07-07", "season_end": "2027-06-02",
             "rounds": [
