@@ -19,6 +19,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,7 @@ ID_RE = re.compile(r"^C-[A-Z]+-\d{2}$")
 ROW_RE = re.compile(r"^\|\s*(C-[A-Z0-9]+(?:-[A-Z0-9]+)*)\s*\|")
 TIERS = ("A", "B", "C")
 ALLOY_ID_RE = re.compile(r"\bC-[A-Z0-9]+(?:-[A-Z0-9]+)+\b")
+ALLOY_ASSERT_RE = re.compile(r"^\s*assert\s+([A-Za-z0-9_]+)\s*\{")
 DEFERRED_TABLE_RE = re.compile(
     r"DEFERRED\s*:?=\s*\[(.*?)\]", re.DOTALL
 )
@@ -119,6 +121,20 @@ def check(registry: dict, page: list[str]) -> tuple[list[str], dict]:
     return problems, counts
 
 
+def alloy_asserts(model: str) -> list[tuple[str, str | None]]:
+    lines = model.splitlines()
+    out: list[tuple[str, str | None]] = []
+    for index, line in enumerate(lines):
+        match = ALLOY_ASSERT_RE.match(line)
+        if not match:
+            continue
+        found = ALLOY_ID_RE.search(line)
+        if found is None and index > 0:
+            found = ALLOY_ID_RE.search(lines[index - 1])
+        out.append((match.group(1), found.group(0) if found else None))
+    return out
+
+
 def check_alloy(path: Path, registry: dict) -> list[str]:
     if not path.exists():
         print("no model")
@@ -133,6 +149,11 @@ def check_alloy(path: Path, registry: dict) -> list[str]:
             raw_id = str(entry.get("id", ""))
             if raw_id not in declared:
                 problems.append(f"{raw_id}: tier C but the model does not declare it")
+    for name, raw_id in alloy_asserts(model):
+        if raw_id is None:
+            problems.append(f"{name}: the model assert carries no C-* ID")
+        elif raw_id not in known:
+            problems.append(f"{name}: the assert names {raw_id}, which the registry does not hold")
     return problems
 
 
@@ -151,6 +172,9 @@ def check_oracle(path: Path, registry: dict) -> list[str]:
     return [
         f"{raw_id}: the oracle defers an ID the registry does not defer"
         for raw_id in sorted(deferred_in_oracle - deferred_in_registry)
+    ] + [
+        f"{raw_id}: the registry defers an ID the oracle does not"
+        for raw_id in sorted(deferred_in_registry - deferred_in_oracle)
     ]
 
 
@@ -195,10 +219,31 @@ def self_test() -> int:
     if not check(bad_tier, ["C-MONEY-01"])[0]:
         problems.append("self-test: tier D was not caught")
 
+    with tempfile.TemporaryDirectory() as scratch:
+        oracle = Path(scratch) / "oracle.gd"
+        oracle.write_text('const DEFERRED := ["C-WAGE-01"]\n', encoding="utf-8")
+        if check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: a matching oracle table was flagged")
+        oracle.write_text("const DEFERRED := []\n", encoding="utf-8")
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: a missing oracle deferral was not caught")
+        oracle.write_text('const DEFERRED := ["C-GHOST-01"]\n', encoding="utf-8")
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: an extra oracle deferral was not caught")
+
+        model = Path(scratch) / "model.als"
+        model.write_text("sig A {}\nassert NoId { some A }\ncheck NoId\n", encoding="utf-8")
+        if not check_alloy(model, SAMPLE_REGISTRY):
+            problems.append("self-test: a model assert without an ID was not caught")
+        model.write_text("sig A {}\n-- C-MONEY-01\nassert C_MONEY_01 { some A }\n",
+                         encoding="utf-8")
+        if check_alloy(model, SAMPLE_REGISTRY):
+            problems.append("self-test: a model assert with a registry ID was flagged")
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("self-test: 5 bad shapes caught, a clean registry passed")
+    print("self-test: 10 bad shapes caught, a clean registry and oracle passed")
     return 0
 
 

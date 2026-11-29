@@ -8,6 +8,11 @@ const COMPLIANT := "compliant"
 const MONITORED := "monitored"
 const BREACH := "breach"
 
+const TERM_REVENUE := "revenue"
+const TERM_COST := "cost"
+const TERM_CAPITAL := "capital"
+const TERMS := [TERM_REVENUE, TERM_COST, TERM_CAPITAL]
+
 
 static func window_years() -> int:
 	return maxi(MarketRules.count("ffp", "window_years", 3), 1)
@@ -38,6 +43,35 @@ static func season_index() -> int:
 	return 0
 
 
+static func term(kind: String) -> String:
+	if [MarketFinance.KIND_GATE, MarketFinance.KIND_COMMERCIAL,
+			MarketFinance.KIND_PRIZE].has(kind):
+		return TERM_REVENUE
+	if [MarketFinance.KIND_WAGE, MarketFinance.KIND_AMORTISATION,
+			MarketFinance.KIND_AGENT].has(kind):
+		return TERM_COST
+	if [MarketFinance.KIND_FEE, MarketFinance.KIND_SELL_ON, MarketFinance.KIND_SOLIDARITY,
+			MarketFinance.KIND_TRAINING, MarketFinance.KIND_FFP].has(kind):
+		return TERM_CAPITAL
+	return ""
+
+
+static func unmapped_kinds() -> Array:
+	var out: Array = []
+	for kind in MarketFinance.KINDS:
+		if term(str(kind)) == "":
+			out.append(str(kind))
+	return out
+
+
+static func kinds_of(name: String) -> Array:
+	var out: Array = []
+	for kind in MarketFinance.KINDS:
+		if term(str(kind)) == name:
+			out.append(str(kind))
+	return out
+
+
 static func earnings(club_id: String, first_season: int, last_season: int) -> Dictionary:
 	var revenue := 0
 	var wages := 0
@@ -47,15 +81,20 @@ static func earnings(club_id: String, first_season: int, last_season: int) -> Di
 			"SELECT kind, COALESCE(SUM(amount), 0) AS total FROM club_ledger "
 			+ "WHERE club_id = ? AND season_index >= ? AND season_index <= ? GROUP BY kind;",
 			[club_id, first_season, last_season]):
-		match str(row["kind"]):
-			MarketFinance.KIND_GATE, MarketFinance.KIND_COMMERCIAL, MarketFinance.KIND_PRIZE:
-				revenue += int(row["total"])
+		var kind := str(row["kind"])
+		var total := int(row["total"])
+		if term(kind) == TERM_REVENUE:
+			revenue += total
+			continue
+		if term(kind) != TERM_COST:
+			continue
+		match kind:
 			MarketFinance.KIND_WAGE:
-				wages += absi(int(row["total"]))
+				wages += absi(total)
 			MarketFinance.KIND_AMORTISATION:
-				amortisation += absi(int(row["total"]))
+				amortisation += absi(total)
 			MarketFinance.KIND_AGENT:
-				agent += absi(int(row["total"]))
+				agent += absi(total)
 	var measure := revenue - wages - amortisation - agent
 	return {
 		"revenue": revenue, "wages": wages, "amortisation": amortisation,
@@ -185,11 +224,23 @@ static func check_at_commit(deal: Dictionary, mode: Dictionary = {}) -> Dictiona
 		return {"ok": true, "code": "ok"}
 	if embargoed(buyer):
 		return {"ok": false, "code": "ffp", "note": EMBARGO}
-	var cost := MarketFinance.amortisation(int(deal.get("fee", 0)), int(deal.get("years", 1))) \
-		+ int(deal.get("wage", 0)) * 52 + int(deal.get("agent_fee", 0))
-	if headroom(buyer) - cost < 0:
+	if int(projection(deal).get("remaining", 0)) < 0:
 		return {"ok": false, "code": "ffp", "note": "headroom"}
 	return {"ok": true, "code": "ok"}
+
+
+static func projected_cost(deal: Dictionary) -> int:
+	var fee := int(deal.get("fee", 0))
+	var cost := MarketFinance.amortisation(fee, int(deal.get("years", 1)))
+	cost += int(deal.get("wage", 0)) * 52
+	cost += MarketAttribution.buyer_cost(deal) - fee
+	return maxi(cost, 0)
+
+
+static func projection(deal: Dictionary, season: int = -1) -> Dictionary:
+	var cost := projected_cost(deal)
+	var room := headroom(str(deal.get("to_club_id", "")), season)
+	return {"cost": cost, "headroom": room, "remaining": room - cost, "fits": room - cost >= 0}
 
 
 static func tick(save: LeagueSave, date: String) -> Dictionary:

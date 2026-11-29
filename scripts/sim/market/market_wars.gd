@@ -52,6 +52,9 @@ static func open(save: LeagueSave, buyer_id: String, player_id: String, terms: D
 	var existing := live_for(player_id)
 	if not existing.is_empty():
 		return join(str(existing["id"]), buyer_id, terms, date)
+	if not MarketDealRecords.live_for(player_id).is_empty():
+		return {"ok": false, "reason": MarketDealRules.LIVE_DEAL, "war": "",
+			"action": "refused"}
 	if int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)) \
 			>= MarketRules.count("war", "max_live", 60):
@@ -178,6 +181,18 @@ static func collapse(war_id: String, date: String, reason: String = "") -> Dicti
 	MarketWarRecords.event(war_id, date, "collapse", "", reason)
 	MarketNews.war(MarketNews.WAR_COLLAPSED, war, date, "", reason)
 	return MarketWarRecords.answer(war_id)
+
+
+static func collapse_open(date: String, reason: String = "season_end") -> int:
+	if not available() or date == "":
+		return 0
+	var closed := 0
+	for row in PLDatabase.rows(
+			"SELECT id FROM market_war WHERE state = 'open' ORDER BY id;"):
+		var out := collapse(str(row["id"]), date, reason)
+		if str(out.get("state", "")) == COLLAPSED:
+			closed += 1
+	return closed
 
 
 static func block(war_id: String, date: String) -> Dictionary:

@@ -6,9 +6,11 @@ const OK := "ok"
 const WINDOW_CLOSED := "window_closed"
 const NOT_AT_CLUB := "not_at_club"
 const LIVE_DEAL := "live_deal"
+const LIVE_WAR := "live_war"
 const TERMS := "terms_incomplete"
 const CONSENT := "refused_consent"
 const NO_CASH := "no_cash"
+const ARREARS := "arrears"
 const WAGE_BUDGET := "wage_budget"
 const FFP := "ffp"
 const LIST := "list_refused"
@@ -86,6 +88,9 @@ static func club(deal: Dictionary) -> Dictionary:
 		str(deal.get("id", "")))
 	if not live.is_empty():
 		return fail(LIVE_DEAL, str(live.get("id", "")))
+	var war := MarketWars.live_for(str(deal.get("player_id", "")))
+	if not war.is_empty() and str(war.get("id", "")) != str(deal.get("war_id", "")):
+		return fail(LIVE_WAR, str(war.get("id", "")))
 	return pass_with("")
 
 
@@ -123,6 +128,8 @@ static func cash(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("forced")
 	var buyer := str(deal.get("to_club_id", ""))
 	var needed := MarketAttribution.buyer_cost(deal)
+	if needed <= 0:
+		return pass_with("")
 	if not MarketFinance.can_afford(buyer, needed):
 		return fail(NO_CASH, "the buying club cannot afford the deal")
 	return pass_with("")
@@ -186,13 +193,13 @@ static func list_check(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("")
 	if bool(mode.get("force", false)):
 		return pass_with("forced")
-	var verdict := list_verdict(deal)
+	var verdict := list_verdict(deal, mode)
 	if not bool(verdict.get("ok", true)):
-		return fail(LIST, str(verdict.get("detail", "the squad list refuses him")))
+		return verdict
 	return pass_with("")
 
 
-static func list_verdict(deal: Dictionary) -> Dictionary:
+static func list_verdict(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	var buyer := str(deal.get("to_club_id", ""))
 	var player := str(deal.get("player_id", ""))
 	for competition_id in SquadList.entries(buyer):
@@ -203,9 +210,13 @@ static func list_verdict(deal: Dictionary) -> Dictionary:
 				str(checked.get("detail", ""))])
 	var domestic := str(club_row(buyer).get("competition_id", ""))
 	if domestic != "" and player != "":
-		var listed := MarketRegistrationGate.admit(player, buyer, domestic)
+		var listed := MarketRegistrationGate.admit(player, buyer, domestic,
+			bool(mode.get("completeness", false)))
 		if not bool(listed.get("ok", false)):
-			return fail(LIST, str(listed.get("code", "list_full")))
+			var code := str(listed.get("code", LIST))
+			if code == ARREARS:
+				return fail(ARREARS, "the club is in arrears and cannot register him")
+			return fail(LIST, code)
 	return pass_with("")
 
 

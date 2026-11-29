@@ -9,11 +9,15 @@ Tests and headless e2e smoke; two tiers, hard budgets.
 | **1 (PR)** | Code/test path PRs | Impacted suites + **80% patch**; e2e smoke; UX VLM on UI paths | tests **≤5 min**; smoke **≤4 min**; ux-vlm **≤1 min**/10 |
 | **2 (trunk)** | Every **8 hours** on `main` (+ manual) | Full suite; **90%**; Poisson census; catalogue UX VLM | shard **≤45 min**; UX **≤10 min** |
 
-Tier 1 merge gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2 is no PR gate; sticky `ci-tier2`+`todo`.
+Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: no PR gate; sticky `ci-tier2`+`todo`.
 
 ## Impact map
 
-Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + `tools/select_impacted_tests.py`; unmapped in-scope paths fail. Tier 2 runs the full suite, `--check-complete`.
+Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + `tools/select_impacted_tests.py`; unmapped in-scope paths fail. Tier 2 runs all suites.
+
+- First match wins: a broad rule above a narrow one swallows it (#621).
+- `full = true` only for `tests/support/**`; widely opened modules get a named domain.
+- Pin folders in broad globs; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins both.
 
 ## E2E smoke (tier 1)
 
@@ -62,18 +66,16 @@ Tier 2 measures shipped code: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 | `tools/` | Dev probes; nothing a player runs (`gd-tools.toml` `coverage.exclude`) |
 | `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; the suite is headless (`# gd-tools: no cover`) |
 
-gd-tools instrumentation rules:
+Instrumentation rules (`gd-tools coverage show --min 90` lists untracked files):
 
-- A `match` arm with a statement body must use block form (`"ST":` then an indented `return` on its own line). Inline arms (`"ST": return 1.0`) cannot be tracked; the file drops off the plan.
-- A ternary inside a `:=` declaration must carry an explicit type (`var x: float = a if c else b`); the tracker wrapper hides the inferred type.
-
-`gd-tools coverage show --min 90` lists files it could not instrument.
+- `match` arms with a body use block form; inline arms drop the file off the plan.
+- A ternary in a `:=` declaration needs an explicit type (`var x: float = a if c else b`).
 
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
 - Cache shared state in `before_all`; one Godot boot per theme.
-- Reuse models: the Poisson gate builds one `PoissonModel` per fixture, not per season.
+- Reuse models: one `PoissonModel` per fixture, not per season.
 - Point save/cache dirs at `TestScratch`: checkouts share one Godot user dir, so fixed names let
   concurrent runs delete each other's SQLite.
 - Keep PR suites under 5 minutes; profile with `--durations`.

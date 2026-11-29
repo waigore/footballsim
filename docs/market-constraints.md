@@ -10,8 +10,8 @@ The market's named invariants live in one machine-readable registry,
 {"version": 1,
  "predicates": [
    {"id": "C-MONEY-01", "text": "…", "tiers": ["A", "B", "C"], "scope": "ledger"},
-   {"id": "C-WAGE-01", "text": "…", "tiers": [],
-    "deferred": {"reason": "the wage gate lands in #598", "unblocked_by": 598}}
+   {"id": "C-PRIZE-01", "text": "…", "tiers": [],
+    "deferred": {"reason": "prize by competition lands in #597", "unblocked_by": 597}}
  ]}
 ```
 
@@ -38,6 +38,13 @@ tier-C predicate to be declared; no model file prints `no model` and exits 0.
 does not defer.
 
 CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
+
+## Tier C Alloy
+
+`tools/formal/market/model.als` declares every tier-C ID and checks it at a
+finite scope. Each file under `broken/` removes one fact; CI requires a
+counterexample or the job fails. `tools/check_alloy.py` runs both proofs against
+a pinned jar on tier 2.
 
 ## Wiki
 
