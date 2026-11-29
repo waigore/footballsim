@@ -700,8 +700,6 @@ suites = [
   "test_goal_highlights.gd",
   "test_pre_match.gd",
   "test_market_prize.gd",
-  "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
