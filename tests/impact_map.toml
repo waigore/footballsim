@@ -1138,6 +1138,13 @@ match = "scripts/sim/league/season_settle.gd*"
 domain = "market_prize"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
+# The fixture writer and the cup-tie installer (#675): before the league_*
+# catch-all so a two-line schedule-audit edit runs the small fixtures set, not
+# the whole season group.
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "fixtures_constraints"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -1888,6 +1895,12 @@ domain = "league_rules"
 [[rules]]
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
+
+# The fixture writer (#675): before the league_* data catch-all so a schedule
+# audit edit runs the fixtures suites, not the whole snapshot group.
+[[rules]]
+match = "scripts/data/league_fixtures.gd*"
+domain = "fixtures_constraints"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"
