@@ -1,0 +1,49 @@
+# Market constraints
+
+The market's named invariants live in one machine-readable registry,
+`data/market_constraints.json`, and one prose page that mirrors the wiki:
+`data/market_constraints.md`. Both move in the same change.
+
+## Shape
+
+```json
+{"version": 1,
+ "predicates": [
+   {"id": "C-MONEY-01", "text": "…", "tiers": ["A", "B", "C"], "scope": "ledger"},
+   {"id": "C-WAGE-01", "text": "…", "tiers": [],
+    "deferred": {"reason": "the wage gate lands in #598", "unblocked_by": 598}}
+ ]}
+```
+
+- `id` matches `^C-[A-Z]+-\d{2}$` and is unique.
+- `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
+  the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
+- Deferred predicates are still listed; the oracle's `DEFERRED` table may name
+  only them.
+
+## Checker
+
+```bash
+python tools/check_market_constraints.py --check --print-summary
+python tools/check_market_constraints.py --alloy tools/formal/market/model.als
+python tools/check_market_constraints.py --oracle tools/market_sim/constraints.gd
+python tools/check_market_constraints.py --self-test
+```
+
+`--check` fails when an ID is on one side and not the other, an ID repeats, an
+entry has neither tiers nor a deferral, or a tier is not A/B/C. `--alloy`
+requires every `C-*` ID the model declares to exist in the registry, and every
+tier-C predicate to be declared; no model file prints `no model` and exits 0.
+`--oracle` reads the oracle's `DEFERRED` table and refuses a name the registry
+does not defer.
+
+CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
+
+## Wiki
+
+The wiki page `Market constraints` is the prose source of truth; `data/market_constraints.md`
+is its mirror so the tier-1 gate can compare them offline. The design decision is
+[DR-20261129-02](https://github.com/waigore/footballsim/wiki/dr-20261129-02).
+
+Do not carry predicate IDs in `.gd` comments; `no-comments-lint` forbids them.
+The registry is the machine view.

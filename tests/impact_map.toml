@@ -300,6 +300,15 @@ suites = [
   "test_market_sandbox.gd",
 ]
 
+# Multi-season amortisation (#588): the schedule table, the slices posted at
+# each season boundary, the disposal write-off and the isolated walk. Kept
+# narrow because the finance and FFP suites already pin the money and the
+# measure; a schedule edit re-runs those plus this suite.
+[domains.market_amortisation]
+suites = [
+  "test_market_amortisation.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -977,6 +986,46 @@ domain = "market_ffp"
 [[rules]]
 match = "scripts/sim/market/market_finance*.gd*"
 domain = "market_levels"
+
+# Multi-season amortisation (#588): the schedule module and its own suite.
+# Ahead of the broad market rules so an amortisation edit runs the money,
+# measure and amortisation suites, not the whole league group.
+[[rules]]
+match = "scripts/sim/market/market_amortisation.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "tests/test_market_amortisation.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "tools/market_sim/amort.gd*"
+domain = "market_amortisation"
+
+# The season boundary that posts each slice (#588): the rollover suite already
+# proves the step, so the amortisation edit rides it with the money suites.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "market_amortisation"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "market_amortisation"
+
+# The market constraints registry and its checker (#587): data and docs only.
+# Mapped so a registry edit fails the tier-1 impact gate rather than passing
+# silently; the lightest suite runs.
+[[rules]]
+match = "data/market_constraints.json"
+domain = "misc"
+
+[[rules]]
+match = "data/market_constraints.md"
+domain = "misc"
+
+[[rules]]
+match = "tools/check_market_constraints.py"
+domain = "misc"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
