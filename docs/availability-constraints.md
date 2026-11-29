@@ -21,18 +21,21 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
   self-citation is a failure. Cross-domain resolution lands with the ownership
   map (#676); until then the checker validates citation shape only.
 
-The domain has five predicates: a suspension is competition-scoped
+The domain has seven predicates: a suspension is competition-scoped
 (`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows
 that apply (`C-AVAIL-03`), AUTO and WATCH settle the same event set
-(`C-AVAIL-04`), and the boundary keeps bans while clearing injuries and
-discipline (`C-AVAIL-05`, citing `C-ROLL-02` for the order).
+(`C-AVAIL-04`), the boundary keeps bans while clearing injuries and discipline
+(`C-AVAIL-05`, citing `C-ROLL-02` for the order), only a domestic league
+thresholds on yellows (`C-AVAIL-06`), and each league clamps the house cut-offs
+to its own length (`C-AVAIL-07`).
 
 ## Tiers
 
 Tier A is the runtime oracle plus the AUTO/WATCH parity test. Tier B is
 `tests/test_availability_fuzz.gd`, a seeded corpus of injury and ban masks that
-proves scoping, the body-wide injury and OUT parity; it runs on CI tier 2, never
-the merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
+proves scoping, the body-wide injury and OUT parity, and that every shipped
+league clamps its cut-offs to its own length; it runs on CI tier 2, never the
+merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
 
 ## Checker
 

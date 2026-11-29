@@ -6,6 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_availability_fuzz_670")
 const SEED := 6670
 const COMP := "PL"
 const CUP := "FAC"
+const COMPETITIONS := ["PL", "CH", "BL"]
 const ITERATIONS := 30
 
 var opened: Array = []
@@ -20,7 +21,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	var built := LeagueSeason.create("_availability_fuzz_pristine", "generated", "fixture_days",
-		SEED, [COMP], false)
+		SEED, COMPETITIONS, false)
 	assert_not_null(built, "the availability fuzz pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -79,6 +80,7 @@ func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionar
 	var injuries: Array = []
 	var league_bans: Array = []
 	var cup_bans: Array = []
+	var yellow_bans: Array = []
 	for id in roster:
 		if rng.randf() < 0.25:
 			injuries.append(id)
@@ -86,11 +88,15 @@ func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionar
 		if rng.randf() < 0.20:
 			league_bans.append(id)
 			_insert_absence(id, COMP, club, "suspension", "red", 0, rng.randi_range(1, 3))
+		elif rng.randf() < 0.12:
+			yellow_bans.append(id)
+			_insert_absence(id, COMP, club, "suspension", "yellow", 0, rng.randi_range(1, 3))
 		if rng.randf() < 0.15:
 			cup_bans.append(id)
 			_insert_absence(id, CUP, club, "suspension", "red", 0, rng.randi_range(1, 3))
 	PLRepository.shared().invalidate()
-	return {"injuries": injuries, "league_bans": league_bans, "cup_bans": cup_bans}
+	return {"injuries": injuries, "league_bans": league_bans, "cup_bans": cup_bans,
+		"yellow_bans": yellow_bans}
 
 
 func _mask(ids: Array) -> Dictionary:
@@ -116,6 +122,7 @@ func _assert_invariants(club: String, drawn: Dictionary) -> void:
 	var injuries := _mask(drawn["injuries"])
 	var league_bans := _mask(drawn["league_bans"])
 	var cup_bans := _mask(drawn["cup_bans"])
+	var yellow_bans := _mask(drawn["yellow_bans"])
 	var league_unavailable := SeasonAvailability.unavailable(club, COMP)
 	var cup_unavailable := SeasonAvailability.unavailable(club, CUP)
 	for id in injuries:
@@ -129,14 +136,21 @@ func _assert_invariants(club: String, drawn: Dictionary) -> void:
 		if not injuries.has(id) and not cup_bans.has(id):
 			assert_false(cup_unavailable.has(id),
 				"%s's league ban leaked into the cup" % str(id))
+	for id in yellow_bans:
+		assert_true(league_unavailable.has(id),
+			"%s's yellow ban is missing from the league list" % str(id))
+		if not injuries.has(id) and not cup_bans.has(id):
+			assert_false(cup_unavailable.has(id),
+				"%s's yellow ban leaked into the cup" % str(id))
 	for id in cup_bans:
 		assert_true(cup_unavailable.has(id),
 			"%s's cup ban is missing from the cup list" % str(id))
-		if not injuries.has(id) and not league_bans.has(id):
+		if not injuries.has(id) and not league_bans.has(id) and not yellow_bans.has(id):
 			assert_false(league_unavailable.has(id),
 				"%s's cup ban leaked into the league" % str(id))
 	var league_out := injuries.duplicate()
 	league_out.merge(league_bans, true)
+	league_out.merge(yellow_bans, true)
 	_assert_out(club, COMP, league_out)
 	var cup_out := injuries.duplicate()
 	cup_out.merge(cup_bans, true)
@@ -150,6 +164,9 @@ func _assert_invariants(club: String, drawn: Dictionary) -> void:
 	var settle_report := AvailabilityConstraints.scan("settle", club)
 	assert_true(bool(settle_report.get("ok", false)),
 		"the settle scan reported %s" % JSON.stringify(settle_report.get("breaches")))
+	var yellow_report := AvailabilityConstraints.scan("yellow", club)
+	assert_true(bool(yellow_report.get("ok", false)),
+		"the yellow scan reported %s" % JSON.stringify(yellow_report.get("breaches")))
 
 
 func test_a_seeded_corpus_keeps_the_scoped_ban_and_body_wide_injury() -> void:
@@ -182,3 +199,31 @@ func test_the_same_seed_draws_the_same_masks() -> void:
 	assert_eq(one["league_bans"], two["league_bans"],
 		"the same seed split league bans differently")
 	assert_eq(one["cup_bans"], two["cup_bans"], "the same seed split cup bans differently")
+	assert_eq(one["yellow_bans"], two["yellow_bans"],
+		"the same seed split yellow bans differently")
+
+
+func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_constant() -> void:
+	var season := _fresh("fuzz_lengths")
+	var leagues: Array = []
+	for row in PLDatabase.rows(
+			"SELECT competition_id FROM league_rules ORDER BY competition_id;"):
+		leagues.append(str(row.get("competition_id", "")))
+	assert_gte(leagues.size(), 3, "the save carries fewer leagues than the pristine three")
+	for cid in leagues:
+		var competition := str(cid)
+		if LeagueCup.is_cup(competition) or LeagueUefa.is_continental(competition):
+			continue
+		var length := SeasonAvailability.last_matchday(competition)
+		assert_gt(length, 0, "%s declares no length" % competition)
+		for step in SeasonAvailability.yellow_cutoffs(competition):
+			var by := int(step["by"])
+			if int(step["cards"]) == 15:
+				assert_eq(by, length,
+					"%s's fifteen-card cut-off is not its own last matchday" % competition)
+			else:
+				assert_lte(by, length,
+					"%s's %d-card cut-off passes its own length" % [competition, int(step["cards"])])
+	var report := AvailabilityConstraints.scan("yellow")
+	assert_true(bool(report.get("ok", false)),
+		"the shipped lengths reported %s" % JSON.stringify(report.get("breaches")))

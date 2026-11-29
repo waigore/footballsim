@@ -314,6 +314,8 @@ SAMPLE_REGISTRY = {
          "cites": ["C-ROLL-02"]},
         {"id": "C-AVAIL-02", "text": "y", "tiers": [],
          "deferred": {"reason": "later", "unblocked_by": 670}},
+        {"id": "C-AVAIL-06", "text": "z", "tiers": ["A"], "scope": "yellow",
+         "owner": "availability"},
     ],
 }
 
@@ -330,17 +332,17 @@ SAMPLE_PLANTS = {
 
 
 def self_test() -> int:
-    page = ["C-AVAIL-01", "C-AVAIL-02"]
+    page = ["C-AVAIL-01", "C-AVAIL-02", "C-AVAIL-06"]
     problems: list[str] = []
     clean, counts = check(SAMPLE_REGISTRY, page)
     if clean:
         problems.extend(f"self-test: a clean registry flagged: {p}" for p in clean)
-    if counts != {"total": 2, "with_tiers": 1, "deferred": 1}:
+    if counts != {"total": 3, "with_tiers": 2, "deferred": 1}:
         problems.append(f"self-test: wrong summary {counts}")
 
     cases = {
-        "page_drop": ["C-AVAIL-01"],
-        "registry_ghost": ["C-AVAIL-01", "C-AVAIL-02", "C-AVAIL-99"],
+        "page_drop": ["C-AVAIL-01", "C-AVAIL-02"],
+        "registry_ghost": ["C-AVAIL-01", "C-AVAIL-02", "C-AVAIL-06", "C-AVAIL-99"],
     }
     for name, source_page in cases.items():
         found, _ = check(SAMPLE_REGISTRY, source_page)
