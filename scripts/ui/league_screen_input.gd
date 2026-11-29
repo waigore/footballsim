@@ -14,7 +14,7 @@ func delete_confirm_open() -> bool:
 
 func button_at(p: Vector2) -> String:
 	if delete_confirm_open():
-		return screen.delete.hit(p, screen.design_vp())
+		return screen.delete.hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())

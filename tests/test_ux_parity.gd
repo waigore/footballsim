@@ -89,18 +89,23 @@ func test_settings_intents_match_across_viewports() -> void:
 
 
 func test_confirm_intents_match_across_viewports() -> void:
-	var prompt := ConfirmPrompt.new()
 	var desk_ids: Array = []
-	for r in [ConfirmPrompt.confirm_rect(DESKTOP), ConfirmPrompt.cancel_rect(DESKTOP)]:
-		desk_ids.append(prompt.button_at(r.get_center(), DESKTOP))
-	assert_eq(desk_ids, ["confirm", "cancel"], "desktop confirm intents drifted")
-	for vp in [PHONE, PHONE_PORTRAIT, TABLET]:
+	for vp: Vector2 in [DESKTOP, PHONE, PHONE_PORTRAIT, TABLET]:
+		var sheet := ConfirmSheet.new()
+		add_child(sheet)
+		sheet.open("QUIT?", "The game will close.", "QUIT", "CANCEL", vp, vp != DESKTOP)
 		var ids: Array = []
-		for r in [ConfirmPrompt.confirm_rect(vp), ConfirmPrompt.cancel_rect(vp)]:
-			var rect: Rect2 = r
+		for id in ["confirm", "cancel"]:
+			var rect: Rect2 = sheet.rect_for(id)
 			assert_gte(rect.size.y, 44.0, "confirm door too short at %s" % vp)
-			ids.append(prompt.button_at(rect.get_center(), vp))
-		assert_eq(ids, desk_ids, "confirm intents drifted at %s" % vp)
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(rect), "confirm door outside %s" % vp)
+			ids.append(sheet.button_at(rect.get_center()))
+		assert_eq(ids, ["confirm", "cancel"], "confirm intents drifted at %s" % vp)
+		if desk_ids.is_empty():
+			desk_ids = ids
+		else:
+			assert_eq(ids, desk_ids, "confirm intents drifted at %s" % vp)
+		sheet.queue_free()
 
 
 func test_league_panel_intents_match_across_viewports() -> void:

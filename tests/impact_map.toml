@@ -156,6 +156,8 @@ suites = [
   "test_chrome_density.gd",
   # Paint grammar of every door painted on a sheet (season, System, picker).
   "test_ui_chrome_doors.gd",
+  # The reusable confirm widget the quit and delete questions share (#514).
+  "test_ui_confirm_sheet.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -1234,6 +1236,13 @@ match = "scripts/ui/settings_layout.gd*"
 domain = "shell"
 
 [[rules]]
+match = "ui/components/**"
+domain = "ui_theme"
+
+# The painted confirm the quit and delete questions shared, retired for
+# ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still
+# expands to the shell it used to move; tier-1 never runs an empty selection.
+[[rules]]
 match = "scripts/ui/confirm_prompt.gd*"
 domain = "shell"
 
@@ -1384,6 +1393,12 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
+domain = "league_ui"
+
+# The overlay is the panel + confirm mount, not a season rule; a swap there
+# must not pull the 41-suite `league` domain past the tier-1 budget (#514).
+[[rules]]
+match = "scripts/ui/league_overlay.gd*"
 domain = "league_ui"
 
 [[rules]]

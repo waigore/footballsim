@@ -8,11 +8,6 @@ func _init(host: Control) -> void:
 	shell = host
 
 
-func confirm_body() -> String:
-	if shell.prev_screen == AppShell.SCREEN_NONE:
-		return "The match in progress will end and the game will close."
-	return "The game will close."
-
 func draw(vp: Vector2) -> void:
 	var under: String = shell.screen
 	if shell.screen == AppShell.SCREEN_CONFIRM:
@@ -26,9 +21,6 @@ func draw(vp: Vector2) -> void:
 				shell.match_mode)
 	elif shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.draw_rect(Rect2(Vector2.ZERO, vp), Color(0, 0, 0, 0.35))
-	if shell.screen == AppShell.SCREEN_CONFIRM:
-		shell.confirm.draw(shell, vp, shell.fonts, "QUIT FOOTBALL SIM?", confirm_body(),
-			"QUIT", "CANCEL", shell.touch)
 
 func draw_backdrop(vp: Vector2) -> void:
 	if shell.stills.is_empty():
