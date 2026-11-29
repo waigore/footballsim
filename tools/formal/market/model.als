@@ -8,6 +8,22 @@ enum LedgerKind { CashFee, CashAgent, Amortisation, NonCash }
 enum RegState { Registered, Ineligible }
 enum ForceCheck { WindowCheck, ClubCheck, Terms, Consent, Cash, Wage, Ffp, List }
 enum YesNo { Yes, No }
+enum GateCode { GateOk, GateArrears }
+
+// The wage and arrears facts sit on their own small signatures, so the deal
+// commands keep the universe they were proved at. A Wallet carries the money
+// a month can leave red; a WageBook the bill a month posts and its ceiling.
+sig Wallet { cash: one Int, inArrears: one YesNo, exempt: one YesNo, gate: one GateCode }
+
+sig WageBook {
+  annual: one Int,
+  monthly: one Int,
+  budget: one Int,
+  signingAnnual: lone Int,
+  replaced: one Int
+}
+
+sig OverrideStamp { book: one WageBook }
 
 sig Club {}
 sig Season {}
@@ -119,6 +135,56 @@ fact loan02 {
   all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
 }
 
+// C-WAGE-01
+fact wage01 {
+  all b: WageBook | some b.signingAnnual implies
+    (sub[b.signingAnnual, b.replaced] <= b.budget)
+}
+
+// C-WAGE-02
+fact wage02 {
+  all o: OverrideStamp | sub[o.book.signingAnnual, o.book.replaced] > o.book.budget
+}
+
+// C-WAGE-03
+fact wage03 {
+  all b: WageBook | b.monthly > 0 implies
+    (b.annual >= mul[b.monthly, 12] and b.annual < plus[mul[b.monthly, 12], 12])
+}
+
+// C-ARREARS-01
+fact arrears01 { all w: Wallet | (w.inArrears = Yes) iff (w.cash < 0) }
+
+// C-ARREARS-02
+fact arrears02 {
+  all w: Wallet | w.inArrears = Yes implies (w.gate = GateArrears or w.exempt = Yes)
+}
+
+// C-WAGE-01
+assert C_WAGE_01 {
+  all b: WageBook | some b.signingAnnual implies
+    (sub[b.signingAnnual, b.replaced] <= b.budget)
+}
+
+// C-WAGE-02
+assert C_WAGE_02 {
+  all o: OverrideStamp | sub[o.book.signingAnnual, o.book.replaced] > o.book.budget
+}
+
+// C-WAGE-03
+assert C_WAGE_03 {
+  all b: WageBook | b.monthly > 0 implies
+    (b.annual >= mul[b.monthly, 12] and b.annual < plus[mul[b.monthly, 12], 12])
+}
+
+// C-ARREARS-01
+assert C_ARREARS_01 { all w: Wallet | (w.inArrears = Yes) iff (w.cash < 0) }
+
+// C-ARREARS-02
+assert C_ARREARS_02 {
+  all w: Wallet | w.inArrears = Yes implies (w.gate = GateArrears or w.exempt = Yes)
+}
+
 // C-MONEY-01
 assert C_MONEY_01 {
   all r: Row |
@@ -176,30 +242,36 @@ assert C_LOAN_02 {
 }
 
 check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+
+check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 4 Int
+check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 4 Int
+check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 4 Int
+check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 4 Int
+check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 4 Int
 
 run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-  2 Rollback, 3 ForceStamp, 8 Int
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 
 // ---- Cup-tied eligibility (issue #622) ----
 
@@ -320,3 +392,6 @@ check C_ELIG_05 for 4
 check C_ELIG_06 for 4
 check C_ELIG_08 for 4
 check C_ELIG_09 for 4
+=======
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+>>>>>>> origin/main

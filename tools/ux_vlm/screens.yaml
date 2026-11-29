@@ -51,7 +51,9 @@ screens:
       labels: [KICK OFF]
     scripts:
       - scripts/ui/team_select.gd
-      - scripts/ui/team_select_paint.gd
+      - scripts/ui/picker_view.gd
+      - ui/components/picker_door.gd
+      - ui/components/picker_card.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
   - id: pre-match
     title: Pre-match briefing
