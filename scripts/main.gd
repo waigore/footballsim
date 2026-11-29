@@ -61,6 +61,7 @@ var dev: DevCapture = null
 
 var home_id := "ENG-MUN1"
 var away_id := "ENG-MCI1"
+var match_rules: Dictionary = {}
 var select_open := false
 var selector = null
 var sel_layer: CanvasLayer
@@ -114,7 +115,7 @@ func new_match(seed: int) -> void:
 		replay = null
 	if engine != null and engine.event_fired.is_connected(_on_engine_event):
 		engine.event_fired.disconnect(_on_engine_event)
-	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render)
+	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render, match_rules)
 	engine.verbose = false
 	engine.event_fired.connect(_on_engine_event)
 	engine.ball_kicked.connect(audio.ball_kicked)

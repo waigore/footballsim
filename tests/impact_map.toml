@@ -1116,6 +1116,11 @@ domain = "league"
 match = "scripts/sim/league/match_events.gd*"
 domain = "league"
 
+# Competition bench budgets feed match setup: the laws suite pins the grants.
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "match_laws"
+
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
 domain = "squad_list"

@@ -11,6 +11,7 @@ var match_port: MatchPort = null
 var engine = null
 
 var briefing: Dictionary = {}
+var match_rules: Dictionary = {}
 
 func _init(owner) -> void:
 	host = owner
@@ -62,12 +63,17 @@ func tick() -> void:
 func clear() -> void:
 	engine = null
 	briefing = {}
+	match_rules = {}
 
 
 func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	briefing = {"home": home, "away": away, "fixture": fixture_id}
 	var season: LeagueSeason = host.season
 	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
+	match_rules = MatchBenchRules.for_fixture(str(fx.get("competition_id", "")),
+		str(fx.get("stage", "")), int(fx.get("leg", 1)))
+	if port.game != null and "match_rules" in port.game:
+		port.game.match_rules = match_rules.duplicate(true)
 
 	MatchBilling.bind_scene(port.game, home, fx)
 	var prematch = match_port.prematch()
@@ -104,6 +110,8 @@ func start_watch(home: String, away: String) -> void:
 	match_port.set_teams(home, away)
 	match_port.set_match_started(true)
 	match_port.new_match()
+	if port.game != null and "engine" in port.game and port.game.engine != null:
+		port.game.engine.requires_winner = bool(match_rules.get("extra_time", false))
 	port.set_paused(false)
 	port.set_hud_visible(true)
 

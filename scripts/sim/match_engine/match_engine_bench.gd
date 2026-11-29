@@ -1,6 +1,20 @@
 extends "res://scripts/sim/match_engine/match_engine_rules.gd"
 
 
+func _grant_extra_time_bench() -> void:
+	if et_grant_done:
+		return
+	et_grant_done = true
+	var extra_sub := bool(bench_rules.get("et_extra_sub", false))
+	var extra_window := bool(bench_rules.get("et_extra_opportunity", false))
+	for t in range(2):
+		if extra_sub:
+			teams[t]["subs_left"] = int(teams[t]["subs_left"]) + 1
+			teams[t]["sub_limit"] = int(teams[t]["sub_limit"]) + 1
+		if extra_window:
+			teams[t]["window_limit"] = int(teams[t]["window_limit"]) + 1
+
+
 func _tick_substitutions() -> void:
 
 
@@ -14,12 +28,12 @@ func _tick_substitutions() -> void:
 func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 	if int(teams[t]["subs_left"]) <= 0:
 		return false
-	if at_half_time or phase == "half_time":
+	if at_half_time or phase == "half_time" or phase == "et_break":
 		return true
-	return int(teams[t]["windows_used"]) < SUB_WINDOWS
+	return int(teams[t]["windows_used"]) < int(teams[t]["window_limit"])
 
 func _use_sub_window(t: int, at_half_time: bool) -> bool:
-	if at_half_time or phase == "half_time":
+	if at_half_time or phase == "half_time" or phase == "et_break":
 		return true
 	if not sub_window_available(t, false):
 		return false
@@ -28,12 +42,19 @@ func _use_sub_window(t: int, at_half_time: bool) -> bool:
 		teams[t]["window_token"] = stoppage_seq
 	return true
 
+func _named_bench(t: int) -> Array:
+	var bench: Array = teams[t]["data"]["bench"]
+	var cap := int(teams[t].get("bench_named", 0))
+	if cap <= 0 or cap >= bench.size():
+		return bench
+	return bench.slice(0, cap)
+
 func _bench_keeper(t: int) -> Dictionary:
 	var on_field := {}
 	for p in players:
 		if p.team == t:
 			on_field[p.name] = true
-	for b in teams[t]["data"]["bench"]:
+	for b in _named_bench(t):
 		if b["role"] == "GK" and not on_field.has(b["name"]):
 			return b
 	return {}
@@ -67,7 +88,7 @@ func _pick_bench(t: int, want_role: String, for_gk: bool) -> Dictionary:
 			on_field[p.name] = true
 	var fallback := {}
 	var want: String = _role_family(want_role)
-	for b in teams[t]["data"]["bench"]:
+	for b in _named_bench(t):
 		if on_field.has(b["name"]):
 			continue
 
