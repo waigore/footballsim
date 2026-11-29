@@ -27,6 +27,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Registration; permits; abstract FFP; U21 freeze | DR-20261128-41 / 42 / 29-02; [#448](https://github.com/waigore/footballsim/issues/448)–[#449](https://github.com/waigore/footballsim/issues/449) |
 | Moves across encyclopedia / XI / ledger | [#454](https://github.com/waigore/footballsim/issues/454); [#581](https://github.com/waigore/footballsim/pull/581) |
 | Constraint registry; multi-season amortisation | DR-20261129-04; [#587](https://github.com/waigore/footballsim/issues/587)–[#588](https://github.com/waigore/footballsim/issues/588) |
+| Cup-tied eligibility (FA/EFL two-club, UEFA pool) | [#622](https://github.com/waigore/footballsim/issues/622) |
 | Bidding wars; hub; war sheet; news | DR-20261129-05; `market_wars.gd`; [#613](https://github.com/waigore/footballsim/issues/613); [#626](https://github.com/waigore/footballsim/pull/626) |
 | Wage-budget gate; IN ARREARS refuse | [#598](https://github.com/waigore/footballsim/issues/598); [#599](https://github.com/waigore/footballsim/issues/599) |
 
@@ -35,8 +36,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Prize by competition | Cups/UEFA unpaid — [#597](https://github.com/waigore/footballsim/issues/597); [#574](https://github.com/waigore/footballsim/issues/574) |
-| 2 | Cup-tied eligibility | Wiki deferred; registration live; rule flip still off |
-| 3 | Native match hot loop | DR-20261123-02; tick still GDScript |
+| 2 | Native match hot loop | DR-20261123-02; tick still GDScript |
 
 ## Next pick
 

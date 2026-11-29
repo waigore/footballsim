@@ -212,10 +212,15 @@ func _draw_side(pitch: Rect2, out_rect: Rect2, quote: Rect2, team: Dictionary,
 	for i in range(shown):
 		var row: Dictionary = absences[i]
 		var y := out_rect.position.y + ROW + 6.0 + float(i) * ROW
-		var tag := "INJ" if str(row.get("kind", "")) == "injury" else "BAN"
+		var kind := str(row.get("kind", ""))
+		var tag := "CUP" if kind == "cup_tied" else ("INJ" if kind == "injury" else "BAN")
+		var ink: Color = UiChrome.C_SOFT
+		if tag == "BAN":
+			ink = UiChrome.C_DANGER
+		elif tag == "CUP":
+			ink = UiChrome.C_GOLD
 		UiChrome.text(self, Vector2(out_rect.position.x, y),
-			"%s  %s" % [tag, str(row.get("name", "")).to_upper()], 10,
-			UiChrome.C_DANGER if tag == "BAN" else UiChrome.C_SOFT, med)
+			"%s  %s" % [tag, str(row.get("name", "")).to_upper()], 10, ink, med)
 		UiChrome.text_r(self, out_rect.end.x, y, str(row.get("label", "")), 10, UiChrome.C_DIM, bold)
 	if absences.size() > shown:
 		UiChrome.text(self, Vector2(out_rect.position.x, out_rect.position.y + ROW * (shown + 1) + 6.0),
