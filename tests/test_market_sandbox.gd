@@ -179,36 +179,48 @@ func test_the_cli_and_the_fixture_agree_on_the_same_args() -> void:
 
 
 func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
+	var budget := _budget(SINGLE_BUDGET_MS)
 	for verb in ["clauses", "clearance", "deal", "ffp", "ledger", "loan", "move", "news",
 			"register", "windows"]:
 		var started := Time.get_ticks_msec()
 		MarketSandbox.run(verb, _fast_options(verb))
 		var elapsed := Time.get_ticks_msec() - started
-		assert_lt(elapsed, SINGLE_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_world_scale_verbs_fit_their_own_budget() -> void:
+	var budget := _budget(WORLD_BUDGET_MS)
 	for verb in ["season", "youth"]:
 		var started := Time.get_ticks_msec()
 		MarketSandbox.run(verb, _fast_options(verb))
 		var elapsed := Time.get_ticks_msec() - started
-		assert_lt(elapsed, WORLD_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_contracts_and_ui_fixture_verbs_fit_their_own_budget() -> void:
+	var budget := _budget(WORLD_BUDGET_MS)
 	for verb in ["contracts", "ui-fixture"]:
 		var started := Time.get_ticks_msec()
 		MarketSandbox.run(verb, _fast_options(verb))
 		var elapsed := Time.get_ticks_msec() - started
-		assert_lt(elapsed, WORLD_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
+		if budget > 0:
+			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_ai_verb_lands_a_season_under_twenty_seconds() -> void:
 	var started := Time.get_ticks_msec()
 	var out: Dictionary = MarketSandbox.run("ai", {"clubs": "20", "days": "30"})
 	var elapsed := Time.get_ticks_msec() - started
-	assert_lt(elapsed, AI_BUDGET_MS, "the ai verb took %d ms" % elapsed)
+	var budget := _budget(AI_BUDGET_MS)
+	if budget > 0:
+		assert_lt(elapsed, budget, "the ai verb took %d ms" % elapsed)
 	assert_gt(int(out.get("signed", 0)), 0, "the ai verb signed nobody")
+
+
+func _budget(raw_ms: int) -> int:
+	return 0 if GdToolsNativeCoverage._active else raw_ms
 
 
 func _fast_options(verb: String) -> Dictionary:
