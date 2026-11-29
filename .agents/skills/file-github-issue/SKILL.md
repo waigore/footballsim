@@ -8,6 +8,8 @@ description: |-
   any match, analyze (incl. wiki Simulation rules alignment), ensure labels todo +
   bug|enhancement, submit via gh without a final draft confirm. Confirm with
   the user before noting a wiki follow-up when rules conflict or are silent.
+  Always consider formal verification; offer it when rules, constraints, or
+  sim invariants are in play (confirm before adding); N/A for pure UI/UX.
   Use when the user reports a bug, defect, issue, broken behavior, or asks
   for a feature / enhancement, or when they ask to file/log a GitHub issue.
   For large, multi-system, or ambiguous features, hand off to
@@ -33,6 +35,7 @@ Repo: `waigore/footballsim` (or current `gh` remote). Use `gh`.
 | [`docs/requirements.md`](../../../docs/requirements.md) | Pillars / REQ-* for feature impact |
 | [`references/bug-template.md`](references/bug-template.md) | Bug issue body |
 | [`references/feature-template.md`](references/feature-template.md) | Feature issue body |
+| [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification gate + body shape |
 
 **Not this skill:** large / multi-system / ambiguous **feature** capture → [`capture-requirements`](../capture-requirements/SKILL.md) (hands back here to file); implementing a filed `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md); verifying `resolved` → [`review-issue-agent`](../review-issue-agent/SKILL.md); hunting defects → hunt-defects; autonomous live UX playtest → [`ux-playtest-agent`](../ux-playtest-agent/SKILL.md); new features from gaps → implement-feature; unclear wiki design → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (files a `question` issue); product review of a `question` → [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
 
@@ -63,6 +66,7 @@ Do not invent other labels. Leave assignee and milestone unset.
 - [ ] 3. Duplicate search → confirm if matches
 - [ ] 4. Analyze (+ wiki alignment)
 - [ ] 5. Wiki gate (confirm only if update needed)
+- [ ] 5b. Formal verification gate (offer when rules/constraints/invariants)
 - [ ] 6. Ensure labels → submit issue → stop
 ```
 
@@ -129,9 +133,24 @@ If the report **conflicts** with written Simulation rules, or needs rules the wi
 
 Do **not** edit the wiki here.
 
+### 5b. Formal verification gate
+
+Follow [`../_shared/formal-verification.md`](../_shared/formal-verification.md).
+
+- Rules, constraints, or sim invariants in play (including cases where an Alloy
+  domain **would** apply if created): draft a proposal (domain, predicates to
+  add/extend, tiers/checks, acceptance checkboxes) and **confirm with the user**
+  before adding `## Formal verification` to the issue.
+- Pure UI/UX/chrome with no sim rule or invariant: set Status **N/A** with a
+  one-line reason; no confirm ask.
+- If the user declines a required proposal: omit the section or record N/A +
+  reason; still file.
+
 ### 6. Submit
 
-Build title + body from the matching template. Submit **without** a final draft confirm once interview + analysis (+ wiki gate if any) are done.
+Build title + body from the matching template. Submit **without** a final draft
+confirm once interview + analysis (+ wiki / formal-verification gates if any)
+are done.
 
 ```bash
 gh issue create --title "<title>" --label todo --label <bug|enhancement> --body "$(cat <<'EOF'
@@ -146,7 +165,10 @@ Reply with the issue URL. Stop.
 
 - Platform only when stated or clearly relevant; otherwise omit and assume all platforms.
 - Map seed only when it would help reproduce (layout / generation / seed-driven rolls); otherwise omit.
-- No final “approve this draft?” step after analysis (duplicate + wiki confirms only).
+- No final “approve this draft?” step after analysis (duplicate + wiki +
+  formal-verification confirms only).
+- Always consider formal verification; offer when rules/constraints/invariants
+  apply; N/A for pure UI/UX ([`../_shared/formal-verification.md`](../_shared/formal-verification.md)).
 - One issue per report; do not batch unrelated items.
 - Prefer `gh`; do not leave issues unlabelled.
 - Plain English in titles, bodies, and comments ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
