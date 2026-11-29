@@ -10,8 +10,8 @@ Cite `REQ-*`/`RUB-*` in PRs.
 
 ## How to apply
 
-1. Touched pillars (`P1`–`P5`); others **N/A** (≠ pass).
-2. Score applicable criteria; pillar then overall.
+1. Touched pillars (`P1`–`P5`); others **N/A**.
+2. Score criteria, then pillars.
 3. Cite fail IDs.
 
 ## Score scale
@@ -22,9 +22,9 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | 2 | Meets | Satisfies without material gaps |
 | 1 | Partial | Directionally right; blocks done |
 | 0 | Fail | Missing, contradicted, harmful |
-| — | N/A | Outside this change |
+| — | N/A | Not applicable |
 
-**Pass:** applicable ≥2, none 0 per touched pillar; overall = all touched. Any **0** fails.
+**Pass:** all applicable ≥2; overall = all touched. Any 0 fails.
 
 ## Criteria (pass ≥2)
 
@@ -61,7 +61,7 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | RUB-P3-04 | Changed `scripts/sim/**` (+rules) with `tests/` (`REQ-P3-04`) |
 | RUB-P3-05 | OS APIs only in `scripts/platform/**` (`REQ-P3-05`) |
 | RUB-P3-06 | Controls chrome, one Theme, canvas budget (`REQ-P3-06`) |
-| RUB-P3-07 | One cash writer: only `market_finance*.gd` moves `club_finance.cash` (`REQ-P3-01`) |
+| RUB-P3-07 | One cash writer: `market_finance*.gd` (`REQ-P3-01`) |
 
 ### P4 — Performance & latency
 
