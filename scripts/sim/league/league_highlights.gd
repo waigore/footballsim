@@ -18,6 +18,7 @@ static func store_auto(record: LeagueRecord, save_seed: int, fixture_id: String,
 		rows.append(_generated_row(save_seed, fixture_id, e, i, [int(score[0]), int(score[1])],
 			home, away, 0))
 	record.clips.add(rows)
+	MatchReportConstraints.after_clips(fixture_id)
 
 
 static func goal_rows(events: Array) -> Array:

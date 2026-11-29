@@ -386,6 +386,22 @@ suites = [
   "test_season_geometry_fuzz.gd",
 ]
 
+# The goal-clip constraint domain (#693): the clip/scoreline oracle, its plants
+# and the registry. Its own domain so an oracle edit never drags the whole
+# league group into tier 1.
+[domains.match_report_constraints]
+suites = [
+  "test_match_report_constraints.gd",
+]
+
+# The goal-clip Tier B fuzz (#693): a seeded AUTO corpus proves every played
+# fixture keeps one clip per goal and a running score that ends at the saved
+# score. Its own domain so a fuzz edit never enters the merge gate.
+[domains.match_report_fuzz]
+suites = [
+  "test_match_report_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1645,6 +1661,37 @@ domain = "season_geometry_constraints"
 [[rules]]
 match = "tools/formal/season_geometry/**"
 domain = "season_geometry_constraints"
+
+# The match-report constraint domain (#693): the goal-clip oracle, its plant
+# loader and the registry. The match_report_ prefix keeps these off the
+# league_* and season_* catch-alls.
+[[rules]]
+match = "scripts/sim/league/match_report_*.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tests/test_match_report_constraints.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tests/test_match_report_fuzz.gd*"
+domain = "match_report_fuzz"
+
+[[rules]]
+match = "data/match_report_constraints.json"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "data/match_report_constraints.md"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "data/match_report_plants.json"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tools/check_match_report_constraints.py"
+domain = "match_report_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.

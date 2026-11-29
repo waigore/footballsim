@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-MATCH-01",
+      "text": "A played fixture holds one clip per goal event, and the clips run in minute order.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-02",
+      "text": "A played fixture's clip count equals the saved score's goals.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-03",
+      "text": "The running score on the last clip is the saved score.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    }
+  ]
+}
