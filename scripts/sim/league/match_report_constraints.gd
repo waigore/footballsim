@@ -15,6 +15,8 @@ const ID_EXTRA := "C-MATCH-05"
 const ID_REPLAY := "C-MATCH-06"
 const ID_EXIT := "C-MATCH-07"
 const ID_AFTER := "C-MATCH-08"
+const ID_SECOND_YELLOW := "C-MATCH-09"
+const ID_ONE_YELLOW := "C-MATCH-10"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -41,6 +43,37 @@ static func _collect() -> Array:
 	found.append_array(_window())
 	found.append_array(_exits())
 	found.append_array(_after_exit())
+	found.append_array(_second_yellow())
+	found.append_array(_one_yellow())
+	return found
+
+
+static func _second_yellow() -> Array:
+	var found: Array = []
+	var sql := "SELECT r.fixture_id, r.club_id, r.player_id, r.minute, "
+	sql += "MIN(y.minute) AS first_yellow FROM match_event r "
+	sql += "LEFT JOIN match_event y ON y.fixture_id = r.fixture_id "
+	sql += "AND y.club_id = r.club_id AND y.player_id = r.player_id "
+	sql += "AND y.kind = 'yellow' AND y.minute < r.minute "
+	sql += "WHERE r.kind = 'red' AND r.second_yellow = 1 "
+	sql += "GROUP BY r.fixture_id, r.club_id, r.player_id, r.minute LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		if row.get("first_yellow", null) == null:
+			found.append(breach(ID_SECOND_YELLOW,
+				"a second-yellow red at %d' has no earlier booking (%s)" % [
+					int(row.get("minute", 0)), str(row.get("fixture_id", ""))]))
+	return found
+
+
+static func _one_yellow() -> Array:
+	var found: Array = []
+	var sql := "SELECT fixture_id, club_id, player_id, COUNT(*) AS n FROM match_event "
+	sql += "WHERE kind = 'yellow' GROUP BY fixture_id, club_id, player_id "
+	sql += "HAVING n > 1 LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		found.append(breach(ID_ONE_YELLOW,
+			"%s has %d yellows (%s)" % [str(row.get("player_id", "")),
+			int(row.get("n", 0)), str(row.get("fixture_id", ""))]))
 	return found
 
 
@@ -170,7 +203,7 @@ static func deferred() -> Array:
 
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
-		ID_EXIT, ID_AFTER]
+		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW]
 
 
 static func registry_counts() -> Dictionary:

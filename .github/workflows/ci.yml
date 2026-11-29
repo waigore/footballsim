@@ -177,6 +177,9 @@ jobs:
       - name: Check the oracle's deferred table
         run: python tools/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
 
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
+
   # The seam (#676): one schema, one checker, one ownership map. Pending
   # citations (an owner registry that has not landed) pass; --strict is the
   # theme-close gate.

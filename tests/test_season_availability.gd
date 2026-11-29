@@ -182,6 +182,39 @@ func test_a_straight_red_and_a_second_yellow_both_ban_one_match() -> void:
 		kinds[str(row["player_id"])] = str(row["grade"])
 	assert_eq(str(kinds.get(two_yellows, "")), "second_yellow", "a second yellow did not ban")
 
+
+func test_the_settle_fold_reads_a_second_yellow_as_two() -> void:
+	assert_eq(SeasonAvailability.discipline_grade(2, 1), "second_yellow",
+		"a second yellow did not grade as a send-off")
+	assert_eq(SeasonAvailability.discipline_grade(1, 1), "red",
+		"a straight red graded as a second yellow")
+	assert_eq(SeasonAvailability.discipline_grade(2, 0), "second_yellow",
+		"two yellows with no red graded as a straight red")
+	assert_eq(SeasonAvailability.discipline_grade(1, 0), "",
+		"a single yellow graded as a send-off")
+
+
+func test_a_flagged_second_yellow_accumulates_two() -> void:
+	var club := str(TeamData.team_ids()[0])
+	var player := str(TeamData.get_team(club)["starters"][0]["id"])
+	var events := [
+		{"player_id": player, "club_id": club, "minute": 40, "kind": "yellow"},
+		{"player_id": player, "club_id": club, "minute": 63, "kind": "red",
+			"second_yellow": true},
+	]
+	LeagueSettle.auto(season.record, "fx-second-yellow-auto", club,
+		str(TeamData.team_ids()[1]), TeamData.get_team(club)["starters"], [], events, SEED,
+		"2026-08-15", 1)
+	var grade := ""
+	for row in SeasonAvailability.rows(club):
+		if str(row["player_id"]) == player:
+			grade = str(row["grade"])
+	assert_eq(grade, "second_yellow", "a flagged second yellow did not grade")
+	var yellows := int(PLDatabase.row(
+		"SELECT yellows FROM league_discipline WHERE player_id = ? AND competition_id = ?;",
+		[player, SeasonAvailability.league_of(club)]).get("yellows", 0))
+	assert_eq(yellows, 2, "a second yellow did not count as two toward accumulation")
+
 func test_a_threshold_past_its_cut_off_does_not_ban() -> void:
 	var club := _first_club()
 	var id := str(TeamData.get_team(club)["starters"][4]["id"])

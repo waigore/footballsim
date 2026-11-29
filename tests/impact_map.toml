@@ -1182,6 +1182,14 @@ domain = "market_prize"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "fixtures_constraints"
 
+# Season availability and the pre-match briefing (#155–#157): the absence model,
+# its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
+# of the season_* catch-all so a settle-fold edit stays inside the tier-1
+# five-minute budget instead of pulling the whole season domain.
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "pre_match"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -1893,6 +1901,10 @@ domain = "match_report_constraints"
 
 [[rules]]
 match = "tools/check_match_report_constraints.py"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tools/formal/match_report/**"
 domain = "match_report_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that

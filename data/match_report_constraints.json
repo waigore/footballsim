@@ -48,6 +48,20 @@
       "text": "No goal, assist or booking names a player at or after their exit minute.",
       "tiers": ["A", "B"],
       "scope": "report"
+    },
+    {
+      "id": "C-MATCH-09",
+      "text": "A second yellow in one match is a red send-off: the report raises no second-yellow red with no earlier booking, and a flagged second-yellow red removes the player at its own minute.",
+      "tiers": ["A", "B", "C"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-10",
+      "text": "A report carries at most one yellow per player; a second booking is folded into the red.",
+      "tiers": ["A", "B", "C"],
+      "scope": "report",
+      "owner": "match-report"
     }
   ]
 }

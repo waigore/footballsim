@@ -15,17 +15,18 @@ The AUTO match report's named invariants live in one machine-readable registry,
 
 - `id` matches `^C-[A-Z]+-\d{2}$`, the family token is `MATCH`, and it is unique.
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
-  the Alloy model. Empty `tiers` requires `deferred.unblocked_by`. No predicate
-  here needs tier C; the report is a seeded draw, not a finite state machine.
+  the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 
-The domain has eight predicates: a penalty carries no assist (`C-MATCH-01`), an
+The domain has ten predicates: a penalty carries no assist (`C-MATCH-01`), an
 assist is never the scorer (`C-MATCH-02`), every event names a player from that
 side (`C-MATCH-03`), every minute is in the legal window and a minute after 90
 belongs only to a goal or its assist (`C-MATCH-04`),
 extra-time goals are stamped after 90 and the goal count matches the leg score
 (`C-MATCH-05`), the same seed rebuilds the same report (`C-MATCH-06`), a player
-has one exit minute and a red plus an injury both survive (`C-MATCH-07`), and no
-event names an exited player (`C-MATCH-08`).
+has one exit minute and a red plus an injury both survive (`C-MATCH-07`), no
+event names an exited player (`C-MATCH-08`), a second yellow is a red send-off
+with an earlier booking and it removes the player (`C-MATCH-09`), and a report
+carries at most one yellow per player (`C-MATCH-10`).
 
 ## Checker
 
@@ -33,17 +34,20 @@ event names an exited player (`C-MATCH-08`).
 python tools/check_match_report_constraints.py --check --print-summary
 python tools/check_match_report_constraints.py --plants --print-summary
 python tools/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
+python tools/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
 python tools/check_match_report_constraints.py --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an
 entry has neither tiers nor a deferral, a tier is not A/B/C, or the family token
 is wrong. `--oracle` reads the oracle's `DEFERRED` table and fails closed when it
-disagrees with the registry. A missing Alloy model prints `no model` and exits 0,
-so a future tier-C predicate can add one without a second gate.
+disagrees with the registry. `--alloy` requires every tier-C id the model declares
+to exist in the registry and every tier-C predicate to be declared.
 
-CI runs `--self-test`, `--check`, `--plants` and `--oracle` as
-`match-report-constraints-lint` (tier 1, ≤5 s).
+CI runs `--self-test`, `--check`, `--plants`, `--oracle` and `--alloy` as
+`match-report-constraints-lint` (tier 1, ≤5 s). `tools/check_alloy.py
+--broken-from data/match_report_plants.json` proves the model and its broken
+variants on CI tier 2.
 
 ## Plants
 

@@ -22,6 +22,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			lines[id]["yellow"] += 1
 		elif kind == "red":
 			lines[id]["red"] += 1
+			if bool(e.get("second_yellow", false)):
+				lines[id]["yellow"] += 1
 	var rows: Array = []
 	for side in [[home_xi, home], [away_xi, away]]:
 		for p in side[0]:
