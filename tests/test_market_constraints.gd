@@ -78,6 +78,12 @@ func _sign(season: LeagueSeason, fee: int = 10000001, years: int = 3) -> String:
 	return deal_id
 
 
+func _propose(season: LeagueSeason, from: String, to: String, player: String,
+		terms: Dictionary) -> String:
+	var out := MarketDeals.propose(season.save, from, to, player, terms, DATE)
+	return str(out.get("deal", ""))
+
+
 func _ids(report: Dictionary) -> Array:
 	var out: Array = []
 	for item in report.get("breaches", []):
@@ -113,9 +119,9 @@ func _cash_formatter(_pounds: int, _code: String) -> void:
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 39, "the registry should hold 39 predicates")
-	assert_eq(int(counts["checked"]), 34, "34 predicates carry a tier")
-	assert_eq(int(counts["deferred"]), 5, "5 predicates are deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 34, "every tiered predicate needs a family")
+	assert_eq(int(counts["checked"]), 37, "37 predicates carry a tier")
+	assert_eq(int(counts["deferred"]), 2, "2 predicates are deferred")
+	assert_eq(MarketConstraints.checked_ids().size(), 37, "every tiered predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -216,6 +222,105 @@ func test_cash_bootstrap_and_wage_plants() -> void:
 		+ "(SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1);"])
 	_probe(["C-WAGE-01"], "world", [], {"wage_probe": {"ok": true, "code": "ok"}})
 	_probe(["C-WAGE-02"], "world", [], {"wage_forced": {"ok": true, "detail": ""}})
+
+
+func test_the_wage_plant_catches_a_missed_refusal() -> void:
+	var season := _fresh("wage_plant")
+	assert_true(_sign(season) != "", "the wage probe deal was not signed")
+	var plant := MarketSandbox.transcript("constraints", {"plant": "wage_over_budget",
+		"seed": "7591"})
+	var refused := MarketSandbox.run("constraints", {"plant": "wage_over_budget", "seed": "7591"})
+	assert_true(bool(refused.get("ok", false)), "the wage plant was missed")
+	assert_eq(str(refused.get("expected", "")), "C-WAGE-01", "the plant named another id")
+	assert_eq(plant, MarketSandbox.transcript("constraints", {"plant": "wage_over_budget",
+		"seed": "7591"}), "the wage plant is not deterministic")
+
+
+func test_the_wage_month_reads_posted_lines_and_the_budget() -> void:
+	var season := _fresh("wage_month")
+	MarketFinanceFlows.month(season.save.current_date())
+	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
+		"a posted month reported a wage breach")
+	var club := _club(0)
+	var short := MarketConstraints.scan("month", "", {"wage_short": [{"club_id": club,
+		"amount": 1}]})
+	assert_true(_ids(short).has("C-WAGE-03"), "a short wage line was not reported")
+	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
+		"the clean reread kept the planted breach")
+
+
+func test_the_arrears_flag_reads_the_cash_and_clears() -> void:
+	var season := _fresh("arrears_flag")
+	var club := _club(0)
+	MarketFinance.post(club, DATE, MarketFinance.KIND_FEE, -MarketFinance.cash(club) - 1,
+		"seller")
+	MarketFinanceFlows.month(DATE)
+	assert_true(MarketFinance.in_arrears(club), "a red month left the club clear")
+	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
+		"a red month that agrees with its flag reported a breach")
+	PLDatabase.execute("UPDATE club_finance SET in_arrears = 0 WHERE club_id = ?;", [club])
+	var silent := MarketConstraints.scan("month")
+	assert_true(_ids(silent).has("C-ARREARS-01"), "a silent red club was not reported")
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [club])
+	MarketFinanceFlows.month(DATE)
+	assert_false(MarketFinance.in_arrears(club), "a black month kept the flag")
+	var after := MarketConstraints.scan("month")
+	assert_true(bool(after.get("ok", false)),
+		"the recovered month still reported a breach: %s" % JSON.stringify(after.get("breaches")))
+
+
+func test_the_arrears_gate_refuses_and_exempts() -> void:
+	var season := _fresh("arrears_gate")
+	var club := _club(0)
+	MarketFinance.post(club, DATE, MarketFinance.KIND_FEE, -MarketFinance.cash(club) - 1,
+		"seller")
+	MarketFinanceFlows.month(DATE)
+	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
+		"the live gate reported a breach")
+	var forced := MarketConstraints.scan("month", "", {"gate": [{"ok": true, "code": "ok"}]})
+	assert_true(_ids(forced).has("C-ARREARS-02"), "an admitted arrears signing was not reported")
+	var wrong := MarketConstraints.scan("month", "", {"gate": [{"ok": false, "code": "ffp"}]})
+	assert_true(_ids(wrong).has("C-ARREARS-02"), "a wrong refusal code was not reported")
+
+
+func test_the_arrears_stamp_reads_once_on_a_forced_signing() -> void:
+	var season := _fresh("arrears_stamp")
+	var from := _club(0)
+	var to := _club(1)
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
+		[from]).get("id", ""))
+	assert_true(player != "", "the seed has no player to move")
+	MarketFinance.post(to, DATE, MarketFinance.KIND_FEE, -MarketFinance.cash(to) - 1, "seller")
+	MarketFinanceFlows.month(DATE)
+	assert_true(MarketFinance.in_arrears(to), "the club is not in arrears before the force")
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [to])
+	var terms := {"fee": 0, "wage": 5000, "years": 2, "agent_fee": 0, "signing_bonus": 0,
+		"sell_on": 0.0}
+	var deal := _propose(season, from, to, player, terms)
+	assert_true(deal != "", "the forced deal was not proposed")
+	var forced := MarketDeals.force(deal, DATE)
+	assert_eq(str(forced.get("state", "")), MarketDealRecords.SIGNED,
+		"god could not force the signing: %s" % str(forced.get("reason", "")))
+	PLDatabase.execute("UPDATE club_finance SET in_arrears = 0 WHERE club_id = ?;", [to])
+	var once := MarketConstraints.scan("world", deal)
+	assert_true(bool(once.get("ok", false)),
+		"one override stamp reported a breach: %s" % JSON.stringify(once.get("breaches")))
+	PLDatabase.execute("INSERT INTO deal_event (deal_id, date, state, reason) "
+		+ "VALUES (?, ?, 'signed', 'arrears_override');", [deal, DATE])
+	var twice := MarketConstraints.scan("world", deal)
+	assert_true(_ids(twice).has("C-ARREARS-02"), "a second override stamp was not reported")
+
+
+func test_the_wage_budget_is_recomputed_from_revenue() -> void:
+	var season := _fresh("wage_anchor")
+	MarketFinanceFlows.month(DATE)
+	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
+		"an anchored month reported a breach")
+	var club := _club(0)
+	PLDatabase.execute("UPDATE club_finance SET wage_budget = 1 WHERE club_id = ?;", [club])
+	var stale := MarketConstraints.scan("month")
+	assert_true(_ids(stale).has("C-WAGE-03"), "a budget below its revenue was not reported")
 
 
 func test_loan_plants() -> void:
