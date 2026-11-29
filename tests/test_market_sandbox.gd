@@ -2,7 +2,7 @@ extends GdToolsTest
 
 
 const VERBS := ["ai", "clauses", "clearance", "contracts", "deal", "ffp", "ledger", "loan",
-	"move", "news", "register", "season", "ui-fixture", "windows", "youth"]
+	"move", "news", "register", "season", "ui-fixture", "war", "windows", "youth"]
 const SINGLE_BUDGET_MS := 2000
 const WORLD_BUDGET_MS := 10000
 const AI_BUDGET_MS := 20000
@@ -75,7 +75,7 @@ func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
 
 
 func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
-	for verb in ["move", "news", "register", "contracts"]:
+	for verb in ["move", "news", "register", "contracts", "war"]:
 		var options := _fast_options(verb)
 		var first := MarketSandbox.transcript(verb, options)
 		var second := MarketSandbox.transcript(verb, options)

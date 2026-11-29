@@ -45,6 +45,7 @@ static func snapshot(screen) -> Dictionary:
 		"cup_round": str(screen.state.cups_round),
 		"draw": (screen.state.draw_state as Dictionary).duplicate(true),
 		"deal": str(screen.deal_id),
+		"war": str(screen.get("war_id")) if screen.get("war_id") != null else "",
 		"scroll": float(body.scroll) if body != null else 0.0,
 		"hscroll": float(body.hscroll) if body != null else 0.0,
 	}
@@ -67,6 +68,8 @@ static func restore(screen, entry: Dictionary) -> void:
 	screen.state.cups_round = str(entry.get("cup_round", screen.state.cups_round))
 	screen.state.draw_state = (entry.get("draw", screen.state.draw_state) as Dictionary).duplicate(true)
 	screen.deal_id = str(entry.get("deal", screen.deal_id))
+	if screen.get("war_id") != null:
+		screen.war_id = str(entry.get("war", screen.war_id))
 	screen.refresh()
 	if screen.body != null:
 		screen.body.scroll_to(float(entry.get("scroll", 0.0)))
