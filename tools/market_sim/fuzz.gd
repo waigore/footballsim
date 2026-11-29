@@ -5,7 +5,7 @@ const START := "2026-08-20"
 const BUDGET_MS := 120000
 const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
-	"obligation", "wage_refuse", "wage_force", "arrears", "window_edge_last"]
+	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last"]
 
 
 static func run(options: Dictionary) -> Dictionary:
@@ -24,7 +24,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var started := Time.get_ticks_msec()
 	MarketConstraints.assert_on_breach = false
 	var season := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
-		["PL", "LL"], false)
+		["PL", "LL"], true, ["England"], true)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -154,7 +154,7 @@ static func _replay(seed_value: int, clubs: int, days: int, deals: int, mode: St
 static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	var required := ["window_edge", "clearance_pass", "clearance_fail", "force", "block",
 		"obligation", "wage_budget", "wage_override", "arrears_refuse",
-		"arrears_completeness"]
+		"arrears_completeness", "cup_settle", "uefa_win"]
 	if days >= 30:
 		required.append("month_tick")
 	for key in required:
@@ -186,6 +186,8 @@ static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerato
 		pl[mini(3, pl.size() - 1)], ["wage_override"])
 	seq = _add(actions, seq, mini(6, last), "arrears", pl[mini(2, pl.size() - 1)],
 		pl[mini(1, pl.size() - 1)], ["arrears_refuse", "arrears_completeness"])
+	seq = _add(actions, seq, mini(7, last), "cup", "", "", ["cup_settle"])
+	seq = _add(actions, seq, mini(8, last), "uefa_win", "", "", ["uefa_win"])
 	seq = _add(actions, seq, last, "window_edge_last", pl[0], pl[mini(2, pl.size() - 1)],
 		["window_edge"])
 	var remaining := maxi(deals - SPECIALS.size(), 0)
@@ -255,6 +257,10 @@ static func _act(season: LeagueSeason, action: Dictionary, used: Dictionary,
 			return _wage(season, action, used, rng, true)
 		"arrears":
 			return _arrears(season, action, used, rng)
+		"cup":
+			return _cup(season, action)
+		"uefa_win":
+			return _uefa_win(season, action)
 		"month":
 			return {}
 		_:
@@ -414,6 +420,43 @@ static func _arrears(season: LeagueSeason, action: Dictionary, used: Dictionary,
 		cover.append("arrears_completeness")
 	return {"deal": "", "state": "", "reason": str(exempt.get("code", "")), "signed": false,
 		"cover": cover}
+
+
+static func _cup(season: LeagueSeason, action: Dictionary) -> Dictionary:
+	var competition_id := "FAC"
+	for row in PLDatabase.rows(
+			"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
+			+ "ORDER BY position LIMIT 1;", [competition_id]):
+		var round_id := str(row["round_id"])
+		var fixtures := PLDatabase.rows(
+			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
+			+ "AND status <> 'played' ORDER BY id;", [competition_id, round_id])
+		for fx in fixtures:
+			LeagueSeasonSim.fixture(season, fx)
+	var cover: Array = []
+	var lines := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = ? AND counterparty LIKE 'FAC:%';",
+		[MarketFinance.KIND_PRIZE]).get("n", 0))
+	if lines > 0:
+		cover.append("cup_settle")
+	return {"deal": "", "state": "", "reason": "", "signed": false, "cover": cover}
+
+
+static func _uefa_win(season: LeagueSeason, action: Dictionary) -> Dictionary:
+	var clubs := PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 2;")
+	if clubs.size() < 2:
+		return {"cover": []}
+	var date := str(action.get("day", ""))
+	var home := str((clubs[0] as Dictionary)["id"])
+	var away := str((clubs[1] as Dictionary)["id"])
+	PLDatabase.execute("INSERT OR REPLACE INTO league_table (club_id, competition_id, played, "
+		+ "won, drawn, lost, gf, ga, points) VALUES (?, 'UCL', 1, 1, 0, 0, 2, 0, 3);", [home])
+	var paid := LeaguePrizeSettle.uefa_win("UCL", "fuzz-ucl-win", home, away, 2, 0, date)
+	var cover: Array = []
+	if paid:
+		cover.append("uefa_win")
+	return {"deal": "", "state": "", "reason": "", "signed": false, "cover": cover}
 
 
 static func _stamped(deal_id: String, reason: String) -> bool:
