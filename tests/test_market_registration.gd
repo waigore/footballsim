@@ -40,6 +40,7 @@ func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> L
 	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, competitions,
 		uefa, [], uefa)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	TestMarketFixture.fund_wage_room(season)
 	opened.append(season)
 	return season
 

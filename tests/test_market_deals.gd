@@ -20,6 +20,7 @@ func before_all() -> void:
 	var built := LeagueSeason.create("_deals_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the deals pristine season was not created")
+	TestMarketFixture.fund_wage_room(built)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	pristine_ready = true
@@ -625,6 +626,88 @@ func test_a_free_agent_signs_outside_the_window() -> void:
 	var registration := MarketDealRecords.registration(player, _competition(to))
 	assert_eq(str(registration.get("state", "")), "registered", "the free agent is not registered")
 	assert_eq(_ledger_lines(), 0, "a free signing wrote a fee line")
+
+
+func _wage_pair() -> Dictionary:
+	var buyer := ""
+	var room := -1
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id;"):
+		var head := MarketDealRules.wage_headroom(str(row["id"]))
+		if head > room:
+			room = head
+			buyer = str(row["id"])
+	var cheapest := PLDatabase.row(
+		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.competition_id = 'PL' AND p.club_id <> ? ORDER BY p.ovr ASC, p.id LIMIT 1;",
+		[buyer])
+	return {"from": str(cheapest.get("club_id", "")), "to": buyer,
+		"player": str(cheapest.get("id", "")), "room": room}
+
+
+func test_the_wage_budget_refuses_a_deal_that_would_pass_it() -> void:
+	var season := _fresh("Deal Wage Ceiling")
+	var pair := _wage_pair()
+	var from := str(pair["from"])
+	var to := str(pair["to"])
+	var player := str(pair["player"])
+	var room := int(pair["room"])
+	assert_true(room >= 0, "the buying club has no wage budget")
+	var cash_before := MarketFinance.cash(to)
+	var lines_before := _ledger_lines()
+	var terms := _terms(player, {"wage": room / 52 + 1000})
+	var deal := _propose(season, from, to, player, terms)
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.FAILED,
+		"an over-budget deal agreed")
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.WAGE_BUDGET,
+		"the refusal has the wrong code")
+	assert_true(str(agreed.get("detail", "")).begins_with("the wage bill"),
+		"the refusal lost its detail")
+	assert_eq(MarketFinance.cash(to), cash_before, "the refusal moved cash")
+	assert_eq(_ledger_lines(), lines_before, "the refusal wrote a ledger line")
+	assert_eq(_player_club(player), from, "the refused player moved")
+
+
+func test_the_wage_budget_rechecks_at_the_seal() -> void:
+	var season := _fresh("Deal Wage Seal")
+	var pair := _wage_pair()
+	var player := str(pair["player"])
+	var deal := _propose(season, str(pair["from"]), str(pair["to"]), player, _terms(player))
+	assert_eq(str(MarketDeals.agree(deal, DATE).get("state", "")), MarketDealRecords.AGREED,
+		"a deal inside the budget did not agree")
+	PLDatabase.execute("UPDATE club_finance SET wage_budget = 1 WHERE club_id = ?;",
+		[str(pair["to"])])
+	var sealed := MarketDeals.seal(deal, DATE)
+	assert_eq(str(sealed.get("state", "")), MarketDealRecords.FAILED,
+		"the seal skipped the wage budget")
+	assert_eq(str(sealed.get("reason", "")), MarketDealRules.WAGE_BUDGET,
+		"the seal lost the reason")
+	assert_eq(_player_club(player), str(pair["from"]), "a refused seal moved him")
+
+
+func test_force_signs_over_the_wage_budget_and_stamps_the_override() -> void:
+	var season := _fresh("Deal Wage Forced")
+	var pair := _wage_pair()
+	var player := str(pair["player"])
+	var terms := _terms(player, {"wage": int(pair["room"]) / 52 + 1000})
+	var deal := _propose(season, str(pair["from"]), str(pair["to"]), player, terms)
+	var done := MarketDeals.force(deal, DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"force did not sign over the budget")
+	assert_eq(str(MarketDealRecords.load(deal).get("god", "")), "force",
+		"the force was not stamped on the deal")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM deal_event WHERE deal_id = ? "
+		+ "AND reason = 'wage_budget_override';", [deal]), 1,
+		"the override was not stamped in the commit")
+	assert_eq(_player_club(player), str(pair["to"]), "the forced player did not move")
+
+
+func test_an_obligation_skips_the_wage_budget() -> void:
+	var verdict := MarketDealRules.wage_budget({"kind": "loan_converted",
+		"obligation": true, "wage": 99_000_000, "to_club_id": "NOWHERE"}, {})
+	assert_true(bool(verdict.get("ok", false)), "an obligation read the wage budget")
+	assert_eq(str(verdict.get("detail", "")), "obligation", "the skip has no note")
 
 
 func _transfer_items(page: Dictionary) -> Dictionary:

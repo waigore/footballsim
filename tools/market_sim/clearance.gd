@@ -19,6 +19,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var to := _club(options, "to", "ESP-RMA1")
 	var date := str(options.get("date", "2026-08-20"))
 	var player := _player_at(from)
+	MarketSandbox.fund_wage_room()
 	var contract := MarketDealRecords.active_contract(player)
 	var terms := {
 		"fee": _money(str(options.get("fee", "5000000"))),

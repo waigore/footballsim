@@ -9,6 +9,7 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	var buyer := str(deal.get("to_club_id", ""))
 	var fault := str(mode.get("fault", ""))
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	_wage_override(deal, date)
 	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
 	_move_money(deal, date)
 	MarketAttribution.apply(deal, date)
@@ -63,6 +64,15 @@ static func _answer(deal_id: String) -> Dictionary:
 		"window_id": str(deal.get("window_id", "")),
 		"clears_on": str(deal.get("clears_on", "")),
 	}
+
+
+static func _wage_override(deal: Dictionary, date: String) -> void:
+	if str(deal.get("god", "")) != "force":
+		return
+	if MarketDealRules.wage_fits(deal):
+		return
+	MarketDealRecords.event(str(deal.get("id", "")), date, MarketDealRecords.AGREED,
+		"wage_budget_override")
 
 
 static func _move_money(deal: Dictionary, date: String) -> void:
