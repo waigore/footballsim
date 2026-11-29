@@ -57,12 +57,40 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	PLDatabase.execute(
 		"UPDATE cup_round SET status = 'complete' WHERE competition_id = ? AND round_id = ?;",
 		[competition_id, round_id])
+	_pay_round(season, competition_id, round_id)
 	var next := LeagueCup.next_round(competition_id, round_id)
 	if next == "" or LeagueCup.has_round(competition_id, next):
 		return
 	draw_round(season, competition_id, next,
 		LeagueCupTie.winners(competition_id, round_id)
 		+ LeagueCup.entrants(competition_id, next))
+
+
+static func _pay_round(season: LeagueSeason, competition_id: String, round_id: String) -> void:
+	if season == null or season.save == null:
+		return
+	var rounds := LeagueCup.rounds(competition_id)
+	var last := ""
+	if not rounds.is_empty():
+		last = str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
+	var final := round_id == last
+	var date := str(LeagueCup.round_rule(competition_id, round_id).get("date", ""))
+	if date == "":
+		date = season.save.current_date()
+	MarketPrize.cup_round(competition_id, round_id,
+		_participants(competition_id, round_id), LeagueCupTie.winner_of(competition_id, round_id),
+		final, date, season.save.season_index())
+
+
+static func _participants(competition_id: String, round_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT home_club_id AS club_id FROM cup_tie WHERE competition_id = ? "
+			+ "AND round_id = ? UNION SELECT away_club_id FROM cup_tie WHERE competition_id = ? "
+			+ "AND round_id = ? ORDER BY club_id;",
+			[competition_id, round_id, competition_id, round_id]):
+		out.append(str(row["club_id"]))
+	return out
 
 
 static func bracket(competition_id: String) -> Array:

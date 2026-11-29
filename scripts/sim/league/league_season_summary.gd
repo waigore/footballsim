@@ -61,6 +61,7 @@ static func _cups(season: LeagueSeason) -> Array:
 		var comp := PLRepository.shared().competition(str(cid))
 		honour["name"] = str(comp.get("name", str(cid)))
 		honour["short"] = str(comp.get("short_name", str(cid)))
+		honour["prize"] = MarketPrize.paid_to(str(honour.get("winner", "")), str(cid))
 		out.append(honour)
 	return out
 
@@ -85,7 +86,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		"name": str(comp.get("name", competition_id)),
 		"short": str(comp.get("short_name", competition_id)),
 		"champion": {"club": str(rows[0]["club_name"]), "club_id": str(rows[0]["club_id"]),
-			"points": int(rows[0]["points"])},
+			"points": int(rows[0]["points"]),
+			"prize": MarketPrize.paid_to(str(rows[0]["club_id"]), competition_id)},
 		"runner_up": {"club": str(rows[1]["club_name"]), "club_id": str(rows[1]["club_id"]),
 			"points": int(rows[1]["points"])},
 		"europe": europe,

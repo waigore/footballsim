@@ -169,6 +169,14 @@ func test_the_season_end_pays_prize_money_by_place() -> void:
 		"the prize curve does not pay the champion more")
 	for row in PLDatabase.rows("SELECT DISTINCT season_index FROM club_ledger;"):
 		assert_eq(int(row["season_index"]), 1, "a season one line carries another season")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'commercial' "
+		+ "AND counterparty LIKE 'tv:%';").get("n", 0)), 0,
+		"a competition TV twin line was posted beside the prize")
+	var named := PLDatabase.row(
+		"SELECT counterparty FROM club_ledger WHERE kind = 'prize' ORDER BY amount DESC LIMIT 1;")
+	assert_true(str(named.get("counterparty", "")).begins_with("PL:"),
+		"the champion's prize line does not name its competition and place")
 
 
 func test_money_is_one_pound_shown_in_three_currencies() -> void:

@@ -15,9 +15,9 @@ Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
 `--inject <reason>`, `--json`, `--keep`. The run exits `1` on a failed invariant,
 injection, or isolation drift. `--keep` keeps the scratch save.
 
-The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant` and `--bench`.
-One seed drives the corpus; the transcript hash prints and a breach prints the
-seed, step and replay command. `--bench` exits `1` above 120 s.
+The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`.
+One seed drives the corpus; a breach prints the seed, step and replay command.
+`--bench` exits `1` above 120 s.
 
 ## Verbs
 
@@ -27,8 +27,9 @@ seed, step and replay command. `--bench` exits `1` above 120 s.
 | `contracts` | expiry, renewal, options | the bootstrap envelope, free agency |
 | `windows` | the association calendar | open and closed by date alone |
 | `ledger` | revenue, wages, amortisation, prize | ledger kinds, currency display |
-| `amort` / `ledger --amort` | one fee over N seasons | the slices, the sum, the write-off |
-| `ledger --arrears` | one club driven red, then back to black | the flag, the shortfall, the clear tick |
+| `amort` / `ledger --amort` | one fee over N seasons | the slices, the write-off |
+| `ledger --prize` | league, cup, UEFA | one line each |
+| `ledger --arrears` | one club driven red, then to black | the flag, the shortfall |
 | `deal` | one permanent move end to end | the validators, the commit, clearance |
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
@@ -48,15 +49,15 @@ Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.
 
 ## Isolation
 
-Every verb declares an allowlist in `tools/market_sim/sandbox.gd`;
-`MarketSandbox.loaded_modules(verb)` reads the classes its source uses. The CLI
-and the suite assert the sets match, so `contracts` cannot load the deal engine.
-`tests/support/market_fixture.gd` opens one sandbox per suite.
+Every verb declares an allowlist in `tools/market_sim/sandbox.gd`, and
+`MarketSandbox.loaded_modules(verb)` reads the classes the source uses; the
+CLI and the suite assert the sets match, so `contracts` cannot load the deal
+engine. `tests/support/market_fixture.gd` restores a save per test.
 
 ## What a run builds
 
 `LeagueSeason.create` from `data/pl_seed.sqlite`; each run copies the untouched
-seed into its own directory.
+seed into its own dir.
 
 ## Injections
 
@@ -69,5 +70,5 @@ tools/market_sim.sh ffp --inject cost
 
 Each `--inject` names the failure and exits `1` if it does not land.
 
-The sandbox is development tooling; players reach the same code through the
-season and club pages.
+The sandbox is dev tooling; players reach the same code through the season and
+club pages.

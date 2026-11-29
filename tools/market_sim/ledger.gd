@@ -10,6 +10,9 @@ static func run(options: Dictionary) -> Dictionary:
 		return _walk_amortisation(options)
 	if str(options.get("arrears", "")).to_lower() in ["1", "true", "yes"]:
 		return _walk_arrears(options)
+	if str(options.get("prize", "")).to_lower() in ["1", "true", "yes"] \
+			or str(options.get("verb", "")) == "prize":
+		return _walk_prize(options)
 	var seed_value := int(options.get("seed", "7311"))
 	var clubs := maxi(int(options.get("clubs", "20")), 2)
 	var currency := str(options.get("currency", "GBP"))
@@ -150,3 +153,142 @@ static func _walk_amortisation(options: Dictionary) -> Dictionary:
 		"slices": parts, "posted": posted, "total": total,
 	}
 
+
+static func _walk_prize(options: Dictionary) -> Dictionary:
+	var seed_value := int(options.get("seed", "7511"))
+	var season := LeagueSeason.create("Prize Sandbox", "generated", "fixture_days", seed_value,
+		["PL"], true, [], true)
+	if season == null:
+		return {"ok": false, "reason": "the save could not be created",
+			"detail": LeagueSave.last_error}
+	var date := season.save.current_date()
+	var index := season.save.season_index()
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE status <> 'played';")
+	season.record.standings.recompute()
+	var league := MarketFinanceFlows.season_end(season.save, index)
+	var cup := 0
+	var supercup := 0
+	var cup_champions := 0
+	for cid in LeagueCup.active_ids(season.save):
+		LeagueCupState.start(season)
+		var paid := _settle_cup(season, str(cid))
+		if LeagueCup.kind(str(cid)) == "supercup":
+			supercup += paid
+		else:
+			cup += paid
+		if LeagueCupState.winner(str(cid)) != "":
+			cup_champions += 1
+	var uefa := 0
+	for cid in LeagueUefa.active_ids(season.save):
+		uefa += _settle_uefa(season, str(cid))
+	var lines: Array = []
+	for row in PLDatabase.rows(
+			"SELECT counterparty, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total "
+			+ "FROM club_ledger WHERE kind = 'prize' GROUP BY counterparty "
+			+ "ORDER BY counterparty;"):
+		lines.append({"counterparty": str(row["counterparty"]), "lines": int(row["n"]),
+			"total": int(row["total"])})
+	var twin := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'commercial' "
+		+ "AND counterparty LIKE 'tv:%';").get("n", 0))
+	var duplicates := int(PLDatabase.row(
+		"SELECT COALESCE(SUM(n - 1), 0) AS dupes FROM (SELECT COUNT(*) AS n FROM club_ledger "
+		+ "WHERE kind = 'prize' GROUP BY club_id, counterparty, season_index);").get("dupes", 0))
+	for entry in lines:
+		MarketSandbox.say("  %-14s %3d lines  %s" % [str((entry as Dictionary)["counterparty"]),
+			int((entry as Dictionary)["lines"]),
+			MarketCurrency.format_units(int((entry as Dictionary)["total"]))])
+	MarketSandbox.say("  duplicate crowns %d; competition TV twin lines %d" % [
+		duplicates, twin])
+	MarketSandbox.say("prize: league paid %d, cup round %d, supercup %d, UEFA %d, "
+		% [league, cup, supercup, uefa])
+	MarketSandbox.say("  %d payees, %d champions, %d duplicate crowns, %d TV twins" % [
+		(lines as Array).size(), cup_champions, duplicates, twin])
+	var ok := league > 0 and (lines as Array).size() > 0 and twin == 0 and duplicates == 0
+	season.close()
+	return {"ok": ok, "prize": true, "league": league, "cup": cup, "supercup": supercup,
+		"uefa": uefa, "payees": (lines as Array).size(), "champions": cup_champions,
+		"duplicates": duplicates, "tv_twins": twin, "lines": lines, "date": date}
+
+
+static func _settle_cup(season: LeagueSeason, competition_id: String) -> int:
+	var before := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize';").get("n", 0))
+	var guard := 0
+	while guard < 40:
+		guard += 1
+		if LeagueCupState.winner(competition_id) != "":
+			break
+		var round_id := LeagueCupState.stage(competition_id)
+		if round_id == "":
+			break
+		var pending := 0
+		for tie in PLDatabase.rows(
+				"SELECT tie_index, home_club_id FROM cup_tie WHERE competition_id = ? "
+				+ "AND round_id = ? AND winner_club_id = '';", [competition_id, round_id]):
+			PLDatabase.execute(
+				"UPDATE cup_tie SET home_goals = 3, away_goals = 0, winner_club_id = ? "
+				+ "WHERE competition_id = ? AND round_id = ? AND tie_index = ?;",
+				[str(tie["home_club_id"]), competition_id, round_id, int(tie["tie_index"])])
+			pending += 1
+		if pending == 0:
+			break
+		LeagueCupState.after_played(season, {"competition_id": competition_id,
+			"stage": round_id, "id": "settle"})
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize';").get("n", 0)) - before
+
+
+static func _settle_uefa(season: LeagueSeason, competition_id: String) -> int:
+	var before := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize';").get("n", 0))
+	LeagueUefaState.start(season)
+	var guard := 0
+	while guard < 160:
+		guard += 1
+		if LeagueUefa.has_stage(competition_id, "F") \
+				and LeagueUefa.stage_complete(competition_id, "F"):
+			break
+		if _play_uefa_stage(season, competition_id) == 0:
+			break
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'prize';").get("n", 0)) - before
+
+
+static func _play_uefa_stage(season: LeagueSeason, competition_id: String) -> int:
+	var round_id := ""
+	for rid in LeagueUefa.round_ids(competition_id):
+		if not LeagueUefa.has_stage(competition_id, str(rid)):
+			return 0
+		if LeagueUefa.stage_complete(competition_id, str(rid)):
+			continue
+		round_id = str(rid)
+		break
+	if round_id == "":
+		return 0
+	if round_id == LeagueUefa.LEAGUE_STAGE:
+		var played := 0
+		for row in PLDatabase.rows(
+				"SELECT id FROM league_fixture WHERE competition_id = ? AND stage = ? "
+				+ "AND status <> 'played';", [competition_id, LeagueUefa.LEAGUE_STAGE]):
+			PLDatabase.execute(
+				"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+				+ "WHERE id = ?;", [str(row["id"])])
+			LeagueUefaState.after_played(season, {"competition_id": competition_id,
+				"stage": LeagueUefa.LEAGUE_STAGE, "id": str(row["id"])})
+			played += 1
+		return played
+	var count := 0
+	for tie in PLDatabase.rows(
+			"SELECT tie_index, home_club_id FROM cup_tie WHERE competition_id = ? "
+			+ "AND round_id = ? AND winner_club_id = '';", [competition_id, round_id]):
+		PLDatabase.execute(
+			"UPDATE cup_tie SET home_goals = 3, away_goals = 0, winner_club_id = ? "
+			+ "WHERE competition_id = ? AND round_id = ? AND tie_index = ?;",
+			[str(tie["home_club_id"]), competition_id, round_id, int(tie["tie_index"])])
+		count += 1
+	if count > 0:
+		LeagueUefaState.after_played(season, {"competition_id": competition_id,
+			"stage": round_id, "id": "ko"})
+	return count

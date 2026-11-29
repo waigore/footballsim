@@ -371,6 +371,18 @@ suites = [
   "test_strongest_xi.gd",
 ]
 
+# Prize by competition (#597): the three shapes, one named line per payment and
+# the podium money. The cup and UEFA suites pin the settles it hooks into.
+[domains.market_prize]
+suites = [
+  "test_market_prize.gd",
+  "test_market_finance.gd",
+  "test_market_ffp.gd",
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_cup_season.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -919,6 +931,29 @@ domain = "youth_intake"
 match = "tests/test_season_rollover.gd*"
 domain = "youth_intake"
 
+# Prize by competition (#597): the two settle hooks that pay. Before the
+# league_* catch-all so a prize edit stays on the narrow prize domain instead of
+# dragging all 41 league suites into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_state.gd*"
+domain = "market_prize"
+
+# The podium names what each crown paid (#597). Before the league_* catch-all so
+# a podium-line edit stays on the prize domain.
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "market_prize"
+
+# The season-end curve posts one prize line per club now (#597). Before the
+# market_ffp rule so the prize edit rides its own domain.
+[[rules]]
+match = "scripts/sim/market/market_finance_flows.gd*"
+domain = "market_prize"
+
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
 # the squad_list domain instead of the full league suite.
 [[rules]]
@@ -1176,6 +1211,21 @@ domain = "market_amortisation"
 [[rules]]
 match = "tools/market_sim/amort.gd*"
 domain = "market_amortisation"
+
+# Prize by competition (#597): the shapes and their poster, the two settle
+# hooks that pay, and the ledger walk. Ahead of the broad market and league
+# rules so a prize edit runs its own suite plus the settles it hooks into.
+[[rules]]
+match = "tests/test_market_prize.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/market/market_prize.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/market/market_purse.gd*"
+domain = "market_prize"
 
 # The season boundary that posts each slice (#588): the rollover suite already
 # proves the step, so the amortisation edit rides it with the money suites.
