@@ -99,7 +99,7 @@ static func return_loan(loan_id: String, date: String) -> Dictionary:
 	return answer(loan_id)
 
 
-static func buy(loan_id: String, date: String) -> Dictionary:
+static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
@@ -125,9 +125,11 @@ static func buy(loan_id: String, date: String) -> Dictionary:
 		return {"ok": false, "reason": "no_deal"}
 	PLDatabase.execute("UPDATE deal SET kind = 'loan_converted', season_index = ? WHERE id = ?;",
 		[int(loan.get("season_index", 0)), deal_id])
+	if bool(mode.get("force", false)):
+		PLDatabase.execute("UPDATE deal SET god = 'force' WHERE id = ?;", [deal_id])
 	MarketLoanRecords.update(loan_id, {"deal_id": deal_id})
-	var agreed := MarketDeals.agree(deal_id, date, {})
-	var sealed := MarketDeals.seal(deal_id, date, {})
+	var agreed := MarketDeals.agree(deal_id, date, mode)
+	var sealed := MarketDeals.seal(deal_id, date, mode)
 	if str(sealed.get("state", "")) != MarketDealRecords.SIGNED:
 		return {"ok": false, "loan": loan_id, "deal": deal_id,
 			"reason": str(sealed.get("reason", ""))}

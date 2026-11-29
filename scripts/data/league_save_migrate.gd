@@ -35,6 +35,7 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("player_registration", "permit_reason", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("deal", "war_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("market_news", "war_id", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("club_finance", "in_arrears")
 
 
 static func ensure(save: LeagueSave) -> void:
