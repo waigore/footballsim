@@ -113,6 +113,7 @@ static func month(date: String) -> int:
 		"UPDATE club_finance SET in_arrears = CASE WHEN cash < 0 THEN 1 ELSE 0 END, "
 		+ "updated_on = ?;", [date])
 	PLDatabase.transaction("COMMIT;")
+	invalidate()
 	return posted
 
 
