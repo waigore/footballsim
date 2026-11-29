@@ -178,6 +178,22 @@ func test_a_top_xi_option_extends_one_year_at_ten_percent() -> void:
 	assert_eq(int(after.get("option_years", -1)), 0, "the option was not spent")
 
 
+func test_the_option_year_never_steps_past_the_wage_budget() -> void:
+	var season := _fresh("Contracts Wage Ceiling")
+	var row := _best_player()
+	var player_id := str(row["id"])
+	var club_id := str(row["club_id"])
+	MarketContracts.exercise_option(player_id)
+	_end_at(player_id, "2027-07-01")
+	var before := int(_contract(player_id).get("wage", 0))
+	PLDatabase.execute("UPDATE club_finance SET wage_budget = ? WHERE club_id = ?;",
+		[MarketFinance.annual_wages(club_id), club_id])
+	var review := MarketContracts.review(season.save, 1, REVIEW)
+	assert_gte(int(review["exercised"]), 1, "no option was exercised")
+	assert_eq(int(_contract(player_id).get("wage", 0)), before,
+		"the option stepped past the wage budget")
+
+
 func test_god_declining_lets_him_expire() -> void:
 	var season := _fresh("Contracts Decline")
 	var row := _best_player()
