@@ -49,8 +49,8 @@ deferred table may only name them.
 | C-WAGE-01 | Agree and seal refuse when the projected annual bill exceeds `wage_budget` (reason `wage_budget`). | deferred #598 |
 | C-WAGE-02 | Force skips the wage check and records the override durably on the deal row (reason `wage_budget` plus `god = force`). | deferred #598 |
 | C-WAGE-03 | Posted month `wage` rows times 12 = `annual_wages` within rounding, and `wage_budget` is recomputed whenever `revenue_base` changes. | deferred #598 |
-| C-PRIZE-01 | Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed. | deferred #597 |
-| C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | deferred #597 |
+| C-PRIZE-01 | Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed. | A, B, C |
+| C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | A, B, C |
 | C-ARREARS-01 | After a month tick, cash < 0 means in arrears; cash >= 0 means clear. | deferred #599 |
 | C-ARREARS-02 | Arrears refuses an incoming registration (code `arrears`) unless the completeness exemption or a force stamp applies. | deferred #599 |
 

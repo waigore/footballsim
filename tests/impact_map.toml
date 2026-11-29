@@ -1104,6 +1104,28 @@ domain = "market_deals"
 match = "scripts/sim/market/season_ageing.gd*"
 domain = "market_deals"
 
+# Prize by competition (#597): the three shapes, the settle hooks that pay them
+# and the isolated prize walk. Ahead of the broad market/** and league rules so a
+# prize edit stays on the small prize suites.
+[domains.market_prize]
+suites = [
+  "test_market_prize.gd",
+  "test_market_finance.gd",
+  "test_season_rollover.gd",
+]
+
+[[rules]]
+match = "scripts/sim/market/market_prize.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_prize_settle.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "tests/test_market_prize.gd*"
+domain = "market_prize"
+
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
 # here too: the bootstrap envelope, expiry and options run on the same clock.

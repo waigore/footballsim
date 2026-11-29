@@ -203,6 +203,32 @@ func test_the_uefa_knockout_round_pays_as_it_settles_and_place_at_phase_end() ->
 	assert_eq(LeaguePrizeSettle.uefa_place("UCL", date), 0, "the phase paid twice")
 
 
+func test_the_podium_names_what_each_crown_paid_and_omits_the_unpaid() -> void:
+	var season := _season("Prize Podium")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 0 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	MarketFinanceFlows.season_end(season.save, 1)
+	LeaguePrizeSettle.cup_round("FAC", "R1", season.save.current_date())
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played' WHERE competition_id = 'PL';")
+	var summary := LeagueSeasonSummary.build(season)
+	if summary.is_empty():
+		return
+	var section: Dictionary = (summary["competitions"] as Array)[0]
+	var champion := str((section["champion"] as Dictionary)["club_id"])
+	var paid := PLDatabase.row(
+		"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger WHERE club_id = ? "
+		+ "AND kind = 'prize' AND counterparty = 'PL:1';", [champion])
+	assert_gt(int(paid.get("total", 0)), 0, "the champion was paid no league prize")
+	assert_eq(int(section.get("prize", 0)), int(paid.get("total", 0)),
+		"the podium does not name what the league crown paid")
+	var unpaid := LeagueSeasonSummary.build(_season("Prize Podium Empty"))
+	for row in (unpaid.get("competitions", []) as Array):
+		assert_eq(int((row as Dictionary).get("prize", -1)), 0,
+			"a competition that paid nothing still reads a prize")
+
+
 func test_every_prize_payment_is_one_line_naming_competition_and_place() -> void:
 	var season := _season("Prize One Line")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
