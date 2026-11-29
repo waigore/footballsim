@@ -10,25 +10,25 @@ static func start_season(screen: Object) -> void:
 		screen.refresh()
 		return
 	screen.nav.clear()
-	screen.report = {}
-	screen.roundup = []
+	screen.state.report = {}
+	screen.state.roundup = []
 	screen.mode = screen.MODE_HUB
-	screen.month = LeagueMonth.state_month(screen.season, screen.month)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 	screen.refresh()
 
 
 static func create(screen: Object) -> void:
-	var comps: Array = screen.wizard.get("competitions", ["PL"])
+	var comps: Array = screen.state.wizard.get("competitions", ["PL"])
 	if comps.is_empty():
 		comps = ["PL"]
-	var name := LeagueStartSheet.save_name(str(screen.wizard.get("name", "")))
+	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
 	var countries: Array = LeagueWizardActions.cups_on(screen)
-	var uefa := bool(screen.wizard.get("uefa", false)) and LeagueEurope.available()
+	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()
 	var created: LeagueSeason = LeagueSeason.create(name,
-		str(screen.wizard["calendar_mode"]), str(screen.wizard["advance_mode"]), 0, comps,
+		str(screen.state.wizard["calendar_mode"]), str(screen.state.wizard["advance_mode"]), 0, comps,
 		not countries.is_empty(), countries, uefa)
 	if created == null:
-		screen.wizard["error"] = "The season could not be created."
+		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
 		return
 	screen.season = created
@@ -36,7 +36,7 @@ static func create(screen: Object) -> void:
 	screen.nav.clear()
 	screen.season_opened.emit(created)
 	screen.mode = screen.MODE_HUB
-	screen.month = LeagueMonth.state_month(screen.season, screen.month)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 	screen.refresh()
 
 
@@ -44,17 +44,17 @@ static func open_save(screen: Object, slug: String) -> void:
 	LeagueSystemActions.unload(screen)
 	var opened: LeagueSeason = LeagueSeason.open(slug)
 	if opened == null:
-		screen.wizard["error"] = LeagueSave.last_error if LeagueSave.last_error != "" \
+		screen.state.wizard["error"] = LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "That save could not be opened."
 		screen.mode = screen.MODE_WIZARD
 		screen.refresh()
 		return
-	screen.open_season(opened, str(opened.state().get("status", "")) == "complete")
+	screen.pages.open_season(opened, str(opened.state().get("status", "")) == "complete")
 
 
 static func delete_save(screen: Object, slug: String) -> void:
 	if screen.season != null and screen.season.save.slug == slug:
 		LeagueSystemActions.unload(screen)
 	LeagueSaveCatalog.remove(slug)
-	screen.saves = LeagueSaveCatalog.list()
+	screen.state.saves = LeagueSaveCatalog.list()
 	screen.refresh()

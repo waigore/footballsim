@@ -20,10 +20,10 @@ static func run(options: Dictionary) -> Dictionary:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
 	var start := season.save.current_date()
 	var finance := MarketFinance.club(club_id)
-	print("ledger: %s opens on %s with %d finance rows" % [
+	MarketSandbox.say("ledger: %s opens on %s with %d finance rows" % [
 		club_id, start, int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM club_finance;").get("n", 0))])
-	print("won: cash %s, wage bill %s, budget %s, ffp %s" % [
+	MarketSandbox.say("won: cash %s, wage bill %s, budget %s, ffp %s" % [
 		MarketCurrency.format(int(finance.get("cash", 0)), currency),
 		MarketCurrency.format(MarketFinance.annual_wages(club_id), currency),
 		MarketCurrency.format(int(finance.get("wage_budget", 0)), currency),
@@ -45,10 +45,10 @@ static func run(options: Dictionary) -> Dictionary:
 		kinds.append(str(row["kind"]))
 	var rows := int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_ledger;").get("n", 0))
 	var tail := MarketFinance.ledger_tail(club_id, 6)
-	print("amortisation %s a season; prize paid to %d clubs; %d ledger rows" % [
+	MarketSandbox.say("amortisation %s a season; prize paid to %d clubs; %d ledger rows" % [
 		MarketCurrency.format(posted, currency), paid, rows])
 	for line in tail:
-		print("  %s  %-14s %s" % [str(line.get("date", "")),
+		MarketSandbox.say("  %s  %-14s %s" % [str(line.get("date", "")),
 			str(line.get("kind", "")).to_upper(),
 			MarketCurrency.format_units(int(line.get("amount", 0)), currency)])
 	var ok := posted > 0 and paid > 0 \

@@ -15,7 +15,7 @@ func _initialize() -> void:
 	await _frames(2)
 	league.screen.click("wleague:LL2")
 	await _shot("issue499_wizard")
-	print("WIZARD competitions=%s" % str(league.screen.wizard.get("competitions", [])))
+	print("WIZARD competitions=%s" % str(league.screen.state.wizard.get("competitions", [])))
 	var season := LeagueSeason.create("Spain Evidence", "generated", "fixture_days", 4960, ["LL", "LL2"])
 	if season == null:
 		print("EXIT could not create the Spanish season")

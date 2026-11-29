@@ -76,7 +76,7 @@ var touch := false
 var fonts: Dictionary = {}
 var menu: MenuScreen = null
 var settings: SettingsScreen = null
-var confirm: ConfirmPrompt = null
+var confirm: ConfirmSheet = null
 var music: MenuMusic = null
 var stills: Array = []
 var motion := 0.0
@@ -92,7 +92,10 @@ func _ready() -> void:
 	fonts = UiChrome.fonts()
 	menu = MenuScreen.new()
 	settings = SettingsScreen.new()
-	confirm = ConfirmPrompt.new()
+	confirm = ConfirmSheet.new()
+	add_child(confirm)
+	confirm.confirmed.connect(_on_confirm_quit)
+	confirm.cancelled.connect(cancel_confirm)
 	music = MenuMusic.new()
 	add_child(music)
 	volume = Prefs.load_bgm(prefs_path)
@@ -164,8 +167,28 @@ func open_quit_confirm() -> void:
 	prev_screen = screen
 	screen = SCREEN_CONFIRM
 	visible = true
+	_raise_confirm()
 	queue_redraw()
 	screen_changed.emit()
+
+
+func confirm_body() -> String:
+	if prev_screen == SCREEN_NONE:
+		return "The match in progress will end and the game will close."
+	return "The game will close."
+
+
+func _raise_confirm() -> void:
+	if confirm == null:
+		return
+	confirm.open("QUIT FOOTBALL SIM?", confirm_body(), "QUIT", "CANCEL", design_vp(), touch)
+	confirm.move_to_front()
+
+
+func _on_confirm_quit() -> void:
+	if screen != SCREEN_CONFIRM:
+		return
+	get_tree().quit()
 
 func back_to_menu() -> void:
 	open_menu(has_match)
@@ -175,6 +198,8 @@ func close(keep_music: bool = false) -> void:
 	screen = SCREEN_NONE
 	prev_screen = SCREEN_NONE
 	visible = false
+	if confirm != null:
+		confirm.close()
 	if music != null and not keep_music:
 		music.stop()
 	screen_changed.emit()
@@ -183,6 +208,8 @@ func cancel_confirm() -> void:
 	if screen != SCREEN_CONFIRM:
 		return
 	prev_screen = SCREEN_NONE if prev_screen == SCREEN_CONFIRM else prev_screen
+	if confirm != null:
+		confirm.close()
 	if prev_screen == SCREEN_SETTINGS:
 		screen = SCREEN_SETTINGS
 		prev_screen = SCREEN_NONE

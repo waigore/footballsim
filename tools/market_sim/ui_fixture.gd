@@ -67,6 +67,6 @@ static func run(options: Dictionary) -> Dictionary:
 		file.store_buffer(bytes)
 		file.close()
 	var news := MarketNews.count(season.save.season_index())
-	print("ui-fixture: %d deals, %d news, wrote %s" % [made, news, out])
+	MarketSandbox.say("ui-fixture: %d deals, %d news, wrote %s" % [made, news, out])
 	season.close()
 	return {"ok": written, "out": out, "deals": made, "news": news}

@@ -329,7 +329,7 @@ func _open_hub() -> LeagueScreen:
 	screen.ui_scale = 1.0
 	screen.touch = true
 	screen.size = Vector2(1280, 800)
-	screen.open_season(season)
+	screen.pages.open_season(season)
 	return screen
 
 
@@ -353,7 +353,7 @@ func test_the_hub_opens_the_menu_from_a_fixture_name() -> void:
 	assert_eq(screen.interest.menu.club_id, club, "the menu named the wrong club")
 	pointer.handle(_up(at), at)
 	assert_true(screen.interest.is_open(), "the hub's opening release closed the menu")
-	screen.close()
+	screen.pages.close()
 	screen.queue_free()
 
 func test_the_hub_menu_door_writes_the_season() -> void:
@@ -370,7 +370,7 @@ func test_the_hub_menu_door_writes_the_season() -> void:
 	assert_true(season.record.interest.is_interested(club), "the door did not follow the club")
 	assert_false(screen.interest.is_open(), "the menu stayed up after the write")
 	assert_false(screen.rows_names.zones.is_empty(), "the sheet did not repaint after the write")
-	screen.close()
+	screen.pages.close()
 	screen.queue_free()
 
 func test_escape_puts_the_menu_away_before_the_sheet() -> void:
@@ -383,7 +383,7 @@ func test_escape_puts_the_menu_away_before_the_sheet() -> void:
 	assert_true(screen.key(KEY_ESCAPE), "the key was not taken")
 	assert_false(screen.interest.is_open(), "ESC left the menu up")
 	assert_true(screen.is_open(), "ESC closed the season sheet as well")
-	screen.close()
+	screen.pages.close()
 	screen.queue_free()
 
 

@@ -27,18 +27,19 @@ static func run(options: Dictionary) -> Dictionary:
 	var terms := terms_for(player, options)
 	var opened := MarketDeals.propose(season.save, from, to, player, terms, date)
 	var deal_id := str(opened.get("deal", ""))
-	print("proposed %s: %s -> %s for %s on %s" % [deal_id, from, to,
+	MarketSandbox.say("proposed %s: %s -> %s for %s on %s" % [deal_id, from, to,
 		MarketCurrency.format(int(terms["fee"])), date])
 	var inject := str(options.get("inject", ""))
 	var mode := {}
 	if inject == "list":
 		mode["list"] = "refuse"
 	var agreed := MarketDeals.agree(deal_id, date, mode)
-	print("agreed: %s (%s)" % [str(agreed.get("state", "")), str(agreed.get("reason", ""))])
+	MarketSandbox.say("agreed: %s (%s)" % [str(agreed.get("state", "")),
+		str(agreed.get("reason", ""))])
 	if str(agreed.get("state", "")) == MarketDealRecords.CLEARANCE_PENDING and inject != "clearance":
 		agreed = MarketDeals.resolve_clearance(deal_id, str(agreed.get("clears_on", date)),
 			{"clearance": "pass", "defer": true})
-		print("cleared: %s" % str(agreed.get("state", "")))
+		MarketSandbox.say("cleared: %s" % str(agreed.get("state", "")))
 	var done := {}
 	match inject:
 		"clearance":
@@ -52,9 +53,9 @@ static func run(options: Dictionary) -> Dictionary:
 			done = MarketDeals.seal(deal_id, date, mode)
 	var buyer := MarketDealRules.club_row(to)
 	var registration := MarketDealRecords.registration(player, str(buyer.get("competition_id", "")))
-	print("signed: %s; cash %s; registration %s" % [str(done.get("state", "")),
+	MarketSandbox.say("signed: %s; cash %s; registration %s" % [str(done.get("state", "")),
 		MarketCurrency.format(int(done.get("cash", 0))), str(registration.get("state", "none"))])
-	print("market_sim deal: " + JSON.stringify(done))
+	MarketSandbox.say("market_sim deal: " + JSON.stringify(done))
 	season.close()
 	return done
 
