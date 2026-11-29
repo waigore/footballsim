@@ -19,6 +19,8 @@ var friendly := true
 var stage := ""
 var leg := 0
 var legs := 0
+var round_name := ""
+var round_text := ""
 
 
 var home_short := ""
@@ -41,6 +43,8 @@ func bind_fixture(home_id: String, fixture: Dictionary, away_id: String = "") ->
 	stage = str(fixture.get("stage", ""))
 	leg = int(fixture.get("leg", 0))
 	legs = 0
+	round_name = ""
+	round_text = ""
 	if stage != "":
 		_bind_tie(fixture)
 	home_short = short_name
@@ -55,10 +59,21 @@ func _bind_tie(fixture: Dictionary) -> void:
 			competition_id = cid
 			short_name = str(comp.get("short_name", comp.get("name", cid)))
 			full_name = str(comp.get("name", short_name))
-	if LeagueUefa.is_continental(competition_id):
-		legs = int(LeagueUefa.round_rule(competition_id, stage).get("legs", 0))
-	else:
-		legs = int(LeagueCup.round_rule(competition_id, stage).get("legs", 1))
+	var continental := LeagueUefa.is_continental(competition_id)
+	if continental and stage == LeagueUefa.LEAGUE_STAGE:
+		return
+	if continental:
+		var uefa := LeagueUefa.round_rule(competition_id, stage)
+		legs = int(uefa.get("legs", 0))
+		round_name = LeagueEurope.badge(stage)
+		round_text = str(uefa.get("name", "")).to_lower()
+		if round_text == "":
+			round_text = round_name.to_lower()
+		return
+	var cup := LeagueCup.round_rule(competition_id, stage)
+	legs = int(cup.get("legs", 1))
+	round_name = str(cup.get("name", stage)).to_upper()
+	round_text = str(cup.get("name", stage)).to_lower()
 
 
 func bind_friendly(home_id: String = "", away_id: String = "") -> void:
@@ -70,6 +85,8 @@ func bind_friendly(home_id: String = "", away_id: String = "") -> void:
 	stage = ""
 	leg = 0
 	legs = 0
+	round_name = ""
+	round_text = ""
 	home_short = str(TeamData.get_team(home_id).get("competition_short", ""))
 	away_short = str(TeamData.get_team(away_id).get("competition_short", ""))
 
@@ -94,47 +111,19 @@ func caption() -> String:
 
 
 func round_label() -> String:
-	var name := _round_name()
-	if name == "":
+	if round_name == "":
 		return ""
 	if leg > 0 and legs > 1:
-		return "%s · %s LEG" % [name, _ordinal(leg)]
-	return name
+		return "%s · %s LEG" % [round_name, _ordinal(leg)]
+	return round_name
 
 
 func round_prose() -> String:
-	var name := _round_prose_name()
-	if name == "":
+	if round_text == "":
 		return ""
 	if leg > 0 and legs > 1:
-		return "%s, %s leg" % [name, _ordinal(leg).to_lower()]
-	return name
-
-
-func _round_prose_name() -> String:
-	if stage == "":
-		return ""
-	if LeagueUefa.is_continental(competition_id):
-		if stage == LeagueUefa.LEAGUE_STAGE:
-			return ""
-		var rule := LeagueUefa.round_rule(competition_id, stage)
-		if not rule.is_empty() and str(rule.get("name", "")) != "":
-			return str(rule["name"]).to_lower()
-		return LeagueEurope.badge(stage)
-	var cup := LeagueCup.round_rule(competition_id, stage)
-	if not cup.is_empty() and str(cup.get("name", "")) != "":
-		return str(cup["name"]).to_lower()
-	return stage
-
-
-func _round_name() -> String:
-	if stage == "":
-		return ""
-	if LeagueUefa.is_continental(competition_id):
-		if stage == LeagueUefa.LEAGUE_STAGE:
-			return ""
-		return LeagueEurope.badge(stage)
-	return str(LeagueCup.round_rule(competition_id, stage).get("name", stage)).to_upper()
+		return "%s, %s leg" % [round_text, _ordinal(leg).to_lower()]
+	return round_text
 
 
 static func _ordinal(n: int) -> String:
