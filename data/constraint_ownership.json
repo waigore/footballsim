@@ -102,20 +102,6 @@
       ]
     },
     {
-      "id": "C-GEOM-04",
-      "owner": "season-geometry",
-      "cited_by": [
-        "rollover"
-      ]
-    },
-    {
-      "id": "C-GEOM-05",
-      "owner": "season-geometry",
-      "cited_by": [
-        "fixtures"
-      ]
-    },
-    {
       "id": "C-FIX-01",
       "owner": "fixtures",
       "cited_by": []
@@ -363,6 +349,16 @@
     {
       "id": "C-ARREARS-02",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-04",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-05",
+      "owner": "season-geometry",
       "cited_by": []
     }
   ]

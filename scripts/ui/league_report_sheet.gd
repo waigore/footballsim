@@ -12,6 +12,14 @@ const PLAY_W := 44.0
 const PLAY_H := 26.0
 const GUTTER := 16.0
 
+const COMPACT_H := 30.0
+const COMPACT_GAP := 4.0
+const MIN_COL := 460.0
+const GRID_EDGE := 24.0
+const NAME_INSET := 12.0
+const SCORE_W := 54.0
+const NAME_GAP := 8.0
+
 const ROW_H := 20.0
 const CLIP_H := 40.0
 
@@ -33,6 +41,38 @@ var names := InterestNames.new()
 static func columns(vp: Vector2) -> Dictionary:
 	var w := (vp.x - 48.0 - GUTTER) * 0.5
 	return {"home_x": 24.0, "away_x": 24.0 + w + GUTTER, "w": maxf(w, 120.0)}
+
+
+static func grid(vp: Vector2, touch: bool = false) -> Dictionary:
+	var room: float = vp.x - GRID_EDGE * 2.0
+	var cols := 2 if room - GUTTER >= MIN_COL * 2.0 else 1
+	var w: float = (room - GUTTER * float(cols - 1)) / float(cols)
+	var xs: Array = []
+	for i in range(cols):
+		xs.append(GRID_EDGE + (w + GUTTER) * float(i))
+	return {"cols": cols, "w": w, "x": xs, "h": UiChrome.tap_h(COMPACT_H, touch),
+		"gap": COMPACT_GAP}
+
+
+static func compact_bands(rect: Rect2) -> Dictionary:
+	var mid: float = rect.get_center().x
+	var room: float = rect.size.x * 0.5 - NAME_INSET - SCORE_W * 0.5 - NAME_GAP
+	return {"home_x": rect.position.x + NAME_INSET, "home_w": maxf(room, 40.0),
+		"score_x": mid, "away_r": rect.end.x - NAME_INSET, "away_w": maxf(room, 40.0)}
+
+
+static func compact_cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dictionary:
+	var bands := compact_bands(rect)
+	var home: String = LeagueColumns.fit_name(str(fixture.get("home_name", "")), bold, 12,
+		float(bands["home_w"]))
+	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, 12,
+		float(bands["away_w"]))
+	return {
+		"home": {"text": home, "x": float(bands["home_x"]), "w": float(bands["home_w"])},
+		"score": {"text": "%d  –  %d" % [int(fixture.get("home_goals", 0)),
+			int(fixture.get("away_goals", 0))], "x": float(bands["score_x"])},
+		"away": {"text": away, "right": float(bands["away_r"]), "w": float(bands["away_w"])},
+	}
 
 
 static func block_fixture(report: Dictionary) -> Dictionary:
@@ -100,19 +140,32 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		y = HEADER + strip + 14.0
 	var rows := shown(roundup, flags)
 	var last_comp := ""
+	var place := grid(vp, touch)
+	var cols := int(place["cols"])
+	var line_h := float(place["h"])
+	var step := line_h + float(place["gap"])
+	var col := 0
 	for report in rows:
 		var fx := block_fixture(report)
 		var comp := str(fx.get("competition_id", ""))
 		if bool(flags["mixed"]) and comp != last_comp:
+			if col > 0:
+				y += step
+				col = 0
 			last_comp = comp
 			items.append({"id": "", "kind": "league_head", "competition": comp,
 				"matchday": int(fx.get("matchday", 1)),
 				"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})
 			y += 18.0
-		var row := Rect2(24.0, y, vp.x - 48.0, LeagueBlock.height(fx) + 10.0)
+		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), line_h)
 		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
-			"report": report, "rect": row, "centered_score": true})
-		y += row.size.y + 6.0
+			"compact": true, "report": report, "rect": row})
+		col += 1
+		if col >= cols:
+			y += step
+			col = 0
+	if col > 0:
+		y += step
 	if rows.is_empty() and not roundup.is_empty():
 		items.append({"id": "", "kind": "note", "label": "No results match these filters.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
@@ -264,14 +317,7 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 			LeagueExtra.draw_league_head(c, rect, str(item.get("competition", "")),
 				int(item.get("matchday", 1)), fonts)
 		elif kind == "result":
-			var block := block_fixture(item["report"])
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
-			var home_id := str(block.get("home_club_id", ""))
-			var away_id := str(block.get("away_club_id", ""))
-			LeagueBlock.paint(c, rect, block, fonts, names,
-				LeagueInterestMark.ink(interest, home_id),
-				LeagueInterestMark.ink(interest, away_id), false,
-				bool(item.get("centered_score", false)))
+			_draw_compact(c, rect, item, fonts, interest)
 		elif kind == "note":
 			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0),
 				str(item["label"]), 11, UiChrome.C_SOFT, med)
@@ -284,10 +330,32 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 			_draw_event(c, rect, item, fonts, interest)
 
 
+func _draw_compact(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary,
+		interest: Dictionary) -> void:
+	var fx := block_fixture(item["report"])
+	var bold: Font = fonts["bold"]
+	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
+	var base: float = rect.position.y + rect.size.y * 0.5 + 4.0
+	var cells := compact_cells(rect, fx, bold)
+	var home_id := str(fx.get("home_club_id", ""))
+	var away_id := str(fx.get("away_club_id", ""))
+	InterestNames.run(c, names, home_id, str(cells["home"]["text"]),
+		Vector2(float(cells["home"]["x"]), base), 12,
+		LeagueInterestMark.ink(interest, home_id), bold)
+	UiChrome.text_c(c, float(cells["score"]["x"]), base, str(cells["score"]["text"]), 12,
+		UiChrome.C_TEXT, bold)
+	var away_text := str(cells["away"]["text"])
+	var away_w: float = UiChrome.text_width(bold, away_text, 12)
+	InterestNames.run(c, names, away_id, away_text,
+		Vector2(float(cells["away"]["right"]) - away_w, base), 12,
+		LeagueInterestMark.ink(interest, away_id), bold)
+
+
 func _draw_play(c: CanvasItem, rect: Rect2, bold: Font) -> void:
 	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.55), 1)
 	var mid: float = rect.position.y + rect.size.y * 0.5 + UiChrome.RISE
 	UiChrome.text_c(c, rect.get_center().x, mid, "▶ PLAY", 10, UiChrome.C_GOLD, bold)
+
 
 func _draw_event(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary,
 		interest: Dictionary) -> void:

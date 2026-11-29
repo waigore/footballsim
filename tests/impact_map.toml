@@ -387,8 +387,8 @@ suites = [
 ]
 
 # The seam (#676): the shared registry checker, the ownership map, the oracle
-# dispatch and the namespaced breach record. One small set so a seam edit runs
-# every domain oracle it can move.
+# dispatch and the named breach record. One small set so a seam edit runs every
+# domain oracle it can move.
 [domains.constraints_seam]
 suites = [
   "test_rollover_constraints.gd",
@@ -398,8 +398,8 @@ suites = [
   "test_market_constraints.gd",
 ]
 
-# The rollover domain (#673): the season bump, the step trace and the plugins
-# that run at the boundary. The rollover suite already owns the boundary.
+# The rollover domain (#673): the season bump, the step trace and the plugin
+# that runs at the boundary. The rollover suite already owns the boundary.
 [domains.rollover_constraints]
 suites = [
   "test_rollover_constraints.gd",
@@ -1143,9 +1143,8 @@ domain = "market_prize"
 match = "scripts/sim/league/season_settle.gd*"
 domain = "constraints_seam"
 
-# Cup draw install writes fixtures and runs the schedule oracle (#675). Ahead
-# of the league_* catch-all so a scan-site edit never expands the full league
-# group past the tier-1 budget.
+# Cup draw / fixture install writers (#675): before the league_* catch-all so
+# a schedule-audit edit runs the small fixtures set, not the whole season group.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "fixtures_constraints"
@@ -1158,12 +1157,6 @@ domain = "league"
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
-
-# The rollover constraint oracle (#673): ahead of the season_bridge catch-all
-# so a boundary-oracle edit runs the rollover suites, not the whole league group.
-[[rules]]
-match = "scripts/sim/league/rollover_constraints.gd*"
-domain = "rollover_constraints"
 
 [[rules]]
 match = "scripts/sim/season_bridge/**"
@@ -1672,44 +1665,9 @@ domain = "lineup_constraints"
 match = "tools/formal/lineup/**"
 domain = "lineup_constraints"
 
-# The season-geometry constraint domain (#672): the geometry oracle, its plant
-# loader and the registry. The geometry_* prefix keeps these off the season_*
-# and league_* catch-alls.
-[[rules]]
-match = "scripts/sim/league/geometry_*.gd*"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "tests/test_season_geometry_constraints.gd*"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "tests/test_season_geometry_fuzz.gd*"
-domain = "season_geometry_fuzz"
-
-[[rules]]
-match = "data/season_geometry_constraints.json"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "data/season_geometry_constraints.md"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "data/season_geometry_plants.json"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "tools/check_season_geometry_constraints.py"
-domain = "season_geometry_constraints"
-
-[[rules]]
-match = "tools/formal/season_geometry/**"
-domain = "season_geometry_constraints"
-
 # The seam (#676): the shared checker, the ownership map, the dispatch and the
-# plant loader. Ahead of every domain rule so a seam edit runs the domain
-# oracles it can move instead of one broad tree.
+# plant loader. Before every domain rule so a seam edit runs the domain oracles
+# it can move instead of one broad tree.
 [[rules]]
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
@@ -1730,7 +1688,12 @@ domain = "constraints_seam"
 match = "data/constraint_ownership.json"
 domain = "constraints_seam"
 
-# The rollover domain (#673): the trace and its registry.
+# The rollover domain (#673): the trace and its registry. Ahead of the
+# season_bridge catch-all so a boundary-oracle edit runs the rollover suites.
+[[rules]]
+match = "scripts/sim/league/rollover_constraints.gd*"
+domain = "rollover_constraints"
+
 [[rules]]
 match = "tests/test_rollover_constraints.gd*"
 domain = "rollover_constraints"
@@ -1751,8 +1714,7 @@ domain = "rollover_constraints"
 match = "tools/formal/rollover/**"
 domain = "rollover_constraints"
 
-# The substitutions domain (#674): the counter oracle and the engine hooks it
-# audits. The laws and extra-time suites pin the grants.
+# The substitutions domain (#674): the counter oracle and the engine hook.
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
@@ -1801,6 +1763,41 @@ domain = "fixtures_constraints"
 [[rules]]
 match = "tools/formal/fixtures/**"
 domain = "fixtures_constraints"
+
+# The season-geometry constraint domain (#672): the geometry oracle, its plant
+# loader and the registry. The geometry_* prefix keeps these off the season_*
+# and league_* catch-alls.
+[[rules]]
+match = "scripts/sim/league/geometry_*.gd*"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tests/test_season_geometry_constraints.gd*"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tests/test_season_geometry_fuzz.gd*"
+domain = "season_geometry_fuzz"
+
+[[rules]]
+match = "data/season_geometry_constraints.json"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "data/season_geometry_constraints.md"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "data/season_geometry_plants.json"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tools/check_season_geometry_constraints.py"
+domain = "season_geometry_constraints"
+
+[[rules]]
+match = "tools/formal/season_geometry/**"
+domain = "season_geometry_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
@@ -1904,8 +1901,8 @@ domain = "league_rules"
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
 
-# Fixture install runs the schedule oracle (#675). Ahead of the data league_*
-# catch-all so a scan-site edit stays on the fixtures domain.
+# The fixture writer (#675): before the league_* data catch-all so a schedule
+# audit edit runs the fixtures suites, not the whole snapshot group.
 [[rules]]
 match = "scripts/data/league_fixtures.gd*"
 domain = "fixtures_constraints"
