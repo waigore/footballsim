@@ -13,6 +13,7 @@ var mouse := Vector2(-1000, -1000)
 
 
 var holding := false
+var drag_from := Vector2(-10000, -10000)
 var buttons: Array = []
 var body: WikiBody = null
 
@@ -139,8 +140,16 @@ func set_currency(code: String) -> bool:
 
 
 func _strip_sync() -> void:
-	var width: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-	strip.rebuild(page_data, f_bold, width)
+	var band: Rect2 = strip_band()
+	strip.rebuild(page_data, f_bold, band.size.x, band.size.y)
+
+
+func strip_band() -> Rect2:
+	return WikiHeader.strip_band(design_vp(), touch)
+
+
+func press_at(p: Vector2) -> void:
+	drag_from = p
 
 
 func click(id: String) -> void:
@@ -190,7 +199,7 @@ func _process(d: float) -> void:
 		body.mouse = mouse
 		body.position = box.position
 		body.size = box.size
-		var width: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-		if strip.stale(page_data, width):
+		var band: Rect2 = strip_band()
+		if strip.stale(page_data, band.size.x, band.size.y):
 			_strip_sync()
 	queue_redraw()

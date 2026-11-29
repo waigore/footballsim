@@ -16,7 +16,12 @@ func button_at(p: Vector2) -> String:
 	return ""
 
 
-func scroll_by(delta: float, _dx: float = 0.0) -> void:
+func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
+			and screen.strip_band().has_point(screen.drag_from):
+		if screen.strip.scroll_by(dx):
+			screen.queue_redraw()
+		return
 	if screen.body != null:
 		screen.body.scroll_by(delta)
 
