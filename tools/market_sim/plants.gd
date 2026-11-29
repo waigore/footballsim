@@ -39,6 +39,10 @@ static func expected(spec: Dictionary) -> Array:
 	return out
 
 
+static func miss(spec: Dictionary) -> bool:
+	return bool(spec.get("miss", false))
+
+
 static func scope(spec: Dictionary, fallback: String = "world") -> String:
 	return str(spec.get("scope", fallback))
 

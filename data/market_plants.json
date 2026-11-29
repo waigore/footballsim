@@ -244,6 +244,13 @@
       ],
       "prize": true,
       "alloy": {"broken": "tv_twin"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-MONEY-02"],
+      "scope": "deal",
+      "miss": true,
+      "sql": ["UPDATE deal SET war_id = 'control_noop' WHERE id = ?;"]
     }
   ]
 }

@@ -8,8 +8,9 @@ tier nor a deferral, or when a tier is unknown.
 
 Usage:
     python tools/check_market_constraints.py --check --print-summary
+    python tools/check_market_constraints.py --plants --print-summary
     python tools/check_market_constraints.py --alloy tools/formal/market/model.als
-    python tools/check_market_constraints.py --oracle tools/market_sim/constraints.gd
+    python tools/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
     python tools/check_market_constraints.py --self-test
 """
 
@@ -46,7 +47,7 @@ SCOPES_RE = re.compile(r"const\s+SCOPES\s*:=\s*\[(.*?)\]", re.DOTALL)
 PLANT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 PROBE_RE = re.compile(r"_probe\(\s*\"([a-z0-9_]+)\"")
 PLANTS_TABLE_RE = re.compile(r"const\s+PLANTS\s*:=")
-PLANT_FLAGS = ("month", "red", "silent", "gate", "fuzz", "prize")
+PLANT_FLAGS = ("month", "red", "silent", "gate", "fuzz", "prize", "miss")
 
 
 def load_registry(path: Path = REGISTRY_PATH) -> dict:
@@ -172,11 +173,12 @@ def check_alloy(path: Path, registry: dict) -> list[str]:
 
 def check_oracle(path: Path, registry: dict) -> list[str]:
     if not path.exists():
-        print("no oracle")
-        return []
+        return [f"{path}: the oracle file is missing"]
     source = path.read_text(encoding="utf-8")
     match = DEFERRED_TABLE_RE.search(source)
-    deferred_in_oracle = set(ALLOY_ID_RE.findall(match.group(1))) if match else set()
+    if match is None:
+        return [f"{path}: the oracle declares no DEFERRED table"]
+    deferred_in_oracle = set(ALLOY_ID_RE.findall(match.group(1)))
     deferred_in_registry = {
         str(entry.get("id", ""))
         for entry in registry.get("predicates", [])
@@ -273,11 +275,14 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
     problems: list[str] = []
     seen: set[str] = set()
     mapped: set[str] = set()
+    controls = 0
     for plant in plants.get("plants", []):
         if not isinstance(plant, dict):
             problems.append("a plant entry is not an object")
             continue
         problems.extend(validate_plant(plant, seen, registry, scopes, broken_dir))
+        if plant.get("miss"):
+            controls += 1
         alloy = plant.get("alloy")
         if isinstance(alloy, dict) and alloy.get("broken"):
             mapped.add(str(alloy["broken"]))
@@ -285,7 +290,12 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
         for path in sorted(broken_dir.glob("*.als")):
             if path.stem not in mapped:
                 problems.append(f"{path.stem}: the broken variant has no plant to prove it")
-    return problems, {"plants": len(seen), "alloy": len(mapped)}
+    if controls == 0:
+        problems.append(
+            "the corpus holds no must-miss control plant (miss: true), so every "
+            "caught plant could pass by accident"
+        )
+    return problems, {"plants": len(seen), "alloy": len(mapped), "controls": controls}
 
 
 def check_consumers(plants: dict, sources: dict[Path, str]) -> list[str]:
@@ -323,6 +333,8 @@ SAMPLE_PLANTS = {
         {"name": "clean_plant", "expected": ["C-MONEY-01"], "scope": "deal",
          "sql": ["UPDATE deal SET state = 'agreed' WHERE id = ?;"],
          "alloy": {"broken": "real_variant"}},
+        {"name": "control_plant", "expected": ["C-MONEY-01"], "scope": "deal", "miss": True,
+         "sql": ["UPDATE deal SET war_id = 'control_plant' WHERE id = ?;"]},
     ],
 }
 
@@ -369,6 +381,12 @@ def self_test() -> int:
         oracle.write_text('const DEFERRED := ["C-GHOST-01"]\n', encoding="utf-8")
         if not check_oracle(oracle, SAMPLE_REGISTRY):
             problems.append("self-test: an extra oracle deferral was not caught")
+        oracle.unlink()
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: a missing oracle file was not caught")
+        oracle.write_text("const SCOPES := []\n", encoding="utf-8")
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: an oracle with no DEFERRED table was not caught")
 
         model = Path(scratch) / "model.als"
         model.write_text("sig A {}\nassert NoId { some A }\ncheck NoId\n", encoding="utf-8")
@@ -388,8 +406,18 @@ def self_test() -> int:
                                                   broken_dir)
         if clean_plants:
             problems.extend(f"self-test: a clean corpus flagged: {p}" for p in clean_plants)
-        if plant_counts != {"plants": 1, "alloy": 1}:
+        if plant_counts != {"plants": 2, "alloy": 1, "controls": 1}:
             problems.append(f"self-test: wrong plant summary {plant_counts}")
+
+        no_control = {"plants": [SAMPLE_PLANTS["plants"][0]]}
+        if not check_plants(no_control, SAMPLE_REGISTRY, scopes, broken_dir)[0]:
+            problems.append("self-test: a corpus with no control plant was not caught")
+
+        bad_miss = {"plants": [SAMPLE_PLANTS["plants"][0],
+                                {"name": "bad_miss", "expected": ["C-MONEY-01"],
+                                 "scope": "deal", "miss": "yes"}]}
+        if not check_plants(bad_miss, SAMPLE_REGISTRY, scopes, broken_dir)[0]:
+            problems.append("self-test: a non-boolean miss flag was not caught")
 
         plant_cases = {
             "ghost_id": {"plants": [{"name": "ghost_plant", "expected": ["C-GHOST-01"],
@@ -409,6 +437,7 @@ def self_test() -> int:
                                           "expected": ["C-MONEY-01"], "scope": "deal"}]},
         }
         for name, corpus in plant_cases.items():
+            corpus = {"plants": corpus["plants"] + [SAMPLE_PLANTS["plants"][1]]}
             found, _ = check_plants(corpus, SAMPLE_REGISTRY, scopes, broken_dir)
             if not found:
                 problems.append(f"self-test: plant case {name} was not caught")
@@ -423,6 +452,8 @@ def self_test() -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="registry vs prose page")
+    parser.add_argument("--plants", action="store_true",
+                        help="the plant corpus vs the registry, scopes, Alloy maps and consumers")
     parser.add_argument("--print-summary", action="store_true",
                         help="print the counts line and exit")
     parser.add_argument("--alloy", type=Path, help="compare an Alloy model's IDs")
@@ -437,8 +468,12 @@ def main(argv: list[str] | None = None) -> int:
     plants = load_plants()
     scopes = oracle_scopes()
     exit_code = 0
-    if args.check:
-        problems, counts = check(registry, page_ids(args.page))
+    if args.check or args.plants:
+        problems: list[str] = []
+        counts = {"total": 0, "with_tiers": 0, "deferred": 0}
+        if args.check:
+            registry_problems, counts = check(registry, page_ids(args.page))
+            problems.extend(registry_problems)
         plant_problems, plant_counts = check_plants(plants, registry, scopes)
         problems.extend(plant_problems)
         problems.extend(check_consumers(
@@ -452,7 +487,7 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"{counts['total']} predicates, {counts['with_tiers']} with tiers, "
                 f"{counts['deferred']} deferred, {plant_counts['plants']} plants, "
-                f"{plant_counts['alloy']} alloy maps"
+                f"{plant_counts['controls']} controls, {plant_counts['alloy']} alloy maps"
             )
     if args.alloy:
         problems = check_alloy(args.alloy, registry)
@@ -466,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAIL {problem}", file=sys.stderr)
         if problems:
             exit_code = 1
-    if not (args.check or args.alloy or args.oracle):
+    if not (args.check or args.plants or args.alloy or args.oracle):
         parser.print_help()
         return 0
     return exit_code

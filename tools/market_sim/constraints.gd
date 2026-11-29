@@ -81,23 +81,30 @@ static func _answer(scope: String, plant: String, clean: Dictionary, deal_id: St
 
 
 static func _planted(scope: String, plant: String, deal_id: String, out: Dictionary) -> Dictionary:
-	var upper := plant.to_upper()
-	if MarketConstraints.DEFERRED.has(upper):
-		out["ok"] = false
-		out["reason"] = "deferred predicate"
-		MarketSandbox.say("constraints: %s is deferred; the check did not run" % upper)
-		return out
 	if not MarketPlants.has(plant):
 		out["ok"] = false
 		out["reason"] = "unknown_plant"
+		out["known"] = MarketPlants.names()
+		MarketSandbox.say("constraints: unknown plant %s (known: %s)" % [plant,
+			", ".join(PackedStringArray(MarketPlants.names()))])
 		return out
 	var spec := MarketPlants.plant(plant)
+	var expected := MarketPlants.expected(spec)
+	var plant_scope := MarketPlants.scope(spec, scope)
+	var before := MarketConstraints.scan(plant_scope, deal_id)
+	for item in before.get("breaches", []):
+		if expected.has(str(item.get("id", ""))):
+			out["ok"] = false
+			out["reason"] = "dirty_save"
+			out["planted"] = plant
+			MarketSandbox.say("constraints: %s already reports before planting; the check did not run"
+				% str(item.get("id", "")))
+			return out
 	if bool(spec.get("month", false)):
 		_drive_month(deal_id, spec)
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(MarketPlants.scope(spec, scope), deal_id,
+	var after := MarketConstraints.scan(plant_scope, deal_id,
 		MarketPlants.overrides(spec, deal_id))
-	var expected := MarketPlants.expected(spec)
 	var first := ""
 	if not expected.is_empty():
 		first = str(expected[0])
@@ -109,6 +116,12 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 	out["expected"] = first
 	out["caught"] = named
 	out["after"] = after.get("breaches", [])
+	if MarketPlants.miss(spec):
+		out["control"] = true
+		out["ok"] = not named
+		MarketSandbox.say("constraints: control %s -> %s %s" % [plant, first,
+			"named" if named else "held"])
+		return out
 	out["ok"] = named
 	MarketSandbox.say("constraints: planted %s -> %s %s" % [plant, first,
 		"caught" if named else "MISSED"])
