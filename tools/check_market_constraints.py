@@ -306,7 +306,10 @@ def check_consumers(plants: dict, sources: dict[Path, str]) -> list[str]:
     }
     problems: list[str] = []
     for path, source in sources.items():
-        label = path.relative_to(ROOT).as_posix()
+        try:
+            label = path.relative_to(ROOT).as_posix()
+        except ValueError:
+            label = path.name
         if "MarketPlants" not in source:
             problems.append(f"{label}: the consumer does not load the plant corpus")
             continue
@@ -441,6 +444,21 @@ def self_test() -> int:
             found, _ = check_plants(corpus, SAMPLE_REGISTRY, scopes, broken_dir)
             if not found:
                 problems.append(f"self-test: plant case {name} was not caught")
+
+        consumer = Path(scratch) / "consumer.gd"
+        consumer.write_text("extends RefCounted\nstatic func _probe() -> void:\n"
+                            "\tpass\n", encoding="utf-8")
+        if not check_consumers(SAMPLE_PLANTS, {consumer: consumer.read_text(encoding="utf-8")}):
+            problems.append("self-test: a consumer that skips the corpus was not caught")
+        consumer.write_text("var corpus = MarketPlants.all()\nconst PLANTS := {}\n",
+                            encoding="utf-8")
+        if not check_consumers(SAMPLE_PLANTS, {consumer: consumer.read_text(encoding="utf-8")}):
+            problems.append("self-test: a reappeared PLANTS table was not caught")
+        consumer.write_text("var corpus = MarketPlants.all()\n"
+                            "static func _probe() -> void:\n\t_probe(\"ghost_plant\")\n",
+                            encoding="utf-8")
+        if not check_consumers(SAMPLE_PLANTS, {consumer: consumer.read_text(encoding="utf-8")}):
+            problems.append("self-test: a probe of an unknown plant was not caught")
 
     if problems:
         print("\n".join(problems), file=sys.stderr)
