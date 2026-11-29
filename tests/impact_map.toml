@@ -278,28 +278,13 @@ suites = [
   "test_youth_intake.gd",
 ]
 
-# The market sandbox (#473): one verb per subsystem, the allowlist gate, the
-# CLI, the shared fixture and every market suite the verbs lean on. Kept as its
-# own domain so a sandbox/CLI edit does not pull the whole league surface past
-# the tier-1 five-minute budget.
+# The market sandbox (#473): its own gate. Behaviour stays on the per-level
+# domains (market_deals, market_levels, market_ai, market_ffp, and so on); this
+# domain exists so the sandbox, the shared fixture and the CLI run their own
+# suite without dragging every market behaviour suite into tier 1 at once.
 [domains.market]
 suites = [
   "test_market_sandbox.gd",
-  "test_market_deals.gd",
-  "test_market_contracts.gd",
-  "test_market_finance.gd",
-  "test_market_loans.gd",
-  "test_market_clauses.gd",
-  "test_market_clearance.gd",
-  "test_market_windows.gd",
-  "test_market_registration.gd",
-  "test_market_ffp.gd",
-  "test_market_news.gd",
-  "test_market_ai.gd",
-  "test_market_move.gd",
-  "test_market_ui.gd",
-  "test_youth_intake.gd",
-  "test_season_rollover.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
