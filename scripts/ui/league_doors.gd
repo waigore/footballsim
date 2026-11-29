@@ -45,25 +45,25 @@ static func text_key(screen, code: int, unicode: int) -> bool:
 
 static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_WIZARD:
-		if _edit(screen.wizard, code, ch):
+		if _edit(screen.state.wizard, code, ch):
 			screen.refresh()
 			return true
 	if screen.mode == screen.MODE_SYSTEM and LeagueSystemActions.type_name(screen, code, ch):
 		return true
 
 	if screen.mode == screen.MODE_INTEREST:
-		var query := str(screen.interest_query)
+		var query := str(screen.state.interest_query)
 		var typed: Array = LeagueTextField.type_char(query, ch) if ch != "" \
 			else LeagueTextField.type_name(query, code)
 		if bool(typed[0]):
-			screen.interest_query = str(typed[1]).to_lower()
+			screen.state.interest_query = str(typed[1]).to_lower()
 			screen.refresh()
 			return true
 
 	if screen.mode == screen.MODE_STATS:
-		var typed_stats: Array = LeagueTextField.type_name(str(screen.stats_filter.get("team", "")), code)
+		var typed_stats: Array = LeagueTextField.type_name(str(screen.state.stats_filter.get("team", "")), code)
 		if bool(typed_stats[0]):
-			screen.stats_filter["team"] = str(typed_stats[1])
+			screen.state.stats_filter["team"] = str(typed_stats[1])
 			screen.refresh()
 			return true
 	if screen.mode != screen.MODE_REPORT or code < KEY_1 or code > KEY_9:
@@ -109,7 +109,7 @@ static func press(screen, id: String) -> void:
 	if LeagueMarketDoors.press(screen, id):
 		return
 	if id.begins_with("match:"):
-		screen.show_report(id.substr(6))
+		screen.pages.show_report(id.substr(6))
 	elif id.begins_with("goal:"):
 		LeagueGoalDoors.play(screen, int(id.substr(5)))
 	elif id.begins_with("club:"):
@@ -122,20 +122,20 @@ static func press(screen, id: String) -> void:
 	elif id.begins_with("open:"):
 		LeagueSaveDoors.open_save(screen, id.substr(5))
 	elif id.begins_with("delete:"):
-		screen.delete.ask_from(screen.saves, id.substr(7))
+		screen.delete.ask_from(screen.state.saves, id.substr(7))
 		screen.refresh()
 	elif id.begins_with("wleague:"):
 		LeagueWizardActions.toggle_league(screen, id.substr(8))
 	elif id == "wuefa":
-		screen.wizard["uefa"] = not bool(screen.wizard.get("uefa", false))
+		screen.state.wizard["uefa"] = not bool(screen.state.wizard.get("uefa", false))
 		screen.refresh()
 	elif id.begins_with("wcups:"):
 		LeagueWizardActions.toggle_cups(screen, id.substr(6))
 	elif id.begins_with("mode:"):
-		screen.wizard["calendar_mode"] = id.substr(5)
+		screen.state.wizard["calendar_mode"] = id.substr(5)
 		screen.refresh()
 	elif id.begins_with("adv:"):
-		screen.wizard["advance_mode"] = id.substr(4)
+		screen.state.wizard["advance_mode"] = id.substr(4)
 		screen.refresh()
 	elif id.begins_with("day:"):
 		LeagueCalendar.pick(screen, id.substr(4))
@@ -168,7 +168,7 @@ static func press(screen, id: String) -> void:
 	elif id == "back":
 		back(screen)
 	elif id == "menu":
-		screen.close()
+		screen.pages.close()
 	elif id == "table":
 		open_table(screen)
 	elif id == "calendar":
@@ -197,18 +197,18 @@ static func back(screen) -> void:
 		screen.delete.cancel(screen)
 		return
 	if screen.mode == screen.MODE_WIZARD:
-		screen.close()
+		screen.pages.close()
 		return
 	if screen.mode == screen.MODE_LOAD:
 
 
-		if str(screen.load_from) == "system" and not screen.nav.is_empty():
+		if str(screen.state.load_from) == "system" and not screen.nav.is_empty():
 			LeagueNavStack.restore(screen, screen.nav.pop())
 			return
-		screen.close()
+		screen.pages.close()
 		return
 	if screen.season == null:
-		screen.close()
+		screen.pages.close()
 		return
 	if screen.mode == screen.MODE_CUP_DRAW:
 		LeagueCupDoors.leave_draw(screen)
@@ -227,14 +227,14 @@ static func can_back(screen) -> bool:
 
 static func open_hub(screen) -> void:
 	if screen.mode != screen.MODE_HUB:
-		screen.push_page()
+		screen.pages.push_page()
 	screen.mode = screen.MODE_HUB
 	screen.refresh()
 
 
 static func go(screen, next: String) -> void:
 	if next != screen.mode:
-		screen.push_page()
+		screen.pages.push_page()
 	screen.mode = next
 
 

@@ -28,13 +28,13 @@ func _initialize() -> void:
 	await _shot("wiz_name_typed_desktop")
 	screen.click("name")
 	await _refresh()
-	screen.wizard["name"] = ""
+	screen.state.wizard["name"] = ""
 	await _refresh()
 	await _phone()
 	_print_field("phone")
 	await _shot("wiz_name_hint_phone")
 	await _desktop()
-	screen.wizard["name"] = ""
+	screen.state.wizard["name"] = ""
 	screen.focus.blur()
 	await _refresh()
 	screen.click("create")
@@ -53,7 +53,7 @@ func _initialize() -> void:
 func _print_field(label: String) -> void:
 	var screen = scene.menus.league.screen
 	var rect := LeagueFieldFocus.field_rect(screen, LeagueFieldFocus.WIZARD)
-	var typed := str(screen.wizard.get("name", ""))
+	var typed := str(screen.state.wizard.get("name", ""))
 	print("WIZARD %s vp=%s field=%.0fx%.0f@%.0f,%.0f held=[%s] saves_as=[%s]" % [label,
 		str(screen.design_vp()), rect.size.x, rect.size.y, rect.position.x, rect.position.y,
 		typed, LeagueStartSheet.save_name(typed)])

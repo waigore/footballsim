@@ -221,7 +221,7 @@ func _add_button(id: String, r: Rect2) -> void:
 static func clubs_line(count: int, competition_name: String) -> String:
 	if competition_name == "":
 		return "%d CLUBS" % count
-	return "%d %s CLUBS" % [count, competition_name.to_upper()]
+	return "%d CLUBS · %s" % [count, competition_name.to_upper()]
 
 
 func design_vp() -> Vector2:

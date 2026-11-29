@@ -76,24 +76,24 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 
 func open_wizard() -> void:
 	_activate()
-	screen.open_wizard()
+	screen.pages.open_wizard()
 
 func open_load() -> void:
 	_activate()
-	screen.open_load()
+	screen.pages.open_load()
 
 func open_save(slug: String) -> void:
 	_activate()
-	screen.open_save(slug)
+	screen.pages.open_save(slug)
 
 
 func show_season(season_in: LeagueSeason, podium: bool = false) -> void:
 	_activate()
-	screen.open_season(season_in, podium)
+	screen.pages.open_season(season_in, podium)
 
 func close() -> void:
 	if screen != null and screen.is_open():
-		screen.close()
+		screen.pages.close()
 
 func _activate() -> void:
 	if layer == null:

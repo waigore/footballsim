@@ -50,7 +50,7 @@ func reveal() -> void:
 	port.set_hud_visible(false)
 	if not port.shell_active():
 		host.layer.visible = true
-	host.screen.open_season(host.season)
+	host.screen.pages.open_season(host.season)
 	host.screen.refresh()
 
 

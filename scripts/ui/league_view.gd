@@ -54,9 +54,9 @@ static func build(screen) -> Dictionary:
 	var mode: String = str(screen.mode)
 	if mode == LeagueScreen.MODE_WIZARD or mode == LeagueScreen.MODE_LOAD:
 		if mode == LeagueScreen.MODE_LOAD:
-			return {"saves": screen.saves, "touch": bool(screen.touch)}
+			return {"saves": screen.state.saves, "touch": bool(screen.touch)}
 
-		var wiz: Dictionary = screen.wizard.duplicate()
+		var wiz: Dictionary = screen.state.wizard.duplicate()
 		wiz["focus"] = str(screen.focus.kind)
 		wiz["touch"] = bool(screen.touch)
 		wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
@@ -69,11 +69,11 @@ static func build(screen) -> Dictionary:
 		return {"cups": LeagueCupView.cups(screen.season), "touch": bool(screen.touch),
 			"name": str(state.get("name", ""))}
 	if mode == LeagueScreen.MODE_CUP or mode == LeagueScreen.MODE_BRACKET:
-		return LeagueCupView.cup(screen.season, str(screen.cup_focus), str(screen.cups_round))
+		return LeagueCupView.cup(screen.season, str(screen.state.cup_focus), str(screen.state.cups_round))
 	if mode == LeagueScreen.MODE_CUP_DRAW:
-		var drawn := LeagueCupView.draw(screen.season, str(screen.cup_focus),
-			str(screen.cups_round))
-		drawn["shown"] = int((screen.draw_state as Dictionary).get("shown", 0))
+		var drawn := LeagueCupView.draw(screen.season, str(screen.state.cup_focus),
+			str(screen.state.cups_round))
+		drawn["shown"] = int((screen.state.draw_state as Dictionary).get("shown", 0))
 		drawn["touch"] = bool(screen.touch)
 		return drawn
 	if mode == LeagueScreen.MODE_SYSTEM:
@@ -95,7 +95,7 @@ static func build(screen) -> Dictionary:
 	if mode == LeagueScreen.MODE_STATS:
 		var days: Array = []
 		if season != null:
-			var filters: Dictionary = screen.stats_filter
+			var filters: Dictionary = screen.state.stats_filter
 			for date in season.record.fixtures.dates():
 				if str(filters.get("month", "")) != "" and not date.begins_with(str(filters["month"])):
 					continue
@@ -119,12 +119,12 @@ static func build(screen) -> Dictionary:
 
 
 			"played": int(state.get("played", 0)),
-			"competitions": state.get("competitions", []), "filters": screen.stats_filter,
-			"leaders": _leaders(season, screen.stats_filter), "touch": bool(screen.touch)}
+			"competitions": state.get("competitions", []), "filters": screen.state.stats_filter,
+			"leaders": _leaders(season, screen.state.stats_filter), "touch": bool(screen.touch)}
 	if mode == LeagueScreen.MODE_INTEREST:
 		var marked: Array = state.get("interests", []) if season != null else []
-		return {"query": screen.interest_query, "clubs": LeagueClubs.rows(marked),
-			"results": LeagueClubs.search(screen.interest_query, marked),
+		return {"query": screen.state.interest_query, "clubs": LeagueClubs.rows(marked),
+			"results": LeagueClubs.search(screen.state.interest_query, marked),
 
 
 			"focus": str(screen.focus.kind), "touch": bool(screen.touch)}
@@ -144,20 +144,20 @@ static func build(screen) -> Dictionary:
 
 			"touch": bool(screen.touch)}
 	if mode == LeagueScreen.MODE_CALENDAR:
-		var filter := str(screen.calendar_filter)
-		return {"month": screen.month, "day": screen.day, "days": screen.days_cache,
-			"day_fixtures": screen.day_fixtures, "interests": state.get("interests", []),
+		var filter := str(screen.state.calendar_filter)
+		return {"month": screen.state.month, "day": screen.state.day, "days": screen.state.days_cache,
+			"day_fixtures": screen.state.day_fixtures, "interests": state.get("interests", []),
 			"filter": filter, "filters": _calendar_filters(season, filter),
 			"touch": bool(screen.touch)}
 	if mode == LeagueScreen.MODE_REPORT:
-		if not (screen.roundup as Array).is_empty():
-			var first: Dictionary = screen.roundup[0]
+		if not (screen.state.roundup as Array).is_empty():
+			var first: Dictionary = screen.state.roundup[0]
 			var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
-			return {"roundup": screen.roundup, "interests": state.get("interests", []),
-				"filters": screen.report_filter, "market_news": MarketNews.digest(day),
+			return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
+				"filters": screen.state.report_filter, "market_news": MarketNews.digest(day),
 				"day": day,
 				"touch": bool(screen.touch)}
-		var card: Dictionary = screen.report
+		var card: Dictionary = screen.state.report
 		return {
 			"fixture": card.get("fixture", {}), "events": card.get("events", []),
 			"highlights": card.get("highlights", []),

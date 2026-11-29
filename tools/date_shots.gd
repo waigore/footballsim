@@ -41,11 +41,11 @@ func _initialize() -> void:
 	await _hover_shot("issue99_roundup_hover", league.screen, true)
 	if league.screen.mode == LeagueScreen.MODE_REPORT:
 		var first := ""
-		for report in league.screen.roundup:
+		for report in league.screen.state.roundup:
 			first = str(report["fixture"]["id"])
 			break
 		if first != "":
-			league.screen.show_report(first)
+			league.screen.pages.show_report(first)
 			await _hover_shot("issue99_report_hover", league.screen)
 	# Touch arm: a phone has no hover, so a held press reveals the same weekday.
 	league.show_season(season)

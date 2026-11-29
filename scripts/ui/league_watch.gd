@@ -36,7 +36,7 @@ func leave() -> bool:
 		engine.event_fired.disconnect(handler)
 	host._activate()
 	if host.screen != null:
-		host.screen.open_season(season)
+		host.screen.pages.open_season(season)
 	return true
 
 

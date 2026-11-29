@@ -39,17 +39,19 @@ static func run(options: Dictionary) -> Dictionary:
 		_:
 			outcome = MarketDeals.resolve_clearance(deal_id,
 				str(agreed.get("clears_on", date)), {"clearance": "pass", "allow_all_list": true})
-	print("agreed: %s, clears on %s" % [str(agreed.get("state", "")),
+	MarketSandbox.say("agreed: %s, clears on %s" % [str(agreed.get("state", "")),
 		str(agreed.get("clears_on", ""))])
-	print("outcome: %s (%s)" % [str(outcome.get("state", "")), str(outcome.get("reason", ""))])
+	MarketSandbox.say("outcome: %s (%s)" % [str(outcome.get("state", "")),
+		str(outcome.get("reason", ""))])
 	var out := {
 		"ok": str(agreed.get("state", "")) == MarketDealRecords.CLEARANCE_PENDING,
 		"deal": deal_id, "agreed": str(agreed.get("state", "")),
 		"clears_on": str(agreed.get("clears_on", "")),
 		"clearance_days": MarketDeals.clearance_days(deal_id),
 		"outcome": str(outcome.get("state", "")), "reason": str(outcome.get("reason", "")),
+		"injected": inject,
 	}
-	print("market_sim clearance: " + JSON.stringify(out))
+	MarketSandbox.say("market_sim clearance: " + JSON.stringify(out))
 	season.close()
 	return out
 

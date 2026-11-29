@@ -100,7 +100,7 @@ func test_the_calendar_day_and_stats_are_pages_of_their_own() -> void:
 			break
 	assert_true(date != "", "the calendar lists no fixture day")
 	screen.click("day:" + date)
-	assert_eq(screen.day, date, "the day did not open")
+	assert_eq(screen.state.day, date, "the day did not open")
 	screen.panel.open()
 	screen.panel.settle()
 	screen.click("nav:stats")
@@ -108,7 +108,7 @@ func test_the_calendar_day_and_stats_are_pages_of_their_own() -> void:
 
 	screen.click("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "BACK did not return to the calendar")
-	assert_eq(screen.day, date, "the calendar forgot its day")
+	assert_eq(screen.state.day, date, "the calendar forgot its day")
 	screen.click("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the calendar's page was lost")
 
@@ -143,7 +143,7 @@ func test_a_report_returns_to_the_page_that_opened_it() -> void:
 
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.nav.clear()
-	screen.show_report(played)
+	screen.pages.show_report(played)
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	screen.click("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
@@ -186,8 +186,8 @@ func test_the_history_is_session_state_and_is_never_saved() -> void:
 	assert_false(str(season.save.read_meta()).contains("nav"),
 		"the page history was written into the save")
 
-	screen.close()
+	screen.pages.close()
 	assert_eq(screen.nav.depth(), 0, "closing the season kept its history")
-	screen.open_season(season)
+	screen.pages.open_season(season)
 	assert_eq(screen.nav.depth(), 0, "a reopened season remembered a page")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a reopened season did not land on its hub")

@@ -7,12 +7,14 @@ shipped seed. The CLI prints; every rule lives in the verb's own module
 ## Commands
 
 ```bash
+tools/market_sim.sh <verb> [flags]
 godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
 ```
 
-Flags: `--seed`, `--clubs`, `--days`, `--expire`, `--seasons`, `--currency`,
-`--json`-style output is the printed JSON line. The run exits `1` on a failed
-invariant.
+Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
+`--inject <reason>`, `--json`, `--keep`. `--json` prints one object and nothing
+else. The run exits `1` on a failed invariant, an injected failure, or an
+isolation drift. `--keep` leaves the scratch save for a second look.
 
 ## Verbs
 
@@ -31,43 +33,36 @@ invariant.
 | `ffp` | the rolling three-year measure | the measure, the embargo, the deduction |
 | `youth` | ageing, retirement and intake for N seasons | the intake shape, the exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
+| `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
-parses flags, loads the verb and prints its dictionary.
+parses flags, calls `MarketSandbox` and prints its dictionary.
 
-## The ai, ledger and youth verbs
+## Isolation
 
-```bash
-godot --headless --path . --script res://tools/market_sim.gd -- ai --clubs 172 --days 365
-godot --headless --path . --script res://tools/market_sim.gd -- ledger --currency EUR
-godot --headless --path . --script res://tools/market_sim.gd -- youth --seasons 3
-```
-
-`ai` prints a season's deal transcript; `--mode every_day` must match it and
-exit `1` if a club is stranded. `ledger` posts a season of lines and prints the
-club's envelope and ledger tail. `youth` ages, retires and runs each club's
-intake; a fixed seed repeats the names. Money stays in pounds; `--currency`
-only changes the display.
+Every verb declares an allowlist in `tools/market_sim/sandbox.gd`, and
+`MarketSandbox.loaded_modules(verb)` reads the class names the verb's source
+uses. The CLI and the test suite both assert the two sets are equal, so
+`contracts` cannot quietly load the deal engine. `tests/support/market_fixture.gd`
+opens one sandbox in `before_all` and restores a save per test.
 
 ## What a run builds
 
 `LeagueSeason.create` from `data/pl_seed.sqlite`; the seed stays untouched and
-each run copies it into its own save directory.
+each run copies it into its own scratch directory.
 
-## The deal, register and ffp verbs
+## Injections
 
 ```bash
-godot --headless --path . --script res://tools/market_sim.gd -- deal --inject clearance
-godot --headless --path . --script res://tools/market_sim.gd -- register --inject permit
-godot --headless --path . --script res://tools/market_sim.gd -- ffp --inject deduction
+tools/market_sim.sh deal --inject clearance
+tools/market_sim.sh register --inject permit
+tools/market_sim.sh ffp --inject deduction
 ```
 
-`deal` runs one permanent move through the validators and one transaction.
-`register` prints the club's list and one verdict per rule. `ffp` prints the
-rolling measure term by term. Each `--inject` names the path to prove — a
-closed window, `list_full`, `homegrown_min`, `permit`, `ffp` or clearance — and
-the run exits `1` when the injected failure does not land.
+Each `--inject` names the failure to prove — a closed window, `list_full`,
+`homegrown_min`, `permit`, `ffp`, `clearance`, registration or the deduction —
+and the run exits `1` when the injected failure does not land.
 
 The sandbox is development tooling; a player reaches the same code through the
 season and the club and player pages.

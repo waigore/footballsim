@@ -49,7 +49,7 @@ func _initialize() -> void:
 	print("FINISHED slices=", guard, " settling=", league.watch.settling(), " played=", stored["played"],
 		" score=", stored["score"])
 	await _shot("issue-100-hub-result")
-	league.screen.show_report(held)
+	league.screen.pages.show_report(held)
 	await _shot("issue-100-report")
 	print("EXIT ok fixture=", held)
 	quit()
