@@ -12,6 +12,7 @@ const VERBS := {
 	"ffp": "res://tools/market_sim/ffp.gd",
 	"ledger": "res://tools/market_sim/ledger.gd",
 	"loan": "res://tools/market_sim/loan.gd",
+	"move": "res://tools/market_sim/move.gd",
 	"news": "res://tools/market_sim/news.gd",
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",

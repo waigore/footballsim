@@ -140,6 +140,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 				int(registration["non_eu_cap"])], false])
 		out["blocks"].append({"k": "kv", "items": lines})
 	out["blocks"].append_array(uefa_lists(club_id))
+	out["blocks"].append_array(transfer_history_blocks(club_id))
 	out["blocks"].append({"k": "section", "text": "RESULTS  ·  %s" % WikiLedger.ledger_label()})
 	var results: Array = []
 	for fx in WikiModel.repo().fixtures(club_id, 8):
@@ -284,6 +285,27 @@ static func squad_list_block(out: Dictionary, club_id: String) -> void:
 	if not rows.is_empty():
 		out["blocks"].append({"k": "table", "cols": ["POS", "PLAYER", "REGISTRATION", "FLAG"],
 			"widths": [0.14, 0.48, 0.22, 0.16], "text_cols": [0, 1, 2, 3], "rows": rows})
+
+
+static func transfer_history_blocks(club_id: String) -> Array:
+	var spells := WikiHistory.club_spells(club_id)
+	if spells.is_empty():
+		return []
+	var rows: Array = []
+	for spell in spells:
+		rows.append({
+			"cells": [
+				str(spell.get("player_name", "")).to_upper(),
+				FixtureCalendar.day_label(str(spell.get("from_date", ""))),
+				FixtureCalendar.day_label(str(spell.get("to_date", ""))),
+			],
+			"target": {"page": WikiModel.PLAYER, "id": str(spell.get("player_id", ""))},
+		})
+	return [
+		{"k": "section", "text": "TRANSFERS"},
+		{"k": "table", "cols": ["PLAYER", "FROM", "TO"],
+			"widths": [0.46, 0.27, 0.27], "text_cols": [0, 1, 2], "rows": rows},
+	]
 
 
 static func finance_blocks(out: Dictionary, club_id: String) -> void:

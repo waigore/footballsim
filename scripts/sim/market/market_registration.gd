@@ -6,6 +6,7 @@ const TABLE := "player_registration"
 const REGISTERED := "registered"
 const PROVISIONAL := "provisional"
 const INELIGIBLE := "ineligible"
+const PENDING := "pending"
 const CLOSED := "closed"
 
 const OK := "ok"
@@ -52,7 +53,7 @@ static func selectable(player_id: String, competition_id: String) -> bool:
 	if found.is_empty():
 		return true
 	var state := str(found.get("state", ""))
-	return state != INELIGIBLE
+	return state != INELIGIBLE and state != PENDING
 
 
 static func ineligible_ids(club_id: String, competition_id: String) -> Dictionary:
@@ -61,7 +62,7 @@ static func ineligible_ids(club_id: String, competition_id: String) -> Dictionar
 		return out
 	for found in PLDatabase.rows(
 			"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = ? "
-			+ "AND state = 'ineligible';", [club_id, competition_id]):
+			+ "AND state IN ('ineligible', 'pending');", [club_id, competition_id]):
 		out[str(found["player_id"])] = true
 	return out
 
