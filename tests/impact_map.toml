@@ -286,6 +286,7 @@ suites = [
   "test_market_sandbox.gd",
   "test_market_news.gd",
   "test_market_ui.gd",
+  "test_season_rollover.gd",
 ]
 
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
@@ -848,6 +849,10 @@ domain = "market_ai"
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "market_wars"
 
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
