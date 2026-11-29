@@ -281,3 +281,118 @@ func test_the_season_settle_collapses_every_open_war() -> void:
 	assert_eq(int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)), 0,
 		"an open war survived the settle")
+
+
+func _news_count(kind: String) -> int:
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE kind = ?;", [kind]).get("n", 0))
+
+
+func test_every_war_step_writes_one_feed_item() -> void:
+	var season := _fresh("War News Kinds")
+	var player := _player_at(_club(0))
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	assert_eq(_news_count(MarketNews.INTEREST_OPEN), 1, "the opening bid wrote no headline")
+	MarketWars.join(war_id, _club(2), _terms(player, 7_000_000), DATE)
+	assert_eq(_news_count(MarketNews.BID_RAISED), 1, "a join wrote no headline")
+	MarketWars.raise(war_id, _club(1), {"fee": 9_500_000}, DATE)
+	assert_eq(_news_count(MarketNews.BID_RAISED), 2, "a raise wrote no headline")
+	MarketWars.withdraw(war_id, _club(2), DATE, "probe")
+	assert_eq(_news_count(MarketNews.BID_WITHDRAWN), 1, "a withdrawal wrote no headline")
+	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
+	MarketWars.resolve(war_id, closes)
+	assert_eq(str(MarketWars.load_war(war_id).get("state", "")), MarketWars.SETTLED,
+		"the resolve did not settle the war")
+	assert_eq(_news_count(MarketNews.WAR_RESOLVED), 1, "a resolved war wrote no headline")
+	var solo := str(_open(season, _club(4), _player_at(_club(3))).get("war", ""))
+	MarketWars.withdraw(solo, _club(4), DATE, "alone")
+	assert_eq(_news_count(MarketNews.WAR_COLLAPSED), 1, "a collapse wrote no headline")
+	var blocked := str(_open(season, _club(6), _player_at(_club(5))).get("war", ""))
+	MarketWars.block(blocked, DATE)
+	assert_eq(_news_count(MarketNews.WAR_BLOCKED), 1, "a block wrote no headline")
+	var force_player := _player_at(_club(7))
+	var force_war := str(_open(season, _club(8), force_player).get("war", ""))
+	var bid := str(MarketWarRecords.active_bid(force_war, _club(8)).get("id", ""))
+	MarketWars.force(force_war, bid, DATE)
+	assert_eq(_news_count(MarketNews.FORCED), 1, "a forced winner wrote no headline")
+
+
+func test_a_resolved_war_writes_one_headline_not_a_deal_line() -> void:
+	var season := _fresh("War One Headline")
+	var player := _player_at(_club(0))
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
+	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
+	MarketWars.resolve(war_id, closes)
+	var war := MarketWars.load_war(war_id)
+	assert_eq(str(war.get("state", "")), MarketWars.SETTLED, "the resolve did not settle")
+	var deal_id := str(war.get("winner_deal_id", ""))
+	var rows := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ?;", [deal_id]).get("n", 0))
+	assert_eq(rows, 0, "the winning deal wrote a second headline beside its war")
+	var war_rows := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE war_id = ? AND kind = ?;",
+		[war_id, MarketNews.WAR_RESOLVED]).get("n", 0))
+	assert_eq(war_rows, 1, "a resolved war wrote no single headline")
+	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, closes)
+	var after := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE deal_id = ?;", [deal_id]).get("n", 0))
+	assert_eq(after, 0, "on_state reused the winning deal as a plain signing")
+
+
+func test_every_war_feed_row_opens_the_war_sheet() -> void:
+	var season := _fresh("War Doors")
+	var player := _player_at(_club(0))
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 7_500_000), DATE)
+	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
+	MarketWars.resolve(war_id, closes)
+	var feed := MarketNews.feed()
+	assert_gt(feed.size(), 0, "the war season wrote no feed rows")
+	var war_rows := 0
+	for item in LeagueNewsSheet.new().layout(Vector2(1600, 900), {"feed": feed, "count": feed.size()}):
+		if str(item.get("kind", "")) != "market_row":
+			continue
+		var row: Dictionary = item["row"]
+		var row_war := str(row.get("war_id", ""))
+		if row_war == "":
+			assert_eq(str(item["id"]), "deal:" + str(row.get("deal_id", "")),
+				"a deal feed row lost its deal door")
+			continue
+		assert_eq(str(item["id"]), "war:" + row_war, "a war feed row is not a war door")
+		war_rows += 1
+	assert_gt(war_rows, 0, "the news sheet drew no war row")
+
+
+func test_the_continue_digest_lists_live_and_newly_resolved_wars() -> void:
+	var season := _fresh("War Digest")
+	var player := _player_at(_club(0))
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	var today := MarketNews.digest(DATE)
+	assert_lte(today.size(), MarketNews.DIGEST_ROWS, "the digest passed its row budget")
+	var opened_kind := ""
+	for item in today:
+		if str((item as Dictionary).get("war_id", "")) == war_id:
+			opened_kind = str(item.get("kind", ""))
+	assert_eq(opened_kind, MarketNews.INTEREST_OPEN,
+		"the open day digest lost the war's own headline")
+	var later := "2026-08-21"
+	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
+	assert_true(closes >= later, "the war closed before the probe day")
+	var live := {}
+	for item in MarketNews.digest(later):
+		if str((item as Dictionary).get("war_id", "")) == war_id:
+			live[str(item.get("kind", ""))] = str(item.get("headline", ""))
+	assert_true(live.has(MarketNews.WAR_LIVE), "a later Continue day lost the live war")
+	assert_true(str(live.get(MarketNews.WAR_LIVE, "")) != "",
+		"the live war row has no headline")
+	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
+	MarketWars.resolve(war_id, closes)
+	assert_eq(str(MarketWars.load_war(war_id).get("state", "")), MarketWars.SETTLED,
+		"the resolve did not settle the war")
+	var kinds := {}
+	for item in MarketNews.digest(closes):
+		if str((item as Dictionary).get("war_id", "")) == war_id:
+			kinds[str(item.get("kind", ""))] = true
+	assert_true(kinds.has(MarketNews.WAR_RESOLVED), "the resolve day lost the war headline")
+	assert_false(kinds.has(MarketNews.WAR_LIVE), "a settled war is still listed live")
