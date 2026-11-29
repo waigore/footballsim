@@ -1,29 +1,6 @@
 extends RefCounted
 
 
-const PLANTS := {
-	"signed_after_commit": {"id": "C-MONEY-02",
-		"sql": ["UPDATE deal SET state = 'agreed' WHERE id = ?;"]},
-	"one_shot_amort": {"id": "C-AMORT-01",
-		"sql": ["DELETE FROM amort_schedule WHERE deal_id = ? AND season_index > "
-			+ "(SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"]},
-	"wage_over_budget": {"id": "C-WAGE-01", "sql": [],
-		"scan": "world", "overrides": {"wage_probe": {"ok": true, "code": "ok"}}},
-	"wage_override_missing_stamp": {"id": "C-WAGE-02", "sql": [],
-		"scan": "world", "overrides": {"wage_forced": {"ok": true, "detail": ""}}},
-	"wage_short_line": {"id": "C-WAGE-03", "sql": [], "scan": "month", "month": true,
-		"overrides": {"wage_short": [{"club_id": "plant", "amount": 1}]}},
-	"silent_red_cash": {"id": "C-ARREARS-01", "sql": [], "scan": "month", "month": true,
-		"red": true, "silent": true},
-	"arrears_admit_allowed": {"id": "C-ARREARS-02", "sql": [], "scan": "month", "month": true,
-		"gate": true, "overrides": {"gate": [{"ok": true, "code": "ok"}]}},
-	"missing_prize": {"id": "C-PRIZE-01", "sql": [], "scan": "world", "prize": true,
-		"plant": "missing_prize"},
-	"tv_twin": {"id": "C-PRIZE-02", "sql": [], "scan": "world", "prize": true,
-		"plant": "tv_twin"},
-}
-
-
 static func run(options: Dictionary) -> Dictionary:
 	var scope := str(options.get("scope", "world"))
 	var plant := str(options.get("plant", ""))
@@ -35,8 +12,9 @@ static func run(options: Dictionary) -> Dictionary:
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
-	var monthly := bool(PLANTS.get(plant, {}).get("month", false))
-	var prize := bool(PLANTS.get(plant, {}).get("prize", false))
+	var spec := MarketPlants.plant(plant)
+	var monthly := bool(spec.get("month", false))
+	var prize := bool(spec.get("prize", false))
 	if not monthly:
 		MarketSandbox.fund_wage_room()
 	var deal_id := ""
@@ -109,37 +87,35 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 		out["reason"] = "deferred predicate"
 		MarketSandbox.say("constraints: %s is deferred; the check did not run" % upper)
 		return out
-	if not PLANTS.has(plant):
+	if not MarketPlants.has(plant):
 		out["ok"] = false
 		out["reason"] = "unknown_plant"
 		return out
-	var spec: Dictionary = PLANTS[plant]
+	var spec := MarketPlants.plant(plant)
 	if bool(spec.get("month", false)):
-		_drive_month(str(spec.get("scan", scope)), deal_id, spec)
-	if spec.has("plant"):
-		_drive_prize(str(spec.get("plant", "")))
-	for statement in spec.get("sql", []):
-		var args: Array = []
-		for _i in range(str(statement).count("?")):
-			args.append(deal_id)
-		PLDatabase.execute(str(statement), args)
-	var after := MarketConstraints.scan(str(spec.get("scan", scope)), deal_id,
-		spec.get("overrides", {}))
+		_drive_month(deal_id, spec)
+	MarketPlants.apply_sql(spec, deal_id)
+	var after := MarketConstraints.scan(MarketPlants.scope(spec, scope), deal_id,
+		MarketPlants.overrides(spec, deal_id))
+	var expected := MarketPlants.expected(spec)
+	var first := ""
+	if not expected.is_empty():
+		first = str(expected[0])
 	var named := false
 	for item in after.get("breaches", []):
-		if str(item.get("id", "")) == str(spec.get("id", "")):
+		if expected.has(str(item.get("id", ""))):
 			named = true
 	out["planted"] = plant
-	out["expected"] = str(spec.get("id", ""))
+	out["expected"] = first
 	out["caught"] = named
 	out["after"] = after.get("breaches", [])
 	out["ok"] = named
-	MarketSandbox.say("constraints: planted %s -> %s %s" % [plant, str(spec.get("id", "")),
+	MarketSandbox.say("constraints: planted %s -> %s %s" % [plant, first,
 		"caught" if named else "MISSED"])
 	return out
 
 
-static func _drive_month(_scope: String, _deal_id: String, spec: Dictionary) -> void:
+static func _drive_month(_deal_id: String, spec: Dictionary) -> void:
 	var club_id := str(PLDatabase.row(
 		"SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1;").get("club_id", ""))
 	if club_id == "":
@@ -167,24 +143,6 @@ static func _settle_prizes(season: LeagueSeason) -> void:
 	season.record.standings.recompute()
 	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 
-
-static func _drive_prize(plant: String) -> void:
-	match plant:
-		"missing_prize":
-			PLDatabase.execute("DELETE FROM club_ledger WHERE id = (SELECT id FROM club_ledger "
-				+ "WHERE kind = ? AND counterparty LIKE 'PL:%' ORDER BY id LIMIT 1);",
-				[MarketFinance.KIND_PRIZE])
-		"tv_twin":
-			var row := PLDatabase.row(
-				"SELECT season_index, counterparty FROM club_ledger WHERE kind = ? "
-				+ "AND counterparty LIKE 'PL:%' ORDER BY id LIMIT 1;", [MarketFinance.KIND_PRIZE])
-			if not row.is_empty():
-				var parts := str(row.get("counterparty", "")).split(":", true, 1)
-				PLDatabase.execute("INSERT INTO club_ledger (season_index, date, club_id, kind, "
-					+ "amount, counterparty) SELECT ?, '2026-08-20', club_id, ?, amount, ? "
-					+ "FROM club_ledger WHERE counterparty = ? LIMIT 1;",
-					[int(row.get("season_index", 0)), MarketFinance.KIND_COMMERCIAL,
-					 "tv:" + parts[0], str(row.get("counterparty", ""))])
 
 static func _bench(scope: String, deal_id: String) -> Dictionary:
 	var deal_ms := 0.0

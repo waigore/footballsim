@@ -36,6 +36,18 @@ tier-C predicate to be declared; no model file prints `no model` and exits 0.
 `--oracle` reads the oracle's `DEFERRED` table and refuses a name the registry
 does not defer.
 
+## Plants
+
+`data/market_plants.json` is the one corpus of known-defect plants shared by
+the oracle sandbox, the fuzz verb, the constraint tests and the Alloy gate.
+Each plant carries a stable `name`, its expected `C-*` id, a `scope`, `sql`
+where `?` binds the deal, and optional typed `overrides`. Alloy linkage is
+map-only: `alloy.broken` names a `tools/formal/market/broken/<stem>.als`, and
+`tools/check_alloy.py --broken-from data/market_plants.json` expands the list,
+so no workflow keeps a second variant list. `--check` fails on a plant id
+missing from the registry, an unknown scope, a missing broken file, an orphan
+variant, or a consumer that keeps its own plant table.
+
 CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
 
 ## Tier C Alloy
