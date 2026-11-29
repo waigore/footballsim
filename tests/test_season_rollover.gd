@@ -701,14 +701,29 @@ class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_PODIUM
-	var month := ""
-	var report: Dictionary = {}
-	var roundup: Array = []
+	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
+	var pages = null
 	var refreshes := 0
 
 	func _init(owner: LeagueSeason) -> void:
 		season = owner
+		pages = self
 
 	func refresh() -> void:
 		refreshes += 1
+
+	func push_page() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+	func show_report(_fixture_id: String) -> void:
+		pass
+
+	func show_roundup(_reports: Array) -> void:
+		pass
+
+	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
+		pass

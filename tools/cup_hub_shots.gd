@@ -42,7 +42,7 @@ func _initialize() -> void:
 	screen.click("back")
 	await _shot("cup_revealed", _plain.bind(screen))
 	_play_round(screen, "FAC", "R1")
-	screen.open_season(season)
+	screen.pages.open_season(season)
 	screen.click("panel")
 	screen.panel.settle()
 	screen.click("nav:cups")
@@ -82,8 +82,8 @@ func _wizard_pose(league: LeagueHost) -> void:
 
 func _calendar(screen: LeagueScreen) -> void:
 	var day := ""
-	for date in (screen.days_cache as Dictionary).keys():
-		var info: Dictionary = screen.days_cache[date]
+	for date in (screen.state.days_cache as Dictionary).keys():
+		var info: Dictionary = screen.state.days_cache[date]
 		var by: Dictionary = info.get("by_league", {})
 		if by.has("CS") or by.has("EFLC") or by.has("FAC"):
 			day = str(date)

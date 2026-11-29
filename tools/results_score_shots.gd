@@ -22,7 +22,7 @@ func _initialize() -> void:
 	await _frames(2)
 	league.screen.click("continue")
 	await _frames(3)
-	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.roundup.size())
+	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
 	await _scale(0.0)
 	await _shot("issue-405-results-desktop")
 	_report_cards("results-desktop", league.screen)

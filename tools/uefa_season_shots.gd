@@ -31,7 +31,7 @@ func _initialize() -> void:
 	var screen: LeagueScreen = league.screen
 	LeagueEuropeActions.open(screen)
 	await _shot("issue481_europe_hub")
-	screen.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
+	screen.state.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
 	screen.refresh()
 	await _shot("issue481_entrants")
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	LeagueEuropeActions.open(screen)
 	await _shot("issue481_hub_phone")
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
-	screen.europe = {"comp": "UEL", "tab": "entrants", "round": ""}
+	screen.state.europe = {"comp": "UEL", "tab": "entrants", "round": ""}
 	screen.refresh()
 	await _shot("issue481_entrants_phone")
 	scene.get_window().size = Vector2i(1600, 900)
