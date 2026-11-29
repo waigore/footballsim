@@ -196,7 +196,8 @@ screens:
     primary_cta:
       labels: [QUIT, YES]
     scripts:
-      - scripts/ui/confirm_prompt.gd
+      - ui/components/confirm_sheet.gd
+      - ui/components/door_button.gd
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd

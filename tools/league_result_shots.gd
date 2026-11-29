@@ -78,7 +78,7 @@ func _initialize() -> void:
 		doors.append(str(item["id"]))
 	print("HUB doors=", ", ".join(doors))
 	await _shot("issue-124-hub-result")
-	league.screen.show_report(held)
+	league.screen.pages.show_report(held)
 	await _shot("issue-124-report")
 	print("EXIT ok fixture=", held)
 	quit()

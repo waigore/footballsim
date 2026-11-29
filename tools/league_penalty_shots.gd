@@ -56,20 +56,20 @@ func _initialize() -> void:
 		if str(e["kind"]) == "goal":
 			print("GOAL %s' %s penalty=%s" % [e["minute"], e.get("player_name", ""), e.get("penalty", 0)])
 	print("PENALTY fixture=%s goal_index=%d minute=%d scorer=%s" % [pen_fx, pen_index, pen_minute, pen_name])
-	league.screen.show_report(pen_fx)
+	league.screen.pages.show_report(pen_fx)
 	await _shot("issue-171-report-desktop")
-	league.screen.show_roundup(reports)
+	league.screen.pages.show_roundup(reports)
 	await _shot("issue-171-roundup-desktop")
 	# Phone design space: scale the league layer so the compact sheet is chosen.
 	await _width(league, 913.0)
-	league.screen.show_report(pen_fx)
+	league.screen.pages.show_report(pen_fx)
 	await _shot("issue-171-report-phone")
-	league.screen.show_roundup(reports)
+	league.screen.pages.show_roundup(reports)
 	await _shot("issue-171-roundup-phone")
 	# Play the generated clip of that penalty. The strike lands early in the
 	# vignette, so the shots bracket the spot kick.
 	await _width(league, 1280.0)
-	league.screen.show_report(pen_fx)
+	league.screen.pages.show_report(pen_fx)
 	league.screen.click("goal:%d" % pen_index)
 	await _frames(45)
 	_report_replay("setup")

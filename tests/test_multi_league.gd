@@ -180,17 +180,17 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	var full: Array = _match_rows(chip_screen.buttons)
 	assert_gt(full.size(), 1, "the live roundup laid out no rows")
 	chip_screen.click("resultleague:LL")
-	assert_eq(str(chip_screen.report_filter["league"]), "LL", "the LL chip was not recorded")
+	assert_eq(str(chip_screen.state.report_filter["league"]), "LL", "the LL chip was not recorded")
 	var ll: Array = _match_rows(chip_screen.buttons)
 	assert_eq(ll.size(), full.size() / 2, "the LL chip did not halve the day")
 	for fx in ll:
 		assert_eq(str(fx["competition_id"]), "LL", "the live roundup kept a PL row")
 	chip_screen.click("resultleague:LL")
-	assert_eq(str(chip_screen.report_filter["league"]), "", "the LL chip did not toggle back")
+	assert_eq(str(chip_screen.state.report_filter["league"]), "", "the LL chip did not toggle back")
 	assert_eq(_match_rows(chip_screen.buttons).size(), full.size(),
 		"ALL did not restore the live day")
 
-	var club := str((chip_screen.roundup[0]["fixture"] as Dictionary)["home_club_id"])
+	var club := str((chip_screen.state.roundup[0]["fixture"] as Dictionary)["home_club_id"])
 	assert_true(world.set_interest(club, true), "the shortlist refused a club")
 	chip_screen.refresh()
 	chip_screen.click("resultinterest")
@@ -202,9 +202,9 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	chip_screen.click("continue")
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
 		"a second Continue did not settle a new day")
-	assert_eq(str(chip_screen.report_filter["league"]), "",
+	assert_eq(str(chip_screen.state.report_filter["league"]), "",
 		"the new day kept the old league filter")
-	assert_false(bool(chip_screen.report_filter["interest"]),
+	assert_false(bool(chip_screen.state.report_filter["interest"]),
 		"the new day kept the old interest filter")
 	chip_screen.queue_free()
 	world.close()
