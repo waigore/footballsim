@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-LINEUP-01",
+      "text": "The XI never holds a player ineligible for that competition (registration, list or cup-tied), with no exception.",
+      "tiers": ["A", "B", "C"],
+      "scope": "xi",
+      "owner": "lineup",
+      "cites": ["C-ELIG-01", "C-ELIG-07", "C-ELIG-08"]
+    },
+    {
+      "id": "C-LINEUP-02",
+      "text": "The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short.",
+      "tiers": ["A", "B", "C"],
+      "scope": "xi",
+      "owner": "lineup",
+      "cites": ["C-AVAIL-01", "C-AVAIL-02", "C-AVAIL-03"]
+    },
+    {
+      "id": "C-LINEUP-03",
+      "text": "Exactly one keeper when an eligible keeper exists; with none, an outfield player takes the slot.",
+      "tiers": ["A", "B", "C"],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-04",
+      "text": "The saved XI is the XI both outcome paths field.",
+      "tiers": ["A", "B"],
+      "scope": "xi",
+      "owner": "lineup"
+    }
+  ]
+}

@@ -25,7 +25,16 @@ TIMEOUT_S = 600
 BROKEN_DIR = ROOT / "tools" / "formal" / "market" / "broken"
 
 
-def broken_from_corpus(path: Path) -> list[str]:
+def _broken_dir(model: Path | None) -> Path:
+    """The broken/ folder beside a model; market's when no model is given."""
+    if model is not None:
+        candidate = model.parent / "broken"
+        if candidate.is_dir():
+            return candidate
+    return BROKEN_DIR
+
+
+def broken_from_corpus(path: Path, model: Path | None = None) -> list[str]:
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -34,6 +43,7 @@ def broken_from_corpus(path: Path) -> list[str]:
         raise SystemExit(f"{path}: not valid JSON ({error})")
     out: list[str] = []
     seen: set[str] = set()
+    broken_dir = _broken_dir(model)
     plants = document.get("plants", []) if isinstance(document, dict) else []
     for plant in plants:
         alloy = plant.get("alloy") if isinstance(plant, dict) else None
@@ -41,7 +51,7 @@ def broken_from_corpus(path: Path) -> list[str]:
         if not stem or stem in seen:
             continue
         seen.add(stem)
-        variant = BROKEN_DIR / f"{stem}.als"
+        variant = broken_dir / f"{stem}.als"
         if not variant.is_file():
             raise SystemExit(f"{path}: {stem} names no {variant}")
         out.append(f"{stem}={variant}")
@@ -104,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         return _fail([f"{args.model} is missing"], {"assert": "model"}, args.fail_file)
     broken = list(args.broken)
     if args.broken_from is not None:
-        broken.extend(broken_from_corpus(args.broken_from))
+        broken.extend(broken_from_corpus(args.broken_from, args.model))
 
     problems: list[str] = []
     code, instances, detail = _solve(args.jar, args.model, "C_*")

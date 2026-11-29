@@ -352,6 +352,16 @@ suites = [
   "test_market_constraints.gd",
 ]
 
+# The lineup constraint domain (#671): the XI composition oracle, its plants and
+# the saved-XI parity. Its own domain so an oracle edit never drags the whole
+# league group into tier 1.
+[domains.lineup_constraints]
+suites = [
+  "test_lineup_constraints.gd",
+  "test_strongest_xi.gd",
+  "test_season_availability.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1545,6 +1555,37 @@ domain = "match_laws"
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
 domain = "squad_list"
+
+# The lineup constraint domain (#671): the XI oracle, its plant loader and the
+# registry. Before the league_* catch-all so a lineup edit runs its own small
+# suites instead of the whole season group.
+[[rules]]
+match = "scripts/sim/league/lineup_*.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "tests/test_lineup_constraints.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "data/lineup_constraints.json"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "data/lineup_constraints.md"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "data/lineup_plants.json"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "tools/check_lineup_constraints.py"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "tools/formal/lineup/**"
+domain = "lineup_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
