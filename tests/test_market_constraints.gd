@@ -236,6 +236,54 @@ func test_the_wage_plant_catches_a_missed_refusal() -> void:
 		"seed": "7591"}), "the wage plant is not deterministic")
 
 
+func test_a_completed_league_pays_one_named_place_and_scans_green() -> void:
+	var season := _fresh("prize_place")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
+	var clubs := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_table WHERE competition_id = 'PL';").get("n", 0))
+	var places := int(PLDatabase.row(
+		"SELECT COUNT(DISTINCT counterparty) AS n FROM club_ledger WHERE kind = ? "
+		+ "AND counterparty LIKE 'PL:%';", [MarketFinance.KIND_PRIZE]).get("n", 0))
+	assert_eq(places, clubs, "the league paid %d of its %d places" % [places, clubs])
+	var report := MarketConstraints.scan("world")
+	assert_true(bool(report.get("ok", false)),
+		"a clean paid league reported %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_the_missing_prize_plant_is_caught() -> void:
+	var result := MarketSandbox.run("constraints", {"plant": "missing_prize", "seed": "7591"})
+	assert_true(bool(result.get("ok", false)), "the missing prize plant was missed")
+	assert_eq(str(result.get("expected", "")), "C-PRIZE-01", "the plant named another id")
+	assert_eq(MarketSandbox.transcript("constraints", {"plant": "missing_prize", "seed": "7591"}),
+		MarketSandbox.transcript("constraints", {"plant": "missing_prize", "seed": "7591"}),
+		"the missing prize plant is not deterministic")
+
+
+func test_the_tv_twin_plant_is_caught() -> void:
+	var result := MarketSandbox.run("constraints", {"plant": "tv_twin", "seed": "7591"})
+	assert_true(bool(result.get("ok", false)), "the TV twin plant was missed")
+	assert_eq(str(result.get("expected", "")), "C-PRIZE-02", "the plant named another id")
+
+
+func test_a_doubled_crown_and_a_tv_twin_are_reported() -> void:
+	var season := _fresh("prize_dup")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
+	assert_true(bool(MarketConstraints.scan("world").get("ok", false)),
+		"the paid league reported a breach")
+	PLDatabase.execute("INSERT INTO club_ledger (season_index, date, club_id, kind, amount, "
+		+ "counterparty) SELECT season_index, date, club_id, kind, amount, counterparty "
+		+ "FROM club_ledger WHERE kind = ? AND counterparty LIKE 'PL:%' LIMIT 1;",
+		[MarketFinance.KIND_PRIZE])
+	assert_true(_ids(MarketConstraints.scan("world")).has("C-PRIZE-02"),
+		"a doubled crown was not reported")
+
+
 func test_the_wage_month_reads_posted_lines_and_the_budget() -> void:
 	var season := _fresh("wage_month")
 	MarketFinanceFlows.month(season.save.current_date())
