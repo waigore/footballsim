@@ -422,6 +422,9 @@ suites = [
   "test_fixtures_constraints.gd",
   "test_fixture_calendar.gd",
   "test_league_season.gd",
+  # The cup-tie legs install here and carry the extra-time book (#690/#691).
+  "test_match_report_constraints.gd",
+  "test_match_report_fuzz.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -439,6 +442,23 @@ suites = [
 [domains.availability_fuzz]
 suites = [
   "test_availability_fuzz.gd",
+]
+
+# The match-report constraint domain (#690/#691/#692): the AUTO report oracle,
+# its plants, the registry and the report builder's own rules. Its own domain so
+# a report edit never drags the whole league group into tier 1.
+[domains.match_report_constraints]
+suites = [
+  "test_match_report_constraints.gd",
+  "test_match_report_fuzz.gd",
+  "test_league_rules.gd",
+]
+
+# The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
+# the exit collapse. Its own domain so a fuzz edit never enters the merge gate.
+[domains.match_report_fuzz]
+suites = [
+  "test_match_report_fuzz.gd",
 ]
 
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
@@ -679,6 +699,8 @@ suites = [
   "test_goal_highlights.gd",
   "test_pre_match.gd",
   "test_market_prize.gd",
+  "test_match_report_constraints.gd",
+  "test_match_report_fuzz.gd",
 ]
 
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
@@ -1633,7 +1655,7 @@ domain = "league"
 
 [[rules]]
 match = "scripts/sim/league/match_events.gd*"
-domain = "league"
+domain = "match_report_constraints"
 
 # Competition bench budgets feed match setup: the laws suite pins the grants.
 [[rules]]
@@ -1842,6 +1864,36 @@ domain = "availability_constraints"
 [[rules]]
 match = "tools/formal/availability/**"
 domain = "availability_constraints"
+
+# The match-report constraint domain (#690/#691/#692): the report oracle, its
+# plant loader and the registry. match_events.gd is remapped above.
+[[rules]]
+match = "scripts/sim/league/match_report_*.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tests/test_match_report_constraints.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tests/test_match_report_fuzz.gd*"
+domain = "match_report_fuzz"
+
+[[rules]]
+match = "data/match_report_constraints.json"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "data/match_report_constraints.md"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "data/match_report_plants.json"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tools/check_match_report_constraints.py"
+domain = "match_report_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.

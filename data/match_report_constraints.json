@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-MATCH-01",
+      "text": "A penalty goal carries no assist.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-02",
+      "text": "An assist is never the scorer of the same goal.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-03",
+      "text": "Every event names a player from that side's selection.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-04",
+      "text": "Every event minute sits in the legal window: 1 to 90, or 1 to 120 when the tie played extra time, and a minute after 90 belongs only to a goal or its assist.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-05",
+      "text": "Extra-time goals are stamped after 90, regulation goals stay within 90, and the goal events number the leg score including extra time.",
+      "tiers": ["B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-06",
+      "text": "The same seed rebuilds the same report, including penalty tags.",
+      "tiers": ["B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-07",
+      "text": "A player has at most one exit minute; a red and an injury on one player share the earlier minute and both survive.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    },
+    {
+      "id": "C-MATCH-08",
+      "text": "No goal, assist or booking names a player at or after their exit minute.",
+      "tiers": ["A", "B"],
+      "scope": "report"
+    }
+  ]
+}
