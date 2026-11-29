@@ -3,10 +3,6 @@ extends RefCounted
 ## The youth verb: age, retire and run intake for N seasons, then print the
 ## names and counts. No deal engine, no AI and no UI is loaded.
 
-static var _pristine: Dictionary = {}
-static var _restore_n := 0
-
-
 static func run(options: Dictionary) -> Dictionary:
 	var seasons := maxi(int(options.get("seasons", "3")), 1)
 	var clubs := maxi(int(options.get("clubs", "20")), 2)
@@ -14,7 +10,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var competitions := ["PL"]
 	if clubs > 20:
 		competitions.append("CH")
-	var season := _open(seed_value, competitions)
+	var season: LeagueSeason = MarketSandbox.open_cached("youth", seed_value, competitions)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -46,36 +42,6 @@ static func run(options: Dictionary) -> Dictionary:
 		"ages": {"min": int(ages.get("lo", 0)), "max": int(ages.get("hi", 0))},
 		"over_40": over, "names": names,
 	}
-
-
-static func _open(seed_value: int, competitions: Array) -> LeagueSeason:
-	var key := "%d|%s" % [seed_value, ",".join(PackedStringArray(competitions))]
-	if not _pristine.has(key):
-		var built := LeagueSeason.create("Youth Sandbox", "generated", "fixture_days", seed_value,
-			competitions, false)
-		if built == null:
-			return null
-		built.save.ensure_open()
-		PLDatabase.close()
-		_pristine[key] = FileAccess.get_file_as_bytes(built.save.path)
-		built.close()
-		LeagueSeason.active = null
-		PLDatabase.close()
-	var bytes: PackedByteArray = _pristine[key]
-	if bytes.is_empty():
-		return null
-	_restore_n += 1
-	var slug := "youth_%d_%d" % [seed_value, _restore_n]
-	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
-	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	if out == null:
-		return null
-	out.store_buffer(bytes)
-	out.close()
-	LeagueSeason.active = null
-	PLDatabase.close()
-	return LeagueSeason.open(slug)
 
 
 static func _all_in_range(log: Array) -> bool:

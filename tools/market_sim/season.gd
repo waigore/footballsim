@@ -4,15 +4,11 @@ extends RefCounted
 ## Only the market's season modules are loaded: no UI, no view, no scenes.
 
 
-static var _pristine: Dictionary = {}
-static var _restore_n := 0
-
-
 static func run(options: Dictionary) -> Dictionary:
 	var seasons := maxi(int(options.get("seasons", "2")), 1)
 	var seed_value := int(options.get("seed", "7001"))
 	var name := str(options.get("name", "Market Sim"))
-	var season := _open(name, seed_value)
+	var season: LeagueSeason = MarketSandbox.open_cached(name, seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created"}
 	var log: Array = []
@@ -55,35 +51,6 @@ static func run(options: Dictionary) -> Dictionary:
 			str(row["competition_id"]), int(row["points"]), str(row["club_name"])])
 	season.close()
 	return {"ok": ok, "save": name, "seasons": seasons, "seed": seed_value, "log": log}
-
-
-static func _open(name: String, seed_value: int) -> LeagueSeason:
-	var key := str(seed_value)
-	if not _pristine.has(key):
-		var built := LeagueSeason.create(name, "generated", "fixture_days", seed_value, ["PL"])
-		if built == null:
-			return null
-		built.save.ensure_open()
-		PLDatabase.close()
-		_pristine[key] = FileAccess.get_file_as_bytes(built.save.path)
-		built.close()
-		LeagueSeason.active = null
-		PLDatabase.close()
-	var bytes: PackedByteArray = _pristine[key]
-	if bytes.is_empty():
-		return null
-	_restore_n += 1
-	var slug := "%s_%d" % [name.replace(" ", "_"), _restore_n]
-	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
-	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	if out == null:
-		return null
-	out.store_buffer(bytes)
-	out.close()
-	LeagueSeason.active = null
-	PLDatabase.close()
-	return LeagueSeason.open(slug)
 
 
 static func _play_out(season: LeagueSeason) -> bool:
