@@ -30,7 +30,7 @@ static func run(options: Dictionary) -> Dictionary:
 			"intake_clubs": int(intake.get("clubs", 0)),
 			"sample": sample,
 		})
-		print("season %d at %s: retired %d, intake %d over %d clubs" % [index, date,
+		MarketSandbox.say("season %d at %s: retired %d, intake %d over %d clubs" % [index, date,
 			int(aged.get("retired", 0)), int(intake.get("players", 0)),
 			int(intake.get("clubs", 0))])
 	var ages := PLDatabase.row("SELECT MIN(age) AS lo, MAX(age) AS hi FROM player;")

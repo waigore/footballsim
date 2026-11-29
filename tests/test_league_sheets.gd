@@ -139,38 +139,38 @@ func test_the_wizard_cascades_a_country_chain() -> void:
 		"the country headers are wrong")
 	var screen := FakeWizard.new()
 
-	screen.wizard = {"competitions": ["PL"]}
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "L2")
-	assert_eq(screen.wizard["competitions"], ["PL", "CH", "L1", "L2"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2"],
 		"League Two did not bring the tiers above it")
 	LeagueWizardActions.toggle_league(screen, "NL")
-	assert_eq(screen.wizard["competitions"], ["PL", "CH", "L1", "L2", "NL"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2", "NL"],
 		"the National League did not complete the pyramid")
 
 	LeagueWizardActions.toggle_league(screen, "CH")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the English pyramid did not cascade off")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the English pyramid did not cascade off")
 
 	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the wizard emptied itself")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the wizard emptied itself")
 
-	screen.wizard = {"competitions": ["PL"]}
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "BL2")
-	assert_eq(screen.wizard["competitions"], ["PL", "BL", "BL2"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "BL", "BL2"],
 		"2. Bundesliga did not bring the Bundesliga")
 	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the German pair did not cascade off")
-	screen.wizard = {"competitions": ["BL", "BL2"]}
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the German pair did not cascade off")
+	screen.state.wizard = {"competitions": ["BL", "BL2"]}
 	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
-	screen.wizard = {"competitions": ["PL"]}
+	assert_eq(screen.state.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "SB")
-	assert_eq(screen.wizard["competitions"], ["PL", "SA", "SB"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "SA", "SB"],
 		"Serie B did not bring Serie A")
 	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
-	screen.wizard = {"competitions": ["SA", "SB"]}
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
+	screen.state.wizard = {"competitions": ["SA", "SB"]}
 	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
+	assert_eq(screen.state.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
 func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
 	assert_not_null(season, "the four-league save did not build")
@@ -179,7 +179,7 @@ func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	season.close()
 
 class FakeWizard extends RefCounted:
-	var wizard: Dictionary = {}
+	var state := LeagueUiState.new()
 	func refresh() -> void:
 		pass
 
@@ -550,7 +550,7 @@ func test_every_plan_group_opens_with_its_league_heading() -> void:
 
 func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	assert_eq(LeagueStartSheet.SAVE_NAME, "My League Sim", "the wizard's default name moved")
-	assert_eq(str(LeagueScreen.new().wizard["name"]), "",
+	assert_eq(str(LeagueScreen.new().state.wizard["name"]), "",
 		"a fresh screen opens on a name instead of letting the player type one")
 	var start := LeagueStartSheet.new()
 	var field := {}

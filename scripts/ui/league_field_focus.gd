@@ -29,10 +29,10 @@ static func press(screen, want: String) -> void:
 
 static func field_text(screen, want: String) -> String:
 	if want == WIZARD:
-		return str(screen.wizard.get("name", ""))
+		return str(screen.state.wizard.get("name", ""))
 	if want == SYSTEM:
-		return str(screen.sys.get("name", ""))
-	return str(screen.interest_query)
+		return str(screen.state.sys.get("name", ""))
+	return str(screen.state.interest_query)
 
 
 func take(want: String, rect: Rect2, text: String, scale: float = 1.0) -> void:

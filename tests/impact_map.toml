@@ -280,6 +280,26 @@ suites = [
   "test_youth_intake.gd",
 ]
 
+# Squad-list quotas (#539): the frozen under-21 exemption, the provisional
+# state across seasons, the shed-to-unlisted repair and the intake ceiling.
+[domains.squad_quota]
+suites = [
+  "test_squad_quota.gd",
+  "test_market_registration.gd",
+  "test_squad_list.gd",
+  "test_youth_intake.gd",
+  "test_season_rollover.gd",
+]
+
+# The market sandbox (#473): its own gate. Behaviour stays on the per-level
+# domains (market_deals, market_levels, market_ai, market_ffp, and so on); this
+# domain exists so the sandbox, the shared fixture and the CLI run their own
+# suite without dragging every market behaviour suite into tier 1 at once.
+[domains.market]
+suites = [
+  "test_market_sandbox.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -850,6 +870,10 @@ match = "scripts/ui/wiki_registration.gd*"
 domain = "market_registration"
 
 [[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "squad_quota"
+
+[[rules]]
 match = "tools/market_sim/register.gd*"
 domain = "market_registration"
 
@@ -863,7 +887,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "tools/market_sim/move.gd*"
-domain = "market_ui"
+domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
 [[rules]]
@@ -877,6 +901,33 @@ domain = "market_ffp"
 [[rules]]
 match = "tests/test_market_ffp.gd*"
 domain = "market_ffp"
+
+# The market sandbox (#473): the registry, the CLI, the shell wrapper, the
+# per-verb files and the shared fixture. Ahead of every broad market rule so a
+# sandbox or verb edit rides the narrow sandbox domain.
+[[rules]]
+match = "tools/market_sim/sandbox.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.sh"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim/*.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/support/market_fixture.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/test_market_sandbox.gd*"
+domain = "market"
 
 [[rules]]
 match = "scripts/data/market_deal_copy.gd*"
@@ -953,6 +1004,29 @@ domain = "market_ai"
 [[rules]]
 match = "tests/test_market_ai.gd*"
 domain = "market_ai"
+
+# Squad-list quotas (#539): the frozen exemption, the provisional life and the
+# unlist repair. Placed before the broad sim/market and wiki rules so a quota
+# edit stays on the small quota suites rather than the whole market surface.
+[[rules]]
+match = "scripts/sim/market/market_lists.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/squad_list_eligibility.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/squad_list_bootstrap.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "tests/test_squad_quota.gd*"
+domain = "squad_quota"
 
 # Market modules with their own suites (#451/#452/#453): intake, the list,
 # the news feed and the contract bootstrap ride the deal domain so a market

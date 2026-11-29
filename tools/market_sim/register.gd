@@ -29,14 +29,14 @@ static func run(options: Dictionary) -> Dictionary:
 	var date := str(options.get("date", "2026-08-20"))
 	var counts := MarketRegistration.tally(club_id, competition_id)
 	var state := MarketRegistration.state_of(club_id, competition_id)
-	print("register: %s in %s opens %s with %s" % [club_id, competition_id, state,
+	MarketSandbox.say("register: %s in %s opens %s with %s" % [club_id, competition_id, state,
 		JSON.stringify(counts)])
 	var matrix := matrix(club_id, competition_id)
 	for key in matrix:
-		print("  %-14s %s" % [key, JSON.stringify(matrix[key])])
+		MarketSandbox.say("  %-14s %s" % [key, JSON.stringify(matrix[key])])
 	var inject := str(options.get("inject", "none"))
 	var outcome := _case(club_id, competition_id, date, inject)
-	print("register: inject '%s' -> %s" % [inject, JSON.stringify(outcome)])
+	MarketSandbox.say("register: inject '%s' -> %s" % [inject, JSON.stringify(outcome)])
 	var ok := matrix_ok(matrix) and bool(outcome.get("ok", false))
 	season.close()
 	return {"ok": ok, "competition": competition_id, "club": club_id, "state": state,

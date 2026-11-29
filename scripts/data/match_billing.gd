@@ -16,6 +16,13 @@ var matchday := 0
 var friendly := true
 
 
+var stage := ""
+var leg := 0
+var legs := 0
+var round_name := ""
+var round_text := ""
+
+
 var home_short := ""
 var away_short := ""
 
@@ -33,8 +40,40 @@ func bind_fixture(home_id: String, fixture: Dictionary, away_id: String = "") ->
 	short_name = str(club.get("competition_short", competition_id))
 	full_name = str(club.get("competition_name", short_name))
 	matchday = maxi(int(fixture.get("matchday", 1)), 1)
+	stage = str(fixture.get("stage", ""))
+	leg = int(fixture.get("leg", 0))
+	legs = 0
+	round_name = ""
+	round_text = ""
+	if stage != "":
+		_bind_tie(fixture)
 	home_short = short_name
 	away_short = ""
+
+
+func _bind_tie(fixture: Dictionary) -> void:
+	var cid := str(fixture.get("competition_id", ""))
+	if cid != "":
+		var comp := PLRepository.shared().competition(cid)
+		if not comp.is_empty():
+			competition_id = cid
+			short_name = str(comp.get("short_name", comp.get("name", cid)))
+			full_name = str(comp.get("name", short_name))
+	var continental := LeagueUefa.is_continental(competition_id)
+	if continental and stage == LeagueUefa.LEAGUE_STAGE:
+		return
+	if continental:
+		var uefa := LeagueUefa.round_rule(competition_id, stage)
+		legs = int(uefa.get("legs", 0))
+		round_name = LeagueEurope.badge(stage)
+		round_text = str(uefa.get("name", "")).to_lower()
+		if round_text == "":
+			round_text = round_name.to_lower()
+		return
+	var cup := LeagueCup.round_rule(competition_id, stage)
+	legs = int(cup.get("legs", 1))
+	round_name = str(cup.get("name", stage)).to_upper()
+	round_text = str(cup.get("name", stage)).to_lower()
 
 
 func bind_friendly(home_id: String = "", away_id: String = "") -> void:
@@ -43,6 +82,11 @@ func bind_friendly(home_id: String = "", away_id: String = "") -> void:
 	short_name = ""
 	full_name = ""
 	matchday = 0
+	stage = ""
+	leg = 0
+	legs = 0
+	round_name = ""
+	round_text = ""
 	home_short = str(TeamData.get_team(home_id).get("competition_short", ""))
 	away_short = str(TeamData.get_team(away_id).get("competition_short", ""))
 
@@ -57,10 +101,42 @@ func prose_name() -> String:
 
 func caption() -> String:
 	if not friendly:
+		var round := round_label()
+		if round != "":
+			return "%s · %s" % [short_name, round]
 		return "%s · MATCHDAY %d" % [short_name, matchday]
 	if home_short != "" and away_short != "" and home_short != away_short:
 		return "FRIENDLY · %s v %s" % [home_short, away_short]
 	return FRIENDLY_CAPTION
+
+
+func round_label() -> String:
+	if round_name == "":
+		return ""
+	if leg > 0 and legs > 1:
+		return "%s · %s LEG" % [round_name, _ordinal(leg)]
+	return round_name
+
+
+func round_prose() -> String:
+	if round_text == "":
+		return ""
+	if leg > 0 and legs > 1:
+		return "%s, %s leg" % [round_text, _ordinal(leg).to_lower()]
+	return round_text
+
+
+static func _ordinal(n: int) -> String:
+	var suffix := "TH"
+	if n % 100 < 11 or n % 100 > 13:
+		match n % 10:
+			1:
+				suffix = "ST"
+			2:
+				suffix = "ND"
+			3:
+				suffix = "RD"
+	return "%d%s" % [n, suffix]
 
 
 static func bind_scene(scene, home_id: String, fixture: Dictionary,

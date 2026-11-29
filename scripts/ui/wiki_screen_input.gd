@@ -52,12 +52,25 @@ func click(id: String) -> void:
 		screen.state.truncate_to(int(id.substr(6)))
 	elif id.begins_with("interest:"):
 		screen.interest_toggled.emit(id.substr(9))
+	elif id.begins_with("unlist:"):
+		_unlist(screen, id.substr(7))
 	elif id.begins_with("page:"):
 		var rest := id.substr(5)
 		var cut := rest.find(":")
 		if cut < 0:
 			return
 		screen.push(rest.substr(0, cut), rest.substr(cut + 1))
+
+
+static func _unlist(screen: Object, player_id: String) -> void:
+	if player_id == "" or not MarketRegistration.available():
+		return
+	var player := MarketRegistration.player_of(player_id)
+	var club_id := str(player.get("club_id", ""))
+	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	var out := MarketLists.repair(club_id, player_id, str(club.get("competition_id", "")))
+	if bool(out.get("ok", false)):
+		screen.state.changed.emit("page")
 
 
 func tap(p: Vector2) -> bool:

@@ -15,7 +15,7 @@ static func run(options: Dictionary) -> Dictionary:
 	for row in board:
 		if bool(row.get("open", false)):
 			open += 1
-		print("%s %s %s %s..%s%s" % [str(row.get("country", "")), str(row.get("code", "")),
+		MarketSandbox.say("%s %s %s %s..%s%s" % [str(row.get("country", "")), str(row.get("code", "")),
 			"OPEN" if bool(row.get("open", false)) else "CLOSED",
 			str(row.get("opens_on", "")), str(row.get("closes_on", "")),
 			"  (%s)" % str(row.get("source", ""))])

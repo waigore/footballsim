@@ -62,9 +62,8 @@ static func reading(club_id: String, competition_id: String) -> Dictionary:
 
 
 static func list_state(club_id: String, competition_id: String) -> String:
-	if SquadListEligibility.slots_used(club_id, competition_id) > SquadList.slots():
-		return SquadList.PROVISIONAL
-	return SquadList.REGISTERED
+	var reading := MarketLists.list_reading(club_id, competition_id)
+	return str(reading.get("state", SquadList.REGISTERED))
 
 
 static func _bootstrap_competition(competition_id: String, season_index: int) -> Dictionary:
@@ -81,10 +80,6 @@ static func _bootstrap_competition(competition_id: String, season_index: int) ->
 					"", "", season_index):
 				out["players"] = int(out["players"]) + 1
 		if list_state(club_id, competition_id) == SquadList.PROVISIONAL:
-			PLDatabase.execute(
-				"UPDATE player_registration SET state = ? WHERE club_id = ? "
-				+ "AND competition_id = ? AND state = ?;",
-				[SquadList.PROVISIONAL, club_id, competition_id, SquadList.REGISTERED])
 			out["provisional"] = int(out["provisional"]) + 1
 	return out
 
