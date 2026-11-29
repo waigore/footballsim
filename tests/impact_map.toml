@@ -1150,6 +1150,17 @@ domain = "market"
 match = "tools/market_sim.sh"
 domain = "market"
 
+# The constraint oracle and the Tier B fuzz (#587, #591): ahead of the
+# tools/market_sim/*.gd* catch-all so an oracle or fuzz edit runs its own suite
+# instead of only the sandbox.
+[[rules]]
+match = "tools/market_sim/constraints.gd*"
+domain = "market_constraints"
+
+[[rules]]
+match = "tools/market_sim/fuzz.gd*"
+domain = "market_fuzz"
+
 [[rules]]
 match = "tools/market_sim/*.gd*"
 domain = "market"
@@ -1263,18 +1274,8 @@ match = "scripts/sim/market/constraints/**"
 domain = "market_constraints"
 
 [[rules]]
-match = "tools/market_sim/constraints.gd*"
-domain = "market_constraints"
-
-[[rules]]
 match = "tests/test_market_constraints.gd*"
 domain = "market_constraints"
-
-# The Tier B fuzz (#591): the verb and its suite. Ahead of the broad
-# tools/market_sim/*.gd* rule so a fuzz edit rides the small fuzz domain.
-[[rules]]
-match = "tools/market_sim/fuzz.gd*"
-domain = "market_fuzz"
 
 [[rules]]
 match = "tests/test_market_fuzz.gd*"
