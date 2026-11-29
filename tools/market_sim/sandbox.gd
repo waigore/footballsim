@@ -54,7 +54,7 @@ const ALLOWLISTS := {
 		"MarketDealRecords", "PLDatabase"],
 	"clearance": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "PLDatabase"],
 	"constraints": ["LeagueSave", "LeagueSeason", "MarketConstraints", "MarketCurrency",
-		"MarketDealRecords", "MarketDeals", "PLDatabase"],
+		"MarketDealRecords", "MarketDeals", "MarketFinanceFlows", "PLDatabase"],
 	"contracts": ["FixtureCalendar", "LeagueClock", "LeagueSave", "LeagueSeason",
 		"MarketContracts", "PLDatabase"],
 	"deal": ["LeagueSave", "LeagueSeason", "MarketCurrency", "MarketDealRecords",
