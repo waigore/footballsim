@@ -194,6 +194,36 @@ func test_skip_runs_the_match_on_to_the_next_whistle() -> void:
 	assert_gte(float(game.engine.clock), 2700.0, "the skip stopped short of half time")
 
 
+func test_a_skip_disarms_even_when_the_whistle_tick_spends_the_budget() -> void:
+	engine_dirty = true
+	game.view.set_mode("highlights")
+	game.paused = false
+	game.engine.added = [1.0, 1.0]
+	game.engine.clock = 2699.4
+	MatchPlayback.skip_budget_usec = 0
+	_key(KEY_S)
+	var calls := 0
+	while str(game.engine.phase) != "half_time" and calls < 400:
+		game.playback.advance_skip()
+		calls += 1
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
+	assert_eq(str(game.engine.phase), "half_time", "the skip missed the half-time whistle")
+	assert_false(game.skip_armed, "a spent budget left the skip armed past the whistle")
+
+
+func test_a_skip_that_spends_its_budget_stays_armed_mid_half() -> void:
+	engine_dirty = true
+	game.view.set_mode("highlights")
+	game.paused = false
+	game.engine.clock = 60.0
+	MatchPlayback.skip_budget_usec = 0
+	_key(KEY_S)
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
+	var clock := float(game.engine.clock)
+	assert_true(game.skip_armed, "a spent budget disarmed the skip before any whistle")
+	assert_gt(clock, 60.0, "the budgeted skip moved the match nowhere")
+
+
 func test_a_skip_spends_one_frame_budget_at_a_time() -> void:
 	engine_dirty = true
 	game.view.set_mode("highlights")
