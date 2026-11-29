@@ -13,7 +13,7 @@ func button_at(p: Vector2) -> String:
 	if shell.screen == AppShell.SCREEN_MENU:
 		return shell.menu.button_at(p, vp)
 	if shell.screen == AppShell.SCREEN_SETTINGS:
-		return shell.settings.button_at(p, vp)
+		return shell.settings.button_at(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return shell.confirm.button_at(p)
 	return ""
@@ -51,7 +51,7 @@ func menu_click(p: Vector2) -> bool:
 	return true
 
 func settings_click(p: Vector2) -> bool:
-	var id: String = shell.settings.click(p, shell.design_vp())
+	var id: String = shell.settings.click(p)
 	if id == "back":
 		shell.back_to_menu()
 	elif id == "minus":
@@ -59,7 +59,7 @@ func settings_click(p: Vector2) -> bool:
 	elif id == "plus":
 		shell.set_volume(shell.volume + 0.1)
 	elif id == "track":
-		var v: float = shell.settings.value_at(p, shell.design_vp())
+		var v: float = shell.settings.value_at(p)
 		if v >= 0.0:
 			shell.set_volume(v)
 	elif id == "hud":
@@ -135,7 +135,7 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	if event is InputEventMouseMotion:
 		paint_sheet_mouse(p)
 		if shell.screen == AppShell.SCREEN_SETTINGS and shell.settings.dragging:
-			var v: float = shell.settings.value_at(p, shell.design_vp())
+			var v: float = shell.settings.value_at(p)
 			if v >= 0.0:
 				shell.set_volume(v)
 		if not shell.touch:
@@ -156,8 +156,8 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 func paint_sheet_mouse(p: Vector2) -> void:
 	if shell.menu != null:
 		shell.menu.mouse = p
-	if shell.settings != null:
-		shell.settings.mouse = p
+	if shell.settings != null and shell.screen == AppShell.SCREEN_SETTINGS:
+		shell.settings.set_mouse(p)
 	if shell.confirm != null:
 		shell.confirm.set_mouse(p)
 	shell.queue_redraw()
