@@ -29,6 +29,8 @@ screens:
       labels: [START SIM]
     scripts:
       - scripts/ui/menu_screen.gd
+      - scripts/ui/menu_layout.gd
+      - scripts/ui/menu_stills.gd
       - scripts/ui/menu_host.gd
       - ui/components/menu_door.gd
       - scripts/ui/app_shell.gd

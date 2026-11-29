@@ -104,7 +104,7 @@ func _ready() -> void:
 	hud_visible = Prefs.load_hud(prefs_path)
 	match_mode = Prefs.load_mode(prefs_path)
 	music.set_volume(volume)
-	for path in MenuScreen.STILL_PATHS:
+	for path in MenuStills.PATHS:
 		var tex = load(path)
 		if tex != null:
 			stills.append(tex)

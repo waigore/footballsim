@@ -83,7 +83,7 @@ func new_season() -> void:
 	assert_eq(screen().mode, "hub", "could not open a season")
 
 func _menu_door(id: String) -> Rect2:
-	for b in MenuScreen.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
 		if str(b["id"]) == id:
 			return b["rect"]
 	return Rect2()
