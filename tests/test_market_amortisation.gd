@@ -121,6 +121,13 @@ func test_an_exact_division_still_posts_the_fee_over_every_season() -> void:
 		assert_eq(line, 10_000_000, "season %d did not post ten million" % index)
 	assert_eq(MarketAmortisation.posted_sum(str(deal["id"])), 40_000_000,
 		"the four slices do not sum to the fee")
+	var ledger := PLDatabase.row(
+		"SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM club_ledger "
+		+ "WHERE kind = ? AND deal_id = ?;",
+		[MarketFinance.KIND_AMORTISATION, str(deal["id"])])
+	assert_eq(int(ledger.get("n", 0)), 4, "the deal does not carry four amortisation rows")
+	assert_eq(int(ledger.get("total", 0)), 40_000_000,
+		"the four amortisation rows do not sum to forty million")
 
 
 func test_a_non_divisible_fee_puts_the_remainder_on_the_last_slice() -> void:
