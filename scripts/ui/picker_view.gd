@@ -22,7 +22,7 @@ var _win: Array = []
 var _hints: Array = []
 
 
-func _init(host) -> void:
+func _init(host: Control) -> void:
 	sheet = host
 	name = "View"
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
