@@ -97,7 +97,7 @@ func key(code: int) -> bool:
 func menu_key(code: int) -> bool:
 	var want := ""
 	if code == KEY_ENTER or code == KEY_KP_ENTER:
-		want = MenuScreen.primary_id(shell.has_match)
+		want = MenuLayout.primary_id(shell.has_match)
 	elif code == KEY_T:
 		want = "start"
 	if want != "":

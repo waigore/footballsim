@@ -19,8 +19,8 @@ The lineup's named invariants live in one machine-readable registry,
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 - `owner` is `lineup`; `cites` names the market eligibility and availability
   facts this domain reads but does not own. A self-citation is a failure.
-  Cross-domain resolution lands with the ownership map (#676); until then the
-  checker validates citation shape only.
+  Citations resolve against `data/constraint_ownership.json`; an owner registry
+  that has not landed is reported pending until it does.
 
 The domain has four predicates: never field an ineligible player
 (`C-LINEUP-01`), field nobody unavailable unless fewer than eleven are fit

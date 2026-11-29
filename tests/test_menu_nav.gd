@@ -60,7 +60,7 @@ func test_cold_start_opens_the_main_menu() -> void:
 
 func test_the_menu_doors_are_tappable_and_inside_the_screen() -> void:
 	for size in [Vector2(1600, 900), Vector2(913, 411), Vector2(640, 300)]:
-		var rects := MenuScreen.door_rects(size, true)
+		var rects := MenuLayout.door_rects(size, true)
 		assert_eq(rects.size(), 6, "the menu is missing a door at %s" % size)
 		for b in rects:
 			var r: Rect2 = b["rect"]
@@ -74,7 +74,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in HANDSETS:
 		for doors in [false, true]:
-			var sheet := MenuScreen.layout(size, doors, bold)
+			var sheet := MenuLayout.layout(size, doors, bold)
 			assert_eq(sheet["doors"].size(), 6 if doors else 5, "a door is missing at %s" % size)
 			var top := 1e9
 			for b in sheet["doors"]:
@@ -87,12 +87,12 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 			if int(title["size"]) == 0:
 				continue
 			var y: float = float(title["y"])
-			assert_gte(y - float(title["size"]), MenuScreen.TITLE_AIR - 0.01,
+			assert_gte(y - float(title["size"]), MenuLayout.TITLE_AIR - 0.01,
 				"the wordmark is clipped at the top at %s" % size)
 			var foot: float = y
 			if bool(title["tagline"]):
-				foot += MenuScreen.TAGLINE_FOOT
-			assert_lte(foot, top - MenuScreen.TITLE_GAP + 0.01,
+				foot += MenuLayout.TAGLINE_FOOT
+			assert_lte(foot, top - MenuLayout.TITLE_GAP + 0.01,
 				"the title block crosses the first door at %s (6 doors: %s)" % [size, doors])
 			assert_lte(UiChrome.wordmark_width(int(title["size"]), bold),
 				size.x - 2.0 * clampf(size.x * 0.07, 24.0, 96.0) + 0.01,
@@ -103,7 +103,7 @@ func test_a_landscape_phone_keeps_the_tagline_over_the_doors() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in [Vector2(1024, 600), Vector2(913, 411), Vector2(800, 480)]:
 		for doors in [false, true]:
-			var title: Dictionary = MenuScreen.layout(size, doors, bold)["title"]
+			var title: Dictionary = MenuLayout.layout(size, doors, bold)["title"]
 			assert_gt(int(title["size"]), 0, "the phone menu lost its wordmark at %s" % size)
 			assert_true(bool(title["tagline"]),
 				"the phone menu lost its tagline at %s (6 doors: %s)" % [size, doors])
@@ -111,13 +111,13 @@ func test_a_landscape_phone_keeps_the_tagline_over_the_doors() -> void:
 
 func test_a_short_window_gives_up_the_wordmark_only_at_the_last() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
-	var short_phone: Dictionary = MenuScreen.layout(Vector2(640, 360), true, bold)["title"]
+	var short_phone: Dictionary = MenuLayout.layout(Vector2(640, 360), true, bold)["title"]
 	assert_gt(int(short_phone["size"]), 0, "a 360-unit handset lost its wordmark")
 	assert_false(bool(short_phone["tagline"]), "a 360-unit handset kept a tagline it has no room for")
-	var scrunched: Dictionary = MenuScreen.layout(Vector2(640, 300), false, bold)["title"]
+	var scrunched: Dictionary = MenuLayout.layout(Vector2(640, 300), false, bold)["title"]
 	assert_gt(int(scrunched["size"]), 0, "a five-door 300-unit window lost its wordmark")
 	assert_lte(int(scrunched["size"]), 40, "a 300-unit window kept a wordmark too tall for it")
-	var cramped := MenuScreen.layout(Vector2(640, 300), true, bold)
+	var cramped := MenuLayout.layout(Vector2(640, 300), true, bold)
 	assert_eq(int(cramped["title"]["size"]), 0, "six doors and a title cannot share a 300-unit window")
 	for b in cramped["doors"]:
 		assert_gte((b["rect"] as Rect2).size.y, 44.0, "the too-short window shrank a door instead")
@@ -240,7 +240,7 @@ func test_resume_is_offered_only_while_a_match_waits() -> void:
 	game.menus.open_menu()
 	var ids: Array = []
 	var menu: MenuScreen = game.menus.shell.menu
-	for id in MenuScreen.door_ids(true):
+	for id in MenuLayout.door_ids(true):
 		if menu.rect_for(str(id)).size.x > 0.0:
 			ids.append(str(id))
 	assert_true(ids.has("resume"), "a waiting match has no resume door")
@@ -254,14 +254,14 @@ func test_resume_is_offered_only_while_a_match_waits() -> void:
 func test_a_waiting_match_makes_resume_the_gold_door() -> void:
 	game.match_started = true
 	game.menus.open_menu()
-	assert_eq(str(MenuScreen.door_ids(true)[0]), "resume", "Resume is not the leading door")
-	assert_eq(MenuScreen.primary_id(true), "resume", "the waiting menu did not make Resume primary")
-	assert_eq(MenuScreen.primary_id(false), "start", "a cold start lost Start Sim's gold")
-	assert_eq(str(MenuScreen.door_hints(true)["resume"]), "ENTER", "Resume does not carry the confirm key")
-	assert_eq(str(MenuScreen.door_hints(true)["start"]), "T", "Start Sim has no keyboard path beside Resume")
-	assert_true(MenuScreen.footer_hint(true, false).begins_with("ENTER  RESUME MATCH"),
-		"the footer still advertises the wrong door: %s" % MenuScreen.footer_hint(true, false))
-	assert_true(MenuScreen.footer_hint(false, false).begins_with("ENTER  START SIM"),
+	assert_eq(str(MenuLayout.door_ids(true)[0]), "resume", "Resume is not the leading door")
+	assert_eq(MenuLayout.primary_id(true), "resume", "the waiting menu did not make Resume primary")
+	assert_eq(MenuLayout.primary_id(false), "start", "a cold start lost Start Sim's gold")
+	assert_eq(str(MenuLayout.door_hints(true)["resume"]), "ENTER", "Resume does not carry the confirm key")
+	assert_eq(str(MenuLayout.door_hints(true)["start"]), "T", "Start Sim has no keyboard path beside Resume")
+	assert_true(MenuLayout.footer_hint(true, false).begins_with("ENTER  RESUME MATCH"),
+		"the footer still advertises the wrong door: %s" % MenuLayout.footer_hint(true, false))
+	assert_true(MenuLayout.footer_hint(false, false).begins_with("ENTER  START SIM"),
 		"a cold start's footer stopped naming Start Sim")
 
 func test_enter_returns_to_the_waiting_match() -> void:
@@ -293,20 +293,20 @@ func test_start_sim_keeps_a_key_beside_resume() -> void:
 func test_the_still_track_always_covers_the_screen() -> void:
 	var size := Vector2(1600, 900)
 	for t in [0.0, 1.0, 5.5, 10.9, 11.1, 22.0, 54.5]:
-		for i in range(MenuScreen.STILL_COUNT):
-			var r := MenuScreen.ken_rect(size, i, t)
+		for i in range(MenuStills.COUNT):
+			var r := MenuStills.ken_rect(size, i, t)
 			assert_lte(r.position.x, 0.0, "a still exposes the left edge at t=%s" % t)
 			assert_lte(r.position.y, 0.0, "a still exposes the top edge at t=%s" % t)
 			assert_gte(r.end.x, size.x, "a still exposes the right edge at t=%s" % t)
 			assert_gte(r.end.y, size.y, "a still exposes the bottom edge at t=%s" % t)
 
 func test_the_crossfade_and_still_rotation_are_bounded() -> void:
-	assert_almost_eq(MenuScreen.fade_alpha(0.0), 0.0, 0.001, "a fresh still should be fully opaque")
-	assert_almost_eq(MenuScreen.fade_alpha(MenuScreen.SLOT - 0.01), 1.0, 0.01, "the crossfade never finished")
-	assert_eq(MenuScreen.current_still(0.0), 0, "the first still is not first")
-	assert_eq(MenuScreen.current_still(MenuScreen.SLOT), 1, "the track did not advance")
-	assert_eq(MenuScreen.next_still(0.0), 1, "the crossfade target is wrong")
-	assert_eq(MenuScreen.current_still(MenuScreen.SLOT * float(MenuScreen.STILL_COUNT)), 0, "the track did not wrap")
+	assert_almost_eq(MenuStills.fade_alpha(0.0), 0.0, 0.001, "a fresh still should be fully opaque")
+	assert_almost_eq(MenuStills.fade_alpha(MenuStills.SLOT - 0.01), 1.0, 0.01, "the crossfade never finished")
+	assert_eq(MenuStills.current(0.0), 0, "the first still is not first")
+	assert_eq(MenuStills.current(MenuStills.SLOT), 1, "the track did not advance")
+	assert_eq(MenuStills.next(0.0), 1, "the crossfade target is wrong")
+	assert_eq(MenuStills.current(MenuStills.SLOT * float(MenuStills.COUNT)), 0, "the track did not wrap")
 
 func test_the_shell_draws_every_sheet_headless() -> void:
 	game.menus.open_menu()
@@ -443,10 +443,10 @@ func test_the_backdrop_falls_back_and_crossfades() -> void:
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame
 	game.menus.shell.stills = saved
-	game.menus.shell.motion = MenuScreen.SLOT - 0.2
+	game.menus.shell.motion = MenuStills.SLOT - 0.2
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame
-	assert_gt(MenuScreen.fade_alpha(game.menus.shell.motion), 0.0, "the crossfade pose drew no incoming still")
+	assert_gt(MenuStills.fade_alpha(game.menus.shell.motion), 0.0, "the crossfade pose drew no incoming still")
 	game.menus.shell.motion = 0.0
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame

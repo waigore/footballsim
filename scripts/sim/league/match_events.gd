@@ -34,8 +34,11 @@ const PENALTY_SHARE := 0.12
 
 const MATCH_MINUTES := 90
 
+const EXTRA_MINUTES := 30
 
-static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goals: int) -> Array:
+
+static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goals: int,
+		extra_goals: int = 0) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var out: Array = []
@@ -57,39 +60,16 @@ static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goal
 			exit_rows.append(_row(fixture_id, minute, "injury", hurt, club_id))
 
 
-	var exits := {}
-	for row in exit_rows:
-		var id := str(row["player_id"])
-		if not exits.has(id) or int(row["minute"]) < int(exits[id]["minute"]):
-			exits[id] = row
 	var gone := {}
-	for id in exits.keys():
-		gone[id] = int(exits[id]["minute"])
-		out.append(exits[id])
-	for i in range(maxi(goals, 0)):
-		var minute := _minute(rng)
-		var scorer := pick(xi, GOAL_SHARE, "sho", rng, "", gone, minute)
-		if scorer.is_empty():
-			continue
-		var row := _row(fixture_id, minute, "goal", scorer, club_id)
-
-
-		if rng.randf() < PENALTY_SHARE:
-			row["penalty"] = true
-			out.append(row)
-			continue
-		var assist_row := {}
-		if rng.randf() < ASSIST_CHANCE:
-			var helper := pick(xi, ASSIST_SHARE, "pas", rng, str(scorer["id"]), gone, minute)
-			if not helper.is_empty():
-
-
-				row["assist_id"] = str(helper["id"])
-				row["assist_name"] = str(helper.get("name", ""))
-				assist_row = _row(fixture_id, minute, "assist", helper, club_id)
+	for row in collapse_exits(exit_rows):
+		gone[str(row["player_id"])] = int(row["minute"])
 		out.append(row)
-		if not assist_row.is_empty():
-			out.append(assist_row)
+	var extra := clampi(extra_goals, 0, maxi(goals, 0))
+	var regulation := maxi(goals, 0) - extra
+	for i in range(regulation):
+		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute(rng), out)
+	for i in range(extra):
+		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute_extra(rng), out)
 	var yellows := clampi(int(round(YELLOWS_PER_SIDE + (rng.randf() - 0.5) * 2.0)), 0, 6)
 	for i in range(yellows):
 
@@ -110,6 +90,42 @@ static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goal
 		out.append(_row(fixture_id, minute, "yellow", booked, club_id))
 	out.sort_custom(func(a, b): return int(a["minute"]) < int(b["minute"]))
 	return out
+
+
+static func collapse_exits(exit_rows: Array) -> Array:
+	var earliest := {}
+	for row in exit_rows:
+		var id := str(row.get("player_id", ""))
+		if not earliest.has(id) or int(row.get("minute", 0)) < int(earliest[id]):
+			earliest[id] = int(row.get("minute", 0))
+	var out: Array = []
+	for row in exit_rows:
+		var id := str(row.get("player_id", ""))
+		row["minute"] = int(earliest[id])
+		out.append(row)
+	return out
+
+
+static func _draw_goal(rng: RandomNumberGenerator, fixture_id: String, club_id: String,
+		xi: Array, gone: Dictionary, minute: int, out: Array) -> void:
+	var scorer := pick(xi, GOAL_SHARE, "sho", rng, "", gone, minute)
+	if scorer.is_empty():
+		return
+	var row := _row(fixture_id, minute, "goal", scorer, club_id)
+	if rng.randf() < PENALTY_SHARE:
+		row["penalty"] = true
+		out.append(row)
+		return
+	var assist_row := {}
+	if rng.randf() < ASSIST_CHANCE:
+		var helper := pick(xi, ASSIST_SHARE, "pas", rng, str(scorer["id"]), gone, minute)
+		if not helper.is_empty():
+			row["assist_id"] = str(helper["id"])
+			row["assist_name"] = str(helper.get("name", ""))
+			assist_row = _row(fixture_id, minute, "assist", helper, club_id)
+	out.append(row)
+	if not assist_row.is_empty():
+		out.append(assist_row)
 
 
 static func pick(xi: Array, shares: Dictionary, ability: String, rng: RandomNumberGenerator,
@@ -149,6 +165,11 @@ static func _off(gone: Dictionary, id: String, minute: int) -> bool:
 
 static func _minute(rng: RandomNumberGenerator) -> int:
 	return rng.randi_range(1, MATCH_MINUTES)
+
+
+static func _minute_extra(rng: RandomNumberGenerator) -> int:
+	return rng.randi_range(MATCH_MINUTES + 1, MATCH_MINUTES + EXTRA_MINUTES)
+
 
 static func _row(fixture_id: String, minute: int, kind: String, player: Dictionary, club_id: String) -> Dictionary:
 	return {

@@ -1,0 +1,67 @@
+# Constraint registries
+
+One schema, one checker, one owner per shared fact (#676). The market stack is
+the template; the six season domains reuse it.
+
+## Files
+
+| Path | Role |
+|------|------|
+| `data/<domain>_constraints.json` | Machine view, one per domain |
+| `data/<domain>_constraints.md` | Offline mirror of the wiki page |
+| `data/<domain>_plants.json` | Known-defect corpus |
+| `data/constraint_ownership.json` | One owner and its citing domains per fact |
+| `tools/constraints_registry.py` | The validation rules |
+| `tools/check_<domain>_constraints.py` | Thin CLIs |
+| `tools/check_constraints_all.py` | Cross-domain pass |
+| `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
+
+## Registry shape
+
+```json
+{"version": 1,
+ "predicates": [
+   {"id": "C-ROLL-01", "text": "…", "tiers": ["A", "C"], "scope": "rollover",
+    "owner": "rollover", "cites": ["C-AVAIL-05"]}
+ ]}
+```
+
+- `id` matches `^C-[A-Z]+-\d{2}$`; the family token is the domain's.
+- `owner` defaults to the domain of the file and must equal it.
+- `cites` names a fact another domain owns. It resolves against the ownership
+  map, never against another registry, so a domain never blocks a sibling.
+- Empty `tiers` needs `deferred.unblocked_by`.
+
+## Citations
+
+A citation whose owner registry has not landed is reported `pending` while the
+owner issue is open; `--check` exits 0 and `--strict` exits 1. The theme closes
+at zero pending. A citation to an absent id, a deferred predicate, or a
+self-owned fact is a failure.
+
+## Oracle dispatch
+
+`ConstraintOracles.after(commit, ctx)` is the only hook in the settle and
+rollover commits. A domain registers a check in `ConstraintOracles.REGISTRY`
+instead of editing a commit site; the checker fails a commit file that names a
+domain oracle directly. The breaker records once per `<domain>:<C-ID>` under
+`save_meta['constraint_breaches']`, capped at 64 per domain, and never aborts a
+release match.
+
+The rollover writes one row per declared step under
+`save_meta['rollover_trace']`; `data/rollover_constraints.json` declares the
+order.
+
+## Commands
+
+```bash
+python tools/check_constraints_all.py --check
+python tools/check_constraints_all.py --check --strict
+python tools/check_constraints_all.py --self-test
+python tools/check_constraints_all.py --bench
+```
+
+CI runs the cross-domain pass and one lint job per domain on tier 1 (≤5 s each);
+the Alloy models run as tier-2 jobs.
+
+Do not carry predicate IDs in `.gd` comments; the registry is the machine view.
