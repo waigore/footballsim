@@ -19,6 +19,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,6 +152,9 @@ def check_oracle(path: Path, registry: dict) -> list[str]:
     return [
         f"{raw_id}: the oracle defers an ID the registry does not defer"
         for raw_id in sorted(deferred_in_oracle - deferred_in_registry)
+    ] + [
+        f"{raw_id}: the registry defers an ID the oracle does not"
+        for raw_id in sorted(deferred_in_registry - deferred_in_oracle)
     ]
 
 
@@ -195,10 +199,22 @@ def self_test() -> int:
     if not check(bad_tier, ["C-MONEY-01"])[0]:
         problems.append("self-test: tier D was not caught")
 
+    with tempfile.TemporaryDirectory() as scratch:
+        oracle = Path(scratch) / "oracle.gd"
+        oracle.write_text('const DEFERRED := ["C-WAGE-01"]\n', encoding="utf-8")
+        if check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: a matching oracle table was flagged")
+        oracle.write_text("const DEFERRED := []\n", encoding="utf-8")
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: a missing oracle deferral was not caught")
+        oracle.write_text('const DEFERRED := ["C-GHOST-01"]\n', encoding="utf-8")
+        if not check_oracle(oracle, SAMPLE_REGISTRY):
+            problems.append("self-test: an extra oracle deferral was not caught")
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("self-test: 5 bad shapes caught, a clean registry passed")
+    print("self-test: 8 bad shapes caught, a clean registry and oracle passed")
     return 0
 
 
