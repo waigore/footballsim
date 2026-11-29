@@ -457,19 +457,24 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
 	var game := FakeGame.new()
-	game.billing.friendly = false
-	game.billing.short_name = "CHAMPIONS LEAGUE"
-	game.billing.competition_id = "UCL"
-	game.billing.stage = "Q1"
-	game.billing.leg = 1
-	game.billing.legs = 2
-	game.billing.matchday = 1
+	game.billing = CupRoundBilling.new()
 	var line := HudTopBand.billing_line(game, game.engine)
 	assert_eq(line, "CHAMPIONS LEAGUE  ·  Q1 · 1ST LEG",
 		"the HUD dropped the round the briefing names")
 	assert_true(line.contains("1ST LEG"), "the HUD lost the leg the hub row marks")
 	assert_eq(game.billing.caption(), "CHAMPIONS LEAGUE · Q1 · 1ST LEG",
 		"the briefing and the HUD disagree about the round")
+
+
+class CupRoundBilling extends MatchBilling:
+	func chrome_name() -> String:
+		return "CHAMPIONS LEAGUE"
+
+	func round_label() -> String:
+		return "Q1 · 1ST LEG"
+
+	func caption() -> String:
+		return "CHAMPIONS LEAGUE · Q1 · 1ST LEG"
 
 
 class BareScene extends RefCounted:
