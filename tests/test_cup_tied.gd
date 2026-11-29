@@ -180,6 +180,28 @@ func test_qualifying_only_fielded_players_are_free_from_the_league_phase() -> vo
 		"an unqualified selection admitted a qualifying-only mover")
 
 
+func test_a_post_league_phase_list_a_signing_frees_the_knockout() -> void:
+	var season := _fresh("Cup Tied List A", ["PL"], true)
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var opponent := _club_in("PL", 7)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "kickoff_time, home_club_id, away_club_id, status, stage) "
+		+ "VALUES ('cup-tied-list-a-phase', 'UCL', 1, '2026-12-01', '15:00', ?, ?, "
+		+ "'played', 'LP');", [from, opponent])
+	_plant(player, from, "UCL", "LP", "cup-tied-list-a-1")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO deal (id, state, player_id, to_club_id, signed_on) "
+		+ "VALUES ('cup-tied-list-a-deal', 'signed', ?, ?, '2027-01-10');", [player, to])
+	_move_to(player, to)
+	assert_false(CupTied.barred(player, "UCL", to, "R16"),
+		"a post-league-phase List A signing was barred from the knockout")
+	assert_true(CupTied.barred(player, "UCL", to, "LP"),
+		"the List A signing cleared the league phase too")
+
+
 func test_a_new_season_clears_cup_ties() -> void:
 	var season := _fresh("Cup Tied Season")
 	var from := _club_in("PL", 0)
