@@ -47,6 +47,8 @@ DOMAINS = {
                       "oracle": "scripts/sim/match_engine/substitutions_constraints.gd"},
     "fixtures": {"slug": "fixtures", "family": "FIX",
                  "oracle": "scripts/sim/league/fixtures_constraints.gd"},
+    "match-report": {"slug": "match_report", "family": "MATCH",
+                     "oracle": "scripts/sim/league/match_report_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
@@ -509,7 +511,8 @@ def commit_lint(root: Path = ROOT) -> list[str]:
                 continue
             if re.search(r"\b(MarketConstraints|LineupConstraints|RolloverConstraints|"
                          r"SubstitutionsConstraints|FixturesConstraints|"
-                         r"AvailabilityConstraints|SeasonGeometryConstraints)\b", stripped):
+                         r"AvailabilityConstraints|SeasonGeometryConstraints|"
+                         r"MatchReportConstraints)\b", stripped):
                 problems.append(
                     f"{label}:{number}: a domain touches the commit site directly; "
                     "register a check with ConstraintOracles.after")

@@ -7,7 +7,8 @@
     "rollover",
     "substitutions",
     "fixtures",
-    "market"
+    "market",
+    "match-report"
   ],
   "facts": [
     {
@@ -360,6 +361,46 @@
     {
       "id": "C-GEOM-05",
       "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-01",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-02",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-03",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-04",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-05",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-06",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-07",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-08",
+      "owner": "match-report",
       "cited_by": []
     }
   ]
