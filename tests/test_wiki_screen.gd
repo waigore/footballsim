@@ -383,12 +383,12 @@ func test_a_sideways_drag_scrolls_the_strip_not_the_page() -> void:
 	wiki.open(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
 	assert_true(wiki.strip.overflows(), "the phone strip should overflow")
-	var at: Vector2 = wiki.strip_band().get_center()
-	wiki.press_at(at)
+	var at: Vector2 = WikiHeader.strip_band(wiki.design_vp(), wiki.touch).get_center()
+	wiki.drag_from = at
 	var seen: float = wiki.strip.scroll
 	wiki.scroll_by(3.0, 90.0)
 	assert_gt(wiki.strip.scroll, seen, "a sideways drag did not move the strip")
-	wiki.press_at(at)
+	wiki.drag_from = at
 	var page_seen: float = wiki.body.scroll
 	wiki.scroll_by(90.0, 2.0)
 	assert_gt(wiki.body.scroll, page_seen, "a downward drag in the strip band skipped the page")

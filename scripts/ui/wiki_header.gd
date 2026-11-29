@@ -194,7 +194,7 @@ static func _furniture(screen: WikiScreen, vp: Vector2, br: Rect2) -> void:
 		screen.draw_rect(Rect2(track.position.x, track.position.y + (track.size.y - h) * offset, 3.0, h),
 			Color(1, 1, 1, 0.22))
 	var can_open := body != null and body.has_open_row_in_view()
-	var strip_more: bool = screen.strip != null and screen.strip.overflows()
+	var strip_more: bool = screen.is_compact() and screen.strip.overflows()
 	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
 	if hint != "":
 		WikiChrome.label(screen, screen.f_med, Vector2(br.position.x, vp.y - 14.0), hint, 10, WikiChrome.DIM)

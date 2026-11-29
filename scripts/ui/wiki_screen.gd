@@ -139,7 +139,7 @@ func _refresh() -> void:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
 	state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
-	var band: Rect2 = strip_band()
+	var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
 	strip.rebuild(state.page_data, f_bold, band.size.x, band.size.y)
 	if body != null:
 		var box := body_rect(design_vp())
@@ -166,19 +166,6 @@ func set_currency(code: String) -> bool:
 	Prefs.save_currency(code)
 	_refresh()
 	return true
-
-
-func _strip_sync() -> void:
-	var band: Rect2 = strip_band()
-	strip.rebuild(page_data, f_bold, band.size.x, band.size.y)
-
-
-func strip_band() -> Rect2:
-	return WikiHeader.strip_band(design_vp(), touch)
-
-
-func press_at(p: Vector2) -> void:
-	drag_from = p
 
 
 func click(id: String) -> void:
@@ -228,7 +215,7 @@ func _process(d: float) -> void:
 		body.mouse = mouse
 		body.position = box.position
 		body.size = box.size
-		var band: Rect2 = strip_band()
+		var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
 		if strip.stale(page_data, band.size.x, band.size.y):
-			_strip_sync()
+			strip.rebuild(page_data, f_bold, band.size.x, band.size.y)
 	queue_redraw()

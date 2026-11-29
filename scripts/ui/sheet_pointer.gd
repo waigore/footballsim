@@ -62,8 +62,8 @@ func _down(p: Vector2) -> void:
 	sheet.holding = true
 	if hold != null:
 		hold.press_at(p)
-	if sheet.has_method("press_at"):
-		sheet.press_at(p)
+	if "drag_from" in sheet:
+		sheet.drag_from = p
 
 
 func _motion(p: Vector2) -> void:

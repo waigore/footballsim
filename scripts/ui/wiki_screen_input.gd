@@ -17,8 +17,9 @@ func button_at(p: Vector2) -> String:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
-			and screen.strip_band().has_point(screen.drag_from):
+			and band.has_point(screen.drag_from):
 		if screen.strip.scroll_by(dx):
 			screen.queue_redraw()
 		return
