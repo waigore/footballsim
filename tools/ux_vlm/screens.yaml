@@ -191,6 +191,8 @@ screens:
       - scripts/ui/wiki_team_wars.gd
       - scripts/ui/wiki_history.gd
       - scripts/ui/wiki_player.gd
+      - scripts/ui/wiki_player_contract.gd
+      - scripts/ui/wiki_player_deals.gd
       - scripts/ui/wiki_manager.gd
       - scripts/ui/wiki_absence.gd
       - scripts/ui/wiki_ledger.gd

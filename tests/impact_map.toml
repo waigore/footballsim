@@ -753,6 +753,14 @@ match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/wiki_player_deals.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/wiki_team_wars.gd*"
 domain = "market_ui"
 
@@ -1796,6 +1804,14 @@ domain = "hud_chrome"
 # encyclopedia suite past the tier-1 5 min budget.
 [[rules]]
 match = "scripts/ui/wiki_player.gd*"
+domain = "market_levels"
+
+[[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "market_levels"
+
+[[rules]]
+match = "scripts/ui/wiki_player_deals.gd*"
 domain = "market_levels"
 
 # Club page UEFA list block (#448): before wiki_* so the list stays on
