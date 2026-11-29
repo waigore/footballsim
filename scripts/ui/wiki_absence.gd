@@ -18,33 +18,9 @@ static func statuses(club_id: String) -> Dictionary:
 		if not parts.has(id):
 			parts[id] = []
 		parts[id].append(text)
-	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [club_id]):
-		var id := str(row.get("id", ""))
-		for label in cup_tied_labels(club_id, id):
-			if not parts.has(id):
-				parts[id] = []
-			if not (parts[id] as Array).has(label):
-				(parts[id] as Array).append(label)
 	var out := {}
 	for id in parts:
 		out[id] = SEPARATOR.join(parts[id])
-	return out
-
-
-static func cup_tied_labels(club_id: String, player_id: String) -> Array:
-	var out: Array = []
-	if club_id == "" or player_id == "":
-		return out
-	for row in PLDatabase.rows(
-			"SELECT DISTINCT competition_id FROM competition_member "
-			+ "WHERE member_kind = 'club' AND member_id = ?;", [club_id]):
-		var competition_id := str(row.get("competition_id", ""))
-		if CupTied.family_of(competition_id) == "":
-			continue
-		if CupTied.barred(player_id, competition_id, club_id):
-			var label := CupTied.label_for(competition_id)
-			if not out.has(label):
-				out.append(label)
 	return out
 
 

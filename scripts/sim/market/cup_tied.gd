@@ -87,6 +87,23 @@ static func verdict(rows: Array, competition_id: String, target: String,
 	return _barred_rows(rows, target, stage)
 
 
+static func labels_at(club_id: String, player_id: String) -> Array:
+	var out: Array = []
+	if club_id == "" or player_id == "":
+		return out
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM competition_member "
+			+ "WHERE member_kind = 'club' AND member_id = ?;", [club_id]):
+		var competition_id := str(row.get("competition_id", ""))
+		if family_of(competition_id) == "":
+			continue
+		if barred(player_id, competition_id, club_id):
+			var label := label_for(competition_id)
+			if not out.has(label):
+				out.append(label)
+	return out
+
+
 static func out_rows(club_id: String, competition_id: String, stage: String = "") -> Array:
 	var out: Array = []
 	var family := family_of(competition_id)

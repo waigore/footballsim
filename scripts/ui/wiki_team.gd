@@ -75,6 +75,19 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
 	var absences := WikiAbsence.statuses(club_id)
+	for p in squad:
+		var labels := CupTied.labels_at(club_id, str(p.get("id", "")))
+		if labels.is_empty():
+			continue
+		var pid := str(p.get("id", ""))
+		var parts: Array = []
+		var existing := str(absences.get(pid, ""))
+		if existing != "":
+			parts.append_array(Array(existing.split(WikiAbsence.SEPARATOR)))
+		for label in labels:
+			if not parts.has(label):
+				parts.append(label)
+		absences[pid] = WikiAbsence.SEPARATOR.join(PackedStringArray(parts))
 	var registrations := WikiRegistration.flags(club_id)
 	var view := AttrView.normalize(mode)
 	var full := view == "FULL"
