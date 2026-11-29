@@ -1,7 +1,7 @@
 # Market sandbox
 
-Run one market subsystem headless against a scratch save. The CLI prints; every
-rule lives in the verb's own module
+Run one market subsystem headless against a scratch save. The CLI prints; rules
+live in the verb's own module
 ([DR-20261128-31](https://github.com/waigore/footballsim/wiki/dr-20261128-31)).
 
 ## Commands

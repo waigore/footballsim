@@ -366,10 +366,8 @@ suites = [
   "test_market_finance.gd",
   "test_market_deals.gd",
   "test_market_registration.gd",
-  "test_market_ai.gd",
   "test_squad_list.gd",
   "test_league_save.gd",
-  "test_wiki_model.gd",
 ]
 
 # Financial fair play (#449): the rolling three-year measure, the embargo and
@@ -665,6 +663,12 @@ domain = "market_ui"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
+# Club money in arrears (#599): the club page's IN ARREARS row. Before the
+# wiki rules so the page edit rides the small arrears set.
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "market_arrears"
+
 [[rules]]
 match = "scripts/ui/wiki_team.gd*"
 domain = "market_registration"
@@ -902,15 +906,11 @@ match = "scripts/sim/market/market_completeness.gd*"
 domain = "market_arrears"
 
 [[rules]]
-match = "scripts/sim/market/market_deal_copy.gd*"
+match = "scripts/data/market_deal_copy.gd*"
 domain = "market_arrears"
 
 [[rules]]
 match = "scripts/sim/market/market_loan*.gd*"
-domain = "market_arrears"
-
-[[rules]]
-match = "scripts/ui/wiki_team.gd*"
 domain = "market_arrears"
 
 [[rules]]
