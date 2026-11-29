@@ -1313,7 +1313,7 @@ match = "scripts/ui/settings_screen.gd*"
 domain = "shell"
 
 [[rules]]
-match = "scripts/ui/settings_layout.gd*"
+match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
 [[rules]]
