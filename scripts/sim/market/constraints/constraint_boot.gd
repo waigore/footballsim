@@ -20,7 +20,7 @@ static func check(_ctx: Dictionary) -> Array:
 				and MarketFinance.annual_wages(club_id) > int(row.get("wage_budget", 0)):
 			out.append(ConstraintCommon.breach("C-BOOT-01",
 				"%s opens over its wage budget" % club_id))
-		if MarketFFP.headroom(club_id, 0) < 0:
+		if MarketFFPMeasure.headroom(club_id, 0) < 0:
 			out.append(ConstraintCommon.breach("C-BOOT-01",
 				"%s opens with negative FFP headroom" % club_id))
 	return out

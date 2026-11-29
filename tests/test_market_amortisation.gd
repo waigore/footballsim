@@ -193,8 +193,8 @@ func test_the_measure_counts_the_slice_in_its_own_window() -> void:
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	MarketAmortisation.post_due(club_id, 0, DATE)
 	MarketAmortisation.post_due(club_id, 2, DATE)
-	var first := MarketFFP.measure(club_id, 0)
-	var both := MarketFFP.measure(club_id, 2)
+	var first := MarketFFPMeasure.measure(club_id, 0)
+	var both := MarketFFPMeasure.measure(club_id, 2)
 	assert_eq(int(first["amortisation"]), 10_000_000,
 		"season zero does not count only its own slice")
 	assert_eq(int(both["amortisation"]), 20_000_000,

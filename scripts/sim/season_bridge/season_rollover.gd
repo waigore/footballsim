@@ -34,7 +34,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var entries := LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
 	var pools := LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
 	var installed := _install_fixtures(season, index)
-	MarketFFP.apply_all(season.save)
+	MarketFFPSanctions.apply_all(season.save)
 	var lists := MarketLists.submit_all(start)
 	season.record.standings.recompute()
 	StrongestXI.apply_all()

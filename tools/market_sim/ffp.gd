@@ -23,11 +23,11 @@ static func run(options: Dictionary) -> Dictionary:
 	var index := season.save.season_index()
 	MarketSandbox.say("ffp: %s opens season %d on %s with cash %s" % [club_id, index, start,
 		MarketCurrency.format(MarketFinance.cash(club_id))])
-	var monitored := MarketFFP.status(club_id, index)
+	var monitored := MarketFFPMeasure.status(club_id, index)
 	MarketSandbox.say("  season one state %s (monitored=%s)" % [str(monitored["state"]),
-		str(MarketFFP.monitored(index))])
+		str(MarketFFPMeasure.monitored(index))])
 	_exercise_ledger(club_id, int(options.get("seasons", "3")), start)
-	var measured := MarketFFP.measure(club_id, index)
+	var measured := MarketFFPMeasure.measure(club_id, index)
 	for key in ["revenue", "wages", "amortisation", "agent", "measure", "allowed", "headroom"]:
 		MarketSandbox.say("  %-13s %s" % [key, MarketCurrency.format_units(int(measured[key]))])
 	var inject := str(options.get("inject", "none"))
@@ -57,8 +57,8 @@ static func _cost_case(club_id: String, index: int) -> Dictionary:
 		[club_id]).get("id", ""))
 	var deal := {"to_club_id": club_id, "player_id": player, "fee": 0, "years": 1,
 		"wage": 0, "agent_fee": 0, "signing_bonus": 5_000_000, "id": ""}
-	var seen := MarketFFP.projection(deal, index)
-	var verdict := MarketFFP.check_at_commit(deal, {})
+	var seen := MarketFFPCommit.projection(deal, index)
+	var verdict := MarketFFPCommit.check_at_commit(deal, {})
 	var bonus := int(deal["signing_bonus"])
 	MarketSandbox.say("  cost           %s (a fee of zero, a %s bonus)"
 		% [MarketCurrency.format(int(seen["cost"])), MarketCurrency.format(bonus)])
@@ -74,13 +74,13 @@ static func _cost_case(club_id: String, index: int) -> Dictionary:
 
 
 static func _measure_case(club_id: String, index: int) -> Dictionary:
-	var measured := MarketFFP.measure(club_id, index)
+	var measured := MarketFFPMeasure.measure(club_id, index)
 	var terms_ok := int(measured["measure"]) == int(measured["revenue"]) \
 		- int(measured["wages"]) - int(measured["amortisation"]) - int(measured["agent"])
-	var season_one_safe := MarketFFP.monitored(index) \
-		and bool(MarketFFP.status(club_id, index)["compliant"])
+	var season_one_safe := MarketFFPMeasure.monitored(index) \
+		and bool(MarketFFPMeasure.status(club_id, index)["compliant"])
 	return {"ok": terms_ok and season_one_safe, "terms_ok": terms_ok,
-		"season_one_monitored": MarketFFP.monitored(index)}
+		"season_one_monitored": MarketFFPMeasure.monitored(index)}
 
 
 static func _embargo_case(club_id: String, season: LeagueSeason, index: int) -> Dictionary:
@@ -90,13 +90,13 @@ static func _embargo_case(club_id: String, season: LeagueSeason, index: int) -> 
 	_force_breach(club_id, future)
 	var label := season.save.season_label()
 	season.save.set_season(future, label)
-	var embargoed := MarketFFP.embargoed(club_id)
+	var embargoed := MarketFFPMeasure.embargoed(club_id)
 	var blocked := MarketRegistrationGate.admit(_outsider(club_id), club_id, competition_id)
 	season.save.set_season(index, label)
 	var verdict := {
 		"ok": embargoed and str(blocked.get("code", "")) == "ffp",
 		"embargoed": embargoed, "registration_code": str(blocked.get("code", "")),
-		"headroom": MarketFFP.headroom(club_id, future), "season": future,
+		"headroom": MarketFFPMeasure.headroom(club_id, future), "season": future,
 	}
 	return verdict
 
@@ -117,21 +117,21 @@ static func _deduction_case(club_id: String, season: LeagueSeason, index: int) -
 		"INSERT INTO league_table (club_id, competition_id, season_index, points) "
 		+ "VALUES (?, ?, ?, 40) ON CONFLICT(club_id, competition_id) DO UPDATE SET points = 40;",
 		[club_id, competition_id, future])
-	var booked := MarketFFP.book(club_id, competition_id, MarketFFP.deduction_points(),
+	var booked := MarketFFPSanctions.book(club_id, competition_id, MarketFFPMeasure.deduction_points(),
 		"breach", season.save.current_date(), future)
-	var pending := MarketFFP.pending(club_id, competition_id, future)
-	var applied := MarketFFP.apply_at_table_start(competition_id, future)
+	var pending := MarketFFPSanctions.pending(club_id, competition_id, future)
+	var applied := MarketFFPSanctions.apply_at_table_start(competition_id, future)
 	var label := season.save.season_label()
 	season.save.set_season(future, label)
 	season.record.standings.recompute()
 	var after := _row_points(club_id, competition_id)
-	var again := MarketFFP.apply_at_table_start(competition_id, future)
+	var again := MarketFFPSanctions.apply_at_table_start(competition_id, future)
 	season.save.set_season(index, label)
 	return {
 		"ok": booked and not pending.is_empty() and applied == 1 and again == 0 \
-			and after == -MarketFFP.deduction_points(),
+			and after == -MarketFFPMeasure.deduction_points(),
 		"booked": booked, "pending": not pending.is_empty(), "applied": applied,
-		"reapplied": again, "after": after, "points": MarketFFP.deduction_points(),
+		"reapplied": again, "after": after, "points": MarketFFPMeasure.deduction_points(),
 	}
 
 
