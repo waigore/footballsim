@@ -1,0 +1,58 @@
+# Season geometry constraints
+
+The season's membership and access invariants: which clubs belong to which
+league, which enter Europe and which cup pools they fill. This page is the prose
+view; the machine view is `data/season_geometry_constraints.json`, and this file
+is the wiki page's mirror, so both move in the same change. The checker
+`python tools/check_season_geometry_constraints.py --check --print-summary`
+fails when an ID is on one side and not the other, when an ID repeats, when an
+entry has neither tiers nor a deferral, or when a tier is not A, B or C.
+
+The geometry reads club membership and competition entries but it does not own
+them: the pyramid swap, the European entry regeneration and the cup pool rebuild
+are the writers, and this domain only proves their result.
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-GEOM-01 | Every active league competition holds exactly the club count its rules declare. | A, B, C |
+| C-GEOM-02 | A club holds at most one live European entry; a drop-down row is the named exception. | A, C |
+| C-GEOM-03 | A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. | A, B, C |
+| C-GEOM-04 | A promotion and relegation pair swaps equal sizes. | A, C |
+| C-GEOM-05 | Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs. | A, C |
+
+Tiers name the proof that owns the predicate:
+
+| Tier | Proof | Runs |
+|------|-------|------|
+| A | Runtime oracle, check only | sandbox and tests now; debug builds assert |
+| B | Seeded property fuzz | CI tier 2, never the merge gate |
+| C | Alloy model at `tools/formal/season_geometry/` | CI tier 2, never the merge gate |
+
+## The silent drift this domain fixes
+
+Club counts, unique membership and access bands are facts spread across the
+pyramid swap, the playoffs, the relegation tie, the European entry list and the
+cup pools. A silent extra club, a double European entry or a cup pool that drops
+a stub looks exactly like a result. The oracle reads the committed tables after
+the settle and the entry regeneration and reports any id the writers break.
+
+The deepest tier is the exception, not a breach: when a country has no active
+tier below its bottom league, a relegation there changes no membership and only
+the zone label reads relegation (`C-GEOM-03`). The European drop-down is the
+other named exception: an eliminated club keeps its original live entry and adds
+a `drop:` row in the competition below, so only non-drop rows count (`C-GEOM-02`).
+
+## Where the rules live
+
+- The pyramid swap and the tie: [Season](season) and [Multi-season](multi-season).
+- Who enters Europe and where they drop: [UEFA club competitions](uefa-club-competitions).
+- Cup pools and their seeding: [Domestic cups and supercups](domestic-cups-and-supercups).
+
+## For agents
+
+- Registry: `data/season_geometry_constraints.json`; mirror: this page.
+- Checker: `python tools/check_season_geometry_constraints.py --check`,
+  `--plants`, `--alloy tools/formal/season_geometry/model.als`, `--oracle
+  scripts/sim/league/geometry_constraints.gd`.
+- Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
+  the machine view.
