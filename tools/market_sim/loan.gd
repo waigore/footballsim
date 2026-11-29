@@ -31,6 +31,7 @@ static func run(options: Dictionary) -> Dictionary:
 		"fee": int(options.get("fee", "0")),
 		"option_kind": str(options.get("option", "obligation" if trigger["kind"] != "" else "none")),
 		"buy_fee": int(options.get("buy", "3000000")),
+		"years": int(options.get("years", "3")),
 		"trigger_kind": str(trigger["kind"]), "trigger_value": str(trigger["value"]),
 	}
 	var proposed := MarketLoans.propose(season.save, parent, loanee, player, terms, date)

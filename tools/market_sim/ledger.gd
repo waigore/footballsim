@@ -6,6 +6,8 @@ extends RefCounted
 
 
 static func run(options: Dictionary) -> Dictionary:
+	if str(options.get("amort", "")).to_lower() in ["1", "true", "yes"]:
+		return _walk_amortisation(options)
 	var seed_value := int(options.get("seed", "7311"))
 	var clubs := maxi(int(options.get("clubs", "20")), 2)
 	var currency := str(options.get("currency", "GBP"))
@@ -65,3 +67,48 @@ static func run(options: Dictionary) -> Dictionary:
 		"prize_clubs": paid,
 		"cash": cash,
 	}
+
+
+static func _walk_amortisation(options: Dictionary) -> Dictionary:
+	var seed_value := int(options.get("seed", "7411"))
+	var fee := int(options.get("fee", "40000000"))
+	var years := maxi(int(options.get("years", "4")), 1)
+	var season := LeagueSeason.create("Ledger Amortisation", "generated", "fixture_days",
+		seed_value, ["PL"], false)
+	if season == null:
+		return {"ok": false, "reason": "the save could not be created",
+			"detail": LeagueSave.last_error}
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
+	var start := season.save.current_date()
+	var parts := MarketAmortisation.slices(fee, years)
+	MarketSandbox.say("ledger --amort: %s over %d seasons from %s" % [
+		MarketCurrency.format(fee), years, start])
+	if parts.is_empty():
+		season.close()
+		return {"ok": fee <= 0, "amort": true, "slices": parts, "fee": fee, "total": 0}
+	var deal := {
+		"id": "deal:ledger:amort:1", "to_club_id": club_id, "from_club_id": "",
+		"player_id": "", "fee": fee, "years": years,
+		"season_index": int(season.save.season_index()),
+	}
+	MarketAmortisation.schedule(deal, start)
+	var first := int(season.save.season_index())
+	var posted: Array = []
+	for offset in range(years):
+		MarketAmortisation.post_due(club_id, first + offset, start)
+		posted.append(int(PLDatabase.row(
+			"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger "
+			+ "WHERE kind = ? AND deal_id = ? AND season_index = ?;",
+			[MarketFinance.KIND_AMORTISATION, str(deal["id"]), first + offset]).get("total", 0)))
+	var total := MarketAmortisation.posted_sum(str(deal["id"]))
+	var expected := ""
+	for value in parts:
+		expected += ("" if expected == "" else " ") + str(value)
+	MarketSandbox.say("  slices: %s (sum %d)" % [expected, total])
+	season.close()
+	return {
+		"ok": total == fee, "amort": true, "fee": fee, "years": years,
+		"slices": parts, "posted": posted, "total": total,
+	}
+

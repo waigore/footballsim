@@ -1,8 +1,8 @@
 extends GdToolsTest
 
 
-const VERBS := ["ai", "clauses", "clearance", "contracts", "deal", "ffp", "ledger", "loan",
-	"move", "news", "register", "season", "ui-fixture", "war", "windows", "youth"]
+const VERBS := ["ai", "amort", "clauses", "clearance", "contracts", "deal", "ffp", "ledger",
+	"loan", "move", "news", "register", "season", "ui-fixture", "war", "windows", "youth"]
 const SINGLE_BUDGET_MS := 2000
 const WORLD_BUDGET_MS := 10000
 const AI_BUDGET_MS := 20000

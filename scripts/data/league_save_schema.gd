@@ -116,6 +116,10 @@ const TABLES := [
 	+ "club_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, "
 	+ "counterparty TEXT NOT NULL DEFAULT '', player_id TEXT NOT NULL DEFAULT '', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', amortisation INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS amort_schedule (deal_id TEXT NOT NULL, "
+	+ "club_id TEXT NOT NULL, player_id TEXT NOT NULL, season_index INTEGER NOT NULL, "
+	+ "amount INTEGER NOT NULL, posted INTEGER NOT NULL DEFAULT 0, "
+	+ "voided INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (deal_id, season_index));",
 	"CREATE TABLE IF NOT EXISTS deal (id TEXT PRIMARY KEY, "
 	+ "kind TEXT NOT NULL DEFAULT 'permanent', season_index INTEGER NOT NULL DEFAULT 0, "
 	+ "state TEXT NOT NULL DEFAULT 'proposed', from_club_id TEXT NOT NULL DEFAULT '', "
@@ -145,7 +149,8 @@ const TABLES := [
 	+ "wage_parent INTEGER NOT NULL DEFAULT 0, wage_loanee INTEGER NOT NULL DEFAULT 0, "
 	+ "fee INTEGER NOT NULL DEFAULT 0, option_kind TEXT NOT NULL DEFAULT 'none', "
 	+ "buy_fee INTEGER NOT NULL DEFAULT 0, trigger_kind TEXT NOT NULL DEFAULT '', "
-	+ "trigger_value TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', "
+	+ "trigger_value TEXT NOT NULL DEFAULT '', years INTEGER NOT NULL DEFAULT 3, "
+	+ "status TEXT NOT NULL DEFAULT 'active', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', returned_on TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS market_news (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
@@ -193,6 +198,8 @@ const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS player_contract_club_idx ON player_contract (club_id, status);",
 	"CREATE INDEX IF NOT EXISTS club_ledger_club_idx ON club_ledger (club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS club_ledger_season_idx ON club_ledger (season_index, date);",
+	"CREATE INDEX IF NOT EXISTS amort_schedule_due_idx "
+	+ "ON amort_schedule (club_id, season_index, posted, voided);",
 	"CREATE INDEX IF NOT EXISTS deal_player_idx ON deal (player_id, state);",
 	"CREATE INDEX IF NOT EXISTS deal_event_deal_idx ON deal_event (deal_id);",
 	"CREATE INDEX IF NOT EXISTS player_registration_club_idx ON player_registration (club_id, state);",
