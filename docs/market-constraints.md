@@ -39,6 +39,13 @@ does not defer.
 
 CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
 
+## Tier C Alloy
+
+`tools/formal/market/model.als` declares every tier-C ID and checks it at a
+finite scope. Each file under `broken/` removes one fact; CI requires a
+counterexample or the job fails. `tools/check_alloy.py` runs both proofs against
+a pinned jar on tier 2.
+
 ## Wiki
 
 The wiki page `Market constraints` is the prose source of truth; `data/market_constraints.md`

@@ -1,7 +1,7 @@
 # Market sandbox
 
-Run one market subsystem headless against a scratch save. The CLI prints; rules
-live in the verb's own module
+Run one market subsystem headless against a scratch save. Rules live in the
+verb's module
 ([DR-20261128-31](https://github.com/waigore/footballsim/wiki/dr-20261128-31)).
 
 ## Commands
@@ -12,9 +12,12 @@ godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
 ```
 
 Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
-`--inject <reason>`, `--json`, `--keep`. `--json` prints one object. The run
-exits `1` on a failed invariant, an injected failure, or an isolation drift.
-`--keep` leaves the scratch save.
+`--inject <reason>`, `--json`, `--keep`. The run exits `1` on a failed invariant,
+injection, or isolation drift. `--keep` keeps the scratch save.
+
+The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant` and `--bench`.
+One seed drives the corpus; the transcript hash prints and a breach prints the
+seed, step and replay command. `--bench` exits `1` above 120 s.
 
 ## Verbs
 
@@ -24,7 +27,7 @@ exits `1` on a failed invariant, an injected failure, or an isolation drift.
 | `contracts` | expiry, renewal, options | the bootstrap envelope, free agency |
 | `windows` | the association calendar | open and closed by date alone |
 | `ledger` | revenue, wages, amortisation, prize | ledger kinds, currency display |
-| `amort` / `ledger --amort` | one fee over N seasons, then a disposal | the slices, the sum, the write-off |
+| `amort` / `ledger --amort` | one fee over N seasons | the slices, the sum, the write-off |
 | `ledger --arrears` | one club driven red, then back to black | the flag, the shortfall, the clear tick |
 | `deal` | one permanent move end to end | the validators, the commit, clearance |
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
@@ -37,18 +40,18 @@ exits `1` on a failed invariant, an injected failure, or an isolation drift.
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
 | `war` | open, join, raise, withdraw, block, resolve | the war lifecycle, matrix signs, fingerprint |
-| `constraints` | the registry at deal, world, month or boot scope | the oracle, plants, bench |
+| `constraints` | the registry at each scope | the oracle, plants, bench |
+| `fuzz` | a seeded legal corpus | Tier B determinism, replay, mode parity |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
-Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
-parses flags, calls `MarketSandbox` and prints the result.
+Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.
 
 ## Isolation
 
-Every verb declares an allowlist in `tools/market_sim/sandbox.gd`, and
-`MarketSandbox.loaded_modules(verb)` reads the classes the verb's source uses. The CLI and the test suite assert the two sets are equal, so `contracts`
-cannot quietly load the deal engine. `tests/support/market_fixture.gd` opens one
-sandbox in `before_all` and restores a save per test.
+Every verb declares an allowlist in `tools/market_sim/sandbox.gd`;
+`MarketSandbox.loaded_modules(verb)` reads the classes its source uses. The CLI
+and the suite assert the sets match, so `contracts` cannot load the deal engine.
+`tests/support/market_fixture.gd` opens one sandbox per suite.
 
 ## What a run builds
 
@@ -64,9 +67,7 @@ tools/market_sim.sh ffp --inject deduction
 tools/market_sim.sh ffp --inject cost
 ```
 
-Each `--inject` names the failure — closed window, `list_full`, `homegrown_min`,
-`permit`, `ffp`, `clearance`, registration, deduction, or bonus vs headroom —
-and exits `1` if it does not land.
+Each `--inject` names the failure and exits `1` if it does not land.
 
 The sandbox is development tooling; players reach the same code through the
 season and club pages.
