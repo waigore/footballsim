@@ -36,6 +36,13 @@ unused dimensions. Keep the main text plain English.
 - Data schema: <fields/entities or not affected>
 - Determinism / seed notes: <or not affected>
 
+## Formal verification
+- Status: <required | N/A — <reason>> — awaiting owner confirm if required
+- Domain: <existing | new domain needed: <name> | N/A>
+- Predicates / invariants: <ids to add/extend, or prose names if new | N/A>
+- Tiers / checks: <oracle | fuzz | Alloy/model | registry lint | N/A>
+- Acceptance (if required): registry + tiers + CI/harness proof
+
 ## Open questions
 - <gaps to resolve before or via question issues>
 

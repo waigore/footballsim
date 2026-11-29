@@ -1,0 +1,202 @@
+module market
+
+// Every assert below carries its registry ID in the comment above it.
+
+enum DealState { Proposed, Agreed, Signed, Failed }
+enum DealKind { Permanent, Loan, LoanConverted }
+enum LedgerKind { CashFee, CashAgent, Amortisation, NonCash }
+enum RegState { Registered, Ineligible }
+enum ForceCheck { WindowCheck, ClubCheck, Terms, Consent, Cash, Wage, Ffp, List }
+enum YesNo { Yes, No }
+
+sig Club {}
+sig Season {}
+sig Player { club: one Club }
+
+sig Deal {
+  buyer: one Club,
+  seller: one Club,
+  player: one Player,
+  state: one DealState,
+  kind: one DealKind,
+  fee: one Int,
+  years: one Int,
+  amortised: one Int,
+  moneyPosts: one Int,
+  windowOpen: one YesNo,
+  disposedIn: lone Season,
+  forced: lone ForceStamp,
+  slices: set Slice,
+  rows: set Row,
+  events: set Event,
+  registration: lone Registration
+}
+
+sig ForceStamp { overrides: set ForceCheck }
+
+sig Slice {
+  deal: one Deal,
+  season: one Season,
+  amount: one Int,
+  posted: one YesNo
+}
+
+sig Row {
+  club: one Club,
+  kind: one LedgerKind,
+  amount: one Int,
+  movesCash: one YesNo,
+  deal: lone Deal
+}
+
+sig Event { deal: one Deal, state: one DealState }
+
+sig Registration { club: one Club, state: one RegState }
+
+sig Rollback { preTotal: one Int, postTotal: one Int }
+
+fact populated {
+  some d: Deal | d.fee > 0 and d.years > 0
+  some r: Row | r.kind in CashFee + CashAgent
+  some Rollback
+}
+
+// C-MONEY-01
+fact money01 {
+  all r: Row |
+    ((r.movesCash = Yes) iff (r.kind in CashFee + CashAgent)) and
+    ((r.kind = Amortisation) implies r.amount >= 0)
+}
+
+// C-MONEY-02
+fact money02 {
+  all r: Row | r.movesCash = Yes implies
+    (some r.deal and r.deal.state = Signed and some e: r.deal.events | e.state = Signed)
+}
+
+// C-MONEY-03
+fact money03 { all b: Rollback | b.preTotal = b.postTotal }
+
+// C-AMORT-01
+fact amort01 {
+  all d: Deal | d.fee > 0 and d.years > 0 implies
+    (#d.slices = d.years and d.amortised = d.fee)
+}
+
+// C-AMORT-03
+fact amort03 {
+  all d: Deal | some d.disposedIn implies no s: d.slices | s.season = d.disposedIn
+}
+
+// C-DEAL-02
+fact deal02 {
+  all d: Deal | d.state = Signed implies some e: d.events | e.state = Signed
+}
+
+// C-FORCE-01
+fact force01 {
+  all d: Deal | some d.forced implies d.windowOpen = Yes
+}
+
+// C-FORCE-02
+fact force02 {
+  all f: ForceStamp | f.overrides in Consent + Cash + Wage + Ffp + List
+}
+
+// C-FORCE-03
+fact force03 {
+  all d: Deal | some d.forced and List in d.forced.overrides implies
+    (d.state = Signed and some d.registration and d.registration.state = Ineligible)
+}
+
+// C-OBLIG-01
+fact oblig01 {
+  all d: Deal | d.kind = LoanConverted implies (d.moneyPosts = 1 and d.state = Signed)
+}
+
+// C-LOAN-02
+fact loan02 {
+  all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
+}
+
+// C-MONEY-01
+assert C_MONEY_01 {
+  all r: Row |
+    ((r.movesCash = Yes) iff (r.kind in CashFee + CashAgent)) and
+    ((r.kind = Amortisation) implies r.amount >= 0)
+}
+
+// C-MONEY-02
+assert C_MONEY_02 {
+  all r: Row | r.movesCash = Yes implies
+    (some r.deal and r.deal.state = Signed and some e: r.deal.events | e.state = Signed)
+}
+
+// C-MONEY-03
+assert C_MONEY_03 { all b: Rollback | b.preTotal = b.postTotal }
+
+// C-AMORT-01
+assert C_AMORT_01 {
+  all d: Deal | d.fee > 0 and d.years > 0 implies
+    (#d.slices = d.years and d.amortised = d.fee)
+}
+
+// C-AMORT-03
+assert C_AMORT_03 {
+  all d: Deal | some d.disposedIn implies no s: d.slices | s.season = d.disposedIn
+}
+
+// C-DEAL-02
+assert C_DEAL_02 {
+  all d: Deal | d.state = Signed implies some e: d.events | e.state = Signed
+}
+
+// C-FORCE-01
+assert C_FORCE_01 { all d: Deal | some d.forced implies d.windowOpen = Yes }
+
+// C-FORCE-02
+assert C_FORCE_02 {
+  all f: ForceStamp | f.overrides in Consent + Cash + Wage + Ffp + List
+}
+
+// C-FORCE-03
+assert C_FORCE_03 {
+  all d: Deal | some d.forced and List in d.forced.overrides implies
+    (d.state = Signed and some d.registration and d.registration.state = Ineligible)
+}
+
+// C-OBLIG-01
+assert C_OBLIG_01 {
+  all d: Deal | d.kind = LoanConverted implies (d.moneyPosts = 1 and d.state = Signed)
+}
+
+// C-LOAN-02
+assert C_LOAN_02 {
+  all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
+}
+
+check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int
+
+run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 8 Int

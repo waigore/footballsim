@@ -24,12 +24,24 @@
 - [ ] Code / tests: <systems to change, or “none — wiki only”>
 - [ ] Player-visible check: <one sentence acceptance>
 
+## Formal verification
+<!-- Almost always required for rules/AI ambiguity. N/A only if no sim invariant. -->
+- Status: <required | N/A — <reason>>
+- Domain: <existing | new domain needed: <name> | N/A>
+- Predicates / invariants: <ids to add/extend, or prose names if new | N/A>
+- Tiers / checks: <oracle | fuzz | Alloy/model | registry lint | N/A>
+- Acceptance:
+  - [ ] Registry (or equivalent) lists the predicates; prose mirror matches
+  - [ ] Named checks exist for the agreed tiers (or deferred with unblocker)
+  - [ ] Resolver proves the invariant(s) in CI or documented harness
+
 ## For agents
 - Theme: <one theme>
 - Pillars: P5 (and others if touched)
 - REQ / RUB (if known): <ids or none>
 - Design-record shape: `.agents/skills/elucidate-design-agent/references/design-record.md`
 - Wiki update: `.agents/skills/elucidate-design-agent/references/wiki-update.md`
+- Formal verification: `.agents/skills/_shared/formal-verification.md`
 - Related open issues checked: <none or #N…>
 ```
 

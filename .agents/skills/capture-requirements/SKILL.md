@@ -7,6 +7,8 @@ description: |-
   the pack; then file a container issue plus related sub-issues via
   file-github-issue (todo+enhancement or question by ambiguity). Wiki
   follow-up is the default expectation for new features (still confirm).
+  Always consider formal verification; offer it when rules, constraints, or
+  sim invariants are in play (confirm before adding); N/A for pure UI/UX.
   Use proactively when a feature request is large, multi-system, or
   ambiguous; when the user asks to capture/spec/elicit requirements; or
   when light file-github-issue intake is not enough. Prefer
@@ -44,6 +46,7 @@ Ambiguous design proposals awaiting accept → may file `question` (then
 | [`references/filing.md`](references/filing.md) | Split + sub-issue link |
 | Feature/bug templates | Via file-github-issue `references/` |
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Human-facing wording |
+| [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification gate + body shape |
 
 **Not this skill:** bugs → file-github-issue. Wiki-only ambiguity hunt →
 elucidate-design. Implementing `todo` → resolve-issue.
@@ -71,6 +74,8 @@ on depth and sequencing (skip ahead or loop back when the owner jumps).
    lives; **capture owner intent**, **propose** sequences from the codebase,
    **flag** conflicts with existing architecture
 5. **Algorithmic / schematic** — formulas, calculations, data schema
+6. **Formal verification** — when rules/constraints/sim invariants apply
+   (or an Alloy domain would once created); else N/A
 
 Unaffected dimension → short **“not affected”** remark; do not invent detail.
 Gaps or inconsistencies → flag and clarify with the owner before filing.
@@ -94,10 +99,11 @@ elucidate-design).
 ```text
 - [ ] 1. Intake + route
 - [ ] 2. Duplicate search → confirm if matches
-- [ ] 3. Interview (dimensions; flag gaps)
-- [ ] 4. Draft pack (+ proposed architecture)
+- [ ] 3. Interview (dimensions; flag gaps; formal verification when applicable)
+- [ ] 4. Draft pack (+ proposed architecture + formal verification)
 - [ ] 5. Owner confirm (required)
 - [ ] 6. Wiki gate (default expect follow-up for new features)
+- [ ] 6b. Formal verification gate (offer when rules/constraints/invariants)
 - [ ] 7. Choose labels by ambiguity
 - [ ] 8. File container + subs via file-github-issue patterns → link → stop
 ```
@@ -136,6 +142,16 @@ For **new** features/requirements, wiki follow-up is the **default expectation**
 it. If they decline, omit `## Wiki follow-up` but still file. Conflicts with
 written rules: call out and confirm note / later elucidate. Do not edit the wiki.
 
+### 6b. Formal verification gate
+
+Follow [`../_shared/formal-verification.md`](../_shared/formal-verification.md).
+Include a formal-verification block in the pack when rules/constraints/sim
+invariants are involved (predicates to add/extend, domain existing or new,
+tiers/checks, acceptance). Confirm with the owner before filing it on the
+container / sub-issues. Pure UI/UX themes → N/A. Declined → omit or N/A +
+reason; still file. Sub-issues that touch sim rules inherit required formal
+verification; UI-only subs may be N/A.
+
 ### 7–8. File
 
 Follow [`references/filing.md`](references/filing.md):
@@ -149,6 +165,8 @@ Follow [`references/filing.md`](references/filing.md):
 
 - Owner confirm before any `gh issue create` from this skill.
 - Propose architecture; never invent “decided” schema/formulas the owner did not accept.
+- Always consider formal verification; offer when rules/constraints/invariants
+  apply; N/A for pure UI/UX ([`../_shared/formal-verification.md`](../_shared/formal-verification.md)).
 - Plain English above any `## For agents` block.
 - Prefer `gh`; label every filed issue.
 - No implementation, no PR, no wiki edits in this skill.
