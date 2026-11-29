@@ -323,6 +323,20 @@ suites = [
   "test_market_amortisation.gd",
 ]
 
+# The save layer (#621): the schema, its migrations, the DB handle and the
+# nested transaction depth every writing suite rides. Named suites that open,
+# mint and roll a save — not the whole tree.
+[domains.save_layer]
+suites = [
+  "test_league_save.gd",
+  "test_market_arrears.gd",
+  "test_season_rollover.gd",
+  "test_market_finance.gd",
+  "test_market_amortisation.gd",
+  "test_market_clearance.gd",
+  "test_strongest_xi.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -914,20 +928,35 @@ match = "scripts/sim/market/market_loan*.gd*"
 domain = "market_arrears"
 
 [[rules]]
-match = "scripts/data/league_save_migrate.gd*"
-domain = "market_arrears"
-
-[[rules]]
-match = "scripts/data/league_save_schema.gd*"
-domain = "market_arrears"
-
-[[rules]]
 match = "tools/market_sim/ledger.gd*"
 domain = "market_arrears"
 
 [[rules]]
 match = "tests/test_market_arrears.gd*"
 domain = "market_arrears"
+
+# The save layer every suite opens (#621): schema, migration and the nested
+# transaction depth. season_mint restores a pristine snapshot through it, so a
+# save-layer edit can move any DB suite; the rollover, finance, amortisation,
+# clearance and strongest-XI suites are the ones that write. They are mapped by
+# name, not as full = true, so a one-line schema bump costs six suites instead
+# of the whole tree (tests/support/** is the true catch-all). Ahead of the
+# scripts/data/** catch-all so pl_db does not expand the whole data domain.
+[[rules]]
+match = "scripts/data/pl_db.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "tests/test_league_save.gd*"
+domain = "save_layer"
 
 # UEFA list registration and list_check (#448): before the deal*.gd* rule so
 # commit/rules edits stay on squad_list and do not drag every market suite
