@@ -1,0 +1,355 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_lineup_671")
+var CACHE_DIR := TestScratch.dir("cache_lineup_671")
+const SEED := 6671
+const COMP := "PL"
+
+var opened: Array = []
+var pristine_ready := false
+
+
+func before_all() -> void:
+	LineupConstraints.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_lineup_pristine", "generated", "fixture_days", SEED,
+		[COMP], false)
+	assert_not_null(built, "the lineup pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
+
+
+func after_all() -> void:
+	LineupConstraints.assert_on_breach = true
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	assert_true(pristine_ready, "the lineup pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _club() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY name LIMIT 1;",
+		[COMP]).get("id", ""))
+
+
+func _ids(xi: Array) -> Array:
+	var out: Array = []
+	for p in xi:
+		out.append(str(p.get("id", "")))
+	return out
+
+
+func _has(xi: Array, player_id: String) -> bool:
+	return _ids(xi).has(player_id)
+
+
+func _report_ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		if not out.has(str(item.get("id", ""))):
+			out.append(str(item.get("id", "")))
+	return out
+
+
+func _suspend(club: String, player_id: String, matches: int = 2,
+		competition_id: String = COMP) -> void:
+	SeasonAvailability.suspend(player_id, club, matches, "red", "2026-08-15", competition_id)
+
+
+func _bench_player(club: String, role: String = "") -> String:
+	var sql := "SELECT id FROM player WHERE club_id = ? AND squad = 'bench'"
+	var bindings: Array = [club]
+	if role != "":
+		sql += " AND role = ?"
+		bindings.append(role)
+	sql += " ORDER BY ord LIMIT 1;"
+	return str(PLDatabase.row(sql, bindings).get("id", ""))
+
+
+func _saved(club: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord;",
+			[club]):
+		out.append(str(row.get("id", "")))
+	return out
+
+
+func test_the_clean_registry_reads_four_predicates_with_no_deferral() -> void:
+	var counts := LineupConstraints.registry_counts()
+	assert_eq(int(counts["total"]), 4, "the registry should hold four predicates")
+	assert_eq(int(counts["checked"]), 4, "every predicate carries a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(LineupConstraints.checked_ids().size(), 4, "every tiered predicate needs a check")
+
+
+func test_the_clean_xi_is_green() -> void:
+	var season := _fresh("clean")
+	var club := _club()
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not saved")
+	PLRepository.shared().invalidate()
+	var report := LineupConstraints.scan("xi", club, COMP)
+	assert_true(bool(report.get("ok", false)),
+		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
+	assert_eq(int(report.get("checked", 0)), 4, "the clean scan did not run every predicate")
+
+
+func test_an_ineligible_player_is_never_fielded_when_short() -> void:
+	var season := _fresh("short_ineligible")
+	var club := _club()
+	var team := TeamData.get_team(club)
+	var excluded := _bench_player(club, "ST")
+	assert_true(excluded != "", "the squad has no bench striker to exclude")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, state) "
+		+ "VALUES (?, ?, ?, 'ineligible');", [excluded, COMP, club])
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if id == excluded:
+			continue
+		_suspend(club, id)
+		PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [id])
+	PLRepository.shared().invalidate()
+	var xi := StrongestXI.pick(TeamData.get_team(club), COMP)
+	assert_false(_has(xi, excluded),
+		"an ineligible player was fielded when fewer than eleven were fit")
+
+
+func test_an_unavailable_player_is_fielded_only_when_short() -> void:
+	var season := _fresh("unavailable_window")
+	var club := _club()
+	var team := TeamData.get_team(club)
+	var hurt := str(team["starters"][9]["id"])
+	SeasonAvailability.injure(hurt, club, "2026-08-15", "knock", 5, 1.0)
+	PLRepository.shared().invalidate()
+	var full := StrongestXI.pick(TeamData.get_team(club), COMP)
+	assert_false(_has(full, hurt), "an injured player was fielded with eleven fit")
+	var forced: Array = full.duplicate()
+	forced.append(team["starters"][9])
+	var with_eleven_fit := LineupConstraints.evaluate(TeamData.get_team(club), COMP, "", forced)
+	var ids: Array = []
+	for item in with_eleven_fit:
+		ids.append(str(item.get("id", "")))
+	assert_true(ids.has("C-LINEUP-02"),
+		"an injured player fielded with eleven fit was not reported")
+	for p in team["starters"]:
+		if str(p.get("id", "")) == hurt:
+			continue
+		_suspend(club, str(p.get("id", "")))
+	PLRepository.shared().invalidate()
+	var short := LineupConstraints.evaluate(TeamData.get_team(club), COMP, "", forced)
+	var short_ids: Array = []
+	for item in short:
+		short_ids.append(str(item.get("id", "")))
+	assert_false(short_ids.has("C-LINEUP-02"),
+		"the availability-only fallback was reported as a breach")
+
+
+func test_exactly_one_keeper_when_a_keeper_is_fit() -> void:
+	var season := _fresh("keeper")
+	var club := _club()
+	var xi := StrongestXI.pick(TeamData.get_team(club), COMP)
+	var keepers := 0
+	for p in xi:
+		if str(p.get("role", "")) == "GK":
+			keepers += 1
+	assert_eq(keepers, 1, "the XI did not hold exactly one keeper")
+	var report := LineupConstraints.evaluate(TeamData.get_team(club), COMP, "", xi)
+	var ids: Array = []
+	for item in report:
+		ids.append(str(item.get("id", "")))
+	assert_false(ids.has("C-LINEUP-03"), "a one-keeper XI reported the keeper breach")
+
+
+func test_the_saved_xi_is_the_xi_both_paths_field() -> void:
+	var season := _fresh("saved")
+	var club := _club()
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not saved")
+	PLRepository.shared().invalidate()
+	assert_true(LineupConstraints.saved_matches(club, COMP),
+		"the saved XI disagrees with the composed XI")
+	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
+	assert_false(_report_ids(report).has("C-LINEUP-04"), "a matching saved XI drifted")
+
+
+func test_a_saved_xi_drift_is_reported() -> void:
+	var season := _fresh("saved_drift")
+	var club := _club()
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not saved")
+	var benched := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' "
+		+ "ORDER BY ord DESC LIMIT 1;", [club]).get("id", ""))
+	PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [benched])
+	PLRepository.shared().invalidate()
+	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
+	assert_true(_report_ids(report).has("C-LINEUP-04"), "a drifted saved XI was not reported")
+
+
+func _probe(name: String) -> void:
+	var spec := LineupPlants.plant(name)
+	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
+	var season := _fresh("probe_" + name)
+	var club := _club()
+	assert_true(StrongestXI.apply(club, COMP), "the probe XI was not saved")
+	PLRepository.shared().invalidate()
+	var scope := LineupPlants.scope(spec)
+	var overrides := LineupPlants.overrides(spec)
+	var clean := LineupConstraints.scan(scope, club, COMP, "", overrides)
+	var expected := LineupPlants.expected(spec)
+	var pre := _report_ids(clean)
+	for raw_id in expected:
+		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+	LineupPlants.apply_sql(spec, club)
+	PLRepository.shared().invalidate()
+	var after := LineupConstraints.scan(scope, club, COMP, "", overrides)
+	var found := _report_ids(after)
+	for raw_id in expected:
+		if LineupPlants.miss(spec):
+			assert_false(found.has(str(raw_id)),
+				"the control plant was mistaken for a catch of %s" % str(raw_id))
+		else:
+			assert_true(found.has(str(raw_id)),
+				"the plant did not report %s (got %s)" % [str(raw_id), str(found)])
+
+
+func test_the_plant_corpus_trips_each_named_predicate() -> void:
+	for name in ["field_ineligible", "field_unavailable", "two_keepers", "saved_xi_drift"]:
+		_probe(name)
+
+
+func test_the_corpus_holds_a_must_miss_control() -> void:
+	var controls: Array = []
+	for spec in LineupPlants.all():
+		if LineupPlants.miss(spec):
+			controls.append(str(spec.get("name", "")))
+	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
+	_probe(str(controls[0]))
+
+
+func test_the_corpus_matches_the_registry() -> void:
+	var registry: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/lineup_constraints.json"))
+	var known: Array = []
+	var deferred: Array = []
+	for entry in registry.get("predicates", []):
+		known.append(str(entry.get("id", "")))
+		if (entry.get("tiers", []) as Array).is_empty():
+			deferred.append(str(entry.get("id", "")))
+	var problems: Array = []
+	var names: Array = []
+	for spec in LineupPlants.all():
+		var name := str(spec.get("name", ""))
+		if name == "" or names.has(name):
+			problems.append("bad or duplicate name %s" % name)
+		names.append(name)
+		var expected: Array = spec.get("expected", [])
+		if expected.is_empty():
+			problems.append("%s: no expected id" % name)
+		for raw_id in expected:
+			if not known.has(str(raw_id)):
+				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
+			if deferred.has(str(raw_id)):
+				problems.append("%s: %s is deferred" % [name, str(raw_id)])
+		if not LineupConstraints.SCOPES.has(LineupPlants.scope(spec)):
+			problems.append("%s: unknown scope" % name)
+	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
+
+
+func test_an_unknown_scope_fails_closed() -> void:
+	var season := _fresh("bad_scope")
+	var club := _club()
+	var report := LineupConstraints.scan("moon", club, COMP)
+	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
+	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
+
+
+func test_an_unknown_club_fails_closed() -> void:
+	var report := LineupConstraints.scan("xi", "NOPE", COMP)
+	assert_false(bool(report.get("ok", true)), "an unknown club passed")
+	assert_eq(str(report.get("reason", "")), "no_club", "the scan named another reason")
+	assert_false(StrongestXI.apply("NOPE"), "an unknown club got an XI")
+	assert_true(LineupConstraints.saved_matches("NOPE", COMP),
+		"an unknown club is not treated as matching")
+
+
+func test_an_outfield_player_takes_the_slot_when_no_keeper_is_fit() -> void:
+	var season := _fresh("keeper_fallback")
+	var club := _club()
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [club]):
+		_suspend(club, str(row.get("id", "")))
+	PLRepository.shared().invalidate()
+	var team := TeamData.get_team(club)
+	var xi := StrongestXI.pick(team, COMP)
+	var keepers := 0
+	for p in xi:
+		if str(p.get("role", "")) == "GK":
+			keepers += 1
+	assert_eq(keepers, 0, "a keeper was fielded with no keeper fit")
+	assert_true(xi.size() >= 11, "the XI did not fall back to eleven outfielders")
+	assert_true(StrongestXI.apply(club, COMP), "the keeperless XI was not saved")
+	PLRepository.shared().invalidate()
+	assert_true(bool(LineupConstraints.scan("xi", club, COMP).get("ok", false)),
+		"an outfielder in goal reported a breach")
+
+
+func test_the_audit_hook_checks_the_saved_xi_when_enabled() -> void:
+	var season := _fresh("audit")
+	var club := _club()
+	var idle := LineupConstraints.after_xi({}, COMP, "", [])
+	assert_true(bool(idle.get("skipped", false)), "the idle audit did not skip")
+	LineupConstraints.audit_enabled = true
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not saved")
+	PLRepository.shared().invalidate()
+	var report := LineupConstraints.after_xi(TeamData.get_team(club), COMP, "", [])
+	assert_true(report.has("ok"), "the audit hook returned no report")
+	LineupConstraints.audit_enabled = false
+
+
+func test_the_breach_log_dedupes_caps_and_clears() -> void:
+	var season := _fresh("breach_log")
+	LineupConstraints.clear()
+	LineupConstraints.scan("xi", _club(), COMP)
+	LineupConstraints._record([{"id": "C-LINEUP-99", "detail": "x"}])
+	LineupConstraints._record([{"id": "C-LINEUP-99", "detail": "x"}])
+	var once := LineupConstraints.breaches()
+	var counted := 0
+	for item in once:
+		if str(item.get("id", "")) == "C-LINEUP-99":
+			counted += 1
+	assert_eq(counted, 1, "a repeated breach was recorded twice")
+	for index in range(LineupConstraints.CAP + 4):
+		LineupConstraints._record([{"id": "C-LINEUP-C%02d" % index, "detail": "x"}])
+	assert_lte(LineupConstraints.breaches().size(), LineupConstraints.CAP,
+		"the breach log did not cap")
+	LineupConstraints.clear()
+	assert_eq(LineupConstraints.breaches().size(), 0, "the log did not clear")
+	assert_eq(LineupConstraints.deferred().size(), 0, "the domain defers nothing")
+

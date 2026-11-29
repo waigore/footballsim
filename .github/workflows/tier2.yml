@@ -255,6 +255,17 @@ jobs:
             --broken-from data/market_plants.json \
             --fail-file .gd-tools/alloy-ci.json 2>&1 | tee .gd-tools/alloy.log
 
+      - name: Drift gate (lineup)
+        run: python tools/check_lineup_constraints.py --check --alloy tools/formal/lineup/model.als
+
+      - name: Prove the lineup model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/lineup/model.als \
+            --broken-from data/lineup_plants.json \
+            --fail-file .gd-tools/alloy-lineup-ci.json 2>&1 | tee .gd-tools/alloy-lineup.log
+
       - name: Upload Alloy report
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v4
@@ -263,6 +274,8 @@ jobs:
           path: |
             .gd-tools/alloy.log
             .gd-tools/alloy-ci.json
+            .gd-tools/alloy-lineup.log
+            .gd-tools/alloy-lineup-ci.json
           if-no-files-found: ignore
 
   # Full screen catalogue vs desktop baseline wiki URLs (≤10 min).

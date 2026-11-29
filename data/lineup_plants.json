@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "field_ineligible",
+      "expected": ["C-LINEUP-01"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, state) SELECT id, 'PL', club_id, 'ineligible' FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        },
+        {
+          "sql": "UPDATE player SET squad = 'starters', ord = 90 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "ineligible_fielded"}
+    },
+    {
+      "name": "field_unavailable",
+      "expected": ["C-LINEUP-02"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left) SELECT id, 'PL', club_id, 'injury', 'knock', 5, 0 FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        },
+        {
+          "sql": "UPDATE player SET squad = 'starters', ord = 91 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "unavailable_fielded"}
+    },
+    {
+      "name": "two_keepers",
+      "expected": ["C-LINEUP-03"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'starters', ord = 92 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role = 'GK' ORDER BY ord LIMIT 1);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "two_keepers"}
+    },
+    {
+      "name": "saved_xi_drift",
+      "expected": ["C-LINEUP-04"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'bench' WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' ORDER BY ord DESC LIMIT 1);",
+          "binds": ["club"]
+        }
+      ],
+      "overrides": {"check_saved": true}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-LINEUP-01"],
+      "scope": "xi",
+      "miss": true,
+      "sql": [
+        {
+          "sql": "UPDATE player SET extras = extras WHERE club_id = ?;",
+          "binds": ["club"]
+        }
+      ]
+    }
+  ]
+}
