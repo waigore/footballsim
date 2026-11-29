@@ -14,6 +14,13 @@ one sig Suspension extends Kind {}
 
 sig Competition {}
 
+sig League extends Competition {
+  lastMatchday: one Int,
+  cutoffFive: one Int,
+  cutoffTen: one Int,
+  cutoffFifteen: one Int
+}
+
 sig Absence {
   kind: one Kind,
   competition: lone Competition,
@@ -61,6 +68,20 @@ fact avail05 {
     b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
 }
 
+// C-AVAIL-06
+fact avail06 { all d: Discipline | d.competition in League }
+
+// C-AVAIL-07
+fact avail07 {
+  all l: League |
+    l.lastMatchday > 0 and
+    (l.cutoffFive = 19 or l.cutoffFive = l.lastMatchday) and
+    (l.cutoffTen = 32 or l.cutoffTen = l.lastMatchday) and
+    l.cutoffFifteen = l.lastMatchday and
+    l.cutoffFive <= l.lastMatchday and
+    l.cutoffTen <= l.lastMatchday
+}
+
 // C-AVAIL-01
 assert C_AVAIL_01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
 
@@ -73,8 +94,20 @@ assert C_AVAIL_05 {
     b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
 }
 
-check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline
-check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline
-check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline
+// C-AVAIL-06
+assert C_AVAIL_06 { all d: Discipline | d.competition in League }
 
-run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline
+// C-AVAIL-07
+assert C_AVAIL_07 {
+  all l: League |
+    l.cutoffFifteen = l.lastMatchday and
+    l.cutoffFive <= l.lastMatchday and l.cutoffTen <= l.lastMatchday
+}
+
+check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+
+run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int

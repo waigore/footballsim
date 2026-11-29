@@ -3,7 +3,8 @@ extends RefCounted
 
 
 const DEFERRED := []
-const SCOPES := ["ban", "injury", "out", "settle", "boundary"]
+const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow"]
+const WORLD_SCOPES := ["settle", "boundary", "yellow"]
 const META_KEY := "availability_constraint_breaches"
 const CAP := 64
 
@@ -15,6 +16,8 @@ const ID_BODY_INJURY := "C-AVAIL-02"
 const ID_OUT_LIST := "C-AVAIL-03"
 const ID_SETTLE := "C-AVAIL-04"
 const ID_BOUNDARY := "C-AVAIL-05"
+const ID_LEAGUE_ONLY := "C-AVAIL-06"
+const ID_LEAGUE_LENGTH := "C-AVAIL-07"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -23,7 +26,7 @@ static var audit_enabled := false
 static func scan(scope: String, club_id: String = "") -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
-	if scope == "settle" or scope == "boundary":
+	if WORLD_SCOPES.has(scope):
 		return _finish(scope, _collect(scope, ""))
 	if club_id != "":
 		if TeamData.get_team(club_id).is_empty():
@@ -47,6 +50,12 @@ static func after_boundary() -> Dictionary:
 	return _finish("boundary", _collect("boundary", ""))
 
 
+static func after_yellow() -> Dictionary:
+	if not audit_enabled:
+		return _skipped("yellow")
+	return _finish("yellow", _collect("yellow", ""))
+
+
 static func _skipped(scope: String) -> Dictionary:
 	return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
 		"deferred": 0, "total": 0, "scope": scope}
@@ -58,10 +67,6 @@ static func _collect(scope: String, club_id: String) -> Array:
 
 static func breach(id: String, detail: String) -> Dictionary:
 	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
 
 
 static func registry_counts() -> Dictionary:
@@ -82,7 +87,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY]
+	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
+		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH]
 
 
 static func breaches() -> Array:

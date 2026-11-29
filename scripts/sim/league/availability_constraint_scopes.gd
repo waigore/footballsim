@@ -14,6 +14,8 @@ static func collect(scope: String, club_id: String) -> Array:
 			return _settle_breaches()
 		"boundary":
 			return _boundary_breaches()
+		"yellow":
+			return AvailabilityYellow.breaches()
 	return []
 
 
