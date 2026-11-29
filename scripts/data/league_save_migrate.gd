@@ -49,6 +49,7 @@ static func ensure(save: LeagueSave) -> void:
 
 
 	LeagueSaveSchema.add_column("match_event", "penalty")
+	LeagueSaveSchema.add_column("match_event", "second_yellow")
 	LeagueSaveSchema.add_column("goal_highlight", "penalty")
 	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")

@@ -42,7 +42,6 @@ static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goal
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var out: Array = []
-	var used_minutes := {}
 
 
 	var exit_rows: Array = []
@@ -60,35 +59,69 @@ static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goal
 			exit_rows.append(_row(fixture_id, minute, "injury", hurt, club_id))
 
 
-	var gone := {}
-	for row in collapse_exits(exit_rows):
-		gone[str(row["player_id"])] = int(row["minute"])
-		out.append(row)
+	collapse_exits(exit_rows)
+	var gone := _minutes(exit_rows)
+	var bookings: Array = []
+	_draw_bookings(rng, fixture_id, club_id, xi, exit_rows, gone, bookings)
 	var extra := clampi(extra_goals, 0, maxi(goals, 0))
 	var regulation := maxi(goals, 0) - extra
 	for i in range(regulation):
 		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute(rng), out)
 	for i in range(extra):
 		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute_extra(rng), out)
-	var yellows := clampi(int(round(YELLOWS_PER_SIDE + (rng.randf() - 0.5) * 2.0)), 0, 6)
-	for i in range(yellows):
+	out.append_array(bookings)
+	out.append_array(exit_rows)
+	out.sort_custom(func(a, b): return int(a["minute"]) < int(b["minute"]))
+	return out
 
 
+static func _draw_bookings(rng: RandomNumberGenerator, fixture_id: String, club_id: String,
+		xi: Array, exit_rows: Array, gone: Dictionary, out: Array) -> void:
+	var exited := {}
+	for row in exit_rows:
+		exited[str(row["player_id"])] = true
+	var first := {}
+	var sent := {}
+	var count := clampi(int(round(YELLOWS_PER_SIDE + (rng.randf() - 0.5) * 2.0)), 0, 6)
+	for i in range(count):
 		var minute := _minute(rng)
-		var booked := {}
-		for attempt in range(8):
-			booked = pick(xi, CARD_SHARE, "def", rng, "", gone, minute)
-			if booked.is_empty():
-				break
-			if not used_minutes.has("%d/%s" % [minute, str(booked["id"])]):
-				break
-			booked = {}
-			minute = _minute(rng)
+		var booked := pick(xi, CARD_SHARE, "def", rng, "", gone, minute)
 		if booked.is_empty():
 			continue
-		used_minutes["%d/%s" % [minute, str(booked["id"])]] = true
-		out.append(_row(fixture_id, minute, "yellow", booked, club_id))
-	out.sort_custom(func(a, b): return int(a["minute"]) < int(b["minute"]))
+		var id := str(booked["id"])
+		if exited.has(id) or sent.has(id):
+			continue
+		if not first.has(id):
+			first[id] = _row(fixture_id, minute, "yellow", booked, club_id)
+			continue
+		var after := _second_minute(rng, int(first[id]["minute"]), minute)
+		if after < 0:
+			continue
+		var red := _row(fixture_id, after, "red", booked, club_id)
+		red["second_yellow"] = true
+		exit_rows.append(red)
+		gone[id] = after
+		sent[id] = true
+	for id in first.keys():
+		out.append(first[id])
+
+
+static func _second_minute(rng: RandomNumberGenerator, first_minute: int, drawn: int) -> int:
+	if first_minute >= MATCH_MINUTES:
+		return -1
+	var low := first_minute + 1
+	if drawn >= low:
+		return drawn
+	return rng.randi_range(low, MATCH_MINUTES)
+
+
+static func _minutes(exit_rows: Array) -> Dictionary:
+	var out := {}
+	for row in exit_rows:
+		var id := str(row.get("player_id", ""))
+		if id == "":
+			continue
+		out[id] = mini(int(out.get(id, 2147483647)), int(row.get("minute", 0)))
 	return out
 
 

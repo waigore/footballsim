@@ -191,14 +191,17 @@ static func engine_events(engine, fixture_id: String) -> Array:
 			mapped = "red" if card == "red" else "yellow"
 		var club_id := str(engine.teams[int(e.get("team", 0))]["id"])
 		var minute := int(e.get("minute", 0))
-		rows.append({
+		var row := {
 			"fixture_id": fixture_id,
 			"minute": minute,
 			"kind": mapped,
 			"player_id": key,
 			"club_id": club_id,
 			"detail": name,
-		})
+		}
+		if mapped == "red" and bool(e.get("second_yellow", false)):
+			row["second_yellow"] = true
+		rows.append(row)
 		if mapped != "goal":
 			continue
 		var helper := str(e.get("assist_key", ""))

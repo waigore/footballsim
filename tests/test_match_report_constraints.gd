@@ -79,12 +79,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_eight_tiered_predicates() -> void:
+func test_the_registry_reads_ten_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 8, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 10, "every predicate needs a check")
 
 
 func test_a_clean_report_is_green() -> void:
@@ -92,7 +92,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 8, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 10, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -250,6 +250,47 @@ func test_the_season_events_route_extra_time_to_the_right_side() -> void:
 	assert_eq(away_beyond, 0, "the away side gained an extra-time goal")
 
 
+func test_a_double_booking_is_reported() -> void:
+	var season := _fresh("double")
+	var fx := _fixture()
+	var club := str(fx["home_club_id"])
+	var player := _player(club)
+	var fixture := str(fx["id"])
+	_add(fixture, 59, "yellow", player, club)
+	_add(fixture, 63, "yellow", player, club)
+	var report := MatchReportConstraints.scan("report")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_ONE_YELLOW),
+		"a double booking was not reported")
+
+
+func test_a_flagged_second_yellow_without_a_first_is_reported() -> void:
+	var season := _fresh("ghost_second")
+	var fx := _fixture()
+	var club := str(fx["home_club_id"])
+	var player := _player(club)
+	PLDatabase.execute(
+		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, second_yellow) "
+		+ "VALUES (?, 63, 'red', ?, ?, 1);", [str(fx["id"]), player, club])
+	var report := MatchReportConstraints.scan("report")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_SECOND_YELLOW),
+		"a second-yellow red with no earlier booking was not reported")
+
+
+func test_a_flagged_second_yellow_with_a_first_is_green() -> void:
+	var season := _fresh("real_second")
+	var fx := _fixture()
+	var club := str(fx["home_club_id"])
+	var player := _player(club)
+	var fixture := str(fx["id"])
+	_add(fixture, 40, "yellow", player, club)
+	PLDatabase.execute(
+		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, second_yellow) "
+		+ "VALUES (?, 63, 'red', ?, ?, 1);", [fixture, player, club])
+	var report := MatchReportConstraints.scan("report")
+	assert_false(_ids(report).has(MatchReportConstraints.ID_SECOND_YELLOW),
+		"a proper second yellow was reported as a ghost")
+
+
 func _probe(name: String) -> void:
 	var spec := MatchReportPlants.plant(name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
@@ -272,7 +313,8 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["penalty_with_assist", "assist_is_scorer", "outsider_named",
-			"illegal_minute", "two_exit_minutes", "event_after_exit"]:
+			"illegal_minute", "two_exit_minutes", "event_after_exit", "double_booking",
+			"second_yellow_with_no_first"]:
 		_probe(name)
 
 

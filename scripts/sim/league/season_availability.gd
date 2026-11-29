@@ -176,6 +176,14 @@ static func _serve(club_id: String, competition_id: String) -> void:
 				"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
 				+ "AND competition_id = ?;", [left, id, competition_id])
 
+static func discipline_grade(yellow: int, red: int) -> String:
+	if red > 0:
+		return "second_yellow" if yellow >= 2 else "red"
+	if yellow >= 2:
+		return "second_yellow"
+	return ""
+
+
 static func _discipline(club_id: String, competition_id: String, matchday: int,
 		lines: Array, date: String) -> void:
 	for line in lines:
@@ -183,12 +191,14 @@ static func _discipline(club_id: String, competition_id: String, matchday: int,
 		if id == "":
 			continue
 		var yellows := int(line.get("yellow", 0))
-		if int(line.get("red", 0)) > 0:
-			suspend(id, club_id, BAN_RED, "red", date, competition_id)
-			continue
-		if yellows >= 2:
-			suspend(id, club_id, BAN_SECOND_YELLOW, "second_yellow", date, competition_id)
-		_accumulation(id, club_id, competition_id, matchday, yellows, date)
+		var grade := discipline_grade(yellows, int(line.get("red", 0)))
+		if grade == "second_yellow":
+			suspend(id, club_id, BAN_SECOND_YELLOW, grade, date, competition_id)
+			_accumulation(id, club_id, competition_id, matchday, yellows, date)
+		elif grade == "red":
+			suspend(id, club_id, BAN_RED, grade, date, competition_id)
+		else:
+			_accumulation(id, club_id, competition_id, matchday, yellows, date)
 
 
 static func _accumulation(player_id: String, club_id: String, competition_id: String,

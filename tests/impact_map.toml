@@ -1895,6 +1895,10 @@ domain = "match_report_constraints"
 match = "tools/check_match_report_constraints.py"
 domain = "match_report_constraints"
 
+[[rules]]
+match = "tools/formal/match_report/**"
+domain = "match_report_constraints"
+
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
 [[rules]]

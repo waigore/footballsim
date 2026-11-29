@@ -54,6 +54,25 @@
       ]
     },
     {
+      "name": "double_booking",
+      "expected": ["C-MATCH-10"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 59, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 63, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "double_yellow"}
+    },
+    {
+      "name": "second_yellow_with_no_first",
+      "expected": ["C-MATCH-09"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, second_yellow) SELECT f.id, 63, 'red', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "second_yellow_with_no_first"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-MATCH-01"],
       "scope": "report",

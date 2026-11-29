@@ -190,7 +190,7 @@ func _send_off_or_book(p, card: String) -> void:
 		p.red = true
 		p.sent_off = true
 		_touch_squad()
-		_emit("card", line, p.team, p)
+		_emit("card", line, p.team, p, {"second_yellow": true})
 		stats[p.team]["red"] += 1
 		_remove_body(p)
 	else:
