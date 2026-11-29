@@ -45,3 +45,4 @@ Read that file and its `references/` as needed, then run the workflow there. Do 
 Listed in [`.agents/skills/README.md`](../.agents/skills/README.md).
 
 Shared wording: [`.agents/skills/_shared/plain-english.md`](../.agents/skills/_shared/plain-english.md).
+Formal verification on issues: [`.agents/skills/_shared/formal-verification.md`](../.agents/skills/_shared/formal-verification.md).

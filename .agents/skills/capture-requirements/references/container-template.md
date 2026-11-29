@@ -28,6 +28,17 @@ Tracked as GitHub sub-issues (created with this container):
 - [ ] Sub-issues cover the agreed workstreams
 - [ ] Wiki updated if rules change (only after confirmed follow-up)
 
+## Formal verification
+<!-- Confirm with owner before Status=required. UI-only theme → N/A. -->
+- Status: <required | N/A — <reason>>
+- Domain: <existing | new domain needed: <name> | N/A>
+- Predicates / invariants: <ids to add/extend, or prose names if new | N/A>
+- Tiers / checks: <oracle | fuzz | Alloy/model | registry lint | N/A>
+- Acceptance:
+  - [ ] Registry (or equivalent) lists the predicates; prose mirror matches
+  - [ ] Named checks exist for the agreed tiers (or deferred with unblocker)
+  - [ ] Resolver proves the invariant(s) in CI or documented harness
+
 ## Impact analysis
 - Pillars touched: <P1–P5 / REQ-* if known>
 - Wiki: <already specified | silent | conflicts — link pages>

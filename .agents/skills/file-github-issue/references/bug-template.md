@@ -38,6 +38,18 @@
 
 ## Acceptance
 - [ ] Expected behavior restored (or clarified via wiki if rules were wrong)
+
+## Formal verification
+<!-- Always consider. Confirm with user before Status=required.
+     Pure UI/UX with no sim rule/invariant → Status N/A + one-line reason. -->
+- Status: <required | N/A — <reason>>
+- Domain: <existing | new domain needed: <name> | N/A>
+- Predicates / invariants: <ids to add/extend, or prose names if new | N/A>
+- Tiers / checks: <oracle | fuzz | Alloy/model | registry lint | N/A>
+- Acceptance:
+  - [ ] Registry (or equivalent) lists the predicates; prose mirror matches
+  - [ ] Named checks exist for the agreed tiers (or deferred with unblocker)
+  - [ ] Resolver proves the invariant(s) in CI or documented harness
 ```
 
 Optional (only after user confirms wiki follow-up):

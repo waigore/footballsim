@@ -31,7 +31,7 @@ Fully autonomous: announce selection briefly; continue. Ask the user only on tru
 | Open issues with `resolved` | Review queue |
 | Wiki [`Evidence`](https://github.com/waigore/footballsim/wiki/Evidence) + `evidence/issue-N` | Proof SoT ([resolve evidence ref](../resolve-issue-agent/references/evidence.md)) |
 | Linked merged PRs + `main` code | Implementation check |
-| Issue Expected / Acceptance / tasks | Pass/fail bar |
+| Issue Expected / Acceptance / Formal verification / tasks | Pass/fail bar |
 | [`references/comment-limit.md`](references/comment-limit.md) | ≤150-word comments |
 
 ## Labels
@@ -78,6 +78,11 @@ Identify fix PR(s) from issue comments / body / evidence page. If any required f
 ### 4. Evidence + acceptance
 
 Open `https://github.com/waigore/footballsim/wiki/evidence/issue-N` (via wiki clone or fetch). Confirm screenshots/logs address Expected / Acceptance and that listed wiki follow-ups were done. Missing or empty evidence → **fail** (back to `todo`).
+
+When `## Formal verification` Status is **required**, confirm predicates/registry
+(or equivalent), agreed tier checks, and CI/harness proof exist on `main`
+([`../_shared/formal-verification.md`](../_shared/formal-verification.md)).
+Missing or unproven → **fail**.
 
 ### 5. Code check
 
