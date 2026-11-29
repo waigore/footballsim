@@ -278,6 +278,15 @@ suites = [
   "test_youth_intake.gd",
 ]
 
+# The market sandbox (#473): its own gate. Behaviour stays on the per-level
+# domains (market_deals, market_levels, market_ai, market_ffp, and so on); this
+# domain exists so the sandbox, the shared fixture and the CLI run their own
+# suite without dragging every market behaviour suite into tier 1 at once.
+[domains.market]
+suites = [
+  "test_market_sandbox.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -861,7 +870,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "tools/market_sim/move.gd*"
-domain = "market_ui"
+domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
 [[rules]]
@@ -875,6 +884,33 @@ domain = "market_ffp"
 [[rules]]
 match = "tests/test_market_ffp.gd*"
 domain = "market_ffp"
+
+# The market sandbox (#473): the registry, the CLI, the shell wrapper, the
+# per-verb files and the shared fixture. Ahead of every broad market rule so a
+# sandbox or verb edit rides the narrow sandbox domain.
+[[rules]]
+match = "tools/market_sim/sandbox.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.gd*"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim.sh"
+domain = "market"
+
+[[rules]]
+match = "tools/market_sim/*.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/support/market_fixture.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/test_market_sandbox.gd*"
+domain = "market"
 
 [[rules]]
 match = "scripts/data/market_deal_copy.gd*"

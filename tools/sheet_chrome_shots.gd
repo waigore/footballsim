@@ -64,12 +64,12 @@ func _initialize() -> void:
 	# A settled fixture, then the whole matchday as a roundup.
 	if not played.is_empty():
 		var first: Dictionary = played[0]
-		league.screen.show_report(str((first.get("fixture", {}) as Dictionary).get("id", "")))
+		league.screen.pages.show_report(str((first.get("fixture", {}) as Dictionary).get("id", "")))
 		await _shot("issue163_report")
 		var reports: Array = []
 		for entry in played:
 			reports.append(season.report(str((entry.get("fixture", {}) as Dictionary).get("id", ""))))
-		league.screen.show_roundup(reports)
+		league.screen.pages.show_roundup(reports)
 		await _shot("issue163_roundup")
 		league.screen.click("back")
 

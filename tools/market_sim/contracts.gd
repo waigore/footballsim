@@ -28,9 +28,9 @@ static func run(options: Dictionary) -> Dictionary:
 	var review := MarketContracts.review(season.save, season.save.season_index() + 1, target)
 	var free := MarketContracts.free_agent_count()
 	var sample := _sample()
-	print("contracts: %d players, %d contracts over %d clubs from %s" % [
+	MarketSandbox.say("contracts: %d players, %d contracts over %d clubs from %s" % [
 		players, contracted, covered, start])
-	print("review at %s: expired %d, renewed %d, exercised %d, free agents %d" % [
+	MarketSandbox.say("review at %s: expired %d, renewed %d, exercised %d, free agents %d" % [
 		target, int(review.get("expired", 0)), int(review.get("renewed", 0)),
 		int(review.get("exercised", 0)), free])
 	season.close()

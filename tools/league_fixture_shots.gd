@@ -71,10 +71,10 @@ func _initialize() -> void:
 			break
 	if first == "":
 		first = str(extra["id"])
-	league.screen.show_report(first)
+	league.screen.pages.show_report(first)
 	await _shot("report")
 	screen_pose(league)
-	league.screen.show_roundup(_reports(season, day))
+	league.screen.pages.show_roundup(_reports(season, day))
 	await _shot("roundup")
 	screen_pose(league)
 	league.screen.click("back")
