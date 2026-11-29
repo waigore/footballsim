@@ -9,6 +9,8 @@ const QUALIFYING := [
 	"Q1", "Q2", "Q2CH", "Q2LP", "Q2MP", "Q3", "Q3CH", "Q3LP", "Q3MP",
 	"PO", "POCH", "POLP", "POMP",
 ]
+const KNOCKOUT := ["KOPO", "R16", "QF", "SF", "F"]
+const LEAGUE_STAGE := "LP"
 const REASON := "cup_tied"
 
 
@@ -57,7 +59,7 @@ static func ids(club_id: String, competition_id: String, stage: String = "") -> 
 			grouped[player_id] = []
 		(grouped[player_id] as Array).append(row)
 	for player_id in grouped:
-		if _barred_rows(grouped[player_id], club_id, stage):
+		if _barred_rows(grouped[player_id], club_id, stage, competition_id):
 			out[str(player_id)] = true
 	return out
 
@@ -72,7 +74,8 @@ static func barred(player_id: String, competition_id: String, club_id: String = 
 		target = str(MarketRegistration.player_of(player_id).get("club_id", ""))
 	if target == "":
 		return false
-	return _barred_rows(_appearances_of_player(player_id, family), target, stage)
+	return _barred_rows(_appearances_of_player(player_id, family), target, stage,
+		competition_id)
 
 
 static func reason(player_id: String, competition_id: String, club_id: String = "",
@@ -84,7 +87,7 @@ static func verdict(rows: Array, competition_id: String, target: String,
 		stage: String) -> bool:
 	if family_of(competition_id) == "":
 		return false
-	return _barred_rows(rows, target, stage)
+	return _barred_rows(rows, target, stage, competition_id)
 
 
 static func labels_at(club_id: String, player_id: String) -> Array:
@@ -154,7 +157,8 @@ static func _query(condition: String, bindings: Array) -> Array:
 		[APPEARANCE] + bindings)
 
 
-static func _barred_rows(rows: Array, target: String, stage: String) -> bool:
+static func _barred_rows(rows: Array, target: String, stage: String,
+		competition_id: String = "") -> bool:
 	if rows.is_empty() or target == "":
 		return false
 	var clubs := {}
@@ -162,7 +166,7 @@ static func _barred_rows(rows: Array, target: String, stage: String) -> bool:
 		clubs[str((row as Dictionary).get("club_id", ""))] = true
 	var family := family_of(str((rows[0] as Dictionary).get("competition_id", "")))
 	if family == POOL:
-		return _uefa_barred(rows, clubs, target, stage)
+		return _uefa_barred(rows, clubs, target, stage, competition_id)
 	return _domestic_barred(rows, clubs, target, stage)
 
 
@@ -179,12 +183,33 @@ static func _domestic_barred(rows: Array, clubs: Dictionary, target: String,
 
 
 static func _uefa_barred(rows: Array, clubs: Dictionary, target: String,
-		stage: String) -> bool:
+		stage: String, competition_id: String = "") -> bool:
 	if clubs.has(target):
 		return false
 	if _qualifying_only(rows) and stage != "" and not _is_qualifying(stage):
 		return false
+	if KNOCKOUT.has(stage) \
+			and _subsequent_list_a(str((rows[0] as Dictionary).get("player_id", "")),
+				target, competition_id):
+		return false
 	return true
+
+
+static func _subsequent_list_a(player_id: String, target: String,
+		competition_id: String) -> bool:
+	if player_id == "" or target == "" or competition_id == "":
+		return false
+	var phase := PLDatabase.row(
+		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
+		+ "AND stage = ?;", [competition_id, LEAGUE_STAGE])
+	var phase_end := str(phase.get("d", ""))
+	if phase_end == "":
+		return false
+	var joined := PLDatabase.row(
+		"SELECT MAX(signed_on) AS d FROM deal WHERE player_id = ? AND to_club_id = ? "
+		+ "AND state = 'signed';", [player_id, target])
+	var signed_on := str(joined.get("d", ""))
+	return signed_on != "" and signed_on > phase_end
 
 
 static func _qualifying_only(rows: Array) -> bool:
