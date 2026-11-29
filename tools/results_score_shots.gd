@@ -95,6 +95,13 @@ func _mixed_day() -> void:
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
 	await _shot("issue-680-results-mixed-phone")
 	_report_cards("results-mixed-phone", league.screen)
+	await _scale(0.0)
+	var first := str((league.screen.state.roundup[0]["fixture"] as Dictionary)["id"])
+	league.screen.click("match:" + first)
+	await _frames(3)
+	print("REPORT mode=", league.screen.mode, " fixture=", first,
+		" shown=", str((league.screen.state.report.get("fixture", {}) as Dictionary).get("id", "")))
+	await _shot("issue-680-results-report-open")
 
 
 func _report_cards(pose: String, screen) -> void:
