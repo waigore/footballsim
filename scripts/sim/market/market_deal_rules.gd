@@ -6,6 +6,7 @@ const OK := "ok"
 const WINDOW_CLOSED := "window_closed"
 const NOT_AT_CLUB := "not_at_club"
 const LIVE_DEAL := "live_deal"
+const LIVE_WAR := "live_war"
 const TERMS := "terms_incomplete"
 const CONSENT := "refused_consent"
 const NO_CASH := "no_cash"
@@ -87,6 +88,9 @@ static func club(deal: Dictionary) -> Dictionary:
 		str(deal.get("id", "")))
 	if not live.is_empty():
 		return fail(LIVE_DEAL, str(live.get("id", "")))
+	var war := MarketWars.live_for(str(deal.get("player_id", "")))
+	if not war.is_empty() and str(war.get("id", "")) != str(deal.get("war_id", "")):
+		return fail(LIVE_WAR, str(war.get("id", "")))
 	return pass_with("")
 
 

@@ -52,6 +52,9 @@ static func open(save: LeagueSave, buyer_id: String, player_id: String, terms: D
 	var existing := live_for(player_id)
 	if not existing.is_empty():
 		return join(str(existing["id"]), buyer_id, terms, date)
+	if not MarketDealRecords.live_for(player_id).is_empty():
+		return {"ok": false, "reason": MarketDealRules.LIVE_DEAL, "war": "",
+			"action": "refused"}
 	if int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)) \
 			>= MarketRules.count("war", "max_live", 60):
