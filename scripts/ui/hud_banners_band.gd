@@ -122,14 +122,15 @@ func _goals(p: HudPaint, c: CanvasItem, engine, r: Rect2, m: Dictionary, f_med: 
 		for g in engine.goal_sheet:
 			entries.append(_entry(engine, g, true))
 		var shown: int = mini(rows * int(m["per_row"]), entries.size())
+		var overflow := overflow_label(engine, shown)
 		for i in range(rows):
 			var from: int = i * int(m["per_row"])
 			var to: int = mini(from + int(m["per_row"]), shown)
 			if from >= to:
 				break
 			var line := "  ·  ".join(entries.slice(from, to))
-			if i == rows - 1 and entries.size() > shown:
-				line += "  +%d" % (entries.size() - shown)
+			if i == rows - 1 and overflow != "":
+				line += "  " + overflow
 			p.text_c(c, r.position.x + r.size.x * 0.5, y0 + step * float(i), line, size, UiChrome.C_TEXT, f_med)
 		return
 	var home: Array = []
@@ -151,6 +152,24 @@ func _goals(p: HudPaint, c: CanvasItem, engine, r: Rect2, m: Dictionary, f_med: 
 			if i == rows - 1 and away.size() > rows:
 				al += "  +%d" % (away.size() - rows)
 			p.text_r(c, r.end.x - 24.0, y0 + step * float(i), al, size, UiChrome.C_TEXT, f_med)
+
+static func overflow_label(engine: MatchEngine, shown: int) -> String:
+	var counts: Array = [0, 0]
+	var hidden := 0
+	for i in range(engine.goal_sheet.size()):
+		if i < shown:
+			continue
+		var t: int = clampi(int((engine.goal_sheet[i] as Dictionary).get("team", 0)), 0, 1)
+		counts[t] = int(counts[t]) + 1
+		hidden += 1
+	if hidden == 0:
+		return ""
+	var parts: Array = []
+	for t in range(2):
+		if int(counts[t]) > 0:
+			parts.append("+%d %s" % [int(counts[t]), str(engine.teams[t]["data"]["abbr"])])
+	return "  ".join(PackedStringArray(parts))
+
 
 static func _entry(engine, g: Dictionary, with_club: bool) -> String:
 	var name := str(g.get("scorer", "")).to_upper()
