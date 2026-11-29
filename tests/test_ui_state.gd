@@ -1,6 +1,8 @@
 extends GdToolsTest
 
 
+const WIKI_SCRIPT := preload("res://scripts/ui/wiki_screen.gd")
+
 var game = null
 var season: LeagueSeason = null
 
@@ -169,3 +171,72 @@ func test_the_bus_announces_a_selection() -> void:
 	bus.announce_selection("club", "ENG-MUN1")
 	bus.announce("ledger")
 	assert_eq(seen, [["club", "ENG-MUN1"]], "the selection did not reach the bus")
+
+
+func test_the_shell_screen_lives_off_the_node_and_announces_once() -> void:
+	var shell := AppShell.new()
+	var bus := UiBus.make()
+	shell.bus = bus
+	add_child(shell)
+	var names: Array = []
+	bus.screen_changed.connect(func(name: String) -> void: names.append(name))
+	shell.screen = AppShell.SCREEN_MENU
+	shell.screen = AppShell.SCREEN_MENU
+	assert_eq(names, ["menu"], "a repeated shell screen was announced twice")
+	assert_eq(shell.state.screen, AppShell.SCREEN_MENU, "the shell screen stayed on the node")
+	shell.screen = AppShell.SCREEN_SETTINGS
+	assert_eq(names, ["menu", "settings"], "a settings change missed the bus")
+	shell.queue_free()
+
+
+func test_the_shell_state_bag_announces_its_own_changes() -> void:
+	var state := ShellUiState.new()
+	var scopes: Array = []
+	state.changed.connect(func(scope: String) -> void: scopes.append(scope))
+	state.open("menu")
+	state.open("menu")
+	state.set_has_match(true)
+	state.set_hud(false)
+	state.set_mode(Prefs.next_mode(Prefs.DEFAULT_MODE))
+	assert_eq(scopes, ["screen", "session", "hud", "mode"], "the shell bag announced the wrong scopes")
+
+
+func test_the_shell_forwarders_read_and_write_the_bag() -> void:
+	var shell := AppShell.new()
+	add_child(shell)
+	shell.has_match = true
+	shell.hud_visible = false
+	shell.prefs_path = "user://held.cfg"
+	assert_eq(shell.state.has_match, true, "has_match missed the bag")
+	assert_eq(shell.state.hud_visible, false, "hud_visible missed the bag")
+	assert_eq(shell.state.prefs_path, "user://held.cfg", "prefs_path missed the bag")
+	shell.queue_free()
+
+
+func test_the_encyclopedia_state_lives_off_the_screen() -> void:
+	var screen := Control.new()
+	screen.set_script(WIKI_SCRIPT)
+	add_child(screen)
+	var scopes: Array = []
+	screen.state.changed.connect(func(scope: String) -> void: scopes.append(scope))
+	screen.open(WikiModel.LEAGUE, "")
+	assert_true(screen.state.is_open(), "the encyclopedia did not open through its bag")
+	assert_eq(screen.stack.size(), screen.state.stack().size(), "the stack forked from the bag")
+	screen.push(WikiModel.TEAM, "ENG-MUN1")
+	assert_eq(screen.state.stack().size(), 2, "a pushed page missed the bag")
+	screen.close()
+	assert_false(screen.state.is_open(), "the bag stayed open after a close")
+	assert_eq(scopes, ["page", "page", "page"], "the bag announced the wrong page scopes")
+	screen.queue_free()
+
+
+func test_an_open_encyclopedia_follows_the_season() -> void:
+	var screen := Control.new()
+	screen.set_script(WIKI_SCRIPT)
+	add_child(screen)
+	screen.open(WikiModel.LEAGUE, "")
+	var before: Dictionary = screen.page_data
+	screen.state.changed.emit("season")
+	assert_false(is_same(before, screen.page_data),
+		"the open encyclopedia did not rebuild when the season moved")
+	screen.queue_free()

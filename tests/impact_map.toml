@@ -285,6 +285,7 @@ suites = [
 suites = [
   "test_market_ui.gd",
   "test_market_news.gd",
+  "test_market_move.gd",
   "test_league_ui.gd",
   "test_league_sheets.gd",
   "test_league_doors.gd",
@@ -299,6 +300,7 @@ suites = [
 [domains.market_registration]
 suites = [
   "test_market_registration.gd",
+  "test_market_move.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
   "test_market_finance.gd",
@@ -590,6 +592,10 @@ match = "scripts/ui/league_view.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/wiki_history.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
@@ -848,6 +854,14 @@ domain = "market_registration"
 [[rules]]
 match = "tests/test_market_registration.gd*"
 domain = "market_registration"
+
+[[rules]]
+match = "tests/test_market_move.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "tools/market_sim/move.gd*"
+domain = "market_ui"
 
 # Financial fair play (#449): the measure and the sanctions.
 [[rules]]
@@ -1326,6 +1340,17 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_view.gd*"
+domain = "league_ui"
+
+# The host's match-launch and result-hold collaborators (#513). They read and
+# drive the scene and the hub, not the league engine, so they stay on the hub's
+# thin wiring domain instead of the broad league rule below.
+[[rules]]
+match = "scripts/ui/league_watch.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_result.gd*"
 domain = "league_ui"
 
 # The market's own sheets (#453): the transfer hub, deal inspector and news
