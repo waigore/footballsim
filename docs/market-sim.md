@@ -1,7 +1,7 @@
 # Market sandbox
 
-Run one market subsystem headless, against a scratch save built from the
-shipped seed. The CLI prints; every rule lives in the verb's own module
+Run one market subsystem headless against a scratch save. The CLI prints; every
+rule lives in the verb's own module
 ([DR-20261128-31](https://github.com/waigore/footballsim/wiki/dr-20261128-31)).
 
 ## Commands
@@ -40,7 +40,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
-parses flags, calls `MarketSandbox` and prints its dictionary.
+parses flags, calls `MarketSandbox` and prints the result.
 
 ## Isolation
 
@@ -67,5 +67,5 @@ Each `--inject` names the failure to prove — a closed window, `list_full`,
 `homegrown_min`, `permit`, `ffp`, `clearance`, registration or the deduction —
 and the run exits `1` when the injected failure does not land.
 
-The sandbox is development tooling; a player reaches the same code through the
-season and the club and player pages.
+The sandbox is development tooling; players reach the same code through the
+season and club pages.

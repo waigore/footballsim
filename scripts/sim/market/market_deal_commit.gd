@@ -11,6 +11,9 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
 	var exempt := forced or bool(mode.get("completeness", false))
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if bool(mode.get("force", false)) and str(deal.get("god", "")) != "force":
+		MarketDealRecords.update(deal_id, {"god": "force"})
+		deal["god"] = "force"
 	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
 	_move_money(deal, date)
 	if forced and MarketFinance.in_arrears(buyer):

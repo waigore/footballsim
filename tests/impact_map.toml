@@ -355,6 +355,21 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Club money in arrears (#599): the month-tick flag, the registration refusal,
+# the completeness and force exemptions. One small set so a gate, month or
+# commit edit does not drag the whole market surface into the tier-1 budget.
+[domains.market_arrears]
+suites = [
+  "test_market_arrears.gd",
+  "test_market_finance.gd",
+  "test_market_deals.gd",
+  "test_market_registration.gd",
+  "test_market_ai.gd",
+  "test_squad_list.gd",
+  "test_league_save.gd",
+  "test_wiki_model.gd",
+]
+
 # Financial fair play (#449): the rolling three-year measure, the embargo and
 # the points deduction at the next table start.
 [domains.market_ffp]
@@ -856,6 +871,61 @@ domain = "league"
 [[rules]]
 match = "scripts/sim/season_bridge/**"
 domain = "league"
+
+# Club money in arrears (#599): the flag, the gate refusal and the exemptions.
+# Before every broad market rule so these edits ride the small arrears domain
+# and the tier-1 test job stays inside its five-minute budget.
+[[rules]]
+match = "scripts/sim/market/market_finance_flows.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_commit.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_rules.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_registration_gate.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_completeness.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_copy.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_loan*.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "tools/market_sim/ledger.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "tests/test_market_arrears.gd*"
+domain = "market_arrears"
 
 # UEFA list registration and list_check (#448): before the deal*.gd* rule so
 # commit/rules edits stay on squad_list and do not drag every market suite

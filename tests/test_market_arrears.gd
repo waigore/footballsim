@@ -263,6 +263,38 @@ func test_a_renewal_still_completes_while_in_arrears() -> void:
 	assert_true(str(active.get("end_date", "")) > "2026-08-01", "the contract was not extended")
 
 
+func test_a_forced_loan_conversion_sets_god_and_one_override() -> void:
+	var season := _fresh("Arrears Forced Conversion")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var loan := MarketLoans.propose(season.save, parent, loanee, player, {
+		"wage": wage, "wage_loanee": wage, "start_date": DATE, "end_date": "2027-05-31",
+		"fee": 0, "option_kind": "none", "buy_fee": 3_000_000,
+		"trigger_kind": "", "trigger_value": "",
+	}, DATE)
+	var loan_id := str(loan.get("loan", ""))
+	assert_true(loan_id != "", "the loan was not proposed")
+	assert_true(bool(MarketLoans.seal(loan_id, DATE).get("ok", false)),
+		"the loan did not seal while the year was black")
+	_red(loanee)
+	var refused := MarketLoans.buy(loan_id, DATE)
+	assert_eq(str(refused.get("reason", "")), MarketDealRules.ARREARS,
+		"an obligation conversion signed past arrears")
+	var forced := MarketLoans.buy(loan_id, DATE, {"force": true})
+	assert_eq(str(forced.get("state", "")), MarketLoanRecords.CONVERTED,
+		"god could not force the conversion: %s" % str(forced.get("reason", "")))
+	var deal_id := str(forced.get("deal", ""))
+	var deal := MarketDealRecords.load(deal_id)
+	assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED,
+		"the forced conversion did not sign its deal")
+	assert_eq(str(deal.get("god", "")), "force", "the forced conversion lost its god stamp")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM deal_event WHERE deal_id = ? "
+		+ "AND reason = 'arrears_override';", [deal_id]), 1,
+		"the forced conversion left no arrears override row")
+
+
 func test_a_red_month_books_no_points_deduction() -> void:
 	var season := _fresh("Arrears Penalty")
 	var club := _club_in("PL", 6)
