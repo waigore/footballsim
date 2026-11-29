@@ -1,0 +1,427 @@
+module market
+
+// Every assert below carries its registry ID in the comment above it.
+
+enum DealState { Proposed, Agreed, Signed, Failed }
+enum DealKind { Permanent, Loan, LoanConverted }
+enum LedgerKind { CashFee, CashAgent, Amortisation, NonCash }
+enum RegState { Registered, Ineligible }
+enum ForceCheck { WindowCheck, ClubCheck, Terms, Consent, Cash, Wage, Ffp, List }
+enum YesNo { Yes, No }
+enum GateCode { GateOk, GateArrears }
+
+// The wage and arrears facts sit on their own small signatures, so the deal
+// commands keep the universe they were proved at. A Wallet carries the money
+// a month can leave red; a WageBook the bill a month posts and its ceiling.
+sig Wallet { cash: one Int, inArrears: one YesNo, exempt: one YesNo, gate: one GateCode }
+
+sig WageBook {
+  annual: one Int,
+  monthly: one Int,
+  budget: one Int,
+  signingAnnual: lone Int,
+  replaced: one Int
+}
+
+sig OverrideStamp { book: one WageBook }
+
+sig Club {}
+sig Season {}
+sig Player { club: one Club }
+
+sig Deal {
+  buyer: one Club,
+  seller: one Club,
+  player: one Player,
+  state: one DealState,
+  kind: one DealKind,
+  fee: one Int,
+  years: one Int,
+  amortised: one Int,
+  moneyPosts: one Int,
+  windowOpen: one YesNo,
+  disposedIn: lone Season,
+  forced: lone ForceStamp,
+  slices: set Slice,
+  rows: set Row,
+  events: set Event,
+  registration: lone Registration
+}
+
+sig ForceStamp { overrides: set ForceCheck }
+
+sig Slice {
+  deal: one Deal,
+  season: one Season,
+  amount: one Int,
+  posted: one YesNo
+}
+
+sig Row {
+  club: one Club,
+  kind: one LedgerKind,
+  amount: one Int,
+  movesCash: one YesNo,
+  deal: lone Deal
+}
+
+sig Event { deal: one Deal, state: one DealState }
+
+sig Registration { club: one Club, state: one RegState }
+
+sig Rollback { preTotal: one Int, postTotal: one Int }
+
+fact populated {
+  some d: Deal | d.fee > 0 and d.years > 0
+  some r: Row | r.kind in CashFee + CashAgent
+  some Rollback
+}
+
+// C-MONEY-01
+fact money01 {
+  all r: Row |
+    ((r.movesCash = Yes) iff (r.kind in CashFee + CashAgent)) and
+    ((r.kind = Amortisation) implies r.amount >= 0)
+}
+
+// C-MONEY-02
+fact money02 {
+  all r: Row | r.movesCash = Yes implies
+    (some r.deal and r.deal.state = Signed and some e: r.deal.events | e.state = Signed)
+}
+
+// C-MONEY-03
+fact money03 { all b: Rollback | b.preTotal = b.postTotal }
+
+// C-AMORT-01
+fact amort01 {
+  all d: Deal | d.fee > 0 and d.years > 0 implies
+    (#d.slices = d.years and d.amortised = d.fee)
+}
+
+// C-AMORT-03
+fact amort03 {
+  all d: Deal | some d.disposedIn implies no s: d.slices | s.season = d.disposedIn
+}
+
+// C-DEAL-02
+fact deal02 {
+  all d: Deal | d.state = Signed implies some e: d.events | e.state = Signed
+}
+
+// C-FORCE-01
+fact force01 {
+  all d: Deal | some d.forced implies d.windowOpen = Yes
+}
+
+// C-FORCE-02
+fact force02 {
+  all f: ForceStamp | f.overrides in Consent + Cash + Wage + Ffp + List
+}
+
+// C-FORCE-03
+fact force03 {
+  all d: Deal | some d.forced and List in d.forced.overrides implies
+    (d.state = Signed and some d.registration and d.registration.state = Ineligible)
+}
+
+// C-OBLIG-01
+fact oblig01 {
+  all d: Deal | d.kind = LoanConverted implies (d.moneyPosts = 1 and d.state = Signed)
+}
+
+// C-LOAN-02
+fact loan02 {
+  all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
+}
+
+// C-WAGE-01
+fact wage01 {
+  all b: WageBook | some b.signingAnnual implies
+    (sub[b.signingAnnual, b.replaced] <= b.budget)
+}
+
+// C-WAGE-02
+fact wage02 {
+  all o: OverrideStamp | sub[o.book.signingAnnual, o.book.replaced] > o.book.budget
+}
+
+// C-WAGE-03
+fact wage03 {
+  all b: WageBook | b.monthly > 0 implies
+    (b.annual >= mul[b.monthly, 12] and b.annual < plus[mul[b.monthly, 12], 12])
+}
+
+// C-ARREARS-01
+fact arrears01 { all w: Wallet | (w.inArrears = Yes) iff (w.cash < 0) }
+
+// C-ARREARS-02
+fact arrears02 {
+  all w: Wallet | w.inArrears = Yes implies (w.gate = GateArrears or w.exempt = Yes)
+}
+
+// C-WAGE-01
+assert C_WAGE_01 {
+  all b: WageBook | some b.signingAnnual implies
+    (sub[b.signingAnnual, b.replaced] <= b.budget)
+}
+
+// C-WAGE-02
+assert C_WAGE_02 {
+  all o: OverrideStamp | sub[o.book.signingAnnual, o.book.replaced] > o.book.budget
+}
+
+// C-WAGE-03
+assert C_WAGE_03 {
+  all b: WageBook | b.monthly > 0 implies
+    (b.annual >= mul[b.monthly, 12] and b.annual < plus[mul[b.monthly, 12], 12])
+}
+
+// C-ARREARS-01
+assert C_ARREARS_01 { all w: Wallet | (w.inArrears = Yes) iff (w.cash < 0) }
+
+// C-ARREARS-02
+assert C_ARREARS_02 {
+  all w: Wallet | w.inArrears = Yes implies (w.gate = GateArrears or w.exempt = Yes)
+}
+
+// C-MONEY-01
+assert C_MONEY_01 {
+  all r: Row |
+    ((r.movesCash = Yes) iff (r.kind in CashFee + CashAgent)) and
+    ((r.kind = Amortisation) implies r.amount >= 0)
+}
+
+// C-MONEY-02
+assert C_MONEY_02 {
+  all r: Row | r.movesCash = Yes implies
+    (some r.deal and r.deal.state = Signed and some e: r.deal.events | e.state = Signed)
+}
+
+// C-MONEY-03
+assert C_MONEY_03 { all b: Rollback | b.preTotal = b.postTotal }
+
+// C-AMORT-01
+assert C_AMORT_01 {
+  all d: Deal | d.fee > 0 and d.years > 0 implies
+    (#d.slices = d.years and d.amortised = d.fee)
+}
+
+// C-AMORT-03
+assert C_AMORT_03 {
+  all d: Deal | some d.disposedIn implies no s: d.slices | s.season = d.disposedIn
+}
+
+// C-DEAL-02
+assert C_DEAL_02 {
+  all d: Deal | d.state = Signed implies some e: d.events | e.state = Signed
+}
+
+// C-FORCE-01
+assert C_FORCE_01 { all d: Deal | some d.forced implies d.windowOpen = Yes }
+
+// C-FORCE-02
+assert C_FORCE_02 {
+  all f: ForceStamp | f.overrides in Consent + Cash + Wage + Ffp + List
+}
+
+// C-FORCE-03
+assert C_FORCE_03 {
+  all d: Deal | some d.forced and List in d.forced.overrides implies
+    (d.state = Signed and some d.registration and d.registration.state = Ineligible)
+}
+
+// C-OBLIG-01
+assert C_OBLIG_01 {
+  all d: Deal | d.kind = LoanConverted implies (d.moneyPosts = 1 and d.state = Signed)
+}
+
+// C-LOAN-02
+assert C_LOAN_02 {
+  all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
+}
+
+check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+
+check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 4 Int
+check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 4 Int
+check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 4 Int
+check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 4 Int
+check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 4 Int
+
+run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+
+// ---- Cup-tied eligibility (issue #622) ----
+
+abstract sig TieCompetition {}
+sig LeagueTie extends TieCompetition {}
+sig SupercupTie extends TieCompetition {}
+sig DomesticTie extends TieCompetition {}
+sig EflTie extends DomesticTie {}
+sig UefaTie extends TieCompetition {}
+
+sig TieStage {}
+one sig TieSemiFinal extends TieStage {}
+sig TieQualifying extends TieStage {}
+sig TieSeason {}
+
+sig TieAppearance {
+  tie_player: one Player,
+  tie_club: one Club,
+  tie_competition: one TieCompetition,
+  tie_stage: one TieStage,
+  tie_season: one TieSeason
+}
+
+fun tieRows[p: Player, c: TieCompetition]: set TieAppearance {
+  { a: TieAppearance | a.tie_player = p and a.tie_competition = c }
+}
+
+fun tiePoolRows[p: Player]: set TieAppearance {
+  { a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie }
+}
+
+// C-ELIG-02
+fact tie02 { no a: TieAppearance | a.tie_competition in LeagueTie + SupercupTie }
+
+// C-ELIG-03
+fact tie03 { all a: TieAppearance | some a.tie_player and some a.tie_club }
+
+// C-ELIG-04
+fact tie04 {
+  all p: Player, c: DomesticTie |
+    #(tieRows[p, c].tie_club) <= 2 and
+    (all a, b: tieRows[p, c] | a.tie_stage = b.tie_stage implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-05
+fact tie05 {
+  all p: Player |
+    (all a, b: tieRows[p, EflTie] |
+      (a.tie_stage = TieSemiFinal and b.tie_stage = TieSemiFinal)
+        implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-06
+fact tie06 {
+  all p: Player |
+    (some a: tiePoolRows[p] | a.tie_stage not in TieQualifying) implies
+      #(tiePoolRows[p].tie_club) <= 1
+}
+
+// C-ELIG-08
+fact tie08 {
+  all p: Player |
+    #(tiePoolRows[p].tie_club) > 1 implies
+      (no a: tiePoolRows[p] | a.tie_stage not in TieQualifying)
+}
+
+// C-ELIG-09
+fact tie09 {
+  all p: Player, s: TieSeason |
+    #({ a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie and a.tie_season = s }.tie_club) <= 1
+}
+
+// C-ELIG-02
+assert C_ELIG_02 { no a: TieAppearance | a.tie_competition in LeagueTie + SupercupTie }
+
+// C-ELIG-03
+assert C_ELIG_03 { all a: TieAppearance | some a.tie_player and some a.tie_club }
+
+// C-ELIG-04
+assert C_ELIG_04 {
+  all p: Player, c: DomesticTie |
+    #(tieRows[p, c].tie_club) <= 2 and
+    (all a, b: tieRows[p, c] | a.tie_stage = b.tie_stage implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-05
+assert C_ELIG_05 {
+  all p: Player |
+    (all a, b: tieRows[p, EflTie] |
+      (a.tie_stage = TieSemiFinal and b.tie_stage = TieSemiFinal)
+        implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-06
+assert C_ELIG_06 {
+  all p: Player |
+    (some a: tiePoolRows[p] | a.tie_stage not in TieQualifying) implies
+      #(tiePoolRows[p].tie_club) <= 1
+}
+
+// C-ELIG-08
+assert C_ELIG_08 {
+  all p: Player |
+    #(tiePoolRows[p].tie_club) > 1 implies
+      (no a: tiePoolRows[p] | a.tie_stage not in TieQualifying)
+}
+
+// C-ELIG-09
+assert C_ELIG_09 {
+  all p: Player, s: TieSeason |
+    #({ a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie and a.tie_season = s }.tie_club) <= 1
+}
+
+check C_ELIG_02 for 4
+check C_ELIG_03 for 4
+check C_ELIG_04 for 4
+check C_ELIG_05 for 4
+check C_ELIG_06 for 4
+check C_ELIG_08 for 4
+check C_ELIG_09 for 4
+=======
+  2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
+>>>>>>> origin/main
+
+// ---- Prize lines (#597) ----
+
+sig Crown {}
+sig PrizeLine {
+  prize_club: one Club,
+  prize_crown: one Crown,
+  prize_amount: one Int
+}
+
+// C-PRIZE-01
+fact prize01 { all p: PrizeLine | p.prize_amount >= 0 }
+
+// C-PRIZE-02
+fact prize02 {
+  all p, q: PrizeLine |
+    p.prize_club = q.prize_club and p.prize_crown = q.prize_crown implies p = q
+}
+
+// C-PRIZE-01
+assert C_PRIZE_01 { all p: PrizeLine | p.prize_amount >= 0 }
+
+// C-PRIZE-02
+assert C_PRIZE_02 {
+  all p, q: PrizeLine |
+    p.prize_club = q.prize_club and p.prize_crown = q.prize_crown implies p = q
+}
+
+check C_PRIZE_01 for 4
+check C_PRIZE_02 for 4

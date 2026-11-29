@@ -15,11 +15,9 @@ const C_GOLD := UiChrome.C_GOLD
 
 var ids: Array = []
 
-
 var league_filter := ""
 var home_idx := 0
 var away_idx := 1
-
 
 var ui_scale := 1.0
 var touch := false
@@ -33,23 +31,20 @@ var menu_layer: InterestLayer = null
 
 var followed := {}
 
-
 var winner_mode := "draw"
 
-var f_bold: FontFile
-var f_med: FontFile
-var f_body: FontFile
-var style_cache := {}
+var view: PickerView = null
+
+var _last_vp := Vector2(-1, -1)
+var _dirty := true
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	f_bold = load("res://fonts/BarlowCondensed-SemiBold.ttf")
-	f_med = load("res://fonts/BarlowCondensed-Medium.ttf")
-	f_body = load("res://fonts/Inter-Regular.ttf")
+	view = PickerView.new(self)
+	add_child(view)
 	ids = TeamData.team_ids()
 	ids.sort()
-
-
 	interest.club_at = func(p: Vector2) -> String:
 		var id := button_at(p)
 		if id == "team_home":
@@ -58,11 +53,12 @@ func _ready() -> void:
 			return away_id()
 		return ""
 	interest.season_of = func(): return LeagueSeason.active
-	interest.on_changed = func(): queue_redraw()
+	interest.on_changed = func(): _dirty = true
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
 	menu_layer.screen = self
 	add_child(menu_layer)
+
 
 func setup(home_id: String, away_id: String) -> void:
 	if ids.is_empty():
@@ -73,6 +69,7 @@ func setup(home_id: String, away_id: String) -> void:
 	if away_idx == home_idx:
 		away_idx = (home_idx + 1) % ids.size()
 	mouse = Vector2(-1000, -1000)
+	_dirty = true
 
 
 func set_league(competition_id: String) -> void:
@@ -89,9 +86,12 @@ func set_league(competition_id: String) -> void:
 	away_idx = maxi(0, ids.find(away))
 	if away_idx == home_idx:
 		away_idx = (home_idx + 1) % ids.size()
+	_dirty = true
+
 
 func home_id() -> String:
 	return str(ids[home_idx]) if not ids.is_empty() else "ENG-MUN1"
+
 
 func away_id() -> String:
 	return str(ids[away_idx]) if not ids.is_empty() else "ENG-MCI1"
@@ -108,6 +108,8 @@ func cycle(side: int, dir: int) -> void:
 		home_idx = index
 	else:
 		away_idx = index
+	_dirty = true
+
 
 func randomize_fixture() -> void:
 	if ids.size() < 2:
@@ -116,6 +118,8 @@ func randomize_fixture() -> void:
 	away_idx = randi() % ids.size()
 	if away_idx == home_idx:
 		away_idx = (home_idx + 1) % ids.size()
+	_dirty = true
+
 
 func confirm() -> void:
 	confirmed.emit(home_id(), away_id())
@@ -123,6 +127,7 @@ func confirm() -> void:
 
 func click(id: String) -> void:
 	if interest.click(id):
+		_dirty = true
 		return
 	if id == "back" or id == "cancel":
 		cancelled.emit()
@@ -144,10 +149,12 @@ func click(id: String) -> void:
 		set_league(id.substr(7))
 	elif id.begins_with("win:"):
 		winner_mode = id.substr(4)
+		_dirty = true
 	elif id == "team_home":
 		browse.emit(WikiModel.TEAM, home_id())
 	elif id == "team_away":
 		browse.emit(WikiModel.TEAM, away_id())
+
 
 func key(code: int) -> bool:
 	if code == KEY_LEFT or code == KEY_A:
@@ -175,47 +182,40 @@ func key(code: int) -> bool:
 		return false
 	return true
 
+
 func button_at(p: Vector2) -> String:
 	if interest.is_open():
 		return interest.menu.hit(p, design_vp())
-	for b in buttons:
-		if (b["rect"] as Rect2).has_point(p):
-			return b["id"]
-	return ""
+	if view == null:
+		return ""
+	return view.hit(p)
 
 
 func _process(d: float) -> void:
 	if interest.tick(d):
-		queue_redraw()
-	queue_redraw()
+		_dirty = true
+	_sync_view()
 
-func _style(c: Color, r: int = 10, bc: Color = C_BORDER, bw: int = 1) -> StyleBoxFlat:
-	var key := "%s|%d|%s|%d" % [c.to_html(), r, bc.to_html(), bw]
-	if style_cache.has(key):
-		return style_cache[key]
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.set_corner_radius_all(r)
-	sb.border_color = bc
-	sb.set_border_width_all(bw)
-	style_cache[key] = sb
-	return sb
 
-func rect(c: Color, r: Rect2, radius: int = 10, bc: Color = C_BORDER) -> void:
-	draw_style_box(_style(c, radius, bc), r)
+func _sync_view() -> void:
+	if view == null:
+		return
+	var vp := design_vp()
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	if vp == _last_vp and not _dirty:
+		return
+	_last_vp = vp
+	_dirty = false
+	season_interests()
+	view.settle(vp)
+	buttons = view.all_buttons()
 
-func text(pos: Vector2, s: String, size: int, color: Color = C_TEXT, font: Font = null) -> void:
-	var f: Font = font if font != null else f_med
-	draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size), color)
 
-func text_c(center_x: float, y: float, s: String, size: int, color: Color = C_TEXT, font: Font = null) -> void:
-	var f: Font = font if font != null else f_med
-	var px := ChromeDensity.read_size(size)
-	var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	text(Vector2(center_x - w * 0.5, y), s, px, color, f)
-
-func _add_button(id: String, r: Rect2) -> void:
-	buttons.append({"id": id, "rect": r})
+func season_interests() -> void:
+	var season = LeagueSeason.active
+	followed = LeagueInterestMark.set_of(season.state().get("interests", [])) \
+		if season != null else {}
 
 
 static func clubs_line(count: int, competition_name: String) -> String:
@@ -230,6 +230,3 @@ func design_vp() -> Vector2:
 
 func back_rect(vp: Vector2) -> Rect2:
 	return Rect2(24.0, 12.0, 116.0, 44.0)
-
-func _draw() -> void:
-	TeamSelectPaint.paint(self)

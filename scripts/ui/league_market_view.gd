@@ -128,6 +128,10 @@ static func deal(screen: Object) -> Dictionary:
 		var verdict := MarketDealRules.check(str(name), deal, day)
 		checks.append({"name": str(name), "ok": bool(verdict.get("ok", false)),
 			"code": str(verdict.get("code", "")), "detail": str(verdict.get("detail", ""))})
+	var cup_tied := _cup_tied_note(deal)
+	if cup_tied != "":
+		checks.append({"name": MarketDealCopy.REASON_CUP_TIED, "ok": true,
+			"code": MarketDealCopy.REASON_CUP_TIED, "detail": cup_tied})
 	var terms: Array = [
 		["PLAYER", player_name(str(deal.get("player_id", "")))],
 		["FROM", club_name(str(deal.get("from_club_id", "")))],
@@ -148,6 +152,31 @@ static func deal(screen: Object) -> Dictionary:
 		"can_act": str(deal.get("state", "")) != MarketDealRecords.SIGNED
 			and (bool(window.get("open", false)) or free),
 	}
+
+
+static func _cup_tied_note(deal: Dictionary) -> String:
+	var buyer := str(deal.get("to_club_id", ""))
+	var player := str(deal.get("player_id", ""))
+	if buyer == "" or player == "":
+		return ""
+	var names: Array = []
+	for row in PLRepository.shared().cups():
+		var competition_id := str((row as Dictionary).get("id", ""))
+		if PLRepository.shared().competition_kind(competition_id) != "cup":
+			continue
+		if CupTied.barred(player, competition_id, buyer):
+			var label := CupTied.label_of(competition_id)
+			if not names.has(label):
+				names.append(label)
+	var uefa := false
+	for row in PLRepository.shared().continentals():
+		if CupTied.barred(player, str((row as Dictionary).get("id", "")), buyer):
+			uefa = true
+	if uefa:
+		names.append("UEFA")
+	if names.is_empty():
+		return ""
+	return "CUP-TIED · " + " · ".join(PackedStringArray(names))
 
 
 static func free_agents(limit: int) -> Array:
