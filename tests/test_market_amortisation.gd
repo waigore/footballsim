@@ -314,6 +314,16 @@ func test_a_retired_player_stops_charging_at_the_rollover() -> void:
 		"the retired player still totals more than his fee")
 
 
+func test_the_ledger_verb_walks_a_fee_with_amort_and_prints_its_slices() -> void:
+	var script: Script = load("res://tools/market_sim/ledger.gd")
+	assert_not_null(script, "the ledger verb is missing")
+	var out: Dictionary = script.run({"amort": "1", "fee": "10000001", "years": "3"})
+	assert_true(bool(out.get("ok", false)), "the ledger --amort walk failed: %s" % JSON.stringify(out))
+	assert_eq(out.get("posted", []), [3_333_333, 3_333_333, 3_333_335],
+		"the ledger --amort walk printed the wrong slices")
+	assert_eq(int(out.get("total", 0)), 10_000_001, "the ledger --amort walk did not total the fee")
+
+
 func test_the_amort_verb_walks_and_prints_its_slices() -> void:
 	var script: Script = load("res://tools/market_sim/amort.gd")
 	assert_not_null(script, "the amort verb is missing")
