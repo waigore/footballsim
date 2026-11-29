@@ -2,23 +2,29 @@ class_name MenuHost
 extends RefCounted
 
 
+const SHEET_LAYER := 30
+const CONFIRM_LAYER := 40
+
 var game = null
+var port: HostPort = null
+var match_port: MatchPort = null
+var bus: UiBus = null
 var layer: CanvasLayer = null
 var shell: AppShell = null
 
 var league: LeagueHost = null
 
-
-const SHEET_LAYER := 30
-const CONFIRM_LAYER := 40
-
 func attach(main_node) -> void:
 	game = main_node
+	port = HostPort.new(main_node)
+	match_port = MatchPort.new(main_node)
+	bus = UiBus.make()
 	layer = CanvasLayer.new()
 	layer.layer = SHEET_LAYER
 	main_node.add_child(layer)
 	shell = AppShell.new()
 	shell.name = "Shell"
+	shell.bus = bus
 	layer.add_child(shell)
 	shell.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shell.start_requested.connect(_on_start)
@@ -31,7 +37,7 @@ func attach(main_node) -> void:
 	shell.visible = false
 
 
-	if game.hud != null:
+	if "hud" in game and game.hud != null:
 		game.hud.on_hud_changed = _persist_hud
 	restore_hud()
 	restore_mode()
@@ -41,21 +47,21 @@ func attach(main_node) -> void:
 
 
 func restore_hud() -> void:
-	if game != null and game.hud != null and shell != null:
+	if shell != null and "hud" in game and game.hud != null:
 		game.hud.set_hud_visible(Prefs.load_hud(shell.prefs_path), true)
 
 func _on_hud_choice(on: bool) -> void:
-	if game != null and game.hud != null:
+	if "hud" in game and game.hud != null:
 		game.hud.set_hud_visible(on, true)
 
 
 func restore_mode() -> void:
-	if game != null and game.view != null and shell != null:
+	if "view" in game and game.view != null and shell != null:
 		game.view.set_mode(Prefs.load_mode(shell.prefs_path))
 
 
 func _on_match_mode(mode: String) -> void:
-	if game != null and game.view != null:
+	if "view" in game and game.view != null:
 		game.view.set_mode(mode)
 
 
@@ -93,20 +99,22 @@ func open_menu() -> void:
 
 	if league != null and league.watch != null and league.watch.leave():
 		return
-	if game.wiki_host != null and game.wiki_host.is_open():
-		game.wiki_host.close()
+	var wiki = port.wiki()
+	if wiki != null and wiki.is_open():
+		wiki.close()
 	if league != null and league.is_open():
 		league.close()
-	game.paused = true
-	game.select_open = false
+	port.set_paused(true)
+	port.clear_select()
 	_hide_chrome()
 	if shell != null:
-		shell.open_menu(bool(game.match_started))
+		shell.open_menu(match_port.match_started())
 
 func open_settings() -> void:
-	if game.wiki_host != null and game.wiki_host.is_open():
-		game.wiki_host.close()
-	game.paused = true
+	var wiki = port.wiki()
+	if wiki != null and wiki.is_open():
+		wiki.close()
+	port.set_paused(true)
 	_hide_chrome()
 	if shell != null:
 		shell.open_settings()
@@ -123,13 +131,13 @@ func close(keep_music: bool = false) -> void:
 func pose(dev) -> void:
 	if dev.open_settings:
 		open_settings()
-	elif dev.open_menu or not bool(game.fixture_arg_given):
+	elif dev.open_menu or not match_port.fixture_arg_given():
 		open_menu()
 	else:
-		game.match_started = true
+		match_port.set_match_started(true)
 	if dev.open_fixture:
 		open_menu()
-		game.open_select(true)
+		match_port.open_select(true)
 	if dev.open_confirm and shell != null:
 		shell.open_quit_confirm()
 
@@ -165,15 +173,13 @@ func handle_input(event: InputEvent, screen_point: Vector2) -> bool:
 	return true
 
 func _hide_chrome() -> void:
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if game.sel_layer != null:
-		game.sel_layer.visible = false
+	port.set_hud_visible(false)
+	port.set_select_visible(false)
 
 func _on_start() -> void:
 	if league != null:
 		league.detach_season()
-	game.open_select(true)
+	match_port.open_select(true)
 
 func _on_new_league() -> void:
 	if league != null:
@@ -184,6 +190,5 @@ func _on_load_league() -> void:
 		league.open_load()
 
 func _on_resume() -> void:
-	if game.hud_layer != null:
-		game.hud_layer.visible = true
-	game.paused = false
+	port.set_hud_visible(true)
+	port.set_paused(false)

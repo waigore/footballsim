@@ -3,26 +3,26 @@ extends RefCounted
 
 
 var host = null
+var port: HostPort = null
+var match_port: MatchPort = null
 
 var holding := false
 
 func _init(owner) -> void:
 	host = owner
+	port = HostPort.new(owner.game)
+	match_port = MatchPort.new(owner.game)
 
 
 func take(report: Dictionary) -> bool:
 	if not _viewer_on(report):
 		return false
 	holding = true
-	var game = host.game
-	if game.hud_layer != null:
-		game.hud_layer.visible = true
-	game.result_hold = true
+	port.set_hud_visible(true)
+	match_port.hold_result(true)
 
 
-	game.fast_mode = false
-	game.in_highlight = false
-	game.highlight_until = -1.0
+	match_port.quiet()
 	return true
 
 
@@ -39,19 +39,16 @@ func dismiss() -> void:
 	if not holding:
 		return
 	holding = false
-	if host.game != null:
-		host.game.result_hold = false
+	match_port.hold_result(false)
 	reveal()
 
 
 func reveal() -> void:
 	if host == null or host.layer == null or host.screen == null:
 		return
-	var game = host.game
-	game.paused = true
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if game.menus == null or game.menus.shell == null or not game.menus.shell.active():
+	port.set_paused(true)
+	port.set_hud_visible(false)
+	if not port.shell_active():
 		host.layer.visible = true
 	host.screen.pages.open_season(host.season)
 	host.screen.refresh()
@@ -61,19 +58,18 @@ func clear() -> void:
 	if not holding:
 		return
 	holding = false
-	if host != null and host.game != null:
-		host.game.result_hold = false
+	if host != null:
+		match_port.hold_result(false)
 
 
 func _viewer_on(report: Dictionary) -> bool:
-	var game = host.game
-	if host.is_open() or game == null or game.engine == null:
+	if host.is_open() or not port.alive() or match_port.engine() == null:
 		return false
-	if game.hud_layer == null or not game.hud_layer.visible:
+	if not port.hud_visible():
 		return false
-	if game.menus != null and game.menus.shell != null and game.menus.shell.active():
+	if port.shell_active():
 		return false
 	var fx: Dictionary = report.get("fixture", {})
-	return str(fx.get("home_club_id", "")) == str(game.home_id) \
-		and str(fx.get("away_club_id", "")) == str(game.away_id) \
-		and str(game.engine.phase) == "full_time"
+	return str(fx.get("home_club_id", "")) == match_port.home_id() \
+		and str(fx.get("away_club_id", "")) == match_port.away_id() \
+		and str(match_port.engine().phase) == "full_time"

@@ -5,6 +5,8 @@ extends RefCounted
 const LAYER := 32
 
 var game = null
+var port: HostPort = null
+var match_port: MatchPort = null
 var layer: CanvasLayer = null
 var screen: LeagueScreen = null
 
@@ -21,6 +23,8 @@ var was_paused := false
 
 func attach(host) -> void:
 	game = host
+	port = HostPort.new(host)
+	match_port = MatchPort.new(host)
 	bus = UiBus.make()
 	bus.data_changed.connect(_on_data_changed)
 	watch = LeagueWatch.new(self)
@@ -96,19 +100,17 @@ func _activate() -> void:
 		build()
 	if screen == null:
 		return
-	was_paused = bool(game.paused)
-	game.paused = true
-	game.select_open = false
-	if game.menus != null:
-		game.menus.close(true)
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if game.sel_layer != null:
-		game.sel_layer.visible = false
+	was_paused = port.paused()
+	port.set_paused(true)
+	port.clear_select()
+	port.close_menus(true)
+	port.set_hud_visible(false)
+	port.set_select_visible(false)
 	layer.visible = true
-	screen.ui_scale = game.chrome_scale
-	screen.touch = game.touch
-	layer.transform = Transform2D.IDENTITY.scaled(Vector2(game.chrome_scale, game.chrome_scale))
+	screen.ui_scale = port.chrome_scale()
+	screen.touch = port.touch()
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
 	screen.visible = true
 	screen.queue_redraw()
 
@@ -118,17 +120,16 @@ func _on_closed() -> void:
 		layer.visible = false
 	if screen != null and screen.season == null:
 		season = null
-	game.paused = true
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if game.menus != null:
-		game.menus.open_menu()
+	port.set_paused(true)
+	port.set_hud_visible(false)
+	port.open_menu()
 
 
 func _on_club_requested(club_id: String) -> void:
-	if game.wiki_host == null:
+	var wiki = port.wiki()
+	if wiki == null:
 		return
-	game.wiki_host.open_page_over_league(WikiModel.TEAM, club_id)
+	wiki.open_page_over_league(WikiModel.TEAM, club_id)
 
 
 func cover_for_wiki(hidden: bool) -> void:
@@ -143,7 +144,7 @@ func cover_for_wiki(hidden: bool) -> void:
 		return
 	if screen == null:
 		return
-	game.paused = true
+	port.set_paused(true)
 	layer.visible = true
 	screen.queue_redraw()
 
@@ -185,8 +186,7 @@ func _on_data_changed(scope: String) -> void:
 
 
 func _on_quit_requested() -> void:
-	if game != null and game.menus != null:
-		game.menus.ask_quit()
+	port.ask_quit()
 
 
 func _on_recorded(report: Dictionary) -> void:

@@ -11,10 +11,14 @@ Fails a pull request for:
              change signals.
 
 Comparison is against the base ref, so the canvas chrome the Controls migration
-has not converted yet still passes while new painted chrome cannot land. The
+has not converted yet still passes while new painted chrome cannot land. A file
+added in the change is scanned in full — canvas, palette, fonts and hit-rects —
+so a brand-new painted or forked screen cannot slip in through the diff. The
 canvas-points total is printed against the fixed ceiling in
 `tools/arch_ui_budget.txt`; the ceiling is enforced once the migration clears
 the allowlist, and raising it is a Design Record change, never a ratchet.
+
+Run `--self-test` to prove the rules catch their samples.
 """
 
 from __future__ import annotations
@@ -156,41 +160,63 @@ def load_budget() -> tuple[int, list[str]]:
     return ceiling, allow
 
 
-def check_new_canvas(failures: list[str], added: set[str]) -> None:
+def fork_failure(rel: str, line_no: int, text: str) -> str | None:
+    if PALETTE_RE.search(text):
+        return (
+            f"{rel}:{line_no}: RUB-P3-06 palette fork — colours live in the Theme "
+            f"(ui/themes/footballsim.tres); read them through UiTheme"
+        )
+    if FONT_LOAD_RE.search(text):
+        return (
+            f"{rel}:{line_no}: RUB-P3-06 font fork — fonts live in the Theme; "
+            f"read them through UiTheme.fonts()"
+        )
+    if HITRECT_RE.search(text):
+        return (
+            f"{rel}:{line_no}: RUB-P3-06 manual hit-rect registry outside the "
+            f"HUD/pitch allowlist — use a Control"
+        )
+    return None
+
+
+def canvas_failure(rel: str, points: int) -> str:
+    return (
+        f"{rel}:1: RUB-P3-06 new painted chrome ({points} canvas points) outside the "
+        f"HUD/pitch allowlist — build a Control tree from ui/components instead"
+    )
+
+
+def scan_text(rel: str, text: str) -> list[str]:
+    out: list[str] = []
+    points = canvas_points(text)
+    if points > 0:
+        out.append(canvas_failure(rel, points))
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        failure = fork_failure(rel, line_no, line)
+        if failure:
+            out.append(failure)
+    return out
+
+
+def check_added(failures: list[str], added: set[str]) -> None:
     for rel in sorted(added):
         if not rel.endswith(".gd") or not is_ui_path(rel) or is_allowed(rel):
+            continue
+        if rel == PALETTE_MIRROR:
             continue
         path = ROOT / rel
         if not path.is_file():
             continue
-        points = canvas_points(path.read_text(encoding="utf-8"))
-        if points <= 0:
-            continue
-        failures.append(
-            f"{rel}:1: RUB-P3-06 new painted chrome ({points} canvas points) outside the "
-            f"HUD/pitch allowlist — build a Control tree from ui/components instead"
-        )
+        failures.extend(scan_text(rel, path.read_text(encoding="utf-8")))
 
 
 def check_forks(failures: list[str], rel: str, base: str) -> None:
     if rel == PALETTE_MIRROR:
         return
     for line_no, text in added_lines(base, rel):
-        if PALETTE_RE.search(text):
-            failures.append(
-                f"{rel}:{line_no}: RUB-P3-06 palette fork — colours live in the Theme "
-                f"(ui/themes/footballsim.tres); read them through UiTheme"
-            )
-        elif FONT_LOAD_RE.search(text):
-            failures.append(
-                f"{rel}:{line_no}: RUB-P3-06 font fork — fonts live in the Theme; "
-                f"read them through UiTheme.fonts()"
-            )
-        elif HITRECT_RE.search(text):
-            failures.append(
-                f"{rel}:{line_no}: RUB-P3-06 manual hit-rect registry outside the "
-                f"HUD/pitch allowlist — use a Control"
-            )
+        failure = fork_failure(rel, line_no, text)
+        if failure:
+            failures.append(failure)
 
 
 def check_reactive(failures: list[str]) -> None:
@@ -228,17 +254,54 @@ def report_canvas() -> None:
     print(f"canvas points: {total} (outside allowlist: {outside}; {note})")
 
 
+SAMPLES_BAD = {
+    "paint": "extends Control\n\nfunc _draw() -> void:\n\tdraw_rect(Rect2(), Color.RED)\n",
+    "palette": "const C_BAD := Color(1, 0, 0)\n",
+    "font": 'var f = load("res://fonts/x.ttf")\n',
+    "hitrect": "var buttons: Array = []\n",
+    "hitrect_add": "func build() -> void:\n\tadd_button(Vector2.ZERO, Vector2.ONE, 1)\n",
+}
+SAMPLES_GOOD = {
+    "control": "extends Control\n\nfunc _ready() -> void:\n\tvar c := ColorRect.new()\n\tadd_child(c)\n",
+    "theme_read": "var c := UiTheme.color(\"gold\")\n",
+    "theme_fonts": "var f := UiTheme.fonts()\n",
+}
+
+
+def self_test() -> int:
+    rel = "scripts/ui/sample.gd"
+    problems: list[str] = []
+    for name, sample in SAMPLES_BAD.items():
+        if not scan_text(rel, sample):
+            problems.append(f"self-test: the {name} sample was not caught")
+    for name, sample in SAMPLES_GOOD.items():
+        if scan_text(rel, sample):
+            problems.append(f"self-test: the {name} sample was flagged")
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    print(
+        f"self-test: {len(SAMPLES_BAD)} bad samples caught, "
+        f"{len(SAMPLES_GOOD)} good samples allowed"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-ref", default=None, help="Git ref to diff (default origin/main).")
+    parser.add_argument("--self-test", action="store_true", help="prove the rules catch their samples")
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
 
     base = resolve_base(args.base_ref)
     failures: list[str] = []
 
     report_canvas()
     added = added_files(base)
-    check_new_canvas(failures, added)
+    check_added(failures, added)
     for rel in sorted(changed_paths(base)):
         if not rel.endswith(".gd") or not is_ui_path(rel) or is_allowed(rel):
             continue
