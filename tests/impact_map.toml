@@ -483,6 +483,14 @@ suites = [
   "test_market_deals.gd",
 ]
 
+# UEFA knockout draws: the play-off and round-of-16 association guard and the
+# bracket it installs. Kept off the broad league group so a draw edit runs the
+# draw and Europe suites only, inside the tier-1 budget.
+[domains.uefa_knockout]
+suites = [
+  "test_uefa_knockout_draw.gd",
+]
+
 # Europe's own destination (#437): the hub read models, the two sheets and the
 # doors between them, plus the UEFA season they read.
 [domains.europe]
@@ -824,6 +832,16 @@ domain = "europe"
 [[rules]]
 match = "scripts/ui/league_europe*.gd*"
 domain = "europe"
+
+# UEFA knockout draws (same-association guard): ahead of the league_*
+# catch-all so a draw edit stays on the small draw/Europe suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_knockout.gd*"
+domain = "uefa_knockout"
+
+[[rules]]
+match = "tests/test_uefa_knockout_draw.gd*"
+domain = "uefa_knockout"
 
 # The planner's suggested watches read the table and flag fixtures.
 [[rules]]
