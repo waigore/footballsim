@@ -462,3 +462,31 @@ func test_fixture_flags_parse_without_the_scene() -> void:
 	assert_eq(str(bad["home"]), "ENG-MUN1", "an unknown club replaced the default side")
 	assert_false(bool(bad["given"]), "an unknown club marked the fixture as given")
 	assert_eq(int(bad["seed"]), 7, "an untouched seed changed")
+
+
+func test_new_and_load_league_doors_reach_the_host_actions() -> void:
+	game.menus.open_menu()
+	press(door("new_league"))
+	assert_true(game.menus.league_active(), "New League did not open the wizard through the host")
+	game.menus.open_menu()
+	press(door("load_league"))
+	assert_true(game.menus.league_active(), "Load League did not open the load list through the host")
+	game.menus.open_menu()
+	game.menus.open_league_menu()
+	assert_true(game.menus.league_active(), "open_league_menu did not hand the wizard back")
+
+
+func test_pose_honours_dev_capture_doors() -> void:
+	var settings := DevCapture.new()
+	settings.open_settings = true
+	game.menus.pose(settings)
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_SETTINGS, "pose skipped the settings door")
+	var confirm := DevCapture.new()
+	confirm.open_confirm = true
+	game.menus.pose(confirm)
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "pose skipped the quit confirm")
+	var fixture := DevCapture.new()
+	fixture.open_fixture = true
+	game.menus.pose(fixture)
+	assert_true(game.select_open, "pose did not open fixture setup")
+	game._close_select()
