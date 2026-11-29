@@ -21,17 +21,55 @@ const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
 const SCREEN_NONE := ""
 
-var screen := SCREEN_NONE
-var prev_screen := SCREEN_NONE
-var has_match := false
-var volume: float = Prefs.DEFAULT_BGM
+var state := ShellUiState.new()
+var bus: UiBus = null
 
+var screen: String:
+	get:
+		return state.screen
+	set(value):
+		if state.screen == value:
+			return
+		state.open(value, state.prev_screen)
+		if bus != null:
+			bus.announce_screen(value)
 
-var hud_visible: bool = Prefs.DEFAULT_HUD
+var prev_screen: String:
+	get:
+		return state.prev_screen
+	set(value):
+		state.prev_screen = value
 
+var has_match: bool:
+	get:
+		return state.has_match
+	set(value):
+		state.set_has_match(value)
 
-var match_mode: String = Prefs.DEFAULT_MODE
-var prefs_path: String = Prefs.PATH
+var volume: float:
+	get:
+		return state.volume
+	set(value):
+		state.set_volume(value)
+
+var hud_visible: bool:
+	get:
+		return state.hud_visible
+	set(value):
+		state.set_hud(value)
+
+var match_mode: String:
+	get:
+		return state.match_mode
+	set(value):
+		state.set_mode(value)
+
+var prefs_path: String:
+	get:
+		return state.prefs_path
+	set(value):
+		state.prefs_path = value
+
 var ui_scale := 1.0
 var touch := false
 
@@ -68,7 +106,13 @@ func _ready() -> void:
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
 	paint = AppShellPaint.new(self)
+	state.changed.connect(_on_state_changed)
 	visible = false
+
+func _on_state_changed(scope: String) -> void:
+	if scope == "volume" and music != null:
+		music.set_volume(state.volume)
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	if not active():
@@ -153,20 +197,20 @@ func cancel_confirm() -> void:
 	screen_changed.emit()
 
 func set_volume(v: float) -> void:
-	volume = Prefs.clamp_volume(v)
-	Prefs.save_bgm(volume, prefs_path)
+	state.set_volume(v)
+	Prefs.save_bgm(state.volume, prefs_path)
 	if music != null:
-		music.set_volume(volume)
+		music.set_volume(state.volume)
 	queue_redraw()
 
 
 func set_match_mode(mode: String) -> void:
-	var next := Prefs.normalize_mode(mode)
-	if next == match_mode:
+	var before := state.match_mode
+	state.set_mode(mode)
+	if state.match_mode == before:
 		return
-	match_mode = next
-	Prefs.save_mode(match_mode, prefs_path)
-	match_mode_changed.emit(match_mode)
+	Prefs.save_mode(state.match_mode, prefs_path)
+	match_mode_changed.emit(state.match_mode)
 	queue_redraw()
 
 
