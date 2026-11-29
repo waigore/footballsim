@@ -5,6 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_availability_670")
 var CACHE_DIR := TestScratch.dir("cache_availability_670")
 const SEED := 6670
 const COMP := "PL"
+const COMPETITIONS := ["PL", "CH", "BL"]
 
 var opened: Array = []
 var pristine_ready := false
@@ -18,7 +19,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	var built := LeagueSeason.create("_availability_pristine", "generated", "fixture_days", SEED,
-		[COMP], false)
+		COMPETITIONS, false)
 	assert_not_null(built, "the availability pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -88,12 +89,12 @@ func _absence_rows(club: String) -> Array:
 		+ "FROM league_absence WHERE club_id = ? ORDER BY player_id, competition_id;", [club])
 
 
-func test_the_clean_registry_reads_five_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_seven_predicates_with_no_deferral() -> void:
 	var counts := AvailabilityConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(AvailabilityConstraints.checked_ids().size(), 5,
+	assert_eq(AvailabilityConstraints.checked_ids().size(), 7,
 		"every tiered predicate needs a check")
 
 
@@ -104,7 +105,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := AvailabilityConstraints.scan(str(scope), club)
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 5, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 7, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -249,6 +250,115 @@ func test_the_boundary_keeps_bans_and_clears_injuries_and_discipline() -> void:
 		"the discipline tally survived the boundary")
 
 
+func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
+	var season := _fresh("cutoffs")
+	assert_eq(SeasonAvailability.last_matchday("PL"), 38, "the Premier League length moved")
+	assert_eq(SeasonAvailability.last_matchday("CH"), 46, "the Championship length moved")
+	assert_eq(SeasonAvailability.last_matchday("BL"), 34, "the Bundesliga length moved")
+	var pl := SeasonAvailability.yellow_cutoffs("PL")
+	assert_eq(_cutoff(pl, 5), 19, "the Premier League five-card cut-off moved")
+	assert_eq(_cutoff(pl, 10), 32, "the Premier League ten-card cut-off moved")
+	assert_eq(_cutoff(pl, 15), 38, "the Premier League fifteen-card cut-off is not matchday 38")
+	var ch := SeasonAvailability.yellow_cutoffs("CH")
+	assert_eq(_cutoff(ch, 5), 19, "the Championship five-card cut-off moved")
+	assert_eq(_cutoff(ch, 10), 32, "the Championship ten-card cut-off moved")
+	assert_eq(_cutoff(ch, 15), 46, "the Championship fifteen-card cut-off is not its matchday 46")
+	var bl := SeasonAvailability.yellow_cutoffs("BL")
+	assert_eq(_cutoff(bl, 5), 19, "the Bundesliga five-card cut-off moved")
+	assert_eq(_cutoff(bl, 10), 32, "the Bundesliga ten-card cut-off moved")
+	assert_eq(_cutoff(bl, 15), 34, "the Bundesliga fifteen-card cut-off is not its matchday 34")
+	assert_eq(SeasonAvailability.cutoff(19, 14), 14, "an early cut-off was not clamped down")
+	assert_eq(SeasonAvailability.cutoff(0, 34), 34, "the last-matchday cut-off was not the length")
+	assert_eq(SeasonAvailability.cutoff(0, 0), 0, "a zero length produced a cut-off")
+	assert_eq(SeasonAvailability.cutoff(19, 0), 19, "a zero length dropped the absolute cut-off")
+	assert_eq(SeasonAvailability.last_matchday(""), 0, "an empty competition produced a length")
+	assert_true(bool(AvailabilityConstraints.scan("yellow").get("ok", false)),
+		"the clamped cut-offs breached the yellow scan")
+
+
+func test_a_league_without_a_rules_row_falls_back_to_its_fixtures() -> void:
+	var season := _fresh("length_fallback")
+	PLDatabase.execute("UPDATE league_rules SET matchdays = 0 WHERE competition_id = 'PL';")
+	assert_eq(SeasonAvailability.last_matchday("PL"), 38,
+		"the length did not fall back to the fixture matchdays")
+	assert_eq(_cutoff(SeasonAvailability.yellow_cutoffs("PL"), 15), 38,
+		"the fallback length did not drive the fifteen-card cut-off")
+
+
+func _cutoff(steps: Array, cards: int) -> int:
+	for step in steps:
+		if int((step as Dictionary).get("cards", 0)) == cards:
+			return int((step as Dictionary).get("by", -1))
+	return -1
+
+
+func _book(club: String, player_id: String, yellow: int, red: int, matchday: int,
+		competition_id: String = "") -> void:
+	SeasonAvailability.apply_fixture(matchday, "2026-08-15", [{
+		"club_id": club,
+		"rows": [{"player_id": player_id, "yellow": yellow, "red": red}],
+		"events": [],
+	}], SEED, competition_id)
+
+
+func test_a_championship_player_who_reaches_fifteen_late_still_bans() -> void:
+	var season := _fresh("ch_fifteen")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'CH' AND stub = 0 ORDER BY name LIMIT 1;")
+		.get("id", ""))
+	assert_true(club != "", "the save carries no Championship club")
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+		[club]).get("id", ""))
+	assert_true(player != "", "the Championship club has no starter")
+	_book(club, player, 14, 0, 1, "CH")
+	_book(club, player, 1, 0, 40, "CH")
+	var yellow_bans: Array = []
+	for row in SeasonAvailability.rows(club):
+		if str(row.get("kind", "")) == "suspension" and str(row.get("grade", "")) == "yellow":
+			yellow_bans.append(int(row.get("matches_left", 0)))
+	assert_eq(yellow_bans, [3], "fifteen Championship yellows on matchday 40 paid nothing")
+
+
+func test_a_bundesliga_player_hits_five_before_its_own_cut_off() -> void:
+	var season := _fresh("bl_five")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'BL' AND stub = 0 ORDER BY name LIMIT 1;")
+		.get("id", ""))
+	assert_true(club != "", "the save carries no Bundesliga club")
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+		[club]).get("id", ""))
+	for i in range(5):
+		_book(club, player, 1, 0, 19, "BL")
+	var bans := 0
+	for row in SeasonAvailability.rows(club):
+		if str(row.get("kind", "")) == "suspension" and str(row.get("grade", "")) == "yellow":
+			bans += 1
+	assert_eq(bans, 1, "five Bundesliga yellows by matchday 19 did not ban one match")
+	_book(club, player, 0, 1, 20, "BL")
+	assert_true(bool(AvailabilityConstraints.scan("yellow").get("ok", false)),
+		"the Bundesliga threshold breached the yellow scan")
+
+
+func test_a_league_yellow_never_bars_a_cup_xi() -> void:
+	var season := _fresh("cup_yellow")
+	var club := _club()
+	var league := SeasonAvailability.league_of(club)
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+		[club]).get("id", ""))
+	for i in range(5):
+		_book(club, player, 1, 0, 1, league)
+	var cup_rows := 0
+	for row in SeasonAvailability.rows(club, "FAC"):
+		if str(row.get("player_id", "")) == player:
+			cup_rows += 1
+	assert_eq(cup_rows, 0, "a league yellow ban emptied the cup XI")
+	assert_true(bool(AvailabilityConstraints.scan("yellow").get("ok", false)),
+		"the league-only yellow ban breached the scan")
+
+
 func _probe(name: String) -> void:
 	var spec := AvailabilityPlants.plant(name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
@@ -277,7 +387,8 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
-			"settle_zero_ban", "boundary_injury_survives"]:
+			"settle_zero_ban", "boundary_injury_survives", "yellow_ban_outside_league",
+			"league_without_length"]:
 		_probe(name)
 
 
@@ -420,4 +531,5 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 		"the breach log did not cap")
 	AvailabilityConstraints.clear()
 	assert_eq(AvailabilityConstraints.breaches().size(), 0, "the log did not clear")
-	assert_eq(AvailabilityConstraints.deferred().size(), 0, "the domain defers nothing")
+	assert_eq(int(AvailabilityConstraints.registry_counts()["deferred"]), 0,
+		"the domain defers nothing")
