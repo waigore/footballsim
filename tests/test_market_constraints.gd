@@ -231,6 +231,25 @@ func test_loan_plants() -> void:
 		+ "(SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"])
 
 
+func test_world_scan_writes_nothing() -> void:
+	var season := _fresh("readonly")
+	assert_true(_sign(season) != "", "the read only deal was not signed")
+	var before := _fingerprint()
+	assert_true(bool(MarketConstraints.scan("world").get("ok", false)),
+		"the world scan reported a breach")
+	assert_eq(_fingerprint(), before, "the world scan changed the save")
+
+
+func _fingerprint() -> Dictionary:
+	var out := {}
+	for table in ["club_ledger", "club_finance", "deal", "player_registration",
+			"amort_schedule"]:
+		var row := PLDatabase.row("SELECT COUNT(*) AS n, COALESCE(SUM(rowid), 0) AS s FROM "
+			+ table + ";")
+		out[table] = [int(row.get("n", 0)), int(row.get("s", 0))]
+	return out
+
+
 func test_rollback_leaves_totals_unchanged() -> void:
 	var season := _fresh("rollback")
 	assert_true(_sign(season) != "", "the rollback deal was not signed")
