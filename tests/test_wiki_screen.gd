@@ -437,3 +437,55 @@ func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
 	assert_almost_eq((pitches[1] as Rect2).position.y - (pitches[0] as Rect2).position.y, 22.0,
 		0.01, "the desktop table stopped being dense")
 
+
+func test_the_peeled_sync_keeps_page_doors_and_interest() -> void:
+	var lonely := LeagueSeason.new()
+	wiki.bind_season(lonely)
+	assert_eq(wiki.season, lonely, "binding a season did not stick")
+	wiki.bind_season(lonely)
+	wiki.state.changed.emit("season")
+	wiki.state.changed.emit("data")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	Prefs._currency_cache = ""
+	Prefs.save_currency("GBP")
+	assert_true(wiki.sync.set_currency("EUR"), "a real currency did not save")
+	assert_eq(Prefs.load_currency(), "EUR", "the currency door did not flip the setting")
+	wiki.click("currency:GBP")
+	assert_eq(Prefs.load_currency(), "GBP", "the click path did not reset the currency")
+	assert_false(wiki.sync.set_currency("ZZZ"), "a fake currency was accepted")
+	Prefs.save_attrs("SIMPLIFIED")
+	wiki.open(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	await get_tree().process_frame
+	assert_true(wiki.sync.set_attr_view("FULL"), "the attribute door did not flip")
+	assert_eq(Prefs.load_attrs(), "FULL", "the attribute door did not save")
+	wiki.click("attrs:SIMPLIFIED")
+	assert_eq(Prefs.load_attrs(), "SIMPLIFIED", "the attribute click did not flip back")
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	assert_false(wiki.sync.set_attr_view("FULL"), "the league page accepted an attribute door")
+	wiki.names.clear()
+	wiki.body.names.clear()
+	wiki.body.names.add(Rect2(0.0, 0.0, 80.0, 24.0), "ENG-MUN1")
+	var at: Vector2 = wiki.body.position + Vector2(40.0, 12.0)
+	assert_eq(str(wiki.interest.club_at.call(at)), "ENG-MUN1",
+		"interest did not fall through to the body name")
+	assert_eq(str(wiki.interest.club_at.call(Vector2(-50, -50))), "",
+		"a miss still named a club")
+	wiki.interest.on_changed.call()
+	assert_true(wiki.body.followed is Dictionary, "followed redraw did not refresh the set")
+	var hold: InterestHold = wiki.interest
+	wiki.interest = _TickYes.new()
+	wiki.sync.tick(0.01)
+	wiki.interest = hold
+	wiki.close()
+	wiki.state.changed.emit("page")
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_currency("GBP")
+	wiki.season = null
+
+
+class _TickYes extends InterestHold:
+	func tick(_d: float) -> bool:
+		return true
+
