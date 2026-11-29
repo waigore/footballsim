@@ -180,6 +180,18 @@ static func collapse(war_id: String, date: String, reason: String = "") -> Dicti
 	return MarketWarRecords.answer(war_id)
 
 
+static func collapse_open(date: String, reason: String = "season_end") -> int:
+	if not available() or date == "":
+		return 0
+	var closed := 0
+	for row in PLDatabase.rows(
+			"SELECT id FROM market_war WHERE state = 'open' ORDER BY id;"):
+		var out := collapse(str(row["id"]), date, reason)
+		if str(out.get("state", "")) == COLLAPSED:
+			closed += 1
+	return closed
+
+
 static func block(war_id: String, date: String) -> Dictionary:
 	var war: Dictionary = MarketWarRecords.load(war_id)
 	if war.is_empty() or str(war.get("state", "")) != OPEN:
