@@ -75,9 +75,13 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
 	if LeagueCup.is_cup(cid):
+		var cup_home_xi := StrongestXI.pick(TeamData.get_team(home), cid)
+		var cup_away_xi := StrongestXI.pick(TeamData.get_team(away), cid)
 		season.record.report.save_result(fixture_id, score.x, score.y, home, away, null, cid)
-		var cup_events := _events(fx, score, seed)
+		var cup_events := _events(fx, score, seed, cup_home_xi, cup_away_xi)
 		season.record.report.add_events(cup_events)
+		LeagueSettle.auto(season.record, fixture_id, home, away, cup_home_xi, cup_away_xi,
+			cup_events, seed, str(fx["kickoff"]), int(fx["matchday"]), cid)
 		LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, cup_events,
 			home, away)
 		return
@@ -92,13 +96,16 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events, home, away)
 
 
-static func _events(fx: Dictionary, score: Vector2i, seed: int) -> Array:
+static func _events(fx: Dictionary, score: Vector2i, seed: int, home_xi: Array = [],
+		away_xi: Array = []) -> Array:
 	var fixture_id := str(fx["id"])
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
-	var hxi := StrongestXI.pick(TeamData.get_team(home), cid)
-	var axi := StrongestXI.pick(TeamData.get_team(away), cid)
+	var hxi: Array = home_xi if not home_xi.is_empty() \
+		else StrongestXI.pick(TeamData.get_team(home), cid)
+	var axi: Array = away_xi if not away_xi.is_empty() \
+		else StrongestXI.pick(TeamData.get_team(away), cid)
 	var events: Array = []
 	events.append_array(MatchEvents.side(seed + 11, fixture_id, home, hxi, score.x))
 	events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, score.y))
