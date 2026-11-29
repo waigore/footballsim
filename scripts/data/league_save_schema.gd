@@ -50,7 +50,8 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS match_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "fixture_id TEXT NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, "
 	+ "player_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
-	+ "detail TEXT NOT NULL DEFAULT '', penalty INTEGER NOT NULL DEFAULT 0);",
+	+ "detail TEXT NOT NULL DEFAULT '', penalty INTEGER NOT NULL DEFAULT 0, "
+	+ "second_yellow INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS league_player_stat (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, "

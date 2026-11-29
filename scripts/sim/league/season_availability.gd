@@ -12,13 +12,6 @@ const GRADE_DAYS := {
 const GRADE_WEIGHTS := {"knock": 0.55, "muscle": 0.28, "ligament": 0.13, "severe": 0.04}
 
 
-const BAN_RED := 1
-const BAN_SECOND_YELLOW := 1
-
-
-const THRESHOLDS := [[5, 19, 1], [10, 32, 2], [15, 38, 3]]
-
-
 const INJURY_RATE := 0.22
 
 
@@ -146,105 +139,6 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 	var span: Array = GRADE_DAYS[grade]
 	var days := rng.randi_range(int(span[0]), int(span[1]))
 	return {"grade": grade, "days": days, "rate": rng.randf_range(RATE_MIN, RATE_MAX)}
-
-
-static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
-		competition_id: String = "") -> void:
-	if not enabled():
-		return
-	for side in sides:
-		var club := str(side.get("club_id", ""))
-		if club == "":
-			continue
-		var competition := competition_id if competition_id != "" else league_of(club)
-		_serve(club, competition)
-		_discipline(club, competition, matchday, side.get("rows", []), date)
-		_injuries(club, side.get("events", []), date, seed)
-
-static func _serve(club_id: String, competition_id: String) -> void:
-	for row in PLDatabase.rows(
-			"SELECT player_id, matches_left FROM league_absence WHERE club_id = ? AND kind = ? "
-			+ "AND competition_id = ?;", [club_id, KIND_SUSPENSION, competition_id]):
-		var left := int(row["matches_left"]) - 1
-		var id := str(row["player_id"])
-		if left <= 0:
-			PLDatabase.execute(
-				"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;",
-				[id, competition_id])
-		else:
-			PLDatabase.execute(
-				"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
-				+ "AND competition_id = ?;", [left, id, competition_id])
-
-static func _discipline(club_id: String, competition_id: String, matchday: int,
-		lines: Array, date: String) -> void:
-	for line in lines:
-		var id := str(line.get("player_id", ""))
-		if id == "":
-			continue
-		var yellows := int(line.get("yellow", 0))
-		if int(line.get("red", 0)) > 0:
-			suspend(id, club_id, BAN_RED, "red", date, competition_id)
-			continue
-		if yellows >= 2:
-			suspend(id, club_id, BAN_SECOND_YELLOW, "second_yellow", date, competition_id)
-		_accumulation(id, club_id, competition_id, matchday, yellows, date)
-
-
-static func _accumulation(player_id: String, club_id: String, competition_id: String,
-		matchday: int, added: int, date: String) -> void:
-	if added <= 0:
-		return
-	PLDatabase.execute(
-		"INSERT INTO league_discipline (player_id, competition_id, club_id, yellows, "
-		+ "yellow_mark) VALUES (?, ?, ?, ?, 0) ON CONFLICT(player_id, competition_id) "
-		+ "DO UPDATE SET club_id = excluded.club_id, "
-		+ "yellows = league_discipline.yellows + excluded.yellows;",
-		[player_id, competition_id, club_id, added])
-	if LeagueCup.is_cup(competition_id) or LeagueUefa.is_continental(competition_id):
-		return
-	var row := PLDatabase.row(
-		"SELECT yellows, yellow_mark FROM league_discipline "
-		+ "WHERE player_id = ? AND competition_id = ?;", [player_id, competition_id])
-	var total := int(row.get("yellows", 0))
-	var mark := int(row.get("yellow_mark", 0))
-	for step in THRESHOLDS:
-		var cards := int(step[0])
-		var by := int(step[1])
-		if total < cards or mark >= cards:
-			continue
-		if matchday > by:
-			_set_mark(player_id, club_id, competition_id, cards)
-			continue
-		suspend(player_id, club_id, int(step[2]), "yellow", date, competition_id)
-		_set_mark(player_id, club_id, competition_id, cards)
-
-static func _set_mark(player_id: String, club_id: String, competition_id: String,
-		mark: int) -> void:
-	PLDatabase.execute(
-		"INSERT INTO league_discipline (player_id, competition_id, club_id, yellows, yellow_mark) "
-		+ "VALUES (?, ?, ?, 0, ?) ON CONFLICT(player_id, competition_id) "
-		+ "DO UPDATE SET club_id = excluded.club_id, yellow_mark = excluded.yellow_mark;",
-		[player_id, competition_id, club_id, mark])
-
-static func _injuries(club_id: String, events: Array, date: String, seed: int) -> void:
-	for e in events:
-		if str(e.get("kind", "")) != KIND_INJURY:
-			continue
-		var id := str(e.get("player_id", ""))
-		if id == "":
-			continue
-		var rng := RandomNumberGenerator.new()
-		rng.seed = _seed(seed, id)
-		var drawn := roll(rng)
-		injure(id, club_id, date, str(drawn["grade"]), int(drawn["days"]), float(drawn["rate"]))
-
-
-static func _seed(seed: int, player_id: String) -> int:
-	var h := seed
-	for i in range(player_id.length()):
-		h = int((h * 31 + player_id.unicode_at(i)) % 2147483647)
-	return h
 
 
 static func month_tick(from_date: String, to_date: String) -> int:

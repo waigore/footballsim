@@ -17,8 +17,7 @@ static func _seed_uefa_table(season: LeagueSeason) -> void:
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(options.get("seed", "7511"))
 	var currency := str(options.get("currency", "GBP"))
-	var season := LeagueSeason.create("Ledger Prize", "generated", "fixture_days", seed_value,
-		["PL"], true, ["England"], true)
+	var season: LeagueSeason = MarketSandbox.open_cached("prize", seed_value, ["PL"], true, ["England"], true)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

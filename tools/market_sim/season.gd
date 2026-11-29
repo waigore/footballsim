@@ -8,7 +8,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var seasons := maxi(int(options.get("seasons", "2")), 1)
 	var seed_value := int(options.get("seed", "7001"))
 	var name := str(options.get("name", "Market Sim"))
-	var season := LeagueSeason.create(name, "generated", "fixture_days", seed_value, ["PL"])
+	var season: LeagueSeason = MarketSandbox.open_cached(name, seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created"}
 	var log: Array = []

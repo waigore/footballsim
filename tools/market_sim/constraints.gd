@@ -7,8 +7,8 @@ static func run(options: Dictionary) -> Dictionary:
 	if not MarketConstraints.SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scopes": MarketConstraints.SCOPES}
 	MarketConstraints.assert_on_breach = false
-	var season := LeagueSeason.create("Constraint Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7591")), ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("constraints", int(options.get("seed", "7591")),
+		["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

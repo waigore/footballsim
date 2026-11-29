@@ -5,8 +5,8 @@ extends RefCounted
 
 static func run(options: Dictionary) -> Dictionary:
 	var out := str(options.get("out", "user://market_ui_fixture.sqlite"))
-	var season := LeagueSeason.create("UI Fixture", "generated", "fixture_days",
-		int(options.get("seed", "7071")), ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ui_fixture", int(options.get("seed", "7071")),
+		["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

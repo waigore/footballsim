@@ -16,8 +16,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var competitions := ["PL"]
 	if clubs > 20:
 		competitions.append("CH")
-	var season := LeagueSeason.create("Ledger Sandbox", "generated", "fixture_days", seed_value,
-		competitions, false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ledger", seed_value, competitions)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created", "detail": LeagueSave.last_error}
 	var club_id := str(PLDatabase.row(
@@ -35,13 +34,12 @@ static func run(options: Dictionary) -> Dictionary:
 	for i in range(12):
 		MarketFinanceFlows.month(FixtureCalendar.add_days(start, 30 * (i + 1)))
 	var posted := MarketFinance.post_amortisation(club_id, start, 40000000, 4, "")
-	LeagueSeasonSim.fixture(season, season.record.fixtures.all(1)[0])
-	MarketFinanceFlows.tick_gates(season.save, start)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE status <> 'played';")
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
+	MarketFinanceFlows.tick_gates(season.save, start)
 	season.save.set_status("complete")
 	var paid := MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	var kinds: Array = []
@@ -73,8 +71,7 @@ static func run(options: Dictionary) -> Dictionary:
 
 static func _walk_arrears(options: Dictionary) -> Dictionary:
 	var seed_value := int(options.get("seed", "7511"))
-	var season := LeagueSeason.create("Ledger Arrears", "generated", "fixture_days", seed_value,
-		["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ledger_arrears", seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -111,8 +108,7 @@ static func _walk_amortisation(options: Dictionary) -> Dictionary:
 	var seed_value := int(options.get("seed", "7411"))
 	var fee := int(options.get("fee", "40000000"))
 	var years := maxi(int(options.get("years", "4")), 1)
-	var season := LeagueSeason.create("Ledger Amortisation", "generated", "fixture_days",
-		seed_value, ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ledger_amort", seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-FIX-01",
+      "text": "A fixture key is unique on (competition, home, away, matchday).",
+      "tiers": ["A", "C"],
+      "scope": "fixtures",
+      "owner": "fixtures"
+    },
+    {
+      "id": "C-FIX-02",
+      "text": "No club appears in two fixtures on the same date across all active competitions, with no exception.",
+      "tiers": ["A", "C"],
+      "scope": "fixtures",
+      "owner": "fixtures"
+    }
+  ]
+}

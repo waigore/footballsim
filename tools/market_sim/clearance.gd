@@ -10,8 +10,8 @@ extends RefCounted
 
 
 static func run(options: Dictionary) -> Dictionary:
-	var season := LeagueSeason.create("Clearance Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7047")), ["PL", "LL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("clearance", int(options.get("seed", "7047")),
+		["PL", "LL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

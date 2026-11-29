@@ -48,6 +48,7 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		save.set_matchday(int(fixtures[0]["matchday"]))
 		save.set_status("in_progress")
 	PLDatabase.transaction("COMMIT;")
+	FixturesConstraints.scan("fixtures")
 	return true
 
 

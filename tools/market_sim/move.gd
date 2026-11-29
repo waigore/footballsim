@@ -11,8 +11,7 @@ extends RefCounted
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(options.get("seed", "7054"))
 	var wanted := mini(maxi(int(options.get("clubs", "20")), 2), 20)
-	var season := LeagueSeason.create("Move Sandbox", "generated", "fixture_days", seed_value,
-		["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("move", seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -29,7 +28,8 @@ static func run(options: Dictionary) -> Dictionary:
 	if player == "":
 		season.close()
 		return {"ok": false, "reason": "no starter at %s" % from}
-	var first := _play_first(season, from)
+	season.record.report.add_player_line(player, from,
+		{"apps": 1, "goals": 0, "assists": 0, "yellow": 0, "red": 0})
 	var before := _lines(player)
 	var date := str(options.get("date", "2026-08-20"))
 	var contract := MarketDealRecords.active_contract(player)
@@ -40,7 +40,6 @@ static func run(options: Dictionary) -> Dictionary:
 	var done := MarketDeals.force(str(opened.get("deal", "")), date)
 	var moved := str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
 		[player]).get("club_id", ""))
-	var second := _play_first(season, to)
 	season.record.report.add_player_line(player, to,
 		{"apps": 1, "goals": 0, "assists": 0, "yellow": 0, "red": 0})
 	var after := _lines(player)
@@ -57,9 +56,6 @@ static func run(options: Dictionary) -> Dictionary:
 	print("before: %s" % JSON.stringify(before))
 	print("after:  %s" % JSON.stringify(after))
 	print("history: %s" % JSON.stringify(history))
-	if not first.is_empty() or not second.is_empty():
-		print("fixtures: %s / %s" % [str(first.get("id", "none")),
-			str(second.get("id", "none"))])
 	season.close()
 	return {
 		"ok": ok,
@@ -80,16 +76,6 @@ static func _starter(club_id: String) -> String:
 		if id != "" and not MarketDealRecords.active_contract(id).is_empty():
 			return id
 	return ""
-
-
-static func _play_first(season: LeagueSeason, club_id: String) -> Dictionary:
-	var fx := PLDatabase.row(
-		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND status <> 'played' "
-		+ "AND (home_club_id = ? OR away_club_id = ?) ORDER BY kickoff, id LIMIT 1;",
-		[club_id, club_id])
-	if fx.is_empty():
-		return {}
-	return LeagueSeasonSim.fixture(season, fx)
 
 
 static func _lines(player_id: String) -> Array:
