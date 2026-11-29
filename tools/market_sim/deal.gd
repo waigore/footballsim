@@ -35,6 +35,9 @@ static func run(options: Dictionary) -> Dictionary:
 		return probed
 	MarketSandbox.fund_wage_room()
 	var terms := terms_for(player, options)
+	var index := int(options.get("season-index", str(season.save.season_index())))
+	if index != season.save.season_index():
+		season.save.set_season(index, season.save.season_label())
 	var opened := MarketDeals.propose(season.save, from, to, player, terms, date)
 	var deal_id := str(opened.get("deal", ""))
 	MarketSandbox.say("proposed %s: %s -> %s for %s on %s" % [deal_id, from, to,

@@ -4,9 +4,12 @@ extends RefCounted
 
 static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
 	var deal_id := str(deal.get("id", ""))
+	var player_id := str(deal.get("player_id", ""))
+	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	_wage_override(deal, date)
+	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
 	_move_money(deal, date)
 	MarketAttribution.apply(deal, date)
 	if str(mode.get("fault", "")) == "contract":
@@ -69,7 +72,7 @@ static func _move_money(deal: Dictionary, date: String) -> void:
 		MarketFinance.post(buyer, date, MarketFinance.KIND_FEE, -fee, seller, player_id, deal_id)
 		if seller != "":
 			MarketFinance.post(seller, date, MarketFinance.KIND_FEE, fee, buyer, player_id, deal_id)
-		MarketFinance.post_amortisation(buyer, date, fee, int(deal.get("years", 1)), player_id)
+	MarketAmortisation.schedule(deal, date)
 	if agent > 0:
 		MarketFinance.post(buyer, date, MarketFinance.KIND_AGENT, -agent, "", player_id, deal_id)
 	if bonus > 0:
