@@ -129,7 +129,21 @@ static func budget(club_id: String) -> int:
 		return 0
 	var reserve := int(round(float(finance.get("revenue_base", 0))
 		* MarketRules.number("need", "reserve_share", 0.10)))
-	return maxi(int(finance.get("cash", 0)) - reserve, 0)
+	return maxi(int(finance.get("cash", 0)) - reserve - committed(club_id), 0)
+
+
+static func committed(club_id: String) -> int:
+	if club_id == "":
+		return 0
+	if PLDatabase.row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_bid';").is_empty():
+		return 0
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(b.fee + b.loan_fee + b.agent_fee + b.signing_bonus "
+		+ "+ b.wage * 52 * MAX(b.years, 1)), 0) AS total FROM market_bid b "
+		+ "JOIN market_war w ON w.id = b.war_id WHERE b.buyer_id = ? AND b.state = 'active' "
+		+ "AND w.state = 'open';", [club_id])
+	return int(row.get("total", 0))
 
 
 static func need_ceiling(severity_value: float) -> float:
