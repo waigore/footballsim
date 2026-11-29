@@ -636,6 +636,21 @@ suites = [
 # The market's league surfaces (#452/#453): their own sheets, the navigation
 # they add to, and the pages that read their lists. Ahead of the league/wiki
 # rules so a market UI edit rides the narrow market_ui domain.
+[domains.season_sim]
+suites = [
+  "test_cup_season.gd",
+  "test_cup_tied.gd",
+  "test_cup_tied_fuzz.gd",
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_league_season.gd",
+  "test_goal_highlights.gd",
+  "test_market_move.gd",
+  "test_multi_league.gd",
+  "test_season_rollover.gd",
+  "test_uefa_season.gd",
+]
+
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
 domain = "market_ui"
@@ -912,6 +927,20 @@ domain = "squad_list"
 [[rules]]
 match = "scripts/sim/league/league_clock.gd*"
 domain = "market_ai"
+
+# The season loop that records cup/UEFA appearances: keep a sim edit on the
+# season/cup/Europe suites instead of the whole league UI group.
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "season_sim"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "season_sim"
+
+[[rules]]
+match = "scripts/data/league_report.gd*"
+domain = "season_sim"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
@@ -1303,6 +1332,12 @@ domain = "market_deals"
 [[rules]]
 match = "scripts/sim/market/season_ageing.gd*"
 domain = "market_deals"
+
+# Cup-tied selection filter (#622): its own small domain before the market
+# catch-all so the eligibility suites run instead of every league screen.
+[[rules]]
+match = "scripts/sim/market/cup_tied.gd*"
+domain = "season_sim"
 
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
