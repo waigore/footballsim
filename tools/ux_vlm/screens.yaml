@@ -30,6 +30,7 @@ screens:
     scripts:
       - scripts/ui/menu_screen.gd
       - scripts/ui/menu_host.gd
+      - ui/components/menu_door.gd
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd

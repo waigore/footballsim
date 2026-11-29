@@ -46,9 +46,9 @@ deferred table may only name them.
 | C-LOAN-02 | A loan conversion amortises `buy_fee` over `deal.years`; the schedule has exactly `deal.years` slices. | A, C |
 | C-BOOT-01 | Bootstrap: cash >= 0, `annual_wages <= wage_budget`, FFP headroom >= 0 at `season_index = 0`. | A |
 | C-CASH-01 | After a non-force, non-obligation commit, buyer cash >= 0; force and obligation may go negative and surface as arrears at the next month tick. | A |
-| C-WAGE-01 | Agree and seal refuse when the projected annual bill exceeds `wage_budget` (reason `wage_budget`). | deferred #598 |
-| C-WAGE-02 | Force skips the wage check and records the override durably on the deal row (reason `wage_budget` plus `god = force`). | deferred #598 |
-| C-WAGE-03 | Posted month `wage` rows times 12 = `annual_wages` within rounding, and `wage_budget` is recomputed whenever `revenue_base` changes. | deferred #598 |
+| C-WAGE-01 | Agree and seal refuse when the projected annual bill exceeds `wage_budget` (reason `wage_budget`). | A |
+| C-WAGE-02 | Force skips the wage check and records the override durably on the deal row (reason `wage_budget` plus `god = force`). | A |
+| C-WAGE-03 | Posted month `wage` rows times 12 = `annual_wages` within rounding, and `wage_budget` is recomputed whenever `revenue_base` changes. | deferred #593 |
 | C-PRIZE-01 | Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed. | deferred #597 |
 | C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | deferred #597 |
 | C-ARREARS-01 | After a month tick, cash < 0 means in arrears; cash >= 0 means clear. | deferred #599 |

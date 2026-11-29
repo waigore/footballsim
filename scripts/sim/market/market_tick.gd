@@ -33,6 +33,7 @@ static func step(save: LeagueSave, day: String) -> void:
 		MarketFinanceFlows.tick_gates(save, day)
 		MarketFFP.tick(save, day)
 	MarketLoans.review(save, day)
+	MarketWars.due(save, day)
 	if not enabled(save):
 		return
 	MarketAi.run_day(save, day)

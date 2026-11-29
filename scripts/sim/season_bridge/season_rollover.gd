@@ -26,6 +26,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	MarketFinanceFlows.season_end(season.save, played_index)
 	season.save.put_meta("gates_through", "")
 	SeasonArchive.clear_live(season)
+	_reset_wars()
 	season.save.put_meta(SeasonSettle.LINKED_KEY, "")
 	season.record.report.memo.clear()
 	season.save.set_season(index, label)
@@ -65,6 +66,11 @@ static func apply(season: LeagueSeason) -> Dictionary:
 
 static func _reset_cup_pools() -> void:
 	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+
+
+static func _reset_wars() -> void:
+	for table in ["market_war_event", "market_bid", "market_war", "market_war_block"]:
+		PLDatabase.execute("DELETE FROM %s;" % table)
 
 
 static func _cup_winners() -> Dictionary:

@@ -24,7 +24,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `contracts` | expiry, renewal, options | the bootstrap envelope, free agency |
 | `windows` | the association calendar | open and closed by date alone |
 | `ledger` | revenue, wages, amortisation, prize | ledger kinds, currency display |
-| `amort` | one fee over N seasons, then a disposal | the slices, the sum, the write-off |
+| `amort` / `ledger --amort` | one fee over N seasons, then a disposal | the slices, the sum, the write-off |
 | `deal` | one permanent move end to end | the validators, the commit, clearance |
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
@@ -35,6 +35,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `youth` | ageing, retirement and intake for N seasons | the intake shape, the exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
+| `war` | open, join, raise, withdraw, block, resolve | the war lifecycle, matrix signs, fingerprint |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only

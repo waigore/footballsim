@@ -2,6 +2,11 @@ class_name MarketRegistrationGate
 extends RefCounted
 
 
+const WRITE_FAILED := "write_failed"
+
+static var force_write_failure := false
+
+
 static func admit(player_id: String, club_id: String, competition_id: String) -> Dictionary:
 	var player := MarketRegistration.player_of(player_id)
 	if player.is_empty():
@@ -65,13 +70,15 @@ static func register(player_id: String, club_id: String, competition_id: String,
 	var association := MarketEligibility.association_of_club(club)
 	var gate := permit(player_id, club_id)
 	if not bool(gate.get("ok", false)):
-		write(player_id, competition_id, club_id, kind, MarketRegistration.INELIGIBLE,
-			MarketRegistration.PERMIT, deal_id, season_index, homegrown, association,
-			MarketRegistration.INELIGIBLE, MarketRegistration.PERMIT)
+		if not write(player_id, competition_id, club_id, kind, MarketRegistration.INELIGIBLE,
+				MarketRegistration.PERMIT, deal_id, season_index, homegrown, association,
+				MarketRegistration.INELIGIBLE, MarketRegistration.PERMIT):
+			return {"ok": false, "code": WRITE_FAILED}
 		return {"ok": true, "code": MarketRegistration.OK,
 			"state": MarketRegistration.INELIGIBLE, "reason": MarketRegistration.PERMIT}
-	write(player_id, competition_id, club_id, kind, MarketRegistration.REGISTERED, "", deal_id,
-		season_index, homegrown, association, MarketRegistration.OK, "")
+	if not write(player_id, competition_id, club_id, kind, MarketRegistration.REGISTERED, "",
+			deal_id, season_index, homegrown, association, MarketRegistration.OK, ""):
+		return {"ok": false, "code": WRITE_FAILED}
 	return {"ok": true, "code": MarketRegistration.OK, "state": MarketRegistration.REGISTERED,
 		"reason": ""}
 
@@ -97,6 +104,8 @@ static func write(player_id: String, competition_id: String, club_id: String, ki
 		state: String, reason: String, deal_id: String, season_index: int,
 		homegrown_club_id: String, association: String, permit_state: String,
 		permit_reason: String) -> bool:
+	if force_write_failure:
+		return false
 	var exempt := 0
 	for found in PLDatabase.rows(
 			"SELECT u21_exempt FROM player_registration WHERE player_id = ? AND competition_id = ?;",

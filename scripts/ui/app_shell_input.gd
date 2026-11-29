@@ -29,9 +29,9 @@ func click(p: Vector2) -> bool:
 	return false
 
 func menu_click(p: Vector2) -> bool:
-	if shell.menu != null:
-		shell.menu.has_match = shell.has_match
-	var id: String = shell.menu.click(p, shell.design_vp())
+	if shell.menu == null:
+		return false
+	var id: String = shell.menu.button_at(p, shell.design_vp())
 	if id == "start":
 		shell.close(true)
 		shell.start_requested.emit()
@@ -101,9 +101,9 @@ func menu_key(code: int) -> bool:
 	elif code == KEY_T:
 		want = "start"
 	if want != "":
-		for b in MenuScreen.door_rects(shell.design_vp(), shell.has_match):
-			if str(b["id"]) == want:
-				return menu_click((b["rect"] as Rect2).get_center())
+		var r: Rect2 = shell.menu.rect_for(want) if shell.menu != null else Rect2()
+		if r.size.x > 0.0:
+			return menu_click(r.get_center())
 		return false
 	if code == KEY_N:
 		shell.close(true)
@@ -154,8 +154,8 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	return false
 
 func paint_sheet_mouse(p: Vector2) -> void:
-	if shell.menu != null:
-		shell.menu.mouse = p
+	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
+		shell.menu.set_mouse(p)
 	if shell.settings != null and shell.screen == AppShell.SCREEN_SETTINGS:
 		shell.settings.set_mouse(p)
 	if shell.confirm != null:
