@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "ban_unknown_competition",
+      "expected": ["C-AVAIL-01"],
+      "scope": "ban",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'ZZ', club_id, 'suspension', 'red', 0, 2, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "ban_leaks"}
+    },
+    {
+      "name": "injury_scoped",
+      "expected": ["C-AVAIL-02"],
+      "scope": "injury",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '2026-08-22', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "injury_scoped"}
+    },
+    {
+      "name": "out_unknown_kind",
+      "expected": ["C-AVAIL-03"],
+      "scope": "out",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'mystery', '', 5, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ]
+    },
+    {
+      "name": "settle_zero_ban",
+      "expected": ["C-AVAIL-04"],
+      "scope": "settle",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'suspension', 'red', 0, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ]
+    },
+    {
+      "name": "boundary_injury_survives",
+      "expected": ["C-AVAIL-05"],
+      "scope": "boundary",
+      "overrides": {"boundary": true},
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '2026-08-22', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "boundary_injury_survives"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-AVAIL-01"],
+      "scope": "ban",
+      "miss": true,
+      "sql": [
+        {
+          "sql": "UPDATE player SET club_id = club_id WHERE club_id = ?;",
+          "binds": ["club"]
+        }
+      ]
+    }
+  ]
+}

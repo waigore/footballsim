@@ -386,6 +386,23 @@ suites = [
   "test_season_geometry_fuzz.gd",
 ]
 
+# The availability constraint domain (#670): the suspension-scope, body-wide
+# injury, OUT-list and boundary oracle, its plants and the registry. The
+# pre-match availability suite rides it because the oracle reads the same rows.
+[domains.availability_constraints]
+suites = [
+  "test_availability_constraints.gd",
+  "test_season_availability.gd",
+]
+
+# The availability Tier B fuzz (#670): a seeded corpus of injury and ban masks
+# proves the scoping, the body-wide injury and the OUT parity. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.availability_fuzz]
+suites = [
+  "test_availability_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1645,6 +1662,41 @@ domain = "season_geometry_constraints"
 [[rules]]
 match = "tools/formal/season_geometry/**"
 domain = "season_geometry_constraints"
+
+# The availability constraint domain (#670): the oracle, its plant loader and
+# the registry. Before the season_* and league_* catch-alls so an availability
+# edit runs its own small suites instead of the whole season group.
+[[rules]]
+match = "scripts/sim/league/availability_*.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tests/test_availability_constraints.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tests/test_availability_fuzz.gd*"
+domain = "availability_fuzz"
+
+[[rules]]
+match = "data/availability_constraints.json"
+domain = "availability_constraints"
+
+[[rules]]
+match = "data/availability_constraints.md"
+domain = "availability_constraints"
+
+[[rules]]
+match = "data/availability_plants.json"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tools/check_availability_constraints.py"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tools/formal/availability/**"
+domain = "availability_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
