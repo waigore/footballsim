@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Run the Tier C Alloy model and prove every broken variant is caught.
+
+The main model must have no counterexample at its stated scope and its facts
+must be satisfiable. Each broken variant must produce a counterexample; a
+variant that yields none fails the job.
+
+Usage:
+    python tools/check_alloy.py --jar /path/to/alloy.jar \\
+        --model tools/formal/market/model.als \\
+        --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMEOUT_S = 600
+
+
+def _java() -> str:
+    return os.environ.get("JAVA_BIN", "java")
+
+
+def _solve(jar: Path, model: Path, command: str | None = None) -> tuple[int, list, str]:
+    call = [
+        _java(), "-Djava.awt.headless=true", "-jar", str(jar), "exec",
+        "-q", "-t", "json", "-o", "-",
+    ]
+    if command is not None:
+        call.extend(["-c", command])
+    call.append(str(model))
+    try:
+        process = subprocess.run(call, cwd=ROOT, text=True, capture_output=True,
+                                 timeout=TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return 1, [], f"alloy timed out after {TIMEOUT_S}s"
+    if process.returncode != 0:
+        return process.returncode, [], process.stderr.strip()
+    text = process.stdout.strip()
+    if not text:
+        return 0, [], ""
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as error:
+        return 1, [], f"alloy printed no JSON ({error})"
+    return 0, payload.get("instances") or [], ""
+
+
+def _fail(problems: list[str], payload: dict, fail_file: Path | None) -> int:
+    for problem in problems:
+        print(f"FAIL alloy: {problem}", file=sys.stderr)
+    if fail_file is not None:
+        fail_file.parent.mkdir(parents=True, exist_ok=True)
+        fail_file.write_text(json.dumps(payload | {"tier": "C", "ok": False}, indent=2),
+                             encoding="utf-8")
+    return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jar", type=Path,
+                        default=Path(os.environ.get("ALLOY_JAR", "")) if os.environ.get("ALLOY_JAR") else None)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--broken", action="append", default=[],
+                        help="name=path; each must produce a counterexample")
+    parser.add_argument("--fail-file", type=Path, default=None)
+    args = parser.parse_args(argv)
+    if args.jar is None or not args.jar.exists():
+        return _fail(["the Alloy jar is missing"], {"assert": "alloy"}, args.fail_file)
+    if not args.model.exists():
+        return _fail([f"{args.model} is missing"], {"assert": "model"}, args.fail_file)
+
+    problems: list[str] = []
+    code, instances, detail = _solve(args.jar, args.model, "C_*")
+    if code != 0:
+        problems.append(f"model.als did not run: {detail}")
+    elif instances:
+        problems.append("model.als produced a counterexample")
+    if problems:
+        return _fail(problems, {"assert": "C_*", "detail": detail}, args.fail_file)
+
+    code, instances, detail = _solve(args.jar, args.model, "sanity")
+    if code != 0:
+        problems.append(f"the sanity run did not run: {detail}")
+    elif not instances:
+        problems.append("the model facts are unsatisfiable (sanity found no instance)")
+    if problems:
+        return _fail(problems, {"assert": "sanity", "detail": detail}, args.fail_file)
+
+    for spec in args.broken:
+        if "=" not in spec:
+            problems.append(f"malformed --broken {spec!r} (expected name=path)")
+            continue
+        name, raw_path = spec.split("=", 1)
+        path = Path(raw_path)
+        if not path.exists():
+            problems.append(f"{name}: {path} is missing")
+            continue
+        code, instances, detail = _solve(args.jar, path)
+        if code != 0:
+            problems.append(f"{name}: did not run: {detail}")
+        elif not instances:
+            problems.append(f"{name}: produced no counterexample")
+    if problems:
+        return _fail(problems, {"assert": problems[0]}, args.fail_file)
+
+    if args.fail_file is not None:
+        args.fail_file.parent.mkdir(parents=True, exist_ok=True)
+        args.fail_file.write_text(json.dumps({"tier": "C", "ok": True}), encoding="utf-8")
+    print(f"alloy: model.als clean and satisfiable; {len(args.broken)} broken variant(s) caught")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

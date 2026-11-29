@@ -3,10 +3,12 @@ name: elucidate-design-agent
 description: |-
   Autonomously analyze Footballsim wiki (Simulation rules + AI) for unclear,
   contradictory, or underspecified statements; write a precise P5-first design
-  (other pillars accounted for); file one GitHub issue per theme with the
-  question label only — no wiki edits, no code, no PR. Ask the user only on
-  true blockers. Use when the user asks to elucidate design, clarify wiki gaps,
-  resolve rules/AI ambiguity, P5 design climb, or run the elucidate-design agent.
+  (other pillars accounted for); always propose formal verification when rules,
+  constraints, or sim invariants are in play; file one GitHub issue per theme
+  with the question label only — no wiki edits, no code, no PR. Ask the user
+  only on true blockers. Use when the user asks to elucidate design, clarify
+  wiki gaps, resolve rules/AI ambiguity, P5 design climb, or run the
+  elucidate-design agent.
 
   Examples:
     - no target → judge related wiki gaps; file question issue; stop
@@ -41,6 +43,7 @@ conflicts with other pillars; still account for P1–P4. Read applicable `REQ-*`
 | [`AGENTS.md`](../../../AGENTS.md) | Stack, layout, conventions |
 | [`references/issue-template.md`](references/issue-template.md) | Issue body shape |
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Human-facing wording |
+| [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification proposal shape |
 
 **Owns:** unclear / contradictory / underspecified wiki (rules or AI), including gaps that are **also unimplemented** — **filing only**.
 
@@ -104,6 +107,12 @@ Build title + body from [`references/issue-template.md`](references/issue-templa
 1. Add Design Record page(s) + index + Design Changelog entries ([`references/design-record.md`](references/design-record.md) shape).
 2. Update the clarified Simulation rules / AI wiki pages so the SoT matches.
 3. Implement code/tests when the design changes behavior the game must honor (or mark N/A).
+4. **Formal verification** when rules/constraints/sim invariants are in play
+   (almost always for this agent): propose predicates to add/extend, domain
+   (existing or new), tiers/checks, and acceptance per
+   [`../_shared/formal-verification.md`](../_shared/formal-verification.md).
+   No mid-run confirm — owner may trim on accept via clarify-github-issue.
+   Mark N/A only if the theme truly has no sim invariant (rare here).
 
 Human-facing sections: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)). Put IDs and paths in `## For agents`.
 

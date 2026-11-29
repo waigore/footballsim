@@ -331,6 +331,14 @@ suites = [
   "test_market_constraints.gd",
 ]
 
+# The seeded property fuzz (#591): determinism, mode parity, the plant and its
+# replay, and the deferred summary. Its own domain so a fuzz edit never drags
+# the oracle suite or the whole league group into tier 1.
+[domains.market_fuzz]
+suites = [
+  "test_market_fuzz.gd",
+]
+
 # The save layer (#621): the schema, its migrations, the DB handle and the
 # nested transaction depth every writing suite rides. Named suites that open,
 # mint and roll a save — not the whole tree.
@@ -1194,6 +1202,16 @@ domain = "market_constraints"
 [[rules]]
 match = "tests/test_market_constraints.gd*"
 domain = "market_constraints"
+
+# The Tier B fuzz (#591): the verb and its suite. Ahead of the broad
+# tools/market_sim/*.gd* rule so a fuzz edit rides the small fuzz domain.
+[[rules]]
+match = "tools/market_sim/fuzz.gd*"
+domain = "market_fuzz"
+
+[[rules]]
+match = "tests/test_market_fuzz.gd*"
+domain = "market_fuzz"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
