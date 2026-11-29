@@ -694,6 +694,50 @@ func test_a_league_fixture_keeps_its_matchday_caption() -> void:
 		"a league fixture lost its matchday caption")
 
 
+func test_a_single_leg_cup_tie_captions_its_round_without_a_leg() -> void:
+	var billing := MatchBilling.new()
+	billing.friendly = false
+	billing.short_name = "FA CUP"
+	billing.full_name = "FA Cup"
+	billing.competition_id = "FAC"
+	billing.stage = "R3"
+	billing.leg = 1
+	billing.legs = 1
+	billing.matchday = 4
+	assert_eq(billing.caption(), "FA CUP · THIRD ROUND", "a single-leg cup tie named a leg")
+	assert_eq(billing.round_label(), "THIRD ROUND", "the single-leg round label changed shape")
+	assert_eq(billing.round_prose(), "third round", "the prose round lost its name")
+	billing.legs = 2
+	assert_eq(billing.round_label(), "THIRD ROUND · 1ST LEG", "a two-legged cup round lost its leg")
+	assert_eq(billing.round_prose(), "third round, 1st leg", "the prose round lost its leg")
+	billing.stage = ""
+	assert_eq(billing.round_label(), "", "a stage-less match grew a round")
+	assert_eq(billing.round_prose(), "", "a stage-less match grew a prose round")
+	assert_eq(billing.caption(), "FA CUP · MATCHDAY 4", "a stage-less fixture lost its matchday")
+
+
+func test_a_uefa_league_phase_fixture_keeps_its_matchday() -> void:
+	var billing := MatchBilling.new()
+	billing.friendly = false
+	billing.short_name = "CHAMPIONS LEAGUE"
+	billing.competition_id = "UCL"
+	billing.stage = LeagueUefa.LEAGUE_STAGE
+	billing.matchday = 3
+	assert_eq(billing.round_label(), "", "the league phase grew a cup round")
+	assert_eq(billing.round_prose(), "", "the league phase grew a prose round")
+	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · MATCHDAY 3",
+		"a league-phase fixture lost its matchday")
+
+
+func test_the_leg_ordinal_counts_past_the_teens() -> void:
+	assert_eq(MatchBilling._ordinal(1), "1ST", "the first leg is not 1ST")
+	assert_eq(MatchBilling._ordinal(2), "2ND", "the second leg is not 2ND")
+	assert_eq(MatchBilling._ordinal(3), "3RD", "the third leg is not 3RD")
+	assert_eq(MatchBilling._ordinal(11), "11TH", "the eleventh leg is not 11TH")
+	assert_eq(MatchBilling._ordinal(12), "12TH", "the twelfth leg is not 12TH")
+	assert_eq(MatchBilling._ordinal(21), "21ST", "the twenty-first leg is not 21ST")
+
+
 func test_the_league_watch_answer_is_the_binding_and_nothing_else() -> void:
 	assert_false(MatchBilling.league_watch(null), "a bare scene reads as a league watch")
 	var game := StubScene.new()
