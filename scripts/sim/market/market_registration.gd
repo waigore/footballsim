@@ -47,17 +47,19 @@ static func rows_of(club_id: String, competition_id: String) -> Array:
 		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
 
 
-static func selectable(player_id: String, competition_id: String) -> bool:
+static func selectable(player_id: String, competition_id: String, stage: String = "") -> bool:
 	if player_id == "":
 		return true
 	var found := row(player_id, competition_id)
-	if found.is_empty():
-		return true
-	var state := str(found.get("state", ""))
-	return state != INELIGIBLE and state != PENDING and state != UNLISTED
+	if not found.is_empty():
+		var state := str(found.get("state", ""))
+		if state == INELIGIBLE or state == PENDING or state == UNLISTED:
+			return false
+	return not CupTied.barred(player_id, competition_id, "", stage)
 
 
-static func ineligible_ids(club_id: String, competition_id: String) -> Dictionary:
+static func ineligible_ids(club_id: String, competition_id: String,
+		stage: String = "") -> Dictionary:
 	var out := {}
 	if club_id == "" or competition_id == "" or not available():
 		return out
@@ -66,6 +68,8 @@ static func ineligible_ids(club_id: String, competition_id: String) -> Dictionar
 			+ "AND state IN ('ineligible', 'pending', 'unlisted');",
 			[club_id, competition_id]):
 		out[str(found["player_id"])] = true
+	for id in CupTied.ids(club_id, competition_id, stage):
+		out[str(id)] = true
 	return out
 
 

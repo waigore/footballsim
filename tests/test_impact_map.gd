@@ -48,3 +48,12 @@ func test_the_amortisation_module_stays_on_its_own_suite() -> void:
 	var suites := _lines(_selection("scripts/sim/market/market_amortisation.gd"))
 	assert_eq(suites, ["tests/test_market_amortisation.gd"],
 		"an amortisation edit expanded past its suite: %s" % JSON.stringify(suites))
+
+
+func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
+	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
+	assert_true(suites.has("tests/test_cup_settle.gd"),
+		"a cup-settle edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a cup-settle edit expanded to %d suites; the cup path must stay off the league "
+		% suites.size() + "domain so tier 1 fits five minutes")

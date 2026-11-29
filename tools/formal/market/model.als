@@ -304,3 +304,123 @@ check C_PRIZE_02 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event
 
 run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
   2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 8 Int
+
+// ---- Cup-tied eligibility (issue #622) ----
+
+abstract sig TieCompetition {}
+sig LeagueTie extends TieCompetition {}
+sig SupercupTie extends TieCompetition {}
+sig DomesticTie extends TieCompetition {}
+sig EflTie extends DomesticTie {}
+sig UefaTie extends TieCompetition {}
+
+sig TieStage {}
+one sig TieSemiFinal extends TieStage {}
+sig TieQualifying extends TieStage {}
+sig TieSeason {}
+
+sig TieAppearance {
+  tie_player: one Player,
+  tie_club: one Club,
+  tie_competition: one TieCompetition,
+  tie_stage: one TieStage,
+  tie_season: one TieSeason
+}
+
+fun tieRows[p: Player, c: TieCompetition]: set TieAppearance {
+  { a: TieAppearance | a.tie_player = p and a.tie_competition = c }
+}
+
+fun tiePoolRows[p: Player]: set TieAppearance {
+  { a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie }
+}
+
+// C-ELIG-02
+fact tie02 { no a: TieAppearance | a.tie_competition in LeagueTie + SupercupTie }
+
+// C-ELIG-03
+fact tie03 { all a: TieAppearance | some a.tie_player and some a.tie_club }
+
+// C-ELIG-04
+fact tie04 {
+  all p: Player, c: DomesticTie |
+    #(tieRows[p, c].tie_club) <= 2 and
+    (all a, b: tieRows[p, c] | a.tie_stage = b.tie_stage implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-05
+fact tie05 {
+  all p: Player |
+    (all a, b: tieRows[p, EflTie] |
+      (a.tie_stage = TieSemiFinal and b.tie_stage = TieSemiFinal)
+        implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-06
+fact tie06 {
+  all p: Player |
+    (some a: tiePoolRows[p] | a.tie_stage not in TieQualifying) implies
+      #(tiePoolRows[p].tie_club) <= 1
+}
+
+// C-ELIG-08
+fact tie08 {
+  all p: Player |
+    #(tiePoolRows[p].tie_club) > 1 implies
+      (no a: tiePoolRows[p] | a.tie_stage not in TieQualifying)
+}
+
+// C-ELIG-09
+fact tie09 {
+  all p: Player, s: TieSeason |
+    #({ a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie and a.tie_season = s }.tie_club) <= 1
+}
+
+// C-ELIG-02
+assert C_ELIG_02 { no a: TieAppearance | a.tie_competition in LeagueTie + SupercupTie }
+
+// C-ELIG-03
+assert C_ELIG_03 { all a: TieAppearance | some a.tie_player and some a.tie_club }
+
+// C-ELIG-04
+assert C_ELIG_04 {
+  all p: Player, c: DomesticTie |
+    #(tieRows[p, c].tie_club) <= 2 and
+    (all a, b: tieRows[p, c] | a.tie_stage = b.tie_stage implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-05
+assert C_ELIG_05 {
+  all p: Player |
+    (all a, b: tieRows[p, EflTie] |
+      (a.tie_stage = TieSemiFinal and b.tie_stage = TieSemiFinal)
+        implies a.tie_club = b.tie_club)
+}
+
+// C-ELIG-06
+assert C_ELIG_06 {
+  all p: Player |
+    (some a: tiePoolRows[p] | a.tie_stage not in TieQualifying) implies
+      #(tiePoolRows[p].tie_club) <= 1
+}
+
+// C-ELIG-08
+assert C_ELIG_08 {
+  all p: Player |
+    #(tiePoolRows[p].tie_club) > 1 implies
+      (no a: tiePoolRows[p] | a.tie_stage not in TieQualifying)
+}
+
+// C-ELIG-09
+assert C_ELIG_09 {
+  all p: Player, s: TieSeason |
+    #({ a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie and a.tie_season = s }.tie_club) <= 1
+}
+
+check C_ELIG_02 for 4
+check C_ELIG_03 for 4
+check C_ELIG_04 for 4
+check C_ELIG_05 for 4
+check C_ELIG_06 for 4
+check C_ELIG_08 for 4
+check C_ELIG_09 for 4

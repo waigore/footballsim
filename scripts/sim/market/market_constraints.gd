@@ -12,6 +12,7 @@ const AMORT := preload("res://scripts/sim/market/constraints/constraint_amort.gd
 const FFP := preload("res://scripts/sim/market/constraints/constraint_ffp.gd")
 const DEAL := preload("res://scripts/sim/market/constraints/constraint_deal.gd")
 const REG := preload("res://scripts/sim/market/constraints/constraint_reg.gd")
+const CUP_TIED := preload("res://scripts/sim/market/constraints/constraint_cup_tied.gd")
 const FORCE := preload("res://scripts/sim/market/constraints/constraint_force.gd")
 const CASH := preload("res://scripts/sim/market/constraints/constraint_cash.gd")
 const LOAN := preload("res://scripts/sim/market/constraints/constraint_loan.gd")
@@ -21,8 +22,8 @@ const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrear
 const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd")
 
 const FAMILIES := {
-	"deal": [MONEY, AMORT, FFP, DEAL, REG, FORCE, CASH, LOAN],
-	"world": [MONEY, AMORT, FFP, DEAL, REG, FORCE, LOAN, WAGE, ARREARS, PRIZE],
+	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN],
+	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE],
 	"month": [WAGE, ARREARS],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
