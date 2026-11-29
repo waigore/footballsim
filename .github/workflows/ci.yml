@@ -82,6 +82,9 @@ jobs:
       - name: Check the Theme palette is current
         run: python tools/make_ui_palette.py --check
 
+      - name: Prove the UI rules catch their samples
+        run: python tools/lint_ui.py --self-test
+
       - name: Lint UI architecture (Controls, palette, hit-rects, reactive views)
         run: python tools/lint_ui.py
 
