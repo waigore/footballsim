@@ -114,7 +114,7 @@ static func amortisation_season(club_id: String, season_index: int = -1) -> int:
 
 
 static func ffp_headroom(club_id: String) -> int:
-	return MarketFFP.headroom(club_id)
+	return MarketFFPMeasure.headroom(club_id)
 
 
 static func ledger_tail(club_id: String, limit: int = 8) -> Array:

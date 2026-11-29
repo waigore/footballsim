@@ -175,7 +175,7 @@ static func ffp(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("ffp_override")
 	if is_obligation(deal):
 		return pass_with("obligation_breach")
-	var verdict := MarketFFP.check_at_commit(deal, mode)
+	var verdict := MarketFFPCommit.check_at_commit(deal, mode)
 	if not bool(verdict.get("ok", false)):
 		return fail(FFP, str(verdict.get("note", "the deal breaches the club's headroom")))
 	return pass_with("")

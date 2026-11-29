@@ -107,10 +107,10 @@ static func _compare(deal_id: String, parts: Array, first: int, slices: Array) -
 
 static func _measure(ctx: Dictionary) -> Array:
 	var out: Array = []
-	var window := int(ctx.get("window", MarketFFP.window_years()))
+	var window := int(ctx.get("window", MarketFFPMeasure.window_years()))
 	var held: Dictionary = ctx.get("amort_sum", {})
 	for club_id in _clubs(ctx):
-		var last := MarketFFP.season_index()
+		var last := MarketFFPMeasure.season_index()
 		var first := maxi(last - window + 1, 0)
 		var row := PLDatabase.row(
 			"SELECT COALESCE(SUM(amount), 0) AS n FROM club_ledger WHERE club_id = ? "
@@ -119,7 +119,7 @@ static func _measure(ctx: Dictionary) -> Array:
 		var sum := absi(int(row.get("n", 0)))
 		if held.has(club_id):
 			sum = int(held[club_id])
-		var measure := int(MarketFFP.measure(club_id).get("amortisation", 0))
+		var measure := int(MarketFFPMeasure.measure(club_id).get("amortisation", 0))
 		if sum != measure:
 			out.append(ConstraintCommon.breach("C-AMORT-02",
 				"the measure reads %d, the ledger holds %d at %s" % [measure, sum, club_id]))
