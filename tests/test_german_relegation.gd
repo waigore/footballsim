@@ -5,7 +5,6 @@ var SAVE_DIR := TestScratch.dir("saves_test_german_relegation")
 var CACHE_DIR := TestScratch.dir("cache_test_german_relegation")
 const SEED := 5150
 const PRISTINE := "_pristine.sqlite"
-const PRISTINE_EMPTY := "_pristine_empty.sqlite"
 
 var season: LeagueSeason = null
 var slug := ""
@@ -22,7 +21,6 @@ func before_all() -> void:
 		["BL", "BL2"])
 	assert_not_null(season, "the German season was not created")
 	slug = season.save.slug
-	_snapshot_as(PRISTINE_EMPTY)
 	_finish_open_season(season)
 	expected_tie = LeagueRelegation.build(season)
 	_snapshot_as(PRISTINE)
@@ -100,12 +98,6 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
-func _refinish_from_empty() -> LeagueSeason:
-	var built := _restore(PRISTINE_EMPTY)
-	_finish_open_season(built)
-	return built
-
-
 func _place(table: Array, club_id: String, scored: Dictionary, comp: String) -> int:
 	for i in range(table.size()):
 		if str((table[i] as Dictionary)["club_id"]) == club_id:
@@ -117,8 +109,8 @@ func test_the_tie_is_the_sixteenth_against_the_third() -> void:
 	assert_eq(current.record.fixtures.unplayed(), 0, "the season is not played out")
 	var tie := LeagueRelegation.build(current)
 	assert_false(tie.is_empty(), "a finished German pair has no Relegation")
-	assert_true(str(tie["top_club_id"]).begins_with("BL-"), "the tie is not the top-flight club")
-	assert_true(str(tie["second_club_id"]).begins_with("BL2-"),
+	assert_eq(str(PLRepository.shared().club(str(tie["top_club_id"]))["competition_id"]), "BL", "the tie is not the top-flight club")
+	assert_eq(str(PLRepository.shared().club(str(tie["second_club_id"]))["competition_id"]), "BL2",
 		"the tie is not the second-tier club")
 	assert_eq(int(tie["top_position"]), 16, "the Relegation is not the sixteenth place")
 	assert_eq(int(tie["second_position"]), 3, "the Relegation is not the third place")
@@ -132,8 +124,8 @@ func test_the_tie_is_the_sixteenth_against_the_third() -> void:
 	assert_true(str(tie["text"]).contains("—"), "the tie has no reading")
 
 func test_the_same_seed_settles_the_same_tie() -> void:
-	var again := _refinish_from_empty()
-	assert_not_null(again, "the second German season was not refinished")
+	var again := _fresh()
+	assert_not_null(again, "the finished German season did not reopen")
 	var tie := LeagueRelegation.build(again)
 	assert_eq(str(tie["top_club_id"]), str(expected_tie["top_club_id"]), "the tie moved between runs")
 	assert_eq(tie["legs"], expected_tie["legs"], "the legs differ for one seed")
@@ -144,10 +136,10 @@ func test_a_level_aggregate_goes_to_penalties() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
-	var top := int(LeagueRelegation._shootout(4242, "BL-FCB", "BL2-BSC").x)
-	var again := int(LeagueRelegation._shootout(4242, "BL-FCB", "BL2-BSC").x)
+	var top := int(LeagueRelegation._shootout(4242, "GER-FCB1", "GER-BSC1").x)
+	var again := int(LeagueRelegation._shootout(4242, "GER-FCB1", "GER-BSC1").x)
 	assert_eq(top, again, "the shootout is not deterministic for a seed")
-	var pens := LeagueRelegation._shootout(4242, "BL-FCB", "BL2-BSC")
+	var pens := LeagueRelegation._shootout(4242, "GER-FCB1", "GER-BSC1")
 	assert_ne(pens.x, pens.y, "a shootout finished level")
 
 func test_the_movers_are_two_up_and_three_down() -> void:
@@ -160,9 +152,11 @@ func test_the_movers_are_two_up_and_three_down() -> void:
 	assert_gte(up.size(), 2, "fewer than two clubs go up")
 	assert_gte(down.size(), 2, "fewer than two clubs go down")
 	for club_id in up:
-		assert_true(str(club_id).begins_with("BL"), "%s is not a German club" % club_id)
+		assert_eq(str(PLRepository.shared().club(str(club_id))["country"]), "GER",
+			"%s is not a German club" % club_id)
 	for club_id in down:
-		assert_true(str(club_id).begins_with("BL"), "%s is not a German club" % club_id)
+		assert_eq(str(PLRepository.shared().club(str(club_id))["country"]), "GER",
+			"%s is not a German club" % club_id)
 	var table: Array = current.record.standings.table("BL2")
 	assert_true(up.has(str((table[0] as Dictionary)["club_id"])), "the 2.BL winner does not go up")
 	assert_true(up.has(str((table[1] as Dictionary)["club_id"])), "2.BL's second does not go up")

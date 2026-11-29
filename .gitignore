@@ -27,6 +27,11 @@ Thumbs.db
 
 # Debug captures
 shots/
+<<<<<<< HEAD
+=======
+# Godot's CSV sidecar for the ratings sheet is generated on import
+data/*.csv.import
+>>>>>>> origin/main
 
 # Exports / builds
 build/
@@ -49,3 +54,9 @@ venv/
 .orc/config.local.yaml
 .orc/worktrees/
 .orc/logs/
+<<<<<<< HEAD
+=======
+
+# Command Code local state
+.commandcode/
+>>>>>>> origin/main

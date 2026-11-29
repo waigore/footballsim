@@ -8,6 +8,12 @@ static func pose_names() -> Dictionary:
 		LeagueScreen.MODE_CALENDAR: "calendar", LeagueScreen.MODE_INTEREST: "interest",
 		LeagueScreen.MODE_STATS: "stats", LeagueScreen.MODE_SYSTEM: "system",
 		LeagueScreen.MODE_REPORT: "fixtures", LeagueScreen.MODE_PODIUM: "stats",
+		LeagueScreen.MODE_EUROPE: "europe", LeagueScreen.MODE_EUROPE_STAGE: "europe",
+		LeagueScreen.MODE_EUROPE_DRAW: "europe",
+		LeagueScreen.MODE_CUPS: "cups", LeagueScreen.MODE_CUP: "cups",
+		LeagueScreen.MODE_BRACKET: "cups", LeagueScreen.MODE_CUP_DRAW: "cups",
+		LeagueScreen.MODE_TRANSFERS: "transfers", LeagueScreen.MODE_DEAL: "transfers",
+		LeagueScreen.MODE_NEWS: "transfers",
 	}
 
 
@@ -24,6 +30,16 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_SYSTEM: ["system", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_STATS: ["stats", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_INTEREST: ["interest", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_EUROPE: ["europe", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_EUROPE_STAGE: ["europe_stage", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_EUROPE_DRAW: ["europe_draw", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "draw_cups_body", "draw_cups_chrome"],
+		LeagueScreen.MODE_CUP: ["cup", "cup_layout", "draw_cup_body", "draw_cup_chrome"],
+		LeagueScreen.MODE_BRACKET: ["bracket", "bracket_layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_CUP_DRAW: ["draw", "draw_layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_TRANSFERS: ["transfers", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_DEAL: ["deal", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_NEWS: ["news", "layout", "draw_body", "draw_chrome"],
 	}
 
 
@@ -43,12 +59,37 @@ static func build(screen) -> Dictionary:
 		var wiz: Dictionary = screen.wizard.duplicate()
 		wiz["focus"] = str(screen.focus.kind)
 		wiz["touch"] = bool(screen.touch)
+		wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
+		wiz["cups_on"] = LeagueWizardActions.cups_on(screen)
 		return wiz
 	var season = screen.season
 	var rules: Dictionary = season.rules if season != null else LeagueRules.defaults()
 	var state: Dictionary = season.state() if season != null else {"rules": rules}
+	if mode == LeagueScreen.MODE_CUPS:
+		return {"cups": LeagueCupView.cups(screen.season), "touch": bool(screen.touch),
+			"name": str(state.get("name", ""))}
+	if mode == LeagueScreen.MODE_CUP or mode == LeagueScreen.MODE_BRACKET:
+		return LeagueCupView.cup(screen.season, str(screen.cup_focus), str(screen.cups_round))
+	if mode == LeagueScreen.MODE_CUP_DRAW:
+		var drawn := LeagueCupView.draw(screen.season, str(screen.cup_focus),
+			str(screen.cups_round))
+		drawn["shown"] = int((screen.draw_state as Dictionary).get("shown", 0))
+		drawn["touch"] = bool(screen.touch)
+		return drawn
 	if mode == LeagueScreen.MODE_SYSTEM:
 		return LeagueSystemActions.view(screen)
+	if mode == LeagueScreen.MODE_TRANSFERS:
+		return LeagueMarketView.hub(screen)
+	if mode == LeagueScreen.MODE_DEAL:
+		return LeagueMarketView.deal(screen)
+	if mode == LeagueScreen.MODE_NEWS:
+		return LeagueMarketView.news(screen)
+	if mode == LeagueScreen.MODE_EUROPE:
+		return LeagueEuropeView.hub(screen)
+	if mode == LeagueScreen.MODE_EUROPE_STAGE:
+		return LeagueEuropeView.stage(screen)
+	if mode == LeagueScreen.MODE_EUROPE_DRAW:
+		return LeagueEuropeView.draw(screen)
 
 
 	if mode == LeagueScreen.MODE_STATS:
@@ -103,14 +144,18 @@ static func build(screen) -> Dictionary:
 
 			"touch": bool(screen.touch)}
 	if mode == LeagueScreen.MODE_CALENDAR:
+		var filter := str(screen.calendar_filter)
 		return {"month": screen.month, "day": screen.day, "days": screen.days_cache,
 			"day_fixtures": screen.day_fixtures, "interests": state.get("interests", []),
+			"filter": filter, "filters": _calendar_filters(season, filter),
 			"touch": bool(screen.touch)}
 	if mode == LeagueScreen.MODE_REPORT:
 		if not (screen.roundup as Array).is_empty():
 			var first: Dictionary = screen.roundup[0]
+			var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
 			return {"roundup": screen.roundup, "interests": state.get("interests", []),
-				"day": str(first["fixture"]["kickoff"]) if first.has("fixture") else "",
+				"filters": screen.report_filter, "market_news": MarketNews.digest(day),
+				"day": day,
 				"touch": bool(screen.touch)}
 		var card: Dictionary = screen.report
 		return {
@@ -121,7 +166,9 @@ static func build(screen) -> Dictionary:
 		}
 	if mode == LeagueScreen.MODE_PODIUM:
 		return {"summary": state.get("summary", {}), "name": state.get("name", ""),
+			"season": state.get("season_label", ""),
 			"table": state.get("table", []), "rules": state.get("rules", rules),
+			"continental": state.get("continental", []),
 			"touch": bool(screen.touch)}
 	var view: Dictionary = state.duplicate()
 
@@ -142,6 +189,16 @@ static func _has_comp(comps: Array, competition_id: String) -> bool:
 		if str(comp.get("id", "")) == competition_id:
 			return true
 	return false
+
+
+static func _calendar_filters(season: LeagueSeason, filter: String) -> Array:
+	var out: Array = [{"id": "", "label": "ALL", "selected": filter == ""}]
+	if season == null or season.save == null:
+		return out
+	for cid in LeagueEurope.active_ids(season.save):
+		out.append({"id": str(cid), "label": LeagueEurope.badge(str(cid)),
+			"selected": filter == str(cid)})
+	return out
 
 
 static func _team_matches(season, fx: Dictionary, query: String) -> bool:

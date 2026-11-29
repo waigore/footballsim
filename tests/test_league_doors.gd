@@ -129,8 +129,8 @@ func test_the_simple_doors_reach_the_surface_and_the_season() -> void:
 	asked = []
 	screen.club_requested.connect(func(id: String) -> void: asked.append("club:" + id))
 	_hub()
-	screen.click("club:MCI")
-	assert_eq(asked, ["club:MCI"], "a club row did not ask for the team page")
+	screen.click("club:ENG-MCI1")
+	assert_eq(asked, ["club:ENG-MCI1"], "a club row did not ask for the team page")
 	screen.click("suggest")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the Suggest door moved the surface")
 	screen.click("name")
@@ -254,11 +254,11 @@ func test_the_moved_doors_answer_on_their_own() -> void:
 	assert_false(LeagueGoalDoors.has_clip(screen, 3), "a missing ordinal claimed a clip")
 	_hub()
 	assert_false(LeagueSeasonDoors.set_interest(screen, "", true), "an empty club is never a shortlist entry")
-	assert_true(LeagueSeasonDoors.set_interest(screen, "ARS", true), "an add was refused")
+	assert_true(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", true), "an add was refused")
 	assert_eq(str(screen.interest_query), "", "an add kept the search")
-	assert_true(LeagueSeasonDoors.set_interest(screen, "ARS", false), "a remove was refused")
+	assert_true(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", false), "a remove was refused")
 	screen.season = null
-	assert_false(LeagueSeasonDoors.set_interest(screen, "ARS", true), "a surface with no season took a shortlist")
+	assert_false(LeagueSeasonDoors.set_interest(screen, "ENG-ARS1", true), "a surface with no season took a shortlist")
 	screen.mode = LeagueScreen.MODE_STATS
 	LeagueSeasonDoors.open_day(screen, "1990-01-01")
 	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "a day with no season moved the sheet")
@@ -289,6 +289,14 @@ func test_the_panel_doors_jump_pose_and_bind_the_table() -> void:
 	_hub()
 	LeaguePanelDoors.nav(screen, "fixtures")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "Today's Fixtures did not land on the hub")
+	LeaguePanelDoors.nav(screen, "cups")
+	assert_eq(screen.mode, LeagueScreen.MODE_CUPS, "CUPS does not open from its panel row")
+	var held := LeagueSeasonDoors._held([
+		{"id": "a", "watched": 0}, {"id": "b", "watched": 1}, {"id": "c", "watched": 0},
+	])
+	assert_eq(str(held["id"]), "b", "Continue did not prefer the watched tie")
+	var first := LeagueSeasonDoors._held([{"id": "only", "watched": 0}])
+	assert_eq(str(first["id"]), "only", "Continue lost the only pending fixture")
 
 func test_deleting_the_open_save_unloads_it_first() -> void:
 
@@ -363,3 +371,19 @@ func test_the_delete_question_is_a_door_of_its_own() -> void:
 		gone.append(str(row["slug"]))
 	assert_false(gone.has(copy), "Enter did not delete the save")
 	assert_eq(screen.mode, LeagueScreen.MODE_LOAD, "answering the dialog left the load list")
+
+func test_market_and_save_doors_answer_through_the_hub() -> void:
+	_hub()
+	screen.click("transfer:news")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "transfer news did not open")
+	assert_false(LeagueMarketDoors.press(screen, "nope"), "an unknown market id was claimed")
+	LeagueMarketDoors.god(screen, "nocolon")
+	assert_true(LeagueMarketDoors.rewrite_terms("missing").is_empty(),
+		"a missing deal still yielded rewrite terms")
+	var held := screen.season
+	screen.season = null
+	LeagueSaveDoors.start_season(screen)
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "a null season start moved the surface")
+	screen.season = held
+	screen.click("deal:")
+	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "an empty deal id left the news sheet")

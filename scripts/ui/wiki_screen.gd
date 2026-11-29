@@ -45,9 +45,9 @@ var stack: Array:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	f_bold = load("res://fonts/BarlowCondensed-SemiBold.ttf")
-	f_med = load("res://fonts/BarlowCondensed-Medium.ttf")
-	f_body = load("res://fonts/Inter-Regular.ttf")
+	f_bold = UiTheme.bold()
+	f_med = UiTheme.medium()
+	f_body = UiTheme.body()
 	body = WikiBody.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,7 +105,11 @@ func crumb_pages() -> Array:
 
 func _refresh() -> void:
 	var top := current()
-	page_data = WikiModel.page(str(top.get("page", WikiModel.LEAGUE)), str(top.get("id", "")))
+	var page := str(top.get("page", WikiModel.LEAGUE))
+	var mode := ""
+	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
+		mode = Prefs.load_attrs()
+	page_data = WikiModel.page(page, str(top.get("id", "")), mode if mode != "" else "SIMPLIFIED")
 	_strip_sync()
 	if body != null:
 		var box := body_rect(design_vp())
@@ -115,6 +119,23 @@ func _refresh() -> void:
 		body.set_page(page_data, is_compact())
 		body.followed = WikiInterest.followed_set(LeagueSeason.active)
 	queue_redraw()
+
+
+func set_attr_view(mode: String) -> bool:
+	var page := str(current().get("page", ""))
+	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
+		return false
+	Prefs.save_attrs(mode)
+	_refresh()
+	return true
+
+
+func set_currency(code: String) -> bool:
+	if not MarketCurrency.currencies().has(code):
+		return false
+	Prefs.save_currency(code)
+	_refresh()
+	return true
 
 
 func _strip_sync() -> void:

@@ -7,6 +7,11 @@ const HEADER := LeagueChrome.HEADER
 
 const SAVE_NAME := "My League Sim"
 
+
+static func save_name(typed: String) -> String:
+	var name := typed.strip_edges()
+	return name if name != "" else SAVE_NAME
+
 const TOGGLE_H := 40.0
 const TOGGLE_PITCH := 46.0
 const MODE_AFTER := 12.0
@@ -71,7 +76,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "", "kind": "caption", "label": "LEAGUES",
 		"rect": Rect2(24.0, y - 8.0, w, 10.0)})
 	var chosen: Array = view.get("competitions", ["PL"])
-	var groups := _league_groups(PLRepository.shared().competitions())
+	var groups := _league_groups(PLRepository.shared().leagues())
 	for group in groups:
 		items.append({"id": "", "kind": "country", "label": str(group["label"]),
 			"rect": Rect2(24.0, y, w, 16.0)})
@@ -87,6 +92,22 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 				"rect": Rect2(24.0 + float(col) * w * 0.52, y + float(line) * pitch, w * 0.48, toggle_h),
 				"selected": chosen.has(cid)})
 		y += pitch * float(ceili(float(leagues.size()) / 2.0)) + 6.0
+		if cup_ready(view, str(group["id"])):
+			items.append({"id": "wcups:" + str(group["id"]), "kind": "switch",
+				"label": "DOMESTIC CUPS — %s" % str(group["label"]),
+				"rect": Rect2(24.0, y, w, toggle_h),
+				"selected": not (view.get("cups_off", []) as Array).has(str(group["id"]))})
+			y += pitch + 2.0
+	items.append({"id": "", "kind": "country", "label": "EUROPE", "rect": Rect2(24.0, y, w, 16.0)})
+	y += 22.0
+	if LeagueEurope.available():
+		items.append({"id": "wuefa", "kind": "choice",
+			"label": "UEFA CLUB COMPETITIONS (2026/27)",
+			"rect": Rect2(24.0, y, w, toggle_h), "selected": bool(view.get("uefa", false))})
+	else:
+		items.append({"id": "", "kind": "caption",
+			"label": "NOT IN THIS SEED", "rect": Rect2(24.0, y, w, toggle_h)})
+	y += toggle_h + MODE_AFTER
 	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
 		"rect": Rect2(24.0, y, w * 0.48, toggle_h), "selected": str(view.get("calendar_mode", "")) == "real"})
 	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
@@ -100,6 +121,13 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(create_item(vp, y, w, touch))
 	items.append(LeagueExtra.back_item(touch))
 	return items
+
+
+static func cup_ready(view: Dictionary, country: String) -> bool:
+	for cid in view.get("competitions", ["PL"]):
+		if LeagueTiers.country_of(str(cid)) == country:
+			return true
+	return false
 
 
 static func create_item(vp: Vector2, y: float, w: float, touch: bool) -> Dictionary:
@@ -149,12 +177,15 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
-static func _league_badge(csv: String) -> String:
+static func _league_badge(csv: String, uefa: String = "off") -> String:
 	var names: Array = []
 	for cid in csv.split(",", false):
 		if cid == "":
 			continue
 		names.append(PLRepository.shared().competition_name(str(cid)))
+	if uefa == "on":
+		for cid in LeagueUefa.IDS:
+			names.append(str(cid))
 	return " + ".join(PackedStringArray(names)) if not names.is_empty() else "PL"
 
 
@@ -204,7 +235,8 @@ func draw_wizard_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Arra
 			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_GOLD, 1)
 			var value := str(item["value"])
 			UiChrome.text(c, Vector2(rect.position.x + 10.0, rect.position.y + 25.0),
-				value if value != "" else SAVE_NAME, 15, UiChrome.C_TEXT, bold)
+				value if value != "" else SAVE_NAME, 15,
+				UiChrome.C_TEXT if value != "" else UiChrome.C_DIM, bold)
 			LeagueFieldFocus.caret(c, rect, value, bold, 15, live)
 		elif kind == "choice":
 			var chosen := bool(item["selected"])
@@ -215,6 +247,23 @@ func draw_wizard_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Arra
 				Color(0.06, 0.06, 0.05) if chosen else UiChrome.C_TEXT, bold)
 		elif kind == "button":
 			UiChrome.button(c, cache, rect, str(item["label"]), bold, bool(item.get("primary", false)))
+		elif kind == "switch":
+			_draw_switch(c, rect, item, bold, cache)
+
+
+static func _draw_switch(c: CanvasItem, rect: Rect2, item: Dictionary, bold: Font,
+		panel_cache: Dictionary) -> void:
+	c.draw_rect(Rect2(rect.position.x, rect.position.y, 3.0, rect.size.y), UiChrome.C_GOLD)
+	UiChrome.panel(c, panel_cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_BORDER, 1)
+	UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + rect.size.y * 0.5 + 4.0),
+		str(item["label"]), 11, UiChrome.C_TEXT, bold)
+	var track := Rect2(rect.end.x - 62.0, rect.position.y + rect.size.y * 0.5 - 10.0, 46.0, 20.0)
+	var on := bool(item.get("selected", false))
+	UiChrome.panel(c, panel_cache, track,
+		UiChrome.C_GOLD.darkened(0.1) if on else UiChrome.C_PANEL_LIGHT,
+		9, UiChrome.C_GOLD if on else UiChrome.C_BORDER, 1)
+	c.draw_circle(track.position + Vector2(32.0 if on else 13.0, 10.0), 7.0,
+		Color(0.06, 0.06, 0.05) if on else UiChrome.C_DIM)
 
 
 func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, _view: Dictionary,
@@ -238,7 +287,7 @@ func draw_load_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
 				str(save["name"]), 14, UiChrome.C_TEXT, bold)
 			var current := str(save.get("current_date", ""))
 			var dated: String = FixtureCalendar.day_label(current)
-			var leagues := _league_badge(str(save.get("competitions", "PL")))
+			var leagues := _league_badge(str(save.get("competitions", "PL")), str(save.get("uefa", "off")))
 			var status := status_label(str(save.get("status", "")))
 			var line: String = "%s · %s · %s" % [dated, status, leagues] \
 				if dated != "" else "%s · %s" % [status, leagues]

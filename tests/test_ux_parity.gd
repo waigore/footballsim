@@ -20,17 +20,17 @@ func _settings_ids(vp: Vector2) -> Array:
 	var sheet := SettingsScreen.new()
 	var ids: Array = []
 	for r in [
-		SettingsScreen.minus_rect(vp),
-		SettingsScreen.plus_rect(vp),
-		SettingsScreen.track_rect(vp),
-		SettingsScreen.hud_toggle_rect(vp),
-		SettingsScreen.back_rect(vp),
+		SettingsLayout.minus_rect(vp),
+		SettingsLayout.plus_rect(vp),
+		SettingsLayout.track_rect(vp),
+		SettingsLayout.hud_toggle_rect(vp),
+		SettingsLayout.back_rect(vp),
 	]:
 		var id: String = sheet.button_at((r as Rect2).get_center(), vp)
 		assert_gt(id.length(), 0, "settings door empty at %s" % vp)
 		if not ids.has(id):
 			ids.append(id)
-	for seg in SettingsScreen.seg_rects(vp):
+	for seg in SettingsLayout.seg_rects(vp):
 		var sid: String = sheet.button_at((seg as Rect2).get_center(), vp)
 		assert_true(sid.begins_with("mode:"), "settings mode segment empty at %s" % vp)
 		if not ids.has(sid):
@@ -40,11 +40,14 @@ func _settings_ids(vp: Vector2) -> Array:
 func _panel_nav_ids(vp: Vector2, touch: bool) -> Array:
 	var panel := LeaguePanel.new()
 	panel.touch = touch
+	panel.cups = true
+	panel.europe_on = true
 	panel.open()
 	panel.settle()
 	var ids: Array = []
-	for i in range(LeaguePanel.ITEMS.size()):
-		var item: Dictionary = LeaguePanel.ITEMS[i]
+	var list: Array = panel.items()
+	for i in range(list.size()):
+		var item: Dictionary = list[i]
 		var hit: String = panel.hit(panel.item_rect(vp, i).get_center(), vp)
 		assert_eq(hit, str(item["id"]), "panel row %s missed at %s (touch=%s)" % [item["id"], vp, touch])
 		ids.append(hit)

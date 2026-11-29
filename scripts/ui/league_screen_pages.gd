@@ -12,9 +12,9 @@ func open_wizard() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
 	screen.delete.clear()
 	screen.nav.clear()
-	screen.wizard = {"name": LeagueStartSheet.SAVE_NAME,
+	screen.wizard = {"name": "",
 		"calendar_mode": "generated", "advance_mode": "fixture_days",
-		"competitions": ["PL"], "error": ""}
+		"competitions": ["PL"], "uefa": LeagueEurope.available(), "cups_off": [], "error": ""}
 	screen.visible = true
 	screen.refresh()
 
@@ -30,6 +30,7 @@ func open_load() -> void:
 func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
 	screen.delete.clear()
+	LeagueReportActions.reset(screen)
 
 
 	screen.nav.clear()
@@ -54,6 +55,7 @@ func show_report(fixture_id: String) -> void:
 func show_roundup(reports: Array) -> void:
 	push_page()
 	screen.report = {}
+	LeagueReportActions.reset(screen)
 	screen.roundup = reports
 	screen.mode = LeagueScreen.MODE_REPORT
 	screen.refresh()
@@ -74,7 +76,7 @@ func close() -> void:
 
 
 func open_save(slug: String) -> void:
-	LeagueDoors.open_save(screen, slug)
+	LeagueSaveDoors.open_save(screen, slug)
 
 
 func bottom_bar(items: Array) -> float:
@@ -83,6 +85,12 @@ func bottom_bar(items: Array) -> float:
 	if screen.mode == LeagueScreen.MODE_WIZARD:
 		return LeagueStartSheet.bar_of(items)
 	return 0.0
+
+
+static func has_cups(screen: LeagueScreen) -> bool:
+	if screen.season == null or screen.season.save == null:
+		return false
+	return not LeagueCup.active_ids(screen.season.save).is_empty()
 
 
 func sheet(pose: Array) -> RefCounted:
@@ -97,6 +105,26 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_stats
 		"interest":
 			return screen.sheet_interest
+		"europe":
+			return screen.sheet_europe
+		"europe_stage":
+			return screen.sheet_europe_stage
+		"europe_draw":
+			return screen.sheet_europe_draw
+		"cups":
+			return screen.sheet_cups
+		"cup":
+			return screen.sheet_cup
+		"bracket":
+			return screen.sheet_bracket
+		"draw":
+			return screen.sheet_cup_draw
+		"transfers":
+			return screen.sheet_transfers
+		"deal":
+			return screen.sheet_deal
+		"news":
+			return screen.sheet_news
 	return screen.hub
 
 
@@ -134,6 +162,8 @@ func refresh() -> void:
 	screen.pinned.queue_redraw()
 	screen.body.frozen = screen.delete_confirm_open()
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
+	var save: LeagueSave = screen.season.save if screen.season != null else null
+	screen.panel.europe_on = LeagueEurope.runs(save)
 
 
 	if screen.panel.active == "":
@@ -142,6 +172,7 @@ func refresh() -> void:
 
 
 	screen.panel.touch = screen.touch
+	screen.panel.cups = has_cups(screen)
 	screen.overlay.active_pose = screen.panel.active
 	screen.overlay.ui_scale = screen.ui_scale
 

@@ -30,7 +30,7 @@ func answer(screen) -> void:
 	var target := slug
 	clear()
 	if target != "":
-		LeagueDoors.delete_save(screen, target)
+		LeagueSaveDoors.delete_save(screen, target)
 	else:
 		screen.refresh()
 

@@ -112,7 +112,12 @@ func test_the_wizard_lays_out_both_choices_and_the_doors() -> void:
 			assert_eq(chosen, 3, "one choice per group should be selected")
 
 
-			assert_eq(items.size(), 19, "the wizard is missing a control")
+			var cups := 0
+			for item in items:
+				if str(item["id"]).begins_with("wcups:"):
+					cups += 1
+			assert_eq(items.size(), 25 + cups, "the wizard is missing a control")
+			assert_eq(cups, 1, "a Premier League form did not offer England's domestic cups")
 
 
 func test_the_wizard_cascades_a_country_chain() -> void:
@@ -128,8 +133,10 @@ func test_the_wizard_cascades_a_country_chain() -> void:
 		elif str(item["kind"]) == "country":
 			countries.append(str(item["label"]))
 	assert_eq(ids, ["wleague:PL", "wleague:CH", "wleague:L1", "wleague:L2", "wleague:NL",
-		"wleague:LL", "wleague:BL", "wleague:BL2"], "the wizard did not list every league")
-	assert_eq(countries, ["ENGLAND", "SPAIN", "GERMANY"], "the country headers are wrong")
+		"wleague:LL", "wleague:LL2", "wleague:BL", "wleague:BL2", "wleague:SA", "wleague:SB"],
+		"the wizard did not list every league")
+	assert_eq(countries, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "EUROPE"],
+		"the country headers are wrong")
 	var screen := FakeWizard.new()
 
 	screen.wizard = {"competitions": ["PL"]}
@@ -155,6 +162,15 @@ func test_the_wizard_cascades_a_country_chain() -> void:
 	screen.wizard = {"competitions": ["BL", "BL2"]}
 	LeagueWizardActions.toggle_league(screen, "BL")
 	assert_eq(screen.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
+	screen.wizard = {"competitions": ["PL"]}
+	LeagueWizardActions.toggle_league(screen, "SB")
+	assert_eq(screen.wizard["competitions"], ["PL", "SA", "SB"],
+		"Serie B did not bring Serie A")
+	LeagueWizardActions.toggle_league(screen, "SA")
+	assert_eq(screen.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
+	screen.wizard = {"competitions": ["SA", "SB"]}
+	LeagueWizardActions.toggle_league(screen, "SA")
+	assert_eq(screen.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
 func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
 	assert_not_null(season, "the four-league save did not build")
@@ -441,7 +457,7 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, vp.y - 8.0, 0.5,
 			"COMPACT left the bottom bar")
 		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
-		assert_eq(SettingsScreen.back_rect(vp), Rect2(24.0, 12.0, 116.0, 44.0),
+		assert_eq(SettingsLayout.back_rect(vp), Rect2(24.0, 12.0, 116.0, 44.0),
 			"settings BACK is not top-left")
 		var picker = load("res://scripts/ui/team_select.gd").new()
 		assert_almost_eq(picker.back_rect(vp).position.x, 24.0, 0.5, "the picker's BACK is not top-left")
@@ -528,10 +544,10 @@ func test_every_plan_group_opens_with_its_league_heading() -> void:
 			"a %d-league day is not headed by its league" % count)
 
 
-func test_a_new_league_opens_on_my_league_sim() -> void:
+func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	assert_eq(LeagueStartSheet.SAVE_NAME, "My League Sim", "the wizard's default name moved")
-	assert_eq(str(LeagueScreen.new().wizard["name"]), LeagueStartSheet.SAVE_NAME,
-		"a fresh screen does not open on the wizard's default name")
+	assert_eq(str(LeagueScreen.new().wizard["name"]), "",
+		"a fresh screen opens on a name instead of letting the player type one")
 	var start := LeagueStartSheet.new()
 	var field := {}
 	for item in start.wizard_layout(Vector2(1280, 720),
@@ -540,6 +556,23 @@ func test_a_new_league_opens_on_my_league_sim() -> void:
 			field = item
 	assert_true(not field.is_empty(), "the wizard laid out no name field")
 	assert_eq(str(field["value"]), "", "an empty field paints its placeholder state")
+	for vp in [Vector2(1280, 720), Vector2(913, 411)]:
+		var rect := Rect2()
+		for item in start.wizard_layout(vp,
+				{"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days"}):
+			if str(item["id"]) == "name":
+				rect = item["rect"]
+		assert_gt(rect.size.y, 0.0, "the blank field lost its box at %s" % vp)
+
+
+func test_an_untouched_name_falls_back_to_my_league_sim() -> void:
+	assert_eq(LeagueStartSheet.save_name(""), LeagueStartSheet.SAVE_NAME,
+		"a player who types nothing does not get the suggested name")
+	assert_eq(LeagueStartSheet.save_name("   "), LeagueStartSheet.SAVE_NAME,
+		"a field holding only spaces made a nameless save")
+	assert_eq(LeagueStartSheet.save_name("  Winter League  "), "Winter League",
+		"the typed name kept padding a table header would print")
+	assert_eq(LeagueStartSheet.save_name("Q"), "Q", "a one-letter name was rewritten")
 
 
 func test_the_load_row_status_reads_as_player_copy() -> void:
@@ -601,8 +634,12 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 		body.set_sheet(table, vp, true, LeagueChrome.BAR_H)
 		var window := Rect2(body.position, body.size)
 		assert_eq(window.end.y, vp.y - LeagueChrome.BAR_H, "the wrong band is clipped at %s" % vp)
-		assert_eq(body.pinned.size(), 3, "the table lost a pinned door at %s" % vp)
+		assert_eq(body.pinned.size(), 4, "the table lost a pinned door at %s" % vp)
 		assert_gte(reading.position.y, window.end.y, "FULL is inside the scrolling band at %s" % vp)
+		var form: Rect2 = _item_rect(table, "tbl:mode:form")
+		assert_gte(form.position.y, window.end.y, "FORM is inside the scrolling band at %s" % vp)
+		assert_gte(form.position.x, reading.end.x, "the reading doors crowd each other at %s" % vp)
+		assert_lte(form.end.x, vp.x - 24.0, "the form door runs off the sheet at %s" % vp)
 
 		body.scroll_to(400.0)
 		var door := _body_item(body.pinned, "back")
@@ -761,6 +798,47 @@ func test_a_roundup_offers_no_play_doors() -> void:
 	})
 	for item in items:
 		assert_ne(str(item["kind"]), "play", "a roundup row offered a play door")
+
+
+func test_a_roundup_card_centers_its_score_between_the_columns() -> void:
+	var played := _fixture(1)
+	played["status"] = "played"
+	played["home_goals"] = 2
+	played["away_goals"] = 1
+	var book := LeagueBook.new()
+	for vp in [Vector2(1280, 720), Vector2(730, 411)]:
+		var items: Array = book.report_layout(vp, {"roundup": [{"fixture": played, "events": []}]})
+		var cards: Array = []
+		for item in items:
+			if str(item["kind"]) == "result":
+				cards.append(item)
+		assert_eq(cards.size(), 1, "the roundup lost its card at %s" % vp)
+		var card: Dictionary = cards[0]
+		assert_true(bool(card.get("centered_score", false)),
+			"a RESULTS card pinned its score to the right edge at %s" % vp)
+		var rect: Rect2 = card["rect"]
+		var places := LeagueBlock.columns(rect)
+		assert_almost_eq(float(places["mid_x"]), rect.get_center().x, 0.01,
+			"the column midline left the card's middle at %s" % vp)
+		var centered: float = LeagueBlock.score_x(rect, true)
+		assert_almost_eq(centered, rect.get_center().x, 0.01,
+			"the RESULTS score is not on the midline at %s" % vp)
+		assert_gt(centered, float(places["home_x"]) + float(places["home_w"]),
+			"the RESULTS score sits in the home column at %s" % vp)
+		assert_lt(centered, float(places["away_x"]),
+			"the RESULTS score sits in the away column at %s" % vp)
+
+		var sheet := LeagueSheet.new()
+		var hub: Array = sheet.hub_layout(Vector2(913, 411),
+			_state([played, _fixture(2)], _table()))
+		var rows := 0
+		for item in hub:
+			if str(item["kind"]) == "row":
+				rows += 1
+				var row: Rect2 = item["rect"]
+				assert_almost_eq(LeagueBlock.score_x(row), row.end.x - 12.0, 0.01,
+					"a plan row stopped right-aligning its score at %s" % row)
+		assert_eq(rows, 2, "the plan lost a row")
 
 
 func test_a_pending_row_without_a_kickoff_starts_its_clubs_at_the_inset() -> void:
@@ -1095,16 +1173,48 @@ func test_a_played_row_grows_for_its_events() -> void:
 		"an empty result grew a placeholder row")
 
 
-func test_the_table_keeps_abbreviations_while_rows_print_names() -> void:
+func test_the_table_reads_the_full_club_name_at_every_surface() -> void:
 	var row: Dictionary = _table()[0]
-	assert_eq(LeagueTableView.club_label(row), str(row["club_abbr"]),
-		"the table dropped its abbreviation")
-	assert_eq(LeagueTableView.club_label({"club_name": "Coventry City"}), "Coventry City",
-		"a row with no short form lost its name")
+	assert_eq(LeagueTableView.club_label(row), str(row["club_name"]),
+		"the table dropped the full club name")
+	assert_eq(LeagueTableView.club_label({"club_abbr": "ENG-MUN1"}), "ENG-MUN1",
+		"a row with no name lost its short form")
 	var fx := _fixture(1)
 	assert_eq(str(fx["home_name"]), "Home 1", "the fixture row lost its full name")
 	assert_ne(str(fx["home_name"]), str(fx["home_abbr"]),
 		"a fixture row still reads only the abbreviation")
+
+
+func test_no_table_surface_paints_a_short_code() -> void:
+	for path in ["res://scripts/ui/league_table_view.gd", "res://scripts/ui/league_plan_rows.gd",
+			"res://scripts/ui/league_side_table.gd", "res://scripts/ui/wiki_league.gd",
+			"res://scripts/ui/wiki_ledger.gd", "res://scripts/ui/wiki_team.gd",
+			"res://scripts/ui/wiki_player_log.gd"]:
+		var text: String = FileAccess.get_file_as_string(path)
+		assert_false(text.is_empty(), "%s did not load" % path)
+		assert_eq(text.find("club_abbr"), -1,
+			"%s paints a club's abbreviation on a table surface" % path)
+		assert_eq(text.find("home_abbr"), -1,
+			"%s paints a club's abbreviation on a table surface" % path)
+		assert_eq(text.find("away_abbr"), -1,
+			"%s paints a club's abbreviation on a table surface" % path)
+
+
+func test_a_side_table_row_paints_the_full_name_inside_its_column() -> void:
+	var font: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	var rail := LeagueSideTable.places(LeagueSideTable.box(Vector2(1280.0, 800.0), 600.0))
+	var room := float(rail["club_w"])
+	assert_gte(room, 100.0, "the side table's club column is too tight for a full name")
+	var fits := 0
+	for name in ["Arsenal", "Manchester United", "Coventry City", "Wolverhampton Wanderers"]:
+		if font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= room:
+			fits += 1
+	assert_gte(fits, 3, "the side table's club column cuts most full names")
+	var shown: String = LeagueColumns.fit_name("Wolverhampton Wanderers", font, 12, room)
+	if font.get_string_size("Wolverhampton Wanderers", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > room:
+		assert_true(shown.ends_with("…"), "a name too wide for the side table is not cut")
+		assert_lte(font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, room,
+			"the cut side-table name still overflows its column")
 
 func test_the_podium_lays_out_with_and_without_a_summary() -> void:
 	var book := LeagueBook.new()
@@ -1116,11 +1226,11 @@ func test_the_podium_lays_out_with_and_without_a_summary() -> void:
 			doors += 1
 		elif str(item["kind"]) == "extent":
 			extent += 1
-	assert_eq(doors, 3, "the podium lost a door (BACK, TABLE, MAIN MENU)")
+	assert_eq(doors, 4, "the podium lost a door (BACK, TABLE, MAIN MENU, NEW SEASON)")
 	assert_eq(extent, 1, "the podium lost its measured summary height")
 	var summary := {
-		"champion": {"club": "Arsenal", "club_id": "ARS", "points": 90},
-		"runner_up": {"club": "Liverpool", "club_id": "LIV", "points": 88},
+		"champion": {"club": "Arsenal", "club_id": "ENG-ARS1", "points": 90},
+		"runner_up": {"club": "Liverpool", "club_id": "ENG-LIV1", "points": 88},
 		"europe": [], "relegated": [], "places": LeagueRules.places(LeagueRules.defaults()),
 		"top_scorers": [{"name": "A. Striker", "goals": 24}],
 	}
@@ -1321,7 +1431,7 @@ func test_the_stats_empty_state_names_the_season_not_the_filters() -> void:
 	assert_eq(_note(filtered), "No matchdays match these filters.",
 		"a played season emptied by its filters lost its note")
 	var charted: Array = sheet.layout(vp, {"name": "S", "reports": [],
-		"played": 20, "leaders": [{"name": "A. Scorer", "abbr": "MUN", "stat_value": 3}],
+		"played": 20, "leaders": [{"name": "A. Scorer", "abbr": "ENG-MUN1", "stat_value": 3}],
 		"filters": {"league": "", "month": "", "team": "", "stat": "goals"}})
 	assert_true(_has_caption(charted, "LEADERS  ·  GOALS"), "a chart with rows lost its caption")
 
@@ -1438,22 +1548,22 @@ func test_a_phone_calendar_lays_day_cells_and_month_doors_for_a_finger() -> void
 func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -> void:
 	var sheet := LeagueInterestSheet.new()
 	var vp := Vector2(913, 411)
-	var club := {"id": "MUN", "name": "Manchester United", "abbr": "MUN"}
+	var club := {"id": "ENG-MUN1", "name": "Manchester United", "abbr": "ENG-MUN1"}
 	var view := {"query": "man", "clubs": [club], "results": [club]}
 	var desk: Array = sheet.layout(vp, view)
-	assert_almost_eq(_item_rect(desk, "interest:add:MUN").size.y, LeagueExtra.ROW_H, 0.01,
+	assert_almost_eq(_item_rect(desk, "interest:add:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
 		"the desktop result row left its dense pitch")
-	assert_almost_eq(_item_rect(desk, "club:MUN").size.y, LeagueExtra.ROW_H, 0.01,
+	assert_almost_eq(_item_rect(desk, "club:ENG-MUN1").size.y, LeagueExtra.ROW_H, 0.01,
 		"the desktop shortlist row left its dense pitch")
-	assert_almost_eq(_item_rect(desk, "interest:remove:MUN").size.y, LeagueExtra.ROW_H - 8.0, 0.01,
+	assert_almost_eq(_item_rect(desk, "interest:remove:ENG-MUN1").size.y, LeagueExtra.ROW_H - 8.0, 0.01,
 		"the desktop REMOVE door left its dense pitch")
 
 	var phone_view: Dictionary = view.duplicate()
 	phone_view["touch"] = true
 	var phone: Array = sheet.layout(vp, phone_view)
-	var result: Rect2 = _item_rect(phone, "interest:add:MUN")
-	var row: Rect2 = _item_rect(phone, "club:MUN")
-	var door: Rect2 = _item_rect(phone, "interest:remove:MUN")
+	var result: Rect2 = _item_rect(phone, "interest:add:ENG-MUN1")
+	var row: Rect2 = _item_rect(phone, "club:ENG-MUN1")
+	var door: Rect2 = _item_rect(phone, "interest:remove:ENG-MUN1")
 	assert_gte(result.size.y, UiChrome.TAP_H, "the result row is under a finger")
 	assert_gte(row.size.y, UiChrome.TAP_H, "the shortlist row is under a finger")
 	assert_gte(door.size.y, UiChrome.TAP_H, "REMOVE is under a finger")

@@ -16,15 +16,22 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": Rect2(24.0, HEADER, vp.x - 48.0, frame_height(view))})
 	items.append(LeagueExtra.back_item(bool(view.get("touch", false))))
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
-		"rect": Rect2(24.0, vp.y - BAR_H + 6.0, 130.0, BAR_H - 14.0)})
-	items.append({"id": "menu", "kind": "button", "label": "MAIN MENU", "primary": true, "pinned": true,
-		"rect": Rect2(24.0 + 142.0, vp.y - BAR_H + 6.0, 170.0, BAR_H - 14.0)})
+		"rect": Rect2(24.0, vp.y - BAR_H + 6.0, 104.0, BAR_H - 14.0)})
+	items.append({"id": "menu", "kind": "button", "label": "MAIN MENU", "primary": false, "pinned": true,
+		"rect": Rect2(24.0 + 116.0, vp.y - BAR_H + 6.0, 148.0, BAR_H - 14.0)})
+	var new_x := 24.0 + 116.0 + 148.0 + 12.0
+	if vp.x - 24.0 - 160.0 > new_x:
+		new_x = vp.x - 24.0 - 160.0
+	items.append({"id": "season:new", "kind": "button", "label": "NEW SEASON", "primary": true,
+		"pinned": true,
+		"rect": Rect2(new_x, vp.y - BAR_H + 6.0, 160.0, BAR_H - 14.0)})
 	return items
 
 
 func frame_height(view: Dictionary) -> float:
 	var summary: Dictionary = view.get("summary", {})
-	if summary.is_empty():
+	var continental: Array = view.get("continental", [])
+	if summary.is_empty() and continental.is_empty():
 		return 0.0
 	var h := 0.0
 	var summary_data: Dictionary = view.get("summary", {})
@@ -38,16 +45,34 @@ func frame_height(view: Dictionary) -> float:
 		h += 16.0 * float((section["relegated"] as Array).size())
 
 
-		var up := _promoted_count(section, section_rules)
+		var up := _promoted_count(section)
 		if up > 0:
 			h += 6.0 + 16.0 + 16.0 * float(up)
 
 		if brackets.has(str(section.get("id", ""))):
 			h += 6.0 + 16.0
+		var ties: Dictionary = summary_data.get("playout", {})
+		if ties.has(str(section.get("id", ""))):
+			h += 6.0 + 16.0
 		h += 12.0
+	h += cups_height(summary)
 	if not (summary.get("relegation", {}) as Dictionary).is_empty():
 		h += 8.0 + 16.0
+	if not continental.is_empty():
+		h += 10.0 + 20.0 + 18.0 * float(continental.size())
 	return h + 8.0
+
+
+static func cups_of(summary: Dictionary) -> Array:
+	var list: Variant = summary.get("cups", [])
+	return list if list is Array else []
+
+
+static func cups_height(summary: Dictionary) -> float:
+	var cups := cups_of(summary)
+	if cups.is_empty():
+		return 0.0
+	return 26.0 + 18.0 * float(cups.size())
 
 
 static func sections(summary: Dictionary) -> Array:
@@ -57,10 +82,26 @@ static func sections(summary: Dictionary) -> Array:
 	return out
 
 
-static func _promoted_count(section: Dictionary, rules: Dictionary) -> int:
-	var up := int(rules.get("promotion_places", 0)) + int(rules.get("promotion_playoff_places", 0))
+static func _promoted_count(section: Dictionary) -> int:
+	if not section.has("promotion") and (section.get("table", []) as Array).is_empty():
+		var rules: Dictionary = section.get("rules", {})
+		return int(rules.get("promotion_places", 0)) + int(rules.get("promotion_playoff_places", 0))
+	var ladder := promotion_rows(section)
+	return (ladder["automatic"] as Array).size() + (ladder["playoff"] as Array).size()
+
+
+static func promotion_rows(section: Dictionary) -> Dictionary:
+	var ladder: Variant = section.get("promotion", {})
+	if ladder is Dictionary and not (ladder as Dictionary).is_empty():
+		return {
+			"automatic": (ladder as Dictionary).get("automatic", []),
+			"playoff": (ladder as Dictionary).get("playoff", []),
+		}
 	var rows: Array = section.get("table", [])
-	return up if rows.is_empty() else mini(up, rows.size())
+	var rules: Dictionary = section.get("rules", {})
+	var auto := int(rules.get("promotion_places", 0))
+	var more := int(rules.get("promotion_playoff_places", 0))
+	return {"automatic": rows.slice(0, auto), "playoff": rows.slice(auto, auto + more)}
 
 
 func _paint_band(c: CanvasItem, body: Callable) -> void:
@@ -70,7 +111,10 @@ func _paint_band(c: CanvasItem, body: Callable) -> void:
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "SEASON COMPLETE", str(view.get("name", "")), 0.0, true,
+	var caption := str(view.get("name", ""))
+	if str(view.get("season", "")) != "":
+		caption += "  ·  " + str(view.get("season", ""))
+	LeagueExtra.header(c, vp, fonts, "SEASON COMPLETE", caption, 0.0, true,
 		bool(view.get("touch", false)))
 
 func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, _items: Array, view: Dictionary) -> void:
@@ -83,7 +127,8 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary)
 	var summary: Dictionary = view.get("summary", {})
 	var brackets: Dictionary = summary.get("playoffs", {})
 	var y := HEADER + 6.0
-	if summary.is_empty():
+	var continental: Array = view.get("continental", [])
+	if summary.is_empty() and continental.is_empty():
 		return
 	for section in sections(summary):
 		var section_rules: Dictionary = section.get("rules", view.get("rules", {}))
@@ -100,7 +145,7 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary)
 			int(section["runner_up"]["points"])], 12, UiChrome.C_SOFT, bold)
 		y += 24.0
 
-		var section_up := _promoted_count(section, section_rules)
+		var section_up := _promoted_count(section)
 		if (section["europe"] as Array).is_empty() and section_up > 0:
 			_paint_promoted(c, vp, section, section_up, y, bold, med)
 			y += 16.0 + 16.0 * float(section_up)
@@ -124,6 +169,13 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary)
 			UiChrome.text(c, Vector2(24.0, y + 12.0), "PLAY-OFFS  %s" % str(bracket.get("text", "")),
 				10, UiChrome.C_GOLD, bold)
 			y += 16.0
+		var playout: Dictionary = (summary.get("playout", {}) as Dictionary).get(
+			str(section.get("id", "")), {})
+		if not playout.is_empty():
+			y += 6.0
+			UiChrome.text(c, Vector2(24.0, y + 12.0), "PLAY-OUT  %s" % str(playout.get("text", "")),
+				10, UiChrome.C_GOLD, bold)
+			y += 16.0
 		y += 6.0
 		UiChrome.text(c, Vector2(24.0, y), "RELEGATED", 10, UiChrome.C_DIM, bold)
 		y += 16.0
@@ -143,21 +195,89 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary)
 		UiChrome.text(c, Vector2(24.0, y + 8.0), "RELEGATION  %s" % str(tie.get("text", "")),
 			10, UiChrome.C_GOLD, bold)
 		y += 16.0
+	_paint_cups(c, vp, summary, y, bold, med)
+	_paint_continental(c, vp, continental, y + cups_height(summary) + 10.0, bold, med)
+
+
+func _paint_continental(c: CanvasItem, vp: Vector2, honours: Array, y: float, bold: Font,
+		med: Font) -> void:
+	if honours.is_empty():
+		return
+	UiChrome.text(c, Vector2(24.0, y), "CONTINENTAL HONOURS", 10, UiChrome.C_DIM, bold)
+	c.draw_rect(Rect2(24.0, y + 6.0, vp.x - 48.0, 1.0), Color(1, 1, 1, 0.10))
+	y += 20.0
+	for row in honours:
+		var honour: Dictionary = row
+		UiChrome.text(c, Vector2(24.0, y + 12.0), str(honour.get("id", "")), 9,
+			UiChrome.C_GOLD, bold)
+		UiChrome.text(c, Vector2(84.0, y + 12.0), str(honour.get("winner_name", "")), 11,
+			UiChrome.C_TEXT, bold)
+		UiChrome.text(c, Vector2(84.0 + UiChrome.text_width(bold,
+			str(honour.get("winner_name", "")), 11) + 8.0, y + 12.0), "↑", 10,
+			UiChrome.C_GOLD, bold)
+		UiChrome.text(c, Vector2(372.0, y + 12.0), str(honour.get("runner_up_name", "")), 10,
+			UiChrome.C_SOFT, med)
+		UiChrome.text_r(c, vp.x - 24.0, y + 12.0, LeagueEurope.score_line(honour), 10,
+			UiChrome.C_SOFT, bold)
+		y += 18.0
+
+
+static func cups_lines(summary: Dictionary) -> Array:
+	var out: Array = []
+	for cup in cups_of(summary):
+		var row: Dictionary = cup
+		var line := "%s  ·  %s" % [str(row.get("short", row.get("id", ""))),
+			str(row.get("winner_name", row.get("winner", "")))]
+		var runner := str(row.get("runner_up_name", row.get("runner_up", "")))
+		if runner != "":
+			line += "  beat  %s" % runner
+		var score := "%d – %d" % [int(row.get("home_goals", 0)), int(row.get("away_goals", 0))]
+		if int(row.get("pens_home", -1)) >= 0:
+			score += "  (%d–%d PENS)" % [int(row.get("pens_home", 0)), int(row.get("pens_away", 0))]
+		elif bool(row.get("extra_time", false)):
+			score += "  AET"
+		out.append({"name": str(row.get("name", row.get("id", ""))), "line": line,
+			"score": score})
+	return out
+
+
+func _paint_cups(c: CanvasItem, vp: Vector2, summary: Dictionary, y_in: float, bold: Font,
+		med: Font) -> void:
+	var lines := cups_lines(summary)
+	if lines.is_empty():
+		return
+	var y := y_in + 8.0
+	UiChrome.text(c, Vector2(24.0, y), "DOMESTIC HONOURS", 10, UiChrome.C_DIM, bold)
+	y += 16.0
+	for row in lines:
+		var line: Dictionary = row
+		UiChrome.text(c, Vector2(24.0, y + 12.0),
+			LeagueColumns.fit_name(str(line["line"]), bold, 11, vp.x - 48.0 - 96.0), 11,
+			UiChrome.C_TEXT, bold)
+		UiChrome.text_r(c, vp.x - 24.0, y + 12.0, str(line["score"]), 10, UiChrome.C_GOLD, bold)
+		y += 18.0
 
 
 func _paint_promoted(c: CanvasItem, vp: Vector2, section: Dictionary, up: int,
 		y: float, bold: Font, med: Font) -> void:
 	UiChrome.text(c, Vector2(24.0, y), "PROMOTION", 10, UiChrome.C_DIM, bold)
-	var rows: Array = section.get("table", [])
-	var auto := int((section.get("rules", {}) as Dictionary).get("promotion_places", 0))
-	for i in range(mini(up, rows.size())):
-		var row: Dictionary = rows[i]
-		var band := "promotion" if i < auto else "playoff"
-		var cy := y + 16.0 + 16.0 * float(i)
-		c.draw_rect(Rect2(24.0, cy + 2.0, 3.0, 12.0), LeagueChrome.zone_color(band))
-		UiChrome.text(c, Vector2(32.0, cy + 12.0), "%d" % (i + 1), 10, UiChrome.C_DIM, med)
-		UiChrome.text(c, Vector2(54.0, cy + 12.0), str(row.get("club_name", "")), 11, UiChrome.C_TEXT, med)
-		UiChrome.text_r(c, vp.x - 24.0, cy + 12.0, str(row.get("points", "")), 10, UiChrome.C_SOFT, bold)
+	var ladder := promotion_rows(section)
+	var bands := [["promotion", ladder["automatic"]], ["playoff", ladder["playoff"]]]
+	var i := 0
+	for pair in bands:
+		for row_in in pair[1]:
+			if i >= up:
+				return
+			var row: Dictionary = row_in
+			var cy := y + 16.0 + 16.0 * float(i)
+			c.draw_rect(Rect2(24.0, cy + 2.0, 3.0, 12.0), LeagueChrome.zone_color(str(pair[0])))
+			UiChrome.text(c, Vector2(32.0, cy + 12.0), "%d" % int(row.get("position", i + 1)),
+				10, UiChrome.C_DIM, med)
+			UiChrome.text(c, Vector2(54.0, cy + 12.0),
+				str(row.get("club_name", row.get("name", ""))), 11, UiChrome.C_TEXT, med)
+			UiChrome.text_r(c, vp.x - 24.0, cy + 12.0, str(row.get("points", "")), 10,
+				UiChrome.C_SOFT, bold)
+			i += 1
 
 func _club_row(section: Dictionary, club_id: String) -> Dictionary:
 	for row in section.get("table", []):

@@ -1,0 +1,105 @@
+class_name MarketRegistration
+extends RefCounted
+
+
+const TABLE := "player_registration"
+const REGISTERED := "registered"
+const PROVISIONAL := "provisional"
+const INELIGIBLE := "ineligible"
+const CLOSED := "closed"
+
+const OK := "ok"
+const PERMIT := "permit"
+
+
+static var _ready_path := ""
+static var _ready := false
+
+
+static func available() -> bool:
+	var path := PLDatabase.current_path()
+	if path == _ready_path:
+		return _ready
+	_ready_path = path
+	_ready = not PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'player_registration';").is_empty()
+	return _ready
+
+
+static func row(player_id: String, competition_id: String) -> Dictionary:
+	if player_id == "" or competition_id == "" or not available():
+		return {}
+	return PLDatabase.row(
+		"SELECT * FROM player_registration WHERE player_id = ? AND competition_id = ?;",
+		[player_id, competition_id])
+
+
+static func rows_of(club_id: String, competition_id: String) -> Array:
+	if club_id == "" or competition_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT r.*, p.name AS player_name, p.nationality AS nationality, p.age AS age, "
+		+ "p.ovr AS ovr, p.role AS role FROM player_registration r "
+		+ "JOIN player p ON p.id = r.player_id "
+		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state <> 'closed' "
+		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
+
+
+static func selectable(player_id: String, competition_id: String) -> bool:
+	if player_id == "":
+		return true
+	var found := row(player_id, competition_id)
+	if found.is_empty():
+		return true
+	var state := str(found.get("state", ""))
+	return state != INELIGIBLE
+
+
+static func ineligible_ids(club_id: String, competition_id: String) -> Dictionary:
+	var out := {}
+	if club_id == "" or competition_id == "" or not available():
+		return out
+	for found in PLDatabase.rows(
+			"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = ? "
+			+ "AND state = 'ineligible';", [club_id, competition_id]):
+		out[str(found["player_id"])] = true
+	return out
+
+
+static func player_of(player_id: String) -> Dictionary:
+	if player_id == "":
+		return {}
+	return PLDatabase.row(
+		"SELECT id, club_id, nationality, age, ovr, role, homegrown_club_id "
+		+ "FROM player WHERE id = ?;", [player_id])
+
+
+static func tally(club_id: String, competition_id: String) -> Dictionary:
+	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
+		[club_id])
+	var association := MarketEligibility.association_of_club(club)
+	var players: Array = []
+	for found in rows_of(club_id, competition_id):
+		var trained := str(found.get("homegrown_club_id", ""))
+		if trained == "":
+			var player := PLDatabase.row(
+				"SELECT homegrown_club_id FROM player WHERE id = ?;",
+				[str(found.get("player_id", ""))])
+			trained = str(player.get("homegrown_club_id", ""))
+		players.append({
+			"nationality": str(found.get("nationality", "")),
+			"age": int(found.get("age", 0)),
+			"homegrown_club_id": trained,
+		})
+	var out := MarketEligibility.tally(players, club_id, competition_id, association)
+	out["association_code"] = association
+	out["competition_id"] = competition_id
+	return out
+
+
+static func state_of(club_id: String, competition_id: String) -> String:
+	var counts := tally(club_id, competition_id)
+	if (MarketEligibility.bands(competition_id, str(counts.get("association_code", "")),
+			counts) as Array).is_empty():
+		return REGISTERED
+	return PROVISIONAL

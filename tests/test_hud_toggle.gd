@@ -26,7 +26,7 @@ func before_all() -> void:
 	game.menus.restore_hud()
 	game.menus.close()
 	game.hud_layer.visible = true
-	game._on_fixture_confirmed("MUN", "MCI")
+	game._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
 
 	TestBriefing.kick(game)
 	game.paused = true
@@ -122,7 +122,10 @@ func test_the_chrome_slides_away_and_leaves_the_score_and_the_toggle() -> void:
 	assert_almost_eq(game.hud.slide, 0.0, 0.001, "the bands never finished sliding away")
 	await _draw()
 	assert_eq(_door("league"), Rect2(), "a hidden band kept its league door")
-	assert_eq(_door("pause"), Rect2(), "a hidden band kept its pause door")
+	assert_eq(game.hud.button_at(HudLayout.controls_rect(vp, game.hud.touch).get_center()), "",
+		"a hidden control bar still answered a press")
+	assert_ne(_door("pause"), Rect2(),
+		"a paused match with the chrome hidden kept no RESUME door at all")
 	assert_eq(_door("hud"), HudLayout.hud_toggle_rect(vp, game.hud.touch), "the pill is not the one door left")
 	assert_ne(_door("team_0"), Rect2(), "the scoreboard stopped being a door")
 	assert_eq(game.hud.button_at(HudLayout.controls_rect(vp, game.hud.touch).get_center()), "",
@@ -156,7 +159,7 @@ func test_the_settings_switch_reads_and_writes_the_same_pref() -> void:
 	game.menus.open_settings()
 	var shell = game.menus.shell
 	assert_true(shell.hud_visible, "the settings sheet did not read the shown default")
-	var r: Rect2 = SettingsScreen.hud_toggle_rect(shell.design_vp())
+	var r: Rect2 = SettingsLayout.hud_toggle_rect(shell.design_vp())
 	assert_gte(r.size.y, 44.0, "the HUD switch is too short to tap")
 	assert_true(shell.button_at(r.get_center()) == "hud", "the switch did not answer a press")
 	shell.click(r.get_center())
@@ -170,10 +173,10 @@ func test_the_settings_switch_reads_and_writes_the_same_pref() -> void:
 
 func test_the_settings_card_holds_both_rows() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
-		var card: Rect2 = SettingsScreen.card_rect(vp)
-		assert_true(card.encloses(SettingsScreen.hud_toggle_rect(vp)), "the HUD switch left the card at %s" % vp)
-		assert_true(card.encloses(SettingsScreen.track_rect(vp)), "the volume track left the card at %s" % vp)
-		assert_false(SettingsScreen.hud_toggle_rect(vp).intersects(SettingsScreen.track_rect(vp)),
+		var card: Rect2 = SettingsLayout.card_rect(vp)
+		assert_true(card.encloses(SettingsLayout.hud_toggle_rect(vp)), "the HUD switch left the card at %s" % vp)
+		assert_true(card.encloses(SettingsLayout.track_rect(vp)), "the volume track left the card at %s" % vp)
+		assert_false(SettingsLayout.hud_toggle_rect(vp).intersects(SettingsLayout.track_rect(vp)),
 			"the two rows overlap at %s" % vp)
 
 func test_a_saved_choice_is_restored_without_animating() -> void:
