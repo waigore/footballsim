@@ -15,8 +15,10 @@ const WAR_COLLAPSED := "war_collapsed"
 const WAR_BLOCKED := "war_blocked"
 const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
 	WAR_BLOCKED]
+const WAR_LIVE := "war_live"
 
 const CAP := 500
+const DIGEST_ROWS := 12
 const RUMOUR_FEE := 5_000_000
 const RUMOUR_TOP := 6
 
@@ -143,7 +145,57 @@ static func count(season_index: int = -1) -> int:
 static func digest(date: String) -> Array:
 	if date == "" or not available():
 		return []
-	return feed(-1, 12, date)
+	var out := feed(-1, DIGEST_ROWS, date)
+	var seen := {}
+	for item in out:
+		var war_id := str((item as Dictionary).get("war_id", ""))
+		if war_id != "":
+			seen[war_id] = true
+	out.append_array(_live(date, seen))
+	out.sort_custom(_newest_first)
+	if out.size() > DIGEST_ROWS:
+		out.resize(DIGEST_ROWS)
+	return out
+
+
+static func _newest_first(a: Dictionary, b: Dictionary) -> bool:
+	var left := str(a.get("date", ""))
+	var right := str(b.get("date", ""))
+	if left != right:
+		return left > right
+	return int(a.get("id", 0)) > int(b.get("id", 0))
+
+
+static func _live(date: String, seen: Dictionary) -> Array:
+	var out: Array = []
+	if PLDatabase.row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_war';").is_empty():
+		return out
+	for row in PLDatabase.rows(
+			"SELECT w.id, w.season_index, w.player_id, w.from_club_id, "
+			+ "COALESCE((SELECT MAX(e.date) FROM market_war_event e WHERE e.war_id = w.id), "
+			+ "w.opens_on) AS last_on, "
+			+ "COALESCE((SELECT MAX(e.id) FROM market_war_event e WHERE e.war_id = w.id), 0) "
+			+ "AS last_event FROM market_war w WHERE w.state = 'open' AND w.closes_on >= ? "
+			+ "ORDER BY last_on DESC, w.id DESC;", [date]):
+		var war: Dictionary = row
+		var war_id := str(war.get("id", ""))
+		if war_id == "" or seen.has(war_id):
+			continue
+		var item := {
+			"id": int(war.get("last_event", 0)), "season_index": int(war.get("season_index", 0)),
+			"date": str(war.get("last_on", "")), "kind": WAR_LIVE, "deal_id": "",
+			"player_id": str(war.get("player_id", "")),
+			"from_club_id": str(war.get("from_club_id", "")), "to_club_id": "", "club_id": "",
+			"war_id": war_id,
+		}
+		item["player_name"] = str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
+			[str(war.get("player_id", ""))]).get("name", ""))
+		item["from_name"] = _club_name(str(war.get("from_club_id", "")))
+		item["to_name"] = ""
+		item["headline"] = headline(item)
+		out.append(item)
+	return out
 
 
 static func feed(season_index: int = -1, limit: int = 50, date: String = "") -> Array:
@@ -200,6 +252,8 @@ static func headline(item: Dictionary) -> String:
 			return "%s MOVE COLLAPSES" % who.to_upper()
 		WAR_BLOCKED:
 			return "GOD BLOCKS THE MOVE FOR %s" % who.to_upper()
+		WAR_LIVE:
+			return "%s STILL IN DEMAND" % who.to_upper()
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
 
 
