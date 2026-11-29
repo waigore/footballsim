@@ -41,6 +41,7 @@ func resume_after_break() -> void:
 func _begin_extra_time() -> void:
 	_grant_extra_time_bench()
 	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
+	stoppage_events = 0
 	for p in players:
 		p.stamina = minf(1.0, p.stamina + 0.03)
 	half = 3

@@ -280,3 +280,19 @@ func test_the_break_cards_read_the_new_phases() -> void:
 		"EXTRA TIME STARTS SHORTLY", "the extra-time card had no hint")
 	assert_eq(HudBannersBand.break_hint("shootout", false, false, false),
 		"PENALTIES DECIDE IT", "the shootout card had no hint")
+
+
+func test_extra_time_resets_the_stoppage_tally() -> void:
+	var eng := _level_engine(205)
+	eng.stoppage_events = 17
+	eng.phase = "et_break"
+	eng.half = 2
+	eng.resume_after_break()
+	assert_eq(int(eng.stoppage_events), 0, "extra time inherited the ninety's stoppage tally")
+	assert_gt(float(eng.added[2]), 0.0, "the first extra period got no added time")
+	eng.stoppage_events = 9
+	eng.phase = "et_break"
+	eng.half = 3
+	eng.resume_after_break()
+	assert_eq(int(eng.stoppage_events), 0, "the second extra period inherited the first's tally")
+	assert_gt(float(eng.added[3]), 0.0, "the second extra period got no added time")
