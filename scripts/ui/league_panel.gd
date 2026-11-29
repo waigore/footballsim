@@ -46,8 +46,6 @@ var active := "nav:fixtures"
 
 
 var touch := false
-var cache := {}
-var icons := {}
 var europe_on := true
 
 var cups := false
@@ -171,70 +169,3 @@ func hit(p: Vector2, vp: Vector2) -> String:
 
 	return ""
 
-
-# gd-tools: no cover start
-
-func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, active_pose: String) -> void:
-
-
-	if active_pose == "":
-		return
-	if slide <= 0.01:
-		_draw_tab(c, vp, fonts)
-		return
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	c.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.0, 0.0, 0.0, 0.42 * eased(slide)))
-	var rect := panel_rect(vp)
-	UiChrome.panel(c, cache, rect, UiChrome.C_BG.lerp(Color(0.02, 0.03, 0.04), 0.5), 0,
-		Color(0.96, 0.78, 0.30, 0.35), 1)
-	c.draw_rect(Rect2(rect.position.x + rect.size.x - 3.0, 0.0, 3.0, vp.y), UiChrome.C_GOLD)
-	var head := float(metrics(vp, items().size())["head"])
-	UiChrome.text(c, Vector2(rect.position.x + 22.0, head - 50.0), "LEAGUE", 12, UiChrome.C_GOLD, bold)
-	UiChrome.text(c, Vector2(rect.position.x + 22.0, head - 30.0), "NAVIGATION", 10, UiChrome.C_DIM, med)
-	c.draw_rect(Rect2(rect.position.x + 22.0, head - 18.0, rect.size.x - 46.0, 1.0), UiChrome.C_BORDER)
-	var list := items()
-	for i in range(list.size()):
-		_draw_item(c, vp, list[i], i, active_pose, fonts)
-	UiChrome.text(c, Vector2(rect.position.x + 22.0, vp.y - 18.0),
-		"LONG-PRESS A TEAM NAME TO MARK IT", 8, UiChrome.C_DIM, med)
-
-func _draw_item(c: CanvasItem, vp: Vector2, item: Dictionary, index: int, active_pose: String,
-		fonts: Dictionary) -> void:
-	var rect := item_rect(vp, index)
-	var on := str(item["pose"]) == active_pose
-	if on:
-		UiChrome.panel(c, cache, rect, Color(0.96, 0.78, 0.30, 0.16), 6, Color(0.96, 0.78, 0.30, 0.55), 1)
-		c.draw_rect(Rect2(rect.position.x + 1.0, rect.position.y + 8.0, 3.0, rect.size.y - 16.0), UiChrome.C_GOLD)
-	var ink: Color = UiChrome.C_GOLD if on else UiChrome.C_SOFT
-	var icon_y: float = rect.position.y + (rect.size.y - 22.0) * 0.5
-	_draw_icon(c, str(item["icon"]), Rect2(rect.position.x + 16.0, icon_y, 22.0, 22.0), ink)
-	UiChrome.text(c, Vector2(rect.position.x + 50.0, rect.position.y + rect.size.y * 0.5 + 4.0),
-		str(item["label"]), 12, UiChrome.C_TEXT if on else UiChrome.C_SOFT, fonts["bold"])
-
-func _draw_icon(c: CanvasItem, name: String, rect: Rect2, ink: Color) -> void:
-	var tex: Texture2D = icons.get(name, null)
-	if tex == null:
-		tex = load("res://assets/ui/league/%s.png" % name)
-		icons[name] = tex
-	if tex != null:
-		c.draw_texture_rect(tex, rect, false, ink)
-
-
-func _draw_tab(c: CanvasItem, vp: Vector2, fonts: Dictionary) -> void:
-	var rect := tab_rect(vp)
-	if touch:
-		UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 7, Color(0.96, 0.78, 0.30, 0.55), 1)
-		var rules: float = rect.position.y + rect.size.y * 0.26
-		for i in range(3):
-			c.draw_rect(Rect2(rect.position.x + (rect.size.x - 22.0) * 0.5,
-				rules + float(i) * 6.0, 22.0, 2.0), UiChrome.C_GOLD)
-		UiChrome.text_c(c, rect.get_center().x, rect.end.y - 7.0, "NAV", 9, UiChrome.C_GOLD,
-			fonts.get("bold", null))
-		return
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.35), 1)
-	for i in range(3):
-		c.draw_rect(Rect2(rect.position.x + 7.0, rect.position.y + 44.0 + float(i) * 7.0, 10.0, 2.0),
-			UiChrome.C_GOLD)
-
-# gd-tools: no cover end
