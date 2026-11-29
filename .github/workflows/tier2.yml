@@ -257,6 +257,7 @@ jobs:
             --broken bonus_uncounted=tools/formal/market/broken/bonus_uncounted.als \
             --broken wage_skipped=tools/formal/market/broken/wage_skipped.als \
             --broken arrears_ignored=tools/formal/market/broken/arrears_ignored.als \
+            --broken tv_twin=tools/formal/market/broken/tv_twin.als \
             --fail-file .gd-tools/alloy-ci.json 2>&1 | tee .gd-tools/alloy.log
 
       - name: Upload Alloy report

@@ -24,7 +24,7 @@ const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd
 const FAMILIES := {
 	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN],
 	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE],
-	"month": [WAGE, ARREARS],
+	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
 }
