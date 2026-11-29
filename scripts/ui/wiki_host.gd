@@ -5,8 +5,11 @@ extends RefCounted
 const LAYER := 30
 
 var game = null
+var port: HostPort = null
+var bus: UiBus = null
 var screen = null
 var layer: CanvasLayer = null
+var season: LeagueSeason = null
 
 var pointer: SheetPointer = null
 var from_select := false
@@ -17,6 +20,9 @@ var was_paused := false
 
 func _init(host) -> void:
 	game = host
+	port = HostPort.new(host)
+	bus = UiBus.make()
+	bus.data_changed.connect(_on_data_changed)
 
 func build() -> void:
 	if layer != null or game == null:
@@ -41,7 +47,7 @@ func is_open() -> bool:
 
 
 func open_page(page: String, id: String) -> void:
-	_open(page, id, bool(game.select_open), false)
+	_open(page, id, port.select_open(), false)
 
 
 func open_page_over_league(page: String, id: String) -> void:
@@ -53,28 +59,56 @@ func _open(page: String, id: String, over_select: bool, over_league: bool) -> vo
 	reset_pointer()
 	from_select = over_select
 	from_league = over_league
-	was_paused = bool(game.paused)
-	game.paused = true
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if from_select and game.sel_layer != null:
-		game.sel_layer.visible = false
-	if from_league and game.menus != null and game.menus.league != null:
-		game.menus.league.cover_for_wiki(true)
+	was_paused = port.paused()
+	port.set_paused(true)
+	port.set_hud_visible(false)
+	if from_select:
+		port.set_select_visible(false)
+	if from_league:
+		var league = league_host()
+		if league != null:
+			league.cover_for_wiki(true)
 	layer.visible = true
 	screen.mouse = Vector2(-1000, -1000)
-	screen.touch = game.touch
-	screen.ui_scale = game.chrome_scale
-	layer.transform = Transform2D.IDENTITY.scaled(Vector2(game.chrome_scale, game.chrome_scale))
+	screen.touch = port.touch()
+	screen.ui_scale = port.chrome_scale()
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
 	screen.visible = true
+	bind_season(LeagueSeason.active)
 	screen.open(page, id)
 
 
-func _on_interest_toggled(club_id: String) -> void:
-	var season = LeagueSeason.active
-	if season == null or club_id == "":
+func bind_season(target: LeagueSeason) -> void:
+	if season == target:
 		return
-	season.set_interest(club_id, not season.record.interest.is_interested(club_id))
+	season = target
+	if bus != null:
+		bus.bind_season(season)
+	if screen != null:
+		screen.bind_season(season)
+
+
+func league_host():
+	var menus = port.menus()
+	if menus == null or not ("league" in menus):
+		return null
+	return menus.league
+
+
+func _on_data_changed(scope: String) -> void:
+	if scope != "season" and scope != "match":
+		return
+	if not is_open():
+		return
+	screen.state.changed.emit("season")
+
+
+func _on_interest_toggled(club_id: String) -> void:
+	var target = season if season != null else LeagueSeason.active
+	if target == null or club_id == "":
+		return
+	target.set_interest(club_id, not target.record.interest.is_interested(club_id))
 	if screen != null:
 		screen.queue_redraw()
 
@@ -90,27 +124,27 @@ func _on_screen_closed() -> void:
 
 		from_league = false
 		from_select = false
-		if game.menus != null and game.menus.league != null:
-			game.menus.league.cover_for_wiki(false)
+		var league = league_host()
+		if league != null:
+			league.cover_for_wiki(false)
 		return
 	if from_select:
-		if game.sel_layer != null:
-			game.sel_layer.visible = true
-			if game.selector != null:
-				game.selector.visible = true
-		game.paused = true
+		port.set_select_visible(true)
+		if "selector" in game and game.selector != null:
+			game.selector.visible = true
+		port.set_paused(true)
 	else:
-		if game.hud_layer != null:
-			game.hud_layer.visible = true
-		game.paused = was_paused
+		port.set_hud_visible(true)
+		port.set_paused(was_paused)
 	from_select = false
 
 func sync_scale() -> void:
 	if layer == null:
 		return
-	layer.transform = Transform2D.IDENTITY.scaled(Vector2(game.chrome_scale, game.chrome_scale))
-	screen.ui_scale = game.chrome_scale
-	screen.touch = game.touch
+	var scale := port.chrome_scale()
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
+	screen.ui_scale = scale
+	screen.touch = port.touch()
 
 
 func handle_input(event: InputEvent) -> void:
@@ -127,4 +161,4 @@ func reset_pointer() -> void:
 		pointer.reset()
 
 func _point(event: InputEvent) -> Vector2:
-	return event.position / maxf(game.chrome_scale, 0.001)
+	return event.position / maxf(port.chrome_scale(), 0.001)

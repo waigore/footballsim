@@ -43,8 +43,7 @@ func click(id: String) -> void:
 	elif id.begins_with("currency:"):
 		screen.set_currency(id.substr(9))
 	elif id.begins_with("crumb:"):
-		screen.nav.truncate_to(int(id.substr(6)))
-		screen._refresh()
+		screen.state.truncate_to(int(id.substr(6)))
 	elif id.begins_with("interest:"):
 		screen.interest_toggled.emit(id.substr(9))
 	elif id.begins_with("page:"):
