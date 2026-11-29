@@ -21,14 +21,14 @@ func draw_backdrop(vp: Vector2) -> void:
 	if shell.stills.is_empty():
 		shell.draw_rect(Rect2(Vector2.ZERO, vp), UiChrome.C_BG)
 		return
-	var cur: int = MenuScreen.current_still(shell.motion)
+	var cur: int = MenuStills.current(shell.motion)
 	shell.draw_texture_rect(shell.stills[cur % shell.stills.size()],
-		MenuScreen.ken_rect(vp, cur, shell.motion), false)
-	var a: float = MenuScreen.fade_alpha(shell.motion)
+		MenuStills.ken_rect(vp, cur, shell.motion), false)
+	var a: float = MenuStills.fade_alpha(shell.motion)
 	if a > 0.001:
-		var nxt: int = MenuScreen.next_still(shell.motion)
+		var nxt: int = MenuStills.next(shell.motion)
 		shell.draw_texture_rect(shell.stills[nxt % shell.stills.size()],
-			MenuScreen.ken_rect(vp, nxt, shell.motion), false, Color(1, 1, 1, a))
+			MenuStills.ken_rect(vp, nxt, shell.motion), false, Color(1, 1, 1, a))
 	shell.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.18))
 	if shell.scrim != null:
 		shell.draw_texture_rect(shell.scrim, Rect2(Vector2.ZERO, vp), false)

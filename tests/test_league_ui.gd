@@ -36,7 +36,7 @@ func vp() -> Vector2:
 	return game.menus.shell.design_vp()
 
 func door(id: String) -> Rect2:
-	for b in MenuScreen.door_rects(vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(vp(), bool(game.menus.shell.has_match)):
 		if str(b["id"]) == id:
 			return b["rect"]
 	return Rect2()
@@ -113,7 +113,7 @@ func _leave_season() -> void:
 
 func test_the_menu_offers_new_and_load_league() -> void:
 	var ids: Array = []
-	for b in MenuScreen.door_rects(vp(), false):
+	for b in MenuLayout.door_rects(vp(), false):
 		ids.append(str(b["id"]))
 	assert_true(ids.has("new_league"), "the menu has no New League door")
 	assert_true(ids.has("load_league"), "the menu has no Load League door")
