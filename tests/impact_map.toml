@@ -126,6 +126,8 @@ suites = [
   "test_league_ui.gd",
   # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls (#514).
   "test_ui_plan_rows.gd",
+  # The nav drawer's Control tree (#514): its tab, rows and gold edge.
+  "test_ui_league_drawer.gd",
   "test_league_sheets.gd",
   "test_league_nav_stack.gd",
   "test_league_doors.gd",
@@ -420,6 +422,8 @@ suites = [
   "test_league_sheets.gd",
   "test_league_doors.gd",
   "test_league_panel_ui.gd",
+  # The nav drawer's Control tree (#514): its tab, rows and gold edge.
+  "test_ui_league_drawer.gd",
   "test_league_nav_stack.gd",
   "test_wiki_render.gd",
   "test_squad_list.gd",
