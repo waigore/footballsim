@@ -1,0 +1,222 @@
+class_name PreMatchSide
+extends Control
+
+const ROW := 15.0
+const ROWS_MAX := 4
+const QUOTE_H := 46.0
+const QUOTE_LINES := 2
+
+var sheet = null
+var side := 0
+var data: Dictionary = {}
+
+var _accent: ColorRect = null
+var _abbr: Label = null
+var _name: Label = null
+var _strip: Label = null
+var _pitch: PreMatchPitch.Pitch = null
+var _out_head: Label = null
+var _rows: Array = []
+var _more: Label = null
+var _quote: Panel = null
+var _quote_by: Label = null
+var _quote_lines: Array = []
+
+
+func _init(host: Control, which: int) -> void:
+	sheet = host
+	side = which
+	name = "Side" if which == 0 else "SideAway"
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	_build()
+
+
+func _build() -> void:
+	var tag := "Home" if side == 0 else "Away"
+	_accent = ColorRect.new()
+	_accent.name = tag + "Accent"
+	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_accent)
+	_abbr = _label(tag + "Abbr", 20, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_abbr.add_theme_color_override("font_color", UiTheme.color(&"text"))
+	add_child(_abbr)
+	_name = _label(tag + "Name", 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_name.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_name)
+	_strip = _label(tag + "Strip", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_strip.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_strip)
+	_pitch = PreMatchPitch.Pitch.new()
+	_pitch.name = tag + "Pitch"
+	_pitch.fonts = UiTheme.fonts()
+	add_child(_pitch)
+	_out_head = _label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_out_head.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_out_head)
+	for i in range(ROWS_MAX):
+		var left := _label("%sOut%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var right := _label("%sOutRight%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		right.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+		add_child(left)
+		add_child(right)
+		_rows.append({"left": left, "right": right})
+	_more = _label(tag + "OutMore", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_more.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_more)
+	_quote = Panel.new()
+	_quote.name = tag + "Quote"
+	_quote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiTheme.box(&"Panel", &"panel")
+	if box != null:
+		box.set_corner_radius_all(6)
+		box.border_color = Color(0.96, 0.78, 0.30, 0.22)
+		_quote.add_theme_stylebox_override("panel", box)
+	add_child(_quote)
+	_quote_by = _label(tag + "QuoteBy", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_quote_by.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_quote_by)
+	for i in range(QUOTE_LINES):
+		var line := _label("%sQuoteLine%d" % [tag, i], 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+		line.add_theme_color_override("font_color", UiTheme.color(&"soft"))
+		add_child(line)
+		_quote_lines.append(line)
+
+
+func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) -> void:
+	var key := "home" if side == 0 else "away"
+	var team: Dictionary = data.get(key, {})
+	var bold := UiTheme.bold()
+	_accent.color = team.get("color", UiTheme.color(&"gold"))
+	_accent.position = Vector2(pitch_rect.position.x, pitch_rect.position.y - 20.0)
+	_accent.size = Vector2(3.0, 16.0)
+	var abbr_text := str(team.get("abbr", ""))
+	_abbr.text = abbr_text
+	_place(
+		_abbr,
+		Vector2(pitch_rect.position.x + 10.0, pitch_rect.position.y - 6.0),
+		20,
+		maxf(pitch_rect.size.x - 20.0, 0.0)
+	)
+	var name_x: float = (
+		pitch_rect.position.x
+		+ 10.0
+		+ bold.get_string_size(abbr_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		+ 10.0
+	)
+	_name.text = str(team.get("name", "")).to_upper()
+	_place(
+		_name,
+		Vector2(name_x, pitch_rect.position.y - 7.0),
+		11,
+		maxf(pitch_rect.end.x - name_x, 0.0)
+	)
+	_strip.text = PreMatchScreen.strip_line(
+		team, int(data.get(key + "_position", 0)), str(data.get(key + "_form", ""))
+	)
+	_place(
+		_strip, Vector2(pitch_rect.position.x, pitch_rect.position.y - 7.0), 10, pitch_rect.size.x
+	)
+	_pitch.position = pitch_rect.position
+	_pitch.size = pitch_rect.size
+	_pitch.set_side(team, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
+	_settle_out(key, out_rect, rows)
+	_settle_quote(key, quote_rect)
+
+
+func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
+	var absences: Array = data.get(key + "_absences", [])
+	_out_head.text = "OUT · %d" % absences.size()
+	_place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
+	var shown := mini(absences.size(), rows)
+	for i in range(ROWS_MAX):
+		var row: Dictionary = _rows[i]
+		var left: Label = row["left"]
+		var right: Label = row["right"]
+		var on := i < shown
+		left.visible = on
+		right.visible = on
+		if not on:
+			continue
+		var entry: Dictionary = absences[i]
+		var kind := str(entry.get("kind", ""))
+		var tag := "CUP" if kind == "cup_tied" else ("INJ" if kind == "injury" else "BAN")
+		var ink: Color = UiTheme.color(&"soft")
+		if tag == "BAN":
+			ink = UiTheme.color(&"danger")
+		elif tag == "CUP":
+			ink = UiTheme.color(&"gold")
+		left.text = "%s  %s" % [tag, str(entry.get("name", "")).to_upper()]
+		left.add_theme_color_override("font_color", ink)
+		right.text = str(entry.get("label", ""))
+		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
+		_place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
+		_place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
+	_more.visible = true
+	if absences.size() > shown:
+		_more.text = "+%d MORE" % (absences.size() - shown)
+		_place(
+			_more,
+			Vector2(out_rect.position.x, out_rect.position.y + ROW * (shown + 1) + 6.0),
+			10,
+			out_rect.size.x
+		)
+	elif absences.is_empty():
+		_more.text = "NO ABSENCES"
+		_place(
+			_more,
+			Vector2(out_rect.position.x, out_rect.position.y + ROW + 6.0),
+			10,
+			out_rect.size.x
+		)
+	else:
+		_more.visible = false
+
+
+func _settle_quote(key: String, quote_rect: Rect2) -> void:
+	_quote.position = quote_rect.position
+	_quote.size = quote_rect.size
+	var quote: Dictionary = data.get(key + "_quote", {})
+	_quote_by.text = str(quote.get("by", ""))
+	_place(
+		_quote_by,
+		Vector2(quote_rect.position.x + 10.0, quote_rect.position.y + 16.0),
+		10,
+		maxf(quote_rect.size.x - 20.0, 0.0)
+	)
+	var lines := PreMatchView.wrap_text(
+		str(quote.get("line", "")), quote_rect.size.x - 20.0, QUOTE_LINES, 11
+	)
+	for i in range(QUOTE_LINES):
+		var line: Label = _quote_lines[i]
+		line.visible = i < lines.size()
+		if line.visible:
+			line.text = str(lines[i])
+			_place(
+				line,
+				Vector2(
+					quote_rect.position.x + 10.0, quote_rect.position.y + 30.0 + float(i) * 13.0
+				),
+				11,
+				maxf(quote_rect.size.x - 20.0, 0.0)
+			)
+
+
+func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
+	var font: Font = label.get_theme_font("font")
+	var ascent: float = font.get_ascent(px) if font != null else float(px)
+	label.position = Vector2(baseline.x, baseline.y - ascent)
+	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
+
+
+func _label(node_name: String, px: int, align: int, bold: bool) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.horizontal_alignment = align
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	label.add_theme_font_size_override("font_size", px)
+	return label

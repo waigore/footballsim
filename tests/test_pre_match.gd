@@ -190,9 +190,9 @@ func test_the_doors_lay_out_inside_the_window() -> void:
 func test_a_press_reaches_its_door() -> void:
 	var screen := PreMatchScreen.new()
 	screen.setup(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null))
+	screen.visible = true
 	screen.size = Vector2(1280.0, 720.0)
 	var rects := screen.layout(Vector2(1280.0, 720.0))
-	screen.buttons = rects["buttons"]
 	for b in rects["buttons"]:
 		var r: Rect2 = b["rect"]
 		assert_eq(screen.button_at(r.get_center()), str(b["id"]), "a door is not under its own centre")
