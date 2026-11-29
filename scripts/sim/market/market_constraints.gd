@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const DEFERRED := [
-	"C-WAGE-03", "C-PRIZE-01", "C-PRIZE-02", "C-ARREARS-01", "C-ARREARS-02",
+	"C-PRIZE-01", "C-PRIZE-02",
 ]
 const SCOPES := ["deal", "world", "month", "rollback", "boot"]
 const META_KEY := "constraint_breaches"
@@ -19,11 +19,12 @@ const CASH := preload("res://scripts/sim/market/constraints/constraint_cash.gd")
 const LOAN := preload("res://scripts/sim/market/constraints/constraint_loan.gd")
 const BOOT := preload("res://scripts/sim/market/constraints/constraint_boot.gd")
 const WAGE := preload("res://scripts/sim/market/constraints/constraint_wage.gd")
+const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrears.gd")
 
 const FAMILIES := {
 	"deal": [MONEY, AMORT, FFP, DEAL, REG, FORCE, CASH, LOAN],
-	"world": [MONEY, AMORT, FFP, DEAL, REG, FORCE, LOAN, WAGE],
-	"month": [],
+	"world": [MONEY, AMORT, FFP, DEAL, REG, FORCE, LOAN, WAGE, ARREARS],
+	"month": [WAGE, ARREARS],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
 }

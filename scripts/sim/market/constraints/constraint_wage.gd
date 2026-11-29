@@ -3,13 +3,20 @@ extends RefCounted
 
 
 static func ids() -> Array:
-	return ["C-WAGE-01", "C-WAGE-02"]
+	return ["C-WAGE-01", "C-WAGE-02", "C-WAGE-03"]
 
 
 static func check(ctx: Dictionary) -> Array:
+	match str(ctx.get("scope", "")):
+		"deal":
+			return []
+		"month":
+			return _posted(ctx) + _budget()
+	return _checked(ctx)
+
+
+static func _checked(ctx: Dictionary) -> Array:
 	var out: Array = []
-	if str(ctx.get("scope", "")) == "deal":
-		return out
 	for club_id in _clubs(ctx):
 		if MarketFinance.wage_budget(club_id) <= 0:
 			continue
@@ -17,6 +24,51 @@ static func check(ctx: Dictionary) -> Array:
 		out.append_array(_refuses(ctx, probe))
 		out.append_array(_stamps(ctx, probe))
 	out.append_array(_stamped())
+	return out
+
+
+static func _posted(ctx: Dictionary) -> Array:
+	var out: Array = []
+	if not MarketFinance.available():
+		return out
+	var held: Array = ctx.get("wage_short", [])
+	if not held.is_empty():
+		var row: Dictionary = held[0]
+		out.append(ConstraintCommon.breach("C-WAGE-03",
+			"%s posted %d of wages, not a twelfth of %d" % [str(row.get("club_id", "")),
+				int(row.get("amount", 0)), MarketFinance.annual_wages(str(row.get("club_id", "")))]))
+		return out
+	var latest := str(PLDatabase.row(
+		"SELECT MAX(date) AS day FROM club_ledger WHERE kind = ?;",
+		[MarketFinance.KIND_WAGE]).get("day", ""))
+	if latest == "":
+		return out
+	for row in PLDatabase.rows(
+			"SELECT club_id, amount FROM club_ledger WHERE kind = ? AND date = ? "
+			+ "AND amount < 0 ORDER BY club_id, id LIMIT 400;",
+			[MarketFinance.KIND_WAGE, latest]):
+		var club_id := str(row.get("club_id", ""))
+		var paid := absi(int(row.get("amount", 0)))
+		var bill := MarketFinance.annual_wages(club_id)
+		var twelfth := int(round(float(bill) / 12.0))
+		if twelfth <= 0 or absi(paid - twelfth) <= 1:
+			continue
+		out.append(ConstraintCommon.breach("C-WAGE-03",
+			"%s posted %d of wages, a twelfth of %d is %d" % [club_id, paid, bill, twelfth]))
+	return out
+
+
+static func _budget() -> Array:
+	var out: Array = []
+	var share := MarketRules.number("wage", "budget_share", 0.55)
+	for row in PLDatabase.rows("SELECT club_id, revenue_base, wage_budget FROM club_finance "
+		+ "WHERE revenue_base > 0 ORDER BY club_id LIMIT 4;"):
+		var expected := int(round(float(row.get("revenue_base", 0)) * share))
+		if int(row.get("wage_budget", 0)) >= expected:
+			continue
+		out.append(ConstraintCommon.breach("C-WAGE-03",
+			"%s holds a %d budget, below the %d its revenue anchors" % [
+				str(row.get("club_id", "")), int(row.get("wage_budget", 0)), expected]))
 	return out
 
 
