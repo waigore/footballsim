@@ -108,7 +108,7 @@ func open_menu() -> void:
 	port.clear_select()
 	_hide_chrome()
 	if shell != null:
-		shell.open_menu(match_port.match_started())
+		shell.nav.open_menu(match_port.match_started())
 
 func open_settings() -> void:
 	var wiki = port.wiki()
@@ -117,15 +117,15 @@ func open_settings() -> void:
 	port.set_paused(true)
 	_hide_chrome()
 	if shell != null:
-		shell.open_settings()
+		shell.nav.open_settings()
 
 func ask_quit() -> void:
 	if shell != null:
-		shell.open_quit_confirm()
+		shell.nav.open_quit_confirm()
 
 func close(keep_music: bool = false) -> void:
 	if shell != null:
-		shell.close(keep_music)
+		shell.nav.close(keep_music)
 
 
 func pose(dev) -> void:
@@ -139,7 +139,7 @@ func pose(dev) -> void:
 		open_menu()
 		match_port.open_select(true)
 	if dev.open_confirm and shell != null:
-		shell.open_quit_confirm()
+		shell.nav.open_quit_confirm()
 
 func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	if shell == null:
@@ -149,7 +149,7 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	layer.transform = frame
 	shell.ui_scale = scale
 	shell.touch = touch
-	shell.relayout()
+	shell.nav.relayout()
 	shell.queue_redraw()
 
 

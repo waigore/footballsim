@@ -162,7 +162,7 @@ func test_escape_on_the_match_raises_a_confirm_and_cancel_returns() -> void:
 
 func test_the_confirm_doors_take_a_real_mouse_click() -> void:
 	game.menus.open_menu()
-	game.menus.shell.open_quit_confirm()
+	game.menus.shell.nav.open_quit_confirm()
 	var cancel: Vector2 = game.menus.shell.confirm.rect_for("cancel").get_center()
 	_mouse_drag(cancel)
 	assert_true(game.menus.shell.confirm._no.hover, "hovering the cancel door did not light it")
@@ -207,16 +207,16 @@ func test_settings_volume_applies_immediately_and_persists() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "Back from settings did not return to the menu")
 	press(door("settings"))
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_SETTINGS, "Settings did not reopen from the menu")
-	game.menus.shell.open_menu(true)
+	game.menus.shell.nav.open_menu(true)
 	assert_almost_eq(game.menus.shell.volume, 0.8, 0.03, "the saved volume did not survive reopening the menu")
 
 func test_zero_volume_is_silent_music_but_a_real_setting() -> void:
-	game.menus.shell.set_volume(0.0)
+	game.menus.shell.nav.set_volume(0.0)
 	assert_true(game.menus.shell.music.is_silent(), "0% did not mute the player")
 	assert_almost_eq(Prefs.load_bgm(PREFS), 0.0, 0.0001, "0% was not saved")
-	game.menus.shell.set_volume(1.4)
+	game.menus.shell.nav.set_volume(1.4)
 	assert_almost_eq(game.menus.shell.volume, 1.0, 0.0001, "an over-loud value was not clamped")
-	game.menus.shell.set_volume(0.7)
+	game.menus.shell.nav.set_volume(0.7)
 
 
 func test_the_hud_menu_door_returns_to_the_menu() -> void:
@@ -315,11 +315,11 @@ func test_the_shell_draws_every_sheet_headless() -> void:
 	game.menus.open_settings()
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame
-	game.menus.shell.open_quit_confirm()
+	game.menus.shell.nav.open_quit_confirm()
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "the quit sheet was not the drawn pose")
-	game.menus.shell.cancel_confirm()
+	game.menus.shell.nav.cancel_confirm()
 
 func test_the_product_is_named_football_sim() -> void:
 	assert_eq(str(ProjectSettings.get_setting("application/config/name")), "Football Sim", "the window/product name was not renamed")
@@ -368,11 +368,11 @@ func test_the_settings_bar_drags_and_steps() -> void:
 	assert_almost_eq(game.menus.shell.volume, 0.2, 0.04, "dragging the track did not follow the pointer")
 	_mouse_release(Vector2(track.position.x + track.size.x * 0.2, track.position.y + 2.0))
 	assert_false(game.menus.shell.settings.dragging, "releasing the slider left it dragging")
-	game.menus.shell.set_volume(0.7)
+	game.menus.shell.nav.set_volume(0.7)
 
 func test_keyboard_walks_every_sheet() -> void:
-	game.menus.shell.open_menu(false)
-	game.menus.shell.set_volume(0.5)
+	game.menus.shell.nav.open_menu(false)
+	game.menus.shell.nav.set_volume(0.5)
 	assert_true(game.menus.shell.key(KEY_S), "S did not open settings")
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_SETTINGS, "S did not land on settings")
 	assert_true(game.menus.shell.key(KEY_LEFT), "left arrow was ignored on settings")
@@ -400,22 +400,22 @@ func test_hit_tests_cover_every_sheet() -> void:
 	assert_eq(game.menus.shell.button_at(sheet.rect_for("minus").get_center()), "minus", "minus did not hit")
 	assert_eq(game.menus.shell.button_at(sheet.rect_for("plus").get_center()), "plus", "plus did not hit")
 	assert_eq(game.menus.shell.button_at(sheet.rect_for("back").get_center()), "back", "back did not hit")
-	game.menus.shell.open_quit_confirm()
+	game.menus.shell.nav.open_quit_confirm()
 	assert_eq(game.menus.shell.button_at(game.menus.shell.confirm.rect_for("confirm").get_center()), "confirm", "quit did not hit")
 	assert_eq(game.menus.shell.button_at(game.menus.shell.confirm.rect_for("cancel").get_center()), "cancel", "cancel did not hit")
 	assert_false(game.menus.shell.key(KEY_X), "the confirm took an unrelated key")
-	game.menus.shell.cancel_confirm()
+	game.menus.shell.nav.cancel_confirm()
 
 func test_confirm_from_the_match_dims_the_pitch_and_cancels_back() -> void:
 	game.menus.close()
 	game.hud_layer.visible = true
-	game.menus.shell.open_quit_confirm()
+	game.menus.shell.nav.open_quit_confirm()
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "Esc from the match did not raise the confirm")
 	assert_eq(game.menus.shell.prev_screen, AppShell.SCREEN_NONE, "a match-side confirm thinks a menu is underneath")
 	assert_eq(game.menus.layer.layer, MenuHost.CONFIRM_LAYER, "the confirm did not move above the chrome")
 	game.menus.shell.queue_redraw()
 	await get_tree().process_frame
-	game.menus.shell.cancel_confirm()
+	game.menus.shell.nav.cancel_confirm()
 	assert_false(game.menus.active(), "cancelling the match-side confirm left the shell up")
 	assert_eq(game.menus.layer.layer, MenuHost.SHEET_LAYER, "the shell stayed raised after the cancel")
 	assert_true(game.hud_layer.visible, "cancelling the match-side confirm hid the pitch")
@@ -430,10 +430,10 @@ func test_an_inactive_shell_swallows_nothing() -> void:
 func test_closing_keeps_music_only_for_fixture_setup() -> void:
 	game.menus.open_menu()
 	assert_true(game.menus.shell.music.wanted, "the menu did not start its music")
-	game.menus.shell.close(true)
+	game.menus.shell.nav.close(true)
 	assert_true(game.menus.shell.music.wanted, "walking to fixture setup stopped the music")
-	game.menus.shell.open_menu(true)
-	game.menus.shell.close()
+	game.menus.shell.nav.open_menu(true)
+	game.menus.shell.nav.close()
 	assert_false(game.menus.shell.music.wanted, "closing the shell kept the music")
 
 func test_the_backdrop_falls_back_and_crossfades() -> void:
