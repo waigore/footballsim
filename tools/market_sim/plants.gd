@@ -46,16 +46,50 @@ static func scope(spec: Dictionary, fallback: String = "world") -> String:
 static func sql(spec: Dictionary) -> Array:
 	var out: Array = []
 	for statement in spec.get("sql", []):
-		out.append(str(statement))
+		if typeof(statement) == TYPE_DICTIONARY:
+			out.append(statement)
+		else:
+			out.append(str(statement))
 	return out
 
 
 static func apply_sql(spec: Dictionary, deal_id: String) -> void:
-	for statement in sql(spec):
-		var args: Array = []
+	for raw in sql(spec):
+		if typeof(raw) == TYPE_DICTIONARY:
+			_execute(str((raw as Dictionary).get("sql", "")),
+				(raw as Dictionary).get("binds", []), deal_id)
+		else:
+			_execute(str(raw), [], deal_id)
+
+
+static func _execute(statement: String, binds: Array, deal_id: String) -> void:
+	var args: Array = []
+	if binds.is_empty():
 		for _i in range(statement.count("?")):
 			args.append(deal_id)
-		PLDatabase.execute(statement, args)
+	else:
+		for bind in binds:
+			args.append(_bind(str(bind), deal_id))
+	PLDatabase.execute(statement, args)
+
+
+static func _bind(name: String, deal_id: String) -> Variant:
+	match name:
+		"deal":
+			return deal_id
+		"prize_season":
+			return int(_prize_row().get("season_index", 0))
+		"prize_counterparty":
+			return str(_prize_row().get("counterparty", ""))
+		"tv_counterparty":
+			var parts := str(_prize_row().get("counterparty", "")).split(":", true, 1)
+			return "tv:" + str(parts[0])
+	return name
+
+
+static func _prize_row() -> Dictionary:
+	return PLDatabase.row("SELECT season_index, counterparty FROM club_ledger WHERE kind = ? "
+		+ "AND counterparty LIKE 'PL:%' ORDER BY id LIMIT 1;", [MarketFinance.KIND_PRIZE])
 
 
 static func overrides(spec: Dictionary, deal_id: String) -> Dictionary:

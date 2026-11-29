@@ -516,6 +516,8 @@ suites = [
   "test_league_cups.gd",
   "test_cup_season.gd",
   "test_league_cup_ui.gd",
+  # A cup night's book: appearances, cards and knocks on the auto path.
+  "test_cup_settle.gd",
   # Multi-season (#440): the season-scoped schema, the one settle step, the
   # rollover, the archives and the podium's NEW SEASON door.
   "test_season_rollover.gd",
@@ -570,6 +572,21 @@ suites = [
   "test_cup_season.gd",
   "test_league_europe.gd",
   "test_market_contracts.gd",
+]
+
+# A cup night's own book (DR-20261129-08): the auto path records appearances,
+# cards and knocks like the league path already does. The season loop, the cup
+# engine, availability and the report's highlights are the readers.
+[domains.cup_settle]
+suites = [
+  "test_cup_settle.gd",
+  "test_cup_season.gd",
+  "test_league_cups.gd",
+  "test_season_availability.gd",
+  "test_league_season.gd",
+  "test_goal_highlights.gd",
+  "test_pre_match.gd",
+  "test_market_prize.gd",
 ]
 
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
@@ -951,12 +968,19 @@ domain = "squad_list"
 match = "scripts/sim/league/league_clock.gd*"
 domain = "market_ai"
 
-# The season loop that records cup/UEFA appearances: keep a sim edit on the
-# season/cup/Europe suites instead of the whole league UI group.
+# A cup night's own book: appearances, cards and knocks on the auto path
+# (DR-20261129-10). This file is also the prize call site (#597), so the prize
+# suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "season_sim"
+domain = "cup_settle"
 
+[[rules]]
+match = "scripts/sim/league/league_settle.gd*"
+domain = "cup_settle"
+
+# Cup/UEFA appearance readers on the watch path and report (#653): keep those
+# edits on the season/cup/Europe suites instead of the whole league UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "season_sim"
@@ -978,10 +1002,6 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/league_cup_state.gd*"
-domain = "market_prize"
-
-[[rules]]
-match = "scripts/sim/league/league_season_sim.gd*"
 domain = "market_prize"
 
 [[rules]]
@@ -1185,6 +1205,17 @@ domain = "market"
 match = "tools/market_sim/plants.gd*"
 domain = "market_constraints"
 
+# The constraint oracle and the Tier B fuzz (#587, #591): ahead of the
+# tools/market_sim/*.gd* catch-all so an oracle or fuzz edit runs its own suite
+# instead of only the sandbox.
+[[rules]]
+match = "tools/market_sim/constraints.gd*"
+domain = "market_constraints"
+
+[[rules]]
+match = "tools/market_sim/fuzz.gd*"
+domain = "market_fuzz"
+
 [[rules]]
 match = "tools/market_sim/*.gd*"
 domain = "market"
@@ -1304,18 +1335,8 @@ match = "scripts/sim/market/constraints/**"
 domain = "market_constraints"
 
 [[rules]]
-match = "tools/market_sim/constraints.gd*"
-domain = "market_constraints"
-
-[[rules]]
 match = "tests/test_market_constraints.gd*"
 domain = "market_constraints"
-
-# The Tier B fuzz (#591): the verb and its suite. Ahead of the broad
-# tools/market_sim/*.gd* rule so a fuzz edit rides the small fuzz domain.
-[[rules]]
-match = "tools/market_sim/fuzz.gd*"
-domain = "market_fuzz"
 
 [[rules]]
 match = "tests/test_market_fuzz.gd*"

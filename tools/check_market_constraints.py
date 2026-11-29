@@ -46,7 +46,7 @@ SCOPES_RE = re.compile(r"const\s+SCOPES\s*:=\s*\[(.*?)\]", re.DOTALL)
 PLANT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 PROBE_RE = re.compile(r"_probe\(\s*\"([a-z0-9_]+)\"")
 PLANTS_TABLE_RE = re.compile(r"const\s+PLANTS\s*:=")
-PLANT_FLAGS = ("month", "red", "silent", "gate", "fuzz")
+PLANT_FLAGS = ("month", "red", "silent", "gate", "fuzz", "prize")
 
 
 def load_registry(path: Path = REGISTRY_PATH) -> dict:
@@ -236,9 +236,19 @@ def validate_plant(plant: dict, seen: set[str], registry: dict, scopes: list[str
     if scope not in scopes:
         problems.append(f"{name}: scope {scope!r} is not one of {', '.join(scopes)}")
     sql = plant.get("sql", [])
-    if not isinstance(sql, list) or any(not isinstance(statement, str) for statement in sql):
-        problems.append(f"{name}: sql must be a list of strings")
+    if not isinstance(sql, list):
+        problems.append(f"{name}: sql must be a list")
         sql = []
+    else:
+        for statement in sql:
+            if isinstance(statement, str):
+                continue
+            if not isinstance(statement, dict) or not str(statement.get("sql", "")).strip() \
+                    or not isinstance(statement.get("binds", []), list):
+                problems.append(
+                    f"{name}: a sql entry is neither a string nor a sql/binds object"
+                )
+                break
     if not isinstance(plant.get("overrides", {}), dict):
         problems.append(f"{name}: overrides must be an object")
     for flag in PLANT_FLAGS:

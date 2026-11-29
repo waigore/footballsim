@@ -12,12 +12,16 @@ static func run(options: Dictionary) -> Dictionary:
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
-	var monthly := bool(MarketPlants.plant(plant).get("month", false))
+	var spec := MarketPlants.plant(plant)
+	var monthly := bool(spec.get("month", false))
+	var prize := bool(spec.get("prize", false))
 	if not monthly:
 		MarketSandbox.fund_wage_room()
 	var deal_id := ""
 	if not monthly:
 		deal_id = _sign(season, options)
+	if prize:
+		_settle_prizes(season)
 	var clean := MarketConstraints.scan(scope, deal_id)
 	var out := _answer(scope, plant, clean, deal_id)
 	if str(options.get("bench", "")).to_lower() in ["1", "true", "yes"]:
@@ -129,6 +133,15 @@ static func _drive_month(_deal_id: String, spec: Dictionary) -> void:
 	if bool(spec.get("gate", false)):
 		PLDatabase.execute("UPDATE club_finance SET cash = -1, in_arrears = 1 "
 			+ "WHERE club_id = ?;", [club_id])
+
+
+static func _settle_prizes(season: LeagueSeason) -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
+		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 
 
 static func _bench(scope: String, deal_id: String) -> Dictionary:

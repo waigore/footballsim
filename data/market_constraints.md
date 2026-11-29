@@ -65,7 +65,8 @@ deferred table may only name them.
 ## Plant corpus
 
 `data/market_plants.json` names every known-defect plant once: `name`,
-`expected` `C-*` ids, `scope`, `sql` (with `?` binding the deal), typed
+`expected` `C-*` ids, `scope`, `sql` (each string binds `?` to the deal; a
+`{sql, binds}` object names its arguments), typed
 `overrides`, the sandbox month flags, and for tier-C plants an `alloy.broken`
 stem under `tools/formal/market/broken/`. The oracle sandbox, the fuzz verb,
 the constraint tests and `tools/check_alloy.py --broken-from` all read it, so

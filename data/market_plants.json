@@ -222,6 +222,28 @@
       "month": true,
       "gate": true,
       "overrides": {"gate": [{"ok": true, "code": "ok"}]}
+    },
+    {
+      "name": "missing_prize",
+      "expected": ["C-PRIZE-01"],
+      "scope": "world",
+      "sql": [
+        "DELETE FROM club_ledger WHERE id = (SELECT id FROM club_ledger WHERE kind = 'prize' AND counterparty LIKE 'PL:%' ORDER BY id LIMIT 1);"
+      ],
+      "prize": true
+    },
+    {
+      "name": "tv_twin",
+      "expected": ["C-PRIZE-02"],
+      "scope": "world",
+      "sql": [
+        {
+          "sql": "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) SELECT ?, '2026-08-20', club_id, 'commercial', amount, ? FROM club_ledger WHERE counterparty = ? LIMIT 1;",
+          "binds": ["prize_season", "tv_counterparty", "prize_counterparty"]
+        }
+      ],
+      "prize": true,
+      "alloy": {"broken": "tv_twin"}
     }
   ]
 }
