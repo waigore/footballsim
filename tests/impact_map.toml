@@ -286,7 +286,6 @@ suites = [
   "test_market_sandbox.gd",
   "test_market_news.gd",
   "test_market_ui.gd",
-  "test_season_rollover.gd",
 ]
 
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
