@@ -141,6 +141,24 @@ func test_the_corpus_matches_the_registry() -> void:
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 	assert_eq(MarketPlants.names().size(), names.size(), "the loader read a different corpus")
+	var unreachable: Array = []
+	for spec in doc.get("plants", []):
+		var owned := _scope_ids(MarketPlants.scope(spec))
+		for raw_id in spec.get("expected", []):
+			if not owned.has(str(raw_id)):
+				unreachable.append("%s: %s at scope %s" % [str(spec.get("name", "")),
+					str(raw_id), MarketPlants.scope(spec)])
+	assert_true(unreachable.is_empty(),
+		"a plant names an id its scope does not check: %s" % str(unreachable))
+
+
+func _scope_ids(scope: String) -> Array:
+	var out: Array = []
+	for family in MarketConstraints.FAMILIES.get(scope, []):
+		for raw_id in family.ids():
+			if not out.has(str(raw_id)):
+				out.append(str(raw_id))
+	return out
 
 
 func test_an_unknown_plant_fails_closed() -> void:
