@@ -21,6 +21,10 @@ static func run(options: Dictionary) -> Dictionary:
 		stop_at = maxi(int(str(options.get("stop-at", "0"))), 0)
 	var plant := str(options.get("plant", ""))
 	var bench := _flag(options, "bench")
+	if plant != "" and not MarketPlants.has(plant):
+		return {"ok": false, "reason": "unknown_plant", "plant": plant}
+	if plant != "" and not bool(MarketPlants.plant(plant).get("fuzz", false)):
+		return {"ok": false, "reason": "unsupported_plant", "plant": plant}
 	var started := Time.get_ticks_msec()
 	MarketConstraints.assert_on_breach = false
 	var season := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
@@ -483,10 +487,12 @@ static func _plantable(deal_id: String) -> bool:
 
 
 static func _plant(plant: String, deal_id: String) -> Array:
-	if plant != "signed_after_commit":
+	var spec := MarketPlants.plant(plant)
+	if not bool(spec.get("fuzz", false)):
 		return []
-	PLDatabase.execute("UPDATE deal SET state = 'agreed' WHERE id = ?;", [deal_id])
-	return _breaches_of(MarketConstraints.after_deal(deal_id))
+	MarketPlants.apply_sql(spec, deal_id)
+	return _breaches_of(MarketConstraints.scan(MarketPlants.scope(spec, "deal"), deal_id,
+		MarketPlants.overrides(spec, deal_id)))
 
 
 static func _breaches_of(report: Dictionary) -> Array:
