@@ -70,6 +70,12 @@ a finite scope. Each file under `broken/` removes one fact; CI requires a
 counterexample or the job fails. `tools/check_alloy.py --broken-from
 data/availability_plants.json` runs both proofs against a pinned jar on tier 2.
 
+## Deferred
+
+Yellow cut-off and last-matchday predicates stay on
+[#660](https://github.com/waigore/footballsim/issues/660) until the house table
+lands; ranked in [`deferred.md`](deferred.md).
+
 ## Wiki
 
 The wiki page `Availability constraints` is the prose source of truth;
