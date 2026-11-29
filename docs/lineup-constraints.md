@@ -27,6 +27,13 @@ The domain has four predicates: never field an ineligible player
 (`C-LINEUP-02`), exactly one keeper when one is fit (`C-LINEUP-03`), and the
 saved XI is the XI both paths field (`C-LINEUP-04`).
 
+## Tiers
+
+Tier A is the runtime oracle below. Tier B is `tests/test_lineup_fuzz.gd`, a
+seeded corpus of eligibility and availability masks that proves the pick never
+fields an ineligible or unavailable player and holds one keeper when one is fit;
+it runs on CI tier 2, never the merge gate. Tier C is the Alloy model.
+
 ## Checker
 
 ```bash
