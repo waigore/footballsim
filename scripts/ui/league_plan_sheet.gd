@@ -47,28 +47,3 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 				"rect": chip, "fixture": fx, "followed": followed})
 		y += h + gap
 	return items
-
-# gd-tools: no cover start
-
-
-func draw(c: CanvasItem, items: Array, fonts: Dictionary) -> void:
-	names.clear()
-	var bold: Font = fonts["bold"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "league_head":
-			LeagueExtra.draw_league_head(c, rect, str(item.get("competition", "")),
-				int(item.get("matchday", 1)), fonts, str(item.get("stage", "")))
-		elif kind == "row":
-			LeaguePlanRows.paint_fixture(c, rect, item["fixture"], fonts, cache, names,
-				item["home_ink"], item["away_ink"])
-		elif kind == "chip" and item.get("fixture") is Dictionary:
-
-
-			if bool(item.get("followed", false)):
-				LeagueInterestMark.chip(c, cache, rect, bold)
-			else:
-				LeaguePlanRows.paint_toggle(c, rect, item["fixture"], cache, bold)
-
-# gd-tools: no cover end

@@ -113,14 +113,20 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 	return band
 
 
-static func draw_league_head(c: CanvasItem, rect: Rect2, competition_id: String,
-		matchday: int, fonts: Dictionary, stage: String = "") -> void:
+static func league_head_text(competition_id: String, matchday: int,
+		stage: String = "") -> String:
 	var name: String = PLRepository.shared().competition_name(competition_id)
 	var text := "%s  ·  GW %d" % [name, matchday]
 	if LeagueCup.is_cup(competition_id):
 		text = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition_id, stage)]
 	if LeagueUefa.is_continental(competition_id):
 		text = "UEFA NIGHT  ·  %s  ·  %s" % [name, LeagueEurope.badge(stage)]
+	return text
+
+
+static func draw_league_head(c: CanvasItem, rect: Rect2, competition_id: String,
+		matchday: int, fonts: Dictionary, stage: String = "") -> void:
+	var text := league_head_text(competition_id, matchday, stage)
 	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
 		text, 10, UiChrome.C_GOLD, fonts["bold"])
 	var width := UiChrome.text_width(fonts["bold"], text, 10)

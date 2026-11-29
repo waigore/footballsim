@@ -124,6 +124,8 @@ suites = [
 [domains.league_ui]
 suites = [
   "test_league_ui.gd",
+  # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls (#514).
+  "test_ui_plan_rows.gd",
   "test_league_sheets.gd",
   "test_league_nav_stack.gd",
   "test_league_doors.gd",
@@ -1808,6 +1810,13 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_view.gd*"
+domain = "league_ui"
+
+# The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls
+# (#514). Screen wiring only, so it rides the hub's thin domain rather than the
+# broad league catch-all.
+[[rules]]
+match = "scripts/ui/plan_row_strip.gd*"
 domain = "league_ui"
 
 [[rules]]

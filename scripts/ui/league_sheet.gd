@@ -20,6 +20,10 @@ var names := InterestNames.new()
 
 var plan := LeaguePlanSheet.new()
 
+
+var strip := PlanRowStrip.new()
+
+
 func _init() -> void:
 
 	plan.names = names
@@ -101,7 +105,8 @@ func draw_hub_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, state: Dicti
 	var bold: Font = fonts["bold"]
 
 
-	var right: float = LeagueExtra.primary_rect(vp, 140.0, bool(state.get("touch", false))).size.x + 12.0
+	var touch := bool(state.get("touch", false))
+	var right: float = LeagueExtra.primary_rect(vp, 140.0, touch).size.x + 12.0
 	var band := LeagueExtra.header(c, vp, fonts, HUB_TITLE, caption, right, false,
 		bool(state.get("touch", false)))
 	if date != "" and str(band["caption"]) != "":
@@ -132,12 +137,14 @@ func draw_hub_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
 			UiChrome.C_DIM, fonts["bold"])
 	if (state.get("plan", []) as Array).is_empty():
 		UiChrome.text(c, Vector2(24.0, HEADER + 44.0),
-			"No fixtures on this day — CONTINUE moves the clock.", 12, UiChrome.C_SOFT, fonts["med"])
-	plan.draw(c, plan_items, fonts)
+			"No fixtures on this day — CONTINUE moves the clock.", 12,
+			UiChrome.C_SOFT, fonts["med"])
 	if not suggest.is_empty():
 		var rect: Rect2 = suggest["rect"]
 		UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, UiChrome.C_GOLD, 1)
 		UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
 			"SUGGEST WATCHES", 10, UiChrome.C_GOLD, fonts["bold"])
+	for zone in strip.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 # gd-tools: no cover end
