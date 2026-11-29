@@ -369,6 +369,33 @@ func test_the_continue_digest_lists_live_and_newly_resolved_wars() -> void:
 	assert_true(kinds.has(MarketNews.WAR_RESOLVED), "the resolve day lost the war headline")
 	assert_false(kinds.has(MarketNews.WAR_LIVE), "a settled war is still listed live")
 
+
+func test_the_digest_caps_live_wars_and_orders_them() -> void:
+	var season := _fresh("War Digest Cap")
+	var war_ids: Array = []
+	for i in range(14):
+		var seller := _club(i)
+		var buyer := _club((i + 1) % 20)
+		if buyer == seller:
+			buyer = _club((i + 2) % 20)
+		war_ids.append(str(_open(season, buyer, _player_at(seller, 0), 6_000_000 + i * 1000).get(
+			"war", "")))
+	assert_eq(war_ids.size(), 14, "the probe wars did not all open")
+	assert_true(MarketNews._newest_first({"date": "2026-08-22", "id": 1},
+		{"date": "2026-08-21", "id": 9}), "a later date did not sort first")
+	assert_true(MarketNews._newest_first({"date": "2026-08-21", "id": 9},
+		{"date": "2026-08-21", "id": 2}), "a higher id on the same day did not sort first")
+	assert_false(MarketNews._newest_first({"date": "2026-08-20", "id": 1},
+		{"date": "2026-08-21", "id": 1}), "an earlier date sorted first")
+	var later := "2026-08-21"
+	var digest := MarketNews.digest(later)
+	assert_eq(digest.size(), MarketNews.DIGEST_ROWS, "the digest did not cap live wars")
+	var skipped := MarketNews._live(later, {str(war_ids[0]): true})
+	for item in skipped:
+		assert_ne(str((item as Dictionary).get("war_id", "")), str(war_ids[0]),
+			"a seen war still landed in the live rows")
+
+
 func test_a_live_war_refuses_a_bilateral_deal() -> void:
 	var season := _fresh("War Excludes Bargain")
 	var seller := _club(0)
