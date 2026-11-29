@@ -5,7 +5,6 @@ var SAVE_DIR := TestScratch.dir("saves_market_constraints_590")
 var CACHE_DIR := TestScratch.dir("cache_market_constraints_590")
 const SEED := 6590
 const DATE := "2026-08-20"
-const CLOSED := "2027-03-15"
 
 var opened: Array = []
 var pristine_ready := false
@@ -92,28 +91,66 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _probe(expected: Array, scope: String, sql: Array = [], overrides: Dictionary = {}) -> void:
-	var season := _fresh("probe_" + str(expected[0]).to_lower().replace("-", "_"))
+func _probe(name: String) -> void:
+	var spec := MarketPlants.plant(name)
+	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
+	var season := _fresh("probe_" + name)
 	var deal_id := _sign(season)
 	assert_true(deal_id != "", "the probe deal was not created")
+	var scope := MarketPlants.scope(spec)
 	var clean := MarketConstraints.scan(scope, deal_id)
 	assert_true(bool(clean.get("ok", false)),
 		"the clean save reported %s before the plant" % str(_ids(clean)))
-	for statement in sql:
-		var args: Array = []
-		for _i in range(str(statement).count("?")):
-			args.append(deal_id)
-		assert_true(PLDatabase.execute(str(statement), args), "the plant write failed")
-	var after := MarketConstraints.scan(scope, deal_id, overrides)
+	MarketPlants.apply_sql(spec, deal_id)
+	var after := MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
 	var found := _ids(after)
+	var expected := MarketPlants.expected(spec)
 	for raw_id in expected:
 		assert_true(found.has(str(raw_id)),
 			"the plant did not report %s (got %s)" % [str(raw_id), str(found)])
 
 
-func _cash_formatter(_pounds: int, _code: String) -> void:
-	PLDatabase.execute("UPDATE club_finance SET cash = cash + 1 "
-		+ "WHERE club_id = (SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1);")
+func test_the_corpus_matches_the_registry() -> void:
+	var text := FileAccess.get_file_as_string("res://data/market_plants.json")
+	assert_true(text != "", "the plant corpus did not load")
+	var doc: Dictionary = JSON.parse_string(text)
+	var registry: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_constraints.json"))
+	var known: Array = []
+	var deferred: Array = []
+	for entry in registry.get("predicates", []):
+		known.append(str(entry.get("id", "")))
+		if (entry.get("tiers", []) as Array).is_empty():
+			deferred.append(str(entry.get("id", "")))
+	var names: Array = []
+	var problems: Array = []
+	for spec in doc.get("plants", []):
+		var name := str(spec.get("name", ""))
+		if name == "" or names.has(name):
+			problems.append("bad or duplicate name %s" % name)
+		names.append(name)
+		var expected: Array = spec.get("expected", [])
+		if expected.is_empty():
+			problems.append("%s: no expected id" % name)
+		for raw_id in expected:
+			if not known.has(str(raw_id)):
+				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
+			if deferred.has(str(raw_id)):
+				problems.append("%s: %s is deferred" % [name, str(raw_id)])
+		if not MarketConstraints.SCOPES.has(MarketPlants.scope(spec)):
+			problems.append("%s: unknown scope" % name)
+	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
+	assert_eq(MarketPlants.names().size(), names.size(), "the loader read a different corpus")
+
+
+func test_an_unknown_plant_fails_closed() -> void:
+	assert_false(MarketPlants.has("ghost_plant"), "the corpus holds an unknown name")
+	var oracle := MarketSandbox.run("constraints", {"plant": "ghost_plant", "seed": "7591"})
+	assert_false(bool(oracle.get("ok", true)), "the oracle passed an unknown plant")
+	assert_eq(str(oracle.get("reason", "")), "unknown_plant",
+		"the oracle named another reason")
+	var fuzz := MarketSandbox.run("fuzz", {"plant": "ghost_plant", "deals": "1", "days": "1"})
+	assert_eq(str(fuzz.get("reason", "")), "unknown_plant", "the fuzz verb did not fail closed")
 
 
 func test_registry_matches_the_oracle() -> void:
@@ -157,71 +194,46 @@ func test_clean_world_month_and_boot_are_green() -> void:
 
 
 func test_money_plants() -> void:
-	_probe(["C-MONEY-01"], "world", ["INSERT INTO club_ledger (season_index, date, club_id, kind, "
-		+ "amount) SELECT 0, '2026-08-20', id, 'mystery', -1 FROM club LIMIT 1;"])
-	_probe(["C-MONEY-02"], "deal", ["UPDATE deal SET state = 'agreed' WHERE id = ?;"])
-	_probe(["C-MONEY-04"], "deal", ["INSERT INTO club_ledger (season_index, date, club_id, kind, "
-		+ "amount, deal_id) SELECT 0, '2026-08-20', to_club_id, 'fee', -5000000, id FROM deal "
-		+ "WHERE id = ?;"])
-	_probe(["C-MONEY-05"], "world", [], {"formatter": Callable(self, "_cash_formatter")})
+	_probe("money_mystery_kind")
+	_probe("signed_after_commit")
+	_probe("money_offbook_fee")
+	_probe("money_cash_formatter")
 
 
 func test_amortisation_plants() -> void:
-	_probe(["C-AMORT-01"], "deal", ["DELETE FROM amort_schedule WHERE deal_id = ? "
-		+ "AND season_index > (SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"])
-	var buyer := _club(1)
-	_probe(["C-AMORT-02"], "world", [], {"amort_sum": {buyer: -1}})
-	_probe(["C-AMORT-03"], "deal", ["DELETE FROM club_ledger WHERE deal_id = ? "
-		+ "AND kind = 'amortisation';"])
+	_probe("one_shot_amort")
+	_probe("amort_window_short")
+	_probe("amort_ledger_dropped")
 
 
 func test_ffp_plants() -> void:
-	var buyer := _club(1)
-	_probe(["C-FFP-01"], "world", [], {"headroom": {buyer: MarketFinance.ffp_headroom(buyer) - 1}})
-	_probe(["C-FFP-02"], "deal", ["INSERT INTO club_ledger (season_index, date, club_id, kind, "
-		+ "amount, deal_id) SELECT 0, '2026-08-20', to_club_id, 'prize', 5, id FROM deal "
-		+ "WHERE id = ?;"])
-	var kinds: Array = MarketFinance.KINDS.duplicate()
-	kinds.append("mystery")
-	_probe(["C-FFP-03"], "world", [], {"kinds": kinds})
+	_probe("ffp_headroom_short")
+	_probe("ffp_offbook_cost")
+	_probe("ffp_unknown_kind")
 
 
 func test_deal_plants() -> void:
-	_probe(["C-DEAL-01"], "deal", [], {"order": ["club", "window", "terms", "consent", "cash",
-		"wage_budget", "ffp", "list"]})
-	_probe(["C-DEAL-02"], "deal", ["DELETE FROM deal_event WHERE deal_id = ? "
-		+ "AND state = 'signed';"])
-	_probe(["C-DEAL-03"], "deal", ["UPDATE deal SET state = 'proposed' WHERE id = ?;",
-		"INSERT INTO deal (id, kind, season_index, state, from_club_id, to_club_id, player_id, "
-		+ "fee, wage, years, window_id, opened_on) SELECT 'deal:dup', kind, season_index, "
-		+ "'proposed', from_club_id, to_club_id, player_id, 0, 0, 1, window_id, '2026-08-20' "
-		+ "FROM deal WHERE id = ?;"])
+	_probe("deal_order_swapped")
+	_probe("deal_event_missing")
+	_probe("deal_two_live")
 
 
 func test_registration_and_eligibility_plants() -> void:
-	_probe(["C-REG-01"], "deal", ["UPDATE player SET club_id = 'nobody' WHERE id = "
-		+ "(SELECT player_id FROM deal WHERE id = ?);"])
-	_probe(["C-ELIG-01"], "deal", ["UPDATE player_registration SET state = 'ineligible' "
-		+ "WHERE player_id = (SELECT player_id FROM deal WHERE id = ?);",
-		"UPDATE deal SET reason = '' WHERE id = ?;"])
+	_probe("reg_club_stale")
+	_probe("elig_ineligible")
 
 
 func test_force_plants() -> void:
-	_probe(["C-FORCE-01"], "deal", ["UPDATE deal SET god = 'force', reason = '', signed_on = '"
-		+ CLOSED + "' WHERE id = ?;"])
-	_probe(["C-FORCE-02"], "deal", ["UPDATE deal SET god = 'force', reason = 'window_closed' "
-		+ "WHERE id = ?;"])
-	_probe(["C-FORCE-03"], "deal", ["UPDATE deal SET god = 'force', reason = 'list_refused' "
-		+ "WHERE id = ?;"])
+	_probe("force_window_skip")
+	_probe("force_reason_swapped")
+	_probe("force_list_refused")
 
 
 func test_cash_bootstrap_and_wage_plants() -> void:
-	_probe(["C-CASH-01"], "deal", ["UPDATE club_finance SET cash = -1 WHERE club_id = "
-		+ "(SELECT to_club_id FROM deal WHERE id = ?);"])
-	_probe(["C-BOOT-01"], "boot", ["UPDATE club_finance SET cash = -1 WHERE club_id = "
-		+ "(SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1);"])
-	_probe(["C-WAGE-01"], "world", [], {"wage_probe": {"ok": true, "code": "ok"}})
-	_probe(["C-WAGE-02"], "world", [], {"wage_forced": {"ok": true, "detail": ""}})
+	_probe("cash_negative")
+	_probe("boot_red_cash")
+	_probe("wage_over_budget")
+	_probe("wage_override_missing_stamp")
 
 
 func test_the_wage_plant_catches_a_missed_refusal() -> void:
@@ -324,16 +336,9 @@ func test_the_wage_budget_is_recomputed_from_revenue() -> void:
 
 
 func test_loan_plants() -> void:
-	_probe(["C-OBLIG-01"], "deal", ["UPDATE deal SET kind = 'loan_converted' WHERE id = ?;",
-		"DELETE FROM deal_event WHERE deal_id = ? AND state = 'signed';"])
-	_probe(["C-LOAN-01"], "world", ["INSERT INTO player_loan (id, player_id, parent_club_id, "
-		+ "loanee_club_id, season_index, status) SELECT 'loan:plant', player_id, from_club_id, "
-		+ "to_club_id, season_index, 'active' FROM deal WHERE id = ?;",
-		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, player_id) SELECT "
-		+ "season_index, '2026-08-20', to_club_id, 'fee', -1, player_id FROM deal WHERE id = ?;"])
-	_probe(["C-LOAN-02"], "deal", ["UPDATE deal SET kind = 'loan_converted' WHERE id = ?;",
-		"DELETE FROM amort_schedule WHERE deal_id = ? AND season_index > "
-		+ "(SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"])
+	_probe("oblig_conversion_unsigned")
+	_probe("loan_fee_posted")
+	_probe("loan_convert_slices")
 
 
 func test_world_scan_writes_nothing() -> void:
