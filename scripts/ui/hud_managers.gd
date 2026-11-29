@@ -70,9 +70,12 @@ func _lines(engine) -> Array:
 		out.append("now %s · %s" % [str(card.get("formation", "")), str(card.get("mentality", "")).replace("_", " ")])
 	else:
 		out.append(str(card.get("text", "")))
+		if bool(card.get("at_half_time", false)):
+			var reason := str(card.get("reason", ""))
+			out.append("at the extra-time break" if reason == "et_break" else "at the interval")
 		out.append("%d/%d changes · window %d/%d" % [
-			int(engine.teams[int(card.get("team", 0))]["subs_made"]), MatchEngine.SUB_LIMIT,
-			int(card.get("window", 0)), MatchEngine.SUB_WINDOWS])
+			int(engine.teams[int(card.get("team", 0))]["subs_made"]), int(engine.sub_limit),
+			int(card.get("window", 0)), int(engine.window_limit)])
 	return out
 
 func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void:

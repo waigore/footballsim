@@ -24,6 +24,8 @@ func _second_half_over() -> void:
 		phase = "et_break"
 		half_break_timer = 3.0
 		_emit("extra_time", _narrate("extra_time", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
+		if manager != null:
+			manager.on_et_break()
 		blackout()
 		return
 	_end_match()
@@ -38,6 +40,8 @@ func resume_after_break() -> void:
 
 func _begin_extra_time() -> void:
 	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
+	stoppage_events = 0
+	_grant_extra_time_bench()
 	for p in players:
 		p.stamina = minf(1.0, p.stamina + 0.03)
 	half = 3
@@ -60,6 +64,8 @@ func _tick_extra_time_period() -> void:
 			phase = "et_break"
 			half_break_timer = 3.0
 			_emit("extra_time_break", _narrate("extra_time_break", {}, 0), -1, null)
+			if manager != null:
+				manager.on_et_break()
 			blackout()
 		return
 	if half == 4 and clock >= ET_SECOND_END + float(added[3]):
@@ -200,6 +206,10 @@ func to_dict() -> Dictionary:
 	d["shootout_timer"] = shootout_timer
 	d["shootout_ids"] = shootout_ids.duplicate(true)
 	d["shootout_done"] = shootout_done
+	d["sub_limit"] = sub_limit
+	d["window_limit"] = window_limit
+	d["et_granted"] = et_granted
+	d["bench_rules"] = bench_rules.duplicate(true)
 	return d
 
 func from_dict(d: Dictionary) -> void:
@@ -211,3 +221,8 @@ func from_dict(d: Dictionary) -> void:
 	shootout_timer = float(d.get("shootout_timer", 0.0))
 	shootout_ids = d.get("shootout_ids", [[], []]).duplicate(true)
 	shootout_done = bool(d.get("shootout_done", false))
+	sub_limit = int(d.get("sub_limit", SUB_LIMIT))
+	window_limit = int(d.get("window_limit", SUB_WINDOWS))
+	et_granted = bool(d.get("et_granted", false))
+	var rules: Variant = d.get("bench_rules", {})
+	bench_rules = rules.duplicate(true) if rules is Dictionary else MatchBenchRules.league_default()

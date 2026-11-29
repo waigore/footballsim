@@ -2,18 +2,24 @@ extends "res://scripts/sim/match_engine/match_engine_bench.gd"
 
 
 func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = "ENG-MCI1",
-		narrator_in: Callable = Callable()) -> void:
+		narrator_in: Callable = Callable(), bench_rules_in: Dictionary = {}) -> void:
 	seed_value = seed_in
 	rng.seed = seed_in
 	narrator = narrator_in
+	bench_rules = MatchBenchRules.league_default() if bench_rules_in.is_empty() \
+			else bench_rules_in.duplicate()
+	sub_limit = int(bench_rules.get("changes", SUB_LIMIT))
+	window_limit = int(bench_rules.get("stoppages", SUB_WINDOWS))
+	et_granted = false
+	var named := int(bench_rules.get("named", 9))
 	teams = [
 		{
-			"id": home_id, "data": TeamData.get_team(home_id), "dir": 1, "score": 0,
-			"subs_left": SUB_LIMIT, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"id": home_id, "data": _matchday_team(home_id, named), "dir": 1, "score": 0,
+			"subs_left": sub_limit, "subs_made": 0, "windows_used": 0, "window_token": -1,
 		},
 		{
-			"id": away_id, "data": TeamData.get_team(away_id), "dir": -1, "score": 0,
-			"subs_left": SUB_LIMIT, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"id": away_id, "data": _matchday_team(away_id, named), "dir": -1, "score": 0,
+			"subs_left": sub_limit, "subs_made": 0, "windows_used": 0, "window_token": -1,
 		},
 	]
 	Kits.assign(teams)
@@ -24,6 +30,14 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
+
+
+func _matchday_team(club_id: String, named: int) -> Dictionary:
+	var data: Dictionary = TeamData.get_team(club_id).duplicate(true)
+	var bench: Array = data.get("bench", [])
+	if named > 0 and bench.size() > named:
+		data["bench"] = bench.slice(0, named)
+	return data
 
 func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	if swap:

@@ -103,9 +103,37 @@ func start_watch(home: String, away: String) -> void:
 		host.result.clear()
 	match_port.set_teams(home, away)
 	match_port.set_match_started(true)
+	_apply_fixture_bench_rules()
 	match_port.new_match()
+	_apply_requires_winner()
 	port.set_paused(false)
 	port.set_hud_visible(true)
+
+
+func _apply_fixture_bench_rules() -> void:
+	var fx := _watched_fixture()
+	if fx.is_empty() or not port.alive():
+		return
+	if "match_bench_rules" in port.game:
+		port.game.match_bench_rules = MatchBenchRules.for_fixture(fx)
+
+
+func _apply_requires_winner() -> void:
+	var eng = match_port.engine()
+	if eng == null:
+		return
+	var fx := _watched_fixture()
+	if fx.is_empty():
+		return
+	var rules: Dictionary = MatchBenchRules.for_fixture(fx)
+	eng.requires_winner = bool(rules.get("plays_extra_time", false))
+
+
+func _watched_fixture() -> Dictionary:
+	var season: LeagueSeason = host.season if host != null else null
+	if season == null or season.watching_fixture == "" or season.record == null:
+		return {}
+	return season.record.fixtures.one(season.watching_fixture)
 
 
 func on_goal_highlight(fixture_id: String, goal_index: int) -> void:

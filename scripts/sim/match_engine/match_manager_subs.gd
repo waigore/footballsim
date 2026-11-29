@@ -25,7 +25,9 @@ static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float
 	var p: float = clampf((0.02 + need * 0.12) * (0.60 + float(m.profiles[t].sub_style) * 0.80) + urgency, 0.0, 0.85)
 	if m.e.rng.randf() >= p:
 		return false
-	var reason := "half_time" if at_half_time else "tired"
+	var reason := "tired"
+	if at_half_time:
+		reason = "et_break" if str(m.e.phase) == "et_break" else "half_time"
 	return do_sub(m, t, off, at_half_time, reason)
 
 
@@ -66,7 +68,7 @@ static func replace_injured(m: MatchManager, p: Variant) -> bool:
 	var t: int = p.team
 	if int(m.e.teams[t]["subs_left"]) <= 0:
 		return false
-	var at_ht: bool = m.e.phase == "half_time"
+	var at_ht: bool = m.e.phase == "half_time" or m.e.phase == "et_break"
 	if not m.e.sub_window_available(t, at_ht):
 		return false
 	m.e._emit("injury", m.e._narrate("injury", {"player": p.name, "continues": true}), t, p)

@@ -14,12 +14,12 @@ func _tick_substitutions() -> void:
 func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 	if int(teams[t]["subs_left"]) <= 0:
 		return false
-	if at_half_time or phase == "half_time":
+	if at_half_time or _free_sub_break():
 		return true
-	return int(teams[t]["windows_used"]) < SUB_WINDOWS
+	return int(teams[t]["windows_used"]) < window_limit
 
 func _use_sub_window(t: int, at_half_time: bool) -> bool:
-	if at_half_time or phase == "half_time":
+	if at_half_time or _free_sub_break():
 		return true
 	if not sub_window_available(t, false):
 		return false
@@ -27,6 +27,22 @@ func _use_sub_window(t: int, at_half_time: bool) -> bool:
 		teams[t]["windows_used"] = int(teams[t]["windows_used"]) + 1
 		teams[t]["window_token"] = stoppage_seq
 	return true
+
+
+func _free_sub_break() -> bool:
+	return phase == "half_time" or phase == "et_break"
+
+
+func _grant_extra_time_bench() -> void:
+	if et_granted:
+		return
+	et_granted = true
+	var extra_sub := int(bench_rules.get("et_extra_sub", 0))
+	var extra_win := int(bench_rules.get("et_extra_opportunity", 0))
+	sub_limit += extra_sub
+	window_limit += extra_win
+	for t in range(2):
+		teams[t]["subs_left"] = int(teams[t]["subs_left"]) + extra_sub
 
 func _bench_keeper(t: int) -> Dictionary:
 	var on_field := {}

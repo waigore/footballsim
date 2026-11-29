@@ -31,6 +31,11 @@ const HANDBALL_P := 0.055
 const SUB_WINDOWS := 3
 const SUB_LIMIT := 5
 
+var sub_limit := SUB_LIMIT
+var window_limit := SUB_WINDOWS
+var bench_rules: Dictionary = {}
+var et_granted := false
+
 class Player:
 	var id := 0
 

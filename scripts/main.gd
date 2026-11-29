@@ -20,6 +20,7 @@ var in_highlight := false
 var highlight_until := -1.0
 var replay_banner := 0.0
 var seeded := 1000
+var match_bench_rules: Dictionary = {}
 
 var accumulator := 0.0
 
@@ -114,7 +115,10 @@ func new_match(seed: int) -> void:
 		replay = null
 	if engine != null and engine.event_fired.is_connected(_on_engine_event):
 		engine.event_fired.disconnect(_on_engine_event)
-	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render)
+	var rules: Dictionary = match_bench_rules if not match_bench_rules.is_empty() \
+			else MatchBenchRules.league_default()
+	match_bench_rules = {}
+	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render, rules)
 	engine.verbose = false
 	engine.event_fired.connect(_on_engine_event)
 	engine.ball_kicked.connect(audio.ball_kicked)
