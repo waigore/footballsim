@@ -93,83 +93,17 @@ static func build(screen) -> Dictionary:
 
 
 	if mode == LeagueScreen.MODE_STATS:
-		var days: Array = []
-		if season != null:
-			var filters: Dictionary = screen.state.stats_filter
-			for date in season.record.fixtures.dates():
-				if str(filters.get("month", "")) != "" and not date.begins_with(str(filters["month"])):
-					continue
-				var rows: Array = season.record.fixtures.on(date, str(filters.get("league", "")))
-				var done: int = 0
-				var leagues: Array = []
-				for fx in rows:
-					if str(fx["status"]) == "played":
-						if not _team_matches(season, fx, str(filters.get("team", ""))):
-							continue
-						done += 1
-						var cid := str(fx.get("competition_id", ""))
-						if not leagues.has(cid):
-							leagues.append(cid)
-				if done > 0:
-					days.append({"date": date, "label": FixtureCalendar.day_label(date),
-						"played": done, "matchday": int((rows[0] as Dictionary).get("matchday", 1)),
-						"leagues": leagues})
-		return {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
-			"reports": days, "interests": state.get("interests", []),
-
-
-			"played": int(state.get("played", 0)),
-			"competitions": state.get("competitions", []), "filters": screen.state.stats_filter,
-			"leaders": _leaders(season, screen.state.stats_filter), "touch": bool(screen.touch)}
+		return LeagueStatsView.build(screen, state)
 	if mode == LeagueScreen.MODE_INTEREST:
-		var marked: Array = state.get("interests", []) if season != null else []
-		return {"query": screen.state.interest_query, "clubs": LeagueClubs.rows(marked),
-			"results": LeagueClubs.search(screen.state.interest_query, marked),
-
-
-			"focus": str(screen.focus.kind), "touch": bool(screen.touch)}
+		return LeagueInterestView.build(screen, state, season)
 	if mode == LeagueScreen.MODE_TABLE:
-		var tab := str(screen.book.table.league_tab)
-		var comps: Array = state.get("competitions", [])
-		if tab == "" or not _has_comp(comps, tab):
-			tab = str(state.get("primary", "PL"))
-		var tables: Dictionary = state.get("tables", {})
-		var rules_by: Dictionary = state.get("rules_by", {})
-		return {"table": tables.get(tab, state.get("table", [])),
-			"rules": rules_by.get(tab, state.get("rules", rules)),
-			"competitions": comps, "league_tab": tab,
-			"name": state.get("name", ""), "date": state.get("date", ""),
-			"interests": state.get("interests", []),
-
-
-			"touch": bool(screen.touch)}
+		return LeagueTableViewBuilder.build(screen, state, rules)
 	if mode == LeagueScreen.MODE_CALENDAR:
-		var filter := str(screen.state.calendar_filter)
-		return {"month": screen.state.month, "day": screen.state.day, "days": screen.state.days_cache,
-			"day_fixtures": screen.state.day_fixtures, "interests": state.get("interests", []),
-			"filter": filter, "filters": _calendar_filters(season, filter),
-			"touch": bool(screen.touch)}
+		return LeagueCalendarViewBuilder.build(screen, state, season)
 	if mode == LeagueScreen.MODE_REPORT:
-		if not (screen.state.roundup as Array).is_empty():
-			var first: Dictionary = screen.state.roundup[0]
-			var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
-			return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
-				"filters": screen.state.report_filter, "market_news": MarketNews.digest(day),
-				"day": day,
-				"touch": bool(screen.touch)}
-		var card: Dictionary = screen.state.report
-		return {
-			"fixture": card.get("fixture", {}), "events": card.get("events", []),
-			"highlights": card.get("highlights", []),
-			"day": str((card.get("fixture", {}) as Dictionary).get("kickoff", "")),
-			"interests": state.get("interests", []), "touch": bool(screen.touch),
-		}
+		return LeagueReportView.build(screen, state)
 	if mode == LeagueScreen.MODE_PODIUM:
-		return {"summary": state.get("summary", {}), "name": state.get("name", ""),
-			"season": state.get("season_label", ""),
-			"table": state.get("table", []), "rules": state.get("rules", rules),
-			"continental": state.get("continental", []),
-			"touch": bool(screen.touch)}
+		return LeaguePodiumView.build(screen, state, rules)
 	var view: Dictionary = state.duplicate()
 
 
@@ -182,54 +116,3 @@ static func build(screen) -> Dictionary:
 		view["plan"] = []
 	view["screen"] = mode
 	return view
-
-
-static func _has_comp(comps: Array, competition_id: String) -> bool:
-	for comp in comps:
-		if str(comp.get("id", "")) == competition_id:
-			return true
-	return false
-
-
-static func _calendar_filters(season: LeagueSeason, filter: String) -> Array:
-	var out: Array = [{"id": "", "label": "ALL", "selected": filter == ""}]
-	if season == null or season.save == null:
-		return out
-	for cid in LeagueEurope.active_ids(season.save):
-		out.append({"id": str(cid), "label": LeagueEurope.badge(str(cid)),
-			"selected": filter == str(cid)})
-	return out
-
-
-static func _team_matches(season, fx: Dictionary, query: String) -> bool:
-	var q := query.strip_edges().to_lower()
-	if q == "":
-		return true
-	for key in ["home_club_id", "away_club_id"]:
-		var club := PLRepository.shared().club(str(fx.get(key, "")))
-		var hay := "%s %s" % [str(club.get("name", "")), str(club.get("abbr", ""))]
-		if hay.to_lower().find(q) >= 0:
-			return true
-	return false
-
-
-static func _leaders(season, filters: Dictionary) -> Array:
-	if season == null:
-		return []
-	var teams: Array = []
-	var q := str(filters.get("team", "")).strip_edges().to_lower()
-	if q != "":
-		for cid in PLCompetitions.active_ids():
-			for id in PLRepository.shared().club_ids(str(cid)):
-				var club := PLRepository.shared().club(str(id))
-				var hay := "%s %s" % [str(club.get("name", "")), str(club.get("abbr", ""))]
-				if hay.to_lower().find(q) >= 0:
-					teams.append(str(id))
-		if teams.is_empty():
-			return []
-	var rows := PLRepository.shared().sim_leaders(8, str(filters.get("league", "")),
-		str(filters.get("stat", "goals")), teams)
-	var stat := "assists" if str(filters.get("stat", "goals")) == "assists" else "goals"
-	for row in rows:
-		row["stat_value"] = int(row.get(stat, 0))
-	return rows

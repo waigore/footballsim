@@ -1472,6 +1472,30 @@ domain = "league_ui"
 match = "scripts/ui/league_view.gd*"
 domain = "league_ui"
 
+[[rules]]
+match = "scripts/ui/league_stats_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_interest_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_table_view_builder.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_calendar_view_builder.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_podium_view.gd*"
+domain = "league_ui"
+
 # The host's match-launch and result-hold collaborators (#513). They read and
 # drive the scene and the hub, not the league engine, so they stay on the hub's
 # thin wiring domain instead of the broad league rule below.
