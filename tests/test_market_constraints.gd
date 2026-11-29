@@ -153,6 +153,34 @@ func test_an_unknown_plant_fails_closed() -> void:
 	assert_eq(str(fuzz.get("reason", "")), "unknown_plant", "the fuzz verb did not fail closed")
 
 
+func test_a_control_plant_is_not_mistaken_for_a_catch() -> void:
+	var controls: Array = []
+	for spec in MarketPlants.all():
+		if MarketPlants.miss(spec):
+			controls.append(str(spec.get("name", "")))
+	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
+	var name := str(controls[0])
+	var result := MarketSandbox.run("constraints", {"plant": name, "seed": "7591"})
+	assert_true(bool(result.get("ok", false)),
+		"the control plant reported a catch: %s" % str(result.get("reason", "")))
+	assert_false(bool(result.get("caught", true)), "a touching-only plant reported its id")
+	assert_eq(str(result.get("expected", "")), str(MarketPlants.expected(
+		MarketPlants.plant(name))[0]), "the control lost its expected id")
+
+
+func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
+	var season := _fresh("dirty_plant")
+	assert_true(_sign(season) != "", "the dirty plant deal was not signed")
+	var verb: Script = load("res://tools/market_sim/constraints.gd")
+	PLDatabase.execute("UPDATE club_finance SET cash = -1 WHERE club_id = "
+		+ "(SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1);")
+	var expected := MarketConstraints.scan("boot")
+	assert_true(_ids(expected).has("C-BOOT-01"), "the save was not dirty before the plant")
+	var out: Dictionary = verb.call("_planted", "boot", "boot_red_cash", "", {"ok": true})
+	assert_false(bool(out.get("ok", true)), "a dirty save passed the plant")
+	assert_eq(str(out.get("reason", "")), "dirty_save", "the dirty save named another reason")
+
+
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 39, "the registry should hold 39 predicates")
