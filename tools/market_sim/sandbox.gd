@@ -121,6 +121,13 @@ static func say(message: String) -> void:
 		print(message)
 
 
+static func fund_wage_room(multiplier: int = 2) -> int:
+	return PLDatabase.execute(
+		"UPDATE club_finance SET wage_budget = MAX(wage_budget, ? * (SELECT COALESCE("
+		+ "SUM(wage), 0) * 52 FROM player_contract c WHERE c.club_id = club_finance.club_id "
+		+ "AND c.status = 'active'));", [multiplier])
+
+
 static func verbs() -> Array:
 	return VERBS.keys()
 

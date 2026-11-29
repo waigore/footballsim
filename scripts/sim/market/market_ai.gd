@@ -101,6 +101,15 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 		return {}
 	var current_wage := int(contract.get("wage", 0))
 	var wage := MarketValuation.weekly_wage(worth, current_wage)
+	var room := MarketDealRules.wage_headroom(club_id, player_id)
+	if room >= 0:
+		var step := maxi(MarketRules.count("wage", "round_to", 10), 1)
+		wage = mini(wage, (room / 52) / step * step)
+	if wage < MarketRules.count("deal", "wage_min", 1):
+		return {}
+	if current_wage > 0 and wage < current_wage:
+		if not MarketAttribution.clause_met(player_id, fee):
+			return {}
 	var terms := {
 		"fee": fee, "wage": wage, "years": _years(seed_value, day, player_id),
 		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0, "sell_on": 0.0,

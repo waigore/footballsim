@@ -25,6 +25,7 @@ static func open(name: String, seed_value: int = SEED) -> void:
 	if built == null:
 		_ready = false
 		return
+	fund_wage_room(built)
 	TestSeasonMint.snapshot(built, _save_dir)
 	built.close()
 	_ready = true
@@ -32,6 +33,16 @@ static func open(name: String, seed_value: int = SEED) -> void:
 
 static func ready() -> bool:
 	return _ready
+
+
+static func fund_wage_room(season: LeagueSeason, multiplier: int = 2) -> int:
+	if season == null or season.save == null:
+		return 0
+	season.save.ensure_open()
+	return PLDatabase.execute(
+		"UPDATE club_finance SET wage_budget = MAX(wage_budget, ? * (SELECT COALESCE("
+		+ "SUM(wage), 0) * 52 FROM player_contract c WHERE c.club_id = club_finance.club_id "
+		+ "AND c.status = 'active'));", [multiplier])
 
 
 static func fresh(name: String) -> LeagueSeason:

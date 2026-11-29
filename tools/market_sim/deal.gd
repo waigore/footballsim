@@ -8,6 +8,11 @@ extends RefCounted
 ##     --from ENG-ARS1 --to ESP-ALA1 --fee 5000000 --inject clearance
 ##
 ## --inject  none | list | clearance | fault | registration
+##
+## --wage  (no value) runs the wage-budget probe instead of a normal move: the
+## buyer's bill is put one week past its budget, the deal must refuse with
+## `wage_budget`, and god force must sign it with a `wage_budget_override`
+## stamped inside the commit. `--wage 9000` still sets a weekly wage.
 
 
 static func run(options: Dictionary) -> Dictionary:
@@ -24,6 +29,11 @@ static func run(options: Dictionary) -> Dictionary:
 		player = str(PLDatabase.row(
 			"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;",
 			[from]).get("id", ""))
+	if _wage_gate(options):
+		var probed := _probe_wage_gate(season, from, to, player, date)
+		season.close()
+		return probed
+	MarketSandbox.fund_wage_room()
 	var terms := terms_for(player, options)
 	var opened := MarketDeals.propose(season.save, from, to, player, terms, date)
 	var deal_id := str(opened.get("deal", ""))
@@ -70,3 +80,47 @@ static func terms_for(player_id: String, options: Dictionary) -> Dictionary:
 		"signing_bonus": int(options.get("bonus", "0")),
 		"sell_on": 0.0,
 	}
+
+
+static func _wage_gate(options: Dictionary) -> bool:
+	if not options.has("wage"):
+		return false
+	var value := str(options.get("wage", "")).to_lower()
+	return value == "1" or value == "true" or value == "gate"
+
+
+static func _probe_wage_gate(season: LeagueSeason, from: String, to: String,
+		player: String, date: String) -> Dictionary:
+	var out := {"ok": false, "refused": "", "forced": "", "override": false}
+	var room := MarketDealRules.wage_headroom(to, player)
+	if player == "" or room < 0:
+		out["reason"] = "no_wage_budget_to_probe"
+		return out
+	var current := int(MarketDealRecords.active_contract(player).get("wage", 0))
+	var weekly := maxi(room / 52 + 10, current + 10)
+	var terms := {"fee": 0, "wage": weekly, "years": 1, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var opened := MarketDeals.propose(season.save, from, to, player, terms, date)
+	var refused_id := str(opened.get("deal", ""))
+	if refused_id == "":
+		out["reason"] = "could_not_propose"
+		return out
+	var agreed := MarketDeals.agree(refused_id, date, {})
+	out["refused"] = str(agreed.get("reason", ""))
+	MarketSandbox.say("wage gate: agree -> %s (%s)" % [str(agreed.get("state", "")),
+		out["refused"]])
+	var again := MarketDeals.propose(season.save, from, to, player, terms, date)
+	var forced_id := str(again.get("deal", ""))
+	if forced_id == "":
+		out["reason"] = "could_not_propose_forced"
+		return out
+	var signed := MarketDeals.force(forced_id, date)
+	out["forced"] = str(signed.get("state", ""))
+	MarketSandbox.say("wage gate: force -> %s" % out["forced"])
+	var stamp := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM deal_event WHERE deal_id = ? "
+		+ "AND reason = 'wage_budget_override';", [forced_id])
+	out["override"] = int(stamp.get("n", 0)) == 1
+	out["ok"] = out["refused"] == MarketDealRules.WAGE_BUDGET \
+		and out["forced"] == MarketDealRecords.SIGNED and bool(out["override"])
+	return out
