@@ -11,6 +11,7 @@ var match_port: MatchPort = null
 var engine = null
 
 var briefing: Dictionary = {}
+var match_rules: Dictionary = {}
 
 func _init(owner) -> void:
 	host = owner
@@ -62,12 +63,17 @@ func tick() -> void:
 func clear() -> void:
 	engine = null
 	briefing = {}
+	match_rules = {}
 
 
 func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	briefing = {"home": home, "away": away, "fixture": fixture_id}
 	var season: LeagueSeason = host.season
 	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
+	match_rules = MatchBenchRules.for_fixture(str(fx.get("competition_id", "")),
+		str(fx.get("stage", "")), int(fx.get("leg", 1)))
+	if port.game != null and "match_rules" in port.game:
+		port.game.match_rules = match_rules.duplicate(true)
 
 	MatchBilling.bind_scene(port.game, home, fx)
 	var prematch = match_port.prematch()
@@ -103,37 +109,11 @@ func start_watch(home: String, away: String) -> void:
 		host.result.clear()
 	match_port.set_teams(home, away)
 	match_port.set_match_started(true)
-	_apply_fixture_bench_rules()
 	match_port.new_match()
-	_apply_requires_winner()
+	if port.game != null and "engine" in port.game and port.game.engine != null:
+		port.game.engine.requires_winner = bool(match_rules.get("extra_time", false))
 	port.set_paused(false)
 	port.set_hud_visible(true)
-
-
-func _apply_fixture_bench_rules() -> void:
-	var fx := _watched_fixture()
-	if fx.is_empty() or not port.alive():
-		return
-	if "match_bench_rules" in port.game:
-		port.game.match_bench_rules = MatchBenchRules.for_fixture(fx)
-
-
-func _apply_requires_winner() -> void:
-	var eng = match_port.engine()
-	if eng == null:
-		return
-	var fx := _watched_fixture()
-	if fx.is_empty():
-		return
-	var rules: Dictionary = MatchBenchRules.for_fixture(fx)
-	eng.requires_winner = bool(rules.get("plays_extra_time", false))
-
-
-func _watched_fixture() -> Dictionary:
-	var season: LeagueSeason = host.season if host != null else null
-	if season == null or season.watching_fixture == "" or season.record == null:
-		return {}
-	return season.record.fixtures.one(season.watching_fixture)
 
 
 func on_goal_highlight(fixture_id: String, goal_index: int) -> void:

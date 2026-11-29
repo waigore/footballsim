@@ -16,24 +16,15 @@ licensed one.
 ## `entrants` counts the clubs that enter that round (not the round's field).
 ## Extra time only where the real competition plays it: the Carabao rounds 1-4
 ## and both one-match supercups go straight to penalties.
-## `bench` is the matchday dugout budget: named substitutes, max changes,
-## max stoppages, and what extra time adds when that round plays it.
-
-
-def _bench(named, changes=5, stoppages=3, et_sub=1, et_opp=1):
-    return {
-        "named": named, "changes": changes, "stoppages": stoppages,
-        "et_extra_sub": et_sub, "et_extra_opportunity": et_opp,
-    }
-
 
 FA_CUP = {
     "id": "FAC", "name": "FA Cup", "short_name": "FA CUP", "country": "England",
     "prefix": "FAC-", "kind": "cup",
     "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-11-07", "season_end": "2027-05-22",
         "entrants": {"R1": 80, "R3": 44},
-        "bench": _bench(9, et_sub=1, et_opp=1),
         "rounds": [
             {"id": "R1", "name": "First round", "date": "2026-11-07", "ties": 40, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "R2", "name": "Second round", "date": "2026-12-05", "ties": 20, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
@@ -52,9 +43,10 @@ CARABAO_CUP = {
     "id": "EFLC", "name": "Carabao Cup", "short_name": "CARABAO CUP", "country": "England",
     "prefix": "EFLC-", "kind": "cup",
     "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-07-27", "season_end": "2027-03-21",
         "entrants": {"PR": 4, "R1": 68, "R2": 11, "R3": 9},
-        "bench": _bench(9, et_sub=1, et_opp=1),
         "rounds": [
             {"id": "PR", "name": "Preliminary round", "date": "2026-07-27", "ties": 2, "legs": 1, "extra_time": False, "host": "draw", "regional": True},
             {"id": "R1", "name": "First round", "date": "2026-08-03", "ties": 35, "legs": 1, "extra_time": False, "host": "lower", "regional": True},
@@ -73,9 +65,10 @@ COMMUNITY_SHIELD = {
     "id": "CS", "name": "Community Shield", "short_name": "COMMUNITY SHIELD", "country": "England",
     "prefix": "CS-", "kind": "supercup",
     "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
         "season_start": "2026-08-16", "season_end": "2026-08-16",
         "entrants": {"F": 2},
-        "bench": _bench(9, et_sub=0, et_opp=0),
         "rounds": [{"id": "F", "name": "Final", "date": "2026-08-16", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "regional": False}],
         "europe": {},
     },
@@ -85,9 +78,10 @@ COPA_DEL_REY = {
     "id": "CDR", "name": "Copa del Rey", "short_name": "COPA DEL REY", "country": "Spain",
     "prefix": "CDR-", "kind": "cup",
     "rules": {
+        "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-09-26", "season_end": "2027-04-24",
         "entrants": {"PR": 20, "R1": 102, "R32": 4},
-        "bench": _bench(12, et_sub=1, et_opp=1),
         "rounds": [
             {"id": "PR", "name": "Preliminary round", "date": "2026-09-26", "second_leg": "2026-10-03", "ties": 10, "legs": 2, "extra_time": True, "host": "draw", "regional": False},
             {"id": "R1", "name": "First round", "date": "2026-10-27", "ties": 56, "legs": 1, "extra_time": True, "host": "lower", "regional": True},
@@ -106,9 +100,10 @@ SUPERCOPA = {
     "id": "SCE", "name": "Supercopa de España", "short_name": "SUPERCOPA", "country": "Spain",
     "prefix": "SCE-", "kind": "supercup",
     "rules": {
+        "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2027-02-02", "season_end": "2027-02-06",
         "entrants": {"SF": 4},
-        "bench": _bench(12, et_sub=1, et_opp=1),
         "rounds": [
             {"id": "SF", "name": "Semi-finals", "date": "2027-02-02", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
             {"id": "F", "name": "Final", "date": "2027-02-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
@@ -121,9 +116,10 @@ DFB_POKAL = {
     "id": "DFBP", "name": "DFB-Pokal", "short_name": "DFB-POKAL", "country": "Germany",
     "prefix": "DFBP-", "kind": "cup",
     "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": True},
         "season_start": "2026-08-21", "season_end": "2027-05-29",
         "entrants": {"R1": 64},
-        "bench": _bench(9, et_sub=0, et_opp=1),
         "rounds": [
             {"id": "R1", "name": "First round", "date": "2026-08-21", "ties": 32, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "R2", "name": "Second round", "date": "2026-10-27", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
@@ -140,9 +136,10 @@ DFL_SUPERCUP = {
     "id": "DFLS", "name": "DFL-Supercup", "short_name": "DFL-SUPERCUP", "country": "Germany",
     "prefix": "DFLS-", "kind": "supercup",
     "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
         "season_start": "2026-08-22", "season_end": "2026-08-22",
         "entrants": {"F": 2},
-        "bench": _bench(9, et_sub=0, et_opp=0),
         "rounds": [{"id": "F", "name": "Final", "date": "2026-08-22", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "regional": False}],
         "europe": {},
     },
@@ -158,9 +155,10 @@ COPPA_ITALIA = {
     "id": "CI", "name": "Coppa Italia", "short_name": "COPPA ITALIA", "country": "Italy",
     "prefix": "CI-", "kind": "cup",
     "rules": {
+        "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-08-08", "season_end": "2027-05-15",
         "entrants": {"PR": 8, "R1": 28, "R16": 8},
-        "bench": _bench(12, et_sub=1, et_opp=1),
         "rounds": [
             {"id": "PR", "name": "Preliminary round", "date": "2026-08-08", "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "R1", "name": "First round", "date": "2026-08-14", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
@@ -180,9 +178,10 @@ SUPERCOPPA_ITALIANA = {
     "id": "SCI", "name": "Supercoppa Italiana", "short_name": "SUPERCOPPA", "country": "Italy",
     "prefix": "SCI-", "kind": "supercup",
     "rules": {
+        "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2027-01-06", "season_end": "2027-01-06",
         "entrants": {"F": 2},
-        "bench": _bench(12, et_sub=1, et_opp=1),
         "rounds": [{"id": "F", "name": "Final", "date": "2027-01-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False}],
         "europe": {},
     },

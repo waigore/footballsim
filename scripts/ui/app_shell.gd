@@ -92,6 +92,7 @@ func _ready() -> void:
 	fonts = UiChrome.fonts()
 	menu = MenuScreen.new()
 	settings = SettingsScreen.new()
+	add_child(settings)
 	confirm = ConfirmSheet.new()
 	add_child(confirm)
 	confirm.confirmed.connect(_on_confirm_quit)
@@ -158,8 +159,24 @@ func open_settings() -> void:
 	if music != null:
 		music.play_menu()
 	visible = true
+	if settings != null:
+		settings.open(volume, hud_visible, match_mode, touch, design_vp())
 	queue_redraw()
 	screen_changed.emit()
+
+
+func show_settings() -> void:
+	if settings != null and settings.is_open():
+		settings.volume = volume
+		settings.hud_on = hud_visible
+		settings.match_mode = match_mode
+		settings.show_values()
+		settings.settle(design_vp())
+
+
+func close_settings() -> void:
+	if settings != null:
+		settings.close()
 
 func open_quit_confirm() -> void:
 	if screen == SCREEN_CONFIRM:
@@ -198,6 +215,8 @@ func close(keep_music: bool = false) -> void:
 	screen = SCREEN_NONE
 	prev_screen = SCREEN_NONE
 	visible = false
+	if settings != null:
+		settings.close()
 	if confirm != null:
 		confirm.close()
 	if music != null and not keep_music:
@@ -214,6 +233,7 @@ func cancel_confirm() -> void:
 		screen = SCREEN_SETTINGS
 		prev_screen = SCREEN_NONE
 		visible = true
+		show_settings()
 	elif prev_screen == SCREEN_MENU:
 		open_menu(has_match)
 	else:
@@ -228,6 +248,7 @@ func set_volume(v: float) -> void:
 	Prefs.save_bgm(state.volume, prefs_path)
 	if music != null:
 		music.set_volume(state.volume)
+	show_settings()
 	queue_redraw()
 
 
@@ -238,6 +259,7 @@ func set_match_mode(mode: String) -> void:
 		return
 	Prefs.save_mode(state.match_mode, prefs_path)
 	match_mode_changed.emit(state.match_mode)
+	show_settings()
 	queue_redraw()
 
 

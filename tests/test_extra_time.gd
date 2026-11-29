@@ -203,6 +203,75 @@ func test_the_full_time_card_names_the_shootout() -> void:
 	eng.shootout_score = [2, 2]
 	assert_eq(HudBannersBand.pens_line(eng), "", "a level shootout was printed as a result")
 
+func _rules_engine(seed_in: int, rules: Dictionary) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1", Callable(), rules)
+	eng.requires_winner = true
+	eng.score = [0, 0]
+	eng.teams[0]["score"] = 0
+	eng.teams[1]["score"] = 0
+	return eng
+
+
+func _outfield(eng, t: int):
+	for p in eng.players:
+		if p.team == t and not p.is_gk and not p.sent_off:
+			return p
+	return null
+
+
+func test_extra_time_grants_the_cup_bench() -> void:
+	var fac := MatchBenchRules.for_fixture("FAC", "R1")
+	assert_true(bool(fac["extra_time"]), "an FA Cup tie does not play extra time")
+	var eng := _rules_engine(201, fac)
+	assert_eq(int(eng.teams[0]["subs_left"]), 5, "the cup started with the wrong changes")
+	eng._begin_extra_time()
+	assert_eq(int(eng.teams[0]["subs_left"]), 6, "extra time did not grant a sixth change")
+	assert_eq(int(eng.teams[0]["sub_limit"]), 6, "the manager card cap stayed at five")
+	assert_eq(int(eng.teams[0]["window_limit"]), 4, "extra time did not grant a fourth stoppage")
+
+func test_the_dfb_pokal_keeps_five_changes_but_earns_a_stoppage() -> void:
+	var dfb := MatchBenchRules.for_fixture("DFBP", "R1")
+	assert_false(bool(dfb["et_extra_sub"]), "the DFB-Pokal latest rule handed out a sixth change")
+	var eng := _rules_engine(202, dfb)
+	eng._begin_extra_time()
+	assert_eq(int(eng.teams[0]["subs_left"]), 5, "the DFB-Pokal gained a sixth change")
+	assert_eq(int(eng.teams[0]["window_limit"]), 4, "the DFB-Pokal gained no fourth stoppage")
+
+func test_the_carabao_early_rounds_play_no_extra_time() -> void:
+	assert_false(bool(MatchBenchRules.for_fixture("EFLC", "R1")["extra_time"]),
+		"an early Carabao round was billed for extra time")
+	assert_true(bool(MatchBenchRules.for_fixture("EFLC", "SF", 2)["extra_time"]),
+		"the Carabao semi-final lost extra time")
+
+func test_a_two_legged_tie_waits_for_the_second_leg() -> void:
+	assert_false(bool(MatchBenchRules.for_fixture("UCL", "R16", 1)["extra_time"]),
+		"the first leg of a UEFA tie claimed extra time")
+	assert_true(bool(MatchBenchRules.for_fixture("UCL", "R16", 2)["extra_time"]),
+		"the second leg of a UEFA tie lost extra time")
+
+func test_a_uefa_league_phase_match_plays_no_extra_time() -> void:
+	assert_false(bool(MatchBenchRules.for_fixture("UCL", "LP")["extra_time"]),
+		"a UEFA league-phase draw was billed for extra time")
+
+func test_both_extra_time_breaks_are_free_dugout_moments() -> void:
+	var eng := _rules_engine(203, MatchBenchRules.for_fixture("FAC", "R1"))
+	eng._begin_extra_time()
+	eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
+	eng.phase = "et_break"
+	var off = _outfield(eng, 0)
+	assert_true(eng._bring_on(0, off, false, true, {"reason": "extra_time"}),
+		"a change at the extra-time break was refused")
+	assert_eq(int(eng.teams[0]["windows_used"]), 4, "the extra-time break spent a stoppage")
+
+func test_the_manager_card_reads_the_match_allowance() -> void:
+	var eng := _rules_engine(204, MatchBenchRules.for_fixture("FAC", "R1"))
+	eng._begin_extra_time()
+	var hud := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
+	hud.card = {"type": "substitution", "team": 0, "text": "A on for B", "window": 0}
+	var lines := hud._lines(eng)
+	assert_true(str(lines[1]).contains("0/6 changes"), "the card did not read the sixth change")
+	assert_true(str(lines[1]).contains("window 0/4"), "the card did not read the fourth stoppage")
+
 func test_the_break_cards_read_the_new_phases() -> void:
 	assert_eq(HudBannersBand.break_title("et_break"), "EXTRA TIME", "the extra-time card had no title")
 	assert_eq(HudBannersBand.break_title("shootout"), "PENALTIES", "the shootout card had no title")
@@ -213,52 +282,8 @@ func test_the_break_cards_read_the_new_phases() -> void:
 		"PENALTIES DECIDE IT", "the shootout card had no hint")
 
 
-func test_fa_cup_style_extra_time_grants_a_sixth_change_and_fourth_stoppage() -> void:
-	var eng := MatchEngine.new(201, "ENG-MUN1", "ENG-MCI1", Callable(), MatchBenchRules.fac_style())
-	eng.requires_winner = true
-	assert_eq(int(eng.sub_limit), 5, "the FA Cup dugout did not start on five changes")
-	assert_eq(int(eng.window_limit), 3, "the FA Cup dugout did not start on three stoppages")
-	eng.phase = "et_break"
-	eng.half = 2
-	eng.resume_after_break()
-	assert_eq(int(eng.sub_limit), 6, "extra time did not grant a sixth change")
-	assert_eq(int(eng.window_limit), 4, "extra time did not grant a fourth stoppage")
-	assert_eq(int(eng.teams[0]["subs_left"]), 6, "the home bench did not receive the extra change")
-	assert_eq(int(eng.teams[1]["subs_left"]), 6, "the away bench did not receive the extra change")
-
-
-func test_dfb_pokal_style_extra_time_keeps_five_changes_and_adds_a_stoppage() -> void:
-	var eng := MatchEngine.new(202, "ENG-MUN1", "ENG-MCI1", Callable(), MatchBenchRules.dfbp_style())
-	eng.requires_winner = true
-	eng.phase = "et_break"
-	eng.half = 2
-	eng.resume_after_break()
-	assert_eq(int(eng.sub_limit), 5, "the DFB-Pokal gained a sixth change")
-	assert_eq(int(eng.window_limit), 4, "the DFB-Pokal did not gain a fourth stoppage")
-	assert_eq(int(eng.teams[0]["subs_left"]), 5, "the DFB-Pokal home bench gained a change")
-
-
-func test_an_extra_time_break_is_a_free_change_window() -> void:
-	var eng := MatchEngine.new(203, "ENG-MUN1", "ENG-MCI1", Callable(), MatchBenchRules.fac_style())
-	eng.requires_winner = true
-	eng.teams[0]["windows_used"] = 3
-	eng.phase = "et_break"
-	eng.half = 2
-	assert_true(eng.sub_window_available(0, true), "the extra-time break was not free")
-	var off = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk and not p.sent_off:
-			off = p
-			break
-	assert_not_null(off, "no outfielder to change")
-	assert_true(eng._bring_on(0, off, false, true, {"reason": "et_break", "manager": "Test"}),
-		"a free break change was refused")
-	assert_eq(int(eng.teams[0]["windows_used"]), 3, "the free break spent a stoppage")
-	assert_eq(MatchManager.TACTICS_CAP, 3, "extra time raised the tactics board cap")
-
-
 func test_extra_time_resets_the_stoppage_tally() -> void:
-	var eng := _level_engine(204)
+	var eng := _level_engine(205)
 	eng.stoppage_events = 17
 	eng.phase = "et_break"
 	eng.half = 2
@@ -271,21 +296,3 @@ func test_extra_time_resets_the_stoppage_tally() -> void:
 	eng.resume_after_break()
 	assert_eq(int(eng.stoppage_events), 0, "the second extra period inherited the first's tally")
 	assert_gt(float(eng.added[3]), 0.0, "the second extra period got no added time")
-
-
-func test_match_bench_rules_read_competition_and_round() -> void:
-	var fac := MatchBenchRules.for_competition("FAC", "F", 1)
-	assert_eq(int(fac["named"]), 9, "the FA Cup named bench was wrong")
-	assert_eq(int(fac["et_extra_sub"]), 1, "the FA Cup lost its extra change")
-	assert_true(bool(fac["plays_extra_time"]), "an FA Cup final should play extra time")
-	var eflc_early := MatchBenchRules.for_competition("EFLC", "R1", 1)
-	assert_false(bool(eflc_early["plays_extra_time"]), "an early Carabao round played extra time")
-	assert_eq(int(eflc_early["et_extra_sub"]), 0, "a pens-only round still granted an extra change")
-	var dfbp := MatchBenchRules.for_competition("DFBP", "F", 1)
-	assert_eq(int(dfbp["et_extra_sub"]), 0, "the DFB-Pokal gained a sixth change in the rules")
-	assert_eq(int(dfbp["et_extra_opportunity"]), 1, "the DFB-Pokal lost its fourth stoppage")
-	var ucl_first := MatchBenchRules.for_competition("UCL", "R16", 1)
-	assert_false(bool(ucl_first["plays_extra_time"]), "a first leg played extra time")
-	var ucl_second := MatchBenchRules.for_competition("UCL", "R16", 2)
-	assert_true(bool(ucl_second["plays_extra_time"]), "a deciding UEFA leg skipped extra time")
-	assert_eq(int(ucl_second["named"]), 12, "UEFA lost its twelve-man bench")

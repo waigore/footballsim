@@ -605,21 +605,15 @@ ENTRANTS = {
 ## round's losers go. `league_phase` is the Swiss table that follows qualifying.
 ## A round id is unique per competition and doubles as the `competition_member`
 ## role a club enters in.
-def _bench(named=12, changes=5, stoppages=3, et_sub=1, et_opp=1):
-    return {
-        "named": named, "changes": changes, "stoppages": stoppages,
-        "et_extra_sub": et_sub, "et_extra_opportunity": et_opp,
-    }
-
-
 COMPETITIONS = {
     "UCL": {
         "id": "UCL", "name": "UEFA Champions League",
         "short_name": "CHAMPIONS LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 8, "pots": 4},
             "season_start": "2026-07-07", "season_end": "2027-06-05",
-            "bench": _bench(12),
             "rounds": [
                 {"id": "Q1", "name": "First qualifying round", "date": "2026-07-07", "legs": 2, "second_leg": "2026-07-14", "path": "CH"},
                 {"id": "Q2CH", "name": "Second qualifying round", "date": "2026-07-21", "legs": 2, "second_leg": "2026-07-28", "path": "CH", "feeds": ["Q1"]},
@@ -650,9 +644,10 @@ COMPETITIONS = {
         "id": "UEL", "name": "UEFA Europa League",
         "short_name": "EUROPA LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 8, "pots": 4},
             "season_start": "2026-07-09", "season_end": "2027-05-26",
-            "bench": _bench(12),
             "rounds": [
                 {"id": "Q1", "name": "First qualifying round", "date": "2026-07-09", "legs": 2, "second_leg": "2026-07-16"},
                 {"id": "Q2", "name": "Second qualifying round", "date": "2026-07-23", "legs": 2, "second_leg": "2026-07-30", "feeds": ["Q1"]},
@@ -679,9 +674,10 @@ COMPETITIONS = {
         "id": "UECL", "name": "UEFA Conference League",
         "short_name": "CONFERENCE LEAGUE", "country": "Europe", "kind": "continental",
         "rules": {
+            "bench": {"named": 12, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
             "league_phase": {"clubs": 36, "matches": 6, "pots": 4},
             "season_start": "2026-07-07", "season_end": "2027-06-02",
-            "bench": _bench(12),
             "rounds": [
                 {"id": "Q1", "name": "First qualifying round", "date": "2026-07-07", "legs": 2, "second_leg": "2026-07-14"},
                 {"id": "Q2CH", "name": "Second qualifying round", "date": "2026-07-21", "legs": 2, "second_leg": "2026-07-28", "path": "CH"},

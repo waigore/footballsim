@@ -40,6 +40,10 @@ func to_dict() -> Dictionary:
 		"injury_timer": injury_timer,
 		"windows": [teams[0]["windows_used"], teams[1]["windows_used"]],
 		"window_token": [teams[0]["window_token"], teams[1]["window_token"]],
+		"sub_limit": [teams[0]["sub_limit"], teams[1]["sub_limit"]],
+		"window_limit": [teams[0]["window_limit"], teams[1]["window_limit"]],
+		"bench_named": [teams[0]["bench_named"], teams[1]["bench_named"]],
+		"bench_rules": bench_rules.duplicate(true), "et_grant_done": et_grant_done,
 		"stoppage_seq": stoppage_seq, "manager": manager.to_dict(),
 	}
 
@@ -158,9 +162,17 @@ func from_dict(d: Dictionary) -> void:
 	kickoff_team = d["kickoff_team"]
 	var win: Array = d.get("windows", [0, 0])
 	var tok: Array = d.get("window_token", [-1, -1])
+	var slimit: Array = d.get("sub_limit", [SUB_LIMIT, SUB_LIMIT])
+	var wlimit: Array = d.get("window_limit", [SUB_WINDOWS, SUB_WINDOWS])
+	var named: Array = d.get("bench_named", [0, 0])
+	bench_rules = (d.get("bench_rules", {}) as Dictionary).duplicate(true)
+	et_grant_done = bool(d.get("et_grant_done", false))
 	for t in range(2):
 		teams[t]["windows_used"] = int(win[t])
 		teams[t]["window_token"] = int(tok[t])
+		teams[t]["sub_limit"] = int(slimit[t])
+		teams[t]["window_limit"] = int(wlimit[t])
+		teams[t]["bench_named"] = int(named[t])
 	stoppage_seq = int(d.get("stoppage_seq", 0))
 	var md: Dictionary = d.get("manager", {})
 	if manager != null and not md.is_empty():

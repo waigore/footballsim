@@ -18,23 +18,20 @@ func _assert_not_weaker(desktop: Array, handheld: Array, label: String) -> void:
 
 func _settings_ids(vp: Vector2) -> Array:
 	var sheet := SettingsScreen.new()
+	add_child(sheet)
+	sheet.open(0.7, true, Prefs.DEFAULT_MODE, vp != DESKTOP, vp)
 	var ids: Array = []
-	for r in [
-		SettingsLayout.minus_rect(vp),
-		SettingsLayout.plus_rect(vp),
-		SettingsLayout.track_rect(vp),
-		SettingsLayout.hud_toggle_rect(vp),
-		SettingsLayout.back_rect(vp),
-	]:
-		var id: String = sheet.button_at((r as Rect2).get_center(), vp)
-		assert_gt(id.length(), 0, "settings door empty at %s" % vp)
+	for id in ["minus", "plus", "track", "hud", "back"]:
+		assert_gt(sheet.button_at(sheet.rect_for(id).get_center()).length(), 0,
+			"settings door %s empty at %s" % [id, vp])
 		if not ids.has(id):
 			ids.append(id)
-	for seg in SettingsLayout.seg_rects(vp):
-		var sid: String = sheet.button_at((seg as Rect2).get_center(), vp)
+	for mode in Prefs.MODES:
+		var sid: String = sheet.button_at(sheet.rect_for("mode:" + mode).get_center())
 		assert_true(sid.begins_with("mode:"), "settings mode segment empty at %s" % vp)
 		if not ids.has(sid):
 			ids.append(sid)
+	sheet.queue_free()
 	return ids
 
 func _panel_nav_ids(vp: Vector2, touch: bool) -> Array:

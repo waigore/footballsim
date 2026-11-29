@@ -77,10 +77,10 @@ func on_half_time() -> void:
 		MatchManagerTactics.consider(self, t, "half_time", 0.55)
 		MatchManagerSubs.consider(self, t, true, 0.0)
 
-func on_et_break() -> void:
+func on_extra_time_break() -> void:
 	for t in range(2):
-		MatchManagerTactics.consider(self, t, "et_break", 0.55)
-		MatchManagerSubs.consider(self, t, true, 0.0)
+		MatchManagerTactics.consider(self, t, "half_time", 0.40)
+		MatchManagerSubs.consider(self, t, true, 0.05, "extra_time")
 
 func on_second_half() -> void:
 	pass

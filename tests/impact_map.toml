@@ -158,6 +158,8 @@ suites = [
   "test_ui_chrome_doors.gd",
   # The reusable confirm widget the quit and delete questions share (#514).
   "test_ui_confirm_sheet.gd",
+  # The settings Control tree and its slider, switch and segment widgets (#514).
+  "test_ui_settings_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -692,10 +694,6 @@ match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/match_engine/match_bench_rules.gd*"
-domain = "match_laws"
-
-[[rules]]
 match = "scripts/sim/shared/match_stats.gd*"
 domain = "match_stats"
 
@@ -1117,6 +1115,11 @@ domain = "league"
 [[rules]]
 match = "scripts/sim/league/match_events.gd*"
 domain = "league"
+
+# Competition bench budgets feed match setup: the laws suite pins the grants.
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "match_laws"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
