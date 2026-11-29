@@ -105,10 +105,7 @@ func _desktop() -> void:
 
 func _press_menu(id: String) -> void:
 	var shell = scene.menus.shell
-	var rect := Rect2()
-	for b in MenuScreen.door_rects(shell.design_vp(), bool(shell.has_match)):
-		if str(b["id"]) == id:
-			rect = b["rect"]
+	var rect: Rect2 = shell.menu.rect_for(id)
 	for down in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = MOUSE_BUTTON_LEFT
