@@ -7,6 +7,16 @@ const PLANTS := {
 	"one_shot_amort": {"id": "C-AMORT-01",
 		"sql": ["DELETE FROM amort_schedule WHERE deal_id = ? AND season_index > "
 			+ "(SELECT MIN(season_index) FROM amort_schedule WHERE deal_id = ?);"]},
+	"wage_over_budget": {"id": "C-WAGE-01", "sql": [],
+		"scan": "world", "overrides": {"wage_probe": {"ok": true, "code": "ok"}}},
+	"wage_override_missing_stamp": {"id": "C-WAGE-02", "sql": [],
+		"scan": "world", "overrides": {"wage_forced": {"ok": true, "detail": ""}}},
+	"wage_short_line": {"id": "C-WAGE-03", "sql": [], "scan": "month", "month": true,
+		"overrides": {"wage_short": [{"club_id": "plant", "amount": 1}]}},
+	"silent_red_cash": {"id": "C-ARREARS-01", "sql": [], "scan": "month", "month": true,
+		"red": true, "silent": true},
+	"arrears_admit_allowed": {"id": "C-ARREARS-02", "sql": [], "scan": "month", "month": true,
+		"gate": true, "overrides": {"gate": [{"ok": true, "code": "ok"}]}},
 }
 
 
@@ -21,8 +31,12 @@ static func run(options: Dictionary) -> Dictionary:
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
-	MarketSandbox.fund_wage_room()
-	var deal_id := _sign(season, options)
+	var monthly := bool(PLANTS.get(plant, {}).get("month", false))
+	if not monthly:
+		MarketSandbox.fund_wage_room()
+	var deal_id := ""
+	if not monthly:
+		deal_id = _sign(season, options)
 	var clean := MarketConstraints.scan(scope, deal_id)
 	var out := _answer(scope, plant, clean, deal_id)
 	if str(options.get("bench", "")).to_lower() in ["1", "true", "yes"]:
@@ -93,12 +107,15 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 		out["reason"] = "unknown_plant"
 		return out
 	var spec: Dictionary = PLANTS[plant]
+	if bool(spec.get("month", false)):
+		_drive_month(str(spec.get("scan", scope)), deal_id, spec)
 	for statement in spec.get("sql", []):
 		var args: Array = []
 		for _i in range(str(statement).count("?")):
 			args.append(deal_id)
 		PLDatabase.execute(str(statement), args)
-	var after := MarketConstraints.scan(scope, deal_id)
+	var after := MarketConstraints.scan(str(spec.get("scan", scope)), deal_id,
+		spec.get("overrides", {}))
 	var named := false
 	for item in after.get("breaches", []):
 		if str(item.get("id", "")) == str(spec.get("id", "")):
@@ -111,6 +128,26 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 	MarketSandbox.say("constraints: planted %s -> %s %s" % [plant, str(spec.get("id", "")),
 		"caught" if named else "MISSED"])
 	return out
+
+
+static func _drive_month(_scope: String, _deal_id: String, spec: Dictionary) -> void:
+	var club_id := str(PLDatabase.row(
+		"SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1;").get("club_id", ""))
+	if club_id == "":
+		return
+	var date := str(PLDatabase.row(
+		"SELECT MAX(kickoff) AS day FROM league_fixture;").get("day", ""))
+	if date == "":
+		date = "2026-08-31"
+	if bool(spec.get("red", false)):
+		PLDatabase.execute("UPDATE club_finance SET cash = -1 WHERE club_id = ?;", [club_id])
+	MarketFinanceFlows.month(date)
+	if bool(spec.get("silent", false)):
+		PLDatabase.execute("UPDATE club_finance SET in_arrears = 0 WHERE club_id = ?;",
+			[club_id])
+	if bool(spec.get("gate", false)):
+		PLDatabase.execute("UPDATE club_finance SET cash = -1, in_arrears = 1 "
+			+ "WHERE club_id = ?;", [club_id])
 
 
 static func _bench(scope: String, deal_id: String) -> Dictionary:
