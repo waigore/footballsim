@@ -738,6 +738,12 @@ domain = "market_ui"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "market_ui"
 
+# Hub pages settle the plan strip (#514). Ahead of league_screen*.gd* so a
+# pages edit stays on league_ui, not market_ui.
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_screen*.gd*"
 domain = "market_ui"
@@ -1731,6 +1737,16 @@ domain = "shell"
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
+# Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
+# so a row edit runs league_ui, not only the theme suite.
+[[rules]]
+match = "ui/components/plan_*.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "ui/components/result_mark.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "ui/components/**"
 domain = "ui_theme"
@@ -1944,6 +1960,24 @@ domain = "league_ui"
 # must not pull the 41-suite `league` domain past the tier-1 budget (#514).
 [[rules]]
 match = "scripts/ui/league_overlay.gd*"
+domain = "league_ui"
+
+# Hub body, extra drawer, plan rows/sheet and sheet geometry (#514). Same
+# budget guard as league_overlay: keep them on league_ui, not the catch-all.
+[[rules]]
+match = "scripts/ui/league_body.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_extra.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_plan_*.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
 domain = "league_ui"
 
 [[rules]]
