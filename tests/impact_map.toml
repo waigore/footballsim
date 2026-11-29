@@ -362,6 +362,14 @@ suites = [
   "test_season_availability.gd",
 ]
 
+# The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
+# masks proves the pick never fields an ineligible or unavailable player. Its own
+# domain so a fuzz edit never enters the merge gate.
+[domains.lineup_fuzz]
+suites = [
+  "test_lineup_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.

@@ -31,6 +31,13 @@ counterexample fails the job.
 | `broken/unavailable_fielded.als` | C-LINEUP-02 |
 | `broken/two_keepers.als` | C-LINEUP-03 |
 
+## Tier B
+
+`tests/test_lineup_fuzz.gd` is the seeded corpus behind the Tier B claim for
+C-LINEUP-01…03: it draws eligibility and availability masks from a fixed seed
+and asserts the pick never fields an ineligible or unavailable player and holds
+exactly one keeper when one is fit. It runs on CI tier 2, never the merge gate.
+
 ## Run
 
 ```bash
