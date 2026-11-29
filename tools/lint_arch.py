@@ -33,6 +33,16 @@ ALLOWED_GD_PREFIXES = (
 
 SIZE_ALLOWLIST_PATH = ROOT / "tools" / "arch_size_allowlist.txt"
 SIM_PACKAGES_PATH = ROOT / "tools" / "arch_sim_packages.toml"
+
+# REQ-P3-01 / RUB-P3-07 — club_finance.cash has exactly one pair of writers.
+MONEY_WRITERS = (
+    "scripts/sim/market/market_finance.gd",
+    "scripts/sim/market/market_finance_flows.gd",
+)
+CASH_WRITE_RE = re.compile(
+    r"(?is)\bupdate\s+club_finance\s+set\b[^;]{0,400}?\bcash\b"
+    r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
+)
 AUTOLOAD_ALLOWLIST_PATH = ROOT / "tools" / "arch_autoload_allowlist.txt"
 AUTOLOAD_CONSUMERS_PATH = ROOT / "tools" / "arch_autoload_consumers.txt"
 UI_ICONS_PATH = ROOT / "tools" / "arch_ui_icons.txt"
@@ -1069,6 +1079,21 @@ def check_ui_icons(failures: list[str]) -> None:
             )
 
 
+def check_money_writers(failures: list[str]) -> None:
+    """REQ-P3-01 / RUB-P3-07: one module moves club_finance.cash."""
+    for path in iter_script_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in MONEY_WRITERS:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found = CASH_WRITE_RE.search(text)
+        if found:
+            failures.append(
+                f"{rel}:{_line_of(text, found.start())}: RUB-P3-07 club_finance.cash "
+                f"moves outside {', '.join(MONEY_WRITERS)}"
+            )
+
+
 def check_no_hover_only_ux(failures: list[str]) -> None:
     """REQ-P1-05 / RUB-P1-05: no hover-only critical UX APIs in game UI."""
     scan_roots = (
@@ -1209,6 +1234,7 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
+    check_money_writers(failures)
     check_sim_packages(failures, sim_packages)
     check_sim_packages_ratchet(failures, sim_packages, base_ref)
     check_platform(failures)

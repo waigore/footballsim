@@ -7,7 +7,7 @@ extends RefCounted
 ##   godot --headless --path . --script res://tools/market_sim.gd -- deal \
 ##     --from ENG-ARS1 --to ESP-ALA1 --fee 5000000 --inject clearance
 ##
-## --inject  none | list | clearance | fault | registration
+## --inject  none | list | clearance | fault | pre_signed | registration
 
 
 static func run(options: Dictionary) -> Dictionary:
@@ -50,6 +50,8 @@ static func run(options: Dictionary) -> Dictionary:
 				{"clearance": "fail"})
 		"fault":
 			done = MarketDeals.seal(deal_id, date, {"fault": "contract"})
+		"pre_signed":
+			done = MarketDeals.seal(deal_id, date, {"fault": "pre_signed"})
 		"registration":
 			done = MarketDeals.seal(deal_id, date, {"registration": "refuse"})
 		_:

@@ -81,11 +81,16 @@ static func update(deal_id: String, fields: Dictionary) -> bool:
 		"UPDATE deal SET " + ", ".join(sets) + " WHERE id = ?;", values)
 
 
-static func set_state(deal_id: String, state: String, date: String, reason: String = "") -> bool:
+static func write_state(deal_id: String, state: String, date: String,
+		reason: String = "") -> bool:
 	var fields := {"state": state, "reason": reason}
 	if state == SIGNED:
 		fields["signed_on"] = date
-	if not update(deal_id, fields):
+	return update(deal_id, fields)
+
+
+static func set_state(deal_id: String, state: String, date: String, reason: String = "") -> bool:
+	if not write_state(deal_id, state, date, reason):
 		return false
 	if not event(deal_id, date, state, reason):
 		return false
