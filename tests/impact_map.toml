@@ -930,9 +930,12 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
 
+# Bench and clock own the kickoff / full-time / ET audit hooks (#674). Keep
+# them on the substitutions domain so an audit-site edit never expands the
+# whole match_laws group past the tier-1 budget.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
-domain = "match_laws"
+domain = "substitutions_constraints"
 
 [[rules]]
 match = "scripts/sim/shared/match_stats.gd*"
@@ -940,7 +943,7 @@ domain = "match_stats"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
-domain = "match_laws"
+domain = "substitutions_constraints"
 
 # Snapshot serialize peeled off the clock: same laws suites still cover it.
 [[rules]]
@@ -1051,11 +1054,12 @@ domain = "league"
 match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
-# Rollover lives in season_bridge after the package move (#522). The youth
-# suite already pins intake; the rollover suite rides edits to its own test.
+# Rollover lives in season_bridge after the package move (#522). The boundary
+# oracle and step trace (#673) own this file; youth intake still rides the
+# youth module and its own suite.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "youth_intake"
+domain = "rollover_constraints"
 
 [[rules]]
 match = "tests/test_season_rollover.gd*"
@@ -1133,9 +1137,18 @@ domain = "market_prize"
 match = "tests/test_market_prize.gd*"
 domain = "market_prize"
 
+# Settle is the seam's settle commit (#676); keep it off market_prize so an
+# oracle dispatch edit stays inside the small constraints set.
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "market_prize"
+domain = "constraints_seam"
+
+# Cup draw install writes fixtures and runs the schedule oracle (#675). Ahead
+# of the league_* catch-all so a scan-site edit never expands the full league
+# group past the tier-1 budget.
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "fixtures_constraints"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
@@ -1890,6 +1903,12 @@ domain = "league_rules"
 [[rules]]
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
+
+# Fixture install runs the schedule oracle (#675). Ahead of the data league_*
+# catch-all so a scan-site edit stays on the fixtures domain.
+[[rules]]
+match = "scripts/data/league_fixtures.gd*"
+domain = "fixtures_constraints"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"
