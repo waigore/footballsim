@@ -2,7 +2,7 @@ extends GdToolsTest
 
 
 const VERBS := ["ai", "amort", "clauses", "clearance", "contracts", "deal", "ffp", "ledger",
-	"loan", "move", "news", "register", "season", "ui-fixture", "windows", "youth"]
+	"loan", "move", "news", "register", "season", "ui-fixture", "war", "windows", "youth"]
 const SINGLE_BUDGET_MS := 2000
 const WORLD_BUDGET_MS := 10000
 const AI_BUDGET_MS := 20000
@@ -66,6 +66,19 @@ func test_the_deal_verb_is_deterministic() -> void:
 	assert_eq(first, second, "the deal verb changed its transcript between runs")
 
 
+func test_the_deal_verb_proves_the_wage_budget_and_the_override() -> void:
+	var first := MarketSandbox.transcript("deal", {"wage": "1", "seed": "7043"})
+	var second := MarketSandbox.transcript("deal", {"wage": "1", "seed": "7043"})
+	assert_eq(first, second, "the wage probe changed its transcript between runs")
+	var out := MarketSandbox.run("deal", {"wage": "1", "seed": "7043"})
+	assert_true(bool(out.get("ok", false)), "the wage probe failed: %s" % JSON.stringify(out))
+	assert_eq(str(out.get("refused", "")), MarketDealRules.WAGE_BUDGET,
+		"the probe refused with the wrong code")
+	assert_eq(str(out.get("forced", "")), MarketDealRecords.SIGNED,
+		"force did not sign over the budget")
+	assert_true(bool(out.get("override", false)), "the override was not stamped")
+
+
 func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
 	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
 		var options := _fast_options(verb)
@@ -75,7 +88,7 @@ func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
 
 
 func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
-	for verb in ["move", "news", "register", "contracts"]:
+	for verb in ["move", "news", "register", "contracts", "war"]:
 		var options := _fast_options(verb)
 		var first := MarketSandbox.transcript(verb, options)
 		var second := MarketSandbox.transcript(verb, options)

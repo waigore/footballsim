@@ -180,12 +180,14 @@ class FakeScreen extends RefCounted:
 	const MODE_LOAD := LeagueScreen.MODE_LOAD
 	const MODE_TRANSFERS := LeagueScreen.MODE_TRANSFERS
 	const MODE_DEAL := LeagueScreen.MODE_DEAL
+	const MODE_WAR := LeagueScreen.MODE_WAR
 	const MODE_NEWS := LeagueScreen.MODE_NEWS
 	const MODE_CUP_DRAW := LeagueScreen.MODE_CUP_DRAW
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_TRANSFERS
 	var touch := false
 	var deal_id := ""
+	var war_id := ""
 	var market_view := ""
 	var state := LeagueUiState.new()
 	var body = null
@@ -308,7 +310,8 @@ func test_every_market_surface_is_reachable_from_the_nav_and_returns() -> void:
 		if str(item["id"]) == "nav:transfers":
 			found = true
 	assert_true(found, "the left panel has no TRANSFERS row")
-	for mode in [LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_DEAL, LeagueScreen.MODE_NEWS]:
+	for mode in [LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_DEAL, LeagueScreen.MODE_WAR,
+			LeagueScreen.MODE_NEWS]:
 		assert_false(LeagueView.pose(mode).is_empty(), "the %s mode has no sheet" % mode)
 	LeaguePanelDoors.nav(fake, "transfers")
 	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "the panel did not open the hub")
@@ -455,3 +458,152 @@ func test_the_market_views_and_their_edge_states() -> void:
 	LeagueMarketDoors.god(fake, "rewrite:" + rewritten)
 	assert_ne(str(MarketDealRecords.load(rewritten).get("state", "")), "",
 		"the inspector rewrite lost the deal")
+
+
+func _war_terms(player_id: String, fee: int = 6_000_000) -> Dictionary:
+	var terms := _terms(player_id, fee)
+	terms["kind"] = MarketDeals.PERMANENT
+	return terms
+
+
+func test_the_war_sheet_lays_out_empty_and_live() -> void:
+	var empty := LeagueWarSheet.new().layout(Vector2(1600, 900),
+		{"empty": true, "touch": false, "date": DATE})
+	var empty_kinds := {}
+	for item in empty:
+		empty_kinds[str(item["kind"])] = true
+	assert_true(empty_kinds.has("note"), "the empty war sheet lost its closed note")
+	var live := {
+		"empty": false, "war_id": "war:probe:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_name": "Probe", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
+		"touch": true, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 6_000_000},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"fee": 5_000_000},
+		],
+		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
+			{"date": DATE, "kind": "join", "detail": "joined"}],
+	}
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		var items: Array = LeagueWarSheet.new().layout(vp, live)
+		var kinds := {}
+		var force := ""
+		var block := ""
+		for item in items:
+			kinds[str(item["kind"])] = true
+			var id := str(item.get("id", ""))
+			if id.begins_with("god:forcewar:"):
+				force = id
+			if id.begins_with("god:blockwar:"):
+				block = id
+				assert_false(bool(item.get("disabled", true)), "an open war left BLOCK disabled")
+		for want in ["title", "caption", "bid", "step", "button", "note"]:
+			assert_true(kinds.has(want), "the live war sheet lost its %s at %s" % [want, vp])
+		assert_eq(force, "god:forcewar:war:probe:1:bid:a", "FORCE did not bind the active bid")
+		assert_eq(block, "god:blockwar:war:probe:1", "BLOCK did not name the war")
+	live["can_act"] = false
+	live["state"] = MarketWars.SETTLED
+	var closed: Array = LeagueWarSheet.new().layout(Vector2(1600, 900), live)
+	for item in closed:
+		if str(item.get("id", "")).begins_with("god:forcewar:"):
+			assert_true(false, "a closed war still offered FORCE")
+		if str(item.get("id", "")) == "god:blockwar:war:probe:1":
+			assert_true(bool(item.get("disabled", false)), "a closed war left BLOCK live")
+
+
+func test_the_war_sheet_paints_its_body() -> void:
+	var view := {
+		"empty": false, "war_id": "war:paint:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_name": "Painter", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
+		"touch": false, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 7_000_000},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"fee": 5_000_000},
+		],
+		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
+			{"date": DATE, "kind": "raise", "detail": "up"}],
+	}
+	var sheet := LeagueWarSheet.new()
+	var items: Array = sheet.layout(Vector2(1280, 800), view)
+	var probe := _WarPaintProbe.new()
+	probe.sheet = sheet
+	probe.items = items
+	probe.view = view
+	add_child(probe)
+	await get_tree().process_frame
+	assert_true(probe.painted, "the war sheet never reached its paint")
+	probe.queue_free()
+
+
+class _WarPaintProbe extends Control:
+	var sheet: LeagueWarSheet = null
+	var items: Array = []
+	var view := {}
+	var painted := false
+
+	func _draw() -> void:
+		var fonts: Dictionary = UiChrome.fonts()
+		sheet.draw_chrome(self, Vector2(1280, 800), fonts, view, DateHints.new())
+		sheet.draw_body(self, Vector2(1280, 800), fonts, items, view)
+		painted = true
+
+
+func test_live_interest_opens_the_war_and_god_doors() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var seller := str(clubs[0])
+	var buyer := str(clubs[1])
+	var second := str(clubs[2])
+	var player := _player_at(seller)
+	var opened := MarketWars.open(season.save, buyer, player, _war_terms(player), DATE)
+	assert_eq(str(opened.get("state", "")), MarketWars.OPEN, "the hub war did not open")
+	var war_id := str(opened.get("war", ""))
+	MarketWars.join(war_id, second, _war_terms(player, 7_000_000), DATE)
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	assert_gte((hub.get("wars", []) as Array).size(), 1, "the hub lost LIVE INTEREST")
+	var kinds := {}
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		kinds[str(item["kind"])] = true
+		if str(item["kind"]) == "war":
+			assert_eq(str(item["id"]), "war:" + war_id, "a live war row is not a door")
+	assert_true(kinds.has("war"), "the hub layout lost its war row")
+	var demand := WikiPlayer.demand_blocks(player)
+	assert_gte(demand.size(), 1, "the player page lost IN DEMAND")
+	assert_eq(str((demand[0] as Dictionary).get("text", "")), "IN DEMAND",
+		"the player page renamed IN DEMAND")
+	var seller_blocks := WikiTeam.war_blocks(seller)
+	assert_gte(seller_blocks.size(), 1, "the seller page lost LIVE INTEREST")
+	assert_eq(str((seller_blocks[0] as Dictionary).get("text", "")), "LIVE INTEREST",
+		"the seller page renamed LIVE INTEREST")
+	var buyer_blocks := WikiTeam.war_blocks(buyer)
+	assert_gte(buyer_blocks.size(), 1, "the buyer page lost LIVE INTEREST")
+	LeagueMarketDoors.press(fake, "war:" + war_id)
+	assert_eq(fake.mode, LeagueScreen.MODE_WAR, "the war door did not open MODE_WAR")
+	assert_eq(fake.war_id, war_id, "the war door lost the war id")
+	fake.mode = LeagueScreen.MODE_WAR
+	var war_view := LeagueView.build(fake)
+	assert_false(bool(war_view.get("empty", true)), "the war view is empty")
+	assert_true(bool(war_view.get("can_act", false)), "an open war cannot act")
+	var force := ""
+	for item in LeagueWarSheet.new().layout(Vector2(1600, 900), war_view):
+		if str(item.get("id", "")).begins_with("god:forcewar:"):
+			force = str(item["id"])
+	assert_true(force.begins_with("god:forcewar:" + war_id + ":bid:"),
+		"FORCE did not name the war and bid")
+	var bid_id := force.substr(("god:forcewar:" + war_id + ":").length())
+	LeagueMarketDoors.god(fake, "forcewar:%s:%s" % [war_id, bid_id])
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "FORCE left the war open")
+	var other_seller := str(clubs[3])
+	var other := _player_at(other_seller)
+	var blocked_open := MarketWars.open(season.save, str(clubs[4]), other,
+		_war_terms(other), DATE)
+	assert_eq(str(blocked_open.get("state", "")), MarketWars.OPEN, "the block probe did not open")
+	var block_id := str(blocked_open.get("war", ""))
+	LeagueMarketDoors.press(fake, "war:" + block_id)
+	LeagueMarketDoors.god(fake, "blockwar:" + block_id)
+	assert_eq(str(MarketWars.load_war(block_id).get("state", "")), MarketWars.BLOCKED,
+		"BLOCK WINDOW did not land")
+	LeagueMarketDoors.open_war(fake, "")
+	assert_eq(fake.war_id, block_id, "an empty war door cleared the screen")

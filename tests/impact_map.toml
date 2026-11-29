@@ -160,6 +160,8 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
+  # The menu Control tree and its door widget (#514).
+  "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -274,6 +276,18 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
+# the AI join path and the transfer surfaces that read them.
+[domains.market_wars]
+suites = [
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_market_ai.gd",
+  "test_market_sandbox.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+]
+
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
@@ -307,6 +321,19 @@ suites = [
 [domains.market_amortisation]
 suites = [
   "test_market_amortisation.gd",
+]
+
+# The save layer (#621): the schema, its migrations, the DB handle and the
+# nested transaction depth every writing suite rides. Named suites that open,
+# mint and roll a save — not the whole tree.
+[domains.save_layer]
+suites = [
+  "test_league_save.gd",
+  "test_season_rollover.gd",
+  "test_market_finance.gd",
+  "test_market_amortisation.gd",
+  "test_market_clearance.gd",
+  "test_strongest_xi.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -582,6 +609,10 @@ match = "scripts/ui/league_deal_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/league_news_sheet.gd*"
 domain = "market_ui"
 
@@ -839,6 +870,29 @@ domain = "league"
 match = "scripts/sim/season_bridge/**"
 domain = "league"
 
+# The save layer every suite opens (#621): schema, migration and the nested
+# transaction depth. season_mint restores a pristine snapshot through it, so a
+# save-layer edit can move any DB suite; the rollover, finance, amortisation,
+# clearance and strongest-XI suites are the ones that write. They are mapped by
+# name, not as full = true, so a one-line schema bump costs six suites instead
+# of the whole tree (tests/support/** is the true catch-all). Ahead of the
+# scripts/data/** catch-all so pl_db does not expand the whole data domain.
+[[rules]]
+match = "scripts/data/pl_db.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "tests/test_league_save.gd*"
+domain = "save_layer"
+
 # UEFA list registration and list_check (#448): before the deal*.gd* rule so
 # commit/rules edits stay on squad_list and do not drag every market suite
 # past the tier-1 5 min budget.
@@ -1053,6 +1107,20 @@ domain = "market_ai"
 [[rules]]
 match = "tests/test_market_ai.gd*"
 domain = "market_ai"
+
+# Bidding wars (#613): the lifecycle, the records and the matrix. Before the
+# broad market rule so a war edit stays on the small war suites.
+[[rules]]
+match = "scripts/sim/market/market_war*.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tools/market_sim/war.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tests/test_market_wars.gd*"
+domain = "market_wars"
 
 # Squad-list quotas (#539): the frozen exemption, the provisional life and the
 # unlist repair. Placed before the broad sim/market and wiki rules so a quota
