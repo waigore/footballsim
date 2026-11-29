@@ -208,34 +208,16 @@ static func _unique(found: Array) -> Array:
 static func _record(found: Array) -> void:
 	if not MarketFinance.available():
 		return
-	var kept := breaches()
-	var known := {}
-	for item in kept:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("deal_id", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("deal_id", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		kept.append({"id": str(item.get("id", "")), "deal_id": str(item.get("deal_id", "")),
-			"detail": str(item.get("detail", ""))})
-	while kept.size() > CAP:
-		kept.pop_front()
-	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
-		[META_KEY, JSON.stringify(kept)])
+	ConstraintBreaches.record("market", found)
 
 
 static func breaches() -> Array:
 	if not MarketFinance.available():
 		return []
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "[]")))
-	if not parsed is Array:
-		return []
-	return parsed
+	return ConstraintBreaches.breaches_for("market")
 
 
 static func clear() -> void:
 	if not MarketFinance.available():
 		return
-	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [META_KEY])
+	ConstraintBreaches.clear_domain("market")

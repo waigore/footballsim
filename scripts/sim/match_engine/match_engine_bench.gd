@@ -13,6 +13,8 @@ func _grant_extra_time_bench() -> void:
 			teams[t]["sub_limit"] = int(teams[t]["sub_limit"]) + 1
 		if extra_window:
 			teams[t]["window_limit"] = int(teams[t]["window_limit"]) + 1
+		SubstitutionsConstraints.audit("et_start",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules, {"extra_time": true}))
 
 
 func _tick_substitutions() -> void:

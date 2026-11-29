@@ -27,6 +27,9 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	home_team = 0
 	_calibrate_finishing()
 	_build_squads()
+	for t in range(2):
+		SubstitutionsConstraints.audit("kickoff",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
@@ -177,6 +180,10 @@ func begin_second_half() -> void:
 func _end_match() -> void:
 	phase = "full_time"
 	finished = true
+	for t in range(2):
+		SubstitutionsConstraints.audit("full_time",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules,
+				{"extra_time": et_grant_done}))
 	if winner < 0 and int(score[0]) != int(score[1]):
 		winner = 0 if int(score[0]) > int(score[1]) else 1
 
