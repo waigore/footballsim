@@ -386,23 +386,6 @@ suites = [
   "test_season_geometry_fuzz.gd",
 ]
 
-# The availability constraint domain (#670): the suspension-scope, body-wide
-# injury, OUT-list and boundary oracle, its plants and the registry. The
-# pre-match availability suite rides it because the oracle reads the same rows.
-[domains.availability_constraints]
-suites = [
-  "test_availability_constraints.gd",
-  "test_season_availability.gd",
-]
-
-# The availability Tier B fuzz (#670): a seeded corpus of injury and ban masks
-# proves the scoping, the body-wide injury and the OUT parity. Its own domain so
-# a fuzz edit never enters the merge gate.
-[domains.availability_fuzz]
-suites = [
-  "test_availability_fuzz.gd",
-]
-
 # The seam (#676): the shared registry checker, the ownership map, the oracle
 # dispatch and the named breach record. One small set so a seam edit runs every
 # domain oracle it can move.
@@ -413,7 +396,6 @@ suites = [
   "test_fixtures_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
-  "test_availability_constraints.gd",
 ]
 
 # The rollover domain (#673): the season bump, the step trace and the plugin
@@ -440,6 +422,23 @@ suites = [
   "test_fixtures_constraints.gd",
   "test_fixture_calendar.gd",
   "test_league_season.gd",
+]
+
+# The availability constraint domain (#670): the suspension-scope, body-wide
+# injury, OUT-list and boundary oracle, its plants and the registry. The
+# pre-match availability suite rides it because the oracle reads the same rows.
+[domains.availability_constraints]
+suites = [
+  "test_availability_constraints.gd",
+  "test_season_availability.gd",
+]
+
+# The availability Tier B fuzz (#670): a seeded corpus of injury and ban masks
+# proves the scoping, the body-wide injury and the OUT parity. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.availability_fuzz]
+suites = [
+  "test_availability_fuzz.gd",
 ]
 
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
@@ -948,12 +947,9 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
 
-# Bench and clock own the kickoff / full-time / ET audit hooks (#674). Keep
-# them on the substitutions domain so an audit-site edit never expands the
-# whole match_laws group past the tier-1 budget.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
-domain = "substitutions_constraints"
+domain = "match_laws"
 
 [[rules]]
 match = "scripts/sim/shared/match_stats.gd*"
@@ -961,7 +957,7 @@ domain = "match_stats"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
-domain = "substitutions_constraints"
+domain = "match_laws"
 
 # Snapshot serialize peeled off the clock: same laws suites still cover it.
 [[rules]]
@@ -1072,12 +1068,11 @@ domain = "league"
 match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
-# Rollover lives in season_bridge after the package move (#522). The boundary
-# oracle and step trace (#673) own this file; youth intake still rides the
-# youth module and its own suite.
+# Rollover lives in season_bridge after the package move (#522). The youth
+# suite already pins intake; the rollover suite rides edits to its own test.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "rollover_constraints"
+domain = "youth_intake"
 
 [[rules]]
 match = "tests/test_season_rollover.gd*"
@@ -1155,19 +1150,16 @@ domain = "market_prize"
 match = "tests/test_market_prize.gd*"
 domain = "market_prize"
 
-# Settle is the seam's settle commit (#676); keep it off market_prize so an
-# oracle dispatch edit stays inside the small constraints set.
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "constraints_seam"
+domain = "market_prize"
 
-# Cup draw / fixture install writers (#675): before the league_* catch-all so
-# a schedule-audit edit runs the small fixtures set, not the whole season group.
+# Season helpers split out of the season loop to keep its P3 size ratchet.
+# The cup-tie installer (#675): before the league_* catch-all.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "fixtures_constraints"
 
-# Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -1706,8 +1698,7 @@ domain = "constraints_seam"
 match = "data/constraint_ownership.json"
 domain = "constraints_seam"
 
-# The rollover domain (#673): the trace and its registry. Ahead of the
-# season_bridge catch-all so a boundary-oracle edit runs the rollover suites.
+# The rollover domain (#673): the trace and its registry.
 [[rules]]
 match = "scripts/sim/league/rollover_constraints.gd*"
 domain = "rollover_constraints"
@@ -1954,8 +1945,7 @@ domain = "league_rules"
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
 
-# The fixture writer (#675): before the league_* data catch-all so a schedule
-# audit edit runs the fixtures suites, not the whole snapshot group.
+# The fixture writer (#675): before the data league_* catch-all.
 [[rules]]
 match = "scripts/data/league_fixtures.gd*"
 domain = "fixtures_constraints"

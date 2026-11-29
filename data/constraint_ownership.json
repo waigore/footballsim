@@ -56,7 +56,8 @@
       "id": "C-ROLL-02",
       "owner": "rollover",
       "cited_by": [
-        "season-geometry"
+        "season-geometry",
+        "availability"
       ]
     },
     {
