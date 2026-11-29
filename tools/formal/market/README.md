@@ -20,12 +20,19 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-FORCE-03 | `force03`, `C_FORCE_03` |
 | C-OBLIG-01 | `oblig01`, `C_OBLIG_01` |
 | C-LOAN-02 | `loan02`, `C_LOAN_02` |
+| C-WAGE-01 | `wage01`, `C_WAGE_01` |
+| C-WAGE-02 | `wage02`, `C_WAGE_02` |
+| C-WAGE-03 | `wage03`, `C_WAGE_03` |
+| C-ARREARS-01 | `arrears01`, `C_ARREARS_01` |
+| C-ARREARS-02 | `arrears02`, `C_ARREARS_02` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
-`Event`, `Registration`, `Rollback`. The command scope is
+`Event`, `Registration`, `Rollback`, plus the wage and arrears signatures
+`WageBook`, `Wallet` and `OverrideStamp`. The deal commands keep
 `4 Deal, 3 Club, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
-2 Rollback, 3 ForceStamp, 8 Int`. Raise a bound only when a predicate needs it,
-and record the reason here.
+2 Rollback, 3 ForceStamp, 8 Int`; the wage and arrears checks run alone at
+`3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int` so the shared universe does
+not grow. Raise a bound only when a predicate needs it, and record the reason here.
 
 ## Broken variants
 
@@ -37,6 +44,8 @@ counterexample fails the job.
 | `broken/signed_after_commit.als` | C-MONEY-02 |
 | `broken/one_shot_amort.als` | C-AMORT-01 |
 | `broken/bonus_uncounted.als` | C-FFP-02 |
+| `broken/wage_skipped.als` | C-WAGE-01 |
+| `broken/arrears_ignored.als` | C-ARREARS-01 |
 
 ## Run
 
@@ -45,7 +54,9 @@ python tools/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/market/model.als \
   --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als \
   --broken one_shot_amort=tools/formal/market/broken/one_shot_amort.als \
-  --broken bonus_uncounted=tools/formal/market/broken/bonus_uncounted.als
+  --broken bonus_uncounted=tools/formal/market/broken/bonus_uncounted.als \
+  --broken wage_skipped=tools/formal/market/broken/wage_skipped.als \
+  --broken arrears_ignored=tools/formal/market/broken/arrears_ignored.als
 ```
 
 The drift gate is
