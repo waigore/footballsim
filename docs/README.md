@@ -25,6 +25,7 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [market-sim.md](market-sim.md) | Market sandbox: one verb, one subsystem, headless |
 | [market-constraints.md](market-constraints.md) | Predicate registry + checker |
 | [lineup-constraints.md](lineup-constraints.md) | Lineup XI predicate registry + checker |
+| [availability-constraints.md](availability-constraints.md) | Suspensions, injuries, OUT list, boundary predicate registry + checker |
 | [constraints-registry.md](constraints-registry.md) | One schema, ownership map, shared checker, dispatch |
 | [rollover-constraints.md](rollover-constraints.md) | Season boundary predicates + step trace |
 | [substitutions-constraints.md](substitutions-constraints.md) | Bench, change and window predicates |

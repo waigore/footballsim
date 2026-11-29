@@ -149,6 +149,34 @@ jobs:
       - name: Bench the pass and the dispatch lookup
         run: python tools/check_constraints_all.py --bench
 
+  availability-constraints-lint:
+    name: availability-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_availability_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_availability_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_availability_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_availability_constraints.py --oracle scripts/sim/league/availability_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_availability_constraints.py --alloy tools/formal/availability/model.als
+
   rollover-constraints-lint:
     name: rollover-constraints-lint
     runs-on: ubuntu-latest
@@ -176,7 +204,6 @@ jobs:
 
       - name: Check the Alloy model declares every tier-C id
         run: python tools/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
-
 
   substitutions-constraints-lint:
     name: substitutions-constraints-lint
@@ -206,7 +233,6 @@ jobs:
       - name: Check the Alloy model declares every tier-C id
         run: python tools/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
 
-
   fixtures-constraints-lint:
     name: fixtures-constraints-lint
     runs-on: ubuntu-latest
@@ -234,7 +260,6 @@ jobs:
 
       - name: Check the Alloy model declares every tier-C id
         run: python tools/check_fixtures_constraints.py --alloy tools/formal/fixtures/model.als
-
 
   tools-hygiene:
     name: tools-hygiene
