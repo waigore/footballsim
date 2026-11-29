@@ -27,19 +27,20 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Registration; permits; abstract FFP; U21 freeze | DR-20261128-41 / 42 / 29-02; [#448](https://github.com/waigore/footballsim/issues/448)–[#449](https://github.com/waigore/footballsim/issues/449) |
 | Moves across encyclopedia / XI / ledger | [#454](https://github.com/waigore/footballsim/issues/454); [#581](https://github.com/waigore/footballsim/pull/581) |
 | Constraint registry; multi-season amortisation | DR-20261129-04; [#587](https://github.com/waigore/footballsim/issues/587)–[#588](https://github.com/waigore/footballsim/issues/588) |
+| Bidding wars; hub; war sheet; news | DR-20261129-05; `market_wars.gd`; [#613](https://github.com/waigore/footballsim/issues/613); [#626](https://github.com/waigore/footballsim/pull/626) |
+| Wage-budget gate; IN ARREARS refuse | [#598](https://github.com/waigore/footballsim/issues/598); [#599](https://github.com/waigore/footballsim/issues/599) |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Transfer bidding wars | DR-20261129-05; code none — [#613](https://github.com/waigore/footballsim/issues/613), [#615](https://github.com/waigore/footballsim/issues/615)–[#619](https://github.com/waigore/footballsim/issues/619) |
-| 2 | Club money: wage / prize / arrears | [#574](https://github.com/waigore/footballsim/issues/574); [#598](https://github.com/waigore/footballsim/issues/598) / [#597](https://github.com/waigore/footballsim/issues/597) / [#599](https://github.com/waigore/footballsim/issues/599) |
-| 3 | Cup-tied eligibility | Wiki deferred; registration live; rule flip still off |
-| 4 | Native match hot loop | DR-20261123-02; tick still GDScript |
+| 1 | Prize by competition | Cups/UEFA unpaid — [#597](https://github.com/waigore/footballsim/issues/597); [#574](https://github.com/waigore/footballsim/issues/574) |
+| 2 | Cup-tied eligibility | Wiki deferred; registration live; rule flip still off |
+| 3 | Native match hot loop | DR-20261123-02; tick still GDScript |
 
 ## Next pick
 
-**Bidding wars L1: war/bid schema and lifecycle** ([#615](https://github.com/waigore/footballsim/issues/615); parent [#613](https://github.com/waigore/footballsim/issues/613)).
+**Prize by competition** ([#597](https://github.com/waigore/footballsim/issues/597); parent [#574](https://github.com/waigore/footballsim/issues/574)).
 
 ## Out of scope / blocked
 
