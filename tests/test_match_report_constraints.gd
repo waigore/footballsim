@@ -226,7 +226,7 @@ func test_a_red_and_an_injury_both_settle() -> void:
 		"rows": [{"player_id": player, "yellow": 0, "red": 1}],
 		"events": [{"kind": "injury", "player_id": player, "club_id": club}],
 	}]
-	SeasonAvailability.apply_fixture(1, DATE, sides, 1234, "PL")
+	AvailabilityApply.apply_fixture(1, DATE, sides, 1234, "PL")
 	var kinds: Array = []
 	for row in PLDatabase.rows(
 			"SELECT kind FROM league_absence WHERE player_id = ?;", [player]):
