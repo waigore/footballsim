@@ -19,7 +19,7 @@
     },
     {
       "id": "C-LINEUP-03",
-      "text": "Exactly one keeper when an eligible keeper exists; with none, an outfield player takes the slot.",
+      "text": "Exactly one keeper when a keeper is eligible and available; with none, an outfield player takes the slot.",
       "tiers": ["A", "B", "C"],
       "scope": "xi",
       "owner": "lineup"
