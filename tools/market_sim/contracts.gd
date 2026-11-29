@@ -12,8 +12,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var competitions := ["PL"]
 	if clubs > 20:
 		competitions.append("CH")
-	var season := LeagueSeason.create("Contracts Sandbox", "generated", "fixture_days", seed_value,
-		competitions, false)
+	var season: LeagueSeason = MarketSandbox.open_cached("contracts", seed_value, competitions)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created", "detail": LeagueSave.last_error}
 	var start := season.save.current_date()

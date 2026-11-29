@@ -7,10 +7,6 @@ const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
 	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last"]
 
-static var _pristine: Dictionary = {}
-static var _restore_n := 0
-
-
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(str(options.get("seed", "7")))
 	var clubs := maxi(int(str(options.get("clubs", "8"))), 2)
@@ -129,34 +125,8 @@ static func run(options: Dictionary) -> Dictionary:
 
 
 static func _open_season(seed_value: int, mode: String) -> LeagueSeason:
-	var key := "%d|%s" % [seed_value, mode]
-	if not _pristine.has(key):
-		var built := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
-			["PL", "LL"], true, ["England"], true)
-		if built == null:
-			return null
-		MarketSandbox.fund_wage_room()
-		built.save.ensure_open()
-		PLDatabase.close()
-		_pristine[key] = FileAccess.get_file_as_bytes(built.save.path)
-		built.close()
-		LeagueSeason.active = null
-		PLDatabase.close()
-	var bytes: PackedByteArray = _pristine[key]
-	if bytes.is_empty():
-		return null
-	_restore_n += 1
-	var slug := "fuzz_%d_%s_%d" % [seed_value, mode, _restore_n]
-	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
-	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	if out == null:
-		return null
-	out.store_buffer(bytes)
-	out.close()
-	LeagueSeason.active = null
-	PLDatabase.close()
-	return LeagueSeason.open(slug)
+	return MarketSandbox.open_cached("fuzz", seed_value, ["PL", "LL"], true, ["England"], true,
+		mode, true)
 
 
 static func _say(out: Dictionary, duration: int) -> void:
