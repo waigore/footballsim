@@ -73,8 +73,35 @@ func _initialize() -> void:
 	_report_cards("calendar-desktop", league.screen)
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
 	await _shot("issue-405-calendar-phone")
+	await _mixed_day()
 	print("EXIT ok")
 	quit()
+
+
+func _mixed_day() -> void:
+	await _scale(0.0)
+	var world := LeagueSeason.create("Mixed Day Evidence", "generated", "fixture_days", SEED + 7,
+		["PL", "LL"])
+	if world == null:
+		print("MIXED could not create a two-league season")
+		return
+	league.show_season(world)
+	await _frames(3)
+	league.screen.click("continue")
+	await _frames(3)
+	print("MIXED mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
+	await _shot("issue-680-results-mixed-desktop")
+	_report_cards("results-mixed-desktop", league.screen)
+	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
+	await _shot("issue-680-results-mixed-phone")
+	_report_cards("results-mixed-phone", league.screen)
+	await _scale(0.0)
+	var first := str((league.screen.state.roundup[0]["fixture"] as Dictionary)["id"])
+	league.screen.click("match:" + first)
+	await _frames(3)
+	print("REPORT mode=", league.screen.mode, " fixture=", first,
+		" shown=", str((league.screen.state.report.get("fixture", {}) as Dictionary).get("id", "")))
+	await _shot("issue-680-results-report-open")
 
 
 func _report_cards(pose: String, screen) -> void:
@@ -95,10 +122,14 @@ func _report_cards(pose: String, screen) -> void:
 			continue
 		var score := "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 		var w: float = UiChrome.text_width(bold, score, 13)
+		if kind == "result":
+			var bands := LeagueReportSheet.compact_bands(rect)
+			out.append("result %s w=%.1f home_band=%.1f mid=%.1f center=%.1f away_r=%.1f" % [
+				str(rect), w, float(bands["home_x"]), float(bands["score_x"]),
+				rect.get_center().x, float(bands["away_r"])])
+			continue
 		var right: float = LeagueBlock.score_x(rect)
-		var mid: float = LeagueBlock.score_x(rect, true)
-		out.append("%s %s w=%.1f right_band=%.1f..%.1f mid=%.1f center=%.1f" % [
-			kind, str(rect), w, right - w, right, mid, rect.get_center().x])
+		out.append("%s %s w=%.1f right_band=%.1f..%.1f" % [kind, str(rect), w, right - w, right])
 	out.append("kinds=%s" % str(kinds))
 	print("CARDS ", pose, " ", " | ".join(PackedStringArray(out)))
 

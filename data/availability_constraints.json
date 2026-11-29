@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-AVAIL-01",
+      "text": "A suspension is competition-scoped: it makes the player unavailable only for the competition it names, and only a fixture in that competition serves it.",
+      "tiers": ["A", "B", "C"],
+      "scope": "ban",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-02",
+      "text": "An injury is body-wide: an injured player is unavailable in every competition.",
+      "tiers": ["A", "B", "C"],
+      "scope": "injury",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-03",
+      "text": "The OUT list equals the rows that apply: every applicable injury or competition ban appears once, and nothing else is listed.",
+      "tiers": ["A", "B"],
+      "scope": "out",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-04",
+      "text": "AUTO and WATCH settle the same event set through one settle function, so the same well-formed absence rows result.",
+      "tiers": ["A"],
+      "scope": "settle",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-05",
+      "text": "After a season boundary, suspension rows survive with their matches left, injury rows are gone, and league_discipline is empty.",
+      "tiers": ["A", "C"],
+      "scope": "boundary",
+      "owner": "availability",
+      "cites": ["C-ROLL-02"]
+    }
+  ]
+}

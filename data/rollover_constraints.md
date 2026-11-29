@@ -1,0 +1,38 @@
+# Rollover constraints
+
+The season boundary's named invariants. The machine view is
+`data/rollover_constraints.json`; this page mirrors the wiki page of the same
+name, so both move in the same change.
+
+The rollover runs one declared sequence. `SeasonRollover.STEPS` is the order,
+and the run writes one row per step under `save_meta['rollover_trace']`. The
+trace is the proof that the order is not three different lists.
+
+The rollover does not own the boundary outcome. It cites the fact another
+domain owns and must not restate it:
+
+| Cited ids | Owner | What it says |
+|-----------|-------|--------------|
+| C-AVAIL-05, C-ELIG-09 | availability, market | the boundary outcome and the cup-tie clear |
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-ROLL-01 | season_index and season_label move together by exactly one. | A, C |
+| C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step. | A, C |
+
+## Checker
+
+```bash
+python tools/check_rollover_constraints.py --check --print-summary
+python tools/check_rollover_constraints.py --plants --print-summary
+python tools/check_rollover_constraints.py --oracle scripts/sim/league/rollover_constraints.gd
+python tools/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
+```
+
+## For agents
+
+- Registry: `data/rollover_constraints.json`; mirror: this page.
+- Tier A: `RolloverConstraints.scan("rollover")`, called from
+  `ConstraintOracles.after("rollover", …)`.
+- Tier C: `tools/formal/rollover/`.
+- Do not carry IDs in `.gd` comments; the registry is the machine view.

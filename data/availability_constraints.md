@@ -1,0 +1,74 @@
+# Availability constraints
+
+The availability domain's named invariants: suspensions, injuries, the OUT list
+and the season boundary. This page is the prose view. The machine view is
+`data/availability_constraints.json`, and this file is the wiki page's mirror,
+so both move in the same change. The checker
+`python tools/check_availability_constraints.py --check --print-summary` fails
+when an ID is on one side and not the other, when an ID repeats, when an entry
+has neither tiers nor a deferral, or when a tier is not A, B or C.
+
+The domain owns the availability facts other domains read. A ban is scoped to
+one competition (`C-AVAIL-01`); an injury is body-wide (`C-AVAIL-02`); the
+briefing's OUT list is the rows that apply (`C-AVAIL-03`); AUTO and WATCH settle
+through one function (`C-AVAIL-04`); and the season boundary is
+`C-AVAIL-05`, which cites the rollover order from `C-ROLL-02` rather than
+restating it.
+
+Tiers name the proof that owns the predicate:
+
+| Tier | Proof | Runs |
+|------|-------|------|
+| A | Runtime oracle, check only | sandbox and tests now; debug builds assert |
+| B | Seeded property fuzz | CI tier 2, never the merge gate |
+| C | Alloy model at `tools/formal/availability/` | CI tier 2, never the merge gate |
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-AVAIL-01 | A suspension is competition-scoped: it makes the player unavailable only for the competition it names, and only a fixture in that competition serves it. | A, B, C |
+| C-AVAIL-02 | An injury is body-wide: an injured player is unavailable in every competition. | A, B, C |
+| C-AVAIL-03 | The OUT list equals the rows that apply: every applicable injury or competition ban appears once, and nothing else is listed. | A, B |
+| C-AVAIL-04 | AUTO and WATCH settle the same event set through one settle function, so the same well-formed absence rows result. | A |
+| C-AVAIL-05 | After a season boundary, suspension rows survive with their matches left, injury rows are gone, and league_discipline is empty. | A, C |
+
+## The silent drift this domain fixes
+
+Ban and injury rules live in `SeasonAvailability` and both settle paths. The
+wiki tables and the dual settle can drift, so the player sees a wrong OUT list
+or a ban that never serves. The oracle recomputes the visible set from the raw
+`league_absence` rows and compares it with `SeasonAvailability.unavailable` and
+`SeasonAvailability.absences`; the boundary scope reads the committed tables
+after `SeasonArchive.clear_live`.
+
+The named exceptions are not breaches. A suspension names exactly one
+competition, so it never empties another competition's XI. An injury has no
+competition of its own, so it empties every XI. The boundary keeps suspension
+rows (with their `matches_left`) and removes injury rows and every
+`league_discipline` row.
+
+## Plant corpus
+
+`data/availability_plants.json` names every known-defect plant once: `name`, its
+expected `C-*` id, the `scope`, `sql` bound to the club, typed `overrides` and,
+for the tier-C plants, an `alloy.broken` stem under
+`tools/formal/availability/broken/`. A plant flagged `miss` is the must-miss
+control: its SQL touches no checked value, so it must never report its id.
+
+## Where the rules live
+
+- What a ban costs and how long: [Suspensions](suspensions).
+- Bodies out by injury: [Injuries](injuries).
+- What survives the boundary: [Multi-season](multi-season).
+- The season loop that fields the XI: [Season](season).
+
+## For agents
+
+- Registry: `data/availability_constraints.json`; mirror: this page.
+- Checker: `python tools/check_availability_constraints.py --check
+  --print-summary`, `--plants`, `--alloy tools/formal/availability/model.als`,
+  `--oracle scripts/sim/league/availability_constraints.gd`.
+- Domain id `availability`; family token `AVAIL`. Owns the five `C-AVAIL-*`;
+  cites `C-ROLL-02` for the boundary order. The settle and rollover dispatch
+  hook lands with the shared hook in #676.
+- Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
+  the machine view.

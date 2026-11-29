@@ -8,37 +8,61 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	if season.save.status() != "complete" or season.record.fixtures.unplayed() > 0:
 		return {"ok": false, "reason": "season_open"}
 	var played_index := season.save.season_index()
+	var played_label := season.save.season_label()
 	var index := played_index + 1
+	var trace: Array = []
 	var settled := SeasonSettle.apply(season)
+	trace.append("settle")
 	var archived := SeasonArchive.write(season, played_index)
+	trace.append("archive")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index, season.save.current_date())
+	trace.append("amortise")
 	var cup_winners := _cup_winners()
 	var cup_runners := _cup_runners()
 	SeasonCalendar.shift(season, 1)
+	trace.append("calendar")
 	var label := SeasonCalendar.next_label(season.save.season_label())
 	var start := _start_date(season)
 	var ageing := SeasonAgeing.apply(season, index, start)
+	trace.append("age")
 	MarketAmortisation.dispose_orphaned(start, index)
+	trace.append("dispose")
 	var loans := MarketLoans.review(season.save, start)
+	trace.append("loans")
 	var contracts := MarketContracts.review(season.save, index, start)
+	trace.append("contracts")
 	var youth := YouthIntake.apply(season.save, index, start)
+	trace.append("youth")
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
 	MarketFinanceFlows.season_end(season.save, played_index)
+	trace.append("finance_tick")
 	season.save.put_meta("gates_through", "")
 	SeasonArchive.clear_live(season)
+	trace.append("clear_live")
 	_reset_wars()
+	trace.append("reset_wars")
 	season.save.put_meta(SeasonSettle.LINKED_KEY, "")
 	season.record.report.memo.clear()
 	season.save.set_season(index, label)
+	trace.append("season_bump")
 	_reset_cup_pools()
+	trace.append("cup_pools_reset")
 	var entries := LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
+	trace.append("europe_entries")
 	var pools := LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
+	trace.append("cup_pools")
 	var installed := _install_fixtures(season, index)
+	trace.append("fixtures")
 	MarketFFPSanctions.apply_all(season.save)
+	trace.append("ffp_sanctions")
 	var lists := MarketLists.submit_all(start)
+	trace.append("lists")
 	season.record.standings.recompute()
+	trace.append("standings")
 	StrongestXI.apply_all()
+	trace.append("xi")
 	MarketFinanceFlows.roll(season.save, start)
+	trace.append("finance_roll")
 	var first := season.record.fixtures.next_date("")
 	season.save.set_date(first)
 	season.save.set_matchday(season.matchday_of(first))
@@ -46,16 +70,27 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
+	trace.append("clock")
 	LeagueCupState.start(season)
+	trace.append("cup_state")
 	LeagueUefaState.start(season)
+	trace.append("uefa_state")
 	season.record.interest.force_watch()
+	trace.append("interest")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
 	MarketTick.invalidate()
 	MarketShortlist.reset()
 	PLRepository.shared().invalidate()
-	MarketConstraints.after_world()
+	trace.append("market_scan")
+	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
+	ConstraintOracles.after("rollover", {
+		"played_index": played_index, "index": index,
+		"played_label": played_label, "label": label,
+		"expected_label": SeasonCalendar.next_label(played_label),
+		"trace": trace,
+	})
 	return {
 		"ok": true, "season_index": index, "season_label": label, "date": first,
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,

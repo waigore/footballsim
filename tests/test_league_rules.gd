@@ -208,7 +208,10 @@ func test_a_player_who_leaves_takes_no_further_part() -> void:
 				if kind != "injury" and kind != "red":
 					continue
 				var id := str(e["player_id"])
-				assert_false(exit_at.has(id), "one body left the pitch twice at seed %d" % seed)
+				if exit_at.has(id):
+					assert_eq(int(e["minute"]), int(exit_at[id]),
+						"one body left at two different minutes at seed %d" % seed)
+					continue
 				exit_at[id] = int(e["minute"])
 			exits_seen += exit_at.size()
 			for e in events:
@@ -256,6 +259,44 @@ func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
 	var still_named: bool = eng.by_id.has(int(hurt.id))
 	assert_true(bool(hurt.sent_off) or not still_named,
 		"an injured player stayed available to the engine")
+
+func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
+	var rows := [
+		{"player_id": "p1", "minute": 61, "kind": "injury"},
+		{"player_id": "p1", "minute": 24, "kind": "red"},
+	]
+	var kept := MatchEvents.collapse_exits(rows)
+	assert_eq(kept.size(), 2, "the later exit outcome was dropped")
+	for row in kept:
+		assert_eq(int(row["minute"]), 24, "the exit outcomes do not share the earlier minute")
+
+func test_extra_time_goals_are_stamped_after_90() -> void:
+	var xi := _xi()
+	for seed in range(1, 31):
+		var events := MatchEvents.side(seed, "et1-MCI-BUR", "ENG-MCI1", xi, 4, 2)
+		var goals := 0
+		var beyond := 0
+		for e in events:
+			var minute := int(e["minute"])
+			if str(e["kind"]) == "goal":
+				goals += 1
+				if minute > 90:
+					beyond += 1
+			elif str(e["kind"]) != "assist":
+				assert_lte(minute, 90, "a card or exit landed in extra time at seed %d" % seed)
+			assert_between(minute, 1, 120, "an event minute left the match window")
+		assert_eq(goals, 4, "the scoreline did not reach the report at seed %d" % seed)
+		assert_eq(beyond, 2, "the extra-time goals were not stamped after 90 at seed %d" % seed)
+
+func test_extra_time_goals_never_exceed_the_score() -> void:
+	var xi := _xi()
+	for seed in range(1, 21):
+		var events := MatchEvents.side(seed, "et2-MCI-ARS", "ENG-MCI1", xi, 2, 9)
+		var goals := 0
+		for e in events:
+			if str(e["kind"]) == "goal":
+				goals += 1
+		assert_eq(goals, 2, "a clamped extra-time count added goals at seed %d" % seed)
 
 func _role_of(xi: Array, player_id: String) -> String:
 	for p in xi:
