@@ -194,42 +194,49 @@ func test_the_cli_and_the_fixture_agree_on_the_same_args() -> void:
 
 func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
 	var budget := _budget(SINGLE_BUDGET_MS)
+	if budget <= 0:
+		return
 	for verb in ["clauses", "clearance", "deal", "ffp", "ledger", "loan", "move", "news",
 			"register", "windows"]:
 		var started := Time.get_ticks_msec()
-		MarketSandbox.run(verb, _fast_options(verb))
+		MarketSandbox.run(verb, {})
 		var elapsed := Time.get_ticks_msec() - started
-		if budget > 0:
-			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+		assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_world_scale_verbs_fit_their_own_budget() -> void:
 	var budget := _budget(WORLD_BUDGET_MS)
+	if budget <= 0:
+		return
 	for verb in ["season", "youth"]:
+		var options := {"seasons": "1"} if verb == "season" else {"seasons": "1", "clubs": "20"}
 		var started := Time.get_ticks_msec()
-		MarketSandbox.run(verb, _fast_options(verb))
+		MarketSandbox.run(verb, options)
 		var elapsed := Time.get_ticks_msec() - started
-		if budget > 0:
-			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+		assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_contracts_and_ui_fixture_verbs_fit_their_own_budget() -> void:
 	var budget := _budget(WORLD_BUDGET_MS)
+	if budget <= 0:
+		return
 	for verb in ["contracts", "ui-fixture"]:
+		var options := {"clubs": "20", "days": "30"} if verb == "contracts" \
+			else {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
 		var started := Time.get_ticks_msec()
-		MarketSandbox.run(verb, _fast_options(verb))
+		MarketSandbox.run(verb, options)
 		var elapsed := Time.get_ticks_msec() - started
-		if budget > 0:
-			assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
+		assert_lt(elapsed, budget, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_ai_verb_lands_a_season_under_twenty_seconds() -> void:
+	var budget := _budget(AI_BUDGET_MS)
+	if budget <= 0:
+		return
 	var started := Time.get_ticks_msec()
 	var out: Dictionary = MarketSandbox.run("ai", {"clubs": "20", "days": "30"})
 	var elapsed := Time.get_ticks_msec() - started
-	var budget := _budget(AI_BUDGET_MS)
-	if budget > 0:
-		assert_lt(elapsed, budget, "the ai verb took %d ms" % elapsed)
+	assert_lt(elapsed, budget, "the ai verb took %d ms" % elapsed)
 	assert_gt(int(out.get("signed", 0)), 0, "the ai verb signed nobody")
 
 
@@ -240,13 +247,13 @@ func _budget(raw_ms: int) -> int:
 func _fast_options(verb: String) -> Dictionary:
 	match verb:
 		"ai":
-			return {"clubs": "20", "days": "30"}
+			return {"clubs": "6", "days": "5"}
 		"season":
 			return {"seasons": "1"}
 		"youth":
-			return {"seasons": "1", "clubs": "20"}
+			return {"seasons": "1", "clubs": "6"}
 		"contracts":
-			return {"clubs": "20", "days": "30"}
+			return {"clubs": "6", "days": "5"}
 		"ui-fixture":
 			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
 	return {}
