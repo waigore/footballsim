@@ -252,26 +252,26 @@ func test_the_boundary_keeps_bans_and_clears_injuries_and_discipline() -> void:
 
 func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
 	var season := _fresh("cutoffs")
-	assert_eq(SeasonAvailability.last_matchday("PL"), 38, "the Premier League length moved")
-	assert_eq(SeasonAvailability.last_matchday("CH"), 46, "the Championship length moved")
-	assert_eq(SeasonAvailability.last_matchday("BL"), 34, "the Bundesliga length moved")
-	var pl := SeasonAvailability.yellow_cutoffs("PL")
+	assert_eq(AvailabilityApply.last_matchday("PL"), 38, "the Premier League length moved")
+	assert_eq(AvailabilityApply.last_matchday("CH"), 46, "the Championship length moved")
+	assert_eq(AvailabilityApply.last_matchday("BL"), 34, "the Bundesliga length moved")
+	var pl := AvailabilityApply.yellow_cutoffs("PL")
 	assert_eq(_cutoff(pl, 5), 19, "the Premier League five-card cut-off moved")
 	assert_eq(_cutoff(pl, 10), 32, "the Premier League ten-card cut-off moved")
 	assert_eq(_cutoff(pl, 15), 38, "the Premier League fifteen-card cut-off is not matchday 38")
-	var ch := SeasonAvailability.yellow_cutoffs("CH")
+	var ch := AvailabilityApply.yellow_cutoffs("CH")
 	assert_eq(_cutoff(ch, 5), 19, "the Championship five-card cut-off moved")
 	assert_eq(_cutoff(ch, 10), 32, "the Championship ten-card cut-off moved")
 	assert_eq(_cutoff(ch, 15), 46, "the Championship fifteen-card cut-off is not its matchday 46")
-	var bl := SeasonAvailability.yellow_cutoffs("BL")
+	var bl := AvailabilityApply.yellow_cutoffs("BL")
 	assert_eq(_cutoff(bl, 5), 19, "the Bundesliga five-card cut-off moved")
 	assert_eq(_cutoff(bl, 10), 32, "the Bundesliga ten-card cut-off moved")
 	assert_eq(_cutoff(bl, 15), 34, "the Bundesliga fifteen-card cut-off is not its matchday 34")
-	assert_eq(SeasonAvailability.cutoff(19, 14), 14, "an early cut-off was not clamped down")
-	assert_eq(SeasonAvailability.cutoff(0, 34), 34, "the last-matchday cut-off was not the length")
-	assert_eq(SeasonAvailability.cutoff(0, 0), 0, "a zero length produced a cut-off")
-	assert_eq(SeasonAvailability.cutoff(19, 0), 19, "a zero length dropped the absolute cut-off")
-	assert_eq(SeasonAvailability.last_matchday(""), 0, "an empty competition produced a length")
+	assert_eq(AvailabilityApply.cutoff(19, 14), 14, "an early cut-off was not clamped down")
+	assert_eq(AvailabilityApply.cutoff(0, 34), 34, "the last-matchday cut-off was not the length")
+	assert_eq(AvailabilityApply.cutoff(0, 0), 0, "a zero length produced a cut-off")
+	assert_eq(AvailabilityApply.cutoff(19, 0), 19, "a zero length dropped the absolute cut-off")
+	assert_eq(AvailabilityApply.last_matchday(""), 0, "an empty competition produced a length")
 	assert_true(bool(AvailabilityConstraints.scan("yellow").get("ok", false)),
 		"the clamped cut-offs breached the yellow scan")
 
@@ -279,9 +279,9 @@ func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
 func test_a_league_without_a_rules_row_falls_back_to_its_fixtures() -> void:
 	var season := _fresh("length_fallback")
 	PLDatabase.execute("UPDATE league_rules SET matchdays = 0 WHERE competition_id = 'PL';")
-	assert_eq(SeasonAvailability.last_matchday("PL"), 38,
+	assert_eq(AvailabilityApply.last_matchday("PL"), 38,
 		"the length did not fall back to the fixture matchdays")
-	assert_eq(_cutoff(SeasonAvailability.yellow_cutoffs("PL"), 15), 38,
+	assert_eq(_cutoff(AvailabilityApply.yellow_cutoffs("PL"), 15), 38,
 		"the fallback length did not drive the fifteen-card cut-off")
 
 
@@ -294,7 +294,7 @@ func _cutoff(steps: Array, cards: int) -> int:
 
 func _book(club: String, player_id: String, yellow: int, red: int, matchday: int,
 		competition_id: String = "") -> void:
-	SeasonAvailability.apply_fixture(matchday, "2026-08-15", [{
+	AvailabilityApply.apply_fixture(matchday, "2026-08-15", [{
 		"club_id": club,
 		"rows": [{"player_id": player_id, "yellow": yellow, "red": red}],
 		"events": [],
