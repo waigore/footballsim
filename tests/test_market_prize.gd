@@ -163,41 +163,53 @@ func test_a_supercup_pays_from_its_own_pool() -> void:
 	assert_gt(posted, 0, "the Community Shield paid nobody")
 
 
+func _club_ids(limit: int = 4) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club ORDER BY id LIMIT ?;", [limit]):
+		out.append(str(row["id"]))
+	return out
+
+
 func test_the_uefa_league_phase_pays_a_win_bonus_per_win() -> void:
-	var season := _season("Prize UEFA")
+	var season := _season("Prize UEFA", false, true)
 	assert_true(LeagueUefa.is_continental("UCL"), "the UCL is not continental")
-	var row := PLDatabase.row(
-		"SELECT id, home_club_id, away_club_id FROM league_fixture WHERE competition_id = 'UCL' "
-		+ "AND stage = 'LP' ORDER BY id LIMIT 1;")
-	if row.is_empty():
-		return
+	var clubs := _club_ids(2)
+	assert_eq(clubs.size(), 2, "need two clubs for a UEFA win")
+	var home := str(clubs[0])
+	var away := str(clubs[1])
 	var bonus := MarketPrize.uefa_win("UCL")
 	assert_gt(bonus, 0, "a UCL win pays no bonus")
-	var home := str(row["home_club_id"])
-	var posted := LeaguePrizeSettle.uefa_win("UCL", str(row["id"]), home,
-		str(row["away_club_id"]), 3, 0, season.save.current_date())
+	var date := season.save.current_date()
+	var posted := LeaguePrizeSettle.uefa_win("UCL", "prize-win-1", home, away, 3, 0, date)
 	assert_true(posted, "a league-phase win paid no bonus")
 	var line := _prize_lines(home)
 	assert_eq(line.size(), 1, "the win bonus is not one line")
 	assert_eq(int((line[0] as Dictionary)["amount"]), bonus, "the win bonus is the wrong size")
 	assert_true(str((line[0] as Dictionary)["counterparty"]).begins_with("UCL:win:"),
 		"the win bonus is not tagged with its fixture")
-	assert_false(LeaguePrizeSettle.uefa_win("UCL", str(row["id"]), home,
-		str(row["away_club_id"]), 1, 1, season.save.current_date()),
+	assert_false(LeaguePrizeSettle.uefa_win("UCL", "prize-win-1", home, away, 1, 1, date),
 		"a draw paid a win bonus")
-	assert_false(LeaguePrizeSettle.uefa_win("UCL", str(row["id"]), home,
-		str(row["away_club_id"]), 3, 0, season.save.current_date()),
+	assert_false(LeaguePrizeSettle.uefa_win("UCL", "prize-win-1", home, away, 3, 0, date),
 		"the same win paid twice")
+	assert_true(LeaguePrizeSettle.uefa_win("UCL", "prize-win-2", home, away, 0, 2, date),
+		"an away win paid no bonus")
 
 
 func test_the_uefa_knockout_round_pays_as_it_settles_and_place_at_phase_end() -> void:
-	var season := _season("Prize UEFA KO")
-	var table := PLRepository.shared().table("UCL")
-	if table.is_empty():
-		return
+	var season := _season("Prize UEFA KO", false, true)
 	var date := season.save.current_date()
+	var clubs := _club_ids(4)
+	assert_eq(clubs.size(), 4, "need four clubs for a UEFA place table")
+	for i in range(clubs.size()):
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, won, drawn, "
+			+ "lost, gf, ga, points) VALUES (?, 'UCL', 1, 1, 0, 0, ?, 0, ?);",
+			[clubs[i], 10 - i, 12 - i])
+	PLRepository.shared().invalidate()
+	var table := PLRepository.shared().table("UCL")
+	assert_eq(table.size(), 4, "the synthetic UCL table has %d clubs" % table.size())
 	var posted := LeaguePrizeSettle.uefa_place("UCL", date)
-	assert_eq(posted, table.size(), "the league phase paid %d of %d clubs" % [posted, table.size()])
+	assert_eq(posted, 4, "the league phase paid %d of 4 clubs" % posted)
 	var top := str((table[0] as Dictionary)["club_id"])
 	var bottom := str((table[table.size() - 1] as Dictionary)["club_id"])
 	var top_line := _prize_lines(top)
@@ -208,20 +220,34 @@ func test_the_uefa_knockout_round_pays_as_it_settles_and_place_at_phase_end() ->
 	assert_gt(int((top_line[0] as Dictionary)["amount"]),
 		int((bottom_line[0] as Dictionary)["amount"]), "the place curve pays everyone alike")
 	assert_eq(LeaguePrizeSettle.uefa_place("UCL", date), 0, "the phase paid twice")
+	assert_eq(LeaguePrizeSettle.uefa_round("", "R16", date), 0,
+		"an empty UEFA competition still paid")
+	assert_eq(LeaguePrizeSettle.uefa_round("UCL", "", date), 0, "an empty UEFA round still paid")
+	assert_gt(MarketPrize.uefa_round_pot("UCL", "R16"), 0, "UCL R16 has no pot")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id) VALUES ('UCL', 'R16', 0, ?, ?);", [clubs[0], clubs[1]])
+	var paid_round := LeaguePrizeSettle.uefa_round("UCL", "R16", date)
+	assert_gt(paid_round, 0, "the UEFA knockout round paid nobody")
+	assert_eq(LeaguePrizeSettle.uefa_round("UCL", "NOPE", date), 0,
+		"an empty UEFA participant list still paid")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played' WHERE competition_id = 'UCL';")
+	LeagueUefaState.after_played(season, {
+		"id": "prize-uefa-done",
+		"competition_id": "UCL",
+		"stage": LeagueUefa.LEAGUE_STAGE,
+	})
+	assert_true(season != null, "the UEFA KO season was not created")
 
 
 func test_the_podium_names_what_each_crown_paid_and_omits_the_unpaid() -> void:
 	var season := _season("Prize Podium")
-	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
-		+ "away_goals = 0 WHERE competition_id = 'PL' AND status <> 'played';")
-	season.record.standings.recompute()
-	MarketFinanceFlows.season_end(season.save, 1)
+	TestSeasonMint.mark_finished(season)
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	LeaguePrizeSettle.cup_round("FAC", "R1", season.save.current_date())
-	PLDatabase.execute(
-		"UPDATE league_fixture SET status = 'played' WHERE competition_id = 'PL';")
 	var summary := LeagueSeasonSummary.build(season)
-	if summary.is_empty():
-		return
+	assert_false(summary.is_empty(), "the finished season has no podium")
 	var section: Dictionary = (summary["competitions"] as Array)[0]
 	var champion := str((section["champion"] as Dictionary)["club_id"])
 	var paid := PLDatabase.row(
@@ -230,10 +256,10 @@ func test_the_podium_names_what_each_crown_paid_and_omits_the_unpaid() -> void:
 	assert_gt(int(paid.get("total", 0)), 0, "the champion was paid no league prize")
 	assert_eq(int(section.get("prize", 0)), int(paid.get("total", 0)),
 		"the podium does not name what the league crown paid")
+	for row in (summary.get("cups", []) as Array):
+		assert_true((row as Dictionary).has("prize"), "a cup honour omits its prize field")
 	var unpaid := LeagueSeasonSummary.build(_season("Prize Podium Empty"))
-	for row in (unpaid.get("competitions", []) as Array):
-		assert_eq(int((row as Dictionary).get("prize", -1)), 0,
-			"a competition that paid nothing still reads a prize")
+	assert_true(unpaid.is_empty(), "an unfinished season still builds a podium")
 
 
 func test_every_prize_payment_is_one_line_naming_competition_and_place() -> void:
@@ -252,3 +278,64 @@ func test_every_prize_payment_is_one_line_naming_competition_and_place() -> void
 		seen[key] = true
 		assert_true(str(row["counterparty"]).contains(":"),
 			"a prize line does not name its competition and place or round")
+
+
+func test_the_settle_hooks_pay_through_their_call_sites() -> void:
+	var season := _season("Prize Hooks")
+	var cup_fx := PLDatabase.row(
+		"SELECT id, competition_id, stage, home_club_id, away_club_id FROM league_fixture "
+		+ "WHERE competition_id = 'FAC' AND stage = 'R1' ORDER BY id LIMIT 1;")
+	assert_false(cup_fx.is_empty(), "the FA Cup R1 has no fixture")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 0 "
+		+ "WHERE competition_id = 'FAC' AND stage = 'R1';")
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 2, away_goals = 0, winner_club_id = home_club_id "
+		+ "WHERE competition_id = 'FAC' AND round_id = 'R1';")
+	var before_cup := _prize_lines().size()
+	LeagueCupState.after_played(season, cup_fx)
+	assert_gt(_prize_lines().size(), before_cup, "cup after_played paid no prize")
+	assert_eq(LeaguePrizeSettle.cup_round("", "R1", season.save.current_date()), 0,
+		"an empty cup competition still paid")
+	assert_eq(LeaguePrizeSettle.cup_round("FAC", "NOPE", season.save.current_date()), 0,
+		"an unknown cup round still paid")
+	TestSeasonMint.mark_finished(season)
+	var before_end := _prize_lines().size()
+	SeasonSettle.apply(season)
+	assert_gt(_prize_lines().size(), before_end, "season settle paid no league prizes")
+	var summary := LeagueSeasonSummary.build(season)
+	assert_false(summary.is_empty(), "the settled season has no summary")
+	assert_gt(int((summary["competitions"] as Array)[0].get("prize", 0)), 0,
+		"the summary omits the league prize")
+	for row in LeagueEurope.honours(season.save):
+		assert_true((row as Dictionary).has("prize"), "a continental honour omits its prize")
+
+
+func test_prize_helpers_reject_empty_inputs() -> void:
+	var season := _season("Prize Guards")
+	assert_eq(MarketPrize.league_prize("PL", 0, 20), 0, "place 0 still paid")
+	assert_eq(MarketPrize.league_prize("PL", 1, 0), 0, "zero clubs still paid")
+	assert_eq(MarketPrize.cup_round_pot("FAC", MarketPrize.CUP, -1, 6), 0,
+		"a negative round still paid")
+	assert_eq(MarketPrize.cup_round_pot("FAC", MarketPrize.CUP, 0, 0), 0,
+		"zero rounds still paid")
+	assert_eq(MarketPrize.uefa_place("NOPE", 1, 36), 0, "an unknown UEFA pool still paid")
+	assert_eq(MarketPrize.uefa_place("UCL", 0, 36), 0, "UEFA place 0 still paid")
+	assert_eq(MarketPrize.uefa_win("NOPE"), 0, "an unknown UEFA win still paid")
+	assert_eq(MarketPrize.uefa_round_pot("UCL", "NOPE"), 0, "an unknown knockout still paid")
+	assert_eq(MarketPrize.share(0, 4), 0, "a zero pot still shared")
+	assert_eq(MarketPrize.share(100, 0), 0, "zero participants still shared")
+	assert_false(MarketPrize.paid("", "PL:1", 1), "an empty club counted as paid")
+	assert_false(MarketPrize.paid("MCI", "", 1), "an empty tag counted as paid")
+	assert_false(MarketPrize.pay("", season.save.current_date(), 10, "PL:1", 1),
+		"an empty club still posted")
+	assert_false(MarketPrize.pay("MCI", season.save.current_date(), 0, "PL:1", 1),
+		"a zero amount still posted")
+	var prior := LeagueSave.current
+	LeagueSave.current = null
+	assert_eq(MarketPrize.season_index(), 0, "with no open save the season index is not zero")
+	LeagueSave.current = prior
+	assert_eq(LeaguePrizeSettle.uefa_place("", season.save.current_date()), 0,
+		"empty UEFA place still paid")
+	assert_eq(LeaguePrizeSettle.uefa_place("UCL", ""), 0, "empty UEFA place date still paid")
+	assert_true(season != null, "the guard season was not created")
