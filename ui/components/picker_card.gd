@@ -1,0 +1,97 @@
+class_name PickerCard
+extends Panel
+
+const VIEW := "VIEW CLUB  ›"
+
+var side_label := "HOME"
+
+var _accent: ColorRect = null
+var _abbr: Label = null
+var _name: Label = null
+var _nick: Label = null
+var _meta: Label = null
+var _view: Label = null
+var _side: Label = null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	var card_box := UiTheme.box(&"Panel", &"panel")
+	if card_box != null:
+		var box := card_box.duplicate() as StyleBoxFlat
+		box.set_corner_radius_all(14)
+		box.border_color = Color(1, 1, 1, 0.10)
+		add_theme_stylebox_override("panel", box)
+	_build()
+
+
+func _build() -> void:
+	_accent = ColorRect.new()
+	_accent.name = "Accent"
+	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_accent)
+	_abbr = _label("Abbr", 54)
+	add_child(_abbr)
+	_name = _label("Name", 17)
+	add_child(_name)
+	_nick = _label("Nick", 11)
+	_nick.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_nick)
+	_meta = _label("Meta", 10)
+	_meta.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_meta)
+	_view = _label("View", 10)
+	_view.text = VIEW
+	_view.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_view)
+	_side = _label("Side", 11)
+	_side.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_side)
+
+
+func show_team(team: Dictionary, side: int, followed: bool) -> void:
+	side_label = "HOME" if side == 0 else "AWAY"
+	var ink: Color = UiTheme.color(&"gold") if followed else UiTheme.color(&"text")
+	_abbr.text = str(team.get("abbr", ""))
+	_name.text = str(team.get("name", "")).to_upper()
+	_nick.text = str(team.get("nickname", "")).to_upper()
+	_meta.text = "%s  ·  %s" % [str(team.get("formation", "")),
+		str(team.get("manager", "")).to_upper()]
+	_side.text = side_label
+	for label in [_abbr, _name]:
+		label.add_theme_color_override("font_color", ink)
+	_accent.color = team.get("color", UiTheme.color(&"gold"))
+	settle()
+
+
+func settle() -> void:
+	var w := size.x
+	var h := size.y
+	_accent.position = Vector2(1.0, 1.0)
+	_accent.size = Vector2(6.0, maxf(h - 2.0, 0.0))
+	_place(_abbr, 54, w, h * 0.30)
+	_place(_name, 17, w, h * 0.50)
+	_place(_nick, 11, w, h * 0.64)
+	_place(_meta, 10, w, h * 0.80)
+	_place(_view, 10, w, h - 12.0)
+	_place(_side, 11, w, -10.0)
+
+
+func _place(label: Label, px: int, w: float, baseline: float) -> void:
+	var font := label.get_theme_font("font")
+	var ascent: float = font.get_ascent(px) if font != null else float(px)
+	label.position = Vector2(0.0, baseline - ascent)
+	label.size = Vector2(w, float(px) * 1.4)
+
+
+func _label(node_name: String, px: int) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", UiTheme.bold())
+	label.add_theme_font_size_override("font_size", px)
+	return label
