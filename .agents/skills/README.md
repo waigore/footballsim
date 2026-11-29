@@ -24,6 +24,9 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 | [`review-issue-agent`](review-issue-agent/SKILL.md) | Verify open `resolved` vs evidence/code; close or bounce to `todo` (≤150-word comments) |
 | [`ux-playtest-agent`](ux-playtest-agent/SKILL.md) | Desktop live UX playtest (league loop + ≥1 match); wiki Evidence; file issues; no code fixes |
 
+Shared: [`_shared/plain-english.md`](_shared/plain-english.md),
+[`_shared/formal-verification.md`](_shared/formal-verification.md).
+
 ## Scaffold
 
 Add new skills under this tree only when the user explicitly asks. Wire Cursor / OpenCode / Grok facades per [`docs/skills.md`](../../docs/skills.md). Keep skills-only PRs separate from code (`skills-isolation`).

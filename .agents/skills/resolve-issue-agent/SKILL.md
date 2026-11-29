@@ -2,13 +2,14 @@
 name: resolve-issue-agent
 description: |-
   Autonomously take an open GitHub issue labelled todo, implement every task
-  on it (code and any wiki follow-ups, including Design Records when required),
-  open fix PR(s), put screenshots/logs under the wiki Evidence hierarchy, wait
-  until fix PR(s) are merged, then comment with proof + PR links, add resolved,
-  and remove todo. One issue per run. Ask the user only on true blockers. Safe
-  for continuous/hourly dispatch with no user message. Use when the user or
-  automation asks to resolve a todo issue, work an open todo, or run the
-  resolve-issue agent.
+  on it (code, wiki follow-ups including Design Records when required, and
+  formal verification when the issue requires predicates/registry/oracle/fuzz/
+  Alloy checks), open fix PR(s), put screenshots/logs under the wiki Evidence
+  hierarchy, wait until fix PR(s) are merged, then comment with proof + PR
+  links, add resolved, and remove todo. One issue per run. Ask the user only
+  on true blockers. Safe for continuous/hourly dispatch with no user message.
+  Use when the user or automation asks to resolve a todo issue, work an open
+  todo, or run the resolve-issue agent.
 
   Examples:
     - no target → pick an open todo by judgement; resolve or advance it; stop
@@ -38,6 +39,7 @@ Fully autonomous: announce selection briefly; continue. Ask the user only on tru
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Human-facing wording |
 | [`../elucidate-design-agent/references/design-record.md`](../elucidate-design-agent/references/design-record.md) | When issue requires Design Records |
 | [`../elucidate-design-agent/references/wiki-update.md`](../elucidate-design-agent/references/wiki-update.md) | Wiki git push |
+| [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | When Formal verification is required |
 
 **Reuse patterns** from [`implement-feature-agent`](../implement-feature-agent/SKILL.md) / hunt-defects for implementation quality — still **this** skill owns the issue labels and evidence.
 
@@ -67,8 +69,8 @@ Leave assignee unset unless already set.
 ```text
 - [ ] 1. Orient
 - [ ] 2. Select open todo (cited or judgement)
-- [ ] 3. Inventory tasks (code, wiki follow-ups, acceptance)
-- [ ] 4. Implement + wiki (incl. Design Records when required) + PR(s)
+- [ ] 3. Inventory tasks (code, wiki, formal verification, acceptance)
+- [ ] 4. Implement + wiki + formal verification (when required) + PR(s)
 - [ ] 5. Evidence under wiki Evidence hierarchy
 - [ ] 6. Merge gate — do not flip labels until merged
 - [ ] 7. If complete: comment + resolved −todo → stop
@@ -92,13 +94,29 @@ Skip issues that are blocked on external input with no workable path (including 
 
 ### 3. Inventory tasks
 
-From the issue body/comments, list **every** task: code fix/feature, tests, **wiki follow-ups**, Design Record / Changelog when required, acceptance checkboxes. All must be done before `resolved`. Wiki changes may be separate commits/PRs/wiki pushes — not required in the same code PR — but they are not optional if listed.
+From the issue body/comments, list **every** task: code fix/feature, tests,
+**wiki follow-ups**, Design Record / Changelog when required, **formal
+verification** (when `## Formal verification` Status is required — predicates,
+registry/prose mirror, tiers, CI/harness), acceptance checkboxes. All must be
+done before `resolved`. Wiki changes may be separate commits/PRs/wiki pushes —
+not required in the same code PR — but they are not optional if listed. If
+formal verification is N/A or absent on older issues with no rules/invariants,
+do not invent it; if rules/invariants are clearly in play but the section is
+missing, add the lightest check that proves the rule and note it in the PR.
 
 ### 4. Implement
 
 Branch `fix/…` or `feat/…` from up-to-date `main` (or continue an existing same-repo PR linked to the issue). Match the **accepted issue design** and/or current wiki + project conventions.
 
 When the issue requires Design Records / Changelog / rules-page updates: follow [`design-record.md`](../elucidate-design-agent/references/design-record.md) and [`wiki-update.md`](../elucidate-design-agent/references/wiki-update.md). Allocate `DR-…` IDs only at this stage. Wiki and PR text: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
+
+When formal verification is **required**: add/extend predicates, registry and
+prose mirror, agreed tier checks (oracle / fuzz / Alloy or equivalent), and
+prove them in CI or the documented harness — see
+[`../_shared/formal-verification.md`](../_shared/formal-verification.md) and
+[`docs/market-constraints.md`](../../../docs/market-constraints.md) for the
+market pattern. New domains: smallest registry + checker + model/oracle stubs
+that match the issue acceptance.
 
 Prove with the narrowest required tests ([`docs/testing.md`](../../../docs/testing.md)). Open or update PR; cite the issue (`Fixes` only if you intend GitHub auto-close — **prefer linking without closing**; this pipeline closes via review-issue).
 
@@ -120,7 +138,8 @@ Issue comments only **link** the evidence page (see [`issue-comment.md`](referen
 
 **Do not** add `resolved` until:
 
-- Every inventoried task is done (including wiki follow-ups / Design Records), and
+- Every inventoried task is done (including wiki follow-ups / Design Records /
+  formal verification when required), and
 - Fix PR(s) that carry the code are **merged** into the base branch (skip the code-PR wait when the issue is wiki-only and all wiki tasks are pushed).
 
 If PR still open: leave `todo`, ensure evidence/PR links are on the issue, **stop and wait** (next hourly run can resume). Do not mark `resolved` early.

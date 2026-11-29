@@ -139,6 +139,24 @@ suites = [
   "test_hud_layout.gd",
 ]
 
+# The fixture picker's own Control tree (#514): its controller, view, cards and
+# doors. The suites that actually mount or drive the picker ride here rather
+# than the 15-suite league_ui domain, so a picker edit stays inside the tier-1
+# 5-min budget (2m40s measured). A widget or geometry change that moves the
+# league surfaces still expands through their own rules.
+[domains.picker]
+suites = [
+  "test_multi_ui.gd",
+  "test_pre_match.gd",
+  "test_ui_chrome_doors.gd",
+  "test_touch_flow.gd",
+  "test_interest_long_press.gd",
+  "test_league_sheets.gd",
+  "test_wiki_render.gd",
+  "test_wiki_entry.gd",
+  "test_ui_picker.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -329,6 +347,14 @@ suites = [
 [domains.market_constraints]
 suites = [
   "test_market_constraints.gd",
+]
+
+# The seeded property fuzz (#591): determinism, mode parity, the plant and its
+# replay, and the deferred summary. Its own domain so a fuzz edit never drags
+# the oracle suite or the whole league group into tier 1.
+[domains.market_fuzz]
+suites = [
+  "test_market_fuzz.gd",
 ]
 
 # The save layer (#621): the schema, its migrations, the DB handle and the
@@ -1244,6 +1270,16 @@ domain = "market_constraints"
 match = "tests/test_market_constraints.gd*"
 domain = "market_constraints"
 
+# The Tier B fuzz (#591): the verb and its suite. Ahead of the broad
+# tools/market_sim/*.gd* rule so a fuzz edit rides the small fuzz domain.
+[[rules]]
+match = "tools/market_sim/fuzz.gd*"
+domain = "market_fuzz"
+
+[[rules]]
+match = "tests/test_market_fuzz.gd*"
+domain = "market_fuzz"
+
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit
 # rides the narrow AI domain, not market_levels or the whole league group.
@@ -1667,7 +1703,13 @@ domain = "hud_chrome"
 
 [[rules]]
 match = "scripts/ui/team_select*.gd*"
-domain = "league_ui"
+domain = "picker"
+
+# The picker's Control tree (#514): the view that lays out the cards, arrows,
+# chips and winner segments. Its own narrow domain, ahead of the broad ui rule.
+[[rules]]
+match = "scripts/ui/picker_view.gd*"
+domain = "picker"
 
 [[rules]]
 match = "scripts/ui/hud_player_card.gd*"
