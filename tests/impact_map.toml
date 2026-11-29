@@ -124,6 +124,8 @@ suites = [
 [domains.league_ui]
 suites = [
   "test_league_ui.gd",
+  # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls (#514).
+  "test_ui_plan_rows.gd",
   "test_league_sheets.gd",
   "test_league_nav_stack.gd",
   "test_league_doors.gd",
@@ -735,6 +737,12 @@ domain = "market_ui"
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "market_ui"
+
+# Hub pages settle the plan strip (#514). Ahead of league_screen*.gd* so a
+# pages edit stays on league_ui, not market_ui.
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_screen*.gd*"
@@ -1729,6 +1737,16 @@ domain = "shell"
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
+# Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
+# so a row edit runs league_ui, not only the theme suite.
+[[rules]]
+match = "ui/components/plan_*.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "ui/components/result_mark.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "ui/components/**"
 domain = "ui_theme"
@@ -1854,6 +1872,13 @@ domain = "league_ui"
 match = "scripts/ui/league_view.gd*"
 domain = "league_ui"
 
+# The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls
+# (#514). Screen wiring only, so it rides the hub's thin domain rather than the
+# broad league catch-all.
+[[rules]]
+match = "scripts/ui/plan_row_strip.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_stats_view.gd*"
 domain = "league_ui"
@@ -1935,6 +1960,24 @@ domain = "league_ui"
 # must not pull the 41-suite `league` domain past the tier-1 budget (#514).
 [[rules]]
 match = "scripts/ui/league_overlay.gd*"
+domain = "league_ui"
+
+# Hub body, extra drawer, plan rows/sheet and sheet geometry (#514). Same
+# budget guard as league_overlay: keep them on league_ui, not the catch-all.
+[[rules]]
+match = "scripts/ui/league_body.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_extra.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_plan_*.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
 domain = "league_ui"
 
 [[rules]]
