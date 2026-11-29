@@ -285,6 +285,32 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 	game.wiki_host.close()
 
 
+func test_the_league_table_keeps_its_heading_while_the_rows_scroll() -> void:
+	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	var screen := _screen()
+	var head: Dictionary = {}
+	for row in screen.body.rows():
+		if str(row.get("k", "")) == "thead":
+			head = row
+			break
+	assert_false(head.is_empty(), "the league page laid out no table heading")
+	assert_true(bool(head.get("sticky", false)), "the table heading is still a scrolling row")
+	var top: float = screen.body.head_rect(head).position.y
+	screen.body.scroll_to(top + 60.0)
+	assert_gt(screen.body.scroll, 0.0, "the table did not scroll")
+	assert_eq(screen.body.head_rect(head).position.y, 0.0,
+		"the heading scrolled away from its rows")
+	var deep: float = float(head["table_end"]) - screen.body.size.y
+	if deep > 0.0:
+		screen.body.scroll_to(deep)
+		var pinned: Rect2 = screen.body.head_rect(head)
+		assert_gte(pinned.end.y, 0.0, "the heading left the body at the end of its table")
+		assert_lte(pinned.position.y, screen.body.size.y, "the heading fell below the body")
+	screen.body.scroll_to(0.0)
+	game.wiki_host.close()
+
+
 func test_the_keeper_page_draws_the_glove_grid() -> void:
 	Prefs.save_attrs("FULL")
 	game.wiki_host.open_page(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "S. Lammens"))
