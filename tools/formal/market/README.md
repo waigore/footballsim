@@ -29,12 +29,13 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-PRIZE-02 | `prize02`, `C_PRIZE_02` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
-`Event`, `Registration`, `Rollback`, plus the wage and arrears signatures
-`WageBook`, `Wallet` and `OverrideStamp`. The deal commands keep
+`Event`, `Registration`, `Rollback`, plus the wage, arrears and prize signatures
+`WageBook`, `Wallet`, `OverrideStamp` and `PrizeBook`. The deal commands keep
 `4 Deal, 3 Club, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
 2 Rollback, 3 ForceStamp, 8 Int`; the wage and arrears checks run alone at
-`3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int` so the shared universe does
-not grow. Raise a bound only when a predicate needs it, and record the reason here.
+`3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int` and the prize checks at
+`3 Club, 3 PrizeBook, 3 Int` so the shared universe does not grow. Raise a bound
+only when a predicate needs it, and record the reason here.
 
 ## Broken variants
 

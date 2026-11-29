@@ -186,7 +186,6 @@ static func _drive_prize(plant: String) -> void:
 					[int(row.get("season_index", 0)), MarketFinance.KIND_COMMERCIAL,
 					 "tv:" + parts[0], str(row.get("counterparty", ""))])
 
-
 static func _bench(scope: String, deal_id: String) -> Dictionary:
 	var deal_ms := 0.0
 	if deal_id != "":

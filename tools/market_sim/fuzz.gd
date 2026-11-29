@@ -258,7 +258,7 @@ static func _act(season: LeagueSeason, action: Dictionary, used: Dictionary,
 		"arrears":
 			return _arrears(season, action, used, rng)
 		"cup":
-			return _cup(season)
+			return _cup(season, action)
 		"uefa_win":
 			return _uefa_win(season, action)
 		"month":
@@ -422,15 +422,16 @@ static func _arrears(season: LeagueSeason, action: Dictionary, used: Dictionary,
 		"cover": cover}
 
 
-static func _cup(season: LeagueSeason) -> Dictionary:
+static func _cup(season: LeagueSeason, action: Dictionary) -> Dictionary:
 	var competition_id := "FAC"
 	for row in PLDatabase.rows(
 			"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
 			+ "ORDER BY position LIMIT 1;", [competition_id]):
 		var round_id := str(row["round_id"])
-		for fx in PLDatabase.rows(
-				"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
-				+ "AND status <> 'played' ORDER BY id;", [competition_id, round_id]):
+		var fixtures := PLDatabase.rows(
+			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
+			+ "AND status <> 'played' ORDER BY id;", [competition_id, round_id])
+		for fx in fixtures:
 			LeagueSeasonSim.fixture(season, fx)
 	var cover: Array = []
 	var lines := int(PLDatabase.row(
@@ -446,10 +447,12 @@ static func _uefa_win(season: LeagueSeason, action: Dictionary) -> Dictionary:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 2;")
 	if clubs.size() < 2:
 		return {"cover": []}
+	var date := str(action.get("day", ""))
 	var home := str((clubs[0] as Dictionary)["id"])
 	var away := str((clubs[1] as Dictionary)["id"])
-	var paid := LeaguePrizeSettle.uefa_win("UCL", "fuzz-ucl-win", home, away, 2, 0,
-		str(action.get("day", "")))
+	PLDatabase.execute("INSERT OR REPLACE INTO league_table (club_id, competition_id, played, "
+		+ "won, drawn, lost, gf, ga, points) VALUES (?, 'UCL', 1, 1, 0, 0, 2, 0, 3);", [home])
+	var paid := LeaguePrizeSettle.uefa_win("UCL", "fuzz-ucl-win", home, away, 2, 0, date)
 	var cover: Array = []
 	if paid:
 		cover.append("uefa_win")

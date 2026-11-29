@@ -1,27 +1,23 @@
 module market_broken_tv_twin
 
-// Broken variant: the one-line-per-crown fact is removed, so a competition may
-// book a second row for the same club and crown (the commercial TV twin). The
-// model must produce a counterexample for C-PRIZE-02, or the negative proof is
-// weaker than the code.
+// Broken variant: the no-twin fact is removed, so a competition may post a
+// commercial TV row beside its prize line. The model must produce a
+// counterexample for C-PRIZE-02, or the negative proof is weaker than the code.
+
+enum PrizeShape { LeaguePlace, CupRound, CupChampion, UefaPlace, UefaWin, UefaRound }
 
 sig Club {}
-sig Crown {}
 
-sig PrizeLine {
-  prize_club: one Club,
-  prize_crown: one Crown,
-  prize_amount: one Int
+sig PrizeBook {
+  shape: one PrizeShape,
+  named: set Club,
+  lines: named -> set Int,
+  twins: set Club
 }
 
-fact someTwins {
-  some disj p, q: PrizeLine | p.prize_club = q.prize_club and p.prize_crown = q.prize_crown
-}
+fact someTwin { some b: PrizeBook | some b.twins }
 
 // C-PRIZE-02
-assert C_PRIZE_02 {
-  all p, q: PrizeLine |
-    p.prize_club = q.prize_club and p.prize_crown = q.prize_crown implies p = q
-}
+assert C_PRIZE_02 { all b: PrizeBook | no b.twins }
 
-check C_PRIZE_02 for 4
+check C_PRIZE_02 for 3 Club, 3 PrizeBook, 3 Int
