@@ -23,19 +23,18 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
 
 The domain has seven predicates: a suspension is competition-scoped
 (`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows
-that apply (`C-AVAIL-03`), AUTO and WATCH settle the same event set
-(`C-AVAIL-04`), the boundary keeps bans while clearing injuries and discipline
-(`C-AVAIL-05`, citing `C-ROLL-02` for the order), only a domestic league
-thresholds on yellows (`C-AVAIL-06`), and each league clamps the house cut-offs
-to its own length (`C-AVAIL-07`).
+that apply (`C-AVAIL-03`), AUTO and WATCH settle identically (`C-AVAIL-04`), the
+boundary keeps bans and clears injuries and discipline (citing `C-ROLL-02`,
+`C-AVAIL-05`), only a domestic league thresholds on yellows (`C-AVAIL-06`), and
+each clamps the cut-offs to its own length (`C-AVAIL-07`).
 
 ## Tiers
 
 Tier A is the runtime oracle plus the AUTO/WATCH parity test. Tier B is
 `tests/test_availability_fuzz.gd`, a seeded corpus of injury and ban masks that
-proves scoping, the body-wide injury and OUT parity, and that every shipped
-league clamps its cut-offs to its own length; it runs on CI tier 2, never the
-merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
+proves scoping, the body-wide injury, OUT parity, and each league's cut-off
+length; it runs on CI tier 2, never the merge gate. Tier C is the Alloy model at
+`tools/formal/availability/`.
 
 ## Checker
 
@@ -75,9 +74,8 @@ data/availability_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Deferred
 
-Yellow cut-off and last-matchday predicates stay on
-[#660](https://github.com/waigore/footballsim/issues/660) until the house table
-lands; ranked in [`deferred.md`](deferred.md).
+None. The house yellow table (#660) landed the cut-off and last-matchday
+predicates as `C-AVAIL-06` / `C-AVAIL-07`.
 
 ## Wiki
 
