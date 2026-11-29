@@ -71,6 +71,20 @@ func test_the_three_competitions_boot_on_the_shared_clock() -> void:
 	season.close()
 
 
+func test_the_hub_counts_every_league_and_continental_fixture() -> void:
+	var season := _season("UEFA Count")
+	var state := season.state()
+	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
+	assert_gt(int(state["total"]), league_only,
+		"the hub total left the UEFA fixtures out")
+	assert_eq(int(state["played"]), season.record.fixtures.played(),
+		"the hub played count is not the whole ledger")
+	assert_eq(int(state["total"]),
+		season.record.fixtures.played() + season.record.fixtures.unplayed(),
+		"the hub total is not the whole ledger")
+	season.close()
+
+
 func test_the_qualifying_path_opens_at_the_first_round() -> void:
 	var season := _season("UEFA Qualifying")
 	for cid in LeagueUefa.IDS:
