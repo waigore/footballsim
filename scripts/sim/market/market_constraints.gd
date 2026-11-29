@@ -151,7 +151,7 @@ static func bundle(deal_id: String) -> Dictionary:
 	var sql := "SELECT d.*, COALESCE(p.club_id, '') AS player_club, "
 	sql += "COALESCE(c.club_id, '') AS contract_club, COALESCE(r.competition_id, '') AS reg_competition, "
 	sql += "COALESCE(r.club_id, '') AS reg_club, COALESCE(r.state, '') AS reg_state, "
-	sql += "COALESCE(f.cash, 0) AS buyer_cash FROM deal d "
+	sql += "COALESCE(f.cash, 0) AS buyer_cash, COALESCE(f.in_arrears, 0) AS buyer_arrears FROM deal d "
 	sql += "LEFT JOIN player p ON p.id = d.player_id "
 	sql += "LEFT JOIN player_contract c ON c.player_id = d.player_id AND c.status = 'active' "
 	sql += "LEFT JOIN club b ON b.id = d.to_club_id "

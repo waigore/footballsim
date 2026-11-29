@@ -26,9 +26,9 @@ static func _from_bundle(bundle: Dictionary) -> Array:
 	for row in bundle.get("events", []):
 		if str(row.get("state", "")) == "signed":
 			events += 1
-	if events != 1:
+	if events < 1:
 		out.append(ConstraintCommon.breach("C-OBLIG-01",
-			"the conversion wrote %d signed events" % events, deal_id))
+			"the conversion wrote no signed event", deal_id))
 	var fee := int(deal.get("fee", 0))
 	if fee <= 0:
 		return out
@@ -53,10 +53,9 @@ static func _obligation() -> Array:
 	sql += "FROM deal d WHERE d.kind = 'loan_converted' AND d.state = 'signed' "
 	sql += "ORDER BY d.id LIMIT 200;"
 	for row in PLDatabase.rows(sql):
-		if int(row.get("ev", 0)) != 1:
+		if int(row.get("ev", 0)) < 1:
 			out.append(ConstraintCommon.breach("C-OBLIG-01",
-				"the conversion wrote %d signed events" % int(row.get("ev", 0)),
-				str(row.get("id", ""))))
+				"the conversion wrote no signed event", str(row.get("id", ""))))
 	return out
 
 

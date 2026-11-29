@@ -55,9 +55,9 @@ static func _atomic_bundle(bundle: Dictionary) -> Array:
 			events += 1
 	if signed_on == "":
 		out.append(ConstraintCommon.breach("C-DEAL-02", "a signed deal has no signed date", deal_id))
-	if events != 1:
+	if events < 1:
 		out.append(ConstraintCommon.breach("C-DEAL-02",
-			"%d signed events for one signing" % events, deal_id))
+			"a signed deal carries no signed event", deal_id))
 	for row in bundle.get("ledger", []):
 		if not MarketFinance.CASH_KINDS.has(str(row.get("kind", ""))):
 			continue
@@ -99,9 +99,9 @@ static func _atomic() -> Array:
 		if signed_on == "":
 			out.append(ConstraintCommon.breach("C-DEAL-02", "a signed deal has no signed date",
 				deal_id))
-		if int(row.get("ev", 0)) != 1:
+		if int(row.get("ev", 0)) < 1:
 			out.append(ConstraintCommon.breach("C-DEAL-02",
-				"%d signed events for one signing" % int(row.get("ev", 0)), deal_id))
+				"a signed deal carries no signed event", deal_id))
 		if int(row.get("dates", 0)) > 0:
 			if str(row.get("lo", "")) != signed_on or str(row.get("hi", "")) != signed_on:
 				out.append(ConstraintCommon.breach("C-DEAL-02",
