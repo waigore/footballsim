@@ -2,9 +2,6 @@ class_name ConstraintFfp
 extends RefCounted
 
 
-const REVENUE := ["gate", "commercial", "prize"]
-const COST := ["wage", "agent", "amortisation"]
-const CAPITAL := ["fee", "sell_on", "solidarity", "training", "ffp"]
 const DEAL_KINDS := ["fee", "agent", "solidarity", "training", "sell_on"]
 
 
@@ -73,39 +70,25 @@ static func _posted(deal: Dictionary, ledger: Array) -> Array:
 
 static func _terms(ctx: Dictionary) -> Array:
 	var out: Array = []
-	var terms: Dictionary = ctx.get("terms", MarketFFP.TERMS)
 	var kinds: Array = ctx.get("kinds", MarketFinance.KINDS)
+	var held: Dictionary = ctx.get("terms", {})
 	for kind in kinds:
-		var assigned := str(terms.get(str(kind), ""))
-		if assigned == "":
+		var expected := MarketFFP.term(str(kind))
+		if expected == "":
 			out.append(ConstraintCommon.breach("C-FFP-03",
 				"kind '%s' has no FFP term" % str(kind)))
 			continue
-		var hits := 0
-		if REVENUE.has(str(kind)):
-			hits += 1
-		if COST.has(str(kind)):
-			hits += 1
-		if CAPITAL.has(str(kind)):
-			hits += 1
-		if hits != 1:
+		if held.has(kind) and str(held[kind]) != expected:
 			out.append(ConstraintCommon.breach("C-FFP-03",
-				"kind '%s' sits in %d term groups" % [str(kind), hits]))
-		if assigned != _group(str(kind)):
-			out.append(ConstraintCommon.breach("C-FFP-03",
-				"kind '%s' is assigned '%s', not '%s'" % [str(kind), assigned,
-					_group(str(kind))]))
+				"kind '%s' is assigned '%s', not '%s'" % [str(kind), str(held[kind]),
+					expected]))
+	var counted := 0
+	for name in MarketFFP.TERMS:
+		counted += MarketFFP.kinds_of(str(name)).size()
+	if counted != MarketFinance.KINDS.size():
+		out.append(ConstraintCommon.breach("C-FFP-03",
+			"the FFP term groups do not partition the ledger kinds"))
 	return out
-
-
-static func _group(kind: String) -> String:
-	if REVENUE.has(kind):
-		return "revenue"
-	if COST.has(kind):
-		return "cost"
-	if CAPITAL.has(kind):
-		return "capital"
-	return ""
 
 
 static func _clubs(ctx: Dictionary) -> Array:
