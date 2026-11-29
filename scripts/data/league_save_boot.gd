@@ -62,6 +62,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		LeagueSave.current = null
 		return null
 	save.put_meta(MarketTick.AI_KEY, "on")
+	MarketConstraints.after_bootstrap()
 	return save
 
 

@@ -8,6 +8,7 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	var fault := str(mode.get("fault", ""))
+	MarketConstraints.arm_rollback()
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	_wage_override(deal, date)
 	MarketAmortisation.dispose_player(seller, player_id, date, int(deal.get("season_index", 0)))
@@ -34,6 +35,7 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 		return _rolled_back(deal_id, date, "event", false)
 	PLDatabase.transaction("COMMIT;")
 	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, date)
+	MarketConstraints.after_deal(deal_id)
 	var out := _answer(deal_id)
 	out["registration"] = str(registration.get("state", ""))
 	out["cash"] = MarketFinance.cash(buyer)
@@ -44,6 +46,7 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 static func _rolled_back(deal_id: String, date: String, reason: String,
 		injected: bool) -> Dictionary:
 	PLDatabase.transaction("ROLLBACK;")
+	MarketConstraints.after_rollback()
 	if injected:
 		MarketDealRecords.event(deal_id, date, MarketDealRecords.AGREED, "injected")
 	return {"ok": false, "rolled_back": true, "reason": reason,

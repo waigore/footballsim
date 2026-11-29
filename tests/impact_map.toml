@@ -323,6 +323,14 @@ suites = [
   "test_market_amortisation.gd",
 ]
 
+# The runtime constraint oracle (#590): the registry's checks, their plants and
+# the sandbox verb. Its own domain so an oracle edit never drags the whole
+# league group into tier 1.
+[domains.market_constraints]
+suites = [
+  "test_market_constraints.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -1035,15 +1043,34 @@ domain = "market_amortisation"
 # silently; the lightest suite runs.
 [[rules]]
 match = "data/market_constraints.json"
-domain = "misc"
+domain = "market_constraints"
 
 [[rules]]
 match = "data/market_constraints.md"
-domain = "misc"
+domain = "market_constraints"
 
 [[rules]]
 match = "tools/check_market_constraints.py"
-domain = "misc"
+domain = "market_constraints"
+
+# The runtime constraint oracle (#590): the orchestrator, the family files and
+# the sandbox verb. Ahead of the broad market rules so an oracle edit runs its
+# own suite rather than the whole league group.
+[[rules]]
+match = "scripts/sim/market/market_constraints.gd*"
+domain = "market_constraints"
+
+[[rules]]
+match = "scripts/sim/market/constraints/**"
+domain = "market_constraints"
+
+[[rules]]
+match = "tools/market_sim/constraints.gd*"
+domain = "market_constraints"
+
+[[rules]]
+match = "tests/test_market_constraints.gd*"
+domain = "market_constraints"
 
 # The market AI (#450): valuation, needs, shortlist, the deal flow and the
 # completeness top-up. Ahead of the broad `scripts/sim/market/**` so an AI edit

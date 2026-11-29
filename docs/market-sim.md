@@ -1,7 +1,7 @@
 # Market sandbox
 
-Run one market subsystem headless, against a scratch save built from the
-shipped seed. The CLI prints; every rule lives in the verb's own module
+Run one market subsystem headless against a scratch save built from the
+shipped seed. The CLI prints; every rule lives in the verb's module
 ([DR-20261128-31](https://github.com/waigore/footballsim/wiki/dr-20261128-31)).
 
 ## Commands
@@ -13,7 +13,7 @@ godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
 
 Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
 `--inject <reason>`, `--json`, `--keep`. `--json` prints one object and nothing
-else. The run exits `1` on a failed invariant, an injected failure, or an
+else. The run exits `1` on a failed invariant, an injected failure or an
 isolation drift. `--keep` leaves the scratch save for a second look.
 
 ## Verbs
@@ -36,6 +36,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
 | `war` | open, join, raise, withdraw, block, resolve | the war lifecycle, matrix signs, fingerprint |
+| `constraints` | the registry's predicates at deal, world, month or boot scope | the oracle, its plants, the bench |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
@@ -45,14 +46,14 @@ parses flags, calls `MarketSandbox` and prints its dictionary.
 
 Every verb declares an allowlist in `tools/market_sim/sandbox.gd`, and
 `MarketSandbox.loaded_modules(verb)` reads the class names the verb's source
-uses. The CLI and the test suite both assert the two sets are equal, so
-`contracts` cannot quietly load the deal engine. `tests/support/market_fixture.gd`
-opens one sandbox in `before_all` and restores a save per test.
+uses. The CLI and the test suite assert the two sets are equal, so `contracts`
+cannot quietly load the deal engine. `tests/support/market_fixture.gd` opens one
+sandbox in `before_all` and restores a save per test.
 
 ## What a run builds
 
-`LeagueSeason.create` from `data/pl_seed.sqlite`; the seed stays untouched and
-each run copies it into its own scratch directory.
+`LeagueSeason.create` from `data/pl_seed.sqlite`; each run copies the untouched
+seed into its own directory.
 
 ## Injections
 
@@ -62,9 +63,9 @@ tools/market_sim.sh register --inject permit
 tools/market_sim.sh ffp --inject deduction
 ```
 
-Each `--inject` names the failure to prove — a closed window, `list_full`,
-`homegrown_min`, `permit`, `ffp`, `clearance`, registration or the deduction —
-and the run exits `1` when the injected failure does not land.
+Each `--inject` names the failure to prove — `window_closed`, `list_full`,
+`homegrown_min`, `permit`, `ffp`, `clearance`, registration or deduction —
+and the run exits `1` when the failure does not land.
 
 The sandbox is development tooling; a player reaches the same code through the
 season and the club and player pages.

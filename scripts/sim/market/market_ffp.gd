@@ -8,6 +8,33 @@ const COMPLIANT := "compliant"
 const MONITORED := "monitored"
 const BREACH := "breach"
 
+const TERMS := {
+	MarketFinance.KIND_GATE: "revenue",
+	MarketFinance.KIND_COMMERCIAL: "revenue",
+	MarketFinance.KIND_PRIZE: "revenue",
+	MarketFinance.KIND_WAGE: "cost",
+	MarketFinance.KIND_AGENT: "cost",
+	MarketFinance.KIND_AMORTISATION: "cost",
+	MarketFinance.KIND_FEE: "capital",
+	MarketFinance.KIND_SELL_ON: "capital",
+	MarketFinance.KIND_SOLIDARITY: "capital",
+	MarketFinance.KIND_TRAINING: "capital",
+	MarketFinance.KIND_FFP: "capital",
+}
+
+
+static func projected_cost(deal: Dictionary) -> int:
+	var fee := int(deal.get("fee", 0))
+	var years := maxi(int(deal.get("years", 1)), 1)
+	var cost := MarketFinance.amortisation(fee, years)
+	cost += int(deal.get("wage", 0)) * 52 + int(deal.get("agent_fee", 0))
+	cost += int(deal.get("signing_bonus", 0))
+	var extra := MarketAttribution.extras(deal)
+	cost += int((extra.get("training", {}) as Dictionary).get("amount", 0))
+	for row in extra.get("solidarity", []):
+		cost += int((row as Dictionary).get("amount", 0))
+	return cost
+
 
 static func window_years() -> int:
 	return maxi(MarketRules.count("ffp", "window_years", 3), 1)
@@ -185,8 +212,7 @@ static func check_at_commit(deal: Dictionary, mode: Dictionary = {}) -> Dictiona
 		return {"ok": true, "code": "ok"}
 	if embargoed(buyer):
 		return {"ok": false, "code": "ffp", "note": EMBARGO}
-	var cost := MarketFinance.amortisation(int(deal.get("fee", 0)), int(deal.get("years", 1))) \
-		+ int(deal.get("wage", 0)) * 52 + int(deal.get("agent_fee", 0))
+	var cost := projected_cost(deal)
 	if headroom(buyer) - cost < 0:
 		return {"ok": false, "code": "ffp", "note": "headroom"}
 	return {"ok": true, "code": "ok"}
