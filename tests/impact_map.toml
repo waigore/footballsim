@@ -1370,6 +1370,12 @@ domain = "league_ui"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "league_ui"
 
+# The overlay is the panel + confirm mount, not a season rule; a swap there
+# must not pull the 41-suite `league` domain past the tier-1 budget (#514).
+[[rules]]
+match = "scripts/ui/league_overlay.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
