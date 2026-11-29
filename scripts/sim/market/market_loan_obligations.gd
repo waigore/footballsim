@@ -40,11 +40,11 @@ static func fire(save: LeagueSave, date: String) -> int:
 	return fired
 
 
-static func trigger(loan_id: String, date: String) -> Dictionary:
+static func trigger(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
-	return MarketLoans.buy(loan_id, date)
+	return MarketLoans.buy(loan_id, date, mode)
 
 
 static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
