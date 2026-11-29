@@ -188,6 +188,8 @@ jobs:
             --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als \
             --broken one_shot_amort=tools/formal/market/broken/one_shot_amort.als \
             --broken bonus_uncounted=tools/formal/market/broken/bonus_uncounted.als \
+            --broken wage_skipped=tools/formal/market/broken/wage_skipped.als \
+            --broken arrears_ignored=tools/formal/market/broken/arrears_ignored.als \
             --fail-file .gd-tools/alloy-ci.json 2>&1 | tee .gd-tools/alloy.log
 
       - name: Upload Alloy report
