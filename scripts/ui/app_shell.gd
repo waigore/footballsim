@@ -91,6 +91,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	fonts = UiChrome.fonts()
 	menu = MenuScreen.new()
+	add_child(menu)
 	settings = SettingsScreen.new()
 	add_child(settings)
 	confirm = ConfirmSheet.new()
@@ -134,13 +135,25 @@ func design_vp() -> Vector2:
 	return vp
 
 
+func relayout() -> void:
+	var vp := design_vp()
+	if menu != null and screen == SCREEN_MENU:
+		menu.show_menu(has_match, volume, touch, vp)
+	if settings != null and settings.is_open():
+		settings.settle(vp)
+	if confirm != null and screen == SCREEN_CONFIRM:
+		confirm.settle(vp)
+
+
 func open_menu(has_match_now: bool) -> void:
 	has_match = has_match_now
 	screen = SCREEN_MENU
 	prev_screen = SCREEN_NONE
 	volume = Prefs.load_bgm(prefs_path)
+	if settings != null:
+		settings.close()
 	if menu != null:
-		menu.has_match = has_match_now
+		menu.show_menu(has_match_now, volume, touch, design_vp())
 	if music != null:
 		music.set_volume(volume)
 		music.play_menu()
@@ -151,6 +164,8 @@ func open_menu(has_match_now: bool) -> void:
 func open_settings() -> void:
 	screen = SCREEN_SETTINGS
 	prev_screen = SCREEN_NONE
+	if menu != null:
+		menu.hide_menu()
 
 
 	volume = Prefs.load_bgm(prefs_path)
@@ -215,6 +230,8 @@ func close(keep_music: bool = false) -> void:
 	screen = SCREEN_NONE
 	prev_screen = SCREEN_NONE
 	visible = false
+	if menu != null:
+		menu.hide_menu()
 	if settings != null:
 		settings.close()
 	if confirm != null:

@@ -83,6 +83,14 @@ static func reputation(club_id: String) -> int:
 	return int(club(club_id).get("reputation", 0))
 
 
+static func in_arrears(club_id: String) -> bool:
+	return int(club(club_id).get("in_arrears", 0)) != 0
+
+
+static func arrears_shortfall(club_id: String) -> int:
+	return maxi(-cash(club_id), 0)
+
+
 static func annual_wages(club_id: String) -> int:
 	if club_id == "" or not available():
 		return 0

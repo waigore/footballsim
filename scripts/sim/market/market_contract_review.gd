@@ -63,11 +63,15 @@ static func _review_club(club_id: String, expiring: Array, season_index: int,
 static func _exercise(row: Dictionary) -> void:
 	var wage := int(row["wage"])
 	var step := MarketRules.number("contract", "option_step", 0.1)
+	var raised := int(round(float(wage) * (1.0 + step)))
+	var room := MarketDealRules.wage_headroom(str(row["club_id"]), str(row["player_id"]))
+	if room >= 0 and raised * 52 > room:
+		raised = wage
 	PLDatabase.execute(
 		"UPDATE player_contract SET end_date = ?, wage = ?, option_years = MAX(option_years - 1, 0) "
 		+ "WHERE player_id = ? AND start_date = ?;",
 		[FixtureCalendar.add_years(str(row["end_date"]), 1),
-			int(round(float(wage) * (1.0 + step))), str(row["player_id"]), str(row["start_date"])])
+			raised, str(row["player_id"]), str(row["start_date"])])
 
 
 static func _renew(row: Dictionary, season_index: int, date: String) -> void:
