@@ -28,7 +28,7 @@ static func stage(screen: Object) -> Dictionary:
 	var season = screen.season
 	var save: LeagueSave = season.save if season != null else null
 	var ids: Array = LeagueEurope.active_ids(save) if save != null else []
-	var comp := str(screen.europe.get("comp", ""))
+	var comp := str(screen.state.europe.get("comp", ""))
 	if comp == "" or not ids.has(comp):
 		comp = str(ids[0]) if not ids.is_empty() else ""
 	var stage := LeagueEurope.stage_of(comp)
@@ -36,7 +36,7 @@ static func stage(screen: Object) -> Dictionary:
 	if save != null and stage != "" and LeagueEuropeDraws.drawn(comp, stage) \
 			and LeagueEuropeDraws.seen(save, comp, stage):
 		draw_round = stage
-	var tab := str(screen.europe.get("tab", ""))
+	var tab := str(screen.state.europe.get("tab", ""))
 	if tab == "":
 		tab = "table" if stage == LeagueUefa.LEAGUE_STAGE else "qualifying"
 		if LeagueEurope.KO_ROUNDS.has(stage):
@@ -58,19 +58,19 @@ static func stage(screen: Object) -> Dictionary:
 		"qualifying": LeagueEuropeTies.qualifying(comp) if season != null else [],
 		"bracket": LeagueEuropeTies.bracket(comp) if season != null else [],
 		"entrants": LeagueEuropeEntries.entrants(save, comp) if save != null else [],
-		"round": str(screen.europe.get("round", "")),
+		"round": str(screen.state.europe.get("round", "")),
 		"interests": season.record.interest.interests() if season != null else []}
 
 
 static func draw(screen: Object) -> Dictionary:
 	var season = screen.season
 	var save: LeagueSave = season.save if season != null else null
-	var competition_id := str(screen.europe_draw.get("competition", ""))
-	var round_id := str(screen.europe_draw.get("round", ""))
+	var competition_id := str(screen.state.europe_draw.get("competition", ""))
+	var round_id := str(screen.state.europe_draw.get("round", ""))
 	var out: Dictionary = LeagueEuropeDraws.draw_data(save, competition_id, round_id) \
 		if save != null else {}
-	out["revealed"] = int(screen.europe_draw.get("revealed", 0))
-	out["done"] = bool(screen.europe_draw.get("done", false))
+	out["revealed"] = int(screen.state.europe_draw.get("revealed", 0))
+	out["done"] = bool(screen.state.europe_draw.get("done", false))
 	out["touch"] = bool(screen.touch)
 	out["stage"] = LeagueEurope.badge(round_id)
 	return out

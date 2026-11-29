@@ -44,11 +44,11 @@ func _initialize() -> void:
 	await _shot("league_roundup")
 	if league.screen.mode == LeagueScreen.MODE_REPORT:
 		var first := ""
-		for report in league.screen.roundup:
+		for report in league.screen.state.roundup:
 			first = str(report["fixture"]["id"])
 			break
 		if first != "":
-			league.screen.show_report(first)
+			league.screen.pages.show_report(first)
 			await _shot("league_report")
 		league.screen.click("back")
 	# Finish the season for the podium.
