@@ -64,7 +64,8 @@ static func button(c: CanvasItem, font: Font, r: Rect2, text: String, hovered: b
 	label_c(c, font, r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.66, text, 13, TEXT if hovered else DIM)
 
 
-static func footer_hint(touch: bool, can_open: bool, can_scroll: bool) -> String:
+static func footer_hint(touch: bool, can_open: bool, can_scroll: bool,
+		strip_more: bool = false) -> String:
 	var parts: Array = []
 	if can_open:
 		parts.append("TAP A ROW TO OPEN" if touch else "CLICK A ROW TO OPEN")
@@ -72,4 +73,6 @@ static func footer_hint(touch: bool, can_open: bool, can_scroll: bool) -> String
 		parts.append("ESC BACK")
 	if can_scroll:
 		parts.append("DRAG TO SCROLL" if touch else "WHEEL, DRAG OR KEYS SCROLL")
+	if strip_more:
+		parts.append("SWIPE THE STRIP" if touch else "DRAG THE STRIP")
 	return "  ·  ".join(PackedStringArray(parts))

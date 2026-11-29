@@ -250,7 +250,7 @@ func test_quit_from_the_system_sheet_raises_an_answerable_confirm() -> void:
 		"the shell stayed above the season sheet after the cancel")
 	press_id("sys:quit")
 	var vp: Vector2 = game.menus.shell.design_vp()
-	_click(ConfirmPrompt.cancel_rect(vp).get_center())
+	_click(game.menus.shell.confirm.rect_for("cancel").get_center())
 	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "CANCEL left the season sheet instead of the dialog")
 	assert_not_null(LeagueSeason.active, "CANCEL dropped the season")
 	_leave()

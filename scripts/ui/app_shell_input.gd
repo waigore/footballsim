@@ -15,7 +15,7 @@ func button_at(p: Vector2) -> String:
 	if shell.screen == AppShell.SCREEN_SETTINGS:
 		return shell.settings.button_at(p, vp)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
-		return shell.confirm.button_at(p, vp)
+		return shell.confirm.button_at(p)
 	return ""
 
 
@@ -72,11 +72,7 @@ func settings_click(p: Vector2) -> bool:
 	return true
 
 func confirm_click(p: Vector2) -> bool:
-	var id: String = shell.confirm.click(p, shell.design_vp())
-	if id == "confirm":
-		shell.get_tree().quit()
-	elif id == "cancel":
-		shell.cancel_confirm()
+	shell.confirm.press(shell.confirm.button_at(p))
 	return true
 
 
@@ -163,5 +159,5 @@ func paint_sheet_mouse(p: Vector2) -> void:
 	if shell.settings != null:
 		shell.settings.mouse = p
 	if shell.confirm != null:
-		shell.confirm.mouse = p
+		shell.confirm.set_mouse(p)
 	shell.queue_redraw()

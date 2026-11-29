@@ -6,7 +6,17 @@ const NAME_MAX := 28
 
 var slug := ""
 var name := ""
-var _painter := ConfirmPrompt.new()
+
+var _sheet: ConfirmSheet = null
+var _screen = null
+var _vp := Vector2.ZERO
+
+func bind(sheet: ConfirmSheet, host: Control) -> void:
+	_sheet = sheet
+	_screen = host
+	_sheet.confirmed.connect(_answer)
+	_sheet.cancelled.connect(_cancel)
+
 
 func is_open() -> bool:
 	return slug != ""
@@ -20,10 +30,14 @@ func ask_from(saves: Array, target: String) -> void:
 			break
 	slug = target
 	name = label
+	_show()
 
 func clear() -> void:
 	slug = ""
 	name = ""
+	_vp = Vector2.ZERO
+	if _sheet != null:
+		_sheet.close()
 
 
 func answer(screen) -> void:
@@ -40,8 +54,10 @@ func cancel(screen) -> void:
 	screen.refresh()
 
 
-func hit(p: Vector2, vp: Vector2) -> String:
-	match _painter.button_at(p, vp):
+func hit(p: Vector2) -> String:
+	if _sheet == null:
+		return ""
+	match _sheet.button_at(p):
 		"confirm":
 			return "delete_yes"
 		"cancel":
@@ -49,12 +65,41 @@ func hit(p: Vector2, vp: Vector2) -> String:
 	return ""
 
 
-func paint(c: CanvasItem, vp: Vector2, fonts: Dictionary, mouse: Vector2, touch: bool) -> void:
-	_painter.mouse = mouse
-	var label := name
-	if label.length() > NAME_MAX:
-		label = label.substr(0, NAME_MAX - 3) + "..."
-# gd-tools: no cover start
-	_painter.draw(c, vp, fonts, "DELETE SAVE?", "%s is deleted for good." % label,
-		"DELETE", "CANCEL", touch)
-# gd-tools: no cover end
+func sync() -> void:
+	if not is_open() or _sheet == null or _screen == null:
+		return
+	var vp: Vector2 = _screen.design_vp()
+	if vp == _vp:
+		return
+	_show()
+
+
+func rect_for(id: String) -> Rect2:
+	if _sheet == null:
+		return Rect2()
+	return _sheet.rect_for("confirm" if id == "yes" else "cancel")
+
+
+func _show() -> void:
+	if _sheet == null or _screen == null:
+		return
+	_vp = _screen.design_vp()
+	_sheet.open("DELETE SAVE?", "%s is deleted for good." % _label(), "DELETE", "CANCEL",
+		_vp, _screen.touch)
+	_sheet.move_to_front()
+
+
+func _label() -> String:
+	if name.length() > NAME_MAX:
+		return name.substr(0, NAME_MAX - 3) + "..."
+	return name
+
+
+func _answer() -> void:
+	if _screen != null:
+		answer(_screen)
+
+
+func _cancel() -> void:
+	if _screen != null:
+		cancel(_screen)

@@ -467,7 +467,7 @@ func test_the_load_list_opens_and_deletes_a_save() -> void:
 	press_id("delete:" + victim)
 	assert_true(screen().delete.is_open(), "the delete door did not ask")
 	assert_eq(screen().state.saves.size(), count_before, "the save went before the answer")
-	press(ConfirmPrompt.confirm_rect(vp()).get_center())
+	press(screen().delete.rect_for("yes").get_center())
 	assert_eq(screen().state.saves.size(), count_before - 1, "the delete door did not remove the save")
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "answering DELETE left the load list")
 
@@ -769,7 +769,7 @@ func test_deleting_the_active_save_returns_to_the_list() -> void:
 	press(door("load_league").get_center())
 	press_id("delete:" + slug)
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "the delete question left the list")
-	press(ConfirmPrompt.confirm_rect(vp()).get_center())
+	press(screen().delete.rect_for("yes").get_center())
 	assert_null(LeagueSeason.active, "the deleted season stayed active")
 	assert_null(screen().season, "the screen kept a deleted season")
 	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "the delete did not stay on the list")
