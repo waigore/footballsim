@@ -669,6 +669,104 @@ func test_a_phone_picker_caption_keeps_the_unit_when_it_is_cut() -> void:
 			"the cut caption still runs off its lane at %s" % vp)
 
 
+func test_a_cup_tie_is_captioned_with_its_round_and_leg() -> void:
+	var cup_season := LeagueSeason.create("Cup Caption", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	var leg_one := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
+	var leg_two := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-2';")
+	assert_false(leg_one.is_empty(), "the UCL Q1 tie has no first leg")
+	var view := PreMatchModel.build(str(leg_one["home_club_id"]),
+		str(leg_one["away_club_id"]), leg_one, cup_season)
+	var billing := MatchBilling.new()
+	billing.bind_fixture(str(leg_one["home_club_id"]), leg_one)
+	assert_eq(str(view["caption"]), "CHAMPIONS LEAGUE · Q1 · 1ST LEG",
+		"a UEFA first leg is still captioned as a matchday")
+	assert_eq(int(view["matchday"]), 1, "the fixture's own matchday was lost")
+	assert_eq(str(view["round"]), "first qualifying round, 1st leg",
+		"the briefing lost its round")
+	assert_false(str((view["news"] as Dictionary).get("line", "")).to_lower().contains("matchday"),
+		"the desk blurb still calls a two-legged tie a matchday")
+	billing.bind_fixture(str(leg_two["home_club_id"]), leg_two)
+	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · Q1 · 2ND LEG",
+		"the second leg does not read as the second leg")
+	var cup := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage <> '' LIMIT 1;")
+	if not cup.is_empty():
+		var cup_billing := MatchBilling.new()
+		cup_billing.bind_fixture(str(cup["home_club_id"]), cup)
+		assert_eq(cup_billing.caption(),
+			"%s · %s" % [cup_billing.chrome_name(), cup_billing.round_label()],
+			"a domestic cup tie does not name its round")
+		assert_false(cup_billing.caption().contains("MATCHDAY"),
+			"a domestic cup tie is still captioned as a matchday")
+	cup_season.close()
+
+
+func test_a_league_fixture_keeps_its_matchday_caption() -> void:
+	var fx := _fixture()
+	var billing := MatchBilling.new()
+	billing.bind_fixture(str(fx["home_club_id"]), fx)
+	assert_eq(billing.round_label(), "", "a league fixture grew a cup round")
+	assert_eq(billing.caption(), "%s · MATCHDAY %d" % [billing.chrome_name(), int(fx["matchday"])],
+		"a league fixture lost its matchday caption")
+
+
+func test_a_single_leg_cup_tie_captions_its_round_without_a_leg() -> void:
+	var billing := MatchBilling.new()
+	billing.bind_fixture("ENG-MUN1", {"competition_id": "FAC", "stage": "R3",
+		"leg": 1, "matchday": 4})
+	assert_eq(billing.competition_id, "FAC", "the tie kept the club's league")
+	assert_eq(int(billing.legs), 1, "an FA Cup round is not one leg")
+	assert_eq(billing.round_label(), "THIRD ROUND", "the single-leg round label changed shape")
+	assert_eq(billing.round_prose(), "third round", "the prose round lost its name")
+	assert_eq(billing.caption(), "FA CUP · THIRD ROUND", "a single-leg cup tie named a leg")
+
+
+func test_a_uefa_league_phase_fixture_keeps_its_matchday() -> void:
+	var billing := MatchBilling.new()
+	billing.bind_fixture("ENG-MUN1", {"competition_id": "UCL",
+		"stage": LeagueUefa.LEAGUE_STAGE, "matchday": 3})
+	assert_eq(billing.competition_id, "UCL", "the league phase kept the club's league")
+	assert_eq(billing.round_label(), "", "the league phase grew a cup round")
+	assert_eq(billing.round_prose(), "", "the league phase grew a prose round")
+	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · MATCHDAY 3",
+		"a league-phase fixture lost its matchday")
+
+
+func test_a_stage_less_fixture_keeps_its_matchday_caption() -> void:
+	var billing := MatchBilling.new()
+	billing.bind_fixture("ENG-MUN1", {"matchday": 4})
+	assert_eq(billing.round_label(), "", "a stage-less match grew a round")
+	assert_eq(billing.round_prose(), "", "a stage-less match grew a prose round")
+	assert_eq(billing.caption(), "PREMIER LEAGUE · MATCHDAY 4",
+		"a stage-less fixture lost its matchday")
+
+
+func test_two_legged_cup_rounds_number_their_legs() -> void:
+	var europe := LeagueSeason.create("Two Leg Caption", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	var leg_two := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-2';")
+	assert_false(leg_two.is_empty(), "the UCL Q1 tie has no second leg")
+	var billing := MatchBilling.new()
+	billing.bind_fixture(str(leg_two["home_club_id"]), leg_two)
+	assert_eq(billing.round_label(), "Q1 · 2ND LEG", "a two-legged tie lost its leg number")
+	assert_eq(billing.round_prose(), "first qualifying round, 2nd leg",
+		"the prose round lost its leg number")
+	europe.close()
+
+
+func test_the_leg_ordinal_counts_past_the_teens() -> void:
+	assert_eq(MatchBilling._ordinal(1), "1ST", "the first leg is not 1ST")
+	assert_eq(MatchBilling._ordinal(2), "2ND", "the second leg is not 2ND")
+	assert_eq(MatchBilling._ordinal(3), "3RD", "the third leg is not 3RD")
+	assert_eq(MatchBilling._ordinal(11), "11TH", "the eleventh leg is not 11TH")
+	assert_eq(MatchBilling._ordinal(12), "12TH", "the twelfth leg is not 12TH")
+	assert_eq(MatchBilling._ordinal(21), "21ST", "the twenty-first leg is not 21ST")
+
+
 func test_the_league_watch_answer_is_the_binding_and_nothing_else() -> void:
 	assert_false(MatchBilling.league_watch(null), "a bare scene reads as a league watch")
 	var game := StubScene.new()

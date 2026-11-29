@@ -29,6 +29,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 
 		"friendly": billing.friendly,
 		"competition": billing.full_name,
+		"round": billing.round_prose(),
 	}
 	var home_form := _form(season, home_id) if live else ""
 	var away_form := _form(season, away_id) if live else ""
@@ -52,6 +53,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"home_position": home_pos, "away_position": away_pos,
 		"caption": billing.caption(),
 		"competition": billing.chrome_name(),
+		"round": billing.round_prose(),
 		"friendly": billing.friendly,
 		"matchday": billing.matchday,
 		"date_label": FixtureCalendar.day_label(date) if date != "" else "",
