@@ -1333,6 +1333,17 @@ domain = "league_ui"
 match = "scripts/ui/league_view.gd*"
 domain = "league_ui"
 
+# The host's match-launch and result-hold collaborators (#513). They read and
+# drive the scene and the hub, not the league engine, so they stay on the hub's
+# thin wiring domain instead of the broad league rule below.
+[[rules]]
+match = "scripts/ui/league_watch.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_result.gd*"
+domain = "league_ui"
+
 # The market's own sheets (#453): the transfer hub, deal inspector and news
 # feed ride the deal domain; the season doors they add to stay on league_ui.
 [[rules]]
