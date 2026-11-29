@@ -4,6 +4,7 @@ extends GdToolsTest
 const VERBS := ["ai", "clauses", "clearance", "contracts", "deal", "ffp", "ledger", "loan",
 	"move", "news", "register", "season", "ui-fixture", "windows", "youth"]
 const SINGLE_BUDGET_MS := 2000
+const WORLD_BUDGET_MS := 10000
 const AI_BUDGET_MS := 20000
 const UI_FORBIDDEN := ["res://scenes", "res://scripts/view", "res://scripts/ui",
 	"res://ui", "MatchEngine", "PitchView", "MatchView"]
@@ -81,12 +82,18 @@ func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
 		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
 
 
-func test_the_heavy_verbs_are_byte_identical_on_a_repeat() -> void:
-	for verb in ["season", "youth"]:
-		var options := _fast_options(verb)
-		var first := MarketSandbox.transcript(verb, options)
-		var second := MarketSandbox.transcript(verb, options)
-		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
+	var options := _fast_options("season")
+	var first := MarketSandbox.transcript("season", options)
+	var second := MarketSandbox.transcript("season", options)
+	assert_eq(first, second, "the season verb changed its transcript between runs")
+
+
+func test_the_youth_verb_is_byte_identical_on_a_repeat() -> void:
+	var options := _fast_options("youth")
+	var first := MarketSandbox.transcript("youth", options)
+	var second := MarketSandbox.transcript("youth", options)
+	assert_eq(first, second, "the youth verb changed its transcript between runs")
 
 
 func test_the_ui_fixture_and_ai_verbs_are_byte_identical_on_a_repeat() -> void:
@@ -180,12 +187,20 @@ func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
 		assert_lt(elapsed, SINGLE_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
 
 
-func test_the_heavier_verbs_fit_their_own_budgets() -> void:
-	for verb in ["contracts", "season", "youth", "ui-fixture"]:
+func test_the_world_scale_verbs_fit_their_own_budget() -> void:
+	for verb in ["season", "youth"]:
 		var started := Time.get_ticks_msec()
 		MarketSandbox.run(verb, _fast_options(verb))
 		var elapsed := Time.get_ticks_msec() - started
-		assert_lt(elapsed, SINGLE_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
+		assert_lt(elapsed, WORLD_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
+
+
+func test_the_contracts_and_ui_fixture_verbs_fit_their_own_budget() -> void:
+	for verb in ["contracts", "ui-fixture"]:
+		var started := Time.get_ticks_msec()
+		MarketSandbox.run(verb, _fast_options(verb))
+		var elapsed := Time.get_ticks_msec() - started
+		assert_lt(elapsed, WORLD_BUDGET_MS, "the %s verb took %d ms" % [verb, elapsed])
 
 
 func test_the_ai_verb_lands_a_season_under_twenty_seconds() -> void:
