@@ -19,6 +19,7 @@ static func admit(player_id: String, club_id: String, competition_id: String) ->
 		"age": int(player.get("age", 0)),
 		"homegrown_club_id": str(player.get("homegrown_club_id", "")),
 		"club_id": club_id,
+		"exempt": MarketLists.under_21(player_id),
 	})
 	if not reasons.is_empty():
 		return {"ok": false, "code": str(reasons[0]), "reasons": reasons}
@@ -101,6 +102,8 @@ static func write(player_id: String, competition_id: String, club_id: String, ki
 			"SELECT u21_exempt FROM player_registration WHERE player_id = ? AND competition_id = ?;",
 			[player_id, competition_id]):
 		exempt = int(found.get("u21_exempt", 0))
+	if exempt == 0 and MarketLists.under_21(player_id):
+		exempt = 1
 	return PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
 		+ "state, reason, deal_id, season_index, homegrown_club_id, association, permit_state, "

@@ -8,6 +8,7 @@ const PROVISIONAL := "provisional"
 const INELIGIBLE := "ineligible"
 const PENDING := "pending"
 const CLOSED := "closed"
+const UNLISTED := "unlisted"
 
 const OK := "ok"
 const PERMIT := "permit"
@@ -53,7 +54,7 @@ static func selectable(player_id: String, competition_id: String) -> bool:
 	if found.is_empty():
 		return true
 	var state := str(found.get("state", ""))
-	return state != INELIGIBLE and state != PENDING
+	return state != INELIGIBLE and state != PENDING and state != UNLISTED
 
 
 static func ineligible_ids(club_id: String, competition_id: String) -> Dictionary:
@@ -62,7 +63,8 @@ static func ineligible_ids(club_id: String, competition_id: String) -> Dictionar
 		return out
 	for found in PLDatabase.rows(
 			"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = ? "
-			+ "AND state IN ('ineligible', 'pending');", [club_id, competition_id]):
+			+ "AND state IN ('ineligible', 'pending', 'unlisted');",
+			[club_id, competition_id]):
 		out[str(found["player_id"])] = true
 	return out
 
@@ -81,6 +83,8 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 	var association := MarketEligibility.association_of_club(club)
 	var players: Array = []
 	for found in rows_of(club_id, competition_id):
+		if str(found.get("state", "")) == UNLISTED:
+			continue
 		var trained := str(found.get("homegrown_club_id", ""))
 		if trained == "":
 			var player := PLDatabase.row(
@@ -91,6 +95,7 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 			"nationality": str(found.get("nationality", "")),
 			"age": int(found.get("age", 0)),
 			"homegrown_club_id": trained,
+			"exempt": int(found.get("u21_exempt", 0)) == 1,
 		})
 	var out := MarketEligibility.tally(players, club_id, competition_id, association)
 	out["association_code"] = association
@@ -99,8 +104,8 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 
 
 static func state_of(club_id: String, competition_id: String) -> String:
-	var counts := tally(club_id, competition_id)
-	if (MarketEligibility.bands(competition_id, str(counts.get("association_code", "")),
-			counts) as Array).is_empty():
+	if club_id == "" or competition_id == "" or not available():
 		return REGISTERED
-	return PROVISIONAL
+	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
+		return PROVISIONAL
+	return REGISTERED

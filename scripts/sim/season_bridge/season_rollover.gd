@@ -32,6 +32,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var pools := LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
 	var installed := _install_fixtures(season, index)
 	MarketFFP.apply_all(season.save)
+	var lists := MarketLists.submit_all(start)
 	season.record.standings.recompute()
 	StrongestXI.apply_all()
 	MarketFinanceFlows.roll(season.save, start)
@@ -55,7 +56,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"ok": true, "season_index": index, "season_label": label, "date": first,
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
 		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
-		"entries": entries, "pools": pools,
+		"entries": entries, "pools": pools, "lists": lists,
 	}
 
 

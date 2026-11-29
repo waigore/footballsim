@@ -4,6 +4,7 @@ extends RefCounted
 
 const INELIGIBLE_TAG := "INELIGIBLE"
 const PROVISIONAL_TAG := "PROVISIONAL"
+const UNLISTED_TAG := "UNLISTED"
 
 
 static func competition_of(club_id: String) -> String:
@@ -65,4 +66,6 @@ static func flag_of(row: Dictionary) -> String:
 		return INELIGIBLE_TAG
 	if str(row.get("state", "")) == MarketRegistration.PROVISIONAL:
 		return PROVISIONAL_TAG
+	if str(row.get("state", "")) == MarketRegistration.UNLISTED:
+		return UNLISTED_TAG
 	return ""
