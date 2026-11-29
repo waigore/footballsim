@@ -214,9 +214,9 @@ func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_c
 		var competition := str(cid)
 		if LeagueCup.is_cup(competition) or LeagueUefa.is_continental(competition):
 			continue
-		var length := SeasonAvailability.last_matchday(competition)
+		var length := AvailabilityApply.last_matchday(competition)
 		assert_gt(length, 0, "%s declares no length" % competition)
-		for step in SeasonAvailability.yellow_cutoffs(competition):
+		for step in AvailabilityApply.yellow_cutoffs(competition):
 			var by := int(step["by"])
 			if int(step["cards"]) == 15:
 				assert_eq(by, length,

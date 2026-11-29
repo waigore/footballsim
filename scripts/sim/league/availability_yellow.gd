@@ -36,12 +36,12 @@ static func _length_breaches() -> Array:
 	var found: Array = []
 	for cid in league_ids():
 		var competition := str(cid)
-		var last := SeasonAvailability.last_matchday(competition)
+		var last := AvailabilityApply.last_matchday(competition)
 		if last <= 0:
 			found.append(_breach(ID_LEAGUE_LENGTH,
 				"%s declares no last matchday, so its cut-offs cannot be read" % competition))
 			continue
-		for step in SeasonAvailability.yellow_cutoffs(competition):
+		for step in AvailabilityApply.yellow_cutoffs(competition):
 			found.append_array(_step_breaches(competition, step, last))
 	return found
 
