@@ -8,8 +8,8 @@ const EUROPE_GAP := 6.0
 const ROWS := 20
 
 
-const CLUB_MIN := 46.0
-const CLUB_SHARE := 0.14
+const CLUB_MIN := 100.0
+const CLUB_SHARE := 0.24
 
 var cache := {}
 
@@ -36,7 +36,7 @@ static func layout(rows: Array, rules: Dictionary, interest: Dictionary, box: Re
 		items.append({
 			"id": "club:" + club, "kind": "table_row",
 			"rect": Rect2(box.position.x, y, box.size.x, ROW_H), "row": row,
-			"zone": LeagueRules.zone(int(row["position"]), rules),
+			"zone": LeagueTableChrome.zone_for(row, rules),
 			"places": rail, "interested": interest.has(club),
 		})
 		y += ROW_H

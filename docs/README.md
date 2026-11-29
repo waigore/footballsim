@@ -10,6 +10,8 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 |-----|---------|
 | [Simulation rules (wiki)](https://github.com/waigore/footballsim/wiki) | Mechanics source of truth |
 | [requirements.md](requirements.md) | Pillars P1–P5 (`REQ-*`) |
+| [DR-20261128-37](https://github.com/waigore/footballsim/wiki/dr-20261128-37) | UI architecture: Controls, bus, one Theme, canvas budget (P1/P3) |
+| [DR-20261128-39](https://github.com/waigore/footballsim/wiki/dr-20261128-39) | Sim packages: folder map, one-way DAG, season bridge (P3) |
 | [rubric.md](rubric.md) | Evaluation gate (`RUB-*`) |
 | [deferred.md](deferred.md) | Deferred gaps ranked by impact |
 | [data.md](data.md) | PL snapshot: seed, cache versioning, refresh tool |
@@ -20,5 +22,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 |-----|---------|
 | [pull-requests.md](pull-requests.md) | PR rules: `gh`, required checks, merge |
 | [testing.md](testing.md) | Test + e2e budgets (≤5 min / ≤4 min) |
+| [market-sim.md](market-sim.md) | Market sandbox: one verb, one subsystem, headless |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |

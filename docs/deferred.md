@@ -1,59 +1,54 @@
 # Deferred
 
-Gaps outside the playable slice. Refresh via
+Refresh via
 [`audit-deferred-agent`](../.agents/skills/audit-deferred-agent/SKILL.md).
-Rules SoT: [wiki](https://github.com/waigore/footballsim/wiki).
+Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 ## Already live
 
-Shipped (wiki domains playable; DRs accepted):
-
 | Area | Locus |
 |------|-------|
-| Match lifecycle, open play, restarts | `scripts/sim/`; wiki Match |
-| Added time, injuries, handball, official | DR-20261122-03 |
+| Match lifecycle, open play, restarts, ET/pens | `scripts/sim/`; DR-20261126-12 |
+| Added time, injuries, handball, bans | DR-20261122-03; DR-20261128-34; [#492](https://github.com/waigore/footballsim/issues/492) |
 | Live tactics + IFAB substitutions | DR-20261122-05; MatchAI |
-| Extra time + pens when a winner is required | DR-20261126-12 |
-| Poisson / Dixon–Coles outcomes | `poisson_model.gd`; DR-20261122-04 |
-| Physics↔Poisson finishing + level/gradient | DR-20261124-08; [#33](https://github.com/waigore/footballsim/issues/33) closed |
-| Poisson λ on the last-10 PL scoring envelope | DR-20261125-19; [#172](https://github.com/waigore/footballsim/issues/172) |
-| Engine λ, keeper dive, openness (n=96 on λ) | DR-20261126-07/08; [#192](https://github.com/waigore/footballsim/issues/192) closed |
-| PL + English pyramid + LL + German pair | `data/`; DR-20261123-01 / 13 / 17 |
-| Season saves, calendar, Continue/watch | `league_season.gd`; DR-20261124-01 / 06 |
-| Multi-league save; play-offs; German Relegation | DR-20261126-10 / 14 / 17; [#185](https://github.com/waigore/footballsim/issues/185) |
-| System sheet (Quick Save / Save As / Load / Quit) | DR-20261124-07 |
-| Per-goal report playback packs | DR-20261124-04 |
-| Non-match type / viewport scale | DR-20261124-03 |
-| Live `tempo` on the tactics board | DR-20261122-02; drives play now |
-| Woodwork, interceptions, momentum, stored rating | DR-20261125-01 / 02 |
-| Whistle card lists the goals that made the score | `goal_sheet`; DR-20261125-04 |
-| Roundup scorers name their club | [#125](https://github.com/waigore/footballsim/issues/125); DR-20261125-07 |
-| Encyclopedia reads the open season | `league_ledger.gd`; DR-20261125-08 |
-| Teams of Interest: followed club's games stay on Watch | `league_interest.gd`; DR-20261125-09; [#104](https://github.com/waigore/footballsim/issues/104) |
-| Shape pass shares one ball path per pass | DR-20261125-11 |
-| Encyclopedia competition hubs + index | `pl_competitions.gd`; DR-20261126-01; [#190](https://github.com/waigore/footballsim/issues/190) |
-| One competition per match; places as ordinals | `match_billing.gd`; DR-20261126-06; [#209](https://github.com/waigore/footballsim/issues/209), [#207](https://github.com/waigore/footballsim/issues/207) |
-| Phone tap targets: every non-match control ≥44 dp | DR-20261128-02 / 03; [#369](https://github.com/waigore/footballsim/issues/369) |
-| Match `SKIP` runs the engine on to the next whistle | DR-20261128-05; [#381](https://github.com/waigore/footballsim/issues/381) |
+| Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04 / 24-08 / 25-19 / 26-07/08 / 28-21 |
+| PL + ENG/ESP/GER/ITA pyramid pairs | `data/`; `league_segunda.gd`; DR-20261123-01 / 13 / 17 / 18 / 28-33; [#496](https://github.com/waigore/footballsim/issues/496) |
+| Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01 / 06 / 26-10 / 14 / 17 |
+| System sheet; report packs; non-match type scale | DR-20261124-07 / 04 / 03 |
+| Live `tempo`; woodwork; interceptions; momentum | DR-20261122-02 / 25-01 / 02 |
+| Whistle goals; roundup; encyclopedia; ToI Watch | DR-20261125-04 / 07 / 08 / 09 |
+| Shape-pass; hubs; match billing; phone tap; `SKIP` | DR-20261125-11 / 26-01 / 26-06 / 28-02 / 03 / 05 |
+| Club ids; player UUIDs; assists; FC cards | DR-20261128-16 / 19 / 20; `fc_ratings.gd` |
+| Domestic cups + season-two pools | DR-20261128-17 / 22 / 36; [#455](https://github.com/waigore/footballsim/issues/455)–[#506](https://github.com/waigore/footballsim/issues/506) |
+| UEFA sim/hub; season-two pots; UEFA lists | DR-20261128-15 / 35 / 38; `squad_list.gd`; [#481](https://github.com/waigore/footballsim/issues/481), [#543](https://github.com/waigore/footballsim/pull/543) |
+| Multi-season settle, archive, age/retire | DR-20261128-30; [#440](https://github.com/waigore/footballsim/issues/440) |
+| Contracts, windows, money | [#441](https://github.com/waigore/footballsim/issues/441)–[#443](https://github.com/waigore/footballsim/issues/443) |
+| Deal engine; loans, clauses, clearance | [#444](https://github.com/waigore/footballsim/issues/444)–[#447](https://github.com/waigore/footballsim/issues/447) |
+| Market AI; youth; news; god UX; sandbox | [#450](https://github.com/waigore/footballsim/issues/450)–[#453](https://github.com/waigore/footballsim/issues/453), [#473](https://github.com/waigore/footballsim/issues/473), [#548](https://github.com/waigore/footballsim/pull/548), [#553](https://github.com/waigore/footballsim/pull/553); DR-20261128-31 / 40 |
+| Domestic registration; permits; abstract FFP | DR-20261128-41 / 42; `market_registration.gd`; `market_ffp.gd`; [#448](https://github.com/waigore/footballsim/issues/448)–[#449](https://github.com/waigore/footballsim/issues/449); [#563](https://github.com/waigore/footballsim/pull/563) |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02 future tightening under the 120 s budget. Shape-pass shared (DR-20261125-11); tick still GDScript |
+| 1 | Moves across encyclopedia / XI / ledger | Mid-season attribution — [#454](https://github.com/waigore/footballsim/issues/454) |
+| 2 | Cup-tied eligibility | Wiki deferred; registration live; rule flip still off |
+| 3 | Native match hot loop | DR-20261123-02 under 120 s; tick still GDScript |
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02).
+**Moves across encyclopedia / XI / ledger** ([#454](https://github.com/waigore/footballsim/issues/454); parent [#438](https://github.com/waigore/footballsim/issues/438)).
 
 ## Out of scope / blocked
 
 | Item | Why |
 |------|-----|
-| Club-manager career; player tactics / XI | Product non-goal; Match playable-slice Out |
-| Cups, transfers, finances, training, second season in one save, mid-season seed refresh of a save | Season Out of scope (v1); DR-20261124-01 |
-| VAR; weather on the pitch; referee outcome bias | Match playable-slice Out |
-| Concussion subs; extra injury stoppage beyond the added-time formula | Substitutions Out of scope; DR-20261122-05 |
-| Licensed data beyond the shipped English pyramid (PL–National League), La Liga and German pair snapshots | requirements Non-goals; DR-20261123-01 |
-| Match HUD under the non-match type rule | DR-20261124-03 |
+| Club-manager career; player tactics | Product non-goal; Match playable-slice Out |
+| Training, live data, mid-season seed refresh | Season Out of scope (v1); DR-20261128-25 / 30 |
+| VAR; weather; referee outcome bias | Match playable-slice Out |
+| Concussion subs; extra injury stoppage | Substitutions Out; DR-20261122-05 |
+| Licensed data beyond ENG/ESP/GER/ITA | Non-goals; DR-20261123-01 / 28-15 / 28-18 / 28-33 (stubs OK) |
+| Match HUD under non-match type rule | DR-20261124-03 |
 | Photoreal / 3D primary | requirements Non-goals |
+| Serie C; Primera Federación; ITA Relegation | Season Out of scope |
+| UEFA FFP; live FX; player development | Finances/Transfers Out; DR-20261128-24 / 25 / 29 |

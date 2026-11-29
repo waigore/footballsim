@@ -100,6 +100,14 @@ static func press(screen, id: String) -> void:
 		return
 	if LeagueStatsActions.press(screen, id):
 		return
+	if LeagueEuropeActions.press(screen, id):
+		return
+	if LeagueReportActions.press(screen, id):
+		return
+	if LeagueCupDoors.press(screen, id):
+		return
+	if LeagueMarketDoors.press(screen, id):
+		return
 	if id.begins_with("match:"):
 		screen.show_report(id.substr(6))
 	elif id.begins_with("goal:"):
@@ -112,12 +120,17 @@ static func press(screen, id: String) -> void:
 	elif id.begins_with("fixture:"):
 		LeagueSeasonDoors.press_fixture(screen, id.substr(8))
 	elif id.begins_with("open:"):
-		open_save(screen, id.substr(5))
+		LeagueSaveDoors.open_save(screen, id.substr(5))
 	elif id.begins_with("delete:"):
 		screen.delete.ask_from(screen.saves, id.substr(7))
 		screen.refresh()
 	elif id.begins_with("wleague:"):
 		LeagueWizardActions.toggle_league(screen, id.substr(8))
+	elif id == "wuefa":
+		screen.wizard["uefa"] = not bool(screen.wizard.get("uefa", false))
+		screen.refresh()
+	elif id.begins_with("wcups:"):
+		LeagueWizardActions.toggle_cups(screen, id.substr(6))
 	elif id.begins_with("mode:"):
 		screen.wizard["calendar_mode"] = id.substr(5)
 		screen.refresh()
@@ -126,6 +139,8 @@ static func press(screen, id: String) -> void:
 		screen.refresh()
 	elif id.begins_with("day:"):
 		LeagueCalendar.pick(screen, id.substr(4))
+	elif id.begins_with("cal:"):
+		LeagueCalendar.set_filter(screen, id.substr(4))
 	elif id.begins_with("month:"):
 		LeagueCalendar.shift(screen, int(id.substr(6)))
 	elif id.begins_with("tbl:"):
@@ -167,8 +182,10 @@ static func press(screen, id: String) -> void:
 		screen.refresh()
 	elif id == "system":
 		LeagueSystemActions.open(screen)
+	elif id == "season:new":
+		LeagueSaveDoors.start_season(screen)
 	elif id == "create":
-		create(screen)
+		LeagueSaveDoors.create(screen)
 
 
 static func back(screen) -> void:
@@ -193,7 +210,8 @@ static func back(screen) -> void:
 	if screen.season == null:
 		screen.close()
 		return
-
+	if screen.mode == screen.MODE_CUP_DRAW:
+		LeagueCupDoors.leave_draw(screen)
 	if screen.nav.is_empty():
 		return
 	LeagueNavStack.restore(screen, screen.nav.pop())
@@ -225,50 +243,13 @@ static func open_table(screen) -> void:
 	LeaguePanelDoors.attach_table(screen)
 	screen.refresh()
 
+
 static func open_calendar(screen) -> void:
 	go(screen, screen.MODE_CALENDAR)
 	LeagueCalendar.open(screen)
 
 static func read_podium(screen) -> void:
 	go(screen, screen.MODE_PODIUM)
-	screen.refresh()
-
-
-static func create(screen) -> void:
-	var comps: Array = screen.wizard.get("competitions", ["PL"])
-	if comps.is_empty():
-		comps = ["PL"]
-	var created: LeagueSeason = LeagueSeason.create(str(screen.wizard["name"]),
-		str(screen.wizard["calendar_mode"]), str(screen.wizard["advance_mode"]), 0, comps)
-	if created == null:
-		screen.wizard["error"] = "The season could not be created."
-		screen.refresh()
-		return
-	screen.season = created
-
-	screen.nav.clear()
-	screen.season_opened.emit(created)
-	screen.mode = screen.MODE_HUB
-	screen.month = LeagueMonth.state_month(screen.season, screen.month)
-	screen.refresh()
-
-
-static func open_save(screen, slug: String) -> void:
-	LeagueSystemActions.unload(screen)
-	var opened: LeagueSeason = LeagueSeason.open(slug)
-	if opened == null:
-		screen.wizard["error"] = "That save could not be opened."
-		screen.mode = screen.MODE_WIZARD
-		screen.refresh()
-		return
-	screen.open_season(opened, str(opened.state().get("status", "")) == "complete")
-
-
-static func delete_save(screen, slug: String) -> void:
-	if screen.season != null and screen.season.save.slug == slug:
-		LeagueSystemActions.unload(screen)
-	LeagueSaveCatalog.remove(slug)
-	screen.saves = LeagueSaveCatalog.list()
 	screen.refresh()
 
 

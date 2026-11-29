@@ -8,8 +8,8 @@ extends SceneTree
 ## once full time is reached, non-zero if the match never finishes inside the
 ## wall budget. Any scoreline passes, 0-0 included.
 
-const HOME := "MUN"
-const AWAY := "MCI"
+const HOME := "ENG-MUN1"
+const AWAY := "ENG-MCI1"
 const SEED := 1000
 ## CI gives the e2e-smoke job 4 minutes; the engine must never sit until then.
 ## A local M-series desktop finishes the match in ~100 s, so 210 s leaves the
@@ -21,6 +21,8 @@ const WALL_CHECK_EVERY := 1800
 func _init() -> void:
 	var started := Time.get_ticks_msec()
 	var eng := MatchEngine.new(SEED, HOME, AWAY)
+	eng.verbose = false
+	eng.record_trails = false
 	print("SMOKE kickoff %s v %s seed=%d" % [HOME, AWAY, SEED])
 	var ticks := 0
 	while eng.phase != "full_time":

@@ -10,17 +10,19 @@ var screen: LeagueScreen = null
 
 var pointer: SheetPointer = null
 var season: LeagueSeason = null
+var bus: UiBus = null
 
 var watch: LeagueWatch = null
 
 
 var result: LeagueResult = null
 
-var briefing: Dictionary = {}
 var was_paused := false
 
 func attach(host) -> void:
 	game = host
+	bus = UiBus.make()
+	bus.data_changed.connect(_on_data_changed)
 	watch = LeagueWatch.new(self)
 	result = LeagueResult.new(self)
 
@@ -31,6 +33,7 @@ func build() -> void:
 	layer.layer = LAYER
 	game.add_child(layer)
 	screen = LeagueScreen.new()
+	screen.bus = bus
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(screen)
@@ -39,10 +42,10 @@ func build() -> void:
 	if screen.body != null:
 		screen.body.host = self
 	screen.closed.connect(_on_closed)
-	screen.match_requested.connect(_on_match_requested)
+	screen.match_requested.connect(watch.on_match_requested)
 	screen.season_opened.connect(_on_season_opened)
 	screen.club_requested.connect(_on_club_requested)
-	screen.goal_highlight_requested.connect(_on_goal_highlight)
+	screen.goal_highlight_requested.connect(watch.on_goal_highlight)
 	screen.quit_requested.connect(_on_quit_requested)
 	pointer = SheetPointer.new(screen)
 
@@ -157,6 +160,8 @@ func detach_season() -> void:
 	if screen != null:
 		screen.season = null
 	season = null
+	if bus != null:
+		bus.unbind_season()
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
 
@@ -166,51 +171,17 @@ func _on_season_opened(opened: LeagueSeason) -> void:
 	season = opened
 	if season != null and not season.match_recorded.is_connected(_on_recorded):
 		season.match_recorded.connect(_on_recorded)
+	bus.bind_season(season)
 
 
-func _on_match_requested(home: String, away: String, fixture_id: String) -> void:
-	briefing = {"home": home, "away": away, "fixture": fixture_id}
-	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
-
-	MatchBilling.bind_scene(game, home, fx)
-	if game.prematch != null:
-		var req := PreMatchModel.build(home, away, fx, season)
-		game.prematch.ask(req, Callable(self, "_kick_briefing"), Callable(self, "_back_from_briefing"))
+func _on_data_changed(scope: String) -> void:
+	if scope != "season" and scope != "match":
 		return
-	_start_watch(home, away)
-
-
-func _kick_briefing() -> void:
-	_start_watch(str(briefing.get("home", "")), str(briefing.get("away", "")))
-
-
-func _back_from_briefing() -> void:
-	if season != null:
-		season.cancel_watch()
-	briefing = {}
-	if layer != null:
-		layer.visible = true
-	if screen != null:
-		screen.refresh()
-	game.paused = true
-
-func _start_watch(home: String, away: String) -> void:
-	briefing = {}
-	if layer != null:
-		layer.visible = false
-
-	if screen != null:
-		screen.focus.blur()
-	if result != null:
-		result.clear()
-	game.home_id = home
-	game.away_id = away
-	game.seeded += randi_range(1, 9999)
-	game.match_started = true
-	game.new_match(game.seeded)
-	game.paused = false
-	if game.hud_layer != null:
-		game.hud_layer.visible = true
+	if layer == null or not layer.visible or screen == null:
+		return
+	if result != null and result.holding:
+		return
+	screen.on_season_changed()
 
 
 func _on_quit_requested() -> void:
@@ -234,26 +205,3 @@ func handle_input(event: InputEvent, design_point: Vector2) -> bool:
 	if pointer.handle(event, design_point):
 		return true
 	return event is InputEventMouse
-
-
-func _on_goal_highlight(fixture_id: String, goal_index: int) -> void:
-	if season == null or fixture_id == "":
-		return
-	var pack := season.goal_clip(fixture_id, goal_index)
-	if pack.is_empty():
-		return
-	if layer != null:
-		layer.visible = false
-	if game.hud_layer != null:
-		game.hud_layer.visible = true
-	game.play_goal_clip(pack, _on_goal_clip_done)
-
-func _on_goal_clip_done() -> void:
-	if game == null or screen == null:
-		return
-	game.paused = true
-	if game.hud_layer != null:
-		game.hud_layer.visible = false
-	if layer != null:
-		layer.visible = true
-	screen.refresh()

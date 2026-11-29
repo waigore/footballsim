@@ -226,6 +226,121 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 	assert_eq(int(line.get("goals", 0)), int(before_line.get("goals", 0)) + 1,
 		"the substituted scorer lost his goal from the season line")
 
+func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
+	var fixtures: Array = []
+	for fx in season.plan():
+		if str(fx["status"]) != "played":
+			fixtures.append(fx)
+	if fixtures.is_empty():
+		season.advance()
+		fixtures = season.plan()
+	assert_false(fixtures.is_empty(), "the clock holds no fixture to watch")
+	var held := str(fixtures[0]["id"])
+	season.set_watch(held, true)
+	season.advance()
+	var watch := season.start_watch(held)
+	var engine := MatchEngine.new(SEED + 19, str(watch["home"]), str(watch["away"]))
+	engine.half = 2
+	engine.clock = 5399.5
+	engine.added[1] = 0.0
+	var scorer = null
+	for p in engine.players:
+		if p.team == 0 and not p.is_gk:
+			scorer = p
+			break
+	engine.ball.last_touch_id = scorer.id
+	engine.ball.last_touch_team = 0
+	engine._score_goal(1)
+	assert_true(engine._bring_on(0, scorer, false, false, {}), "the bench refused the change")
+	for i in range(650):
+		engine._emit("pass", "pass %d" % i, 0, engine.players[0])
+	assert_true(engine.run_to_full_time(), "the fast skip never reached full time")
+	PLSimStats.record_match(engine)
+	var report := season.report(held)
+	var stored: Array = report["score"]
+	var goals: Array = []
+	for e in report["events"]:
+		if str(e["kind"]) == "goal":
+			goals.append(e)
+	assert_eq(goals.size(), int(stored[0]) + int(stored[1]),
+		"the recorded goal rows do not total the stored score")
+	var named := false
+	for e in goals:
+		if str(e["player_id"]) == str(scorer.key):
+			named = true
+	assert_true(named, "the fast-skipped watch lost the goal its scorer left behind")
+	var planned: Dictionary = {}
+	for fx in season.plan():
+		if str(fx["id"]) == held:
+			planned = fx
+	assert_false(planned.is_empty(), "the played fixture left its own day")
+	var sides := LeagueRoundup.sides(LeagueBlock.report_of(planned))
+	var card := [0, 0]
+	for side in ["home", "away"]:
+		var at: int = 0 if side == "home" else 1
+		for e in sides[side]:
+			if LeagueRoundup.is_goal(e):
+				card[at] = int(card[at]) + 1
+	assert_eq(int(card[0]), int(stored[0]), "the day card counts another home score")
+	assert_eq(int(card[1]), int(stored[1]), "the day card counts another away score")
+
+
+func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
+	var fixtures: Array = []
+	for fx in season.plan():
+		if str(fx["status"]) != "played":
+			fixtures.append(fx)
+	if fixtures.is_empty():
+		season.advance()
+		fixtures = season.plan()
+	assert_false(fixtures.is_empty(), "the clock holds no fixture to watch")
+	var held := str(fixtures[0]["id"])
+	season.set_watch(held, true)
+	season.advance()
+	var watch := season.start_watch(held)
+	var engine := MatchEngine.new(SEED + 23, str(watch["home"]), str(watch["away"]))
+	var scorer = null
+	var helper = null
+	for p in engine.players:
+		if p.team != 0 or p.is_gk:
+			continue
+		if scorer == null:
+			scorer = p
+		else:
+			helper = p
+			break
+	engine.ball.last_touch_id = scorer.id
+	engine.ball.last_touch_team = 0
+	engine.ball.assist_id = helper.id
+	engine.ball.assist_time = engine.clock
+	engine._score_goal(1)
+	engine.phase = "full_time"
+	LeagueSeason.engine_finished(engine)
+	var report := season.report(held)
+	var goals: Array = []
+	var assists: Array = []
+	for e in report["events"]:
+		if str(e["kind"]) == "goal":
+			goals.append(e)
+		elif str(e["kind"]) == "assist":
+			assists.append(e)
+	assert_eq(goals.size(), 1, "the watched goal left the report")
+	assert_eq(assists.size(), 1, "the watched goal lost the assist that made it")
+	assert_eq(str(assists[0]["player_id"]), str(helper.key),
+		"the report gives the assist to the wrong man")
+	assert_eq(int(assists[0]["minute"]), int(goals[0]["minute"]),
+		"the assist is not on the goal's own minute")
+	var lines := LeagueRoundup.lines(report)
+	var painted := ""
+	for row in lines:
+		if LeagueRoundup.is_goal(row):
+			painted = LeagueRoundup.line(row)
+	assert_true(painted.ends_with("(%s)" % str(helper.name)),
+		"the goal line does not name the helper: " + painted)
+	var line := LeagueLedger.player_line(str(helper.key))
+	assert_gte(int(line.get("assists", 0)), 1, "the season line dropped the assist")
+
+
 func test_the_season_walks_to_a_complete_round_robin() -> void:
 	_ledger_play_remaining()
 	assert_eq(season.matches_remaining(), 0, "the season could not be finished")
@@ -289,7 +404,7 @@ func test_a_lonely_season_object_is_safe() -> void:
 
 func test_engine_finish_without_watching_is_a_no_op() -> void:
 	var before := season.record.fixtures.played()
-	var engine := MatchEngine.new(SEED, "MUN", "MCI")
+	var engine := MatchEngine.new(SEED, "ENG-MUN1", "ENG-MCI1")
 	engine.score[0] = 1
 	engine.score[1] = 1
 	LeagueSeason.engine_finished(engine)
@@ -297,7 +412,7 @@ func test_engine_finish_without_watching_is_a_no_op() -> void:
 	assert_eq(season.watching_fixture, "", "the season is waiting for a match nobody started")
 
 func test_an_unknown_date_falls_back_to_the_saved_gameweek() -> void:
-	assert_eq(season._matchday_of("1999-01-01"), season.save.matchday(), "an empty day lost the gameweek")
+	assert_eq(season.matchday_of("1999-01-01"), season.save.matchday(), "an empty day lost the gameweek")
 
 
 func test_every_side_total_matches_the_fixture_ledger() -> void:
@@ -411,7 +526,7 @@ func _sync_clock_to_unplayed() -> void:
 		return
 	var date := str(row["d"])
 	season.save.set_date(date)
-	season.save.set_matchday(season._matchday_of(date))
+	season.save.set_matchday(season.matchday_of(date))
 
 
 func _clean() -> void:

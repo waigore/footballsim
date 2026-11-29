@@ -4,6 +4,8 @@ extends RefCounted
 
 static func nav(screen, pose: String) -> void:
 	screen.panel.close()
+	if LeagueCupDoors.nav(screen, pose):
+		return
 	if pose == "system":
 		LeagueSystemActions.open(screen)
 		return
@@ -12,6 +14,9 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_INTEREST)
 	elif pose == "fixtures":
 		LeagueDoors.go(screen, LeagueScreen.MODE_HUB)
+	elif pose == "europe":
+		LeagueEuropeActions.open(screen)
+		return
 	elif pose == "table":
 		LeagueDoors.go(screen, LeagueScreen.MODE_TABLE)
 		attach_table(screen)
@@ -21,6 +26,8 @@ static func nav(screen, pose: String) -> void:
 		return
 	elif pose == "stats":
 		LeagueDoors.go(screen, LeagueScreen.MODE_STATS)
+	elif pose == "transfers":
+		LeagueDoors.go(screen, LeagueScreen.MODE_TRANSFERS)
 	screen.refresh()
 
 

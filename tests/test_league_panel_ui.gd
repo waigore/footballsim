@@ -68,8 +68,9 @@ func open_panel() -> void:
 
 func press_nav(id: String) -> void:
 	open_panel()
-	for i in range(LeaguePanel.ITEMS.size()):
-		if str(LeaguePanel.ITEMS[i]["id"]) == id:
+	var list: Array = panel().items()
+	for i in range(list.size()):
+		if str(list[i]["id"]) == id:
 			press(panel().item_rect(vp(), i).get_center())
 			panel().settle()
 			return
@@ -241,12 +242,12 @@ func test_the_interest_list_searches_adds_and_removes() -> void:
 		assert_true(screen().key(code), "the search field ignored a letter")
 	var results: Array = screen().current_view()["results"]
 	assert_false(results.is_empty(), "the search found no club")
-	press_id("interest:add:ARS")
-	assert_true((LeagueSeason.active.state()["interests"] as Array).has("ARS"),
+	press_id("interest:add:ENG-ARS1")
+	assert_true((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the search did not mark the club")
 	assert_eq(str(screen().interest_query), "", "adding a club kept the query")
-	press_id("interest:remove:ARS")
-	assert_false((LeagueSeason.active.state()["interests"] as Array).has("ARS"),
+	press_id("interest:remove:ENG-ARS1")
+	assert_false((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the remove chip did not unmark")
 	press_id("back")
 	assert_eq(screen().mode, "hub", "Back did not leave the list")
@@ -381,12 +382,12 @@ func test_the_pinned_doors_paint_on_a_layer_above_the_clipped_body() -> void:
 	var readings := 0
 	for item in screen().buttons:
 		var id := str(item["id"])
-		if id != "tbl:mode:full" and id != "tbl:mode:compact":
+		if not id.begins_with("tbl:mode:"):
 			continue
 		readings += 1
 		assert_true(bool(item.get("pinned", false)), "%s scrolls away" % id)
 		assert_false(tband.encloses(item["rect"]), "%s sits inside the clipped band" % id)
-	assert_eq(readings, 2, "the table lost a reading door")
+	assert_eq(readings, 3, "the table lost a reading door")
 	press_id("back")
 
 func _clean() -> void:
