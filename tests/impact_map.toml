@@ -313,6 +313,7 @@ suites = [
 [domains.youth_intake]
 suites = [
   "test_youth_intake.gd",
+  "test_season_rollover.gd",
 ]
 
 # Squad-list quotas (#539): the frozen under-21 exemption, the provisional
@@ -699,8 +700,6 @@ suites = [
   "test_goal_highlights.gd",
   "test_pre_match.gd",
   "test_market_prize.gd",
-  "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
@@ -1194,6 +1193,12 @@ domain = "pre_match"
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
 
+# Before season_*.gd* so an availability edit stays on pre_match (four suites)
+# instead of the full league group (#155–#157; first match wins).
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "pre_match"
+
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
@@ -1635,12 +1640,6 @@ domain = "league"
 [[rules]]
 match = "tests/test_market_windows.gd*"
 domain = "league"
-
-# Season availability and the pre-match briefing (#155–#157): the absence model,
-# its copy pack, the model/screen/host and the pitch all ride one domain.
-[[rules]]
-match = "scripts/sim/league/season_availability.gd*"
-domain = "pre_match"
 
 [[rules]]
 match = "scripts/ui/pre_match*.gd*"

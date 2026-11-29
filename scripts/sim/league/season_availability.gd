@@ -16,7 +16,7 @@ const BAN_RED := 1
 const BAN_SECOND_YELLOW := 1
 
 
-const THRESHOLDS := [[5, 19, 1], [10, 32, 2], [15, 38, 3]]
+const YELLOW_STEPS := [[5, 19, 1], [10, 32, 2], [15, 0, 3]]
 
 
 const INJURY_RATE := 0.22
@@ -218,9 +218,10 @@ static func _accumulation(player_id: String, club_id: String, competition_id: St
 		+ "WHERE player_id = ? AND competition_id = ?;", [player_id, competition_id])
 	var total := int(row.get("yellows", 0))
 	var mark := int(row.get("yellow_mark", 0))
-	for step in THRESHOLDS:
+	var last := last_matchday(competition_id)
+	for step in YELLOW_STEPS:
 		var cards := int(step[0])
-		var by := int(step[1])
+		var by := cutoff(int(step[1]), last)
 		if total < cards or mark >= cards:
 			continue
 		if matchday > by:
@@ -228,6 +229,43 @@ static func _accumulation(player_id: String, club_id: String, competition_id: St
 			continue
 		suspend(player_id, club_id, int(step[2]), "yellow", date, competition_id)
 		_set_mark(player_id, club_id, competition_id, cards)
+
+
+static func cutoff(step_matchday: int, last_matchday_of_league: int) -> int:
+	if step_matchday <= 0:
+		return last_matchday_of_league
+	if last_matchday_of_league <= 0:
+		return step_matchday
+	return mini(step_matchday, last_matchday_of_league)
+
+
+static func last_matchday(competition_id: String) -> int:
+	if competition_id == "" or not enabled():
+		return 0
+	var rules := PLDatabase.row(
+		"SELECT matchdays FROM league_rules WHERE competition_id = ?;", [competition_id])
+	var declared := int(rules.get("matchdays", 0))
+	if declared > 0:
+		return declared
+	var row := PLDatabase.row(
+		"SELECT MAX(matchday) AS n FROM league_fixture WHERE competition_id = ?;",
+		[competition_id])
+	var highest: Variant = row.get("n", 0)
+	return maxi(int(highest) if highest != null else 0, 0)
+
+
+static func yellow_cutoffs(competition_id: String) -> Array:
+	var last := last_matchday(competition_id)
+	var out: Array = []
+	for step in YELLOW_STEPS:
+		out.append({
+			"cards": int(step[0]),
+			"stated": int(step[1]),
+			"by": cutoff(int(step[1]), last),
+			"ban": int(step[2]),
+			"last": last,
+		})
+	return out
 
 static func _set_mark(player_id: String, club_id: String, competition_id: String,
 		mark: int) -> void:

@@ -36,6 +36,20 @@
       "scope": "boundary",
       "owner": "availability",
       "cites": ["C-ROLL-02"]
+    },
+    {
+      "id": "C-AVAIL-06",
+      "text": "Only a domestic league applies the yellow accumulation table: a yellow-total ban is booked in a domestic league, never in a domestic cup, supercup or UEFA competition.",
+      "tiers": ["A", "B", "C"],
+      "scope": "yellow",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-07",
+      "text": "Every domestic league reads the house yellow cut-offs against its own length: the fifteen-card cut-off is that league's last scheduled matchday, and no earlier cut-off passes it.",
+      "tiers": ["A", "B", "C"],
+      "scope": "yellow",
+      "owner": "availability"
     }
   ]
 }
