@@ -20,6 +20,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Shape-pass; hubs; billing; phone tap; `SKIP` | DR-20261125-11 / 26-01 / 26-06 / 28-02 / 03 / 05 |
 | Club ids; player UUIDs; assists; FC cards | DR-20261128-16 / 19 / 20 |
 | Domestic cups + season-two pools | DR-20261128-17 / 22 / 36; [#455](https://github.com/waigore/footballsim/issues/455)–[#506](https://github.com/waigore/footballsim/issues/506) |
+| Cup bracket columns + timed draw reveal | `league_cup_bracket.gd`; `league_cup_draw_sheet.gd`; DR-20261128-17 |
 | UEFA sim/hub; season-two pots; UEFA lists | DR-20261128-15 / 35 / 38; [#481](https://github.com/waigore/footballsim/issues/481) |
 | Multi-season settle, archive, age/retire | DR-20261128-30; [#440](https://github.com/waigore/footballsim/issues/440) |
 | Contracts, windows, money, deals, loans | [#441](https://github.com/waigore/footballsim/issues/441)–[#447](https://github.com/waigore/footballsim/issues/447) |
@@ -30,18 +31,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Cup-tied; cup AUTO books cards / availability | [#622](https://github.com/waigore/footballsim/issues/622); DR-20261129-10 |
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05–11; [#597](https://github.com/waigore/footballsim/issues/597)–[#599](https://github.com/waigore/footballsim/issues/599) |
 | Availability / lineup / geometry / report constraints | [#670](https://github.com/waigore/footballsim/issues/670)–[#672](https://github.com/waigore/footballsim/issues/672); [#700](https://github.com/waigore/footballsim/pull/700)/[#701](https://github.com/waigore/footballsim/pull/701) |
+| House yellow table; per-league cut-offs | DR-20261129-12; [#660](https://github.com/waigore/footballsim/issues/660); [#704](https://github.com/waigore/footballsim/pull/704) |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | House yellow-ban cut-offs | [#660](https://github.com/waigore/footballsim/issues/660); `THRESHOLDS` still PL-shaped |
-| 2 | Native match hot loop | DR-20261123-02; tick still GDScript |
-| 3 | Cup bracket tree + draw reveal | UX cups “ahead” |
+| 1 | Native match hot loop | DR-20261123-02; tick still GDScript |
 
 ## Next pick
 
-**House yellow-ban cut-offs** ([#660](https://github.com/waigore/footballsim/issues/660)).
+**Native match hot loop** ([DR-20261123-02](https://github.com/waigore/footballsim/wiki/dr-20261123-02)).
 
 ## Out of scope / blocked
 
