@@ -37,6 +37,7 @@ exits `1` on a failed invariant, an injected failure, or an isolation drift.
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
 | `war` | open, join, raise, withdraw, block, resolve | the war lifecycle, matrix signs, fingerprint |
+| `constraints` | the registry at deal, world, month or boot scope | the oracle, plants, bench |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
@@ -45,15 +46,14 @@ parses flags, calls `MarketSandbox` and prints the result.
 ## Isolation
 
 Every verb declares an allowlist in `tools/market_sim/sandbox.gd`, and
-`MarketSandbox.loaded_modules(verb)` reads the class names the verb's source
-uses. The CLI and the test suite both assert the two sets are equal, so
-`contracts` cannot quietly load the deal engine. `tests/support/market_fixture.gd`
-opens one sandbox in `before_all` and restores a save per test.
+`MarketSandbox.loaded_modules(verb)` reads the classes the verb's source uses. The CLI and the test suite assert the two sets are equal, so `contracts`
+cannot quietly load the deal engine. `tests/support/market_fixture.gd` opens one
+sandbox in `before_all` and restores a save per test.
 
 ## What a run builds
 
-`LeagueSeason.create` from `data/pl_seed.sqlite`; the seed stays untouched and
-each run copies it into its own scratch directory.
+`LeagueSeason.create` from `data/pl_seed.sqlite`; each run copies the untouched
+seed into its own directory.
 
 ## Injections
 

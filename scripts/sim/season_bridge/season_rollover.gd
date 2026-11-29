@@ -55,6 +55,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	MarketTick.invalidate()
 	MarketShortlist.reset()
 	PLRepository.shared().invalidate()
+	MarketConstraints.after_world()
 	return {
 		"ok": true, "season_index": index, "season_label": label, "date": first,
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
