@@ -21,18 +21,18 @@ static func run(options: Dictionary) -> Dictionary:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var start := season.save.current_date()
 	var index := season.save.season_index()
-	print("ffp: %s opens season %d on %s with cash %s" % [club_id, index, start,
+	MarketSandbox.say("ffp: %s opens season %d on %s with cash %s" % [club_id, index, start,
 		MarketCurrency.format(MarketFinance.cash(club_id))])
 	var monitored := MarketFFP.status(club_id, index)
-	print("  season one state %s (monitored=%s)" % [str(monitored["state"]),
+	MarketSandbox.say("  season one state %s (monitored=%s)" % [str(monitored["state"]),
 		str(MarketFFP.monitored(index))])
 	_exercise_ledger(club_id, int(options.get("seasons", "3")), start)
 	var measured := MarketFFP.measure(club_id, index)
 	for key in ["revenue", "wages", "amortisation", "agent", "measure", "allowed", "headroom"]:
-		print("  %-13s %s" % [key, MarketCurrency.format_units(int(measured[key]))])
+		MarketSandbox.say("  %-13s %s" % [key, MarketCurrency.format_units(int(measured[key]))])
 	var inject := str(options.get("inject", "none"))
 	var outcome := _case(club_id, season, inject, index)
-	print("ffp: inject '%s' -> %s" % [inject, JSON.stringify(outcome)])
+	MarketSandbox.say("ffp: inject '%s' -> %s" % [inject, JSON.stringify(outcome)])
 	var ok := bool(monitored.get("compliant", false)) and bool(outcome.get("ok", false))
 	season.close()
 	return {"ok": ok, "club": club_id, "season_index": index, "measure": measured,
@@ -43,7 +43,7 @@ static func _case(club_id: String, season: LeagueSeason, inject: String,
 		index: int) -> Dictionary:
 	match inject:
 		"embargo":
-			return _embargo_case(club_id, index)
+			return _embargo_case(club_id, season, index)
 		"deduction":
 			return _deduction_case(club_id, season, index)
 	return _measure_case(club_id, index)
@@ -53,22 +53,36 @@ static func _measure_case(club_id: String, index: int) -> Dictionary:
 	var measured := MarketFFP.measure(club_id, index)
 	var terms_ok := int(measured["measure"]) == int(measured["revenue"]) \
 		- int(measured["wages"]) - int(measured["amortisation"]) - int(measured["agent"])
-	var season_one_safe := MarketFFP.monitored(index) and bool(MarketFFP.status(club_id, index)["compliant"])
+	var season_one_safe := MarketFFP.monitored(index) \
+		and bool(MarketFFP.status(club_id, index)["compliant"])
 	return {"ok": terms_ok and season_one_safe, "terms_ok": terms_ok,
 		"season_one_monitored": MarketFFP.monitored(index)}
 
 
-static func _embargo_case(club_id: String, index: int) -> Dictionary:
+static func _embargo_case(club_id: String, season: LeagueSeason, index: int) -> Dictionary:
 	var competition_id := str(PLDatabase.row(
 		"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
-	var embargoed := MarketFFP.embargoed(club_id, index + 1)
+	var future := index + 1
+	_force_breach(club_id, future)
+	var label := season.save.season_label()
+	season.save.set_season(future, label)
+	var embargoed := MarketFFP.embargoed(club_id)
 	var blocked := MarketRegistrationGate.admit(_outsider(club_id), club_id, competition_id)
+	season.save.set_season(index, label)
 	var verdict := {
-		"ok": not embargoed or str(blocked.get("code", "")) == "ffp",
+		"ok": embargoed and str(blocked.get("code", "")) == "ffp",
 		"embargoed": embargoed, "registration_code": str(blocked.get("code", "")),
-		"headroom": MarketFFP.headroom(club_id, index + 1),
+		"headroom": MarketFFP.headroom(club_id, future), "season": future,
 	}
 	return verdict
+
+
+static func _force_breach(club_id: String, season: int) -> void:
+	PLDatabase.execute(
+		"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) "
+		+ "VALUES (?, ?, ?, ?, ?, 'breach');",
+		[season, FixtureCalendar.add_years("2026-08-15", season), club_id,
+			MarketFinance.KIND_AMORTISATION, 500_000_000])
 
 
 static func _deduction_case(club_id: String, season: LeagueSeason, index: int) -> Dictionary:
