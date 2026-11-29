@@ -84,8 +84,7 @@ const ALLOWLISTS := {
 		"MarketFinanceFlows", "MarketPrize", "PLDatabase", "PLRepository"],
 	"register": ["LeagueSave", "LeagueSeason", "MarketDealRules", "MarketEligibility",
 		"MarketRegistration", "MarketRegistrationGate", "PLDatabase"],
-	"season": ["LeagueSave", "LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover",
-		"SeasonSettle"],
+	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
 	"ui-fixture": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals",
 		"MarketNews", "PLDatabase"],
 	"war": ["LeagueSave", "LeagueSeason", "MarketAttribution", "MarketDealRecords",
@@ -105,10 +104,54 @@ const FAILURE_INJECTS := [
 
 static var quiet := false
 static var _prepared := false
+static var _world_bytes: Dictionary = {}
+static var _world_n := 0
 
 
 static func set_quiet(value: bool) -> void:
 	quiet = value
+
+
+static func open_cached(label: String, seed_value: int, competitions: Array = ["PL"],
+		cups: bool = false, associations: Array = [], uefa: bool = false,
+		mode: String = "fixture_days", fund_wages: bool = false) -> LeagueSeason:
+	var comps := PackedStringArray()
+	for cid in competitions:
+		comps.append(str(cid))
+	var assocs := PackedStringArray()
+	for code in associations:
+		assocs.append(str(code))
+	var key := "%d|%s|%s|%s|%s|%s|%s" % [
+		seed_value, mode, ",".join(comps), "1" if cups else "0", ",".join(assocs),
+		"1" if uefa else "0", "1" if fund_wages else "0"]
+	if not _world_bytes.has(key):
+		var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated",
+			mode, seed_value, competitions, cups, associations, uefa)
+		if built == null:
+			return null
+		if fund_wages:
+			fund_wage_room()
+		built.save.ensure_open()
+		PLDatabase.close()
+		_world_bytes[key] = FileAccess.get_file_as_bytes(built.save.path)
+		built.close()
+		LeagueSeason.active = null
+		PLDatabase.close()
+	var bytes: PackedByteArray = _world_bytes[key]
+	if bytes.is_empty():
+		return null
+	_world_n += 1
+	var slug := "%s_%d" % [label.replace(" ", "_").to_lower(), _world_n]
+	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
+	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
+	var out := FileAccess.open(dest, FileAccess.WRITE)
+	if out == null:
+		return null
+	out.store_buffer(bytes)
+	out.close()
+	LeagueSeason.active = null
+	PLDatabase.close()
+	return LeagueSeason.open(slug)
 
 
 static func begin(options: Dictionary) -> void:
