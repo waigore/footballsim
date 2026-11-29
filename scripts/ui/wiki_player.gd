@@ -69,6 +69,7 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 				bars.append([str(pair[1]), float(p[pair[0]]) / 100.0])
 		out["blocks"].append({"k": "bars", "items": bars})
 	out["blocks"].append_array(contract_blocks(player_id, club_name, str(p.get("club_id", ""))))
+	out["blocks"].append_array(registration_blocks(player_id, str(p.get("club_id", ""))))
 	out["blocks"].append_array(value_blocks(p, player_id))
 	out["blocks"].append_array(loan_blocks(player_id))
 	out["blocks"].append_array(transfer_blocks(player_id))
@@ -184,8 +185,8 @@ static func contract_blocks(player_id: String, club_name: String, registered: St
 	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
 		[str(contract.get("club_id", ""))])
 	if not club.is_empty():
-		var registration := MarketDealRecords.registration(player_id,
-			str(club.get("competition_id", "")))
+		var competition_id := str(club.get("competition_id", ""))
+		var registration := MarketDealRecords.registration(player_id, competition_id)
 		if not registration.is_empty():
 			var state := str(registration.get("state", "")).to_upper()
 			if str(registration.get("reason", "")) != "":
@@ -193,6 +194,34 @@ static func contract_blocks(player_id: String, club_name: String, registered: St
 			items.append(["REGISTRATION", state, false])
 	out.append({"k": "kv", "items": items})
 	return out
+
+
+static func registration_blocks(player_id: String, club_id: String) -> Array:
+	if club_id == "" or not MarketRegistration.available():
+		return []
+	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	if club.is_empty():
+		return []
+	var competition_id := str(club.get("competition_id", ""))
+	var repair := repair_block(player_id, club_id, competition_id)
+	if repair.is_empty():
+		return []
+	var reading := MarketLists.list_reading(club_id, competition_id)
+	var note := "OVER %d / %d  ·  LEAVE HIM OFF THE LIST TO REPAIR" % [
+		int(reading["used"]), int(reading["slots"])]
+	return [{"k": "note", "text": note}, repair]
+
+
+static func repair_block(player_id: String, club_id: String, competition_id: String) -> Dictionary:
+	if club_id == "" or competition_id == "" or not MarketRegistration.available():
+		return {}
+	var found := MarketRegistration.row(player_id, competition_id)
+	if not found.is_empty() and str(found.get("state", "")) == MarketRegistration.UNLISTED:
+		return {}
+	if MarketLists.list_state(club_id, competition_id) != MarketRegistration.PROVISIONAL:
+		return {}
+	return {"k": "door", "items": [{"text": "UNLIST", "id": "unlist:" + player_id,
+		"accent": "", "on": false}]}
 
 
 static func count(source: Dictionary, key: String) -> String:

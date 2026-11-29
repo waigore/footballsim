@@ -81,6 +81,7 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 	var title := NEWS_TITLE_PLAIN
 	var line := ""
 	var league := not bool(ctx.get("friendly", false))
+	var round := str(ctx.get("round", ""))
 	if bool(ctx.get("derby", false)) and league:
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights, and three points that matter more than usual." % [
@@ -89,6 +90,10 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
 			str(home.get("name", "")), str(away.get("name", "")), str(home.get("stadium", ""))]
+	elif league and round != "":
+		line = "%s welcome %s to %s for the %s." % [
+			str(home.get("name", "")), str(away.get("name", "")),
+			str(home.get("stadium", "")), round]
 	elif league and int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
 			and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
 		title = NEWS_TITLE_TOP
