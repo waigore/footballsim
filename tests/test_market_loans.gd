@@ -301,7 +301,7 @@ func test_the_player_page_reads_the_loan() -> void:
 	var player := _player_at(parent)
 	var out := _loan(season, parent, loanee, player, {"option_kind": "option", "buy_fee": 1_000_000})
 	assert_true(bool(out.get("ok", false)), "the option loan did not seal")
-	var blocks := WikiPlayer.loan_blocks(player)
+	var blocks := WikiPlayerDeals.loan_blocks(player)
 	assert_false(blocks.is_empty(), "the player page has no loan block")
 	var items := _items(blocks)
 	assert_eq(str(items.get("PARENT", "")).to_upper(),
@@ -412,13 +412,13 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 		"a null save still ended the season")
 	assert_false(MarketLoanObligations.position_met("", 1),
 		"an empty club still met a league position")
-	assert_true(str(WikiPlayer._buy_label("obligation", 2_000_000)).begins_with("OBLIGATION"),
+	assert_true(str(WikiPlayerDeals.buy_label("obligation", 2_000_000)).begins_with("OBLIGATION"),
 		"the obligation buy label is wrong")
-	assert_eq(WikiPlayer._buy_label("none", 0), "NONE", "the plain buy label is wrong")
-	assert_eq(WikiPlayer._trigger_label("", ""), "—", "an empty trigger label is wrong")
-	assert_eq(WikiPlayer._trigger_label("season_end", ""), "SEASON_END",
+	assert_eq(WikiPlayerDeals.buy_label("none", 0), "NONE", "the plain buy label is wrong")
+	assert_eq(WikiPlayerDeals.trigger_label("", ""), "—", "an empty trigger label is wrong")
+	assert_eq(WikiPlayerDeals.trigger_label("season_end", ""), "SEASON_END",
 		"a valueless trigger label is wrong")
-	assert_eq(WikiPlayer._trigger_label("league_position", "4"), "LEAGUE_POSITION 4",
+	assert_eq(WikiPlayerDeals.trigger_label("league_position", "4"), "LEAGUE_POSITION 4",
 		"a valued trigger label is wrong")
 
 
