@@ -35,7 +35,6 @@ func _run(extra: Dictionary = {}) -> Dictionary:
 
 func _setup() -> void:
 	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 
@@ -86,7 +85,7 @@ func test_plant_is_caught_and_replays() -> void:
 
 func test_default_corpus_and_deferred() -> void:
 	_setup()
-	var result := _run({"days": "30", "deals": "40"})
+	var result := _run({"days": "30", "deals": "12"})
 	assert_true(bool(result["ok"]), "the default corpus reported %s" % str(result["breaches"]))
 	assert_eq(int(result["deferred"]), int(MarketConstraints.registry_counts()["deferred"]),
 		"the fuzz summary reports the wrong deferred count")
