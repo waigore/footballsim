@@ -103,6 +103,7 @@ suites = [
 [domains.pre_match]
 suites = [
   "test_pre_match.gd",
+  "test_ui_pre_match.gd",
   "test_season_availability.gd",
   "test_league_season.gd",
 ]
