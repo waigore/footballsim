@@ -87,6 +87,22 @@ func test_the_registry_reads_ten_tiered_predicates() -> void:
 	assert_eq(MatchReportConstraints.checked_ids().size(), 10, "every predicate needs a check")
 
 
+func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	assert_eq(MatchEvents._second_minute(rng, 90, 90), -1,
+		"a first booking at 90' still made room for a red")
+	assert_eq(MatchEvents._second_minute(rng, 40, 63), 63,
+		"a later drawn minute was not kept")
+	var rolled := MatchEvents._second_minute(rng, 40, 10)
+	assert_between(rolled, 41, 90, "a too-early draw did not roll a later minute")
+
+
+func test_an_empty_selection_draws_no_bookings() -> void:
+	assert_eq(MatchEvents.side(1, "fx-empty", "X", [], 0).size(), 0,
+		"an empty XI produced events")
+
+
 func test_a_clean_report_is_green() -> void:
 	var season := _fresh("clean")
 	var report := MatchReportConstraints.scan("report")

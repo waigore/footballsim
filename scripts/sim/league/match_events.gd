@@ -118,10 +118,8 @@ static func _second_minute(rng: RandomNumberGenerator, first_minute: int, drawn:
 static func _minutes(exit_rows: Array) -> Dictionary:
 	var out := {}
 	for row in exit_rows:
-		var id := str(row.get("player_id", ""))
-		if id == "":
-			continue
-		out[id] = mini(int(out.get(id, 2147483647)), int(row.get("minute", 0)))
+		var id := str(row["player_id"])
+		out[id] = mini(int(out.get(id, 2147483647)), int(row["minute"]))
 	return out
 
 
