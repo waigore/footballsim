@@ -31,7 +31,7 @@ isolation drift. `--keep` leaves the scratch save for a second look.
 | `clauses` | clause, sell-on, agent, solidarity | the money beyond the fee |
 | `clearance` | a cross-association move | pending, failure, the window close |
 | `register` | lists and permits | slots, homegrown, non-EU, U21, permit, freeze |
-| `ffp` | the rolling three-year measure | the measure, the embargo, the deduction |
+| `ffp` | the rolling three-year measure | the measure, the commit cost, the embargo, the deduction |
 | `youth` | ageing, retirement and intake for N seasons | the intake shape, the exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' stat lines, the history spell |
@@ -60,11 +60,13 @@ each run copies it into its own scratch directory.
 tools/market_sim.sh deal --inject clearance
 tools/market_sim.sh register --inject permit
 tools/market_sim.sh ffp --inject deduction
+tools/market_sim.sh ffp --inject cost
 ```
 
 Each `--inject` names the failure to prove — a closed window, `list_full`,
-`homegrown_min`, `permit`, `ffp`, `clearance`, registration or the deduction —
-and the run exits `1` when the injected failure does not land.
+`homegrown_min`, `permit`, `ffp`, `clearance`, registration, the deduction or a
+bonus priced against the headroom — and the run exits `1` when the injected
+failure does not land.
 
 The sandbox is development tooling; a player reaches the same code through the
 season and the club and player pages.
