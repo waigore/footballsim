@@ -185,6 +185,11 @@ screens:
       - scripts/ui/wiki_model.gd
       - scripts/ui/wiki_league.gd
       - scripts/ui/wiki_team.gd
+      - scripts/ui/wiki_team_finance.gd
+      - scripts/ui/wiki_team_fixtures.gd
+      - scripts/ui/wiki_team_roster.gd
+      - scripts/ui/wiki_team_wars.gd
+      - scripts/ui/wiki_history.gd
       - scripts/ui/wiki_player.gd
       - scripts/ui/wiki_manager.gd
       - scripts/ui/wiki_absence.gd
