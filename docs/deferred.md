@@ -30,17 +30,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Cup-tied eligibility (FA/EFL two-club, UEFA pool) | [#622](https://github.com/waigore/footballsim/issues/622) |
 | Bidding wars; hub; war sheet; news | DR-20261129-05; `market_wars.gd`; [#613](https://github.com/waigore/footballsim/issues/613); [#626](https://github.com/waigore/footballsim/pull/626) |
 | Wage-budget gate; IN ARREARS refuse | [#598](https://github.com/waigore/footballsim/issues/598); [#599](https://github.com/waigore/footballsim/issues/599) |
+| Prize by competition; C-PRIZE A/B/C | DR-20261129-08 / 11; `market_prize.gd`; [#597](https://github.com/waigore/footballsim/issues/597); [#639](https://github.com/waigore/footballsim/pull/639)/[#661](https://github.com/waigore/footballsim/pull/661) |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Prize by competition | Cups/UEFA unpaid — [#597](https://github.com/waigore/footballsim/issues/597); [#574](https://github.com/waigore/footballsim/issues/574) |
-| 2 | Native match hot loop | DR-20261123-02; tick still GDScript |
+| 1 | Native match hot loop | DR-20261123-02; tick still GDScript |
 
 ## Next pick
 
-**Prize by competition** ([#597](https://github.com/waigore/footballsim/issues/597); parent [#574](https://github.com/waigore/footballsim/issues/574)).
+**Native match hot loop** ([DR-20261123-02](https://github.com/waigore/footballsim/wiki/dr-20261123-02)).
 
 ## Out of scope / blocked
 
@@ -54,4 +54,4 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Match HUD under non-match type rule | DR-20261124-03 |
 | Photoreal / 3D primary | requirements Non-goals |
 | Serie C; Primera Federación; ITA Relegation | Season Out of scope |
-| UEFA FFP; live FX; player development | Finances/Transfers Out; DR-20261128-24 / 25 / 29 |
+| UEFA FFP; live FX; development; coefficient roll | Finances/Transfers/UEFA Out; DR-20261128-24 / 25 / 29 |
