@@ -160,6 +160,8 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
+  # The menu Control tree and its door widget (#514).
+  "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -274,6 +276,18 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
+# the AI join path and the transfer surfaces that read them.
+[domains.market_wars]
+suites = [
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_market_ai.gd",
+  "test_market_sandbox.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+]
+
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
@@ -309,6 +323,20 @@ suites = [
   "test_market_amortisation.gd",
 ]
 
+# The save layer (#621): the schema, its migrations, the DB handle and the
+# nested transaction depth every writing suite rides. Named suites that open,
+# mint and roll a save — not the whole tree.
+[domains.save_layer]
+suites = [
+  "test_league_save.gd",
+  "test_market_arrears.gd",
+  "test_season_rollover.gd",
+  "test_market_finance.gd",
+  "test_market_amortisation.gd",
+  "test_market_clearance.gd",
+  "test_strongest_xi.gd",
+]
+
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
 # news sheet plus the navigation they hang on. Kept narrow so a UI edit does
 # not drag the whole league surface into the five-minute tier-1 job.
@@ -331,6 +359,7 @@ suites = [
 [domains.market_registration]
 suites = [
   "test_market_registration.gd",
+  "test_market_arrears.gd",
   "test_market_move.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
@@ -342,12 +371,26 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Club money in arrears (#599): the month-tick flag, the registration refusal,
+# the completeness and force exemptions. One small set so a gate, month or
+# commit edit does not drag the whole market surface into the tier-1 budget.
+[domains.market_arrears]
+suites = [
+  "test_market_arrears.gd",
+  "test_market_finance.gd",
+  "test_market_deals.gd",
+  "test_market_registration.gd",
+  "test_squad_list.gd",
+  "test_league_save.gd",
+]
+
 # Financial fair play (#449): the rolling three-year measure, the embargo and
 # the points deduction at the next table start.
 [domains.market_ffp]
 suites = [
   "test_market_ffp.gd",
   "test_market_finance.gd",
+  "test_market_arrears.gd",
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",
@@ -454,6 +497,14 @@ suites = [
   # The deal engine (#444): the validator pipeline, the commit order, the
   # clearance wait and god's force, block and rewrite through one state machine.
   "test_market_deals.gd",
+]
+
+# UEFA knockout draws: the play-off and round-of-16 association guard and the
+# bracket it installs. Kept off the broad league group so a draw edit runs the
+# draw and Europe suites only, inside the tier-1 budget.
+[domains.uefa_knockout]
+suites = [
+  "test_uefa_knockout_draw.gd",
 ]
 
 # Europe's own destination (#437): the hub read models, the two sheets and the
@@ -582,6 +633,10 @@ match = "scripts/ui/league_deal_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/league_news_sheet.gd*"
 domain = "market_ui"
 
@@ -629,6 +684,12 @@ domain = "market_ui"
 [[rules]]
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
+
+# Club money in arrears (#599): the club page's IN ARREARS row. Before the
+# wiki rules so the page edit rides the small arrears set.
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "market_arrears"
 
 [[rules]]
 match = "scripts/ui/wiki_team.gd*"
@@ -794,6 +855,16 @@ domain = "europe"
 match = "scripts/ui/league_europe*.gd*"
 domain = "europe"
 
+# UEFA knockout draws (same-association guard): ahead of the league_*
+# catch-all so a draw edit stays on the small draw/Europe suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_knockout.gd*"
+domain = "uefa_knockout"
+
+[[rules]]
+match = "tests/test_uefa_knockout_draw.gd*"
+domain = "uefa_knockout"
+
 # The planner's suggested watches read the table and flag fixtures.
 [[rules]]
 match = "scripts/sim/league/league_planner.gd*"
@@ -832,12 +903,82 @@ match = "scripts/sim/league/league_*.gd*"
 domain = "league"
 
 [[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "market_wars"
+
+[[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
 
 [[rules]]
 match = "scripts/sim/season_bridge/**"
 domain = "league"
+
+# Club money in arrears (#599): the flag, the gate refusal and the exemptions.
+# Before every broad market rule so these edits ride the small arrears domain
+# and the tier-1 test job stays inside its five-minute budget.
+[[rules]]
+match = "scripts/sim/market/market_finance_flows.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_commit.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_rules.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_registration_gate.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_completeness.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/data/market_deal_copy.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "scripts/sim/market/market_loan*.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "tools/market_sim/ledger.gd*"
+domain = "market_arrears"
+
+[[rules]]
+match = "tests/test_market_arrears.gd*"
+domain = "market_arrears"
+
+# The save layer every suite opens (#621): schema, migration and the nested
+# transaction depth. season_mint restores a pristine snapshot through it, so a
+# save-layer edit can move any DB suite; the rollover, finance, amortisation,
+# clearance and strongest-XI suites are the ones that write. They are mapped by
+# name, not as full = true, so a one-line schema bump costs six suites instead
+# of the whole tree (tests/support/** is the true catch-all). Ahead of the
+# scripts/data/** catch-all so pl_db does not expand the whole data domain.
+[[rules]]
+match = "scripts/data/pl_db.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save_layer"
+
+[[rules]]
+match = "tests/test_league_save.gd*"
+domain = "save_layer"
 
 # UEFA list registration and list_check (#448): before the deal*.gd* rule so
 # commit/rules edits stay on squad_list and do not drag every market suite
@@ -1053,6 +1194,20 @@ domain = "market_ai"
 [[rules]]
 match = "tests/test_market_ai.gd*"
 domain = "market_ai"
+
+# Bidding wars (#613): the lifecycle, the records and the matrix. Before the
+# broad market rule so a war edit stays on the small war suites.
+[[rules]]
+match = "scripts/sim/market/market_war*.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tools/market_sim/war.gd*"
+domain = "market_wars"
+
+[[rules]]
+match = "tests/test_market_wars.gd*"
+domain = "market_wars"
 
 # Squad-list quotas (#539): the frozen exemption, the provisional life and the
 # unlist repair. Placed before the broad sim/market and wiki rules so a quota
@@ -1492,6 +1647,30 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_stats_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_interest_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_table_view_builder.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_calendar_view_builder.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_podium_view.gd*"
 domain = "league_ui"
 
 # The host's match-launch and result-hold collaborators (#513). They read and

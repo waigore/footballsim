@@ -202,6 +202,35 @@
     "seller_floor_max": 1.15,
     "clearance_batch": 40
   },
+  "war": {
+    "min_fee": 5000000,
+    "quiet_days": 3,
+    "raise_step": 0.04,
+    "raises_per_day": 1,
+    "raise_chance": 0.35,
+    "max_live": 60,
+    "max_per_club": 3,
+    "max_bidders": 6,
+    "need_floor": 0.15,
+    "rival_ceiling": 1.15,
+    "top_reputation": 6,
+    "seed_salt_min": 20,
+    "seed_salt_max": 39,
+    "bidder": {
+      "need": 0.30,
+      "fee": 0.25,
+      "wage": 0.15,
+      "reputation": 0.12,
+      "domestic": 0.08,
+      "derby": 0.10
+    },
+    "seller": {
+      "fee": 0.60,
+      "reputation": 0.15,
+      "domestic": 0.15,
+      "derby": -0.10
+    }
+  },
   "list": {
     "uefa": {
       "slots": 25,

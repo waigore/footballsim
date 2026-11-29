@@ -109,6 +109,9 @@ static func month(date: String) -> int:
 		var wages := int(round(float(int(bills.get(club_id, 0))) / 12.0))
 		if wages > 0:
 			MarketFinance.post(club_id, date, MarketFinance.KIND_WAGE, -wages, "squad")
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = CASE WHEN cash < 0 THEN 1 ELSE 0 END, "
+		+ "updated_on = ?;", [date])
 	PLDatabase.transaction("COMMIT;")
 	return posted
 

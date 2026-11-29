@@ -19,7 +19,8 @@ const MODULES := [
 	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPrize", "MarketPurse",
 	"MarketRegistration",
 	"MarketRegistrationBoot", "MarketRegistrationGate", "MarketRules", "MarketSeed",
-	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWindows",
+	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWarMatrix",
+	"MarketWarRecords", "MarketWars", "MarketWindows", "PreMatchCopy",
 	"SquadList", "SquadListBootstrap", "SquadListEligibility",
 	"SeasonAgeing", "SeasonArchive", "SeasonRollover", "SeasonSettle", "YouthIntake",
 ]
@@ -40,6 +41,7 @@ const VERBS := {
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",
 	"ui-fixture": "res://tools/market_sim/ui_fixture.gd",
+	"war": "res://tools/market_sim/war.gd",
 	"windows": "res://tools/market_sim/windows.gd",
 	"youth": "res://tools/market_sim/youth.gd",
 }
@@ -74,6 +76,9 @@ const ALLOWLISTS := {
 	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
 	"ui-fixture": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals",
 		"MarketNews", "PLDatabase"],
+	"war": ["LeagueSave", "LeagueSeason", "MarketAttribution", "MarketDealRecords",
+		"MarketDeals", "MarketNeeds", "MarketValuation", "MarketWarMatrix", "MarketWars",
+		"PLDatabase", "PLRepository", "PreMatchCopy"],
 	"windows": ["FixtureCalendar", "MarketWindows"],
 	"youth": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "PLDatabase", "SeasonAgeing",
 		"YouthIntake"],
@@ -83,7 +88,7 @@ const SCRATCH := "user://market_sim_cli"
 
 const FAILURE_INJECTS := [
 	"window_closed", "list", "list_full", "homegrown_min", "permit", "ffp", "clearance",
-	"registration", "fault", "window", "deduction", "embargo", "non_eu_cap",
+	"registration", "fault", "pre_signed", "window", "deduction", "embargo", "non_eu_cap",
 ]
 
 static var quiet := false
@@ -129,6 +134,13 @@ static func _wipe(dir: String) -> void:
 static func say(message: String) -> void:
 	if not quiet:
 		print(message)
+
+
+static func fund_wage_room(multiplier: int = 2) -> int:
+	return PLDatabase.execute(
+		"UPDATE club_finance SET wage_budget = MAX(wage_budget, ? * (SELECT COALESCE("
+		+ "SUM(wage), 0) * 52 FROM player_contract c WHERE c.club_id = club_finance.club_id "
+		+ "AND c.status = 'active'));", [multiplier])
 
 
 static func verbs() -> Array:

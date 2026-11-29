@@ -283,6 +283,23 @@ func _signed_count() -> int:
 		"SELECT COUNT(*) AS n FROM deal WHERE state = 'signed';").get("n", 0))
 
 
+func _over_wage_budget() -> int:
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_finance f WHERE f.wage_budget > 0 AND f.wage_budget "
+		+ "< (SELECT COALESCE(SUM(c.wage), 0) * 52 FROM player_contract c "
+		+ "WHERE c.club_id = f.club_id AND c.status = 'active');").get("n", 0))
+
+
+func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
+	var season := _fresh("AI Wage Ceiling")
+	_empty_the_attack(_club())
+	var before := _over_wage_budget()
+	for i in range(45):
+		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
+	assert_gt(_signed_count(), 0, "the AI signed nobody under the ceiling")
+	assert_eq(_over_wage_budget(), before, "an AI day put a club past its wage budget")
+
+
 func _transcript(mode: String) -> Array:
 	var season := _fresh("AI Transcript " + mode, mode)
 	var guard := 0

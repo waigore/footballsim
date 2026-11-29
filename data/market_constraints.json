@@ -215,22 +215,14 @@
     {
       "id": "C-WAGE-01",
       "text": "Agree/seal refuses when the projected annual bill exceeds wage_budget (reason wage_budget).",
-      "tiers": [],
-      "scope": "wage",
-      "deferred": {
-        "reason": "the wage-budget hard gate lands in #598",
-        "unblocked_by": 598
-      }
+      "tiers": ["A"],
+      "scope": "wage"
     },
     {
       "id": "C-WAGE-02",
       "text": "Force skips the wage check and records the override durably on the deal row (reason wage_budget plus god = force).",
-      "tiers": [],
-      "scope": "wage",
-      "deferred": {
-        "reason": "the wage-budget hard gate lands in #598",
-        "unblocked_by": 598
-      }
+      "tiers": ["A"],
+      "scope": "wage"
     },
     {
       "id": "C-WAGE-03",
@@ -238,8 +230,8 @@
       "tiers": [],
       "scope": "wage",
       "deferred": {
-        "reason": "the wage-budget hard gate lands in #598",
-        "unblocked_by": 598
+        "reason": "the wage predicates are formalised in #593",
+        "unblocked_by": 593
       }
     },
     {

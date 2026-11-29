@@ -72,6 +72,7 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append_array(registration_blocks(player_id, str(p.get("club_id", ""))))
 	out["blocks"].append_array(value_blocks(p, player_id))
 	out["blocks"].append_array(loan_blocks(player_id))
+	out["blocks"].append_array(demand_blocks(player_id))
 	out["blocks"].append_array(transfer_blocks(player_id))
 	var season_label := str(season.get("season_label", ""))
 	var season_head := "SEASON"
@@ -246,6 +247,22 @@ static func _valuation_date() -> String:
 	if LeagueSave.current == null:
 		return ""
 	return LeagueSave.current.current_date()
+
+
+static func demand_blocks(player_id: String) -> Array:
+	if not MarketWars.available():
+		return []
+	var war := MarketWars.live_for(player_id)
+	if war.is_empty():
+		return []
+	var active := MarketWars.bids(str(war.get("id", "")), true)
+	var out: Array = [{"k": "section", "text": "IN DEMAND"}]
+	out.append({"k": "kv", "items": [
+		["CLUBS", "%d IN THE RACE" % active.size(), true],
+		["CLOSES", str(war.get("closes_on", "")), false],
+		["SELLER", _club_name(str(war.get("from_club_id", ""))), false],
+	]})
+	return out
 
 
 static func transfer_blocks(player_id: String) -> Array:

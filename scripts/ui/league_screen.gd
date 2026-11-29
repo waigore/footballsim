@@ -35,6 +35,7 @@ const MODE_CUP_DRAW := "cup_draw"
 
 const MODE_TRANSFERS := "transfers"
 const MODE_DEAL := "deal"
+const MODE_WAR := "war"
 const MODE_NEWS := "news"
 
 
@@ -85,8 +86,10 @@ var sheet_cup_draw := LeagueCupDrawSheet.new()
 
 var sheet_transfers := LeagueTransferSheet.new()
 var sheet_deal := LeagueDealSheet.new()
+var sheet_war := LeagueWarSheet.new()
 var sheet_news := LeagueNewsSheet.new()
 var deal_id := ""
+var war_id := ""
 var market_view := ""
 
 var nav := LeagueNavStack.new()

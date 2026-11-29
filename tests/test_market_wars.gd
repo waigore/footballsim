@@ -1,0 +1,283 @@
+extends GdToolsTest
+
+
+const DATE := "2026-08-20"
+const SEED := 6150
+
+var opened: Array = []
+
+
+func before_all() -> void:
+	TestMarketFixture.open("market_wars_613")
+	opened.clear()
+
+
+func after_all() -> void:
+	TestMarketFixture.close_all(opened)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	var season := TestMarketFixture.fresh(name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _club(index: int) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET ?;",
+		[index]).get("id", ""))
+
+
+func _player_at(club_id: String, index: int = 0) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1 OFFSET ?;",
+		[club_id, index]).get("id", ""))
+
+
+func _terms(player_id: String, fee: int) -> Dictionary:
+	var contract := MarketDealRecords.active_contract(player_id)
+	var current := int(contract.get("wage", 0))
+	var worth := MarketValuation.value(PLRepository.shared().player(player_id), contract, DATE)
+	return {"kind": MarketDeals.PERMANENT, "fee": fee,
+		"wage": maxi(current, MarketValuation.weekly_wage(worth, current)), "years": 3,
+		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,
+		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0}
+
+
+func _open(season: LeagueSeason, buyer: String, player: String, fee: int = 6_000_000) -> Dictionary:
+	return MarketWars.open(season.save, buyer, player, _terms(player, fee), DATE)
+
+
+func test_a_meaningful_bid_opens_and_joins_one_war() -> void:
+	var season := _fresh("War Open")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	assert_eq(str(opened_war.get("state", "")), MarketWars.OPEN, "the war did not open")
+	var war_id := str(opened_war.get("war", ""))
+	assert_eq(MarketWars.bids(war_id, true).size(), 1, "the opening bid is missing")
+	var joined := _open(season, _club(2), player, 7_000_000)
+	assert_eq(str(joined.get("action", "")), "joined", "a second war opened for the same player")
+	assert_eq(MarketWars.bids(war_id, true).size(), 2, "the join was not recorded")
+	var again := _open(season, _club(3), player, 8_000_000)
+	assert_eq(str(again.get("action", "")), "joined", "open was not idempotent")
+	assert_eq(MarketWars.bids(war_id, true).size(), 3, "the third bidder did not join")
+
+
+func test_open_wars_persist_across_a_restore() -> void:
+	var season := _fresh("War Persist")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	TestSeasonMint.snapshot(season, LeagueSave.dir, "war_persist.sqlite")
+	var restored := TestSeasonMint.restore(LeagueSave.dir, "War Persist Again", "war_persist.sqlite")
+	assert_not_null(restored, "the war save did not restore")
+	opened.append(restored)
+	assert_false(MarketWars.live_for(player).is_empty(), "the live war did not survive the save")
+	assert_eq(MarketWars.bids(war_id, true).size(), 1, "the persisted bid is missing")
+
+
+func test_raise_and_withdraw_move_a_bid() -> void:
+	var season := _fresh("War Raise")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 7_000_000), DATE)
+	var before := int(MarketWarRecords.active_bid(war_id, _club(1)).get("fee", 0))
+	MarketWars.raise(war_id, _club(1), {"fee": before + 1_000_000}, DATE)
+	var after := int(MarketWarRecords.active_bid(war_id, _club(1)).get("fee", 0))
+	assert_gt(after, before, "the raise did not lift the bid")
+	MarketWars.withdraw(war_id, _club(2), DATE, "probe")
+	var withdrawn := MarketWarRecords.active_bid(war_id, _club(2))
+	assert_true(withdrawn.is_empty(), "the withdrawn bid is still active")
+	var events := MarketWars.events(war_id)
+	assert_gte(events.size(), 4, "the timeline lost a step")
+
+
+func test_resolve_signs_the_winner_through_the_deal_path() -> void:
+	var season := _fresh("War Resolve")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
+	var war := MarketWars.load_war(war_id)
+	MarketWars.resolve(war_id, str(war.get("closes_on", DATE)))
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "the eve left the war open")
+	if str(final.get("state", "")) == MarketWars.SETTLED:
+		var deal := MarketDealRecords.load(str(final.get("winner_deal_id", "")))
+		assert_false(deal.is_empty(), "the winner wrote no deal")
+		assert_eq(str(deal.get("war_id", "")), war_id, "the deal does not carry its war")
+		assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED, "the winner did not sign")
+		assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+			[player]).get("club_id", "")), str(deal.get("to_club_id", "")),
+			"the winner did not move the player")
+
+
+func test_a_club_cap_refuses_and_never_writes_a_same_day_deal() -> void:
+	var season := _fresh("War Cap")
+	var seller := _club(0)
+	var buyer := _club(1)
+	for i in range(3):
+		var player := _player_at(seller, i)
+		var out := _open(season, buyer, player)
+		assert_eq(str(out.get("state", "")), MarketWars.OPEN, "a capped opening failed early")
+	var deals := int(PLDatabase.row("SELECT COUNT(*) AS n FROM deal;").get("n", 0))
+	var refused := _open(season, buyer, _player_at(seller, 3))
+	assert_false(bool(refused.get("ok", false)), "the fourth live bid was allowed")
+	assert_eq(str(refused.get("reason", "")), "club_cap", "the cap refusal is unnamed")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM deal;").get("n", 0)), deals,
+		"a cap hit fell back to a same-day seal")
+
+
+func test_committed_money_nets_off_the_budget() -> void:
+	var season := _fresh("War Budget")
+	var buyer := _club(1)
+	var before := MarketNeeds.budget(buyer)
+	var out := _open(season, buyer, _player_at(_club(0), 0))
+	assert_eq(str(out.get("state", "")), MarketWars.OPEN, "the war did not open")
+	assert_gt(MarketWars.committed(buyer), 0, "the bid promised no money")
+	assert_lt(MarketNeeds.budget(buyer), before, "the budget ignored the committed bid")
+
+
+func test_a_block_carries_a_player_veto_for_every_buyer() -> void:
+	var season := _fresh("War Block")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var war := MarketWars.load_war(war_id)
+	var window_id := str(war.get("window_id", ""))
+	var blocked := MarketWars.block(war_id, DATE)
+	assert_eq(str(blocked.get("state", "")), MarketWars.BLOCKED, "the block did not land")
+	assert_true(MarketWars.blocked(player, window_id), "the player veto was not written")
+	var deal := str(MarketDeals.propose(season.save, seller, _club(4), player,
+		_terms(player, 6_000_000), DATE).get("deal", ""))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.BLOCKED,
+		"a blocked player could sign with another buyer")
+
+
+func test_the_seller_matrix_excludes_wage_and_reads_the_derby() -> void:
+	var weights := MarketWarMatrix.weights("seller")
+	assert_false(weights.has("wage"), "the seller matrix still reads a wage")
+	assert_true(PreMatchCopy.derby("ENG-MUN1", "ENG-MCI1"), "the English derby is not read")
+	assert_false(PreMatchCopy.derby("ESP-RMA", "ESP-ATM"), "a Spanish pair reads as a derby")
+	assert_true(MarketWarMatrix.meaningful({"fee": 5_000_000}, _club(1), ""),
+		"the meaningful fee threshold is not five million")
+	assert_false(MarketWarMatrix.meaningful({"fee": 4_000_000}, _small_buyer(), ""),
+		"a small fee opened a war for a small club")
+	assert_true(MarketWarMatrix.meaningful({"fee": 1, "clause_met": 1}, _club(1), ""),
+		"a clause-met bid is not meaningful")
+	assert_true(MarketWarMatrix.meaningful(
+		{"fee": 1, "kind": "loan", "obligation_kind": "obligation"}, _club(1), ""),
+		"a loan obligation is not meaningful")
+	assert_false(MarketWarMatrix.meaningful({"fee": 1}, "", ""),
+		"an empty buyer still reads as meaningful")
+
+
+func test_force_settles_a_chosen_bid() -> void:
+	var season := _fresh("War Force")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
+	var bid_id := str(MarketWarRecords.active_bid(war_id, _club(2)).get("id", ""))
+	var forced := MarketWars.force(war_id, bid_id, DATE)
+	assert_true(bool(forced.get("ok", false)) or str(forced.get("state", "")) != MarketWars.OPEN,
+		"force left the war open: %s" % str(forced))
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "force did not close the war")
+	assert_eq(str(final.get("god", "")), "force", "force did not mark the war")
+
+
+func test_withdrawing_the_last_bid_collapses_the_war() -> void:
+	var season := _fresh("War Collapse")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var out := MarketWars.withdraw(war_id, _club(1), DATE, "alone")
+	assert_eq(str(out.get("state", "")), MarketWars.COLLAPSED, "the last withdraw did not collapse")
+	assert_true(MarketWars.bids(war_id, true).is_empty(), "a collapsed war still has active bids")
+
+
+func test_raise_with_no_active_bid_joins() -> void:
+	var season := _fresh("War Raise Join")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var joined := MarketWars.raise(war_id, _club(2), _terms(player, 7_500_000), DATE)
+	assert_eq(str(joined.get("action", "")), "joined", "raise did not join a new bidder")
+	assert_eq(MarketWars.bids(war_id, true).size(), 2, "the raise-join lost a bid")
+
+
+func test_due_resolves_a_war_on_its_close_day() -> void:
+	var season := _fresh("War Due")
+	var player := _player_at(_club(0))
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var war := MarketWars.load_war(war_id)
+	var closes := str(war.get("closes_on", DATE))
+	MarketWars._due_key = ""
+	var first := MarketWars.due(season.save, closes)
+	assert_true(bool(first.get("ok", false)), "due refused the close day")
+	assert_gte(int(first.get("resolved", 0)), 1, "due resolved no war")
+	var final := MarketWars.load_war(war_id)
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "due left the war open")
+	var again := MarketWars.due(season.save, closes)
+	assert_true(bool(again.get("skipped", false)), "due did not skip a second pass")
+
+
+func test_bidder_score_ranks_an_active_bid() -> void:
+	var season := _fresh("War Score")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	var war := MarketWars.load_war(war_id)
+	var bid := MarketWarRecords.active_bid(war_id, _club(1))
+	var score := MarketWarMatrix.bidder_score(war, bid)
+	assert_gt(score, 0.0, "the bidder score stayed at zero")
+	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id))
+	assert_eq(ranked.size(), 1, "rank dropped the active bid")
+	assert_true(float((ranked[0] as Dictionary).get("seller_score", 0.0)) > 0.0,
+		"rank wrote no seller score")
+	assert_eq(MarketWarMatrix._bid_fee({"kind": "loan"},
+		{"obligation_kind": "obligation", "buy_fee": 9, "loan_fee": 1}), 9,
+		"an obligation loan fee is not the buy fee")
+	assert_eq(MarketWarMatrix._bid_fee({"kind": "loan"},
+		{"obligation_kind": "none", "loan_fee": 4}), 4,
+		"a loan fee is not the loan fee")
+	assert_eq(MarketWarMatrix._country(""), "", "an empty club still has a country")
+	assert_false(MarketWarMatrix._derby("", _club(1)), "an empty seller is a derby")
+
+
+func _small_buyer() -> String:
+	return str(PLDatabase.row(
+		"SELECT f.club_id FROM club_finance f JOIN club c ON c.id = f.club_id "
+		+ "WHERE c.competition_id = 'PL' ORDER BY f.reputation ASC, f.club_id LIMIT 1;",
+		[]).get("club_id", ""))
+
+
+func test_the_season_settle_collapses_every_open_war() -> void:
+	var season := _fresh("War Settle")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var war_id := str(_open(season, _club(1), player).get("war", ""))
+	assert_eq(str(MarketWars.load_war(war_id).get("state", "")), MarketWars.OPEN,
+		"the war did not open")
+	TestSeasonMint.mark_finished(season)
+	SeasonSettle.apply(season)
+	var collapsed := MarketWars.load_war(war_id)
+	assert_eq(str(collapsed.get("state", "")), MarketWars.COLLAPSED,
+		"the season settle left the war open")
+	var reasons: Array = []
+	for event in MarketWars.events(war_id):
+		reasons.append(str((event as Dictionary).get("detail", "")))
+	assert_true(reasons.has("season_end"), "the settle collapse carried no reason")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_war WHERE state = 'open';").get("n", 0)), 0,
+		"an open war survived the settle")

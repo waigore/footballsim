@@ -141,6 +141,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		out["blocks"].append({"k": "kv", "items": lines})
 	out["blocks"].append_array(uefa_lists(club_id))
 	out["blocks"].append_array(transfer_history_blocks(club_id))
+	out["blocks"].append_array(war_blocks(club_id))
 	out["blocks"].append({"k": "section", "text": "RESULTS  ·  %s" % WikiLedger.ledger_label()})
 	var results: Array = []
 	for fx in WikiModel.repo().fixtures(club_id, 8):
@@ -303,6 +304,33 @@ static func projection_line(reading: Dictionary) -> String:
 
 
 
+static func war_blocks(club_id: String) -> Array:
+	if not MarketWars.available() or club_id == "":
+		return []
+	var rows: Array = []
+	for row in PLDatabase.rows(
+			"SELECT w.* FROM market_war w WHERE w.state = 'open' AND "
+			+ "(w.from_club_id = ? OR EXISTS (SELECT 1 FROM market_bid b WHERE b.war_id = w.id "
+			+ "AND b.buyer_id = ? AND b.state = 'active')) ORDER BY w.closes_on, w.id;",
+			[club_id, club_id]):
+		var war: Dictionary = row
+		var seller := str(war.get("from_club_id", "")) == club_id
+		var bidders := MarketWars.bids(str(war.get("id", "")), true)
+		rows.append({"cells": [
+			"seller" if seller else "buyer",
+			str(WikiModel.repo().player(str(war.get("player_id", ""))).get("name", "")),
+			str(bidders.size()),
+			str(war.get("closes_on", "")),
+		]})
+	if rows.is_empty():
+		return []
+	return [
+		{"k": "section", "text": "LIVE INTEREST"},
+		{"k": "table", "cols": ["SIDE", "PLAYER", "BIDS", "CLOSES"],
+			"widths": [0.18, 0.44, 0.16, 0.22], "text_cols": [0, 1, 2, 3], "rows": rows},
+	]
+
+
 static func transfer_history_blocks(club_id: String) -> Array:
 	var spells := WikiHistory.club_spells(club_id)
 	if spells.is_empty():
@@ -329,13 +357,17 @@ static func finance_blocks(out: Dictionary, club_id: String) -> void:
 	if finance.is_empty():
 		return
 	out["blocks"].append({"k": "section", "text": "FINANCES"})
-	out["blocks"].append({"k": "kv", "items": [
+	var items: Array = [
 		["CASH", MarketCurrency.format(int(finance.get("cash", 0))), true],
 		["WAGE BILL", MarketCurrency.format(MarketFinance.annual_wages(club_id)) + " / SEASON", false],
 		["WAGE BUDGET", MarketCurrency.format(int(finance.get("wage_budget", 0))), false],
 		["FFP HEADROOM", MarketCurrency.format(MarketFinance.ffp_headroom(club_id)), false],
 		["REPUTATION", str(int(finance.get("reputation", 0))), false],
-	]})
+	]
+	if MarketFinance.in_arrears(club_id):
+		items.append(["IN ARREARS",
+			MarketCurrency.format(MarketFinance.arrears_shortfall(club_id)) + " SHORT", true])
+	out["blocks"].append({"k": "kv", "items": items})
 	out["blocks"].append({"k": "door", "items": currency_doors()})
 	var tail := MarketFinance.ledger_tail(club_id, 5)
 	if tail.is_empty():

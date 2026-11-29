@@ -149,6 +149,7 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	layer.transform = frame
 	shell.ui_scale = scale
 	shell.touch = touch
+	shell.relayout()
 	shell.queue_redraw()
 
 
