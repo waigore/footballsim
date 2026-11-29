@@ -650,6 +650,50 @@ func test_the_picker_footer_names_the_file_s_competition() -> void:
 		"the picker footer is hard-coded to one league")
 
 
+func test_a_cup_tie_is_captioned_with_its_round_and_leg() -> void:
+	var cup_season := LeagueSeason.create("Cup Caption", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	var leg_one := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
+	var leg_two := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-2';")
+	assert_false(leg_one.is_empty(), "the UCL Q1 tie has no first leg")
+	var view := PreMatchModel.build(str(leg_one["home_club_id"]),
+		str(leg_one["away_club_id"]), leg_one, cup_season)
+	var billing := MatchBilling.new()
+	billing.bind_fixture(str(leg_one["home_club_id"]), leg_one)
+	assert_eq(str(view["caption"]), "CHAMPIONS LEAGUE · Q1 · 1ST LEG",
+		"a UEFA first leg is still captioned as a matchday")
+	assert_eq(int(view["matchday"]), 1, "the fixture's own matchday was lost")
+	assert_eq(str(view["round"]), "first qualifying round, 1st leg",
+		"the briefing lost its round")
+	assert_false(str((view["news"] as Dictionary).get("line", "")).to_lower().contains("matchday"),
+		"the desk blurb still calls a two-legged tie a matchday")
+	billing.bind_fixture(str(leg_two["home_club_id"]), leg_two)
+	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · Q1 · 2ND LEG",
+		"the second leg does not read as the second leg")
+	var cup := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage <> '' LIMIT 1;")
+	if not cup.is_empty():
+		var cup_billing := MatchBilling.new()
+		cup_billing.bind_fixture(str(cup["home_club_id"]), cup)
+		assert_eq(cup_billing.caption(),
+			"%s · %s" % [cup_billing.chrome_name(), cup_billing.round_label()],
+			"a domestic cup tie does not name its round")
+		assert_false(cup_billing.caption().contains("MATCHDAY"),
+			"a domestic cup tie is still captioned as a matchday")
+	cup_season.close()
+
+
+func test_a_league_fixture_keeps_its_matchday_caption() -> void:
+	var fx := _fixture()
+	var billing := MatchBilling.new()
+	billing.bind_fixture(str(fx["home_club_id"]), fx)
+	assert_eq(billing.round_label(), "", "a league fixture grew a cup round")
+	assert_eq(billing.caption(), "%s · MATCHDAY %d" % [billing.chrome_name(), int(fx["matchday"])],
+		"a league fixture lost its matchday caption")
+
+
 func test_the_league_watch_answer_is_the_binding_and_nothing_else() -> void:
 	assert_false(MatchBilling.league_watch(null), "a bare scene reads as a league watch")
 	var game := StubScene.new()
