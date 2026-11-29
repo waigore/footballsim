@@ -315,6 +315,14 @@ func test_prize_shape_and_scope_guards() -> void:
 		[season_index, club, MarketFinance.KIND_PRIZE, "PL:nodate"])
 	var after := MarketConstraints.scan("world")
 	assert_true(_ids(after).has("C-PRIZE-01"), "a malformed prize line was not reported")
+	var month := MarketConstraints.scan("month")
+	assert_true(_ids(month).has("C-PRIZE-01"), "month scope skipped prize shape")
+	var named := false
+	for item in after.get("breaches", []):
+		if str(item.get("id", "")) == "C-PRIZE-01" and str(item.get("deal_id", "")) == club:
+			named = true
+			break
+	assert_true(named, "a malformed prize line named no club")
 
 
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:
