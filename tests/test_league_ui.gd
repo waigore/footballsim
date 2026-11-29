@@ -338,7 +338,7 @@ func test_a_leftover_watch_finishes_behind_the_main_menu() -> void:
 	assert_false(game.menus.league.watch.settling(), "the leftover match never finished")
 	assert_true(bool(LeagueSeason.active.report(held)["played"]), "the result was lost behind the menu")
 	assert_false(bool(game.menus.league.layer.visible), "the hub popped over the main menu")
-	game.menus.shell.close()
+	game.menus.shell.nav.close()
 
 func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 	var season := LeagueSeason.active

@@ -36,6 +36,7 @@ screens:
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
   - id: settings
     title: Settings
@@ -45,6 +46,7 @@ screens:
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-settings-1600.jpg
   - id: fixture-picker
     title: Fixture picker
@@ -219,4 +221,5 @@ screens:
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-123-quit-confirm.jpg

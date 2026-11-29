@@ -2100,6 +2100,10 @@ match = "scripts/ui/app_shell_paint.gd*"
 domain = "shell"
 
 [[rules]]
+match = "scripts/ui/app_shell_nav.gd*"
+domain = "shell"
+
+[[rules]]
 match = "scripts/ui/menu_host.gd*"
 domain = "shell"
 

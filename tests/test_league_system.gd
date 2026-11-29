@@ -227,7 +227,7 @@ func test_quit_asks_the_shell_to_confirm() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM,
 		"Quit skipped the shell's confirmation")
 	assert_not_null(LeagueSeason.active, "Quit unloaded the season before the confirm")
-	game.menus.shell.back_to_menu()
+	game.menus.shell.nav.back_to_menu()
 	LeagueSystemActions.leave(screen())
 	assert_false(game.menus.league_active(), "the league stayed open")
 	LeagueSystemActions.unload(screen())
