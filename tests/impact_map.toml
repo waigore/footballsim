@@ -1102,6 +1102,10 @@ domain = "league"
 match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "cup_rollover"
+
 # Rollover lives in season_bridge after the package move (#522). The youth
 # suite already pins intake; the rollover suite rides edits to its own test.
 [[rules]]
