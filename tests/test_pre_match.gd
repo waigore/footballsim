@@ -642,12 +642,31 @@ func test_the_picker_rebinds_the_scene_to_a_friendly() -> void:
 
 func test_the_picker_footer_names_the_file_s_competition() -> void:
 	var picker := load("res://scripts/ui/team_select.gd")
-	assert_eq(picker.clubs_line(20, "Premier League"), "20 PREMIER LEAGUE CLUBS",
+	assert_eq(picker.clubs_line(20, "Premier League"), "20 CLUBS · PREMIER LEAGUE",
 		"the picker footer lost its league")
 	assert_eq(picker.clubs_line(20, ""), "20 CLUBS",
 		"a file with no competition still claimed one")
-	assert_eq(picker.clubs_line(18, "La Liga"), "18 LA LIGA CLUBS",
+	assert_eq(picker.clubs_line(18, "La Liga"), "18 CLUBS · LA LIGA",
 		"the picker footer is hard-coded to one league")
+	assert_eq(picker.clubs_line(20, "Premier League").split(" · ")[0], "20 CLUBS",
+		"the count's unit is not the first thing a cut line keeps")
+
+
+func test_a_phone_picker_caption_keeps_the_unit_when_it_is_cut() -> void:
+	var med: FontFile = load("res://fonts/BarlowCondensed-Medium.ttf")
+	var picker := load("res://scripts/ui/team_select.gd")
+	var names: Array = []
+	for row in PLCompetitions.active():
+		names.append(str(row.get("name", "")))
+	var line: String = picker.clubs_line(234, " + ".join(PackedStringArray(names)))
+	assert_true(line.begins_with("234 CLUBS · "), "the caption no longer leads with the unit")
+	for vp in [Vector2(914, 411), Vector2(640, 360)]:
+		var room: float = (vp.x - 24.0 - 138.0 - 16.0) - 156.0
+		var fit := LeagueColumns.fit_name(line, med, 10, room)
+		assert_true(fit.begins_with("234 CLUBS"),
+			"a cut phone caption lost the count's unit at %s: %s" % [vp, fit])
+		assert_lte(med.get_string_size(fit, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, room,
+			"the cut caption still runs off its lane at %s" % vp)
 
 
 func test_the_league_watch_answer_is_the_binding_and_nothing_else() -> void:
