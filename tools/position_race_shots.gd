@@ -49,7 +49,7 @@ func _pose(name: String, ui_scale: float) -> void:
 	scene.dev.ui_scale = ui_scale
 	scene._sync_overlay_scale()
 	scene.wiki_host.sync_scale()
-	scene.wiki_host.screen._refresh()
+	scene.wiki_host.screen.sync.refresh()
 	await _frames(3)
 	var screen = scene.wiki_host.screen
 	var spark := {}

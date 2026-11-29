@@ -87,8 +87,8 @@ func _phone(host) -> void:
 	scene.dev.ui_scale = maxf(vp.y / 411.0, 1.0)
 	scene._sync_overlay_scale()
 	await _frames(4)
-	if host.screen != null and host.screen.has_method("_refresh"):
-		host.screen._refresh()
+	if host.screen != null and host.screen.sync != null:
+		host.screen.sync.refresh()
 	await _frames(2)
 
 

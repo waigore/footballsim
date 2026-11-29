@@ -45,9 +45,9 @@ func click(id: String) -> void:
 	elif id == "close":
 		screen.close()
 	elif id.begins_with("attrs:"):
-		screen.set_attr_view(id.substr(6))
+		screen.sync.set_attr_view(id.substr(6))
 	elif id.begins_with("currency:"):
-		screen.set_currency(id.substr(9))
+		screen.sync.set_currency(id.substr(9))
 	elif id.begins_with("crumb:"):
 		screen.state.truncate_to(int(id.substr(6)))
 	elif id.begins_with("interest:"):

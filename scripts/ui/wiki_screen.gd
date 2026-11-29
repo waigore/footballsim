@@ -33,6 +33,7 @@ var state := WikiUiState.new()
 var season: LeagueSeason = null
 var strip := WikiPageStrip.new()
 var input: WikiScreenInput = null
+var sync: WikiScreenSync = null
 
 var nav: WikiNav:
 	get:
@@ -65,20 +66,10 @@ func _ready() -> void:
 	add_child(body)
 	rows_hints = body.hints
 	tooltip = DateOverlay.attach(self, body, true)
+	sync = WikiScreenSync.new(self)
 	input = WikiScreenInput.new(self)
 	state.changed.connect(_on_state_changed)
-
-
-	interest.club_at = func(p: Vector2) -> String:
-		var own := names.at(p)
-		if own != "":
-			return own
-		return body.club_at(p) if body != null else ""
-	interest.season_of = func(): return current_season()
-	interest.on_changed = func():
-		body.followed = WikiInterest.followed_set(current_season())
-		body.queue_redraw()
-		queue_redraw()
+	sync.wire_interest()
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
 	menu_layer.screen = self
@@ -89,8 +80,8 @@ func bind_season(target: LeagueSeason) -> void:
 	if season == target:
 		return
 	season = target
-	if state.is_open():
-		_refresh()
+	if state.is_open() and sync != null:
+		sync.refresh()
 
 
 func current_season():
@@ -123,50 +114,8 @@ func crumb_pages() -> Array:
 	return state.crumb_pages()
 
 func _on_state_changed(scope: String) -> void:
-	if scope == "page" or scope == "season":
-		if state.is_open():
-			_refresh()
-		return
-	if scope == "data" and body != null:
-		body.followed = WikiInterest.followed_set(current_season())
-		queue_redraw()
-
-func _refresh() -> void:
-	var top := current()
-	var page := str(top.get("page", WikiModel.LEAGUE))
-	var mode := ""
-	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
-		mode = Prefs.load_attrs()
-	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
-	state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
-	var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
-	strip.rebuild(state.page_data, f_bold, band.size.x, band.size.y)
-	if body != null:
-		var box := body_rect(design_vp())
-		body.touch = touch
-		body.position = box.position
-		body.size = box.size
-		body.set_page(state.page_data, is_compact())
-		body.followed = WikiInterest.followed_set(current_season())
-	queue_redraw()
-
-
-func set_attr_view(mode: String) -> bool:
-	var page := str(current().get("page", ""))
-	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
-		return false
-	Prefs.save_attrs(mode)
-	_refresh()
-	return true
-
-
-func set_currency(code: String) -> bool:
-	if not MarketCurrency.currencies().has(code):
-		return false
-	Prefs.save_currency(code)
-	_refresh()
-	return true
-
+	if sync != null:
+		sync.on_state_changed(scope)
 
 func click(id: String) -> void:
 	if input != null:
@@ -208,14 +157,5 @@ func _add(id: String, r: Rect2) -> void:
 	buttons.append({"id": id, "rect": r})
 
 func _process(d: float) -> void:
-	if interest.tick(d):
-		queue_redraw()
-	if body != null:
-		var box := body_rect(design_vp())
-		body.mouse = mouse
-		body.position = box.position
-		body.size = box.size
-		var band: Rect2 = WikiHeader.strip_band(design_vp(), touch)
-		if strip.stale(page_data, band.size.x, band.size.y):
-			strip.rebuild(page_data, f_bold, band.size.x, band.size.y)
-	queue_redraw()
+	if sync != null:
+		sync.tick(d)
