@@ -78,7 +78,7 @@ const SCRATCH := "user://market_sim_cli"
 
 const FAILURE_INJECTS := [
 	"window_closed", "list", "list_full", "homegrown_min", "permit", "ffp", "clearance",
-	"registration", "fault", "window", "deduction", "embargo", "non_eu_cap",
+	"registration", "fault", "pre_signed", "window", "deduction", "embargo", "non_eu_cap",
 ]
 
 static var quiet := false

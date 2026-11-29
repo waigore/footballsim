@@ -61,6 +61,7 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | RUB-P3-04 | Changed `scripts/sim/**` (+rules) with `tests/` (`REQ-P3-04`) |
 | RUB-P3-05 | OS APIs only in `scripts/platform/**` (`REQ-P3-05`) |
 | RUB-P3-06 | Controls chrome, one Theme, canvas budget (`REQ-P3-06`) |
+| RUB-P3-07 | One cash writer: only `market_finance*.gd` moves `club_finance.cash` (`REQ-P3-01`) |
 
 ### P4 — Performance & latency
 
