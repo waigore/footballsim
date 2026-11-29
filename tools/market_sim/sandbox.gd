@@ -7,7 +7,8 @@ extends RefCounted
 ## that quietly reaches for the deal engine fails its own allowlist gate.
 
 const MODULES := [
-	"LeagueClock", "LeagueRules", "LeagueSave", "LeagueSeason", "LeagueSeasonSim",
+	"LeagueClock", "LeaguePrizeSettle", "LeagueRules", "LeagueSave", "LeagueSeason",
+	"LeagueSeasonSim",
 	"FixtureCalendar", "PLDatabase", "PLRepository", "StrongestXI", "TeamData",
 	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
 	"MarketContractReview",
@@ -15,7 +16,8 @@ const MODULES := [
 	"MarketDealRecords", "MarketDealRules", "MarketDeals", "MarketEligibility",
 	"MarketFFP", "MarketFinance", "MarketFinanceFlows", "MarketLists",
 	"MarketLoanObligations", "MarketLoanRecords", "MarketLoanRegister", "MarketLoanRules",
-	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPurse", "MarketRegistration",
+	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPrize", "MarketPurse",
+	"MarketRegistration",
 	"MarketRegistrationBoot", "MarketRegistrationGate", "MarketRules", "MarketSeed",
 	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWindows",
 	"SquadList", "SquadListBootstrap", "SquadListEligibility",
@@ -34,6 +36,7 @@ const VERBS := {
 	"loan": "res://tools/market_sim/loan.gd",
 	"move": "res://tools/market_sim/move.gd",
 	"news": "res://tools/market_sim/news.gd",
+	"prize": "res://tools/market_sim/prize.gd",
 	"register": "res://tools/market_sim/register.gd",
 	"season": "res://tools/market_sim/season.gd",
 	"ui-fixture": "res://tools/market_sim/ui_fixture.gd",
@@ -64,6 +67,8 @@ const ALLOWLISTS := {
 		"PLDatabase", "StrongestXI", "TeamData"],
 	"news": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "MarketNews",
 		"PLDatabase"],
+	"prize": ["LeaguePrizeSettle", "LeagueSave", "LeagueSeason", "MarketCurrency",
+		"MarketFinanceFlows", "MarketPrize", "PLDatabase", "PLRepository"],
 	"register": ["LeagueSave", "LeagueSeason", "MarketDealRules", "MarketEligibility",
 		"MarketRegistration", "MarketRegistrationGate", "PLDatabase"],
 	"season": ["LeagueSeason", "PLDatabase", "SeasonArchive", "SeasonRollover", "SeasonSettle"],
