@@ -140,6 +140,10 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary)
 		UiChrome.text(c, Vector2(24.0, y + 30.0), str(section["champion"]["club"]), 30, UiChrome.C_GOLD, bold)
 		UiChrome.text_r(c, vp.x - 24.0, y + 30.0, "%d PTS" % int(section["champion"]["points"]),
 			14, UiChrome.C_TEXT, bold)
+		var place_prize := int(section.get("prize", 0))
+		if place_prize > 0:
+			UiChrome.text_r(c, vp.x - 24.0, y + 46.0, MarketCurrency.format(place_prize),
+				11, UiChrome.C_GOLD, bold)
 		y += 44.0
 		UiChrome.text(c, Vector2(24.0, y), "RUNNER-UP  %s · %d PTS" % [str(section["runner_up"]["club"]),
 			int(section["runner_up"]["points"])], 12, UiChrome.C_SOFT, bold)
@@ -217,8 +221,10 @@ func _paint_continental(c: CanvasItem, vp: Vector2, honours: Array, y: float, bo
 			UiChrome.C_GOLD, bold)
 		UiChrome.text(c, Vector2(372.0, y + 12.0), str(honour.get("runner_up_name", "")), 10,
 			UiChrome.C_SOFT, med)
-		UiChrome.text_r(c, vp.x - 24.0, y + 12.0, LeagueEurope.score_line(honour), 10,
-			UiChrome.C_SOFT, bold)
+		var line := LeagueEurope.score_line(honour)
+		if int(honour.get("prize", 0)) > 0:
+			line += "  ·  " + MarketCurrency.format(int(honour.get("prize", 0)))
+		UiChrome.text_r(c, vp.x - 24.0, y + 12.0, line, 10, UiChrome.C_SOFT, bold)
 		y += 18.0
 
 
@@ -236,6 +242,8 @@ static func cups_lines(summary: Dictionary) -> Array:
 			score += "  (%d–%d PENS)" % [int(row.get("pens_home", 0)), int(row.get("pens_away", 0))]
 		elif bool(row.get("extra_time", false)):
 			score += "  AET"
+		if int(row.get("prize", 0)) > 0:
+			score += "  ·  " + MarketCurrency.format(int(row.get("prize", 0)))
 		out.append({"name": str(row.get("name", row.get("id", ""))), "line": line,
 			"score": score})
 	return out

@@ -395,3 +395,33 @@ check C_ELIG_09 for 4
 =======
   2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 8 Int
 >>>>>>> origin/main
+
+// ---- Prize lines (#597) ----
+
+sig Crown {}
+sig PrizeLine {
+  prize_club: one Club,
+  prize_crown: one Crown,
+  prize_amount: one Int
+}
+
+// C-PRIZE-01
+fact prize01 { all p: PrizeLine | p.prize_amount >= 0 }
+
+// C-PRIZE-02
+fact prize02 {
+  all p, q: PrizeLine |
+    p.prize_club = q.prize_club and p.prize_crown = q.prize_crown implies p = q
+}
+
+// C-PRIZE-01
+assert C_PRIZE_01 { all p: PrizeLine | p.prize_amount >= 0 }
+
+// C-PRIZE-02
+assert C_PRIZE_02 {
+  all p, q: PrizeLine |
+    p.prize_club = q.prize_club and p.prize_crown = q.prize_crown implies p = q
+}
+
+check C_PRIZE_01 for 4
+check C_PRIZE_02 for 4

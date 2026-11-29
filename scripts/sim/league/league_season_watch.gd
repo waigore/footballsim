@@ -59,6 +59,9 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	if LeagueUefa.is_continental(cid) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
 		table = null
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if uefa and str(fx.get("stage", "")) == LeagueUefa.LEAGUE_STAGE:
+		LeaguePrizeSettle.uefa_win(cid, fixture_id, str(fx["home_club_id"]),
+			str(fx["away_club_id"]), home, away, season.save.current_date())
 	season.record.report.save_result(fixture_id, home, away,
 		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid)
 	season.record.report.add_events(events)

@@ -146,19 +146,16 @@ static func season_end(season: LeagueSave, played_index: int) -> int:
 			"SELECT club_id, competition_id FROM league_table "
 			+ "ORDER BY competition_id, points DESC, (gf - ga) DESC, gf DESC, club_id;"):
 		var cid := str(row["competition_id"])
+		if not season.actives.has(cid):
+			continue
 		if not tables.has(cid):
 			tables[cid] = 0
 		tables[cid] = int(tables[cid]) + 1
 		var place := int(tables[cid])
-		var prize := MarketPurse.prize(cid, place, MarketPurse.size(cid))
-		if prize > 0:
-			_post_season(str(row["club_id"]), date, MarketFinance.KIND_PRIZE, prize, cid,
-				played_index)
+		var prize := MarketPrize.league_prize(cid, place, MarketPurse.size(cid))
+		if prize > 0 and MarketPrize.pay(str(row["club_id"]), date, prize,
+				MarketPrize.tag(cid, str(place)), played_index):
 			posted += 1
-		var tv := int(round(float(prize) * float(MarketRules.section("prize").get("tv_share", 0.5))))
-		if tv > 0:
-			_post_season(str(row["club_id"]), date, MarketFinance.KIND_COMMERCIAL, tv,
-				"tv:" + cid, played_index)
 	return posted
 
 
@@ -184,13 +181,3 @@ static func roll(season: LeagueSave, start: String) -> int:
 			 season.season_index(), club_id]) else 0
 	return updated
 
-
-static func _post_season(club_id: String, date: String, kind: String, amount: int,
-		counterparty: String, season_index: int) -> void:
-	if not PLDatabase.execute(
-			"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty) "
-			+ "VALUES (?, ?, ?, ?, ?, ?);", [season_index, date, club_id, kind, amount,
-				counterparty]):
-		return
-	PLDatabase.execute("UPDATE club_finance SET cash = cash + ? WHERE club_id = ?;",
-		[amount, club_id])

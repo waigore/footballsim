@@ -125,9 +125,12 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	var round_id := str(fixture.get("stage", ""))
 	if round_id == "" or not LeagueUefa.stage_complete(competition_id, round_id):
 		return
+	var date := season.save.current_date()
 	if round_id == LeagueUefa.LEAGUE_STAGE:
+		LeaguePrizeSettle.uefa_place(competition_id, date)
 		advance(season, competition_id, round_id)
 		return
+	LeaguePrizeSettle.uefa_round(competition_id, round_id, date)
 	LeagueUefaKnockout.after_round(season, competition_id, round_id)
 	advance(season, competition_id, round_id)
 

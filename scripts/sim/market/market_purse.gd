@@ -9,13 +9,7 @@ static func size(competition_id: String) -> int:
 
 
 static func prize(competition_id: String, place: int, clubs: int) -> int:
-	if place <= 0 or clubs <= 0:
-		return 0
-	var pool: Dictionary = MarketRules.section("prize").get("pool", {})
-	var total := float(pool.get(competition_id,
-		MarketRules.section("prize").get("default_pool", 4000000)))
-	var rank := float(clampi(place, 1, clubs))
-	return int(round(total * (0.5 + 0.5 * ((float(clubs) - rank + 1.0) / float(clubs)))))
+	return MarketPrize.league_prize(competition_id, place, clubs)
 
 
 static func opening(revenue: int, competition_id: String, clubs: int) -> int:

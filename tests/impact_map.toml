@@ -895,7 +895,12 @@ domain = "league"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
-# season domain into tier 1.
+# season domain into tier 1. league_europe.gd prize amounts on honours (#597)
+# ride market_prize ahead of this catch-all.
+[[rules]]
+match = "scripts/sim/league/league_europe.gd*"
+domain = "market_prize"
+
 [[rules]]
 match = "scripts/sim/league/league_europe*.gd*"
 domain = "europe"
@@ -960,14 +965,57 @@ domain = "season_sim"
 match = "scripts/data/league_report.gd*"
 domain = "season_sim"
 
+# Prize by competition (#597): settle module, call-site hooks and purse
+# redirect. Before the league_* / season_settle / market catch-alls so a prize
+# edit stays on the small prize suites inside the tier-1 five-minute budget.
+[[rules]]
+match = "scripts/sim/market/market_prize.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_prize_settle.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_state.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/market/market_purse.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/ui/league_podium_sheet.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "tests/test_market_prize.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "market_prize"
+
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
-
-[[rules]]
-match = "scripts/sim/league/season_settle.gd*"
-domain = "market_wars"
 
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
@@ -979,10 +1027,11 @@ domain = "league"
 
 # Club money in arrears (#599): the flag, the gate refusal and the exemptions.
 # Before every broad market rule so these edits ride the small arrears domain
-# and the tier-1 test job stays inside its five-minute budget.
+# and the tier-1 test job stays inside its five-minute budget. season_end prize
+# posting on finance_flows rides market_prize (#597) instead.
 [[rules]]
 match = "scripts/sim/market/market_finance_flows.gd*"
-domain = "market_arrears"
+domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/market/market_finance.gd*"
@@ -1356,6 +1405,14 @@ domain = "market_deals"
 [[rules]]
 match = "scripts/sim/market/cup_tied.gd*"
 domain = "season_sim"
+
+# Prize by competition (#597): domain body. Rules sit ahead of the league_*
+# catch-all (see above) so prize edits stay on these suites.
+[domains.market_prize]
+suites = [
+  "test_market_prize.gd",
+  "test_market_finance.gd",
+]
 
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
