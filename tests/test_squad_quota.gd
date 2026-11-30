@@ -262,10 +262,12 @@ func test_the_club_page_shows_the_state_the_ceiling_and_the_projection() -> void
 
 func test_the_rollover_runs_a_list_submission_step() -> void:
 	var season := _fresh("Quota Rollover")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows("SELECT id FROM league_fixture;"):
 		PLDatabase.execute(
 			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
 	season.save.set_status("complete")
 	season.save.reload()

@@ -44,6 +44,7 @@ func test_a_cup_night_records_appearances_cards_and_knocks() -> void:
 	var doubles := {}
 	var knocks := {}
 	var clubs := {}
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for fx in fixtures:
 		var home := str(fx["home_club_id"])
 		var away := str(fx["away_club_id"])
@@ -57,6 +58,7 @@ func test_a_cup_night_records_appearances_cards_and_knocks() -> void:
 			doubles[str(row["player_id"])] = true
 		for row in _events(fixture_id, "injury"):
 			knocks[str(row["player_id"])] = true
+	PLDatabase.transaction("COMMIT;")
 	var apps := _count("SELECT COUNT(*) AS n FROM league_player_stat WHERE competition_id = 'FAC' "
 		+ "AND apps > 0;")
 	assert_true(apps >= 44, "the cup round recorded fewer than two elevens a tie")

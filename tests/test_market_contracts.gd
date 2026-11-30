@@ -244,9 +244,11 @@ func test_nothing_drifts_across_a_review() -> void:
 
 func test_the_rollover_keeps_every_squad_contracted() -> void:
 	var season := _fresh("Contracts Rollover")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for fixture in PLDatabase.rows("SELECT id FROM league_fixture;"):
 		PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE id = ?;",
 			[str(fixture["id"])])
+	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
 	season.save.set_status("complete")
 	season.save.reload()
