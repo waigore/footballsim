@@ -78,7 +78,10 @@ func _draw(row: Dictionary) -> PackedByteArray:
 	var recipe := _prepare(row)
 	if recipe.is_empty():
 		return PackedByteArray()
-	return GoalHighlight.pack(GoalHighlight.build(recipe["fields"], recipe["sides"], int(recipe["seed"])))
+	var request := GoalHighlight.request_of(recipe["fields"])
+	var clip := GoalHighlight.build(recipe["fields"], recipe["sides"], int(recipe["seed"]))
+	ConstraintOracles.after("clip_draw", {"pack": clip, "request": request})
+	return GoalHighlight.pack(clip)
 
 
 func _prepare(row: Dictionary) -> Dictionary:
@@ -150,8 +153,10 @@ func finish_director(fixture_id: String, goal_index: int, director: Object) -> b
 	var recipe := _prepare(row)
 	if recipe.is_empty():
 		return false
+	var request := GoalHighlight.request_of(recipe["fields"])
 	var clip := GoalHighlight.assemble(recipe["fields"], recipe["sides"], int(recipe["seed"]),
 		director.result())
+	ConstraintOracles.after("clip_draw", {"pack": clip, "request": request})
 	var bytes := GoalHighlight.pack(clip)
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = ?, version = ? WHERE fixture_id = ? AND goal_index = ?;",

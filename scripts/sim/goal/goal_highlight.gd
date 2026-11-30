@@ -115,26 +115,32 @@ static func from_snapshots(snaps: Array, meta: Dictionary) -> Dictionary:
 		var rpos: Vector2 = official.get("pos", Vector2(52.5, 24.0))
 		var rfacing: Vector2 = official.get("facing", Vector2.RIGHT)
 		var score: Array = snap.get("score", before)
-		frames.append({
-			"t": snappedf(float(snap.get("clock", 0.0)) - start, 0.01),
-			"c": snappedf(float(snap.get("clock", 0.0)), 0.01),
-			"s": [int(score[0]), int(score[1])],
-			"g": 1 if int(score[0]) + int(score[1]) > int(before[0]) + int(before[1]) else 0,
-			"b":
-			[
-				snappedf(bp.x, 0.01),
-				snappedf(bp.y, 0.01),
-				snappedf(float(ball.get("z", 0.0)), 0.01)
-			],
-			"p": flat,
-			"r":
-			[
-				snappedf(rpos.x, 0.01),
-				snappedf(rpos.y, 0.01),
-				snappedf(rfacing.x, 0.01),
-				snappedf(rfacing.y, 0.01)
-			],
-		})
+		(
+			frames
+			. append(
+				{
+					"t": snappedf(float(snap.get("clock", 0.0)) - start, 0.01),
+					"c": snappedf(float(snap.get("clock", 0.0)), 0.01),
+					"s": [int(score[0]), int(score[1])],
+					"g":
+					1 if int(score[0]) + int(score[1]) > int(before[0]) + int(before[1]) else 0,
+					"b":
+					[
+						snappedf(bp.x, 0.01),
+						snappedf(bp.y, 0.01),
+						snappedf(float(ball.get("z", 0.0)), 0.01)
+					],
+					"p": flat,
+					"r":
+					[
+						snappedf(rpos.x, 0.01),
+						snappedf(rpos.y, 0.01),
+						snappedf(rfacing.x, 0.01),
+						snappedf(rfacing.y, 0.01)
+					],
+				}
+			)
+		)
 	var score_after: Array = meta.get("score_after", snaps[snaps.size() - 1].get("score", before))
 	return {
 		"codec": CODEC,
@@ -212,8 +218,12 @@ static func official_at(frame: Dictionary) -> Vector2:
 
 static func official_on_pitch(frame: Dictionary) -> bool:
 	var at := official_at(frame)
-	return at.x >= OFFICIAL_MARGIN and at.x <= PITCH_L - OFFICIAL_MARGIN \
-		and at.y >= OFFICIAL_MARGIN and at.y <= PITCH_W - OFFICIAL_MARGIN
+	return (
+		at.x >= OFFICIAL_MARGIN
+		and at.x <= PITCH_L - OFFICIAL_MARGIN
+		and at.y >= OFFICIAL_MARGIN
+		and at.y <= PITCH_W - OFFICIAL_MARGIN
+	)
 
 
 static func referee_at(frame: Dictionary) -> Array:
@@ -236,10 +246,7 @@ static func blend(a: Dictionary, b: Dictionary, alpha: float) -> Dictionary:
 	var ra: Array = a.get("r", [])
 	var rb: Array = b.get("r", [])
 	if ra.size() >= 2 and rb.size() >= 2:
-		var official := [
-			lerpf(float(ra[0]), float(rb[0]), k),
-			lerpf(float(ra[1]), float(rb[1]), k)
-		]
+		var official := [lerpf(float(ra[0]), float(rb[0]), k), lerpf(float(ra[1]), float(rb[1]), k)]
 		if ra.size() >= 4 and rb.size() >= 4:
 			official.append(lerpf(float(ra[2]), float(rb[2]), k))
 			official.append(lerpf(float(ra[3]), float(rb[3]), k))

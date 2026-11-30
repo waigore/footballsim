@@ -23,8 +23,14 @@ const ID_CLIP_RUNNING := "C-MATCH-13"
 const ID_GOAL_COUNT := "C-MATCH-14"
 const ID_TIE_ROWS := "C-MATCH-15"
 const ID_TIE_WINNER := "C-MATCH-16"
-const ID_CLIP_GOAL := "C-MATCH-17"
-const ID_CLIP_REFEREE := "C-MATCH-18"
+const ID_CLIP_GOAL_FRAME := "C-MATCH-17"
+const ID_CLIP_BLOCK := "C-MATCH-18"
+const ID_CLIP_SCORE_LINE := "C-MATCH-19"
+const ID_CLIP_OFFICIAL := "C-MATCH-20"
+const ID_CLIP_MINUTE := "C-MATCH-21"
+const ID_CLIP_DETERMINISM := "C-MATCH-22"
+const ID_CLIP_PATH := "C-MATCH-23"
+const ID_CLIP_SHAPE := "C-MATCH-24"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -54,6 +60,13 @@ static func after_clips(fixture_id: String) -> Dictionary:
 	return _finish("clips", MatchReportClips.breaches(fixture_id))
 
 
+static func after_draw(pack: Dictionary, request: Dictionary) -> Dictionary:
+	if not audit_enabled:
+		return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
+			"deferred": 0, "total": 0, "scope": "clips"}
+	return _finish("clips", MatchReportClips.pack_checks(pack, request))
+
+
 static func _collect_clips() -> Array:
 	var found: Array = []
 	for fixture_id in MatchReportClips.played_ids():
@@ -79,7 +92,9 @@ static func deferred() -> Array:
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
-		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER, ID_CLIP_GOAL, ID_CLIP_REFEREE]
+		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER, ID_CLIP_GOAL_FRAME,
+		ID_CLIP_BLOCK, ID_CLIP_SCORE_LINE, ID_CLIP_OFFICIAL, ID_CLIP_MINUTE,
+		ID_CLIP_DETERMINISM, ID_CLIP_PATH, ID_CLIP_SHAPE]
 
 
 static func registry_counts() -> Dictionary:

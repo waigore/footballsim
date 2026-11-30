@@ -5,6 +5,7 @@ extends RefCounted
 const SCORE_GOALS_MISMATCH := "the clip count does not equal the saved score's goals"
 const ORDER_MISMATCH := "the clips are not in minute order"
 const RUNNING_MISMATCH := "the running score on the last clip is not the saved score"
+const SAMPLE_DT := 1.0 / GoalHighlight.FPS
 
 
 static func breaches(fixture_id: String) -> Array:
@@ -13,85 +14,150 @@ static func breaches(fixture_id: String) -> Array:
 		+ "FROM league_fixture WHERE id = ?;", [fixture_id])
 	if fixture.is_empty() or str(fixture.get("status", "")) != "played":
 		return []
-	var found := evaluate(events(fixture_id), clips(fixture_id),
+	return evaluate(events(fixture_id), clips(fixture_id),
 		str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", "")),
 		int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0)))
-	found.append_array(_pack_breaches(fixture_id))
+
+
+static func pack_checks(pack: Dictionary, request: Dictionary) -> Array:
+	if pack.is_empty():
+		return [clip_breach(MatchReportConstraints.ID_CLIP_BLOCK, "the pack is empty")]
+	var frames: Array = pack.get("frames", [])
+	if frames.is_empty():
+		return [clip_breach(MatchReportConstraints.ID_CLIP_SHAPE, "the pack has no frames")]
+	var block = pack.get("goal", {})
+	var body: Dictionary = block if block is Dictionary else {}
+	var goal_frame := int(body.get("goal_frame", -1))
+	var found: Array = []
+	found.append_array(_shape_checks(frames, goal_frame))
+	found.append_array(_official_checks(pack, frames))
+	found.append_array(_goal_frame_checks(frames, goal_frame, request, body))
+	found.append_array(_block_checks(body, request))
+	found.append_array(_score_checks(frames, goal_frame, request))
+	found.append_array(_minute_checks(frames, goal_frame, request))
 	return found
 
 
-static func _pack_breaches(fixture_id: String) -> Array:
+static func _shape_checks(frames: Array, goal_frame: int) -> Array:
 	var found: Array = []
-	for row in PLDatabase.rows(
-			"SELECT minute, scorer_id, assist_id, penalty, source, bytes "
-			+ "FROM goal_highlight WHERE fixture_id = ? ORDER BY goal_index;", [fixture_id]):
-		var bytes = (row as Dictionary).get("bytes", PackedByteArray())
-		if not bytes is PackedByteArray or (bytes as PackedByteArray).is_empty():
-			continue
-		var clip := GoalHighlight.unpack(bytes)
-		if clip.is_empty():
-			continue
-		found.append_array(_pack_checks(row, clip))
+	if absf(float((frames[0] as Dictionary).get("t", -1.0))) > 0.005:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_SHAPE,
+			"the clip does not start at t = 0"))
+	var previous := float((frames[0] as Dictionary).get("t", 0.0))
+	for i in range(1, frames.size()):
+		var at := float((frames[i] as Dictionary).get("t", 0.0))
+		if at <= previous:
+			found.append(clip_breach(MatchReportConstraints.ID_CLIP_SHAPE,
+				"frame times do not increase"))
+			break
+		if absf(at - previous - SAMPLE_DT) > 0.02:
+			found.append(clip_breach(MatchReportConstraints.ID_CLIP_SHAPE,
+				"the pack does not sample at 12 fps"))
+			break
+		previous = at
+	if goal_frame < 0 or goal_frame >= frames.size() - 1:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_SHAPE,
+			"the goal frame has no frame after it"))
 	return found
 
 
-static func _pack_checks(row: Dictionary, clip: Dictionary) -> Array:
-	var found: Array = []
-	var version := int(clip.get("version", 0))
-	var frames: Array = clip.get("frames", [])
+static func _official_checks(pack: Dictionary, frames: Array) -> Array:
+	var version := int(pack.get("version", 0))
 	if version <= 1:
 		for frame in frames:
 			if (frame as Dictionary).has("r"):
-				found.append(clip_breach(MatchReportConstraints.ID_CLIP_REFEREE,
-					"a version 1 clip carries a version 2 referee field"))
-				break
-		return found
-	var ref_ok := true
-	var margin: float = MatchEngine.OFFICIAL_MARGIN
+				return [clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+					"a version 1 frame carries referee fields")]
+		return []
+	var margin: float = GoalHighlight.OFFICIAL_MARGIN
 	for frame in frames:
 		var r: Array = (frame as Dictionary).get("r", [])
 		if r.size() < 4:
-			ref_ok = false
-			break
-		if float(r[0]) < margin or float(r[0]) > MatchEngine.L - margin \
-				or float(r[1]) < margin or float(r[1]) > MatchEngine.W - margin:
-			ref_ok = false
-			break
+			return [clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+				"a version 2 frame is missing the official")]
+		if float(r[0]) < margin or float(r[0]) > GoalHighlight.PITCH_L - margin \
+				or float(r[1]) < margin or float(r[1]) > GoalHighlight.PITCH_W - margin:
+			return [clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+				"the official is off the pitch")]
 		if absf(float(r[2])) + absf(float(r[3])) < 0.01:
-			ref_ok = false
-			break
-	if not ref_ok:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_REFEREE,
-			"a version 2 frame is missing an in-bounds official"))
-	if str(row.get("source", "")) != "auto":
-		return found
-	if not frames.is_empty() and int((frames[frames.size() - 1] as Dictionary).get("g", 0)) != 1:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL,
-			"the clip's last frame does not show the goal"))
-	var block = clip.get("goal", {})
-	if block is Dictionary and not (block as Dictionary).is_empty():
-		found.append_array(_block_checks(row, block as Dictionary))
+			return [clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+				"the official has no facing")]
+	return []
+
+
+static func _goal_frame_checks(frames: Array, goal_frame: int, request: Dictionary,
+		block: Dictionary) -> Array:
+	var found: Array = []
+	if goal_frame < 0 or goal_frame >= frames.size():
+		return [clip_breach(MatchReportConstraints.ID_CLIP_GOAL_FRAME,
+			"the pack names no goal frame")]
+	if int((frames[goal_frame] as Dictionary).get("g", 0)) != 1:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL_FRAME,
+			"the goal frame does not show the goal"))
+	var scorer := str(request.get("scorer_id", ""))
+	if scorer != "" and str(block.get("scorer_key", "")) != scorer:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL_FRAME,
+			"the goal frame credits another scorer"))
 	return found
 
 
-static func _block_checks(row: Dictionary, block: Dictionary) -> Array:
+static func _block_checks(block: Dictionary, request: Dictionary) -> Array:
 	var found: Array = []
-	if int(block.get("minute", -1)) != int(row.get("minute", 0)):
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL,
-			"the engine block's minute does not match the clip row"))
-	var scorer := str(row.get("scorer_id", ""))
-	if scorer != "" and str(block.get("scorer_key", "")) != scorer:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL,
+	var scorer := str(request.get("scorer_id", ""))
+	var assist := str(request.get("assist_id", ""))
+	var penalty := bool(request.get("penalty", false))
+	if str(block.get("scorer_key", "")) != scorer:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the engine block names another scorer"))
-	var penalty := int(row.get("penalty", 0)) == 1
 	if bool(block.get("penalty", false)) != penalty:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL,
-			"the engine block's penalty flag does not match the clip row"))
-	var assist := str(row.get("assist_id", ""))
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"the engine block's penalty flag does not match the row"))
+	if int(block.get("minute", -1)) != int(request.get("minute", 0)):
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"the engine block's minute does not match the row"))
+	if penalty and assist != "":
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"a penalty row carries an assist"))
+	if assist != "" and assist == scorer:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"the assist is the scorer"))
 	if not penalty and assist != "" and str(block.get("assist_key", "")) != assist:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_GOAL,
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the tagged assist did not survive the shot"))
 	return found
+
+
+static func _score_checks(frames: Array, goal_frame: int, request: Dictionary) -> Array:
+	var found: Array = []
+	var after: Array = request.get("score_after", [0, 0])
+	var home := str(request.get("home", ""))
+	var club := str(request.get("club_id", home))
+	var side := 0 if club == home else 1
+	var before := [int(after[0]), int(after[1])]
+	before[side] = maxi(int(before[side]) - 1, 0)
+	var last: Dictionary = frames[frames.size() - 1]
+	var last_score: Array = last.get("s", [0, 0])
+	if int(last_score[0]) != int(after[0]) or int(last_score[1]) != int(after[1]):
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_SCORE_LINE,
+			"the last frame does not carry score_after"))
+	for i in range(frames.size()):
+		var score: Array = (frames[i] as Dictionary).get("s", [0, 0])
+		var expected := before if i < goal_frame else after
+		if int(score[0]) != int(expected[0]) or int(score[1]) != int(expected[1]):
+			found.append(clip_breach(MatchReportConstraints.ID_CLIP_SCORE_LINE,
+				"frame %d carries the wrong score" % i))
+			break
+	return found
+
+
+static func _minute_checks(frames: Array, goal_frame: int, request: Dictionary) -> Array:
+	if goal_frame < 0 or goal_frame >= frames.size():
+		return []
+	var clock := float((frames[goal_frame] as Dictionary).get("c", 0.0))
+	if int(ceil(clock / 60.0)) != int(request.get("minute", 0)):
+		return [clip_breach(MatchReportConstraints.ID_CLIP_MINUTE,
+			"the goal frame reads the wrong minute")]
+	return []
 
 
 static func evaluate(events: Array, clips: Array, home: String, away: String,

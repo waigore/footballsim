@@ -42,8 +42,24 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-14 | A played fixture's goal-event count equals its saved score on each side. | A, B |
 | C-MATCH-15 | Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture. | A, B |
 | C-MATCH-16 | The tie winner still matches the score, extra time and penalties rule; the report never changes it. | A, B |
-| C-MATCH-17 | An auto goal clip ends as its report goal: the last frame shows the goal, the engine block's scorer key, minute and penalty flag equal the clip row, and a tagged assist survives the shot. | A, B |
-| C-MATCH-18 | A version 2 goal-clip frame carries the referee's on-pitch position and facing; a version 1 frame carries no referee fields. | A, B |
+| C-MATCH-17 | A pack's goal frame credits the report's scorer: the frame the engine block names shows the goal (g = 1) and the block's scorer key equals the report scorer. | A, B |
+| C-MATCH-18 | A pack's engine block equals the report row: same scorer, same assist when tagged, no assist on a penalty row, the assist is never the scorer, and the block's minute equals the row's. | A, B |
+| C-MATCH-19 | A pack's last frame carries score_after, and every frame before the goal frame carries the score before it. | A, B |
+| C-MATCH-20 | Every version 2 frame carries the referee's position and facing. On-pitch means 3 <= x <= L-3 and 3 <= y <= W-3, the bounds the engine clamps to. A version 1 frame carries no referee field. | A, B |
+| C-MATCH-21 | The goal frame's clock reads the report's minute: ceil(clock / 60) equals the report minute. | A, B |
+| C-MATCH-22 | The same seed, XI and report row rebuild a byte-identical pack after GoalHighlight.pack; a changed seed changes it. | B |
+| C-MATCH-23 | The auto draw path builds packs through the director, and no goal_vignette module exists in the tree. | A |
+| C-MATCH-24 | A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame. | A, B |
+
+### Goal-clip terms
+
+- **on-pitch**: `3 <= x <= L-3` and `3 <= y <= W-3`, the same bounds
+  `_update_referee` clamps to.
+- **reads the minute**: `ceil(clock / 60) == report minute`.
+- **same pack**: byte equality after `GoalHighlight.pack`, not frame equality;
+  compression is deterministic in Godot, so the byte compare is the stricter
+  claim. The invariant is over `(seed, XI, report row)`, because the XI depends
+  on availability, ineligibility and lineup state at draw time.
 
 ## The defects this domain fixes
 
