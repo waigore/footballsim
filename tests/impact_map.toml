@@ -215,6 +215,7 @@ suites = [
   "test_finishing.gd",
   "test_restart_judgement.gd",
   "test_tactics.gd",
+  "test_match_ai_shapes.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
@@ -1049,6 +1050,24 @@ domain = "match_engine"
 # Off-ball shape, press and marks: still the brain's suite (tactics + laws).
 [[rules]]
 match = "scripts/sim/match/match_ai_shapes.gd*"
+domain = "match_engine"
+
+# One phase per module: attacking runs, defensive block and marks, the press,
+# and the keeper's line. All read by the shape pass the tactics suite pins.
+[[rules]]
+match = "scripts/sim/match/match_ai_attack.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_defence.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_pressing.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_keeper.gd*"
 domain = "match_engine"
 
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
