@@ -54,7 +54,7 @@ func handle(event: InputEvent, point: Vector2) -> bool:
 	return true
 
 
-static func key_press(sheet, code: int, shift := false) -> bool:
+static func key_press(sheet: Object, code: int, shift := false) -> bool:
 	if sheet == null:
 		return false
 	if shift and _key_takes_shift(sheet):
@@ -62,7 +62,7 @@ static func key_press(sheet, code: int, shift := false) -> bool:
 	return bool(sheet.key(code))
 
 
-static func _key_takes_shift(sheet) -> bool:
+static func _key_takes_shift(sheet: Object) -> bool:
 	for meta in sheet.get_method_list():
 		if str(meta.get("name", "")) == "key":
 			return (meta.get("args", []) as Array).size() >= 2
