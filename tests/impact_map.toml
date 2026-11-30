@@ -744,6 +744,8 @@ suites = [
   # The Simplified / Full attribute sheet and the shared view preference (#411).
   "test_attr_view.gd",
   "test_fc_ratings.gd",
+  # The encyclopedia Control row, strip and chrome widgets (#514).
+  "test_ui_wiki_body.gd",
   "test_hud_layout.gd",
   "test_hud_chrome.gd",
   "test_touch_flow.gd",
@@ -2144,6 +2146,17 @@ domain = "league_ui"
 [[rules]]
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
+
+# Encyclopedia row, strip and chrome widgets (#514): their own suite and the
+# wiki suites that mount them, ahead of ui/components/** so a widget edit does
+# not only run the theme suite.
+[[rules]]
+match = "ui/components/wiki_*.gd*"
+domain = "wiki"
+
+[[rules]]
+match = "tests/test_ui_wiki_body.gd*"
+domain = "wiki"
 
 [[rules]]
 match = "ui/components/**"
