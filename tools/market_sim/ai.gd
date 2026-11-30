@@ -20,7 +20,7 @@ static func run(options: Dictionary) -> Dictionary:
 	if not LeagueRules.ADVANCE_MODES.has(mode):
 		mode = "fixture_days"
 	var comps := competitions(int(options.get("clubs", "172")))
-	var season := LeagueSeason.create("AI Sandbox", "generated", mode, seed_value, comps, false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ai", seed_value, comps, false, [], false, mode)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -34,6 +34,7 @@ static func run(options: Dictionary) -> Dictionary:
 		season.advance()
 		guard += 1
 	var transcript := deals(season)
+	var wars := war_rows()
 	var signed := 0
 	var reasons := {}
 	var spread := {}
@@ -45,24 +46,33 @@ static func run(options: Dictionary) -> Dictionary:
 			reasons[reason] = int(reasons.get(reason, 0)) + 1
 		var band := _band(int(entry.get("value", 0)))
 		spread[band] = int(spread.get(band, 0)) + 1
-	var fingerprint := str(JSON.stringify(transcript).hash())
+	var fingerprint := str(JSON.stringify({"deals": transcript, "wars": wars}).hash())
 	var stranded := stranded_clubs()
 	var ok := signed > 0 and stranded.is_empty()
-	print("ai: %d clubs, %d days, %d deals signed, fingerprint %s" % [
-		clubs, days, signed, fingerprint])
-	print("  spread %s" % spread)
+	MarketSandbox.say("ai: %d clubs, %d days, %d deals signed, %d wars, fingerprint %s" % [
+		clubs, days, signed, wars.size(), fingerprint])
+	MarketSandbox.say("  spread %s" % spread)
 	if not stranded.is_empty():
-		print("  stranded %s" % stranded)
+		MarketSandbox.say("  stranded %s" % stranded)
 	for entry in transcript.slice(0, 12):
-		print("  %s %s -> %s  %s  %s" % [str(entry.get("date", "")),
+		MarketSandbox.say("  %s %s -> %s  %s  %s" % [str(entry.get("date", "")),
 			str(entry.get("from", "")), str(entry.get("to", "")),
 			MarketCurrency.format(int(entry.get("fee", 0))), str(entry.get("state", ""))])
 	season.close()
 	return {
 		"ok": ok, "mode": mode, "clubs": clubs, "days": days, "signed": signed,
 		"fingerprint": fingerprint, "spread": spread, "reasons": reasons,
-		"stranded": stranded, "deals": transcript,
+		"stranded": stranded, "deals": transcript, "wars": wars,
 	}
+
+
+static func war_rows() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id, player_id, from_club_id, state, winner_bid_id, winner_deal_id, "
+			+ "closes_on FROM market_war ORDER BY id;"):
+		out.append(row)
+	return out
 
 
 static func competitions(clubs: int) -> Array:

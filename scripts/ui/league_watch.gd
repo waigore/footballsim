@@ -5,13 +5,18 @@ extends RefCounted
 const BUDGET_USEC := 30000
 
 var host = null
+var port: HostPort = null
+var match_port: MatchPort = null
 
 var engine = null
 
 var briefing: Dictionary = {}
+var match_rules: Dictionary = {}
 
 func _init(owner) -> void:
 	host = owner
+	port = HostPort.new(owner.game)
+	match_port = MatchPort.new(owner.game)
 
 func settling() -> bool:
 	return engine != null
@@ -23,15 +28,16 @@ func leave() -> bool:
 	var season: LeagueSeason = host.season
 	if engine != null or season == null or season.watching_fixture == "":
 		return false
-	if host.game == null or host.game.engine == null:
+	if not port.alive() or match_port.engine() == null:
 		return false
-	engine = host.game.engine
+	engine = match_port.engine()
 	season.finishing = true
-	if engine.event_fired.is_connected(host.game._on_engine_event):
-		engine.event_fired.disconnect(host.game._on_engine_event)
+	var handler: Callable = match_port.on_engine_event()
+	if handler.is_valid() and engine.event_fired.is_connected(handler):
+		engine.event_fired.disconnect(handler)
 	host._activate()
 	if host.screen != null:
-		host.screen.open_season(season)
+		host.screen.pages.open_season(season)
 	return true
 
 
@@ -50,24 +56,30 @@ func tick() -> void:
 		return
 	var done = engine
 	engine = null
-	if not host.game.result_recorded:
-		host.game.result_recorded = PLSimStats.record_match(done)
+	if not match_port.result_recorded():
+		match_port.set_result_recorded(PLSimStats.record_match(done))
 
 
 func clear() -> void:
 	engine = null
 	briefing = {}
+	match_rules = {}
 
 
 func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	briefing = {"home": home, "away": away, "fixture": fixture_id}
 	var season: LeagueSeason = host.season
 	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
+	match_rules = MatchBenchRules.for_fixture(str(fx.get("competition_id", "")),
+		str(fx.get("stage", "")), int(fx.get("leg", 1)))
+	if port.game != null and "match_rules" in port.game:
+		port.game.match_rules = match_rules.duplicate(true)
 
-	MatchBilling.bind_scene(host.game, home, fx)
-	if host.game.prematch != null:
+	MatchBilling.bind_scene(port.game, home, fx)
+	var prematch = match_port.prematch()
+	if prematch != null:
 		var req := PreMatchModel.build(home, away, fx, season)
-		host.game.prematch.ask(req, Callable(self, "kick_briefing"), Callable(self, "back_from_briefing"))
+		prematch.ask(req, Callable(self, "kick_briefing"), Callable(self, "back_from_briefing"))
 		return
 	start_watch(home, away)
 
@@ -84,7 +96,7 @@ func back_from_briefing() -> void:
 		host.layer.visible = true
 	if host.screen != null:
 		host.screen.refresh()
-	host.game.paused = true
+	port.set_paused(true)
 
 func start_watch(home: String, away: String) -> void:
 	briefing = {}
@@ -95,14 +107,13 @@ func start_watch(home: String, away: String) -> void:
 		host.screen.focus.blur()
 	if host.result != null:
 		host.result.clear()
-	host.game.home_id = home
-	host.game.away_id = away
-	host.game.seeded += randi_range(1, 9999)
-	host.game.match_started = true
-	host.game.new_match(host.game.seeded)
-	host.game.paused = false
-	if host.game.hud_layer != null:
-		host.game.hud_layer.visible = true
+	match_port.set_teams(home, away)
+	match_port.set_match_started(true)
+	match_port.new_match()
+	if port.game != null and "engine" in port.game and port.game.engine != null:
+		port.game.engine.requires_winner = bool(match_rules.get("extra_time", false))
+	port.set_paused(false)
+	port.set_hud_visible(true)
 
 
 func on_goal_highlight(fixture_id: String, goal_index: int) -> void:
@@ -113,16 +124,14 @@ func on_goal_highlight(fixture_id: String, goal_index: int) -> void:
 		return
 	if host.layer != null:
 		host.layer.visible = false
-	if host.game.hud_layer != null:
-		host.game.hud_layer.visible = true
-	host.game.play_goal_clip(pack, on_goal_clip_done)
+	port.set_hud_visible(true)
+	match_port.play_goal_clip(pack, on_goal_clip_done)
 
 func on_goal_clip_done() -> void:
-	if host == null or host.game == null or host.screen == null:
+	if host == null or not port.alive() or host.screen == null:
 		return
-	host.game.paused = true
-	if host.game.hud_layer != null:
-		host.game.hud_layer.visible = false
+	port.set_paused(true)
+	port.set_hud_visible(false)
 	if host.layer != null:
 		host.layer.visible = true
 	host.screen.refresh()

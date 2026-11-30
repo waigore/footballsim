@@ -64,7 +64,7 @@ func has_id(id: String) -> bool:
 
 func open_wizard() -> void:
 	game.menus.open_menu()
-	for b in MenuScreen.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
 		if str(b["id"]) == "new_league":
 			press((b["rect"] as Rect2).get_center())
 			return
@@ -92,14 +92,14 @@ func open_cups() -> void:
 func test_the_wizard_defaults_every_active_country_on() -> void:
 	open_wizard()
 	assert_eq(screen().mode, "wizard", "NEW LEAGUE did not open the form")
-	assert_eq(screen().wizard.get("cups_off", []), [], "the wizard does not start with every cup on")
+	assert_eq(screen().state.wizard.get("cups_off", []), [], "the wizard does not start with every cup on")
 	assert_true(has_id("wcups:England"), "an England league is active with no DOMESTIC CUPS switch")
 	assert_false(has_id("wcups:Spain"), "Spain has no active league but offers its cups")
 	press_id("wcups:England")
-	assert_eq(screen().wizard["cups_off"], ["England"], "the cups switch did not turn England off")
+	assert_eq(screen().state.wizard["cups_off"], ["England"], "the cups switch did not turn England off")
 	press_id("wleague:LL")
 	assert_true(has_id("wcups:Spain"), "La Liga did not bring its cups switch")
-	assert_true(screen().wizard["competitions"].has("LL"), "the second league left the form")
+	assert_true(screen().state.wizard["competitions"].has("LL"), "the second league left the form")
 	press_id("wleague:PL")
 	assert_false(has_id("wcups:England"), "England lost its league but kept its cups switch")
 	assert_true(has_id("wcups:Spain"), "Spain lost its cups switch with its league still on")
@@ -108,10 +108,10 @@ func test_the_italian_cups_switch_follows_serie_a() -> void:
 	open_wizard()
 	assert_false(has_id("wcups:Italy"), "Italy offered cups with no Italian league on")
 	press_id("wleague:SA")
-	assert_true(screen().wizard["competitions"].has("SA"), "Serie A left the form")
+	assert_true(screen().state.wizard["competitions"].has("SA"), "Serie A left the form")
 	assert_true(has_id("wcups:Italy"), "Serie A did not bring the Italian cups switch")
 	press_id("wcups:Italy")
-	assert_eq(screen().wizard["cups_off"], ["Italy"], "the Italian cups switch did not turn off")
+	assert_eq(screen().state.wizard["cups_off"], ["Italy"], "the Italian cups switch did not turn off")
 	press_id("wleague:SA")
 	assert_false(has_id("wcups:Italy"), "Serie A lost its league but kept its cups switch")
 
@@ -208,7 +208,7 @@ func test_a_played_cup_tie_opens_its_report() -> void:
 	assert_true(has_id("cupmatch:" + door), "a played tie has no report door")
 	press_id("cupmatch:" + door)
 	assert_eq(screen().mode, "report", "a played tie did not open its report")
-	assert_false((screen().report as Dictionary).is_empty(), "the cup report has no fixture")
+	assert_false((screen().state.report as Dictionary).is_empty(), "the cup report has no fixture")
 
 func test_the_draw_ceremony_reads_the_settled_draw_and_skips() -> void:
 	create_season()
@@ -220,12 +220,12 @@ func test_the_draw_ceremony_reads_the_settled_draw_and_skips() -> void:
 	assert_eq(screen().mode, "cup_draw", "the DRAW door did not open the ceremony")
 	var pairs: Array = screen().current_view().get("pairs", [])
 	assert_eq(pairs.size(), before.size(), "the ceremony does not read every settled pair")
-	assert_eq(int(screen().draw_state["shown"]), 0, "the ceremony opened fully revealed")
+	assert_eq(int(screen().state.draw_state["shown"]), 0, "the ceremony opened fully revealed")
 	LeagueCupDoors.tick(screen(), LeagueCupDrawSheet.REVEAL + 0.01)
-	assert_eq(int(screen().draw_state["shown"]), 1, "the ceremony revealed no row on its clock")
+	assert_eq(int(screen().state.draw_state["shown"]), 1, "the ceremony revealed no row on its clock")
 	assert_true(has_id("skiptodraw"), "the ceremony has no SKIP door")
 	press_id("skiptodraw")
-	assert_eq(int(screen().draw_state["shown"]), pairs.size(), "SKIP did not settle the draw")
+	assert_eq(int(screen().state.draw_state["shown"]), pairs.size(), "SKIP did not settle the draw")
 	press_id("back")
 	assert_eq(screen().mode, "cup", "BACK left the cup for another page")
 	var after := LeagueCupView.fixtures_of("EFLC", stage)

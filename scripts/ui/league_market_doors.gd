@@ -9,10 +9,21 @@ static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("deal:"):
 		open_deal(screen, id.substr(5))
 		return true
+	if id.begins_with("war:"):
+		open_war(screen, id.substr(4))
+		return true
 	if id.begins_with("god:"):
 		god(screen, id.substr(4))
 		return true
 	return false
+
+
+static func open_war(screen: Object, war_id: String) -> void:
+	if war_id == "":
+		return
+	screen.war_id = war_id
+	LeagueDoors.go(screen, screen.MODE_WAR)
+	screen.refresh()
 
 
 static func open_deal(screen: Object, deal_id: String) -> void:
@@ -40,6 +51,13 @@ static func god(screen: Object, rest: String) -> void:
 			out = MarketDeals.block(deal_id, date)
 		"rewrite":
 			out = MarketDeals.rewrite(deal_id, rewrite_terms(deal_id), date)
+		"forcewar":
+			var cut_bid := deal_id.find(":bid:")
+			if cut_bid > 0:
+				out = MarketWars.force(deal_id.substr(0, cut_bid), deal_id.substr(cut_bid + 1),
+					date)
+		"blockwar":
+			out = MarketWars.block(deal_id, date)
 	if not out.is_empty():
 		screen.market_view = "%s:%s" % [str(out.get("state", "")), str(out.get("reason", ""))]
 	screen.refresh()

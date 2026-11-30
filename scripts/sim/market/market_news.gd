@@ -7,8 +7,18 @@ const SIGNED := "signed"
 const BLOCKED := "blocked"
 const FAILED := "failed"
 const FORCED := "forced"
+const INTEREST_OPEN := "interest_open"
+const BID_RAISED := "bid_raised"
+const BID_WITHDRAWN := "bid_withdrawn"
+const WAR_RESOLVED := "war_resolved"
+const WAR_COLLAPSED := "war_collapsed"
+const WAR_BLOCKED := "war_blocked"
+const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
+	WAR_BLOCKED]
+const WAR_LIVE := "war_live"
 
 const CAP := 500
+const DIGEST_ROWS := 12
 const RUMOUR_FEE := 5_000_000
 const RUMOUR_TOP := 6
 
@@ -31,6 +41,8 @@ static func on_state(deal_id: String, state: String, date: String) -> void:
 		return
 	var deal := MarketDealRecords.load(deal_id)
 	if deal.is_empty():
+		return
+	if str(deal.get("war_id", "")) != "":
 		return
 	if state == MarketDealRecords.NEGOTIATING:
 		if worthy(deal):
@@ -73,10 +85,32 @@ static func create(kind: String, deal: Dictionary, date: String) -> bool:
 	var season := int(deal.get("season_index", 0))
 	var ok := PLDatabase.execute(
 		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
-		+ "from_club_id, to_club_id, club_id, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
 		[season, date, kind, deal_id, str(deal.get("player_id", "")),
 		 str(deal.get("from_club_id", "")), str(deal.get("to_club_id", "")),
-		 str(deal.get("to_club_id", "")), key])
+		 str(deal.get("to_club_id", "")), str(deal.get("war_id", "")), key])
+	if not ok:
+		return false
+	prune(season)
+	return true
+
+
+static func war(kind: String, war: Dictionary, date: String, bidder_id: String = "",
+		_detail: String = "") -> bool:
+	if not available() or kind == "" or str(war.get("id", "")) == "":
+		return false
+	var war_id := str(war.get("id", ""))
+	var key := "%s|%s|%s" % [war_id, kind, bidder_id]
+	if not PLDatabase.row("SELECT id FROM market_news WHERE dedupe_key = ?;", [key]).is_empty():
+		return false
+	var season := int(war.get("season_index", 0))
+	var ok := PLDatabase.execute(
+		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+		[season, date, kind, "", str(war.get("player_id", "")),
+		 str(war.get("from_club_id", "")), bidder_id, bidder_id, war_id, key])
 	if not ok:
 		return false
 	prune(season)
@@ -111,7 +145,57 @@ static func count(season_index: int = -1) -> int:
 static func digest(date: String) -> Array:
 	if date == "" or not available():
 		return []
-	return feed(-1, 12, date)
+	var out := feed(-1, DIGEST_ROWS, date)
+	var seen := {}
+	for item in out:
+		var war_id := str((item as Dictionary).get("war_id", ""))
+		if war_id != "":
+			seen[war_id] = true
+	out.append_array(_live(date, seen))
+	out.sort_custom(_newest_first)
+	if out.size() > DIGEST_ROWS:
+		out.resize(DIGEST_ROWS)
+	return out
+
+
+static func _newest_first(a: Dictionary, b: Dictionary) -> bool:
+	var left := str(a.get("date", ""))
+	var right := str(b.get("date", ""))
+	if left != right:
+		return left > right
+	return int(a.get("id", 0)) > int(b.get("id", 0))
+
+
+static func _live(date: String, seen: Dictionary) -> Array:
+	var out: Array = []
+	if PLDatabase.row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_war';").is_empty():
+		return out
+	for row in PLDatabase.rows(
+			"SELECT w.id, w.season_index, w.player_id, w.from_club_id, "
+			+ "COALESCE((SELECT MAX(e.date) FROM market_war_event e WHERE e.war_id = w.id), "
+			+ "w.opens_on) AS last_on, "
+			+ "COALESCE((SELECT MAX(e.id) FROM market_war_event e WHERE e.war_id = w.id), 0) "
+			+ "AS last_event FROM market_war w WHERE w.state = 'open' AND w.closes_on >= ? "
+			+ "ORDER BY last_on DESC, w.id DESC;", [date]):
+		var war: Dictionary = row
+		var war_id := str(war.get("id", ""))
+		if war_id == "" or seen.has(war_id):
+			continue
+		var item := {
+			"id": int(war.get("last_event", 0)), "season_index": int(war.get("season_index", 0)),
+			"date": str(war.get("last_on", "")), "kind": WAR_LIVE, "deal_id": "",
+			"player_id": str(war.get("player_id", "")),
+			"from_club_id": str(war.get("from_club_id", "")), "to_club_id": "", "club_id": "",
+			"war_id": war_id,
+		}
+		item["player_name"] = str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
+			[str(war.get("player_id", ""))]).get("name", ""))
+		item["from_name"] = _club_name(str(war.get("from_club_id", "")))
+		item["to_name"] = ""
+		item["headline"] = headline(item)
+		out.append(item)
+	return out
 
 
 static func feed(season_index: int = -1, limit: int = 50, date: String = "") -> Array:
@@ -156,6 +240,20 @@ static func headline(item: Dictionary) -> String:
 			return "GOD BLOCKS %s TO %s" % [who.to_upper(), to.to_upper()]
 		FAILED:
 			return "%s MOVE FALLS THROUGH" % who.to_upper()
+		INTEREST_OPEN:
+			return "%s IN DEMAND AS BIDDING OPENS" % who.to_upper()
+		BID_RAISED:
+			return "%s BID RISES FOR %s" % [to.to_upper(), who.to_upper()]
+		BID_WITHDRAWN:
+			return "%s WITHDRAWS FROM THE RACE FOR %s" % [to.to_upper(), who.to_upper()]
+		WAR_RESOLVED:
+			return "%s JOINS %s" % [who.to_upper(), to.to_upper()]
+		WAR_COLLAPSED:
+			return "%s MOVE COLLAPSES" % who.to_upper()
+		WAR_BLOCKED:
+			return "GOD BLOCKS THE MOVE FOR %s" % who.to_upper()
+		WAR_LIVE:
+			return "%s STILL IN DEMAND" % who.to_upper()
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
 
 

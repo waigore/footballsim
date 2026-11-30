@@ -21,24 +21,62 @@ const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
 const SCREEN_NONE := ""
 
-var screen := SCREEN_NONE
-var prev_screen := SCREEN_NONE
-var has_match := false
-var volume: float = Prefs.DEFAULT_BGM
+var state := ShellUiState.new()
+var bus: UiBus = null
 
+var screen: String:
+	get:
+		return state.screen
+	set(value):
+		if state.screen == value:
+			return
+		state.open(value, state.prev_screen)
+		if bus != null:
+			bus.announce_screen(value)
 
-var hud_visible: bool = Prefs.DEFAULT_HUD
+var prev_screen: String:
+	get:
+		return state.prev_screen
+	set(value):
+		state.prev_screen = value
 
+var has_match: bool:
+	get:
+		return state.has_match
+	set(value):
+		state.set_has_match(value)
 
-var match_mode: String = Prefs.DEFAULT_MODE
-var prefs_path: String = Prefs.PATH
+var volume: float:
+	get:
+		return state.volume
+	set(value):
+		state.set_volume(value)
+
+var hud_visible: bool:
+	get:
+		return state.hud_visible
+	set(value):
+		state.set_hud(value)
+
+var match_mode: String:
+	get:
+		return state.match_mode
+	set(value):
+		state.set_mode(value)
+
+var prefs_path: String:
+	get:
+		return state.prefs_path
+	set(value):
+		state.prefs_path = value
+
 var ui_scale := 1.0
 var touch := false
 
 var fonts: Dictionary = {}
 var menu: MenuScreen = null
 var settings: SettingsScreen = null
-var confirm: ConfirmPrompt = null
+var confirm: ConfirmSheet = null
 var music: MenuMusic = null
 var stills: Array = []
 var motion := 0.0
@@ -47,28 +85,41 @@ var motion := 0.0
 var scrim: GradientTexture2D = null
 var input: AppShellInput = null
 var paint: AppShellPaint = null
+var nav: AppShellNav = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	fonts = UiChrome.fonts()
 	menu = MenuScreen.new()
+	add_child(menu)
 	settings = SettingsScreen.new()
-	confirm = ConfirmPrompt.new()
+	add_child(settings)
+	confirm = ConfirmSheet.new()
+	add_child(confirm)
 	music = MenuMusic.new()
 	add_child(music)
 	volume = Prefs.load_bgm(prefs_path)
 	hud_visible = Prefs.load_hud(prefs_path)
 	match_mode = Prefs.load_mode(prefs_path)
 	music.set_volume(volume)
-	for path in MenuScreen.STILL_PATHS:
+	for path in MenuStills.PATHS:
 		var tex = load(path)
 		if tex != null:
 			stills.append(tex)
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
 	paint = AppShellPaint.new(self)
+	nav = AppShellNav.new(self)
+	confirm.confirmed.connect(nav.on_confirm_quit)
+	confirm.cancelled.connect(nav.cancel_confirm)
+	state.changed.connect(_on_state_changed)
 	visible = false
+
+func _on_state_changed(scope: String) -> void:
+	if scope == "volume" and music != null:
+		music.set_volume(state.volume)
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	if not active():
@@ -84,90 +135,6 @@ func design_vp() -> Vector2:
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		vp = get_viewport().get_visible_rect().size / maxf(ui_scale, 0.001)
 	return vp
-
-
-func open_menu(has_match_now: bool) -> void:
-	has_match = has_match_now
-	screen = SCREEN_MENU
-	prev_screen = SCREEN_NONE
-	volume = Prefs.load_bgm(prefs_path)
-	if menu != null:
-		menu.has_match = has_match_now
-	if music != null:
-		music.set_volume(volume)
-		music.play_menu()
-	visible = true
-	queue_redraw()
-	screen_changed.emit()
-
-func open_settings() -> void:
-	screen = SCREEN_SETTINGS
-	prev_screen = SCREEN_NONE
-
-
-	volume = Prefs.load_bgm(prefs_path)
-	hud_visible = Prefs.load_hud(prefs_path)
-	match_mode = Prefs.load_mode(prefs_path)
-	if music != null:
-		music.play_menu()
-	visible = true
-	queue_redraw()
-	screen_changed.emit()
-
-func open_quit_confirm() -> void:
-	if screen == SCREEN_CONFIRM:
-		return
-	prev_screen = screen
-	screen = SCREEN_CONFIRM
-	visible = true
-	queue_redraw()
-	screen_changed.emit()
-
-func back_to_menu() -> void:
-	open_menu(has_match)
-
-
-func close(keep_music: bool = false) -> void:
-	screen = SCREEN_NONE
-	prev_screen = SCREEN_NONE
-	visible = false
-	if music != null and not keep_music:
-		music.stop()
-	screen_changed.emit()
-
-func cancel_confirm() -> void:
-	if screen != SCREEN_CONFIRM:
-		return
-	prev_screen = SCREEN_NONE if prev_screen == SCREEN_CONFIRM else prev_screen
-	if prev_screen == SCREEN_SETTINGS:
-		screen = SCREEN_SETTINGS
-		prev_screen = SCREEN_NONE
-		visible = true
-	elif prev_screen == SCREEN_MENU:
-		open_menu(has_match)
-	else:
-		screen = SCREEN_NONE
-		prev_screen = SCREEN_NONE
-		visible = false
-	queue_redraw()
-	screen_changed.emit()
-
-func set_volume(v: float) -> void:
-	volume = Prefs.clamp_volume(v)
-	Prefs.save_bgm(volume, prefs_path)
-	if music != null:
-		music.set_volume(volume)
-	queue_redraw()
-
-
-func set_match_mode(mode: String) -> void:
-	var next := Prefs.normalize_mode(mode)
-	if next == match_mode:
-		return
-	match_mode = next
-	Prefs.save_mode(match_mode, prefs_path)
-	match_mode_changed.emit(match_mode)
-	queue_redraw()
 
 
 func button_at(p: Vector2) -> String:

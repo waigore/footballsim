@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-GEOM-01",
+      "text": "Every active league competition holds exactly the club count its rules declare.",
+      "tiers": ["A", "B", "C"],
+      "scope": "league",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-02",
+      "text": "A club holds at most one live European entry; a drop-down row is the named exception.",
+      "tiers": ["A", "C"],
+      "scope": "europe",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-03",
+      "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier.",
+      "tiers": ["A", "B", "C"],
+      "scope": "league",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-04",
+      "text": "A promotion and relegation pair swaps equal sizes.",
+      "tiers": ["A", "C"],
+      "scope": "pyramid",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-05",
+      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs.",
+      "tiers": ["A", "C"],
+      "scope": "cup",
+      "owner": "season-geometry"
+    }
+  ]
+}

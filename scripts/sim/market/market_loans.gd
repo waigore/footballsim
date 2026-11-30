@@ -34,6 +34,7 @@ static func propose(save_in: Variant, parent_id: String, loanee_id: String, play
 		"wage_loanee": loanee_share,
 		"fee": int(terms.get("fee", 0)), "option_kind": str(terms.get("option_kind", "none")),
 		"buy_fee": int(terms.get("buy_fee", 0)),
+		"years": maxi(int(terms.get("years", 3)), 1),
 		"trigger_kind": str(terms.get("trigger_kind", "")),
 		"trigger_value": str(terms.get("trigger_value", "")),
 		"status": MarketLoanRecords.ACTIVE,
@@ -98,7 +99,7 @@ static func return_loan(loan_id: String, date: String) -> Dictionary:
 	return answer(loan_id)
 
 
-static func buy(loan_id: String, date: String) -> Dictionary:
+static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
@@ -108,7 +109,7 @@ static func buy(loan_id: String, date: String) -> Dictionary:
 	var loanee := str(loan.get("loanee_club_id", ""))
 	var player_id := str(loan.get("player_id", ""))
 	var contract := MarketDealRecords.active_contract(player_id)
-	var seasons := 4
+	var seasons := maxi(int(loan.get("years", "3")), 1)
 	var terms := {
 		"fee": int(loan.get("buy_fee", 0)),
 		"wage": int(contract.get("wage", 0)),
@@ -124,9 +125,11 @@ static func buy(loan_id: String, date: String) -> Dictionary:
 		return {"ok": false, "reason": "no_deal"}
 	PLDatabase.execute("UPDATE deal SET kind = 'loan_converted', season_index = ? WHERE id = ?;",
 		[int(loan.get("season_index", 0)), deal_id])
+	if bool(mode.get("force", false)):
+		PLDatabase.execute("UPDATE deal SET god = 'force' WHERE id = ?;", [deal_id])
 	MarketLoanRecords.update(loan_id, {"deal_id": deal_id})
-	var agreed := MarketDeals.agree(deal_id, date, {})
-	var sealed := MarketDeals.seal(deal_id, date, {})
+	var agreed := MarketDeals.agree(deal_id, date, mode)
+	var sealed := MarketDeals.seal(deal_id, date, mode)
 	if str(sealed.get("state", "")) != MarketDealRecords.SIGNED:
 		return {"ok": false, "loan": loan_id, "deal": deal_id,
 			"reason": str(sealed.get("reason", ""))}
@@ -174,6 +177,7 @@ static func answer(loan_id: String) -> Dictionary:
 		"end_date": str(loan.get("end_date", "")),
 		"option_kind": str(loan.get("option_kind", "none")),
 		"buy_fee": int(loan.get("buy_fee", 0)),
+		"years": maxi(int(loan.get("years", 3)), 1),
 		"trigger_kind": str(loan.get("trigger_kind", "")),
 	}
 
@@ -186,6 +190,7 @@ static func terms_of(loan: Dictionary) -> Dictionary:
 		"end_date": str(loan.get("end_date", "")),
 		"option_kind": str(loan.get("option_kind", "none")),
 		"buy_fee": int(loan.get("buy_fee", 0)),
+		"years": maxi(int(loan.get("years", 3)), 1),
 		"trigger_kind": str(loan.get("trigger_kind", "")),
 		"trigger_value": str(loan.get("trigger_value", "")),
 	}

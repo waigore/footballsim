@@ -5,7 +5,8 @@ extends RefCounted
 const EARLIEST := 2700.0
 const MIN_GAP := 200.0
 
-static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float) -> bool:
+static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float,
+		break_reason: String = "") -> bool:
 	if int(m.e.teams[t]["subs_left"]) <= 0:
 		return false
 	if not at_half_time and m.e.clock < EARLIEST:
@@ -25,7 +26,7 @@ static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float
 	var p: float = clampf((0.02 + need * 0.12) * (0.60 + float(m.profiles[t].sub_style) * 0.80) + urgency, 0.0, 0.85)
 	if m.e.rng.randf() >= p:
 		return false
-	var reason := "half_time" if at_half_time else "tired"
+	var reason := break_reason if break_reason != "" else ("half_time" if at_half_time else "tired")
 	return do_sub(m, t, off, at_half_time, reason)
 
 

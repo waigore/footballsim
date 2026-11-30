@@ -10,8 +10,7 @@ extends RefCounted
 
 
 static func run(options: Dictionary) -> Dictionary:
-	var season := LeagueSeason.create("Loan Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7045")), ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("loan", int(options.get("seed", "7045")), ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -31,13 +30,14 @@ static func run(options: Dictionary) -> Dictionary:
 		"fee": int(options.get("fee", "0")),
 		"option_kind": str(options.get("option", "obligation" if trigger["kind"] != "" else "none")),
 		"buy_fee": int(options.get("buy", "3000000")),
+		"years": int(options.get("years", "3")),
 		"trigger_kind": str(trigger["kind"]), "trigger_value": str(trigger["value"]),
 	}
 	var proposed := MarketLoans.propose(season.save, parent, loanee, player, terms, date)
 	var loan_id := str(proposed.get("loan", ""))
-	print("proposed %s: %s -> %s" % [loan_id, parent, loanee])
+	MarketSandbox.say("proposed %s: %s -> %s" % [loan_id, parent, loanee])
 	var sealed := MarketLoans.seal(loan_id, date)
-	print("sealed: %s; split %d / %d" % [str(sealed.get("state", "")),
+	MarketSandbox.say("sealed: %s; split %d / %d" % [str(sealed.get("state", "")),
 		int(sealed.get("wage_parent", 0)), int(sealed.get("wage_loanee", 0))])
 	if str(trigger["kind"]) == "appearances_n":
 		PLDatabase.execute(
@@ -46,12 +46,13 @@ static func run(options: Dictionary) -> Dictionary:
 			[player, loanee, int(trigger["value"])])
 	if str(trigger["kind"]) == "season_end":
 		PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE status <> 'played';")
-	var fired := MarketLoans.fire_obligations(season.save, str(options.get("trigger_date", "2026-10-01")))
-	print("obligations fired: %d" % fired)
+	var fired := MarketLoans.fire_obligations(season.save,
+		str(options.get("trigger_date", "2026-10-01")))
+	MarketSandbox.say("obligations fired: %d" % fired)
 	var returned := {}
 	if fired == 0 and str(options.get("return", "1")) != "0":
 		returned = MarketLoans.return_loan(loan_id, str(options.get("return_date", "2027-05-31")))
-		print("returned: %s" % str(returned.get("state", "")))
+		MarketSandbox.say("returned: %s" % str(returned.get("state", "")))
 	var loan := MarketLoanRecords.load(loan_id)
 	var split_ok := int(loan.get("wage_parent", 0)) + int(loan.get("wage_loanee", 0)) == wage
 	var out := {
@@ -62,7 +63,7 @@ static func run(options: Dictionary) -> Dictionary:
 		"wage_loanee": int(loan.get("wage_loanee", 0)), "split_ok": split_ok,
 		"fired": fired, "returned": str(returned.get("state", "")),
 	}
-	print("market_sim loan: " + JSON.stringify(out))
+	MarketSandbox.say("market_sim loan: " + JSON.stringify(out))
 	season.close()
 	return out
 

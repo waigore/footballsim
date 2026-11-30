@@ -58,6 +58,7 @@
       "L1": 12000000,
       "L2": 8000000,
       "NL": 4000000,
+      "LL2": 3000000,
       "LL": 80000000,
       "BL": 70000000,
       "BL2": 20000000,
@@ -65,7 +66,40 @@
       "SB": 12000000
     },
     "default_pool": 4000000,
-    "tv_share": 0.5
+    "cup": {
+      "FAC": 6000000,
+      "EFLC": 4000000,
+      "CDR": 4000000,
+      "CI": 3000000,
+      "DFBP": 4000000
+    },
+    "supercup": {
+      "CS": 2000000,
+      "SCE": 1000000,
+      "DFLS": 1500000,
+      "SCI": 1000000
+    },
+    "cup_default": 3000000,
+    "supercup_default": 1000000,
+    "cup_round_weight": 0.45,
+    "supercup_round_weight": 0.35,
+    "uefa": {
+      "UCL": {
+        "place_pool": 50000000,
+        "win_bonus": 1400000,
+        "knockout": {"KOPO": 4000000, "R16": 6000000, "QF": 8000000, "SF": 10000000, "F": 12000000}
+      },
+      "UEL": {
+        "place_pool": 20000000,
+        "win_bonus": 600000,
+        "knockout": {"KOPO": 1200000, "R16": 2000000, "QF": 3000000, "SF": 4000000, "F": 5000000}
+      },
+      "UECL": {
+        "place_pool": 10000000,
+        "win_bonus": 300000,
+        "knockout": {"KOPO": 600000, "R16": 1000000, "QF": 1500000, "SF": 2000000, "F": 2500000}
+      }
+    }
   },
   "currency": {
     "base": "GBP",
@@ -167,6 +201,35 @@
     "seller_floor_min": 0.75,
     "seller_floor_max": 1.15,
     "clearance_batch": 40
+  },
+  "war": {
+    "min_fee": 5000000,
+    "quiet_days": 3,
+    "raise_step": 0.04,
+    "raises_per_day": 1,
+    "raise_chance": 0.35,
+    "max_live": 60,
+    "max_per_club": 3,
+    "max_bidders": 6,
+    "need_floor": 0.15,
+    "rival_ceiling": 1.15,
+    "top_reputation": 6,
+    "seed_salt_min": 20,
+    "seed_salt_max": 39,
+    "bidder": {
+      "need": 0.30,
+      "fee": 0.25,
+      "wage": 0.15,
+      "reputation": 0.12,
+      "domestic": 0.08,
+      "derby": 0.10
+    },
+    "seller": {
+      "fee": 0.60,
+      "reputation": 0.15,
+      "domestic": 0.15,
+      "derby": -0.10
+    }
   },
   "list": {
     "uefa": {

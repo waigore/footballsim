@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "penalty_with_assist",
+      "expected": ["C-MATCH-01"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, penalty) SELECT f.id, 10, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 10, 'assist', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1 OFFSET 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "assist_is_scorer",
+      "expected": ["C-MATCH-02"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 20, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 20, 'assist', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "outsider_named",
+      "expected": ["C-MATCH-03"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 30, 'goal', 'plant-outsider', f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "illegal_minute",
+      "expected": ["C-MATCH-04"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 200, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "two_exit_minutes",
+      "expected": ["C-MATCH-07"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 10, 'red', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 50, 'injury', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "event_after_exit",
+      "expected": ["C-MATCH-08"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 30, 'red', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 60, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "double_booking",
+      "expected": ["C-MATCH-10"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 59, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT f.id, 63, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "double_yellow"}
+    },
+    {
+      "name": "second_yellow_with_no_first",
+      "expected": ["C-MATCH-09"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, second_yellow) SELECT f.id, 63, 'red', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "second_yellow_with_no_first"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-MATCH-01"],
+      "scope": "report",
+      "miss": true,
+      "sql": [
+        "UPDATE club SET city = city;"
+      ]
+    }
+  ]
+}

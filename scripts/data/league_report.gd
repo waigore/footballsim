@@ -50,17 +50,37 @@ func add_events(rows: Array) -> void:
 	var values: Array = []
 	var bindings: Array = []
 	for e in rows:
-		values.append("(?, ?, ?, ?, ?, ?, ?)")
+		values.append("(?, ?, ?, ?, ?, ?, ?, ?)")
 		bindings.append_array([
 			str(e.get("fixture_id", "")), int(e.get("minute", 0)), str(e.get("kind", "")),
 			str(e.get("player_id", "")), str(e.get("club_id", "")), str(e.get("detail", "")),
 			1 if bool(e.get("penalty", false)) else 0,
+			1 if bool(e.get("second_yellow", false)) else 0,
 		])
 	PLDatabase.execute(
-		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail, penalty) "
-		+ "VALUES " + ", ".join(values) + ";",
+		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail, penalty, "
+		+ "second_yellow) VALUES " + ", ".join(values) + ";",
 		bindings,
 	)
+
+func record_appearances(fixture_id: String, club_id: String, player_ids: Array) -> void:
+	save.ensure_open()
+	if fixture_id == "" or club_id == "" or player_ids.is_empty():
+		return
+	var values: Array = []
+	var bindings: Array = []
+	for raw in player_ids:
+		var player_id := str(raw)
+		if player_id == "":
+			continue
+		values.append("(?, 0, ?, ?, ?, '')")
+		bindings.append_array([fixture_id, CupTied.APPEARANCE, player_id, club_id])
+	if values.is_empty():
+		return
+	PLDatabase.execute(
+		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail) "
+		+ "VALUES " + ", ".join(values) + ";", bindings)
+
 
 func events(fixture_id: String) -> Array:
 	save.ensure_open()
@@ -69,8 +89,8 @@ func events(fixture_id: String) -> Array:
 	var rows := PLDatabase.rows(
 		"SELECT e.*, p.name AS player_name FROM match_event e "
 		+ "LEFT JOIN player p ON p.id = e.player_id WHERE e.fixture_id = ? "
-		+ "ORDER BY e.minute, e.id;",
-		[fixture_id],
+		+ "AND e.kind <> ? ORDER BY e.minute, e.id;",
+		[fixture_id, CupTied.APPEARANCE],
 	)
 
 	memo[fixture_id] = rows

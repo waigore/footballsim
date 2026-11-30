@@ -186,7 +186,7 @@ func test_back_in_a_match_opens_the_menu_instead_of_quitting() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "back in a match raised another screen")
 	assert_true(game.paused, "the match kept playing behind the menu")
 	assert_eq(str(game.engine.phase), phase, "back in a match disturbed the match")
-	assert_eq(MenuScreen.primary_id(bool(game.menus.shell.has_match)), "resume",
+	assert_eq(MenuLayout.primary_id(bool(game.menus.shell.has_match)), "resume",
 		"the menu back raised does not offer the waiting match")
 	back()
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM,

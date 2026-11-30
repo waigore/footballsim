@@ -4,18 +4,30 @@ extends RefCounted
 
 const SLOTS := 25
 const HOMEGROWN_MIN := 8
+const U21_AGE := 21
 
 
 static func slots_used(club_id: String, competition_id: String = "") -> int:
 	if club_id == "":
 		return 0
-	var sql := ("SELECT COUNT(*) AS n FROM player_registration r "
-		+ "JOIN player p ON p.id = r.player_id "
-		+ "WHERE r.club_id = ? AND r.state <> 'closed' "
-		+ "AND (p.age IS NULL OR p.age = 0 OR p.age >= 21) AND r.u21_exempt = 0")
+	var sql := ("SELECT COUNT(*) AS n FROM player_registration "
+		+ "WHERE club_id = ? AND state <> 'closed' AND state <> 'unlisted' "
+		+ "AND u21_exempt = 0")
 	var bindings: Array = [club_id]
 	if competition_id != "":
-		sql += " AND r.competition_id = ?"
+		sql += " AND competition_id = ?"
+		bindings.append(competition_id)
+	return int(PLDatabase.row(sql + ";", bindings).get("n", 0))
+
+
+static func listed_count(club_id: String, competition_id: String = "") -> int:
+	if club_id == "":
+		return 0
+	var sql := ("SELECT COUNT(*) AS n FROM player_registration "
+		+ "WHERE club_id = ? AND state <> 'closed' AND state <> 'unlisted'")
+	var bindings: Array = [club_id]
+	if competition_id != "":
+		sql += " AND competition_id = ?"
 		bindings.append(competition_id)
 	return int(PLDatabase.row(sql + ";", bindings).get("n", 0))
 
@@ -25,7 +37,8 @@ static func homegrown(club_id: String, competition_id: String = "") -> int:
 		return 0
 	var sql := ("SELECT COUNT(*) AS n FROM player_registration r "
 		+ "JOIN player p ON p.id = r.player_id "
-		+ "WHERE r.club_id = ? AND r.state <> 'closed' AND p.homegrown_club_id = r.club_id")
+		+ "WHERE r.club_id = ? AND r.state <> 'closed' AND r.state <> 'unlisted' "
+		+ "AND p.homegrown_club_id = r.club_id")
 	var bindings: Array = [club_id]
 	if competition_id != "":
 		sql += " AND r.competition_id = ?"
@@ -33,22 +46,42 @@ static func homegrown(club_id: String, competition_id: String = "") -> int:
 	return int(PLDatabase.row(sql + ";", bindings).get("n", 0))
 
 
+static func exempt(player_id: String, competition_id: String = "") -> bool:
+	if player_id == "":
+		return false
+	var sql := "SELECT u21_exempt FROM player_registration WHERE player_id = ?"
+	var bindings: Array = [player_id]
+	if competition_id != "":
+		sql += " AND competition_id = ?"
+		bindings.append(competition_id)
+	return int(PLDatabase.row(sql + " ORDER BY u21_exempt DESC LIMIT 1;",
+		bindings).get("u21_exempt", 0)) == 1
+
+
 static func player_exempt(player_id: String) -> bool:
 	if player_id == "":
 		return false
-	if int(PLDatabase.row(
-			"SELECT u21_exempt FROM player_registration WHERE player_id = ? "
-			+ "ORDER BY u21_exempt DESC LIMIT 1;", [player_id]).get("u21_exempt", 0)) == 1:
-		return true
-	var age := int(PLDatabase.row("SELECT age FROM player WHERE id = ?;", [player_id]).get(
-		"age", 0))
-	return age > 0 and age < 21
+	return exempt(player_id) or under_21(player_id)
+
+
+static func under_21(player_id: String, date: String = "") -> bool:
+	if player_id == "":
+		return false
+	var player := PLDatabase.row("SELECT age, date_of_birth FROM player WHERE id = ?;",
+		[player_id])
+	return young_on(int(player.get("age", 0)), str(player.get("date_of_birth", "")), date)
+
+
+static func young_on(age: int, date_of_birth: String, date: String = "") -> bool:
+	if date_of_birth != "" and date != "":
+		return date < FixtureCalendar.add_years(date_of_birth, U21_AGE)
+	return age > 0 and age < U21_AGE
 
 
 static func registrable(player_id: String, club_id: String, competition_id: String) -> Dictionary:
 	if player_id == "" or club_id == "":
 		return {"ok": false, "code": "list_full", "detail": "no player or club"}
-	if player_exempt(player_id):
+	if exempt(player_id, competition_id) or under_21(player_id):
 		return {"ok": true, "code": "ok", "detail": "u21_exempt"}
 	var used := slots_used(club_id, competition_id)
 	if used >= SLOTS:
@@ -57,10 +90,137 @@ static func registrable(player_id: String, club_id: String, competition_id: Stri
 	return {"ok": true, "code": "ok", "detail": "%d of %d slots" % [used + 1, SLOTS]}
 
 
+static func list_state(club_id: String, competition_id: String = "") -> String:
+	if club_id == "":
+		return MarketRegistration.REGISTERED
+	return MarketRegistration.state_of(club_id, competition_id)
+
+
 static func list_reading(club_id: String, competition_id: String = "") -> Dictionary:
 	return {
 		"used": slots_used(club_id, competition_id),
 		"slots": SLOTS,
 		"homegrown": homegrown(club_id, competition_id),
 		"homegrown_min": HOMEGROWN_MIN,
+		"listed": listed_count(club_id, competition_id),
+		"state": list_state(club_id, competition_id),
+		"headroom": maxi(SLOTS - slots_used(club_id, competition_id), 0),
+		"projection": projection(club_id, competition_id),
 	}
+
+
+static func projection(club_id: String, competition_id: String = "") -> Dictionary:
+	var next := next_submission_date(club_id)
+	var seen := 0
+	for row in PLDatabase.rows(
+			"SELECT p.age, p.date_of_birth FROM player_registration r "
+			+ "JOIN player p ON p.id = r.player_id WHERE r.club_id = ? "
+			+ "AND r.state <> 'closed' AND r.state <> 'unlisted' AND r.u21_exempt = 1"
+			+ ("" if competition_id == "" else " AND r.competition_id = ?") + ";",
+			[club_id] if competition_id == "" else [club_id, competition_id]):
+		if not young_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), next):
+			seen += 1
+	var used := slots_used(club_id, competition_id)
+	var next_used := used + seen
+	return {"next_used": next_used, "slots": SLOTS, "lapses": seen,
+		"over": maxi(next_used - SLOTS, 0), "date": next}
+
+
+static func next_submission_date(club_id: String) -> String:
+	var day := ""
+	if LeagueSave.current != null:
+		day = LeagueSave.current.current_date()
+	if day == "":
+		return ""
+	var country := _country_of(club_id)
+	if country == "":
+		return day
+	var window := MarketWindows.open_window(day, country)
+	if not window.is_empty():
+		return str(window.get("close", day))
+	return str(MarketWindows.state(day, country).get("opens_on", day))
+
+
+static func submit_all(date: String = "") -> Dictionary:
+	var out := {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0}
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
+			+ "ORDER BY id;"):
+		var club_id := str(row["id"])
+		var competition_id := str(row.get("competition_id", ""))
+		var submitted := submit(club_id, competition_id, date)
+		if not bool(submitted.get("ok", false)):
+			continue
+		out["submitted"] = int(out["submitted"]) + 1
+		out["frozen"] = int(out["frozen"]) + int(submitted.get("frozen", 0))
+		if str(submitted.get("state", "")) == MarketRegistration.PROVISIONAL:
+			out["provisional"] = int(out["provisional"]) + 1
+	return out
+
+
+static func submit(club_id: String, competition_id: String = "",
+		date: String = "") -> Dictionary:
+	if club_id == "" or not MarketRegistration.available():
+		return {"ok": false, "code": "no_club"}
+	if date == "" and LeagueSave.current != null:
+		date = LeagueSave.current.current_date()
+	if date == "":
+		return {"ok": false, "code": "no_date"}
+	var country := _country_of(club_id)
+	if country != "" and MarketWindows.open_window(date, country).is_empty():
+		return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}
+	var frozen := 0
+	var index := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	for row in PLDatabase.rows(
+			"SELECT r.player_id, p.age, p.date_of_birth FROM player_registration r "
+			+ "JOIN player p ON p.id = r.player_id WHERE r.club_id = ? "
+			+ "AND r.state <> 'closed' AND r.state <> 'unlisted'"
+			+ ("" if competition_id == "" else " AND r.competition_id = ?") + ";",
+			[club_id] if competition_id == "" else [club_id, competition_id]):
+		var flag := 1 if young_on(int(row.get("age", 0)),
+			str(row.get("date_of_birth", "")), date) else 0
+		PLDatabase.execute(
+			"UPDATE player_registration SET u21_exempt = ?, season_index = ? "
+			+ "WHERE player_id = ? AND club_id = ?"
+			+ ("" if competition_id == "" else " AND competition_id = ?") + ";",
+			[flag, index, str(row["player_id"]), club_id] if competition_id == "" \
+				else [flag, index, str(row["player_id"]), club_id, competition_id])
+		if flag == 1:
+			frozen += 1
+	return {"ok": true, "code": "ok", "state": list_state(club_id, competition_id),
+		"frozen": frozen, "used": slots_used(club_id, competition_id), "slots": SLOTS}
+
+
+static func repair(club_id: String, player_id: String,
+		competition_id: String = "") -> Dictionary:
+	if club_id == "" or player_id == "":
+		return {"ok": false, "code": "no_player"}
+	if not MarketRegistration.available():
+		return {"ok": false, "code": "no_save"}
+	var sql := ("SELECT player_id FROM player_registration WHERE club_id = ? AND player_id = ? "
+		+ "AND state <> 'closed' AND state <> 'unlisted'")
+	var found: Dictionary
+	if competition_id == "":
+		found = PLDatabase.row(sql + ";", [club_id, player_id])
+	else:
+		found = PLDatabase.row(sql + " AND competition_id = ?;",
+			[club_id, player_id, competition_id])
+	if found.is_empty():
+		return {"ok": false, "code": "not_listed"}
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = ?, reason = 'unlisted' "
+		+ "WHERE club_id = ? AND player_id = ?"
+		+ ("" if competition_id == "" else " AND competition_id = ?") + ";",
+		[MarketRegistration.UNLISTED, club_id, player_id] if competition_id == "" \
+			else [MarketRegistration.UNLISTED, club_id, player_id, competition_id])
+	return {"ok": true, "code": "ok", "state": MarketRegistration.UNLISTED,
+		"used": slots_used(club_id, competition_id),
+		"list_state": list_state(club_id, competition_id)}
+
+
+static func _country_of(club_id: String) -> String:
+	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
+		[club_id])
+	if club.is_empty():
+		return ""
+	return MarketWindows.country_of_club(club)

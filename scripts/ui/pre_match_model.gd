@@ -14,8 +14,9 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	var billing := MatchBilling.new()
 	billing.bind_fixture(home_id, fixture, away_id)
 	var competition_id := str(fixture.get("competition_id", ""))
-	var home_xi := StrongestXI.pick(home, competition_id)
-	var away_xi := StrongestXI.pick(away, competition_id)
+	var stage := str(fixture.get("stage", ""))
+	var home_xi := StrongestXI.pick(home, competition_id, stage)
+	var away_xi := StrongestXI.pick(away, competition_id, stage)
 	var seed := _seed(home_id, away_id, fixture)
 	var table := _positions(season) if live else {}
 	var home_pos := int(table.get(home_id, 0))
@@ -29,6 +30,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 
 		"friendly": billing.friendly,
 		"competition": billing.full_name,
+		"round": billing.round_prose(),
 	}
 	var home_form := _form(season, home_id) if live else ""
 	var away_form := _form(season, away_id) if live else ""
@@ -43,8 +45,8 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"home": home, "away": away,
 		"home_xi": home_xi, "away_xi": away_xi,
 		"home_captain": _captain(home_xi), "away_captain": _captain(away_xi),
-		"home_absences": SeasonAvailability.absences(home_id, competition_id) if live else [],
-		"away_absences": SeasonAvailability.absences(away_id, competition_id) if live else [],
+		"home_absences": _absences(home_id, competition_id, stage) if live else [],
+		"away_absences": _absences(away_id, competition_id, stage) if live else [],
 		"home_quote": PreMatchCopy.quote(seed, home, away, home_ctx),
 		"away_quote": PreMatchCopy.quote(seed + 17, away, home, away_ctx),
 		"news": PreMatchCopy.news(seed, home, away, ctx),
@@ -52,6 +54,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"home_position": home_pos, "away_position": away_pos,
 		"caption": billing.caption(),
 		"competition": billing.chrome_name(),
+		"round": billing.round_prose(),
 		"friendly": billing.friendly,
 		"matchday": billing.matchday,
 		"date_label": FixtureCalendar.day_label(date) if date != "" else "",
@@ -60,6 +63,18 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"back": "BACK",
 		"auto_seconds": 10.0,
 	}
+
+
+static func _absences(club_id: String, competition_id: String, stage: String) -> Array:
+	var out := SeasonAvailability.absences(club_id, competition_id)
+	var seen := {}
+	for row in out:
+		seen[str((row as Dictionary).get("player_id", ""))] = true
+	for row in CupTied.out_rows(club_id, competition_id, stage):
+		if seen.has(str(row.get("player_id", ""))):
+			continue
+		out.append(row)
+	return out
 
 
 static func _captain(xi: Array) -> String:

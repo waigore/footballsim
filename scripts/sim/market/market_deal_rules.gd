@@ -6,14 +6,19 @@ const OK := "ok"
 const WINDOW_CLOSED := "window_closed"
 const NOT_AT_CLUB := "not_at_club"
 const LIVE_DEAL := "live_deal"
+const LIVE_WAR := "live_war"
 const TERMS := "terms_incomplete"
 const CONSENT := "refused_consent"
 const NO_CASH := "no_cash"
+const ARREARS := "arrears"
+const WAGE_BUDGET := "wage_budget"
 const FFP := "ffp"
 const LIST := "list_refused"
 const CLEARANCE := "no_clearance"
 const BLOCKED := "god_blocked"
-const ORDER := ["window", "club", "terms", "consent", "cash", "ffp", "list"]
+const ORDER := [
+	"window", "club", "terms", "consent", "cash", "wage_budget", "ffp", "list",
+]
 
 static func validate(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
 	if deal.is_empty():
@@ -21,6 +26,9 @@ static func validate(deal: Dictionary, date: String, mode: Dictionary = {}) -> D
 	if MarketDealRecords.vetoed(str(deal.get("player_id", "")), str(deal.get("to_club_id", "")),
 			str(deal.get("window_id", ""))):
 		return fail(BLOCKED, "god blocked this buyer this window")
+	if MarketDealRecords.war_blocked(str(deal.get("player_id", "")),
+			str(deal.get("window_id", ""))):
+		return fail(BLOCKED, "god blocked this player this window")
 	for name in ORDER:
 		var verdict := check(str(name), deal, date, mode)
 		if not bool(verdict.get("ok", false)):
@@ -40,6 +48,8 @@ static func check(name: String, deal: Dictionary, date: String, mode: Dictionary
 			return consent(deal, mode)
 		"cash":
 			return cash(deal, mode)
+		"wage_budget":
+			return wage_budget(deal, mode)
 		"ffp":
 			return ffp(deal, mode)
 		"list":
@@ -78,6 +88,9 @@ static func club(deal: Dictionary) -> Dictionary:
 		str(deal.get("id", "")))
 	if not live.is_empty():
 		return fail(LIVE_DEAL, str(live.get("id", "")))
+	var war := MarketWars.live_for(str(deal.get("player_id", "")))
+	if not war.is_empty() and str(war.get("id", "")) != str(deal.get("war_id", "")):
+		return fail(LIVE_WAR, str(war.get("id", "")))
 	return pass_with("")
 
 
@@ -115,9 +128,46 @@ static func cash(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("forced")
 	var buyer := str(deal.get("to_club_id", ""))
 	var needed := MarketAttribution.buyer_cost(deal)
+	if needed <= 0:
+		return pass_with("")
 	if not MarketFinance.can_afford(buyer, needed):
 		return fail(NO_CASH, "the buying club cannot afford the deal")
 	return pass_with("")
+
+
+static func wage_budget(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
+	if bool(mode.get("force", false)) or str(deal.get("god", "")) == "force":
+		return pass_with("wage_budget_override")
+	if bool(mode.get("completeness", false)):
+		return pass_with("completeness")
+	if is_obligation(deal):
+		return pass_with("obligation")
+	if not wage_fits(deal):
+		var room := wage_headroom(str(deal.get("to_club_id", "")),
+			str(deal.get("player_id", "")))
+		return fail(WAGE_BUDGET, "the wage bill would pass the budget by %s"
+			% MarketWages.money(int(deal.get("wage", 0)) * 52 - room))
+	return pass_with("")
+
+
+static func wage_fits(deal: Dictionary) -> bool:
+	var room := wage_headroom(str(deal.get("to_club_id", "")), str(deal.get("player_id", "")))
+	if room < 0:
+		return true
+	return int(deal.get("wage", 0)) * 52 <= room
+
+
+static func wage_headroom(club_id: String, player_id: String = "") -> int:
+	var ceiling := MarketFinance.wage_budget(club_id)
+	if ceiling <= 0:
+		return -1
+	var bill := MarketFinance.annual_wages(club_id)
+	var held: Dictionary = {}
+	if player_id != "":
+		held = MarketDealRecords.active_contract(player_id)
+	if not held.is_empty() and str(held.get("club_id", "")) == club_id:
+		bill -= int(held.get("wage", 0)) * 52
+	return maxi(ceiling - bill, 0)
 
 
 static func ffp(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
@@ -125,7 +175,7 @@ static func ffp(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("ffp_override")
 	if is_obligation(deal):
 		return pass_with("obligation_breach")
-	var verdict := MarketFFP.check_at_commit(deal, mode)
+	var verdict := MarketFFPCommit.check_at_commit(deal, mode)
 	if not bool(verdict.get("ok", false)):
 		return fail(FFP, str(verdict.get("note", "the deal breaches the club's headroom")))
 	return pass_with("")
@@ -143,13 +193,13 @@ static func list_check(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 		return pass_with("")
 	if bool(mode.get("force", false)):
 		return pass_with("forced")
-	var verdict := list_verdict(deal)
+	var verdict := list_verdict(deal, mode)
 	if not bool(verdict.get("ok", true)):
-		return fail(LIST, str(verdict.get("detail", "the squad list refuses him")))
+		return verdict
 	return pass_with("")
 
 
-static func list_verdict(deal: Dictionary) -> Dictionary:
+static func list_verdict(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	var buyer := str(deal.get("to_club_id", ""))
 	var player := str(deal.get("player_id", ""))
 	for competition_id in SquadList.entries(buyer):
@@ -160,9 +210,13 @@ static func list_verdict(deal: Dictionary) -> Dictionary:
 				str(checked.get("detail", ""))])
 	var domestic := str(club_row(buyer).get("competition_id", ""))
 	if domestic != "" and player != "":
-		var listed := MarketRegistrationGate.admit(player, buyer, domestic)
+		var listed := MarketRegistrationGate.admit(player, buyer, domestic,
+			bool(mode.get("completeness", false)))
 		if not bool(listed.get("ok", false)):
-			return fail(LIST, str(listed.get("code", "list_full")))
+			var code := str(listed.get("code", LIST))
+			if code == ARREARS:
+				return fail(ARREARS, "the club is in arrears and cannot register him")
+			return fail(LIST, code)
 	return pass_with("")
 
 

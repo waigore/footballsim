@@ -30,6 +30,8 @@ var host: LeagueHost = null
 
 var cue := false
 
+var content_layer: Control = null
+
 var cue_font: Font = null
 
 const CUE_H := 30.0
@@ -60,6 +62,7 @@ func scroll_to(at: float) -> void:
 	if is_equal_approx(clamped, scroll):
 		return
 	scroll = clamped
+	_sync_layer()
 	queue_redraw()
 
 func hscroll_to(at: float) -> void:
@@ -67,6 +70,7 @@ func hscroll_to(at: float) -> void:
 	if is_equal_approx(clamped, hscroll):
 		return
 	hscroll = clamped
+	_sync_layer()
 	queue_redraw()
 
 
@@ -101,8 +105,33 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	content_width = right + 24.0
 	scroll_to(scroll)
 	hscroll_to(hscroll)
+	_sync_layer()
 	queue_redraw()
 	return content
+
+
+func attach_layer(layer: Control) -> void:
+	if content_layer == layer:
+		return
+	if content_layer != null:
+		content_layer.visible = false
+	content_layer = layer
+	if layer == null:
+		return
+	layer.visible = true
+	if layer.get_parent() != self:
+		if layer.get_parent() != null:
+			layer.get_parent().remove_child(layer)
+		add_child(layer)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_sync_layer()
+
+
+func _sync_layer() -> void:
+	if content_layer == null:
+		return
+	content_layer.position = Vector2(-hscroll, -TOP - scroll)
 
 
 func button_rects() -> Array:

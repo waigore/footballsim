@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 19,
+ "db_version": 20,
  "season_label": "2026-27",
  "snapshot_date": "2026-11-28",
  "source": "ESPN",
@@ -1060833,7 +1060833,14 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1060937,7 +1060944,14 @@
      "competition": "UECL",
      "round": "PO"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1060965,7 +1060979,14 @@
      }
     ],
     "europe": {},
-    "kind": "supercup"
+    "kind": "supercup",
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    }
    }
   },
   {
@@ -1061070,7 +1061091,14 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1061118,7 +1061146,14 @@
       "ESP-RSO1",
       "ESP-RMA1"
      ]
-    ]
+    ],
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1061199,7 +1061234,14 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1061227,7 +1061269,14 @@
      }
     ],
     "europe": {},
-    "kind": "supercup"
+    "kind": "supercup",
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    }
    }
   },
   {
@@ -1061970,6 +1062019,13 @@
      "ESP": "LL",
      "GER": "BL",
      "ITA": "SA"
+    },
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
     }
    }
   },
@@ -1062520,6 +1062576,13 @@
      "ESP": "LL",
      "GER": "BL",
      "ITA": "SA"
+    },
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
     }
    }
   },
@@ -1063111,6 +1063174,13 @@
      "ESP": "LL",
      "GER": "BL",
      "ITA": "SA"
+    },
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
     }
    }
   },
@@ -1063205,7 +1063275,14 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {
@@ -1063233,7 +1063310,14 @@
      }
     ],
     "europe": {},
-    "kind": "supercup"
+    "kind": "supercup",
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    }
    }
   },
   {

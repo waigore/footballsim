@@ -8,8 +8,11 @@ const LINKED_KEY := "linked_end"
 static func apply(season: LeagueSeason) -> Dictionary:
 	if not settled(season):
 		return {}
+	MarketWars.collapse_open(season.save.current_date())
+	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	var stored := stored_payload(season)
 	if not stored.is_empty():
+		ConstraintOracles.after("settle", {})
 		return stored
 	var payload := build(season)
 	if payload.is_empty():
@@ -19,6 +22,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	if payload.has("promotion"):
 		LeaguePromotion.apply(season, payload["promotion"])
 	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
+	ConstraintOracles.after("settle", {})
 	return payload
 
 

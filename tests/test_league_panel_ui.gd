@@ -83,7 +83,7 @@ func new_season() -> void:
 	assert_eq(screen().mode, "hub", "could not open a season")
 
 func _menu_door(id: String) -> Rect2:
-	for b in MenuScreen.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
 		if str(b["id"]) == id:
 			return b["rect"]
 	return Rect2()
@@ -245,7 +245,7 @@ func test_the_interest_list_searches_adds_and_removes() -> void:
 	press_id("interest:add:ENG-ARS1")
 	assert_true((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the search did not mark the club")
-	assert_eq(str(screen().interest_query), "", "adding a club kept the query")
+	assert_eq(str(screen().state.interest_query), "", "adding a club kept the query")
 	press_id("interest:remove:ENG-ARS1")
 	assert_false((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the remove chip did not unmark")
@@ -284,8 +284,8 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 	assert_true(day != "", "Stats did not list the played matchday")
 	press_id(day)
 	assert_eq(screen().mode, "report", "a Stats matchday did not open its roundup")
-	assert_false(screen().roundup.is_empty(), "the roundup is empty")
-	assert_eq(str(screen().report_back), "stats", "the report forgot it came from Stats")
+	assert_false(screen().state.roundup.is_empty(), "the roundup is empty")
+	assert_eq(str(screen().state.report_back), "stats", "the report forgot it came from Stats")
 	press_id("back")
 	assert_eq(screen().mode, "stats", "Back did not return to Stats")
 
@@ -314,7 +314,7 @@ func test_results_continue_returns_to_todays_fixtures_without_settling() -> void
 	new_season()
 	press_id("continue")
 	assert_eq(screen().mode, "report", "CONTINUE did not land on the day's results")
-	assert_false(screen().roundup.is_empty(), "the results sheet has nothing to read")
+	assert_false(screen().state.roundup.is_empty(), "the results sheet has nothing to read")
 	var cont := Rect2()
 	var back := Rect2()
 	for item in screen().buttons:
@@ -347,9 +347,9 @@ func test_results_continue_returns_to_todays_fixtures_without_settling() -> void
 	assert_true(bool(root_back.get("disabled", false)), "the Results page stayed behind BACK")
 
 func _roundup_day() -> String:
-	if screen().roundup.is_empty():
+	if screen().state.roundup.is_empty():
 		return ""
-	return str((screen().roundup[0].get("fixture", {}) as Dictionary).get("kickoff", ""))
+	return str((screen().state.roundup[0].get("fixture", {}) as Dictionary).get("kickoff", ""))
 
 
 func test_the_pinned_doors_paint_on_a_layer_above_the_clipped_body() -> void:

@@ -10,9 +10,10 @@ const DESKTOP_DOOR_H := 34.0
 const COMPACT_DOOR_Y := 4.0
 const COMPACT_DOOR_H := 32.0
 const CRUMB_H := 22.0
-const STRIP_LEAD := 6.0
 const HEAD_PAD := 4.0
 const TITLE_SIZE := 13
+const BAND_LEAD := 12.0
+const CLOSE_W := 44.0
 
 
 static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) -> Dictionary:
@@ -26,17 +27,20 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) ->
 		}
 	var door_h: float = UiChrome.TAP_H if touch else COMPACT_DOOR_H
 	var door_bottom: float = COMPACT_DOOR_Y + door_h
-	var strip_y := 0.0
-	var head := door_bottom + HEAD_PAD
-	if has_strip:
-		strip_y = door_bottom + STRIP_LEAD
-		head = strip_y + WikiPageStrip.H + HEAD_PAD
+	var strip_y := COMPACT_DOOR_Y if has_strip else 0.0
 	return {
-		"compact": true, "head": head, "width": width,
+		"compact": true, "head": door_bottom + HEAD_PAD, "width": width,
 		"door_y": COMPACT_DOOR_Y, "door_h": door_h,
 		"title_y": door_bottom - door_h * 0.5 + 5.0, "eyebrow_gap": 0.0, "sub_gap": 0.0,
 		"title": false, "strip_y": strip_y,
 	}
+
+
+static func strip_band(vp: Vector2, touch: bool) -> Rect2:
+	var door_h: float = UiChrome.TAP_H if touch else COMPACT_DOOR_H
+	var left: float = 24.0 + DOOR_W + BAND_LEAD
+	var right: float = vp.x - 68.0 - BAND_LEAD
+	return Rect2(left, COMPACT_DOOR_Y, maxf(right - left, 40.0), door_h)
 
 
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false) -> Rect2:
@@ -54,8 +58,6 @@ static func paint(screen: WikiScreen) -> void:
 	var trail: Array = screen.crumb_pages()
 	var followed: Dictionary = screen.body.followed if screen.body != null else {}
 	var m := metrics(vp, compact, screen.touch, not chips.is_empty())
-	var width: float = m["width"]
-	var origin_x: float = (vp.x - width) * 0.5
 	screen.buttons.clear()
 	screen.hints.clear()
 	screen.names.clear()
@@ -66,8 +68,13 @@ static func paint(screen: WikiScreen) -> void:
 		screen.body.mouse = screen.mouse
 	var accent: Color = screen.page_data.get("accent", WikiChrome.GOLD)
 	var back_rect := Rect2(24.0, float(m["door_y"]), DOOR_W, float(m["door_h"]))
-	var close_rect := Rect2(vp.x - 68.0, back_rect.position.y, maxf(44.0, back_rect.size.y),
-		back_rect.size.y)
+	var close_rect := Rect2(vp.x - 68.0, back_rect.position.y, CLOSE_W, back_rect.size.y)
+	var band := Rect2()
+	if compact and not chips.is_empty():
+		band = strip_band(vp, screen.touch)
+		WikiPageStrip.paint(screen, screen.f_bold, band.position, strip.rects, chips,
+			followed, screen.mouse, strip.short, strip.scroll, band.size.x)
+		_cover_band(screen, vp, band)
 	WikiChrome.button(screen, screen.f_bold, back_rect, "‹  BACK", back_rect.has_point(screen.mouse))
 	screen._add("back", back_rect)
 	WikiChrome.button(screen, screen.f_bold, close_rect, "✕", close_rect.has_point(screen.mouse))
@@ -79,22 +86,28 @@ static func paint(screen: WikiScreen) -> void:
 		screen._add(str(follow["id"]), follow["rect"])
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
-	if compact:
-		_reading(screen, back_rect.end.x + 12.0, reading_right,
-			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
-		if not chips.is_empty():
-			var band := Vector2(origin_x, float(m["strip_y"]))
-			WikiPageStrip.paint(screen, screen.f_bold, band, strip.rects, chips,
-				followed, screen.mouse, strip.short)
-			for door in WikiPageStrip.doors(band, strip.rects, chips):
-				screen._add(str(door["id"]), door["rect"])
-	else:
+	if not compact:
 		_title_block(screen, 24.0, m, accent)
 		_crumbs(screen, trail, float(m["title_y"]) + 16.0)
+	elif not chips.is_empty():
+		for door in WikiPageStrip.doors(band.position, strip.rects, chips, strip.scroll,
+				band.size.x):
+			screen._add(str(door["id"]), door["rect"])
+	else:
+		_reading(screen, back_rect.end.x + 12.0, reading_right,
+			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
 	var br := body_rect(vp, compact, screen.touch, not chips.is_empty())
 	screen.draw_line(Vector2(br.position.x, br.position.y - 6.0),
 		Vector2(br.position.x + br.size.x, br.position.y - 6.0), Color(1, 1, 1, 0.07), 1)
 	_furniture(screen, vp, br)
+
+
+static func _cover_band(screen: WikiScreen, vp: Vector2, band: Rect2) -> void:
+	var bg := Color(0.012, 0.020, 0.026, 0.985)
+	if band.position.x > 0.0:
+		screen.draw_rect(Rect2(0.0, band.position.y, band.position.x, band.size.y), bg)
+	if band.end.x < vp.x:
+		screen.draw_rect(Rect2(band.end.x, band.position.y, vp.x - band.end.x, band.size.y), bg)
 
 
 static func _reading(screen: WikiScreen, left: float, right: float, baseline: float,
@@ -181,7 +194,8 @@ static func _furniture(screen: WikiScreen, vp: Vector2, br: Rect2) -> void:
 		screen.draw_rect(Rect2(track.position.x, track.position.y + (track.size.y - h) * offset, 3.0, h),
 			Color(1, 1, 1, 0.22))
 	var can_open := body != null and body.has_open_row_in_view()
-	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll)
+	var strip_more: bool = screen.is_compact() and screen.strip.overflows()
+	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
 	if hint != "":
 		WikiChrome.label(screen, screen.f_med, Vector2(br.position.x, vp.y - 14.0), hint, 10, WikiChrome.DIM)
 	var snap := str(WikiModel.repo().meta().get("snapshot_date", ""))

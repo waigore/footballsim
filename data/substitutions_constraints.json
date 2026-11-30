@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-SUB-01",
+      "text": "The named bench never exceeds the competition's named cap.",
+      "tiers": ["A"],
+      "scope": "kickoff",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-02",
+      "text": "Changes never exceed the change limit and subs_left is never negative.",
+      "tiers": ["A"],
+      "scope": "full_time",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-03",
+      "text": "Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free.",
+      "tiers": ["A", "C"],
+      "scope": "full_time",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-04",
+      "text": "An injury substitution spends one change and one window; with either exhausted the injured player leaves and the side plays short.",
+      "tiers": ["A"],
+      "scope": "full_time",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-05",
+      "text": "The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra.",
+      "tiers": ["A", "C"],
+      "scope": "et_start",
+      "owner": "substitutions"
+    }
+  ]
+}

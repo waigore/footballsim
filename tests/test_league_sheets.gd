@@ -139,38 +139,38 @@ func test_the_wizard_cascades_a_country_chain() -> void:
 		"the country headers are wrong")
 	var screen := FakeWizard.new()
 
-	screen.wizard = {"competitions": ["PL"]}
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "L2")
-	assert_eq(screen.wizard["competitions"], ["PL", "CH", "L1", "L2"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2"],
 		"League Two did not bring the tiers above it")
 	LeagueWizardActions.toggle_league(screen, "NL")
-	assert_eq(screen.wizard["competitions"], ["PL", "CH", "L1", "L2", "NL"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2", "NL"],
 		"the National League did not complete the pyramid")
 
 	LeagueWizardActions.toggle_league(screen, "CH")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the English pyramid did not cascade off")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the English pyramid did not cascade off")
 
 	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the wizard emptied itself")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the wizard emptied itself")
 
-	screen.wizard = {"competitions": ["PL"]}
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "BL2")
-	assert_eq(screen.wizard["competitions"], ["PL", "BL", "BL2"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "BL", "BL2"],
 		"2. Bundesliga did not bring the Bundesliga")
 	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the German pair did not cascade off")
-	screen.wizard = {"competitions": ["BL", "BL2"]}
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the German pair did not cascade off")
+	screen.state.wizard = {"competitions": ["BL", "BL2"]}
 	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
-	screen.wizard = {"competitions": ["PL"]}
+	assert_eq(screen.state.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
+	screen.state.wizard = {"competitions": ["PL"]}
 	LeagueWizardActions.toggle_league(screen, "SB")
-	assert_eq(screen.wizard["competitions"], ["PL", "SA", "SB"],
+	assert_eq(screen.state.wizard["competitions"], ["PL", "SA", "SB"],
 		"Serie B did not bring Serie A")
 	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
-	screen.wizard = {"competitions": ["SA", "SB"]}
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
+	screen.state.wizard = {"competitions": ["SA", "SB"]}
 	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
+	assert_eq(screen.state.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
 func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
 	assert_not_null(season, "the four-league save did not build")
@@ -179,7 +179,7 @@ func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	season.close()
 
 class FakeWizard extends RefCounted:
-	var wizard: Dictionary = {}
+	var state := LeagueUiState.new()
 	func refresh() -> void:
 		pass
 
@@ -457,8 +457,12 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, vp.y - 8.0, 0.5,
 			"COMPACT left the bottom bar")
 		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
-		assert_eq(SettingsLayout.back_rect(vp), Rect2(24.0, 12.0, 116.0, 44.0),
+		var settings_sheet := SettingsScreen.new()
+		add_child(settings_sheet)
+		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, false, vp)
+		assert_eq(settings_sheet.rect_for("back"), Rect2(24.0, 12.0, 116.0, 44.0),
 			"settings BACK is not top-left")
+		settings_sheet.queue_free()
 		var picker = load("res://scripts/ui/team_select.gd").new()
 		assert_almost_eq(picker.back_rect(vp).position.x, 24.0, 0.5, "the picker's BACK is not top-left")
 		picker.free()
@@ -546,7 +550,7 @@ func test_every_plan_group_opens_with_its_league_heading() -> void:
 
 func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	assert_eq(LeagueStartSheet.SAVE_NAME, "My League Sim", "the wizard's default name moved")
-	assert_eq(str(LeagueScreen.new().wizard["name"]), "",
+	assert_eq(str(LeagueScreen.new().state.wizard["name"]), "",
 		"a fresh screen opens on a name instead of letting the player type one")
 	var start := LeagueStartSheet.new()
 	var field := {}
@@ -800,45 +804,205 @@ func test_a_roundup_offers_no_play_doors() -> void:
 		assert_ne(str(item["kind"]), "play", "a roundup row offered a play door")
 
 
-func test_a_roundup_card_centers_its_score_between_the_columns() -> void:
+func test_the_roundup_lays_out_compact_home_score_away_rows() -> void:
 	var played := _fixture(1)
 	played["status"] = "played"
 	played["home_goals"] = 2
 	played["away_goals"] = 1
+	var played2 := _fixture(2)
+	played2["status"] = "played"
+	played2["home_name"] = "North End Wanderers Athletic"
+	played2["away_name"] = "South"
 	var book := LeagueBook.new()
-	for vp in [Vector2(1280, 720), Vector2(730, 411)]:
-		var items: Array = book.report_layout(vp, {"roundup": [{"fixture": played, "events": []}]})
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411)]:
+		var items: Array = book.report_layout(vp, {"roundup": [
+			{"fixture": played, "events": []}, {"fixture": played2, "events": []}]})
 		var cards: Array = []
 		for item in items:
 			if str(item["kind"]) == "result":
 				cards.append(item)
-		assert_eq(cards.size(), 1, "the roundup lost its card at %s" % vp)
-		var card: Dictionary = cards[0]
-		assert_true(bool(card.get("centered_score", false)),
-			"a RESULTS card pinned its score to the right edge at %s" % vp)
-		var rect: Rect2 = card["rect"]
-		var places := LeagueBlock.columns(rect)
-		assert_almost_eq(float(places["mid_x"]), rect.get_center().x, 0.01,
-			"the column midline left the card's middle at %s" % vp)
-		var centered: float = LeagueBlock.score_x(rect, true)
-		assert_almost_eq(centered, rect.get_center().x, 0.01,
-			"the RESULTS score is not on the midline at %s" % vp)
-		assert_gt(centered, float(places["home_x"]) + float(places["home_w"]),
-			"the RESULTS score sits in the home column at %s" % vp)
-		assert_lt(centered, float(places["away_x"]),
-			"the RESULTS score sits in the away column at %s" % vp)
+		assert_eq(cards.size(), 2, "the roundup lost a card at %s" % vp)
+		for card in cards:
+			assert_false(card.has("centered_score"), "a RESULTS row kept the old card flag")
+			var rect: Rect2 = card["rect"]
+			assert_almost_eq(rect.size.y, LeagueReportSheet.COMPACT_H, 0.01,
+				"a RESULTS row is not one compact line at %s" % vp)
+			assert_gt(rect.size.x, LeagueReportSheet.MIN_COL,
+				"a RESULTS row is narrower than a readable column at %s" % vp)
 
-		var sheet := LeagueSheet.new()
-		var hub: Array = sheet.hub_layout(Vector2(913, 411),
-			_state([played, _fixture(2)], _table()))
-		var rows := 0
-		for item in hub:
-			if str(item["kind"]) == "row":
-				rows += 1
-				var row: Rect2 = item["rect"]
-				assert_almost_eq(LeagueBlock.score_x(row), row.end.x - 12.0, 0.01,
-					"a plan row stopped right-aligning its score at %s" % row)
-		assert_eq(rows, 2, "the plan lost a row")
+		var places := LeagueReportSheet.compact_bands(cards[0]["rect"])
+		var offset: float = float(places["home_x"]) - cards[0]["rect"].position.x
+		for card in cards:
+			var bands := LeagueReportSheet.compact_bands(card["rect"])
+			var row: Rect2 = card["rect"]
+			assert_almost_eq(float(bands["home_x"]) - row.position.x, offset, 0.01,
+				"a RESULTS row moved its home band at %s" % vp)
+			assert_almost_eq(row.end.x - float(bands["away_r"]), offset, 0.01,
+				"a RESULTS row moved its away band at %s" % vp)
+
+
+func test_a_roundup_row_holds_only_the_names_and_the_score() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	var rect := Rect2(24.0, 140.0, 900.0, LeagueReportSheet.COMPACT_H)
+	var fixture := _fixture(1)
+	fixture["status"] = "played"
+	fixture["home_goals"] = 3
+	fixture["away_goals"] = 0
+	var cells := LeagueReportSheet.compact_cells(rect, fixture, bold)
+	assert_eq(str(cells["home"]["text"]), "Home 1", "the compact row lost its home name")
+	assert_eq(str(cells["away"]["text"]), "Away 1", "the compact row lost its away name")
+	assert_eq(str(cells["score"]["text"]), "3  –  0", "the compact row lost its scoreline")
+	assert_eq(float(cells["home"]["x"]), rect.position.x + LeagueReportSheet.NAME_INSET,
+		"the home name does not start at its own inset")
+	assert_eq(float(cells["score"]["x"]), rect.get_center().x,
+		"the score is not on the row's midline")
+	assert_eq(float(cells["away"]["right"]), rect.end.x - LeagueReportSheet.NAME_INSET,
+		"the away name does not end at its own inset")
+	var home_w: float = UiChrome.text_width(bold, str(cells["home"]["text"]), 12)
+	assert_lte(float(cells["home"]["x"]) + home_w, float(cells["score"]["x"]) - 6.0,
+		"the home name runs into the score")
+	var away_w: float = UiChrome.text_width(bold, str(cells["away"]["text"]), 12)
+	assert_gte(float(cells["away"]["right"]) - away_w, float(cells["score"]["x"]) + 6.0,
+		"the away name runs into the score")
+
+	var long := _fixture(2)
+	long["home_name"] = "North End Wanderers Athletic Association of the Midlands"
+	var narrow := Rect2(24.0, 140.0, 460.0, LeagueReportSheet.COMPACT_H)
+	var cut := LeagueReportSheet.compact_cells(narrow, long, bold)
+	assert_true(str(cut["home"]["text"]).ends_with("…"),
+		"a long club name did not shorten into its band")
+	assert_lte(UiChrome.text_width(bold, str(cut["home"]["text"]), 12),
+		float(cut["home"]["w"]), "the shortened home name still overruns its band")
+	assert_almost_eq(float(cut["away"]["right"]), narrow.end.x - LeagueReportSheet.NAME_INSET,
+		0.01, "a long name moved the away band")
+
+
+func test_a_wide_roundup_splits_into_two_columns_filled_left_to_right() -> void:
+	var reports: Array = []
+	for i in range(4):
+		var fx := _fixture(i + 1)
+		fx["status"] = "played"
+		reports.append({"fixture": fx, "events": []})
+	var wide := LeagueReportSheet.new().layout(Vector2(1600.0, 900.0), {"roundup": reports})
+	var cards: Array = _result_cards(wide)
+	assert_eq(cards.size(), 4, "the wide roundup lost a result")
+	var left: float = cards[0]["rect"].position.x
+	var right: float = cards[1]["rect"].position.x
+	assert_gt(right, left, "the second result did not take the right column")
+	assert_eq(cards[0]["rect"].position.y, cards[1]["rect"].position.y,
+		"the first two results are not on one line")
+	assert_eq(cards[2]["rect"].position.x, left, "the third result did not return to the left")
+	assert_gt(cards[2]["rect"].position.y, cards[0]["rect"].position.y,
+		"the second line sits on the first")
+	assert_almost_eq(cards[0]["rect"].size.x, cards[1]["rect"].size.x, 0.01,
+		"the two columns are not the same width")
+	assert_gt(left, LeagueReportSheet.GRID_EDGE - 0.01, "the left column left the sheet margin")
+	assert_lte(cards[1]["rect"].end.x, 1600.0 - LeagueReportSheet.GRID_EDGE + 0.01,
+		"the right column runs off the sheet")
+
+
+func test_a_narrow_roundup_keeps_one_column_of_results() -> void:
+	var reports: Array = []
+	for i in range(3):
+		var fx := _fixture(i + 1)
+		fx["status"] = "played"
+		reports.append({"fixture": fx, "events": []})
+	for vp in [Vector2(913.0, 411.0), Vector2(730.0, 411.0)]:
+		var cards: Array = _result_cards(LeagueReportSheet.new().layout(vp, {"roundup": reports}))
+		assert_eq(cards.size(), 3, "the narrow roundup lost a result at %s" % vp)
+		for i in range(cards.size()):
+			assert_eq(cards[i]["rect"].position.x, LeagueReportSheet.GRID_EDGE,
+				"a narrow result left the single column at %s" % vp)
+			if i > 0:
+				assert_gt(cards[i]["rect"].position.y, cards[i - 1]["rect"].position.y,
+					"two narrow results share a line at %s" % vp)
+
+
+func test_a_touch_roundup_row_stands_at_thumb_height() -> void:
+	var played := _fixture(1)
+	played["status"] = "played"
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": [{"fixture": played, "events": []}], "touch": true})
+	var cards: Array = _result_cards(items)
+	assert_eq(cards.size(), 1, "the touch roundup lost its result")
+	assert_gte(cards[0]["rect"].size.y, UiChrome.TAP_H, "a RESULTS row is shorter than a thumb")
+	assert_lte(cards[0]["rect"].end.x, 1600.0 - LeagueReportSheet.GRID_EDGE,
+		"the touch row runs off the sheet")
+
+
+func test_each_league_block_starts_a_fresh_grid() -> void:
+	var pl: Array = []
+	var ll: Array = []
+	for i in range(3):
+		var fx := _fixture(i + 1)
+		fx["status"] = "played"
+		fx["competition_id"] = "PL"
+		pl.append({"fixture": fx, "events": []})
+	var other := _fixture(9)
+	other["status"] = "played"
+	other["competition_id"] = "LL"
+	ll.append({"fixture": other, "events": []})
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": pl + ll})
+	var heads: Array = []
+	var cards: Array = []
+	for item in items:
+		if str(item["kind"]) == "league_head":
+			heads.append(item)
+		elif str(item["kind"]) == "result":
+			cards.append(item)
+	assert_eq(heads.size(), 2, "a mixed day did not head each league")
+	assert_eq(cards.size(), 4, "a mixed day dropped a result")
+	var ll_head_y: float = heads[1]["rect"].position.y
+	for card in cards.slice(0, 3):
+		assert_lt(card["rect"].end.y, ll_head_y,
+			"the first league's results run past the second league's head")
+	var ll_card: Dictionary = cards[3]
+	assert_gte(ll_card["rect"].position.y, ll_head_y,
+		"a fixture left its own league's block")
+	assert_eq(str((ll_card["report"]["fixture"] as Dictionary)["competition_id"]), "LL",
+		"the last card is not the second league's fixture")
+	assert_eq(ll_card["rect"].position.x, LeagueReportSheet.GRID_EDGE,
+		"the second league did not restart at the left column")
+
+
+func _result_cards(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str(item["kind"]) == "result":
+			out.append(item)
+	return out
+
+
+func test_a_roundup_row_still_opens_its_own_report() -> void:
+	var played := _fixture(1)
+	played["status"] = "played"
+	var other := _fixture(2)
+	other["status"] = "played"
+	var cards: Array = _result_cards(LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": [{"fixture": played, "events": []}, {"fixture": other, "events": []}]}))
+	assert_eq(str(cards[1]["id"]), "match:" + str(other["id"]),
+		"a compact row does not carry its fixture's match door")
+	assert_eq(str((cards[1]["report"]["fixture"] as Dictionary)["id"]), str(other["id"]),
+		"a compact row carries another fixture's report")
+
+
+func test_a_roundup_card_keeps_its_score_off_the_edges() -> void:
+	var played := _fixture(1)
+	played["status"] = "played"
+	played["home_goals"] = 2
+	played["away_goals"] = 1
+	var sheet := LeagueSheet.new()
+	var hub: Array = sheet.hub_layout(Vector2(913, 411),
+		_state([played, _fixture(2)], _table()))
+	var rows := 0
+	for item in hub:
+		if str(item["kind"]) == "row":
+			rows += 1
+			var row: Rect2 = item["rect"]
+			assert_almost_eq(LeagueBlock.score_x(row), row.end.x - 12.0, 0.01,
+				"a plan row stopped right-aligning its score at %s" % row)
+	assert_eq(rows, 2, "the plan lost a row")
 
 
 func test_a_pending_row_without_a_kickoff_starts_its_clubs_at_the_inset() -> void:
@@ -1189,7 +1353,8 @@ func test_no_table_surface_paints_a_short_code() -> void:
 	for path in ["res://scripts/ui/league_table_view.gd", "res://scripts/ui/league_plan_rows.gd",
 			"res://scripts/ui/league_side_table.gd", "res://scripts/ui/wiki_league.gd",
 			"res://scripts/ui/wiki_ledger.gd", "res://scripts/ui/wiki_team.gd",
-			"res://scripts/ui/wiki_player_log.gd"]:
+			"res://scripts/ui/wiki_team_fixtures.gd", "res://scripts/ui/wiki_team_roster.gd",
+			"res://scripts/ui/wiki_team_wars.gd", "res://scripts/ui/wiki_player_log.gd"]:
 		var text: String = FileAccess.get_file_as_string(path)
 		assert_false(text.is_empty(), "%s did not load" % path)
 		assert_eq(text.find("club_abbr"), -1,

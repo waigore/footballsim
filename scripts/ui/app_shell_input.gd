@@ -13,9 +13,9 @@ func button_at(p: Vector2) -> String:
 	if shell.screen == AppShell.SCREEN_MENU:
 		return shell.menu.button_at(p, vp)
 	if shell.screen == AppShell.SCREEN_SETTINGS:
-		return shell.settings.button_at(p, vp)
+		return shell.settings.button_at(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
-		return shell.confirm.button_at(p, vp)
+		return shell.confirm.button_at(p)
 	return ""
 
 
@@ -29,54 +29,50 @@ func click(p: Vector2) -> bool:
 	return false
 
 func menu_click(p: Vector2) -> bool:
-	if shell.menu != null:
-		shell.menu.has_match = shell.has_match
-	var id: String = shell.menu.click(p, shell.design_vp())
+	if shell.menu == null:
+		return false
+	var id: String = shell.menu.button_at(p, shell.design_vp())
 	if id == "start":
-		shell.close(true)
+		shell.nav.close(true)
 		shell.start_requested.emit()
 	elif id == "resume":
-		shell.close(false)
+		shell.nav.close(false)
 		shell.resume_requested.emit()
 	elif id == "new_league":
-		shell.close(true)
+		shell.nav.close(true)
 		shell.new_league_requested.emit()
 	elif id == "load_league":
-		shell.close(true)
+		shell.nav.close(true)
 		shell.load_league_requested.emit()
 	elif id == "settings":
-		shell.open_settings()
+		shell.nav.open_settings()
 	elif id == "quit":
-		shell.open_quit_confirm()
+		shell.nav.open_quit_confirm()
 	return true
 
 func settings_click(p: Vector2) -> bool:
-	var id: String = shell.settings.click(p, shell.design_vp())
+	var id: String = shell.settings.click(p)
 	if id == "back":
-		shell.back_to_menu()
+		shell.nav.back_to_menu()
 	elif id == "minus":
-		shell.set_volume(shell.volume - 0.1)
+		shell.nav.set_volume(shell.volume - 0.1)
 	elif id == "plus":
-		shell.set_volume(shell.volume + 0.1)
+		shell.nav.set_volume(shell.volume + 0.1)
 	elif id == "track":
-		var v: float = shell.settings.value_at(p, shell.design_vp())
+		var v: float = shell.settings.value_at(p)
 		if v >= 0.0:
-			shell.set_volume(v)
+			shell.nav.set_volume(v)
 	elif id == "hud":
 		shell.hud_visible = not shell.hud_visible
 		Prefs.save_hud(shell.hud_visible, shell.prefs_path)
 		shell.hud_visibility_changed.emit(shell.hud_visible)
 		shell.queue_redraw()
 	elif id.begins_with("mode:"):
-		shell.set_match_mode(id.substr(5))
+		shell.nav.set_match_mode(id.substr(5))
 	return true
 
 func confirm_click(p: Vector2) -> bool:
-	var id: String = shell.confirm.click(p, shell.design_vp())
-	if id == "confirm":
-		shell.get_tree().quit()
-	elif id == "cancel":
-		shell.cancel_confirm()
+	shell.confirm.press(shell.confirm.button_at(p))
 	return true
 
 
@@ -85,11 +81,11 @@ func key(code: int) -> bool:
 		return false
 	if code == KEY_ESCAPE:
 		if shell.screen == AppShell.SCREEN_SETTINGS:
-			shell.back_to_menu()
+			shell.nav.back_to_menu()
 		elif shell.screen == AppShell.SCREEN_CONFIRM:
-			shell.cancel_confirm()
+			shell.nav.cancel_confirm()
 		else:
-			shell.open_quit_confirm()
+			shell.nav.open_quit_confirm()
 		return true
 	if shell.screen == AppShell.SCREEN_MENU:
 		return menu_key(code)
@@ -101,33 +97,33 @@ func key(code: int) -> bool:
 func menu_key(code: int) -> bool:
 	var want := ""
 	if code == KEY_ENTER or code == KEY_KP_ENTER:
-		want = MenuScreen.primary_id(shell.has_match)
+		want = MenuLayout.primary_id(shell.has_match)
 	elif code == KEY_T:
 		want = "start"
 	if want != "":
-		for b in MenuScreen.door_rects(shell.design_vp(), shell.has_match):
-			if str(b["id"]) == want:
-				return menu_click((b["rect"] as Rect2).get_center())
+		var r: Rect2 = shell.menu.rect_for(want) if shell.menu != null else Rect2()
+		if r.size.x > 0.0:
+			return menu_click(r.get_center())
 		return false
 	if code == KEY_N:
-		shell.close(true)
+		shell.nav.close(true)
 		shell.new_league_requested.emit()
 	elif code == KEY_L:
-		shell.close(true)
+		shell.nav.close(true)
 		shell.load_league_requested.emit()
 	elif code == KEY_S:
-		shell.open_settings()
+		shell.nav.open_settings()
 	else:
 		return false
 	return true
 
 func settings_key(code: int) -> bool:
 	if code == KEY_LEFT or code == KEY_A:
-		shell.set_volume(shell.volume - 0.1)
+		shell.nav.set_volume(shell.volume - 0.1)
 	elif code == KEY_RIGHT or code == KEY_D:
-		shell.set_volume(shell.volume + 0.1)
+		shell.nav.set_volume(shell.volume + 0.1)
 	elif code >= KEY_1 and code <= KEY_3:
-		shell.set_match_mode(str(Prefs.MODES[code - KEY_1]))
+		shell.nav.set_match_mode(str(Prefs.MODES[code - KEY_1]))
 	else:
 		return false
 	return true
@@ -139,9 +135,9 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	if event is InputEventMouseMotion:
 		paint_sheet_mouse(p)
 		if shell.screen == AppShell.SCREEN_SETTINGS and shell.settings.dragging:
-			var v: float = shell.settings.value_at(p, shell.design_vp())
+			var v: float = shell.settings.value_at(p)
 			if v >= 0.0:
-				shell.set_volume(v)
+				shell.nav.set_volume(v)
 		if not shell.touch:
 			Input.set_default_cursor_shape(
 				Input.CURSOR_POINTING_HAND if button_at(p) != "" else Input.CURSOR_ARROW)
@@ -158,10 +154,10 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	return false
 
 func paint_sheet_mouse(p: Vector2) -> void:
-	if shell.menu != null:
-		shell.menu.mouse = p
-	if shell.settings != null:
-		shell.settings.mouse = p
+	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
+		shell.menu.set_mouse(p)
+	if shell.settings != null and shell.screen == AppShell.SCREEN_SETTINGS:
+		shell.settings.set_mouse(p)
 	if shell.confirm != null:
-		shell.confirm.mouse = p
+		shell.confirm.set_mouse(p)
 	shell.queue_redraw()

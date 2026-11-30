@@ -1,0 +1,66 @@
+# Lineup constraints
+
+The lineup's named invariants: what the strongest XI must always hold true when
+it is composed from a squad, a competition and the day's availability. This page
+is the prose view. The machine view is `data/lineup_constraints.json`, and this
+file is the wiki page's mirror, so both move in the same change. The checker
+`python tools/check_lineup_constraints.py --check --print-summary` fails when an
+ID is on one side and not the other, when an ID repeats, when an entry has
+neither tiers nor a deferral, or when a tier is not A, B or C.
+
+The lineup does not own eligibility or availability. It cites the facts another
+domain owns and must not restate them:
+
+| Cited id | Owner | What it says |
+|----------|-------|--------------|
+| C-ELIG-01, C-ELIG-07, C-ELIG-08 | market | who is selectable for a competition (registration, list, cup-tied) |
+| C-AVAIL-01, C-AVAIL-02, C-AVAIL-03 | availability | competition-scoped bans, body-wide injuries, the OUT list |
+
+Tiers name the proof that owns the predicate:
+
+| Tier | Proof | Runs |
+|------|-------|------|
+| A | Runtime oracle, check only | sandbox and tests now; debug builds assert |
+| B | Seeded property fuzz | CI tier 2, never the merge gate |
+| C | Alloy model at `tools/formal/lineup/` | CI tier 2, never the merge gate |
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-LINEUP-01 | The XI never holds a player ineligible for that competition (registration, list or cup-tied), with no exception. | A, B, C |
+| C-LINEUP-02 | The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short. | A, B, C |
+| C-LINEUP-03 | Exactly one keeper when a keeper is eligible and available; with none, an outfield player takes the slot. | A, B, C |
+| C-LINEUP-04 | The XI saved against the competition is the XI both outcome paths field. | A, B |
+
+## The defect this domain fixes
+
+`scripts/sim/league/strongest_xi.gd` used to refill the XI from one bucket that
+held availability and eligibility together. When fewer than eleven players were
+fit, a cup-tied or unlisted player could take a slot that `C-ELIG-08` says he
+must not. The pick now excludes every ineligible player before any refill, so
+`C-LINEUP-01` holds with no exception; only the availability-only fallback
+(`C-LINEUP-02`) can field an injured or suspended body, and only when the fit
+list is short of eleven.
+
+## Plant corpus
+
+`data/lineup_plants.json` names every known-defect plant once: `name`,
+`expected` `C-*` ids, `scope`, `sql` and typed `overrides`. A plant flagged
+`miss` is the must-miss control: its SQL touches no checked column, so it must
+never report its id. `--plants` fails when a plant id is absent from the
+registry, a scope is unknown, or the corpus holds no control.
+
+## Where the rules live
+
+- Who is selectable: [Registration and associations](registration).
+- What a ban costs and how long: [Suspensions](suspensions).
+- Bodies out by injury: [Injuries](injuries).
+- The season loop that fields the XI: [Season](season).
+
+## For agents
+
+- Registry: `data/lineup_constraints.json`; mirror: this page.
+- Checker: `python tools/check_lineup_constraints.py --check --print-summary`,
+  `--plants`, `--alloy tools/formal/lineup/model.als`, `--oracle
+  scripts/sim/league/lineup_constraints.gd`.
+- Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
+  the machine view.

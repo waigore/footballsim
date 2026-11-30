@@ -83,6 +83,14 @@ static func reputation(club_id: String) -> int:
 	return int(club(club_id).get("reputation", 0))
 
 
+static func in_arrears(club_id: String) -> bool:
+	return int(club(club_id).get("in_arrears", 0)) != 0
+
+
+static func arrears_shortfall(club_id: String) -> int:
+	return maxi(-cash(club_id), 0)
+
+
 static func annual_wages(club_id: String) -> int:
 	if club_id == "" or not available():
 		return 0
@@ -106,7 +114,7 @@ static func amortisation_season(club_id: String, season_index: int = -1) -> int:
 
 
 static func ffp_headroom(club_id: String) -> int:
-	return MarketFFP.headroom(club_id)
+	return MarketFFPMeasure.headroom(club_id)
 
 
 static func ledger_tail(club_id: String, limit: int = 8) -> Array:
@@ -119,13 +127,19 @@ static func ledger_tail(club_id: String, limit: int = 8) -> Array:
 
 static func post(club_id: String, date: String, kind: String, amount: int,
 		counterparty: String = "", player_id: String = "", deal_id: String = "") -> bool:
+	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	return post_in_season(club_id, date, season, kind, amount, counterparty, player_id, deal_id)
+
+
+static func post_in_season(club_id: String, date: String, season_index: int, kind: String,
+		amount: int, counterparty: String = "", player_id: String = "",
+		deal_id: String = "") -> bool:
 	if club_id == "" or not KINDS.has(kind) or not available():
 		return false
-	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
 	if not PLDatabase.execute(
 			"INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, "
 			+ "player_id, deal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
-			[season, date, club_id, kind, amount, counterparty, player_id, deal_id]):
+			[maxi(season_index, 0), date, club_id, kind, amount, counterparty, player_id, deal_id]):
 		return false
 	if not CASH_KINDS.has(kind):
 		return true

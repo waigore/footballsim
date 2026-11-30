@@ -153,6 +153,8 @@ var added: Array = [0.0, 0.0, 0.0, 0.0]
 
 
 var requires_winner := false
+var bench_rules: Dictionary = {}
+var et_grant_done := false
 
 var winner := -1
 var kickoff_team = 0

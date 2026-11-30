@@ -9,6 +9,7 @@ static func seed(season: LeagueSeason, competition_id: String) -> bool:
 	if table.size() < 24:
 		return false
 	var play_off := _ties(table, 8, 24)
+	_avoid_same_association(play_off)
 	if not _install(competition_id, "KOPO", play_off, season.save.season_index()):
 		return false
 	return true
@@ -30,6 +31,7 @@ static func after_round(season: LeagueSeason, competition_id: String, round_id: 
 		for i in range(8):
 			pairs.append({"home": seeded[i], "away": winners[7 - i] if 7 - i < winners.size()
 				else winners[i % maxi(winners.size(), 1)]})
+		_avoid_same_association(pairs)
 		_install(competition_id, "R16", pairs, season.save.season_index())
 		return
 	var pairs: Array = []
@@ -38,6 +40,27 @@ static func after_round(season: LeagueSeason, competition_id: String, round_id: 
 		pairs.append({"home": winners[i], "away": winners[i + 1]})
 		i += 2
 	_install(competition_id, next, pairs, season.save.season_index())
+
+
+static func _avoid_same_association(pairs: Array) -> void:
+	for i in range(pairs.size()):
+		var pair: Dictionary = pairs[i]
+		var home := str(pair.get("home", ""))
+		var away := str(pair.get("away", ""))
+		if LeagueUefa.association_of(home) != LeagueUefa.association_of(away):
+			continue
+		for j in range(pairs.size()):
+			if j == i:
+				continue
+			var other: Dictionary = pairs[j]
+			var coming := str(other.get("away", ""))
+			if LeagueUefa.association_of(coming) == LeagueUefa.association_of(home):
+				continue
+			if LeagueUefa.association_of(str(other.get("home", ""))) == LeagueUefa.association_of(away):
+				continue
+			other["away"] = away
+			pair["away"] = coming
+			break
 
 
 static func _ties(table: Array, low: int, high: int) -> Array:

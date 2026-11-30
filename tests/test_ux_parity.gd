@@ -18,23 +18,20 @@ func _assert_not_weaker(desktop: Array, handheld: Array, label: String) -> void:
 
 func _settings_ids(vp: Vector2) -> Array:
 	var sheet := SettingsScreen.new()
+	add_child(sheet)
+	sheet.open(0.7, true, Prefs.DEFAULT_MODE, vp != DESKTOP, vp)
 	var ids: Array = []
-	for r in [
-		SettingsLayout.minus_rect(vp),
-		SettingsLayout.plus_rect(vp),
-		SettingsLayout.track_rect(vp),
-		SettingsLayout.hud_toggle_rect(vp),
-		SettingsLayout.back_rect(vp),
-	]:
-		var id: String = sheet.button_at((r as Rect2).get_center(), vp)
-		assert_gt(id.length(), 0, "settings door empty at %s" % vp)
+	for id in ["minus", "plus", "track", "hud", "back"]:
+		assert_gt(sheet.button_at(sheet.rect_for(id).get_center()).length(), 0,
+			"settings door %s empty at %s" % [id, vp])
 		if not ids.has(id):
 			ids.append(id)
-	for seg in SettingsLayout.seg_rects(vp):
-		var sid: String = sheet.button_at((seg as Rect2).get_center(), vp)
+	for mode in Prefs.MODES:
+		var sid: String = sheet.button_at(sheet.rect_for("mode:" + mode).get_center())
 		assert_true(sid.begins_with("mode:"), "settings mode segment empty at %s" % vp)
 		if not ids.has(sid):
 			ids.append(sid)
+	sheet.queue_free()
 	return ids
 
 func _panel_nav_ids(vp: Vector2, touch: bool) -> Array:
@@ -66,13 +63,13 @@ func _control_ids(vp: Vector2, touch: bool) -> Array:
 
 func test_menu_door_intents_match_across_viewports() -> void:
 	for has_match in [false, true]:
-		var desk: Array = MenuScreen.door_ids(has_match)
+		var desk: Array = MenuLayout.door_ids(has_match)
 		for vp in [PHONE, PHONE_PORTRAIT, TABLET]:
-			var doors: Array = _ids_from_doors(MenuScreen.door_rects(vp, has_match))
+			var doors: Array = _ids_from_doors(MenuLayout.door_rects(vp, has_match))
 			assert_eq(doors, desk, "menu door set drifted at %s (match=%s)" % [vp, has_match])
-			for b in MenuScreen.door_rects(vp, has_match):
+			for b in MenuLayout.door_rects(vp, has_match):
 				var r: Rect2 = b["rect"]
-				assert_gte(r.size.y, MenuScreen.DOOR_MIN, "menu door too short at %s" % vp)
+				assert_gte(r.size.y, MenuLayout.DOOR_MIN, "menu door too short at %s" % vp)
 				assert_gte(r.size.x, 44.0, "menu door too narrow at %s" % vp)
 
 
@@ -89,18 +86,23 @@ func test_settings_intents_match_across_viewports() -> void:
 
 
 func test_confirm_intents_match_across_viewports() -> void:
-	var prompt := ConfirmPrompt.new()
 	var desk_ids: Array = []
-	for r in [ConfirmPrompt.confirm_rect(DESKTOP), ConfirmPrompt.cancel_rect(DESKTOP)]:
-		desk_ids.append(prompt.button_at(r.get_center(), DESKTOP))
-	assert_eq(desk_ids, ["confirm", "cancel"], "desktop confirm intents drifted")
-	for vp in [PHONE, PHONE_PORTRAIT, TABLET]:
+	for vp: Vector2 in [DESKTOP, PHONE, PHONE_PORTRAIT, TABLET]:
+		var sheet := ConfirmSheet.new()
+		add_child(sheet)
+		sheet.open("QUIT?", "The game will close.", "QUIT", "CANCEL", vp, vp != DESKTOP)
 		var ids: Array = []
-		for r in [ConfirmPrompt.confirm_rect(vp), ConfirmPrompt.cancel_rect(vp)]:
-			var rect: Rect2 = r
+		for id in ["confirm", "cancel"]:
+			var rect: Rect2 = sheet.rect_for(id)
 			assert_gte(rect.size.y, 44.0, "confirm door too short at %s" % vp)
-			ids.append(prompt.button_at(rect.get_center(), vp))
-		assert_eq(ids, desk_ids, "confirm intents drifted at %s" % vp)
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(rect), "confirm door outside %s" % vp)
+			ids.append(sheet.button_at(rect.get_center()))
+		assert_eq(ids, ["confirm", "cancel"], "confirm intents drifted at %s" % vp)
+		if desk_ids.is_empty():
+			desk_ids = ids
+		else:
+			assert_eq(ids, desk_ids, "confirm intents drifted at %s" % vp)
+		sheet.queue_free()
 
 
 func test_league_panel_intents_match_across_viewports() -> void:

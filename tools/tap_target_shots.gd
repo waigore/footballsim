@@ -142,7 +142,7 @@ func _print_hub(label: String) -> void:
 func _extra(league: LeagueHost) -> void:
 	var screen = league.screen
 	screen.mode = LeagueScreen.MODE_STATS
-	screen.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
+	screen.state.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
 	screen.refresh()
 	await _frames(2)
 	await _shot("tap369_stats_360")
@@ -155,7 +155,7 @@ func _extra(league: LeagueHost) -> void:
 
 	screen.mode = LeagueScreen.MODE_INTEREST
 	LeagueSeasonDoors.set_interest(screen, "ENG-MUN1", true)
-	screen.interest_query = "man"
+	screen.state.interest_query = "man"
 	screen.refresh()
 	await _frames(2)
 	await _shot("tap369_interest_360")

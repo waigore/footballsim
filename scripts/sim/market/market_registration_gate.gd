@@ -2,7 +2,13 @@ class_name MarketRegistrationGate
 extends RefCounted
 
 
-static func admit(player_id: String, club_id: String, competition_id: String) -> Dictionary:
+const WRITE_FAILED := "write_failed"
+
+static var force_write_failure := false
+
+
+static func admit(player_id: String, club_id: String, competition_id: String,
+		exempt: bool = false) -> Dictionary:
 	var player := MarketRegistration.player_of(player_id)
 	if player.is_empty():
 		return {"ok": false, "code": "no_player"}
@@ -10,7 +16,9 @@ static func admit(player_id: String, club_id: String, competition_id: String) ->
 		[club_id])
 	if club.is_empty():
 		return {"ok": false, "code": "no_club"}
-	if MarketFFP.embargoed(club_id):
+	if not exempt and MarketFinance.in_arrears(club_id):
+		return {"ok": false, "code": MarketDealRules.ARREARS}
+	if MarketFFPMeasure.embargoed(club_id):
 		return {"ok": false, "code": MarketDealRules.FFP}
 	var association := MarketEligibility.association_of_club(club)
 	var counts := MarketRegistration.tally(club_id, competition_id)
@@ -19,6 +27,7 @@ static func admit(player_id: String, club_id: String, competition_id: String) ->
 		"age": int(player.get("age", 0)),
 		"homegrown_club_id": str(player.get("homegrown_club_id", "")),
 		"club_id": club_id,
+		"exempt": MarketLists.under_21(player_id),
 	})
 	if not reasons.is_empty():
 		return {"ok": false, "code": str(reasons[0]), "reasons": reasons}
@@ -45,7 +54,7 @@ static func permit(player_id: String, club_id: String) -> Dictionary:
 
 static func register(player_id: String, club_id: String, competition_id: String,
 		kind: String = "permanent", deal_id: String = "", season_index: int = 0,
-		date: String = "", free_agent: bool = false) -> Dictionary:
+		date: String = "", free_agent: bool = false, exempt: bool = false) -> Dictionary:
 	if not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
@@ -56,7 +65,7 @@ static func register(player_id: String, club_id: String, competition_id: String,
 		var country := MarketEligibility.association_of_club(club)
 		if MarketWindows.open_window(date, country).is_empty():
 			return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}
-	var verdict := admit(player_id, club_id, competition_id)
+	var verdict := admit(player_id, club_id, competition_id, exempt)
 	if not bool(verdict.get("ok", false)):
 		return verdict
 	var player := MarketRegistration.player_of(player_id)
@@ -64,13 +73,15 @@ static func register(player_id: String, club_id: String, competition_id: String,
 	var association := MarketEligibility.association_of_club(club)
 	var gate := permit(player_id, club_id)
 	if not bool(gate.get("ok", false)):
-		write(player_id, competition_id, club_id, kind, MarketRegistration.INELIGIBLE,
-			MarketRegistration.PERMIT, deal_id, season_index, homegrown, association,
-			MarketRegistration.INELIGIBLE, MarketRegistration.PERMIT)
+		if not write(player_id, competition_id, club_id, kind, MarketRegistration.INELIGIBLE,
+				MarketRegistration.PERMIT, deal_id, season_index, homegrown, association,
+				MarketRegistration.INELIGIBLE, MarketRegistration.PERMIT):
+			return {"ok": false, "code": WRITE_FAILED}
 		return {"ok": true, "code": MarketRegistration.OK,
 			"state": MarketRegistration.INELIGIBLE, "reason": MarketRegistration.PERMIT}
-	write(player_id, competition_id, club_id, kind, MarketRegistration.REGISTERED, "", deal_id,
-		season_index, homegrown, association, MarketRegistration.OK, "")
+	if not write(player_id, competition_id, club_id, kind, MarketRegistration.REGISTERED, "",
+			deal_id, season_index, homegrown, association, MarketRegistration.OK, ""):
+		return {"ok": false, "code": WRITE_FAILED}
 	return {"ok": true, "code": MarketRegistration.OK, "state": MarketRegistration.REGISTERED,
 		"reason": ""}
 
@@ -96,11 +107,15 @@ static func write(player_id: String, competition_id: String, club_id: String, ki
 		state: String, reason: String, deal_id: String, season_index: int,
 		homegrown_club_id: String, association: String, permit_state: String,
 		permit_reason: String) -> bool:
+	if force_write_failure:
+		return false
 	var exempt := 0
 	for found in PLDatabase.rows(
 			"SELECT u21_exempt FROM player_registration WHERE player_id = ? AND competition_id = ?;",
 			[player_id, competition_id]):
 		exempt = int(found.get("u21_exempt", 0))
+	if exempt == 0 and MarketLists.under_21(player_id):
+		exempt = 1
 	return PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
 		+ "state, reason, deal_id, season_index, homegrown_club_id, association, permit_state, "

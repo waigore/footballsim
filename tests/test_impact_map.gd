@@ -1,0 +1,68 @@
+extends GdToolsTest
+
+
+const SELECTOR := "res://tools/select_impacted_tests.py"
+
+
+func _selection(path: String) -> String:
+	var out: Array = []
+	var code := OS.execute("python3",
+		[ProjectSettings.globalize_path(SELECTOR),
+			"--map", ProjectSettings.globalize_path("res://tests/impact_map.toml"), path],
+		out, false)
+	assert_eq(code, 0, "the selector failed on %s: %s" % [path, "\n".join(out)])
+	return "\n".join(out).strip_edges()
+
+
+func _lines(text: String) -> Array:
+	var out: Array = []
+	for line in text.split("\n"):
+		if not line.strip_edges().is_empty():
+			out.append(line.strip_edges())
+	return out
+
+
+func test_the_save_layer_rides_six_named_suites_not_the_whole_tree() -> void:
+	var suites := _lines(_selection("scripts/data/pl_db.gd"))
+	assert_true(suites.has("tests/test_league_save.gd"),
+		"a save-layer edit lost the save suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_market_amortisation.gd"),
+		"a save-layer edit lost the amortisation suite")
+	assert_true(suites.size() <= 8,
+		"a save-layer edit expanded to %d suites; PLDatabase is opened by every test, "
+		% suites.size() + "so the catch-all is tests/support/**, not scripts/data/**")
+
+
+func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
+	assert_eq(_selection("tests/support/scratch.gd"), "ALL",
+		"a shared fixture edit no longer asks for the full suite")
+
+
+func test_a_suite_edit_runs_only_that_suite() -> void:
+	var suites := _lines(_selection("tests/test_league_save.gd"))
+	assert_eq(suites, ["tests/test_league_save.gd"],
+		"editing one suite pulled in more: %s" % JSON.stringify(suites))
+
+
+func test_the_amortisation_module_stays_on_its_own_suite() -> void:
+	var suites := _lines(_selection("scripts/sim/market/market_amortisation.gd"))
+	assert_eq(suites, ["tests/test_market_amortisation.gd"],
+		"an amortisation edit expanded past its suite: %s" % JSON.stringify(suites))
+
+
+func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
+	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
+	assert_true(suites.has("tests/test_cup_settle.gd"),
+		"a cup-settle edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 10,
+		"a cup-settle edit expanded to %d suites; the cup path must stay off the league "
+		% suites.size() + "domain so tier 1 fits five minutes")
+
+
+func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_body.gd"))
+	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
+		"a hub body edit lost the plan-row suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 20,
+		"a hub body edit expanded to %d suites; plan Controls must stay on league_ui "
+		% suites.size() + "so tier 1 fits five minutes")

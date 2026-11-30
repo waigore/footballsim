@@ -52,6 +52,14 @@ static func _mark_playouts(out: Dictionary) -> void:
 		row["relegated"] = relegated
 
 
+static func _prize(club_id: String, competition_id: String, where: String) -> int:
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger WHERE club_id = ? "
+		+ "AND kind = 'prize' AND counterparty = ?;",
+		[club_id, competition_id + ":" + where])
+	return int(row.get("total", 0))
+
+
 static func _cups(season: LeagueSeason) -> Array:
 	var out: Array = []
 	for cid in LeagueCup.active_ids(season.save):
@@ -61,6 +69,7 @@ static func _cups(season: LeagueSeason) -> Array:
 		var comp := PLRepository.shared().competition(str(cid))
 		honour["name"] = str(comp.get("name", str(cid)))
 		honour["short"] = str(comp.get("short_name", str(cid)))
+		honour["prize"] = _prize(str(honour.get("winner", "")), str(cid), "champion")
 		out.append(honour)
 	return out
 
@@ -97,4 +106,5 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	}
 	if LeagueSegunda.format(comp_rules):
 		out["promotion"] = LeagueSegunda.ladder(season, competition_id, comp_rules)
+	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out

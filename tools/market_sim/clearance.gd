@@ -10,8 +10,8 @@ extends RefCounted
 
 
 static func run(options: Dictionary) -> Dictionary:
-	var season := LeagueSeason.create("Clearance Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7047")), ["PL", "LL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("clearance", int(options.get("seed", "7047")),
+		["PL", "LL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -19,6 +19,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var to := _club(options, "to", "ESP-RMA1")
 	var date := str(options.get("date", "2026-08-20"))
 	var player := _player_at(from)
+	MarketSandbox.fund_wage_room()
 	var contract := MarketDealRecords.active_contract(player)
 	var terms := {
 		"fee": _money(str(options.get("fee", "5000000"))),
@@ -39,17 +40,19 @@ static func run(options: Dictionary) -> Dictionary:
 		_:
 			outcome = MarketDeals.resolve_clearance(deal_id,
 				str(agreed.get("clears_on", date)), {"clearance": "pass", "allow_all_list": true})
-	print("agreed: %s, clears on %s" % [str(agreed.get("state", "")),
+	MarketSandbox.say("agreed: %s, clears on %s" % [str(agreed.get("state", "")),
 		str(agreed.get("clears_on", ""))])
-	print("outcome: %s (%s)" % [str(outcome.get("state", "")), str(outcome.get("reason", ""))])
+	MarketSandbox.say("outcome: %s (%s)" % [str(outcome.get("state", "")),
+		str(outcome.get("reason", ""))])
 	var out := {
 		"ok": str(agreed.get("state", "")) == MarketDealRecords.CLEARANCE_PENDING,
 		"deal": deal_id, "agreed": str(agreed.get("state", "")),
 		"clears_on": str(agreed.get("clears_on", "")),
 		"clearance_days": MarketDeals.clearance_days(deal_id),
 		"outcome": str(outcome.get("state", "")), "reason": str(outcome.get("reason", "")),
+		"injected": inject,
 	}
-	print("market_sim clearance: " + JSON.stringify(out))
+	MarketSandbox.say("market_sim clearance: " + JSON.stringify(out))
 	season.close()
 	return out
 

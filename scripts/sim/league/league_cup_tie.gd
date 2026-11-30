@@ -24,12 +24,14 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 		goals_away += score.x
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
 	var extra_time := false
+	var extra := Vector2i.ZERO
 	var pens := Vector2i(-1, -1)
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
 			var et := _extra(seed + 4177, home, away)
 			score += et
+			extra = et
 			if home == str(tie.get("home_club_id", "")):
 				goals_home += et.x
 				goals_away += et.y
@@ -52,7 +54,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
 		 competition_id, round_id, tie_index])
 	return {
-		"score": score, "pens": pens, "extra_time": extra_time, "winner": winner,
+		"score": score, "extra": extra, "pens": pens, "extra_time": extra_time,
+		"winner": winner,
 	}
 
 
@@ -163,6 +166,7 @@ static func install_round(competition_id: String, round_id: String, position: in
 		for leg in range(1, legs + 1):
 			_install_leg(competition_id, round_id, position, i, leg, home, away,
 				first_date, second_date, id_prefix, season_index)
+	FixturesConstraints.scan("fixtures")
 
 
 static func _install_leg(competition_id: String, round_id: String, position: int,

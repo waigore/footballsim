@@ -10,8 +10,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var competitions := ["PL"]
 	if clubs > 20:
 		competitions.append("CH")
-	var season := LeagueSeason.create("Youth Sandbox", "generated", "fixture_days", seed_value,
-		competitions, false)
+	var season: LeagueSeason = MarketSandbox.open_cached("youth", seed_value, competitions)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -30,7 +29,7 @@ static func run(options: Dictionary) -> Dictionary:
 			"intake_clubs": int(intake.get("clubs", 0)),
 			"sample": sample,
 		})
-		print("season %d at %s: retired %d, intake %d over %d clubs" % [index, date,
+		MarketSandbox.say("season %d at %s: retired %d, intake %d over %d clubs" % [index, date,
 			int(aged.get("retired", 0)), int(intake.get("players", 0)),
 			int(intake.get("clubs", 0))])
 	var ages := PLDatabase.row("SELECT MIN(age) AS lo, MAX(age) AS hi FROM player;")

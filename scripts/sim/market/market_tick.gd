@@ -30,9 +30,11 @@ static func step(save: LeagueSave, day: String) -> void:
 		return
 	if day.ends_with("-01"):
 		MarketFinanceFlows.month(day)
+		MarketConstraints.after_month()
 		MarketFinanceFlows.tick_gates(save, day)
-		MarketFFP.tick(save, day)
+		MarketFFPSanctions.tick(save, day)
 	MarketLoans.review(save, day)
+	MarketWars.due(save, day)
 	if not enabled(save):
 		return
 	MarketAi.run_day(save, day)

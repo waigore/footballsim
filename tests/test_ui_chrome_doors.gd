@@ -56,7 +56,7 @@ func test_the_calendar_month_chips_still_turn_the_page() -> void:
 	var season := _season("Chrome Doors")
 	screen().click("calendar")
 	assert_eq(screen().mode, LeagueScreen.MODE_CALENDAR, "the hub's CALENDAR door did not open")
-	var month := str(screen().month)
+	var month := str(screen().state.month)
 	var ids: Array = []
 	for item in screen().buttons:
 		ids.append(str(item["id"]))
@@ -64,10 +64,10 @@ func test_the_calendar_month_chips_still_turn_the_page() -> void:
 	assert_true(ids.has("month:-1"), "the calendar lost its previous-month chip")
 	screen().click("month:1")
 	screen().refresh()
-	assert_ne(str(screen().month), month, "the next-month chip did not turn the page")
+	assert_ne(str(screen().state.month), month, "the next-month chip did not turn the page")
 	screen().click("month:-1")
 	screen().refresh()
-	assert_eq(str(screen().month), month, "the previous-month chip did not turn it back")
+	assert_eq(str(screen().state.month), month, "the previous-month chip did not turn it back")
 	assert_eq(screen().mode, LeagueScreen.MODE_CALENDAR, "turning the page left the calendar")
 	assert_not_null(season, "the season went away while reading the calendar")
 	_leave()
@@ -82,7 +82,7 @@ func test_a_report_goal_plays_its_stored_clip() -> void:
 	var opened := settled[0] as Dictionary
 	var played_id := str((opened.get("fixture", {}) as Dictionary).get("id", ""))
 	assert_ne(played_id, "", "the settled matchday left no fixture to open")
-	screen().show_report(played_id)
+	screen().pages.show_report(played_id)
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "CLICKING a result did not open its report")
 	var ids: Array = []
 	for item in screen().buttons:

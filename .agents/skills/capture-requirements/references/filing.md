@@ -1,6 +1,6 @@
 # Filing: container + sub-issues
 
-After owner confirm + wiki gate + label mode.
+After owner confirm + wiki gate + formal-verification gate + label mode.
 
 ## Split
 
@@ -13,6 +13,9 @@ After owner confirm + wiki gate + label mode.
 Sub-issue bodies: use file-github-issue [`feature-template.md`](../../file-github-issue/references/feature-template.md)
 (or elucidate question template if that sub is design-only). Point each sub back
 to the container theme in Summary. Keep acceptance scoped to that workstream.
+Carry formal verification per
+[`formal-verification.md`](../../_shared/formal-verification.md):
+sim/rules subs inherit required predicates; UI-only subs may be N/A.
 
 Container body: [`container-template.md`](container-template.md).
 

@@ -1,0 +1,268 @@
+class_name LeaguePanelView
+extends Control
+
+const ICON := 22.0
+const ACCENT := 3.0
+const EFFECT_ICON := "res://assets/ui/league/%s.png"
+
+var _scrim: ColorRect = null
+var _drawer: Panel = null
+var _accent: ColorRect = null
+var _league: Label = null
+var _navigation: Label = null
+var _rule: ColorRect = null
+var _footer: Label = null
+var _rows: Array = []
+
+var _tab: Panel = null
+var _tab_rules: Array = []
+var _tab_label: Label = null
+
+var _icons := {}
+
+
+func _init() -> void:
+	name = "Drawer"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_build()
+
+
+func _build() -> void:
+	_scrim = ColorRect.new()
+	_scrim.name = "Scrim"
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_scrim)
+
+	_drawer = Panel.new()
+	_drawer.name = "Drawer"
+	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drawer.add_theme_stylebox_override(&"panel", _box(_drawer_fill(), 0,
+		_with_alpha(UiTheme.color(&"gold"), 0.35), 1))
+	add_child(_drawer)
+
+	_accent = ColorRect.new()
+	_accent.name = "Accent"
+	_accent.color = UiTheme.color(&"gold")
+	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_accent)
+
+	_league = _label("League", 12, UiTheme.color(&"gold"), true)
+	_navigation = _label("Navigation", 10, UiTheme.color(&"dim"), false)
+	_rule = ColorRect.new()
+	_rule.name = "Rule"
+	_rule.color = UiTheme.color(&"border")
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rule)
+	_footer = _label("Footer", 8, UiTheme.color(&"dim"), false)
+
+	_tab = Panel.new()
+	_tab.name = "Tab"
+	_tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tab.add_theme_stylebox_override(&"panel", _box(UiTheme.color(&"panel_light"), 6,
+		_with_alpha(UiTheme.color(&"gold"), 0.35), 1))
+	add_child(_tab)
+	for i in range(3):
+		var rule := ColorRect.new()
+		rule.name = "TabRule%d" % i
+		rule.color = UiTheme.color(&"gold")
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tab.add_child(rule)
+		_tab_rules.append(rule)
+	_tab_label = Label.new()
+	_tab_label.name = "TabLabel"
+	_tab_label.text = "NAV"
+	_tab_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tab_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tab_label.clip_text = true
+	_tab_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tab_label.add_theme_font_override("font", UiTheme.bold())
+	_tab_label.add_theme_font_size_override("font_size", 9)
+	_tab_label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	_tab.add_child(_tab_label)
+	visible = false
+
+
+func _label(node_name: String, px: int, ink: Color, bold: bool) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", ink)
+	add_child(label)
+	return label
+
+
+func sync(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
+	if panel == null or active_pose == "":
+		visible = false
+		return
+	visible = true
+	position = Vector2.ZERO
+	size = vp
+	if panel.slide <= 0.01:
+		_show_tab(vp, panel)
+		return
+	_show_drawer(vp, panel, active_pose)
+
+
+func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
+	_scrim.visible = false
+	_drawer.visible = false
+	_accent.visible = false
+	_league.visible = false
+	_navigation.visible = false
+	_rule.visible = false
+	_footer.visible = false
+	for row in _rows:
+		(row["panel"] as Control).visible = false
+	var rect: Rect2 = panel.tab_rect(vp)
+	_tab.visible = true
+	_tab.position = rect.position
+	_tab.size = rect.size
+	_tab.add_theme_stylebox_override(&"panel", _box(UiTheme.color(&"panel_light"),
+		7 if panel.touch else 6, _with_alpha(UiTheme.color(&"gold"), 0.55 if panel.touch else 0.35), 1))
+	if panel.touch:
+		var rules_y: float = rect.size.y * 0.26
+		for i in range(_tab_rules.size()):
+			var rule: ColorRect = _tab_rules[i]
+			rule.position = Vector2((rect.size.x - ICON) * 0.5,
+				rules_y + float(i) * 6.0)
+			rule.size = Vector2(ICON, 2.0)
+			rule.visible = true
+		_tab_label.visible = true
+		_tab_label.position = Vector2(0.0, rect.size.y - 17.0)
+		_tab_label.size = Vector2(rect.size.x, 12.0)
+		return
+	for i in range(_tab_rules.size()):
+		var rule: ColorRect = _tab_rules[i]
+		rule.position = Vector2(7.0, 44.0 + float(i) * 7.0)
+		rule.size = Vector2(10.0, 2.0)
+		rule.visible = true
+	_tab_label.visible = false
+
+
+func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
+	_tab.visible = false
+	_scrim.visible = true
+	_scrim.position = Vector2.ZERO
+	_scrim.size = vp
+	var scrim := UiTheme.color(&"scrim")
+	scrim.a = 0.42 * LeaguePanel.eased(panel.slide)
+	_scrim.color = scrim
+
+	var rect: Rect2 = panel.panel_rect(vp)
+	_drawer.visible = true
+	_drawer.position = rect.position
+	_drawer.size = rect.size
+	_accent.visible = true
+	_accent.position = Vector2(rect.end.x - ACCENT, 0.0)
+	_accent.size = Vector2(ACCENT, vp.y)
+
+	var head: float = float(panel.metrics(vp, panel.items().size())["head"])
+	_league.visible = true
+	_league.position = Vector2(rect.position.x + 22.0, head - 62.0)
+	_league.size = Vector2(rect.size.x - 44.0, 16.0)
+	_league.text = "LEAGUE"
+	_navigation.visible = true
+	_navigation.position = Vector2(rect.position.x + 22.0, head - 44.0)
+	_navigation.size = Vector2(rect.size.x - 44.0, 16.0)
+	_navigation.text = "NAVIGATION"
+	_rule.visible = true
+	_rule.position = Vector2(rect.position.x + 22.0, head - 18.0)
+	_rule.size = Vector2(maxf(rect.size.x - 46.0, 0.0), 1.0)
+	_footer.visible = true
+	_footer.position = Vector2(rect.position.x + 22.0, vp.y - 30.0)
+	_footer.size = Vector2(rect.size.x - 44.0, 16.0)
+	_footer.text = "LONG-PRESS A TEAM NAME TO MARK IT"
+
+	var list: Array = panel.items()
+	for i in range(list.size()):
+		var row := _row(i)
+		var item: Dictionary = list[i]
+		var r: Rect2 = panel.item_rect(vp, i)
+		var on := str(item["pose"]) == active_pose
+		var panel_node: Control = row["panel"]
+		panel_node.visible = true
+		panel_node.position = r.position
+		panel_node.size = r.size
+		(panel_node as Panel).add_theme_stylebox_override(&"panel",
+			_box(_with_alpha(UiTheme.color(&"gold"), 0.16) if on else Color(0, 0, 0, 0),
+				6, _with_alpha(UiTheme.color(&"gold"), 0.55) if on else Color(0, 0, 0, 0), 1))
+		var accent: ColorRect = row["accent"]
+		accent.visible = on
+		accent.position = Vector2(1.0, 8.0)
+		accent.size = Vector2(3.0, maxf(r.size.y - 16.0, 0.0))
+		var icon: TextureRect = row["icon"]
+		icon.position = Vector2(16.0, (r.size.y - ICON) * 0.5)
+		icon.size = Vector2(ICON, ICON)
+		icon.texture = _icon(str(item["icon"]))
+		icon.modulate = UiTheme.color(&"gold") if on else UiTheme.color(&"soft")
+		var label: Label = row["label"]
+		label.position = Vector2(50.0, 0.0)
+		label.size = Vector2(maxf(r.size.x - 58.0, 0.0), r.size.y)
+		label.text = str(item["label"])
+		label.add_theme_color_override("font_color",
+			UiTheme.color(&"text") if on else UiTheme.color(&"soft"))
+	for i in range(list.size(), _rows.size()):
+		(_rows[i]["panel"] as Control).visible = false
+
+
+func _row(index: int) -> Dictionary:
+	while _rows.size() <= index:
+		var panel_node := Panel.new()
+		panel_node.name = "Row%d" % _rows.size()
+		panel_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var accent := ColorRect.new()
+		accent.name = "Accent"
+		accent.color = UiTheme.color(&"gold")
+		accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel_node.add_child(accent)
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel_node.add_child(icon)
+		var label := Label.new()
+		label.name = "Label"
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.clip_text = true
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_font_override("font", UiTheme.bold())
+		label.add_theme_font_size_override("font_size", 12)
+		panel_node.add_child(label)
+		add_child(panel_node)
+		_rows.append({"panel": panel_node, "accent": accent, "icon": icon, "label": label})
+	return _rows[index]
+
+
+func _icon(name: String) -> Texture2D:
+	var tex: Texture2D = _icons.get(name, null)
+	if tex == null:
+		tex = load(EFFECT_ICON % name) as Texture2D
+		_icons[name] = tex
+	return tex
+
+
+func _drawer_fill() -> Color:
+	return UiTheme.color(&"bg").lerp(Color(0.02, 0.03, 0.04), 0.5)
+
+
+func _with_alpha(color: Color, alpha: float) -> Color:
+	var out := color
+	out.a = alpha
+	return out
+
+
+func _box(fill: Color, radius: int, border: Color, width: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(radius)
+	box.border_color = border
+	box.set_border_width_all(width)
+	return box

@@ -15,43 +15,78 @@ const EXACT_BONUS := 12.0
 const FAMILY_BONUS := 5.0
 
 
-static func pick(team: Dictionary, competition_id: String = "") -> Array:
+static func pick(team: Dictionary, competition_id: String = "", stage: String = "") -> Array:
+	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
-	var out_ids := SeasonAvailability.unavailable(str(team.get("id", "")), competition_id)
-	for player_id in SquadList.ineligible_ids(str(team.get("id", "")), competition_id):
-		out_ids[str(player_id)] = true
-	for id in MarketRegistration.ineligible_ids(str(team.get("id", "")), competition_id):
-		out_ids[str(id)] = true
+	var ineligible := {}
+	for player_id in SquadList.ineligible_ids(club_id, competition_id):
+		ineligible[str(player_id)] = true
+	for id in MarketRegistration.ineligible_ids(club_id, competition_id, stage):
+		ineligible[str(id)] = true
+	var unavailable := SeasonAvailability.unavailable(club_id, competition_id)
 	var fit: Array = []
-	var unfit: Array = []
+	var fallback: Array = []
 	for p in pool:
-		if out_ids.has(str(p.get("id", ""))):
-			unfit.append(p)
+		var id := str(p.get("id", ""))
+		if id == "" or ineligible.has(id):
+			continue
+		if unavailable.has(id):
+			fallback.append(p)
 		else:
 			fit.append(p)
 	var slots: Array = TeamData.slots(str(team.get("formation", "4-2-3-1"))).keys()
 	var used := {}
+	var chosen := {}
+	_fill(chosen, used, fit, slots)
+	var gk := slots.find("GK")
+	if gk >= 0 and not chosen.has(gk):
+		var spare := _best_outfield(fit, used)
+		if not spare.is_empty():
+			used[str(spare["id"])] = true
+			chosen[gk] = spare
+	if fit.size() < 11:
+		_fill(chosen, used, fallback, slots)
+		for i in range(slots.size()):
+			if chosen.has(i):
+				continue
+			var spare := _best_outfield(fallback, used)
+			if spare.is_empty():
+				break
+			used[str(spare["id"])] = true
+			chosen[i] = spare
 	var out: Array = []
-	for slot in slots:
-		var best := _best(fit, used, str(slot))
+	for i in range(slots.size()):
+		if chosen.has(i):
+			out.append(chosen[i])
+	return out
+
+
+static func _fill(chosen: Dictionary, used: Dictionary, pool: Array, slots: Array) -> void:
+	for i in range(slots.size()):
+		if chosen.has(i):
+			continue
+		var best := _best(pool, used, str(slots[i]))
 		if best.is_empty():
 			continue
 		used[str(best["id"])] = true
-		out.append(best)
+		chosen[i] = best
 
 
-	if out.size() < slots.size():
-		for slot in slots:
-			if out.size() >= slots.size():
-				break
-			var spare := _best(unfit, used, str(slot))
-			if spare.is_empty():
-				continue
-			used[str(spare["id"])] = true
-			out.append(spare)
-	return out
+static func _best_outfield(pool: Array, used: Dictionary) -> Dictionary:
+	var best := {}
+	var best_score := -1.0
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if id == "" or used.has(id) or str(p.get("role", "")) == "GK":
+			continue
+		var score := float(p.get("ovr", 0))
+		if score > best_score:
+			best_score = score
+			best = p
+	return best
+
 
 static func _best(pool: Array, used: Dictionary, slot: String) -> Dictionary:
 	var best := {}
@@ -74,10 +109,12 @@ static func _best(pool: Array, used: Dictionary, slot: String) -> Dictionary:
 	return best
 
 
-static func apply(club_id: String, competition_id: String = "") -> bool:
+static func apply(club_id: String, competition_id: String = "", stage: String = "") -> bool:
 	var team := TeamData.get_team(club_id)
-	var xi := pick(team, competition_id)
-	if xi.size() < 11:
+	if team.is_empty():
+		return false
+	var xi := pick(team, competition_id, stage)
+	if xi.is_empty():
 		return false
 	var order := {}
 	for i in range(xi.size()):
@@ -90,6 +127,7 @@ static func apply(club_id: String, competition_id: String = "") -> bool:
 			"UPDATE player SET squad = ?, ord = ? WHERE id = ?;",
 			["starters" if starter else "bench", int(order.get(id, 100 + i)), id],
 		)
+	LineupConstraints.after_xi(team, competition_id, stage, xi)
 	return true
 
 

@@ -9,7 +9,7 @@ const CONVERTED := "converted"
 
 const FIELDS := ["id", "player_id", "parent_club_id", "loanee_club_id", "season_index",
 	"start_date", "end_date", "wage_parent", "wage_loanee", "fee", "option_kind", "buy_fee",
-	"trigger_kind", "trigger_value", "status", "deal_id", "returned_on"]
+	"trigger_kind", "trigger_value", "years", "status", "deal_id", "returned_on"]
 
 static var _ready_path := ""
 static var _ready := false

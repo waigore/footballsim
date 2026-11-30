@@ -2,18 +2,24 @@ extends "res://scripts/sim/match_engine/match_engine_bench.gd"
 
 
 func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = "ENG-MCI1",
-		narrator_in: Callable = Callable()) -> void:
+		narrator_in: Callable = Callable(), rules_in: Dictionary = {}) -> void:
 	seed_value = seed_in
 	rng.seed = seed_in
 	narrator = narrator_in
+	bench_rules = rules_in.duplicate(true)
+	var changes := int(bench_rules.get("changes", SUB_LIMIT))
+	var stoppages := int(bench_rules.get("stoppages", SUB_WINDOWS))
+	var named := int(bench_rules.get("named", 0))
 	teams = [
 		{
 			"id": home_id, "data": TeamData.get_team(home_id), "dir": 1, "score": 0,
-			"subs_left": SUB_LIMIT, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"subs_left": changes, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"sub_limit": changes, "window_limit": stoppages, "bench_named": named,
 		},
 		{
 			"id": away_id, "data": TeamData.get_team(away_id), "dir": -1, "score": 0,
-			"subs_left": SUB_LIMIT, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"subs_left": changes, "subs_made": 0, "windows_used": 0, "window_token": -1,
+			"sub_limit": changes, "window_limit": stoppages, "bench_named": named,
 		},
 	]
 	Kits.assign(teams)
@@ -21,6 +27,9 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	home_team = 0
 	_calibrate_finishing()
 	_build_squads()
+	for t in range(2):
+		SubstitutionsConstraints.audit("kickoff",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
@@ -171,6 +180,10 @@ func begin_second_half() -> void:
 func _end_match() -> void:
 	phase = "full_time"
 	finished = true
+	for t in range(2):
+		SubstitutionsConstraints.audit("full_time",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules,
+				{"extra_time": et_grant_done}))
 	if winner < 0 and int(score[0]) != int(score[1]):
 		winner = 0 if int(score[0]) > int(score[1]) else 1
 

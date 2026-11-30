@@ -1,144 +1,157 @@
 class_name SettingsScreen
-extends RefCounted
+extends Control
 
+const HUD_ROW_HINT := SettingsCard.HUD_ROW_HINT
+const CARD_MAX_W := 560.0
+const EDGE := 24.0
+const ROW_H := 44.0
+const COMPACT_H := 620.0
 
-var mouse := Vector2(-1000, -1000)
+var mouse := Vector2(-1000.0, -1000.0)
 var dragging := false
-var _cache := {}
+var touch := false
+var volume := 0.0
+var hud_on := true
+var match_mode := Prefs.DEFAULT_MODE
+
+var card: SettingsCard = null
+var _back: DoorButton = null
+var _title: Label = null
+var _rule: ColorRect = null
+var _card_accent: ColorRect = null
+var _hover := ""
+var _closed := true
 
 
-const HUD_ROW_HINT := "ON SHOWS THE BARS · SCORE AND MATCH CARDS STAY"
+func _init() -> void:
+	name = "Settings"
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	_build()
+	visible = false
 
 
-func value_at(p: Vector2, vp: Vector2 = Vector2(1600, 900)) -> float:
-	var t := SettingsLayout.track_rect(vp)
-	var grab := Rect2(t.position.x, t.position.y - 20.0, t.size.x, t.size.y + 40.0)
-	if not grab.has_point(p):
-		return -1.0
-	return clampf((p.x - t.position.x) / maxf(t.size.x, 1.0), 0.0, 1.0)
+func _build() -> void:
+	_back = DoorButton.new()
+	_back.text = "‹  BACK"
+	_back.add_theme_font_size_override("font_size", 13)
+	add_child(_back)
 
-func button_at(p: Vector2, vp: Vector2 = Vector2(1600, 900)) -> String:
-	if SettingsLayout.track_rect(vp).grow_individual(0.0, 20.0, 0.0, 20.0).has_point(p):
-		return "track"
-	if SettingsLayout.minus_rect(vp).has_point(p):
-		return "minus"
-	if SettingsLayout.plus_rect(vp).has_point(p):
-		return "plus"
-	if SettingsLayout.hud_toggle_rect(vp).has_point(p):
-		return "hud"
-	var segs := SettingsLayout.seg_rects(vp)
-	for i in range(segs.size()):
-		if (segs[i] as Rect2).has_point(p):
-			return "mode:%s" % Prefs.MODES[i]
-	if SettingsLayout.back_rect(vp).has_point(p):
+	_rule = ColorRect.new()
+	_rule.name = "Rule"
+	_rule.color = UiTheme.color(&"gold")
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rule)
+
+	_title = Label.new()
+	_title.name = "Title"
+	_title.theme_type_variation = &"Band"
+	_title.text = "SETTINGS"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.clip_text = true
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_theme_font_size_override("font_size", 38)
+	add_child(_title)
+
+	card = SettingsCard.new()
+	add_child(card)
+
+	_card_accent = ColorRect.new()
+	_card_accent.name = "CardAccent"
+	_card_accent.color = UiTheme.color(&"gold")
+	_card_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card_accent)
+
+
+func open(next_volume: float, next_hud: bool, next_mode: String, is_touch: bool,
+		viewport: Vector2) -> void:
+	volume = next_volume
+	hud_on = next_hud
+	match_mode = Prefs.normalize_mode(next_mode)
+	touch = is_touch
+	dragging = false
+	_hover = ""
+	_closed = false
+	visible = true
+	show_values()
+	settle(viewport)
+
+
+func close() -> void:
+	_closed = true
+	dragging = false
+	visible = false
+
+
+func is_open() -> bool:
+	return not _closed
+
+
+func show_values() -> void:
+	card.show_values(volume, hud_on, match_mode, touch)
+
+
+func settle(viewport: Vector2 = Vector2.ZERO) -> void:
+	var vp := viewport
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = get_viewport_rect().size
+	size = vp
+	position = Vector2.ZERO
+	_back.position = Vector2(EDGE, 12.0)
+	_back.size = Vector2(116.0, ROW_H)
+	var compact := vp.y < COMPACT_H
+	card.set_compact_captions(compact)
+	_title.add_theme_font_size_override("font_size", 30 if compact else 38)
+	var rule_w := 48.0 if compact else 54.0
+	_rule.size = Vector2(rule_w, 3.0)
+	_rule.position = Vector2(vp.x * 0.5 - rule_w * 0.5, vp.y * (0.135 if compact else 0.185))
+	_title.size = Vector2(minf(vp.x - 2.0 * EDGE, 640.0), 44.0)
+	_title.position = Vector2(vp.x * 0.5 - _title.size.x * 0.5, vp.y * (0.195 if compact else 0.235) - 30.0)
+	var wide: float = minf(CARD_MAX_W, maxf(vp.x - 2.0 * EDGE, 1.0))
+	card.settle(vp.y, wide)
+	card.position = Vector2(vp.x * 0.5 - wide * 0.5,
+		clampf(vp.y * (0.33 if compact else 0.30), 12.0, maxf(12.0, vp.y - 12.0 - card.size.y)))
+	_card_accent.position = card.position + Vector2(1.0, 12.0)
+	_card_accent.size = Vector2(3.0, 34.0)
+	card.slider.settle()
+
+
+func button_at(p: Vector2) -> String:
+	if _closed:
+		return ""
+	var id := card.button_at(p)
+	if id != "":
+		return id
+	if _back.get_global_rect().has_point(p):
 		return "back"
 	return ""
 
-func click(p: Vector2, vp: Vector2 = Vector2(1600, 900)) -> String:
-	var id := button_at(p, vp)
+
+func click(p: Vector2) -> String:
+	var id := button_at(p)
 	if id == "track":
 		dragging = true
 	return id
 
 
-func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, volume: float, touch: bool = false,
-		hud_on: bool = true, match_mode: String = Prefs.DEFAULT_MODE) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	UiChrome.sheet_header(c, vp, fonts, "SETTINGS")
-	var card := SettingsLayout.card_rect(vp)
-	var roomy_rows := SettingsLayout.roomy(vp)
-	UiChrome.panel(c, _cache, card, UiChrome.C_PANEL, 12, Color(1, 1, 1, 0.10))
-	c.draw_rect(Rect2(card.position.x + 1.0, card.position.y + 12.0, 3.0, 34.0), UiChrome.C_GOLD)
-	UiChrome.text(c, Vector2(card.position.x + 24.0, card.position.y + 44.0), "MENU MUSIC", 18, UiChrome.C_TEXT, bold)
-	UiChrome.text(c, Vector2(card.position.x + 24.0, card.position.y + 62.0), "PLAYS ON THE MENU AND SETTINGS ONLY", 10, UiChrome.C_SOFT, med)
-	UiChrome.text_r(c, card.end.x - 24.0, card.position.y + 46.0, "%d%%" % int(round(volume * 100.0)), 26, UiChrome.C_GOLD, bold)
-	_draw_step(c, SettingsLayout.minus_rect(vp), "-", fonts)
-	_draw_step(c, SettingsLayout.plus_rect(vp), "+", fonts)
-	_draw_track(c, vp, volume, fonts)
-	if roomy_rows:
-		var hint := "0% MUTES THE MENU MUSIC  ·  CROWD IS UNAFFECTED"
-		if touch or vp.y < 620.0:
-			hint = "DRAG THE BAR  ·  CROWD IS UNAFFECTED"
-		UiChrome.text(c, Vector2(card.position.x + 24.0, SettingsLayout.row_y(vp) + 88.0), hint, 10, UiChrome.C_SOFT, med)
-		var hy := SettingsLayout.hud_row_y(vp)
-		c.draw_line(Vector2(card.position.x + 14.0, hy - 12.0), Vector2(card.end.x - 14.0, hy - 12.0), Color(1, 1, 1, 0.07), 1)
-		UiChrome.text(c, Vector2(card.position.x + 24.0, hy + 26.0), "MATCH HUD", 18, UiChrome.C_TEXT, bold)
-		UiChrome.text(c, Vector2(card.position.x + 24.0, hy + 44.0), HUD_ROW_HINT, 10, UiChrome.C_SOFT, med)
-	else:
-		UiChrome.text(c, Vector2(card.position.x + 24.0, SettingsLayout.hud_row_y(vp) + 26.0), "MATCH HUD", 13, UiChrome.C_TEXT, bold)
-	_draw_switch(c, SettingsLayout.hud_toggle_rect(vp), hud_on, fonts)
-	_draw_mode_row(c, vp, fonts, match_mode, touch, roomy_rows)
-	_draw_back(c, vp, fonts, bold, touch)
-
-func _draw_step(c: CanvasItem, r: Rect2, glyph: String, fonts: Dictionary) -> void:
-	var hovered := r.has_point(mouse)
-	UiChrome.panel(c, _cache, r, UiChrome.C_PANEL_LIGHT if hovered else Color(0.05, 0.075, 0.09, 0.96), 8, Color(1, 1, 1, 0.14 if hovered else 0.07))
-	UiChrome.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 30.0, glyph, 24, UiChrome.C_TEXT if hovered else UiChrome.C_SOFT, fonts["bold"])
+func value_at(p: Vector2) -> float:
+	return card.value_at(p)
 
 
-func _draw_switch(c: CanvasItem, r: Rect2, on: bool, fonts: Dictionary) -> void:
-	var hovered := r.has_point(mouse)
-	var border: Color = Color(0.96, 0.78, 0.30, 0.45 if on else 0.16) if on or hovered else Color(1, 1, 1, 0.07)
-	var fill: Color = Color(0.16, 0.13, 0.05, 0.96) if on else Color(0.05, 0.075, 0.09, 0.96)
-	UiChrome.panel(c, _cache, r, fill, 8, border)
-	var label := "ON" if on else "OFF"
-	var size := 13
-	var w: float = fonts["bold"].get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	UiChrome.text(c, Vector2(r.position.x + (r.size.x - w) * 0.5, r.position.y + r.size.y * 0.5 + 5.0), label, size, UiChrome.C_GOLD if on else UiChrome.C_DIM, fonts["bold"])
-	if on:
-		c.draw_rect(Rect2(r.position.x + 2.0, r.position.y + r.size.y - 4.0, r.size.x - 4.0, 2.0), UiChrome.C_GOLD)
-
-
-func _draw_mode_row(c: CanvasItem, vp: Vector2, fonts: Dictionary, mode: String, touch: bool, roomy_rows: bool) -> void:
-	var card := SettingsLayout.card_rect(vp)
-	var my := SettingsLayout.mode_row_y(vp)
-	if roomy_rows:
-		c.draw_line(Vector2(card.position.x + 14.0, my - 12.0), Vector2(card.end.x - 14.0, my - 12.0), Color(1, 1, 1, 0.07), 1)
-	if SettingsLayout.mode_stacked(vp):
-		UiChrome.text(c, Vector2(card.position.x + 24.0, my + 12.0), "MATCH VIEW", 10, UiChrome.C_SOFT, fonts["bold"])
-	else:
-		UiChrome.text(c, Vector2(card.position.x + 24.0, my + 30.0), "MATCH VIEW", 18, UiChrome.C_TEXT, fonts["bold"])
-	var segs := SettingsLayout.seg_rects(vp)
-	var chosen := Prefs.normalize_mode(mode)
-	for i in range(segs.size()):
-		var id: String = Prefs.MODES[i]
-		_draw_segment(c, segs[i], Prefs.mode_label(id), id == chosen, str(i + 1), touch, fonts)
-
-func _draw_segment(c: CanvasItem, r: Rect2, label: String, on: bool, key_hint: String, touch: bool, fonts: Dictionary) -> void:
-	var hovered := r.has_point(mouse)
-	var border: Color = Color(0.96, 0.78, 0.30, 0.45 if on else 0.16) if on or hovered else Color(1, 1, 1, 0.07)
-	var fill: Color = Color(0.16, 0.13, 0.05, 0.96) if on else Color(0.05, 0.075, 0.09, 0.96)
-	UiChrome.panel(c, _cache, r, fill, 8, border)
-	var ink: Color = UiChrome.C_GOLD if on else (UiChrome.C_TEXT if hovered else UiChrome.C_SOFT)
-
-
-	if touch:
-		UiChrome.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5 + 5.0, label, 12, ink, fonts["bold"])
-	else:
-		UiChrome.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 24.0, label, 12, ink, fonts["bold"])
-		UiChrome.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 38.0, key_hint, 9, UiChrome.C_DIM, fonts["med"])
-	if on:
-		c.draw_rect(Rect2(r.position.x + 2.0, r.position.y + r.size.y - 4.0, r.size.x - 4.0, 2.0), UiChrome.C_GOLD)
-
-func _draw_track(c: CanvasItem, vp: Vector2, volume: float, fonts: Dictionary) -> void:
-	var t := SettingsLayout.track_rect(vp)
-	c.draw_rect(Rect2(t.position.x, t.position.y, t.size.x, t.size.y), Color(1, 1, 1, 0.18))
-	var fill: float = t.size.x * clampf(volume, 0.0, 1.0)
-	if fill > 0.0:
-		c.draw_rect(Rect2(t.position, Vector2(fill, t.size.y)), UiChrome.C_GOLD)
-	var knob := Vector2(t.position.x + fill, t.position.y + t.size.y * 0.5)
-	c.draw_circle(knob, 9.0, UiChrome.C_TEXT)
-	c.draw_circle(knob, 5.0, UiChrome.C_GOLD)
-	if not SettingsLayout.roomy(vp):
+func set_mouse(p: Vector2) -> void:
+	mouse = p
+	var next := button_at(p)
+	if next == _hover:
 		return
-	UiChrome.text_c(c, t.position.x, t.end.y + 34.0, "0", 10, UiChrome.C_SOFT, fonts["med"])
-	UiChrome.text_c(c, t.end.x, t.end.y + 34.0, "100", 10, UiChrome.C_SOFT, fonts["med"])
+	_hover = next
+	card.set_hover(next)
 
-func _draw_back(c: CanvasItem, vp: Vector2, fonts: Dictionary, bold: Font, touch: bool) -> void:
-	var r := SettingsLayout.back_rect(vp)
-	var hovered := r.has_point(mouse)
-	UiChrome.panel(c, _cache, r, UiChrome.C_PANEL_LIGHT if hovered else UiChrome.C_PANEL, 8, Color(1, 1, 1, 0.14 if hovered else 0.07))
-	UiChrome.text_c(c, r.position.x + r.size.x * 0.5, r.position.y + 29.0, "‹  BACK", 13, UiChrome.C_TEXT if hovered else UiChrome.C_DIM, bold)
-	if not touch:
-		UiChrome.text_r(c, vp.x - 24.0, 76.0, "ESC", 10, UiChrome.C_SOFT, fonts["med"])
+
+func rect_for(id: String) -> Rect2:
+	if id == "back":
+		return _back.get_global_rect()
+	return card.rect_for(id)

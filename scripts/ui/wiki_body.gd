@@ -137,9 +137,11 @@ static func layout(blocks: Array, width: float, compact: bool = false,
 		elif kind == "table":
 			var cols: Array = block.get("cols", [])
 			var widths := _widths(block, cols.size())
+			var head_index := rows.size()
 			rows.append({
 				"k": "thead", "rect": Rect2(x, y, width, HEADER_ROW), "cols": cols,
 				"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
+				"sticky": true,
 			})
 			y += HEADER_ROW
 			var table_rows: Array = block.get("rows", [])
@@ -153,6 +155,7 @@ static func layout(blocks: Array, width: float, compact: bool = false,
 					"dates": tr.get("dates", {}),
 				})
 				y += row_h
+			rows[head_index]["table_end"] = y
 			y += 6.0
 		y += COMPACT_GAP if compact else GAP
 	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
@@ -273,21 +276,40 @@ func _content_point(p: Vector2) -> Vector2:
 	return local
 
 
+func head_rect(row: Dictionary) -> Rect2:
+	var rect: Rect2 = row["rect"]
+	var top: float = rect.position.y - scroll
+	var body_end: float = float(row.get("table_end", rect.end.y)) - scroll
+	var floor_y: float = maxf(body_end - rect.size.y, 0.0)
+	return Rect2(rect.position.x, clampf(top, 0.0, maxf(floor_y, top)), rect.size.x, rect.size.y)
+
+
 func _draw() -> void:
 	if _rows.is_empty():
 		return
 	hints.clear()
 	names.clear()
 	var focus_row := row_at(mouse) if mouse.x > -500.0 else -1
+	var heads: Array = []
 	for i in range(_rows.size()):
 		var row: Dictionary = _rows[i]
 		var rect: Rect2 = row["rect"]
+		if bool(row.get("sticky", false)):
+			heads.append(row)
+			continue
 		var top: float = rect.position.y - scroll
 		if top + rect.size.y < 0.0 or top > size.y:
 			continue
 		var shifted := Rect2(rect.position.x, top, rect.size.x, rect.size.y)
 		_name_strip(row, shifted)
 		WikiBodyPaint.row(self, row, shifted, i == focus_row)
+	for row in heads:
+		var head := head_rect(row)
+		if head.end.y <= 0.0 or head.position.y > size.y:
+			continue
+		if head.position.y > float(row["rect"].position.y) - scroll:
+			draw_rect(head, UiChrome.C_BG)
+		WikiBodyPaint.row(self, row, head, false)
 
 
 func _process(_d: float) -> void:

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "bump_two",
+      "expected": ["C-ROLL-01"],
+      "scope": "rollover",
+      "overrides": {"index": 2},
+      "alloy": {"broken": "bump_skips_one"}
+    },
+    {
+      "name": "label_wrong",
+      "expected": ["C-ROLL-01"],
+      "scope": "rollover",
+      "overrides": {"label": "2028-29"}
+    },
+    {
+      "name": "dropped_step",
+      "expected": ["C-ROLL-02"],
+      "scope": "rollover",
+      "overrides": {"drop_step": "fixtures"},
+      "alloy": {"broken": "step_skipped"}
+    },
+    {
+      "name": "swapped_steps",
+      "expected": ["C-ROLL-02"],
+      "scope": "rollover",
+      "overrides": {"swap": ["fixtures", "lists"]},
+      "alloy": {"broken": "step_order"}
+    },
+    {
+      "name": "duplicated_step",
+      "expected": ["C-ROLL-02"],
+      "scope": "rollover",
+      "overrides": {"duplicate_step": "youth"},
+      "alloy": {"broken": "step_repeated"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-ROLL-01"],
+      "scope": "rollover",
+      "miss": true,
+      "overrides": {}
+    }
+  ]
+}
