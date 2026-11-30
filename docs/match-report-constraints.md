@@ -66,9 +66,9 @@ scope, or a corpus with no control plant.
 ## Dispatch
 
 `MatchReportConstraints.scan("report"|"clips")` plus inert `after_report()` /
-`after_clips(fixture_id)` (gated by `audit_enabled`;
-`LeagueHighlights.store_auto` calls the clip hook). `MatchReportClips` holds the
-clip checks. Tests call `scan` on a seeded save.
+`after_clips(fixture_id)` gated by `audit_enabled`. `MatchReportClips` holds
+the clip checks. Tests call `scan` on a seeded save; the clip hook can be armed
+once the shared commit point lands.
 
 ## Wiki
 
