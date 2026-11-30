@@ -156,13 +156,15 @@ func refresh() -> void:
 	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
 	var fonts: Dictionary = UiChrome.fonts()
 	var paint_name := str(pose[2])
-	if paint_name != "":
+	if paint_name != "" and owned.has_method(paint_name):
 		screen.body.painter = Callable(owned, paint_name).bind(vp, fonts, content, view)
 	else:
 		screen.body.painter = Callable()
 	var layer := _layer(owned, pose)
 	if layer is PlanRowStrip:
 		(layer as PlanRowStrip).settle(content)
+	if layer is CupList:
+		(layer as CupList).settle(content)
 	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
