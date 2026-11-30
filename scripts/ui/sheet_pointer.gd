@@ -48,10 +48,25 @@ func handle(event: InputEvent, point: Vector2) -> bool:
 			_up()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if not (sheet.has_method("text_key") and sheet.text_key(event.keycode, event.unicode)):
-			sheet.key(event.keycode)
+			key_press(sheet, event.keycode, event.shift_pressed)
 	else:
 		return false
 	return true
+
+
+static func key_press(sheet, code: int, shift := false) -> bool:
+	if sheet == null:
+		return false
+	if shift and _key_takes_shift(sheet):
+		return bool(sheet.key(code, true))
+	return bool(sheet.key(code))
+
+
+static func _key_takes_shift(sheet) -> bool:
+	for meta in sheet.get_method_list():
+		if str(meta.get("name", "")) == "key":
+			return (meta.get("args", []) as Array).size() >= 2
+	return false
 
 func _down(p: Vector2) -> void:
 	pressing = true
