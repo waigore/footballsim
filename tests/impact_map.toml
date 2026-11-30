@@ -1773,6 +1773,7 @@ suites = [
 [domains.market_permit]
 suites = [
   "test_market_permit.gd",
+  "test_market_permit_ui.gd",
   "test_market_registration.gd",
   "test_market_deals.gd",
   "test_market_constraints.gd",
@@ -1793,6 +1794,10 @@ domain = "market_permit"
 
 [[rules]]
 match = "tests/test_market_permit.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tests/test_market_permit_ui.gd*"
 domain = "market_permit"
 
 [[rules]]
