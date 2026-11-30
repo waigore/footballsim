@@ -12,6 +12,7 @@ const FFP := preload("res://scripts/sim/market/constraints/constraint_ffp.gd")
 const DEAL := preload("res://scripts/sim/market/constraints/constraint_deal.gd")
 const REG := preload("res://scripts/sim/market/constraints/constraint_reg.gd")
 const CUP_TIED := preload("res://scripts/sim/market/constraints/constraint_cup_tied.gd")
+const LISTING := preload("res://scripts/sim/market/constraints/constraint_listing.gd")
 const FORCE := preload("res://scripts/sim/market/constraints/constraint_force.gd")
 const CASH := preload("res://scripts/sim/market/constraints/constraint_cash.gd")
 const LOAN := preload("res://scripts/sim/market/constraints/constraint_loan.gd")
@@ -22,8 +23,9 @@ const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd
 const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.gd")
 
 const FAMILIES := {
-	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN, PERMIT],
-	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE, PERMIT],
+	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT],
+	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, LOAN, WAGE, ARREARS,
+		PRIZE, PERMIT],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
@@ -146,6 +148,8 @@ static func context(scope: String, deal_id: String = "") -> Dictionary:
 	var ctx := {"scope": scope, "deal_id": deal_id if scope == "deal" else ""}
 	if scope == "deal" and deal_id != "":
 		ctx["bundle"] = bundle(deal_id)
+	if scope == "world" and LeagueSave.current != null:
+		ctx["submitted"] = str(LeagueSave.current.meta.get("lists_submitted", "")) == "1"
 	return ctx
 
 

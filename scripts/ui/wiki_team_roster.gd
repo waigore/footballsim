@@ -112,6 +112,11 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 		["SLOTS", "%d / %d" % [int(reading["used"]), int(reading["slots"])], true],
 		["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]), int(reading["homegrown_min"])], false],
 	]})
+	var blocking := MarketRepair.blocking_of(club_id, competition_id)
+	if blocking != "":
+		out["blocks"].append({"k": "note",
+			"text": "BLOCKED BY %s  ·  %s" % [MarketDealCopy.reason(blocking).to_upper(),
+				blocking_note(blocking)]})
 	var projection: Dictionary = reading.get("projection", {})
 	if int(projection.get("lapses", 0)) > 0:
 		out["blocks"].append({"k": "note", "text": projection_line(reading)})
@@ -147,6 +152,21 @@ static func _permit_label(club_id: String, player_id: String) -> String:
 	if floor > 0:
 		return MarketDealCopy.permit(int(verdict.get("ovr", 0)), floor)
 	return MarketDealCopy.reason(MarketRegistration.PERMIT)
+
+
+static func blocking_note(code: String) -> String:
+	match code:
+		"homegrown_min":
+			return "NAME A SHORTER LIST OR ADD HOMEGROWN PLAYERS"
+		"association_trained_min", "italy_association_min":
+			return "NAME A SHORTER LIST OR ADD ASSOCIATION-TRAINED PLAYERS"
+		"italy_club_min":
+			return "NAME A SHORTER LIST OR ADD CLUB-TRAINED PLAYERS"
+		"non_eu_cap":
+			return "TOO MANY NON-EU PLAYERS FOR THE LIST"
+		"keeper_min":
+			return "KEEP AT LEAST TWO GOALKEEPERS"
+	return "STILL OVER THE CEILING"
 
 
 static func projection_line(reading: Dictionary) -> String:

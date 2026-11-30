@@ -9,6 +9,7 @@ const INELIGIBLE := "ineligible"
 const PENDING := "pending"
 const CLOSED := "closed"
 const UNLISTED := "unlisted"
+const SHORT := "short"
 
 const OK := "ok"
 const PERMIT := "permit"
@@ -41,7 +42,7 @@ static func rows_of(club_id: String, competition_id: String) -> Array:
 		return []
 	return PLDatabase.rows(
 		"SELECT r.*, p.name AS player_name, p.nationality AS nationality, p.age AS age, "
-		+ "p.ovr AS ovr, p.role AS role FROM player_registration r "
+		+ "p.ovr AS ovr, p.role AS role, p.pos AS pos FROM player_registration r "
 		+ "JOIN player p ON p.id = r.player_id "
 		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state <> 'closed' "
 		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
@@ -100,6 +101,7 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 			"age": int(found.get("age", 0)),
 			"homegrown_club_id": trained,
 			"exempt": int(found.get("u21_exempt", 0)) == 1,
+			"pos": str(found.get("pos", "")),
 		})
 	var out := MarketEligibility.tally(players, club_id, competition_id, association)
 	out["association_code"] = association
@@ -112,4 +114,6 @@ static func state_of(club_id: String, competition_id: String) -> String:
 		return REGISTERED
 	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
 		return PROVISIONAL
+	if MarketRepair.blocking_of(club_id, competition_id) != "":
+		return SHORT
 	return REGISTERED

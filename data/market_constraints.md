@@ -45,6 +45,12 @@ deferred table may only name them.
 | C-ELIG-07 | Selectable for competition c iff registered, not ineligible/unlisted, and not cup-tied for c (extends C-ELIG-01). | A |
 | C-ELIG-08 | Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied. | A, C |
 | C-ELIG-09 | A new season clears cup-ties; they do not carry the way bans can. | A, C |
+| C-ELIG-10 | After any submission a list is at or under its ceiling, or `provisional` with a named blocking quota; it never reads `registered` while over the ceiling. | A, B |
+| C-ELIG-11 | Leaving a player off a list never breaks a quota the club met before it and never leaves fewer than two listed keepers unless it already had fewer. | A, B |
+| C-ELIG-12 | An unlisted player whose list has room and whose floors still hold is listed again at the next submission; no player stays unlisted for two submissions while his list has room. | A, B |
+| C-ELIG-13 | No club stays provisional for two submissions when a legal shed exists. | A, B |
+| C-ELIG-14 | No transfer or loan-in is refused for list occupancy or a homegrown, association-trained or club-trained shortfall; those codes appear only as registration outcomes. | A, B |
+| C-ELIG-15 | A release charges the payoff to the club, leaves it at or above a playable squad and the keeper floor, and leaves the player a free agent who can be signed outside the window. | A, B |
 | C-REG-01 | For every `signed` deal: active contract club = `to_club_id` = `player.club_id`, and a registration row exists in the buyer's domestic competition. | A |
 | C-FORCE-01 | Force does not skip the window. | A, C |
 | C-FORCE-02 | The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an `arrears_override` stamp. | A, B, C |

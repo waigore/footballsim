@@ -182,6 +182,42 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-10",
+      "text": "After any submission a list is at or under its ceiling, or provisional with a named blocking quota; it never reads registered while over the ceiling.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-11",
+      "text": "Leaving a player off a list never breaks a quota the club met before it and never leaves fewer than two listed keepers unless it already had fewer.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-12",
+      "text": "An unlisted player whose list has room and whose floors still hold is listed again at the next submission; no player stays unlisted for two submissions while his list has room.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-13",
+      "text": "No club stays provisional for two submissions when a legal shed exists.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-14",
+      "text": "No transfer or loan-in is refused for list occupancy or a homegrown, association-trained or club-trained shortfall; those codes appear only as registration outcomes.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-15",
+      "text": "A release charges the payoff to the club, leaves it at or above a playable squad and the keeper floor, and leaves the player a free agent who can be signed outside the window.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [

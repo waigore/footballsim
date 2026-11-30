@@ -54,6 +54,10 @@ func click(id: String) -> void:
 		screen.interest_toggled.emit(id.substr(9))
 	elif id.begins_with("unlist:"):
 		_unlist(screen, id.substr(7))
+	elif id.begins_with("relist:"):
+		_relist(screen, id.substr(7))
+	elif id.begins_with("release:"):
+		_release(screen, id.substr(8))
 	elif id.begins_with("page:"):
 		var rest := id.substr(5)
 		var cut := rest.find(":")
@@ -62,15 +66,57 @@ func click(id: String) -> void:
 		screen.push(rest.substr(0, cut), rest.substr(cut + 1))
 
 
-static func _unlist(screen: Object, player_id: String) -> void:
+static func _unlist(screen: Object, tail: String) -> void:
+	if tail == "" or not MarketRegistration.available():
+		return
+	var parts := tail.split(":", true, 1)
+	var player_id := str(parts[0])
+	var competition_id := str(parts[1]) if parts.size() > 1 else ""
+	var player := MarketRegistration.player_of(player_id)
+	var club_id := str(player.get("club_id", ""))
+	if competition_id == "":
+		competition_id = str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+			[club_id]).get("competition_id", ""))
+	var out := MarketRepair.shed(club_id, player_id, competition_id, _today())
+	if bool(out.get("ok", false)):
+		screen.state.changed.emit("page")
+
+
+static func _relist(screen: Object, tail: String) -> void:
+	if tail == "" or not MarketRegistration.available():
+		return
+	var parts := tail.split(":", true, 1)
+	var player_id := str(parts[0])
+	var competition_id := str(parts[1]) if parts.size() > 1 else ""
+	var player := MarketRegistration.player_of(player_id)
+	var club_id := str(player.get("club_id", ""))
+	if club_id == "":
+		return
+	if competition_id == "":
+		competition_id = str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+			[club_id]).get("competition_id", ""))
+	if MarketRepair.relist(club_id, competition_id, _today()) > 0:
+		screen.state.changed.emit("page")
+
+
+static func _release(screen: Object, player_id: String) -> void:
 	if player_id == "" or not MarketRegistration.available():
 		return
 	var player := MarketRegistration.player_of(player_id)
 	var club_id := str(player.get("club_id", ""))
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	var out := MarketLists.repair(club_id, player_id, str(club.get("competition_id", "")))
+	if club_id == "":
+		return
+	var competition_id := str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+		[club_id]).get("competition_id", ""))
+	var out := MarketRepair.release(club_id, player_id, competition_id, _today())
 	if bool(out.get("ok", false)):
 		screen.state.changed.emit("page")
+
+
+static func _today() -> String:
+	if LeagueSave.current != null:
+		return LeagueSave.current.current_date()
+	return ""
 
 
 func tap(p: Vector2) -> bool:
