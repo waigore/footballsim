@@ -65,6 +65,30 @@ func put_meta(key: String, value: String) -> bool:
 	return ok
 
 
+func touch() -> bool:
+	return LeagueSavePersist.touch(self)
+
+
+func write_copy(name: String) -> String:
+	return LeagueSavePersist.write_copy(self, name)
+
+
+func name() -> String:
+	return LeagueSaveMeta.display_name(self)
+
+
+func season_label() -> String:
+	return LeagueSaveMeta.season_label(self)
+
+
+func matchday() -> int:
+	return LeagueSaveMeta.matchday(self)
+
+
+func advance_mode() -> String:
+	return LeagueSaveMeta.advance_mode(self)
+
+
 func season_index() -> int:
 	return int(str(meta.get("season_index", "0")))
 

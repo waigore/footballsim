@@ -13,7 +13,7 @@ static func next_label(label: String) -> String:
 static func shift(season: LeagueSeason, years: int) -> int:
 	if season == null or season.save == null or years <= 0:
 		return 0
-	var label := next_label(LeagueSaveMeta.season_label(season.save))
+	var label := next_label(season.save.season_label())
 	var touched := 0
 	for cid in season.save.actives:
 		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)

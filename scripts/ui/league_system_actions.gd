@@ -82,7 +82,7 @@ static func type_name(screen, code: int, ch: String = "") -> bool:
 
 static func default_name(screen) -> String:
 	var save = screen.season.save if screen.season != null else null
-	var base := str(LeagueSaveMeta.display_name(save)) if save != null else ""
+	var base := str(save.name()) if save != null else ""
 	return "%s copy" % base if base != "" else "League copy"
 
 
@@ -91,7 +91,7 @@ static func quick_save(screen) -> void:
 	if save == null:
 		refuse(screen, "No season is open.")
 		return
-	if not LeagueSavePersist.touch(save):
+	if not save.touch():
 		refuse(screen, "That save could not be written.")
 		return
 	screen.state.sys["error"] = ""
@@ -108,7 +108,7 @@ static func save_as(screen) -> void:
 	if typed == "":
 		refuse(screen, "Give the copy a name.")
 		return
-	if LeagueSavePersist.write_copy(save, typed) == "":
+	if save.write_copy(typed) == "":
 		refuse(screen, "That name could not be written.")
 		return
 	screen.state.sys["naming"] = false
@@ -121,7 +121,7 @@ static func toggle_advance(screen) -> void:
 	if screen.season == null:
 		refuse(screen, "No season is open.")
 		return
-	var next := "every_day" if LeagueSaveMeta.advance_mode(screen.season.save) == "fixture_days" else "fixture_days"
+	var next := "every_day" if screen.season.save.advance_mode() == "fixture_days" else "fixture_days"
 	if not screen.season.set_advance_mode(next):
 		refuse(screen, "That change could not be saved.")
 		return
