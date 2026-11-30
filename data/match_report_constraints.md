@@ -42,7 +42,8 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-14 | A played fixture's goal-event count equals its saved score on each side. | A, B |
 | C-MATCH-15 | Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture. | A, B |
 | C-MATCH-16 | The tie winner still matches the score, extra time and penalties rule; the report never changes it. | A, B |
-| C-MATCH-17 | Every frame of a stored goal-clip pack carries an on-pitch official, and the replay places that official instead of a viewer-side offset. | A |
+| C-MATCH-17 | An auto goal clip ends as its report goal: the last frame shows the goal, the engine block's scorer key, minute and penalty flag equal the clip row, and a tagged assist survives the shot. | A, B |
+| C-MATCH-18 | A version 2 goal-clip frame carries the referee's on-pitch position and facing; a version 1 frame carries no referee fields. | A, B |
 
 ## The defects this domain fixes
 
@@ -72,12 +73,6 @@ Tiers name the proof that owns the predicate:
   caught it. The clips now share the report's domain: each played fixture gets
   one clip per goal event, the clip count matches the saved score, the clips list
   in minute order and the running score on the last clip is the saved score.
-- **A replay official who stood in the wrong place.** Packs dropped the official
-  the snapshots carried and the viewer lerped him to a guessed point beside the
-  ball, so report clips showed an official who was nowhere near the match one.
-  Every frame now stores his pitch position and the replay places him from the
-  frame; a pack written before the field existed is redrawn on open, never
-  replayed on the guess.
 - **A score the report cannot attribute.** A goal was dropped when the picker
   found nobody left on the pitch, so the saved score could hold a goal the
   report never named. `MatchEvents.side` now draws the goal at a minute when a
@@ -93,8 +88,7 @@ control: its SQL touches no checked row, so it must never report its id.
 
 The runtime oracle exposes `MatchReportConstraints.scan("report")` and an inert
 `after_report()` gated by `audit_enabled`, plus `scan("clips")` and an inert
-`after_clips(fixture_id)`. `MatchReportClips` holds the clip checks, including
-C-MATCH-17's pass over every stored pack frame. The seeded
+`after_clips(fixture_id)`. `MatchReportClips` holds the clip checks. The seeded
 fuzz lives in `tests/test_match_report_fuzz.gd`; the tier-1
 `match-report-constraints-lint` job runs the registry, plant and oracle checks.
 The tier-C Alloy model at `tools/formal/match_report/` proves the send-off

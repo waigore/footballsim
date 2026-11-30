@@ -133,7 +133,8 @@ func _score_goal(conceding_team: int) -> void:
 			p.celebrate = 2.6
 	_flash(1.0)
 
-	manager.on_event("goal", {"team": scoring_team})
+	if not directed:
+		manager.on_event("goal", {"team": scoring_team})
 	if scorer != null:
 		_add_involvement(scorer, "goal", "Goal", scorer.pos)
 	ball.assist_id = -1

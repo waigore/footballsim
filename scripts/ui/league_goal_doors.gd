@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func play(screen, index: int) -> void:
-	if screen.mode != screen.MODE_REPORT or not has_clip(screen, index):
+	if screen.mode != screen.MODE_REPORT or screen.clip_loading or not has_clip(screen, index):
 		return
 	var fixture: Dictionary = screen.state.report.get("fixture", {})
 	screen.goal_highlight_requested.emit(str(fixture.get("id", "")), index)

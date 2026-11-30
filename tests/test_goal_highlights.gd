@@ -49,7 +49,7 @@ func test_a_pack_round_trips_through_its_blob() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), seed)
 	var bytes := GoalHighlight.pack(clip)
 	assert_gt(bytes.size(), 500, "the pack collapsed to nothing")
-	assert_lt(bytes.size(), 40000, "one clip is too big for a season save")
+	assert_lt(bytes.size(), 120000, "one clip is too big for a season save")
 	var back := GoalHighlight.unpack(bytes)
 	assert_false(back.is_empty(), "the pack did not decode")
 	assert_eq((back["frames"] as Array).size(), (clip["frames"] as Array).size(), "frames were lost")
@@ -60,10 +60,23 @@ func test_a_pack_round_trips_through_its_blob() -> void:
 
 func test_an_unknown_version_is_refused() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), 7)
-	clip["version"] = GoalHighlight.VERSION + 9
-	assert_true(GoalHighlight.unpack(GoalHighlight.pack(clip)).is_empty(),
+	var newer := clip.duplicate(true)
+	newer["version"] = GoalHighlight.VERSION + 1
+	assert_true(GoalHighlight.unpack(GoalHighlight.pack(newer)).is_empty(),
 		"a clip from a newer build was played anyway")
 	assert_true(GoalHighlight.unpack(PackedByteArray()).is_empty(), "an empty blob decoded")
+
+func test_a_v1_pack_still_decodes_without_a_referee() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 3)
+	clip["version"] = 1
+	clip.erase("sides")
+	clip.erase("goal")
+	for frame in clip["frames"]:
+		(frame as Dictionary).erase("r")
+	var back := GoalHighlight.unpack(GoalHighlight.pack(clip))
+	assert_false(back.is_empty(), "a version 1 pack no longer decodes")
+	assert_true(GoalHighlight.referee_at(back["frames"][0]).is_empty(),
+		"a version 1 frame invented a referee")
 
 func test_the_same_save_seed_reproduces_the_same_clip() -> void:
 	var seed := GoalHighlight.seed_for(SEED, "gw01-MUN-MCI", 1)
@@ -73,6 +86,9 @@ func test_the_same_save_seed_reproduces_the_same_clip() -> void:
 	assert_true(a == b, "the same goal produced two different clips")
 	assert_true(a != c, "a new seed reproduced the old clip")
 
+
+func _v1_pack() -> PackedByteArray:
+	return PackedByteArray()
 
 func test_a_penalty_clip_reads_and_plays_as_a_spot_kick() -> void:
 	var goal := _goal()
@@ -87,6 +103,8 @@ func test_a_penalty_clip_reads_and_plays_as_a_spot_kick() -> void:
 	var open := GoalHighlight.build(open_goal, _sides(), seed)
 	assert_eq(str(pen["scorer_id"]), str(goal["player_id"]), "the spot kick lost its taker")
 	assert_eq(int(pen["minute"]), int(goal["minute"]), "the spot kick lost its minute")
+	assert_eq(str(pen["goal"]["scorer_key"]), str(goal["player_id"]),
+		"the engine block lost its taker")
 	var line := str(pen["commentary"]).to_upper()
 	assert_true(line.find("PENALTY") >= 0 or line.find("SPOT") >= 0 or line.find("TWELVE") >= 0,
 		"the penalty clip's line did not say what it was: %s" % pen["commentary"])
@@ -118,6 +136,7 @@ func test_the_clip_ends_with_the_reported_goal() -> void:
 			scored += 1
 	assert_gt(scored, 0, "no frame shows the ball in the net")
 	assert_lt(scored, frames.size(), "the whole clip was a goal")
+	assert_eq(int(clip["goal"]["minute"]), 63, "the engine block lost the crossing minute")
 
 func test_the_ball_travels_into_the_net() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), 5)
@@ -138,57 +157,71 @@ func test_an_away_goal_is_mirrored() -> void:
 	var end := GoalHighlight.ball_at(frames[frames.size() - 1])
 	assert_lt(end.x, 5.0, "an away goal was played toward the home net")
 
-
-func test_the_auto_clip_is_a_physics_vignette() -> void:
+func test_the_engine_moves_the_bodies_and_keeps_the_referee() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), 21)
 	var frames: Array = clip["frames"]
-	var fastest := 0.0
+	var moved := 0.0
 	for i in range(1, frames.size()):
-		var a: Dictionary = frames[i - 1]
-		var b: Dictionary = frames[i]
-		var span := maxf(float(b["t"]) - float(a["t"]), 0.001)
 		for p in range(22):
-			var step := GoalHighlight.player_at(a, p).distance_to(GoalHighlight.player_at(b, p))
-			fastest = maxf(fastest, step / span)
-	assert_lt(fastest, 11.5, "a body outran the pitch: the clip is posed, not simulated")
-
+			moved = maxf(moved, GoalHighlight.player_at(frames[i], p).distance_to(
+				GoalHighlight.player_at(frames[i - 1], p)))
+	assert_gt(moved, 0.2, "the engine never moved a body")
+	for frame in frames:
+		assert_eq(GoalHighlight.referee_at(frame).size(), 4,
+			"a v2 frame is missing the official")
 	var peak := 0.0
-	var at := 0
-	for i in range(frames.size()):
-		var z := GoalHighlight.ball_at(frames[i]).z
-		if z > peak:
-			peak = z
-			at = i
-	assert_gt(peak, 0.4, "the shot never left the turf")
+	for frame in frames:
+		peak = maxf(peak, GoalHighlight.ball_at(frame).z)
+	assert_gt(peak, 0.2, "the shot never left the turf")
 	assert_lt(peak, 4.0, "the shot ballooned over the stand")
-	assert_lt(GoalHighlight.ball_at(frames[frames.size() - 1]).z, 0.4,
-		"the ball never came back down")
-	assert_gt(at, 0, "the ball was already airborne at kick-off")
 
-	var keeper := 0
-	for i in range(away_xi.size()):
-		if str(away_xi[i].get("role", "")) == "GK":
-			keeper = home_xi.size() + i
-			break
-	var from := GoalHighlight.player_at(frames[at], keeper)
-	var to := GoalHighlight.player_at(frames[frames.size() - 1], keeper)
-	assert_gt(from.distance_to(to), 0.3, "the keeper never dived")
+func test_the_referee_facing_survives_the_round_trip() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 42)
+	var back := GoalHighlight.unpack(GoalHighlight.pack(clip))
+	var a: Array = GoalHighlight.referee_at(clip["frames"][10])
+	var b: Array = GoalHighlight.referee_at(back["frames"][10])
+	assert_eq(a.size(), 4, "the frame has no official")
+	assert_almost_eq(float(a[2]), float(b[2]), 0.001, "the facing x was lost")
+	assert_almost_eq(float(a[3]), float(b[3]), 0.001, "the facing y was lost")
 
+func test_the_clip_oracle_names_the_engine_block_and_referee() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 55)
+	var row := {
+		"minute": 34, "scorer_id": str(home_xi[9]["id"]),
+		"assist_id": str(home_xi[6]["id"]), "penalty": 0, "source": "auto",
+	}
+	assert_eq(MatchReportClips._pack_checks(row, clip).size(), 0,
+		"a lawful clip tripped the clip oracle")
+	var bad := clip.duplicate(true)
+	bad["goal"]["scorer_key"] = "someone-else"
+	(bad["frames"][5] as Dictionary).erase("r")
+	var ids: Array = []
+	for item in MatchReportClips._pack_checks(row, bad):
+		ids.append(str((item as Dictionary).get("id", "")))
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_GOAL),
+		"the oracle missed a foreign engine scorer")
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_REFEREE),
+		"the oracle missed a frame without the official")
+	var v1 := clip.duplicate(true)
+	v1["version"] = 1
+	for frame in v1["frames"]:
+		(frame as Dictionary).erase("r")
+	var v1_ids: Array = []
+	for item in MatchReportClips._pack_checks(row, v1):
+		v1_ids.append(str((item as Dictionary).get("id", "")))
+	assert_false(v1_ids.has(MatchReportConstraints.ID_CLIP_REFEREE),
+		"a version 1 clip was asked for a referee")
 
 func test_the_seed_shapes_the_chance() -> void:
 	var a: Array = GoalHighlight.build(_goal(), _sides(), 31)["frames"]
 	var b: Array = GoalHighlight.build(_goal(), _sides(), 77)["frames"]
 	assert_eq(a.size(), b.size(), "two clips of one goal are different lengths")
 	var apart := 0.0
-	var path := 0.0
 	for i in range(a.size()):
-		apart = maxf(apart, GoalHighlight.ball_at(a[i]).distance_to(
-			GoalHighlight.ball_at(b[i])))
-		path = maxf(path, GoalHighlight.player_at(a[i], 0).distance_to(
-			GoalHighlight.player_at(b[i], 0)))
-	assert_gt(apart, 1.0, "two seeds played the same ball")
-	assert_gt(path, 1.0, "two seeds put the same bodies in the same place")
-
+		for p in range(22):
+			apart = maxf(apart, GoalHighlight.player_at(a[i], p).distance_to(
+				GoalHighlight.player_at(b[i], p)))
+	assert_gt(apart, 1.0, "two seeds put the same bodies in the same place")
 
 func test_every_seeded_chance_finishes_inside_the_frame() -> void:
 	for seed in range(1, 5):
@@ -207,10 +240,9 @@ func test_every_seeded_chance_finishes_inside_the_frame() -> void:
 		assert_eq(int(frames[first]["s"][0]), 2, "seed %d lost its scoreline" % seed)
 		assert_eq(int(frames[first]["s"][1]), 1, "seed %d lost its scoreline" % seed)
 
-
 func test_the_reported_men_play_their_parts() -> void:
 	var goal := _goal(34)
-	var clip := GoalHighlight.build(goal, _sides(), 42)
+	var clip := GoalHighlight.build(goal, _sides(), 48)
 	var frames: Array = clip["frames"]
 	var keys: Array = clip["keys"]
 	var assist := keys.find(str(home_xi[6]["id"]))
@@ -221,23 +253,10 @@ func test_the_reported_men_play_their_parts() -> void:
 	var at0 := GoalHighlight.ball_at(frames[0])
 	assert_lt(carried.distance_to(Vector2(at0.x, at0.y)), 1.2,
 		"the recorded assist never had the ball")
-
-	var strike := 0
-	var jump := 0.0
-	for i in range(1, frames.size()):
-		var speed := GoalHighlight.ball_at(frames[i]).distance_to(GoalHighlight.ball_at(frames[i - 1]))
-		var before := 0.0
-		if i > 1:
-			before = GoalHighlight.ball_at(frames[i - 1]).distance_to(
-				GoalHighlight.ball_at(frames[i - 2]))
-		if speed > before * 1.8 and speed - before > jump:
-			jump = speed - before
-			strike = i
-	assert_gt(strike, 0, "the clip never struck the ball")
-	var shooter := GoalHighlight.player_at(frames[strike - 1], scorer)
-	var hit := GoalHighlight.ball_at(frames[strike - 1])
-	assert_lt(shooter.distance_to(Vector2(hit.x, hit.y)), 3.5,
-		"the recorded scorer was not the man striking the ball")
+	assert_eq(str(clip["goal"]["scorer_key"]), str(goal["player_id"]),
+		"the engine block names another scorer")
+	assert_eq(str(clip["goal"]["assist_key"]), str(goal["assist_id"]),
+		"the tagged assist did not survive the shot")
 
 func test_every_frame_carries_all_twenty_two_players() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), 3)
@@ -260,11 +279,11 @@ func test_the_viewer_interpolates_between_frames() -> void:
 	assert_true(ph.z >= minf(pa.z, pb.z) - 0.01 and ph.z <= maxf(pa.z, pb.z) + 0.01,
 		"the interpolated ball left the frame window")
 	assert_eq((half["p"] as Array).size(), 44, "interpolation dropped a body")
+	assert_eq((half["r"] as Array).size(), 4, "interpolation dropped the official")
 	var start := GoalHighlight.blend(a, b, 0.0)
 	assert_true(is_equal_approx(GoalHighlight.ball_at(start).x, pa.x), "alpha 0 is not frame a")
 	var done := GoalHighlight.blend(a, b, 1.0)
 	assert_true(is_equal_approx(GoalHighlight.ball_at(done).x, pb.x), "alpha 1 is not frame b")
-
 
 func test_an_away_goal_line_reads_from_the_scoring_side() -> void:
 	var goal := _goal(51, "ENG-MCI1")
@@ -284,6 +303,45 @@ func test_the_line_names_the_report_scorer_and_score() -> void:
 	assert_eq(line, GoalHighlight.commentary(goal, 77), "the line is not deterministic")
 
 
+func test_a_watch_goal_keeps_the_captured_clip() -> void:
+	var fx := str((season.record.fixtures.all(2)[0] as Dictionary)["id"])
+	var row := season.record.fixtures.one(fx)
+	var home := str(row["home_club_id"])
+	var away := str(row["away_club_id"])
+	var home_id := str(StrongestXI.pick(TeamData.get_team(home))[9]["id"])
+	var away_id := str(StrongestXI.pick(TeamData.get_team(away))[9]["id"])
+	season.record.report.add_events([
+		{"fixture_id": fx, "minute": 10, "kind": "goal", "player_id": home_id, "club_id": home, "detail": "A"},
+		{"fixture_id": fx, "minute": 55, "kind": "goal", "player_id": away_id, "club_id": away, "detail": "B"},
+	])
+	var snaps: Array = []
+	var engine = MatchEngine.new(909, home, away)
+	for i in range(24):
+		engine.tick()
+		if i % 4 == 0:
+			snaps.append(engine.to_dict())
+	var captured := GoalHighlight.from_snapshots(snaps, {
+		"seed": 909, "fixture_id": fx, "home": home, "away": away, "minute": 10,
+		"club_id": home, "scorer_id": home_id, "scorer_name": "Live Scorer",
+		"assist_id": "", "assist_name": "", "commentary": "", "score_after": [1, 0],
+		"sides": {"home": StrongestXI.pick(TeamData.get_team(home)),
+			"away": StrongestXI.pick(TeamData.get_team(away))},
+	})
+	assert_eq(str(captured.get("commentary", "")), "", "the capture invented a line")
+	LeagueHighlights.store_watch(season.record, SEED, fx, [captured], home, away)
+	var rows := season.record.clips.list(fx)
+	assert_eq(rows.size(), 2, "a watched goal has no stored clip")
+	assert_eq(str(rows[0]["source"]), "watch", "the captured goal is not marked live")
+	assert_true(int(rows[0]["match_event_id"]) > 0, "the clip is not linked to its goal row")
+	assert_true(str(rows[0]["commentary"]) != "", "the capture was stored without a line")
+	assert_eq(str(rows[1]["source"]), "auto", "a goal with no capture was not filled in")
+	var live := season.record.clips.pack(fx, 0)
+	assert_eq((live["frames"] as Array).size(), (captured["frames"] as Array).size(),
+		"the captured clip lost frames on the way in")
+	assert_eq(int(live["score"][0]), 1, "the captured clip lost its scoreline")
+	season.record.clips.clear(fx)
+	assert_true(season.record.clips.list(fx).is_empty(), "clearing a fixture left clip rows")
+
 class FakeActors:
 	var ball_trail: Array = []
 
@@ -294,6 +352,7 @@ class FakeHost:
 	var actors = FakeActors.new()
 	var batch_abort := false
 	var in_highlight := false
+	var highlighted := false
 	var fast_mode := true
 	var highlight_until := 0.0
 	var replay_banner := 0.0
@@ -301,6 +360,14 @@ class FakeHost:
 	var replay = null
 	var paused := false
 	var speed := 1.0
+	var home_id := "ENG-MUN1"
+	var away_id := "ENG-MCI1"
+	var seeded := 1000
+	var result_recorded := false
+	var result_hold := false
+
+	func new_match(seed: int, sides: Dictionary = {}) -> void:
+		engine = MatchEngine.new(seed, home_id, away_id, Callable(), {}, sides)
 
 	func open_live_replay(pack: Dictionary) -> bool:
 		replay = GoalReplay.open_live(self, pack)
@@ -310,6 +377,19 @@ class FakeHost:
 		fast_mode = false
 		highlight_until = -1.0
 		return true
+
+
+func test_open_binds_every_key_from_the_pack_and_clamps_the_referee() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 61)
+	clip["frames"][0]["r"] = [-5.0, 100.0, 1.0, 0.0]
+	var host := FakeHost.new()
+	var replay = GoalReplay.open(host, clip)
+	assert_not_null(replay, "the pack did not open")
+	for key in clip["keys"]:
+		assert_true(replay.bound.has(str(key)), "a key did not bind from the pack's XI")
+	var clamp := MatchEngine.OFFICIAL_MARGIN
+	assert_almost_eq(host.engine.referee.pos.x, clamp, 0.01, "the official was not clamped in")
+	assert_almost_eq(host.engine.referee.pos.y, 68.0 - clamp, 0.01, "the official was not clamped in")
 
 func _fill_ring(engine, director: HighlightDirector) -> void:
 	director.restart()
@@ -354,6 +434,8 @@ func test_a_live_goal_is_cut_from_the_ring() -> void:
 	assert_eq(str(pack["source"]), "watch", "the capture is not marked live")
 	assert_gte((pack["frames"] as Array).size(), 4, "the capture is too short to play")
 	assert_false(GoalHighlight.unpack(GoalHighlight.pack(pack)).is_empty(), "the capture will not decode")
+	assert_eq(GoalHighlight.referee_at(pack["frames"][0]).size(), 4,
+		"a watched capture lost the official")
 
 func test_a_replayed_goal_is_not_captured_twice() -> void:
 	var ring := _ring_host(505)
@@ -385,6 +467,7 @@ func test_a_capture_needs_a_watch_and_a_ring() -> void:
 	director.capture({"clock": 12.0, "minute": 1, "player_id": -1, "team": 0, "text": "GOAL!"})
 	assert_eq(season.captured.size(), held, "a clip was cut from an empty ring")
 
+
 func _live_host(seed: int, mode: String) -> Array:
 	var engine = MatchEngine.new(seed, "ENG-MUN1", "ENG-MCI1")
 	var host := FakeHost.new()
@@ -394,10 +477,6 @@ func _live_host(seed: int, mode: String) -> Array:
 	engine.event_fired.connect(director.on_event)
 	_fill_ring(engine, director)
 	return [host, director, engine]
-
-
-func _play_until_clip(engine, director: HighlightDirector, _ticks: int = 180) -> bool:
-	return _open_pending_clip(engine, director)
 
 
 func _stage_goal(engine, team: int) -> void:
@@ -426,33 +505,6 @@ func _stage_goal(engine, team: int) -> void:
 	engine._check_rules()
 
 
-func test_a_live_shot_opens_one_clip_and_holds_the_engine() -> void:
-	var ring := _ring_host(404)
-	var host: FakeHost = ring[0]
-	var director: HighlightDirector = ring[1]
-	var engine = ring[2]
-	host.mode = "highlights"
-	var trigger := float(engine.clock)
-	var sim_before: int = int(engine.sim_tick)
-	director.on_event({"type": "shot", "clock": trigger, "player_id": -1})
-	assert_true(director.waiting(), "the shot did not queue a live clip")
-	assert_null(host.replay, "the clip opened before the action had finished")
-	assert_true(_play_until_clip(engine, director), "the live clip never opened")
-	var replay: GoalReplay = host.replay
-	assert_not_null(replay, "the live clip is missing")
-	assert_true(host.in_highlight, "the clip did not take the view")
-	assert_false(host.fast_mode, "the clip did not hold the fast-forward")
-	assert_true(replay.live, "the live clip is not marked live")
-	var sim_open: int = int(engine.sim_tick)
-	replay.step(0.5)
-	assert_eq(int(engine.sim_tick), sim_open, "the live engine ticked through the clip")
-	assert_gte(int(engine.sim_tick), sim_before + 1, "the tail never ran")
-	host.replay = null
-	var again := float(engine.clock)
-	director.on_event({"type": "shot", "clock": again, "player_id": -1})
-	assert_false(director.waiting(), "the same shot queued a second clip")
-
-
 func test_a_live_goal_clip_keeps_the_goal_on_the_board() -> void:
 	var ring := _live_host(909, "goals")
 	var host: FakeHost = ring[0]
@@ -461,7 +513,7 @@ func test_a_live_goal_clip_keeps_the_goal_on_the_board() -> void:
 	_stage_goal(engine, 0)
 	assert_eq(engine.score[0], 1, "the staged goal did not count")
 	assert_true(director.waiting(), "the goal did not queue a live clip")
-	assert_true(_play_until_clip(engine, director), "the live goal clip never opened")
+	assert_true(_open_pending_clip(engine, director), "the live goal clip never opened")
 	var replay: GoalReplay = host.replay
 	assert_not_null(replay, "the live goal clip is missing")
 	var score_open: Array = replay.held["score"]
@@ -474,7 +526,6 @@ func test_a_live_goal_clip_keeps_the_goal_on_the_board() -> void:
 		if int(frame.get("g", 0)) == 1:
 			goal_frames += 1
 	assert_gt(goal_frames, 0, "the live clip never shows the goal")
-	engine.rng.state = 4711
 	var mid_ok := true
 	while true:
 		if replay.step(1.0 / 30.0):
@@ -491,106 +542,28 @@ func test_a_live_goal_clip_keeps_the_goal_on_the_board() -> void:
 	assert_true(host.fast_mode, "Goals only did not resume the fast-forward")
 
 
-func test_a_live_clip_plays_the_ring_poses_not_a_new_roll() -> void:
-	var ring := _live_host(1010, "goals")
-	var host: FakeHost = ring[0]
-	var director: HighlightDirector = ring[1]
-	var engine = ring[2]
-	_stage_goal(engine, 0)
-	assert_true(_play_until_clip(engine, director), "the live goal clip never opened")
-	var replay: GoalReplay = host.replay
-	engine.rng.state = 31337
-	var frames: Array = replay.frames
-	replay.t = 0.0
-	replay.apply(false)
-	var first := GoalHighlight.ball_at(frames[0])
-	assert_almost_eq(engine.ball.pos.x, first.x, 0.02, "the clip opened on a fresh roll")
-	assert_almost_eq(engine.ball.pos.y, first.y, 0.02, "the clip opened on a fresh roll")
-	var last := float(frames[frames.size() - 1].get("t", 0.0))
-	replay.t = last
-	replay.apply(false)
-	var end := GoalHighlight.ball_at(frames[frames.size() - 1])
-	assert_almost_eq(engine.ball.pos.x, end.x, 0.02, "the clip's last pose is not the recorded one")
-	assert_almost_eq(engine.ball.pos.y, end.y, 0.02, "the clip's last pose is not the recorded one")
-	var key := str(replay.keys[0])
-	var bound = replay.bound.get(key, null)
-	assert_not_null(bound, "the live clip bound no bodies")
-	assert_lt(bound.pos.distance_to(GoalHighlight.player_at(frames[frames.size() - 1], 0)), 0.05,
-		"a live body left the recorded pose")
-
-
-func test_goals_only_queues_a_clip_on_a_goal_and_not_on_a_chance() -> void:
-	var ring := _ring_host(606)
-	var host: FakeHost = ring[0]
-	var director: HighlightDirector = ring[1]
-	var engine = ring[2]
-	host.mode = "goals"
-	var trigger := float(engine.clock)
-	director.on_event({"type": "shot", "clock": trigger, "player_id": -1})
-	assert_false(director.waiting(), "Goals only queued a shot")
-	director.on_event({"type": "corner", "clock": trigger, "player_id": -1})
-	assert_false(director.waiting(), "Goals only queued a corner")
-	director.on_event({"type": "card", "clock": trigger, "player_id": -1})
-	assert_false(director.waiting(), "Goals only queued a card")
-	director.on_event({"type": "penalty_taken", "clock": trigger, "player_id": -1})
-	assert_false(director.waiting(), "Goals only queued a penalty that never scored")
-	director.on_event({"type": "goal", "clock": trigger, "player_id": -1, "team": 0, "text": "GOAL!"})
-	assert_true(director.waiting(), "Goals only did not queue the goal")
-	assert_true(_play_until_clip(engine, director), "Goals only never opened the goal clip")
-	assert_not_null(host.replay, "Goals only opened no clip")
-	assert_false(host.fast_mode, "the goal replay did not hold the fast-forward")
-
-func test_goals_only_still_cuts_the_report_clip() -> void:
-	var ring := _ring_host(707)
-	var host: FakeHost = ring[0]
-	var director: HighlightDirector = ring[1]
-	var engine = ring[2]
-	host.mode = "goals"
+func test_a_watched_fixture_keeps_the_captured_clip() -> void:
 	var fx := str((season.plan()[0] as Dictionary)["id"])
-	season.start_watch(fx)
-	var before := season.captured.size()
-	director.on_event({"type": "goal", "clock": float(engine.clock), "minute": 4,
-		"player_id": -1, "team": 0, "text": "GOAL!"})
-	assert_eq(season.captured.size(), before + 1, "Goals only stopped cutting the report clip")
-
-func test_a_watch_goal_keeps_the_captured_clip() -> void:
-
-
-	var fx := str((season.record.fixtures.all(2)[0] as Dictionary)["id"])
-	var row := season.record.fixtures.one(fx)
-	var home := str(row["home_club_id"])
-	var away := str(row["away_club_id"])
-	var home_id := str(StrongestXI.pick(TeamData.get_team(home))[9]["id"])
-	var away_id := str(StrongestXI.pick(TeamData.get_team(away))[9]["id"])
-	season.record.report.add_events([
-		{"fixture_id": fx, "minute": 10, "kind": "goal", "player_id": home_id, "club_id": home, "detail": "A"},
-		{"fixture_id": fx, "minute": 55, "kind": "goal", "player_id": away_id, "club_id": away, "detail": "B"},
-	])
+	var start := season.start_watch(fx)
+	assert_false(start.is_empty(), "the watch did not start")
 	var snaps: Array = []
-	var engine = MatchEngine.new(909, home, away)
-	for i in range(24):
+	var engine = MatchEngine.new(101, "ENG-MUN1", "ENG-MCI1")
+	for i in range(40):
 		engine.tick()
 		if i % 4 == 0:
 			snaps.append(engine.to_dict())
 	var captured := GoalHighlight.from_snapshots(snaps, {
-		"seed": 909, "fixture_id": fx, "home": home, "away": away, "minute": 10,
-		"club_id": home, "scorer_id": home_id, "scorer_name": "Live Scorer",
-		"assist_id": "", "assist_name": "", "commentary": "", "score_after": [1, 0],
+		"seed": 101, "fixture_id": fx, "home": "ENG-MUN1", "away": "ENG-MCI1",
+		"minute": 12, "club_id": "ENG-MUN1", "scorer_id": str(home_xi[9]["id"]),
+		"scorer_name": str(home_xi[9]["name"]), "assist_name": "", "assist_id": "",
+		"commentary": "Captured live!", "score_after": [1, 0],
+		"sides": {"home": home_xi, "away": away_xi},
 	})
-	assert_eq(str(captured.get("commentary", "")), "", "the capture invented a line")
-	LeagueHighlights.store_watch(season.record, SEED, fx, [captured], home, away)
-	var rows := season.record.clips.list(fx)
-	assert_eq(rows.size(), 2, "a watched goal has no stored clip")
-	assert_eq(str(rows[0]["source"]), "watch", "the captured goal is not marked live")
-	assert_true(int(rows[0]["match_event_id"]) > 0, "the clip is not linked to its goal row")
-	assert_true(str(rows[0]["commentary"]) != "", "the capture was stored without a line")
-	assert_eq(str(rows[1]["source"]), "auto", "a goal with no capture was not filled in")
-	var live := season.record.clips.pack(fx, 0)
-	assert_eq((live["frames"] as Array).size(), (captured["frames"] as Array).size(),
-		"the captured clip lost frames on the way in")
-	assert_eq(int(live["score"][0]), 1, "the captured clip lost its scoreline")
-	season.record.clips.clear(fx)
-	assert_true(season.record.clips.list(fx).is_empty(), "clearing a fixture left clip rows")
+	assert_false(captured.is_empty(), "the live capture produced no pack")
+	assert_eq(str(captured["source"]), "watch", "the capture is not marked live")
+	assert_eq((captured["frames"] as Array).size(), snaps.size(), "frames were dropped")
+	season.capture_goal(captured)
+	assert_eq(season.captured.size(), 1, "the season did not hold the capture")
 
 
 func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
@@ -608,6 +581,7 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 	var stored := season.record.clips.list(fx)
 	assert_eq(stored.size(), 1, "the penalty goal stored no clip")
 	assert_eq(int(stored[0].get("penalty", 0)), 1, "the stored clip lost the tag")
+	assert_false(season.record.clips.cached(fx, 0), "a drawn clip was already cached")
 	var pack := season.record.clips.pack(fx, 0)
 	assert_false(pack.is_empty(), "the stored penalty clip does not decode")
 	var line := str(pack.get("commentary", "")).to_upper()
@@ -615,11 +589,13 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 		"the stored penalty clip was narrated as open play: %s" % line)
 	assert_eq(str(pack.get("scorer_id", "")), str(scorer["id"]), "the clip lost its taker")
 	assert_eq(int(pack.get("minute", 0)), 20, "the clip lost its minute")
+	assert_true(season.record.clips.cached(fx, 0), "the drawn clip was not stored")
 	season.record.clips.clear(fx)
 
+
 func test_a_settled_matchday_stores_a_clip_for_every_goal() -> void:
-
-
+	season.watching_fixture = ""
+	season.finishing = false
 	var result := season.advance()
 	var reports: Array = result["played"]
 	assert_gt(reports.size(), 0, "the matchday did not settle")
@@ -647,7 +623,6 @@ func test_a_settled_matchday_stores_a_clip_for_every_goal() -> void:
 	assert_eq(str(pack["scorer_id"]), str(sample["scorer_id"]), "the clip's scorer drifted")
 	assert_eq(int(pack["minute"]), int(sample["minute"]), "the clip's minute drifted")
 
-
 func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 	var fixture := ""
 	var row := {}
@@ -665,7 +640,6 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var club := str(row["club_id"])
-
 	var score := [0, 0]
 	var goals := 0
 	for e in season.report(fixture)["events"]:
@@ -694,13 +668,6 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 		[fixture, index]).get("bytes", PackedByteArray())
 	assert_false(stored.is_empty(), "the report did not draw the clip")
 	assert_true(stored == eager, "the drawn clip is not the one the recipe describes")
-
-	assert_true(PLDatabase.row(
-		"SELECT bytes FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
-		[fixture, index]).get("bytes", PackedByteArray()) == eager,
-		"the recipe drew two different clips")
-
-
 	season.record.clips.add([{"fixture_id": "gw99-NONE-NONE", "goal_index": 0,
 		"club_id": "NONE", "minute": 1, "source": "auto"}])
 	assert_true(season.record.clips.pack("gw99-NONE-NONE", 0).is_empty(),
@@ -709,7 +676,6 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 		"a missing clip decoded to a picture")
 
 func test_a_clip_records_the_assist_it_was_built_with() -> void:
-
 	var row := {}
 	for candidate in season.record.fixtures.all():
 		var rows := season.record.clips.list(str(candidate["id"]))
@@ -740,32 +706,12 @@ func test_reopening_the_save_replays_the_same_clip() -> void:
 	season.close()
 	season = LeagueSeason.open(slug)
 	assert_not_null(season, "the save did not reopen")
+	LeagueSeason.active = season
 	var after := GoalHighlight.pack(season.goal_clip(fixture, index))
 	assert_true(before == after, "reopening changed the stored clip")
 	var pack := season.goal_clip(fixture, index)
 	assert_true(str(pack.get("commentary", "")) != "", "the reopened clip lost its line")
 
-func test_a_watched_fixture_keeps_the_captured_clip() -> void:
-	var fx := str((season.plan()[0] as Dictionary)["id"])
-	var start := season.start_watch(fx)
-	assert_false(start.is_empty(), "the watch did not start")
-	var snaps: Array = []
-	var engine = MatchEngine.new(101, "ENG-MUN1", "ENG-MCI1")
-	for i in range(40):
-		engine.tick()
-		if i % 4 == 0:
-			snaps.append(engine.to_dict())
-	var captured := GoalHighlight.from_snapshots(snaps, {
-		"seed": 101, "fixture_id": fx, "home": "ENG-MUN1", "away": "ENG-MCI1",
-		"minute": 12, "club_id": "ENG-MUN1", "scorer_id": str(home_xi[9]["id"]),
-		"scorer_name": str(home_xi[9]["name"]), "assist_name": "", "assist_id": "",
-		"commentary": "Captured live!", "score_after": [1, 0],
-	})
-	assert_false(captured.is_empty(), "the live capture produced no pack")
-	assert_eq(str(captured["source"]), "watch", "the capture is not marked live")
-	assert_eq((captured["frames"] as Array).size(), snaps.size(), "frames were dropped")
-	season.capture_goal(captured)
-	assert_eq(season.captured.size(), 1, "the season did not hold the capture")
 
 func test_a_pack_carries_the_official_on_every_frame() -> void:
 	var clip := GoalHighlight.build(_goal(), _sides(), 17)

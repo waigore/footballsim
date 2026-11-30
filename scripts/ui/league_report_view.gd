@@ -23,4 +23,5 @@ static func _card(screen: Object, state: Dictionary) -> Dictionary:
 		"highlights": card.get("highlights", []),
 		"day": str((card.get("fixture", {}) as Dictionary).get("kickoff", "")),
 		"interests": state.get("interests", []), "touch": bool(screen.touch),
+		"clip_loading": bool(screen.clip_loading),
 	}

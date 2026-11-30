@@ -113,6 +113,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"clip": clip, "rect": line})
 		if not clip.is_empty():
 			items.append({"id": "goal:%d" % int(item["goal"]), "kind": "play", "clip": clip,
+				"loading": bool(view.get("clip_loading", false)),
 				"rect": Rect2(line.end.x - PLAY_W, line.position.y + 1.0, PLAY_W, PLAY_H)})
 		cursors[side] = float(cursors[side]) + h + 1.0
 	var body := view.get("fixture", {})
@@ -185,7 +186,7 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 		var rect: Rect2 = item["rect"]
 		var kind := str(item["kind"])
 		if kind == "play":
-			_draw_play(c, rect, bold)
+			_draw_play(c, rect, bold, bool(item.get("loading", false)))
 		elif kind == "league_head":
 			LeagueExtra.draw_league_head(c, rect, str(item.get("competition", "")),
 				int(item.get("matchday", 1)), fonts)
@@ -198,9 +199,10 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 				+ UiChrome.RISE), str(news.get("headline", "")), 10, UiChrome.C_GOLD, bold)
 
 
-func _draw_play(c: CanvasItem, rect: Rect2, bold: Font) -> void:
+func _draw_play(c: CanvasItem, rect: Rect2, bold: Font, loading: bool = false) -> void:
 	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.55), 1)
 	var mid: float = rect.position.y + rect.size.y * 0.5 + UiChrome.RISE
-	UiChrome.text_c(c, rect.get_center().x, mid, "▶ PLAY", 10, UiChrome.C_GOLD, bold)
+	var label := "◌ LOADING" if loading else "▶ PLAY"
+	UiChrome.text_c(c, rect.get_center().x, mid, label, 10, UiChrome.C_GOLD, bold)
 
 # gd-tools: no cover end

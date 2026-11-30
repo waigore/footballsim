@@ -2400,24 +2400,18 @@ domain = "interest_constraints"
 match = "scripts/sim/goal/goal_highlight.gd*"
 domain = "goal_clips"
 
+# The removed vignette sources (#782): mapped so deleting them stays in scope.
 [[rules]]
-match = "scripts/sim/goal/goal_vignette.gd*"
+match = "scripts/sim/goal/goal_vignette*.gd*"
+domain = "goal_clips"
+
+# The AUTO clip's engine director (#780): feeds the same packs as the viewer.
+[[rules]]
+match = "scripts/sim/goal/goal_clip_director.gd*"
 domain = "goal_clips"
 
 [[rules]]
-match = "scripts/sim/goal/goal_vignette_ai.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/goal/goal_vignette_cast.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/goal/goal_vignette_flight.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/goal/goal_vignette_penalty.gd*"
+match = "scripts/data/league_clips.gd*"
 domain = "goal_clips"
 
 [[rules]]

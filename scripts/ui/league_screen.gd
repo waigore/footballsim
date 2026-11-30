@@ -45,6 +45,8 @@ var mouse := Vector2(-1000, -1000)
 
 var holding := false
 
+var clip_loading := false
+
 var state := LeagueUiState.new()
 var bus: UiBus = null
 var season: LeagueSeason = null

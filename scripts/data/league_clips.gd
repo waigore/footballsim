@@ -75,12 +75,19 @@ func pack(fixture_id: String, goal_index: int) -> Dictionary:
 
 
 func _draw(row: Dictionary) -> PackedByteArray:
+	var recipe := _prepare(row)
+	if recipe.is_empty():
+		return PackedByteArray()
+	return GoalHighlight.pack(GoalHighlight.build(recipe["fields"], recipe["sides"], int(recipe["seed"])))
+
+
+func _prepare(row: Dictionary) -> Dictionary:
 	var fixture_id := str(row.get("fixture_id", ""))
 	var index := int(row.get("goal_index", 0))
 	var home := str(row.get("home_club_id", ""))
 	var away := str(row.get("away_club_id", ""))
 	if fixture_id == "" or home == "" or away == "":
-		return PackedByteArray()
+		return {}
 	var club := str(row.get("club_id", home))
 	var fields := {
 		"fixture_id": fixture_id, "goal_index": index,
@@ -101,7 +108,56 @@ func _draw(row: Dictionary) -> PackedByteArray:
 		"away": StrongestXI.pick(TeamData.get_team(away)),
 	}
 	var seed := GoalHighlight.seed_for(int(str(save.meta.get("seed", "0"))), fixture_id, index)
-	return GoalHighlight.pack(GoalHighlight.build(fields, sides, seed))
+	return {"fields": fields, "sides": sides, "seed": seed}
+
+
+func cached(fixture_id: String, goal_index: int) -> bool:
+	save.ensure_open()
+	var row := PLDatabase.row(
+		"SELECT bytes FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
+		[fixture_id, goal_index],
+	)
+	if row.is_empty():
+		return false
+	var bytes = row.get("bytes", PackedByteArray())
+	return bytes is PackedByteArray and not (bytes as PackedByteArray).is_empty()
+
+
+func begin_director(fixture_id: String, goal_index: int) -> Object:
+	save.ensure_open()
+	var row := PLDatabase.row(
+		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
+		[fixture_id, goal_index],
+	)
+	if row.is_empty():
+		return null
+	var recipe := _prepare(row)
+	if recipe.is_empty():
+		return null
+	var director := GoalClipDirector.new()
+	director.begin(GoalHighlight.request_of(recipe["fields"]), recipe["sides"], int(recipe["seed"]))
+	return director
+
+
+func finish_director(fixture_id: String, goal_index: int, director: Object) -> bool:
+	save.ensure_open()
+	var row := PLDatabase.row(
+		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
+		[fixture_id, goal_index],
+	)
+	if row.is_empty() or director == null:
+		return false
+	var recipe := _prepare(row)
+	if recipe.is_empty():
+		return false
+	var clip := GoalHighlight.assemble(recipe["fields"], recipe["sides"], int(recipe["seed"]),
+		director.result())
+	var bytes := GoalHighlight.pack(clip)
+	PLDatabase.execute(
+		"UPDATE goal_highlight SET bytes = ?, version = ? WHERE fixture_id = ? AND goal_index = ?;",
+		[bytes, GoalHighlight.VERSION, fixture_id, goal_index],
+	)
+	return true
 
 
 func _score_after(fixture_id: String, index: int, home: String, club: String) -> Array:
