@@ -62,6 +62,27 @@
       "tiers": ["A", "B", "C"],
       "scope": "report",
       "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-11",
+      "text": "A played fixture carries one goal clip per goal event on its report.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-12",
+      "text": "A played fixture's clip count equals its saved score, home goals plus away goals.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-13",
+      "text": "The clips list in minute order and the running score on the last clip is the saved score.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
     }
   ]
 }
