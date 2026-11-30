@@ -20,7 +20,7 @@ static func run(options: Dictionary) -> Dictionary:
 	if not LeagueRules.ADVANCE_MODES.has(mode):
 		mode = "fixture_days"
 	var comps := competitions(int(options.get("clubs", "172")))
-	var season := LeagueSeason.create("AI Sandbox", "generated", mode, seed_value, comps, false)
+	var season: LeagueSeason = MarketSandbox.open_cached("ai", seed_value, comps, false, [], false, mode)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

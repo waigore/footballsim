@@ -7,10 +7,6 @@ const MAX_DEALS := 400
 const SPECIALS := ["window_edge_first", "clearance_pass", "clearance_fail", "force", "block",
 	"obligation", "wage_refuse", "wage_force", "arrears", "cup", "uefa_win", "window_edge_last"]
 
-static var _pristine: Dictionary = {}
-static var _restore_n := 0
-
-
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(str(options.get("seed", "7")))
 	var clubs := maxi(int(str(options.get("clubs", "8"))), 2)
@@ -129,34 +125,8 @@ static func run(options: Dictionary) -> Dictionary:
 
 
 static func _open_season(seed_value: int, mode: String) -> LeagueSeason:
-	var key := "%d|%s" % [seed_value, mode]
-	if not _pristine.has(key):
-		var built := LeagueSeason.create("Fuzz Sandbox", "generated", mode, seed_value,
-			["PL", "LL"], true, ["England"], true)
-		if built == null:
-			return null
-		MarketSandbox.fund_wage_room()
-		built.save.ensure_open()
-		PLDatabase.close()
-		_pristine[key] = FileAccess.get_file_as_bytes(built.save.path)
-		built.close()
-		LeagueSeason.active = null
-		PLDatabase.close()
-	var bytes: PackedByteArray = _pristine[key]
-	if bytes.is_empty():
-		return null
-	_restore_n += 1
-	var slug := "fuzz_%d_%s_%d" % [seed_value, mode, _restore_n]
-	DirAccess.make_dir_recursive_absolute(LeagueSave.dir)
-	var dest := LeagueSave.dir.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	if out == null:
-		return null
-	out.store_buffer(bytes)
-	out.close()
-	LeagueSeason.active = null
-	PLDatabase.close()
-	return LeagueSeason.open(slug)
+	return MarketSandbox.open_cached("fuzz", seed_value, ["PL", "LL"], true, ["England"], true,
+		mode, true)
 
 
 static func _say(out: Dictionary, duration: int) -> void:
@@ -464,16 +434,16 @@ static func _arrears(season: LeagueSeason, action: Dictionary, used: Dictionary,
 
 static func _cup(season: LeagueSeason, action: Dictionary) -> Dictionary:
 	var competition_id := "FAC"
-	for row in PLDatabase.rows(
-			"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
-			+ "ORDER BY position LIMIT 1;", [competition_id]):
-		var round_id := str(row["round_id"])
-		var fixtures := PLDatabase.rows(
-			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
-			+ "AND status <> 'played' ORDER BY id;", [competition_id, round_id])
-		for fx in fixtures:
-			LeagueSeasonSim.fixture(season, fx)
+	var round := PLDatabase.row(
+		"SELECT round_id FROM cup_round WHERE competition_id = ? AND status = 'open' "
+		+ "ORDER BY position LIMIT 1;", [competition_id])
+	var round_id := str(round.get("round_id", ""))
 	var cover: Array = []
+	if round_id != "":
+		var date := str(action.get("day", ""))
+		if date == "":
+			date = str(season.save.current_date())
+		LeaguePrizeSettle.cup_round(competition_id, round_id, date)
 	var lines := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = ? AND counterparty LIKE 'FAC:%';",
 		[MarketFinance.KIND_PRIZE]).get("n", 0))

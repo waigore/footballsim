@@ -64,7 +64,7 @@ func has_id(id: String) -> bool:
 
 func open_wizard() -> void:
 	game.menus.open_menu()
-	for b in MenuScreen.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
 		if str(b["id"]) == "new_league":
 			press((b["rect"] as Rect2).get_center())
 			return

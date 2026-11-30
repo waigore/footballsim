@@ -1,0 +1,109 @@
+class_name MenuLayout
+extends RefCounted
+
+const FOOT := UiChrome.C_SOFT
+
+const TITLE_AIR := 9.0
+const TITLE_GAP := 8.0
+
+const DOOR_MIN := 44.0
+const DOOR_MAX := 56.0
+const DOOR_GAP_MAX := 12.0
+
+const TAGLINE_DROP := 25.0
+const TAGLINE_SIZE := 13
+const RULE_DROP := 36.0
+const RULE_W := 88.0
+const TAGLINE := "PREMIER LEAGUE MATCH SIMULATOR"
+const TAGLINE_FOOT := RULE_DROP + 3.0
+
+const SIZES := [96, 72, 64, 56, 48, 40, 32]
+
+
+static func door_ids(has_match_now: bool) -> Array:
+	var ids: Array = []
+	if has_match_now:
+		ids.append("resume")
+	ids.append("start")
+	ids.append("new_league")
+	ids.append("load_league")
+	ids.append("settings")
+	ids.append("quit")
+	return ids
+
+
+static func primary_id(has_match_now: bool) -> String:
+	if has_match_now:
+		return "resume"
+	return "start"
+
+
+static func door_hints(has_match_now: bool) -> Dictionary:
+	if has_match_now:
+		return {"resume": "ENTER", "start": "T", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
+	return {"start": "ENTER", "resume": "", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
+
+
+static func door_label(id: String) -> String:
+	if id == "resume":
+		return "RESUME MATCH"
+	if id == "new_league":
+		return "NEW LEAGUE"
+	if id == "load_league":
+		return "LOAD LEAGUE"
+	if id == "settings":
+		return "SETTINGS"
+	if id == "quit":
+		return "QUIT"
+	return "START SIM"
+
+
+static func footer_hint(has_match_now: bool, touch_now: bool) -> String:
+	if touch_now:
+		return "TAP A DOOR TO BEGIN"
+	return "ENTER  %s     ESC  QUIT" % door_label(primary_id(has_match_now))
+
+
+static func layout(vp: Vector2, has_match_now: bool, font: Font = null) -> Dictionary:
+	var compact: bool = vp.y < 620.0
+	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
+	var ids := door_ids(has_match_now)
+	var n: float = float(ids.size())
+	var w: float = minf(340.0, vp.x - 2.0 * mx)
+	var bottom_pad: float = 18.0 if compact else 60.0
+
+	var top: float = clampf(minf(vp.y * (0.40 if compact else 0.50),
+		vp.y - bottom_pad - DOOR_MIN * n), 8.0, vp.y)
+	var avail: float = maxf(vp.y - top - bottom_pad, 0.0)
+
+	var gap: float = clampf((avail - DOOR_MIN * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
+	var h: float = clampf((avail - gap * (n - 1.0)) / n, DOOR_MIN, DOOR_MAX)
+	var doors: Array = []
+	for i in range(ids.size()):
+		doors.append({"id": ids[i], "rect": Rect2(mx, top + float(i) * (h + gap), w, h)})
+	return {"doors": doors, "title": title_pose(vp, top, compact, font)}
+
+
+static func title_pose(vp: Vector2, doors_top: float, compact: bool,
+		font: Font = null) -> Dictionary:
+	var short: bool = vp.y < 400.0
+	var natural_y: float = vp.y * (0.22 if short else (0.28 if compact else 0.335))
+	var ideal: int = 48 if short else (64 if compact else 96)
+
+	var bold: Font = font if font != null else UiChrome.fonts()["bold"]
+	var room: float = vp.x - 2.0 * clampf(vp.x * 0.07, 24.0, 96.0)
+	for candidate in SIZES:
+		var size := int(candidate)
+		if size > ideal or UiChrome.wordmark_width(size, bold) > room:
+			continue
+		var wants: Array = [false] if short else [true, false]
+		for tagline in wants:
+			var foot: float = TAGLINE_FOOT if bool(tagline) else 0.0
+			var y: float = minf(natural_y, doors_top - TITLE_GAP - foot)
+			if y - float(size) >= TITLE_AIR:
+				return {"size": size, "y": y, "tagline": bool(tagline)}
+	return {"size": 0, "y": natural_y, "tagline": false}
+
+
+static func door_rects(vp: Vector2, has_match_now: bool) -> Array:
+	return layout(vp, has_match_now)["doors"]

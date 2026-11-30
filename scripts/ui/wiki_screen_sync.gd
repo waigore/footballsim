@@ -1,0 +1,83 @@
+class_name WikiScreenSync
+extends RefCounted
+
+
+var screen = null
+
+
+func _init(host: Control) -> void:
+	screen = host
+
+
+func wire_interest() -> void:
+	screen.interest.club_at = func(p: Vector2) -> String:
+		var own: String = screen.names.at(p)
+		if own != "":
+			return own
+		return screen.body.club_at(p) if screen.body != null else ""
+	screen.interest.season_of = func(): return screen.current_season()
+	screen.interest.on_changed = func():
+		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+		screen.body.queue_redraw()
+		screen.queue_redraw()
+
+
+func on_state_changed(scope: String) -> void:
+	if scope == "page" or scope == "season":
+		if screen.state.is_open():
+			refresh()
+		return
+	if scope == "data" and screen.body != null:
+		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+		screen.queue_redraw()
+
+
+func refresh() -> void:
+	var top: Dictionary = screen.current()
+	var page := str(top.get("page", WikiModel.LEAGUE))
+	var mode := ""
+	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
+		mode = Prefs.load_attrs()
+	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
+	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
+	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
+	screen.strip.rebuild(screen.state.page_data, screen.f_bold, band.size.x, band.size.y)
+	if screen.body != null:
+		var box: Rect2 = screen.body_rect(screen.design_vp())
+		screen.body.touch = screen.touch
+		screen.body.position = box.position
+		screen.body.size = box.size
+		screen.body.set_page(screen.state.page_data, screen.is_compact())
+		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+	screen.queue_redraw()
+
+
+func set_attr_view(mode: String) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
+		return false
+	Prefs.save_attrs(mode)
+	refresh()
+	return true
+
+
+func set_currency(code: String) -> bool:
+	if not MarketCurrency.currencies().has(code):
+		return false
+	Prefs.save_currency(code)
+	refresh()
+	return true
+
+
+func tick(d: float) -> void:
+	if screen.interest.tick(d):
+		screen.queue_redraw()
+	if screen.body != null:
+		var box: Rect2 = screen.body_rect(screen.design_vp())
+		screen.body.mouse = screen.mouse
+		screen.body.position = box.position
+		screen.body.size = box.size
+		var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
+		if screen.strip.stale(screen.page_data, band.size.x, band.size.y):
+			screen.strip.rebuild(screen.page_data, screen.f_bold, band.size.x, band.size.y)
+	screen.queue_redraw()

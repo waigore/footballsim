@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "duplicate_key",
+      "expected": ["C-FIX-01"],
+      "scope": "fixtures",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status) SELECT 'plant-dup', competition_id, matchday, '2099-01-01', kickoff_time, home_club_id, away_club_id, 'pending' FROM league_fixture ORDER BY id LIMIT 1;"
+      ],
+      "alloy": {"broken": "duplicate_key"}
+    },
+    {
+      "name": "same_date_clash",
+      "expected": ["C-FIX-02"],
+      "scope": "fixtures",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status) SELECT 'plant-clash', competition_id, 999, kickoff, '23:59', home_club_id, away_club_id, 'pending' FROM league_fixture ORDER BY id LIMIT 1;"
+      ],
+      "alloy": {"broken": "same_date_clash"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-FIX-01"],
+      "scope": "fixtures",
+      "miss": true,
+      "sql": [
+        "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
+      ]
+    }
+  ]
+}

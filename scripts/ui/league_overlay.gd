@@ -13,9 +13,13 @@ var screen = null
 var delete: LeagueDelete = null
 var confirm: ConfirmSheet = null
 
+var drawer: LeaguePanelView = null
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	drawer = LeaguePanelView.new()
+	add_child(drawer)
 	confirm = ConfirmSheet.new()
 	confirm.name = "DeleteConfirm"
 	add_child(confirm)
@@ -32,12 +36,5 @@ func design_vp() -> Vector2:
 func _process(_delta: float) -> void:
 	if delete != null and delete.is_open():
 		delete.sync()
-
-# gd-tools: no cover start
-
-func _draw() -> void:
-	if panel == null:
-		return
-	panel.draw(self, design_vp(), fonts, active_pose)
-
-# gd-tools: no cover end
+	if drawer != null and panel != null:
+		drawer.sync(design_vp(), panel, active_pose)

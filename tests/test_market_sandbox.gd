@@ -254,6 +254,10 @@ func _fast_options(verb: String) -> Dictionary:
 			return {"seasons": "1", "clubs": "6"}
 		"contracts":
 			return {"clubs": "6", "days": "5"}
+		"news":
+			return {"deals": "6"}
+		"move":
+			return {"clubs": "6"}
 		"ui-fixture":
 			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
 	return {}

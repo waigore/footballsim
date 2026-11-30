@@ -23,7 +23,7 @@ func _initialize() -> void:
 	# ---- quit confirm
 	scene.menus.ask_quit()
 	await _shot("ui512_quit_confirm_desktop")
-	scene.menus.shell.cancel_confirm()
+	scene.menus.shell.nav.cancel_confirm()
 	await _frames(2)
 	# ---- fixture picker
 	scene.menus.close()

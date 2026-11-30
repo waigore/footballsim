@@ -1,22 +1,20 @@
 # Match report constraints
 
-The synthetic AUTO report's facts that a player reads back: the per-goal clips
-beside the report. This page is the prose view. The machine view is
-`data/match_report_constraints.json`, and this file is the wiki page's mirror,
-so both move in the same change. The checker
+The AUTO match report's named invariants: what a synthetic report must always
+hold true once it is written from a scoreline, a seed and a selection, and that
+its per-goal clips agree with that report. This page is the prose view. The
+machine view is `data/match_report_constraints.json`, and this file mirrors the
+wiki page, so both move in the same change. The checker
 `python tools/check_match_report_constraints.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
-has neither tiers nor a deferral, or when a tier is not A or B.
+has neither tiers nor a deferral, or when a tier is not A, B or C.
 
-The clips are built from the report's goal events, so the clips and the
-scoreline are two views of one match. The domain checks the two agree; it does
-not restate the goal-scoring rules the report builder owns.
+The report owns how a synthetic event set is drawn. It does not own the
+scoreline, the selection or the availability outcome; those stay with the season
+loop, the lineup and availability domains. The clip predicates only check that
+the stored clips agree with whatever the report holds.
 
-| ID | Meaning | Tiers |
-|----|---------|-------|
-| C-MATCH-01 | A played fixture holds one clip per goal event, and the clips run in minute order. | A, B |
-| C-MATCH-02 | A played fixture's clip count equals the saved score's goals. | A, B |
-| C-MATCH-03 | The running score on the last clip is the saved score. | A, B |
+## The predicates
 
 Tiers name the proof that owns the predicate:
 
@@ -24,44 +22,75 @@ Tiers name the proof that owns the predicate:
 |------|-------|------|
 | A | Runtime oracle, check only | sandbox and tests now; debug builds assert |
 | B | Seeded property fuzz | CI tier 2, never the merge gate |
+| C | Alloy model at `tools/formal/match_report/` | CI tier 2, never the merge gate |
 
-## The drift this domain fixes
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-MATCH-01 | A penalty goal carries no assist. | A, B |
+| C-MATCH-02 | An assist is never the scorer of the same goal. | A, B |
+| C-MATCH-03 | Every event names a player from that side's selection. | A, B |
+| C-MATCH-04 | Every event minute sits in the legal window: 1 to 90, or 1 to 120 when the tie played extra time, and a minute after 90 belongs only to a goal or its assist. | A, B |
+| C-MATCH-05 | Extra-time goals are stamped after 90, regulation goals stay within 90, and the goal events number the leg score including extra time. | B |
+| C-MATCH-06 | The same seed rebuilds the same report, including penalty tags. | B |
+| C-MATCH-07 | A player has at most one exit minute; a red and an injury on one player share the earlier minute and both survive. | A, B |
+| C-MATCH-08 | No goal, assist or booking names a player at or after their exit minute. | A, B |
+| C-MATCH-09 | A second yellow in one match is a red send-off: no second-yellow red lacks an earlier booking, and a flagged second-yellow red removes the player at its own minute. | A, B, C |
+| C-MATCH-10 | A report carries at most one yellow per player; a second booking is folded into the red. | A, B, C |
+| C-MATCH-11 | A played fixture holds one clip per goal event, and the clips run in minute order. | A, B |
+| C-MATCH-12 | A played fixture's clip count equals the saved score's goals. | A, B |
+| C-MATCH-13 | The running score on the last clip is the saved score. | A, B |
 
-`LeagueHighlights.store_auto` walks the goal events and counts a home and away
-score from those rows alone. The saved score is written by the report path
-before the clips exist. When a goal event is short, the clips are short too, and
-nothing compared the two. The oracle reads the committed fixture, its events and
-its clips after the store, so a fixture whose clip list and scoreline disagree is
-reported by id. The report builder's own rules — the goal count, the legal
-minutes, the cards and the absences — are other issues; this domain only checks
-that the clips agree with whatever the report holds.
+## The defects this domain fixes
 
-## Checker
+- **Extra time in AUTO legs.** A cup or continental knockout leg that went past
+  90 used to stamp every event inside regulation. `LeagueCupTie.simulate` now
+  returns the extra-time goals per side, and `MatchEvents.side` draws those
+  goals on 91 to 120. Regulation goals stay on 1 to 90 and the report's goal
+  count still matches the leg score including extra time.
+- **A red and an injury on one player.** The exit collapse used to keep the
+  earlier row and discard the later outcome, losing either the ban or the
+  injury. Both rows now survive at the player's earliest exit minute, so
+  settlement applies both.
+- **Two yellows with no send-off.** The card draw was one flat loop that only
+  blocked the same minute and player twice. A player could be booked at 59' and
+  again at 63' with no red and stay on for later goals. The draw now keeps one
+  booking per player and turns the next into a red marked `second_yellow`, at a
+  later minute, and removes the player for the rest of the report. The flag is
+  stored in `match_event.second_yellow` so the oracle can check it.
+- **Goal clips short of the score.** `LeagueHighlights.store_auto` walked the
+  goal events alone. When the event list was short of the saved score, the clips
+  were short too, and nothing compared the two. `after_clips` reads the
+  committed fixture, its events and its clips after the store.
 
-```bash
-python tools/check_match_report_constraints.py --check --print-summary
-python tools/check_match_report_constraints.py --plants --print-summary
-python tools/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
-python tools/check_match_report_constraints.py --self-test
-```
+## Plants and dispatch
 
-## Plants
+`data/match_report_plants.json` names every known-defect plant once: `name`,
+`expected` `C-*` ids, `scope` and `sql`. A plant flagged `miss` is the must-miss
+control: its SQL touches no checked row, so it must never report its id.
 
-`data/match_report_plants.json` is the corpus of known-defect plants: a stable
-`name`, its expected `C-*` id, a `scope` and `sql`. A plant flagged `miss` is
-the must-miss control: its SQL touches no checked column, so it must never
-report its id. `--plants` fails on a plant id missing from the registry, an
-unknown scope, or a corpus with no control plant.
+The runtime oracle exposes `MatchReportConstraints.scan("report")`,
+`scan("clips")`, an inert `after_report()`, and `after_clips(fixture_id)` gated
+by `audit_enabled`. `LeagueHighlights.store_auto` calls `after_clips` after the
+clips are stored. The seeded fuzz lives in `tests/test_match_report_fuzz.gd`;
+the tier-1 `match-report-constraints-lint` job runs the registry, plant and
+oracle checks. The tier-C Alloy model at `tools/formal/match_report/` proves the
+send-off predicates; its broken variants produce a counterexample on CI tier 2.
 
 ## Where the rules live
 
-- Goals, assists and cards in a synthetic report: [Season](season).
-- How a clip is drawn from a goal: [Season](season) (clips).
+- The report builder: `scripts/sim/league/match_events.gd`.
+- The cup and continental legs that add extra time: `LeagueCupTie.simulate`.
+- The season loop that records the report: `LeagueSeasonSim`.
+- The report store: `scripts/data/league_report.gd`.
+- The AUTO clip store: `scripts/sim/league/league_highlights.gd`.
+- The AUTO report outcome rules: [Season](season), [Domestic cups and supercups](domestic-cups),
+  [UEFA club competitions](uefa), [Open play](open-play), [Suspensions](suspensions).
 
 ## For agents
 
 - Registry: `data/match_report_constraints.json`; mirror: this page.
-- Checker: `python tools/check_match_report_constraints.py --check`,
-  `--plants`, `--oracle scripts/sim/league/match_report_constraints.gd`.
+- Checker: `python tools/check_match_report_constraints.py --check
+  --print-summary`, `--plants`, `--oracle
+  scripts/sim/league/match_report_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.

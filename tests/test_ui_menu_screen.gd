@@ -31,10 +31,10 @@ func test_every_door_is_hittable_and_meets_the_tap_floor() -> void:
 	for vp in VIEWPORTS:
 		for has_match in [false, true]:
 			_open(vp, has_match)
-			for id in MenuScreen.door_ids(has_match):
+			for id in MenuLayout.door_ids(has_match):
 				var rect: Rect2 = sheet.rect_for(str(id))
 				assert_gt(rect.size.y, 0.0, "the %s door has no height at %s" % [id, vp])
-				assert_gte(rect.size.y, MenuScreen.DOOR_MIN,
+				assert_gte(rect.size.y, MenuLayout.DOOR_MIN,
 					"the %s door is under the tap floor at %s" % [id, vp])
 				assert_eq(sheet.button_at(rect.get_center(), vp), id,
 					"the %s door did not hit at %s" % [id, vp])
@@ -44,7 +44,7 @@ func test_the_doors_sit_inside_the_viewport() -> void:
 	for vp in VIEWPORTS:
 		for has_match in [false, true]:
 			_open(vp, has_match)
-			for id in MenuScreen.door_ids(has_match):
+			for id in MenuLayout.door_ids(has_match):
 				var r: Rect2 = sheet.rect_for(str(id))
 				assert_gte(r.position.x, 0.0, "the %s door starts off-screen at %s" % [id, vp])
 				assert_lte(r.end.x, vp.x + 0.01, "the %s door runs off the right at %s" % [id, vp])
@@ -55,7 +55,7 @@ func test_the_doors_do_not_overlap() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, true)
 		var doors: Array = []
-		for id in MenuScreen.door_ids(true):
+		for id in MenuLayout.door_ids(true):
 			doors.append([id, sheet.rect_for(str(id))])
 		for i in range(doors.size()):
 			for j in range(i + 1, doors.size()):
@@ -68,7 +68,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, false)
 		var first_top := 1e9
-		for id in MenuScreen.door_ids(false):
+		for id in MenuLayout.door_ids(false):
 			first_top = minf(first_top, sheet.rect_for(str(id)).position.y)
 		if sheet._brand.visible:
 			assert_lte(sheet._brand.position.y + sheet._brand.size.y,
@@ -94,7 +94,7 @@ func test_the_touch_pose_drops_the_key_hints() -> void:
 	assert_eq((sheet._by_id["start"] as MenuDoor).hint, "ENTER", "desktop lost the Enter hint")
 	assert_false(sheet._foot_hint.text.begins_with("TAP"), "the desktop footer offered a tap")
 	sheet.show_menu(false, 0.7, true, PORTRAIT)
-	for id in MenuScreen.door_ids(false):
+	for id in MenuLayout.door_ids(false):
 		assert_eq((sheet._by_id[id] as MenuDoor).hint, "", "touch kept a key hint on %s" % id)
 	assert_true(sheet._foot_hint.text.begins_with("TAP"), "the touch footer did not offer a tap")
 

@@ -126,6 +126,8 @@ suites = [
   "test_league_ui.gd",
   # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls (#514).
   "test_ui_plan_rows.gd",
+  # The nav drawer's Control tree (#514): its tab, rows and gold edge.
+  "test_ui_league_drawer.gd",
   "test_league_sheets.gd",
   "test_league_nav_stack.gd",
   "test_league_doors.gd",
@@ -313,6 +315,7 @@ suites = [
 [domains.youth_intake]
 suites = [
   "test_youth_intake.gd",
+  "test_season_rollover.gd",
 ]
 
 # Squad-list quotas (#539): the frozen under-21 exemption, the provisional
@@ -386,17 +389,77 @@ suites = [
   "test_season_geometry_fuzz.gd",
 ]
 
-# The goal-clip constraint domain (#693): the clip/scoreline oracle, its plants
-# and the registry. Its own domain so an oracle edit never drags the whole
-# league group into tier 1.
+# The seam (#676): the shared registry checker, the ownership map, the oracle
+# dispatch and the named breach record. One small set so a seam edit runs every
+# domain oracle it can move.
+[domains.constraints_seam]
+suites = [
+  "test_rollover_constraints.gd",
+  "test_substitutions_constraints.gd",
+  "test_fixtures_constraints.gd",
+  "test_lineup_constraints.gd",
+  "test_market_constraints.gd",
+]
+
+# The rollover domain (#673): the season bump, the step trace and the plugin
+# that runs at the boundary. The rollover suite already owns the boundary.
+[domains.rollover_constraints]
+suites = [
+  "test_rollover_constraints.gd",
+  "test_season_rollover.gd",
+]
+
+# The substitutions domain (#674): the bench/change/window counters and the
+# engine hooks that audit them. The laws suite pins the grants.
+[domains.substitutions_constraints]
+suites = [
+  "test_substitutions_constraints.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+]
+
+# The fixtures domain (#675): the unique key, the save-wide date exclusivity
+# and the writers that install or draw a schedule.
+[domains.fixtures_constraints]
+suites = [
+  "test_fixtures_constraints.gd",
+  "test_fixture_calendar.gd",
+  "test_league_season.gd",
+  # The cup-tie legs install here and carry the extra-time book (#690/#691).
+  "test_match_report_constraints.gd",
+  "test_match_report_fuzz.gd",
+]
+
+# The availability constraint domain (#670): the suspension-scope, body-wide
+# injury, OUT-list and boundary oracle, its plants and the registry. The
+# pre-match availability suite rides it because the oracle reads the same rows.
+[domains.availability_constraints]
+suites = [
+  "test_availability_constraints.gd",
+  "test_availability_fuzz.gd",
+  "test_season_availability.gd",
+]
+
+# The availability Tier B fuzz (#670): a seeded corpus of injury and ban masks
+# proves the scoping, the body-wide injury and the OUT parity. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.availability_fuzz]
+suites = [
+  "test_availability_fuzz.gd",
+]
+
+# The match-report constraint domain (#690/#691/#692): the AUTO report oracle,
+# its plants, the registry and the report builder's own rules. Its own domain so
+# a report edit never drags the whole league group into tier 1.
 [domains.match_report_constraints]
 suites = [
   "test_match_report_constraints.gd",
+  "test_match_report_fuzz.gd",
+  "test_league_rules.gd",
 ]
 
-# The goal-clip Tier B fuzz (#693): a seeded AUTO corpus proves every played
-# fixture keeps one clip per goal and a running score that ends at the saved
-# score. Its own domain so a fuzz edit never enters the merge gate.
+# The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
+# the exit collapse. Its own domain so a fuzz edit never enters the merge gate.
 [domains.match_report_fuzz]
 suites = [
   "test_match_report_fuzz.gd",
@@ -436,6 +499,8 @@ suites = [
   "test_league_sheets.gd",
   "test_league_doors.gd",
   "test_league_panel_ui.gd",
+  # The nav drawer's Control tree (#514): its tab, rows and gold edge.
+  "test_ui_league_drawer.gd",
   "test_league_nav_stack.gd",
   "test_wiki_render.gd",
   "test_squad_list.gd",
@@ -785,6 +850,18 @@ match = "scripts/ui/league_report_sheet.gd*"
 domain = "market_ui"
 
 [[rules]]
+match = "scripts/ui/league_report_actions.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_compact.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_filters.gd*"
+domain = "market_ui"
+
+[[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "market_ui"
 
@@ -903,6 +980,10 @@ domain = "match_engine"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_rules.gd*"
 domain = "match_laws"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "substitutions_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
@@ -1025,6 +1106,10 @@ domain = "league"
 match = "scripts/sim/league/league_cup_pools.gd*"
 domain = "cup_rollover"
 
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "cup_rollover"
+
 # Rollover lives in season_bridge after the package move (#522). The youth
 # suite already pins intake; the rollover suite rides edits to its own test.
 [[rules]]
@@ -1112,9 +1197,28 @@ match = "scripts/sim/league/season_settle.gd*"
 domain = "market_prize"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
+# The cup-tie installer (#675): before the league_* catch-all.
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "fixtures_constraints"
+
+# Season availability and the pre-match briefing (#155–#157): the absence model,
+# its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
+# of the season_* catch-all so a settle-fold edit stays inside the tier-1
+# five-minute budget instead of pulling the whole season domain.
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "pre_match"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
+
+# Before season_*.gd* so an availability edit stays on pre_match (four suites)
+# instead of the full league group (#155–#157; first match wins).
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "pre_match"
 
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
@@ -1558,12 +1662,6 @@ domain = "league"
 match = "tests/test_market_windows.gd*"
 domain = "league"
 
-# Season availability and the pre-match briefing (#155–#157): the absence model,
-# its copy pack, the model/screen/host and the pitch all ride one domain.
-[[rules]]
-match = "scripts/sim/league/season_availability.gd*"
-domain = "pre_match"
-
 [[rules]]
 match = "scripts/ui/pre_match*.gd*"
 domain = "pre_match"
@@ -1585,7 +1683,7 @@ domain = "league"
 
 [[rules]]
 match = "scripts/sim/league/match_events.gd*"
-domain = "league"
+domain = "match_report_constraints"
 
 # Competition bench budgets feed match setup: the laws suite pins the grants.
 [[rules]]
@@ -1627,6 +1725,104 @@ domain = "lineup_constraints"
 match = "tools/formal/lineup/**"
 domain = "lineup_constraints"
 
+# The seam (#676): the shared checker, the ownership map, the dispatch and the
+# plant loader. Before every domain rule so a seam edit runs the domain oracles
+# it can move instead of one broad tree.
+[[rules]]
+match = "scripts/sim/shared/constraint_*.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/constraint_*.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tools/constraints_registry.py"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tools/check_constraints_all.py"
+domain = "constraints_seam"
+
+[[rules]]
+match = "data/constraint_ownership.json"
+domain = "constraints_seam"
+
+# The rollover domain (#673): the trace and its registry.
+[[rules]]
+match = "scripts/sim/league/rollover_constraints.gd*"
+domain = "rollover_constraints"
+
+[[rules]]
+match = "tests/test_rollover_constraints.gd*"
+domain = "rollover_constraints"
+
+[[rules]]
+match = "data/rollover_constraints.*"
+domain = "rollover_constraints"
+
+[[rules]]
+match = "data/rollover_plants.json"
+domain = "rollover_constraints"
+
+[[rules]]
+match = "tools/check_rollover_constraints.py"
+domain = "rollover_constraints"
+
+[[rules]]
+match = "tools/formal/rollover/**"
+domain = "rollover_constraints"
+
+# The substitutions domain (#674): the counter oracle and the engine hook.
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "tests/test_substitutions_constraints.gd*"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "data/substitutions_constraints.*"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "data/substitutions_plants.json"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "tools/check_substitutions_constraints.py"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "tools/formal/substitutions/**"
+domain = "substitutions_constraints"
+
+# The fixtures domain (#675): the schedule oracle and its writers.
+[[rules]]
+match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tests/test_fixtures_constraints.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "data/fixtures_constraints.*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "data/fixtures_plants.json"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tools/check_fixtures_constraints.py"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tools/formal/fixtures/**"
+domain = "fixtures_constraints"
+
 # The season-geometry constraint domain (#672): the geometry oracle, its plant
 # loader and the registry. The geometry_* prefix keeps these off the season_*
 # and league_* catch-alls.
@@ -1662,9 +1858,43 @@ domain = "season_geometry_constraints"
 match = "tools/formal/season_geometry/**"
 domain = "season_geometry_constraints"
 
-# The match-report constraint domain (#693): the goal-clip oracle, its plant
-# loader and the registry. The match_report_ prefix keeps these off the
-# league_* and season_* catch-alls.
+# The availability constraint domain (#670): the oracle, its plant loader and
+# the registry. Before the season_* and league_* catch-alls so an availability
+# edit runs its own small suites instead of the whole season group.
+[[rules]]
+match = "scripts/sim/league/availability_*.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tests/test_availability_constraints.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tests/test_availability_fuzz.gd*"
+domain = "availability_fuzz"
+
+[[rules]]
+match = "data/availability_constraints.json"
+domain = "availability_constraints"
+
+[[rules]]
+match = "data/availability_constraints.md"
+domain = "availability_constraints"
+
+[[rules]]
+match = "data/availability_plants.json"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tools/check_availability_constraints.py"
+domain = "availability_constraints"
+
+[[rules]]
+match = "tools/formal/availability/**"
+domain = "availability_constraints"
+
+# The match-report constraint domain (#690/#691/#692): the report oracle, its
+# plant loader and the registry. match_events.gd is remapped above.
 [[rules]]
 match = "scripts/sim/league/match_report_*.gd*"
 domain = "match_report_constraints"
@@ -1691,6 +1921,10 @@ domain = "match_report_constraints"
 
 [[rules]]
 match = "tools/check_match_report_constraints.py"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "tools/formal/match_report/**"
 domain = "match_report_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
@@ -1795,6 +2029,11 @@ domain = "league_rules"
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
 
+# The fixture writer (#675): before the data league_* catch-all.
+[[rules]]
+match = "scripts/data/league_fixtures.gd*"
+domain = "fixtures_constraints"
+
 [[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
@@ -1869,11 +2108,23 @@ match = "scripts/ui/app_shell_paint.gd*"
 domain = "shell"
 
 [[rules]]
-match = "scripts/ui/menu_host.gd*"
+match = "scripts/ui/app_shell_nav.gd*"
+domain = "shell"
+
+[[rules]]
+match = "scripts/ui/menu_host*.gd*"
 domain = "shell"
 
 [[rules]]
 match = "scripts/ui/menu_screen.gd*"
+domain = "shell"
+
+[[rules]]
+match = "scripts/ui/menu_layout.gd*"
+domain = "shell"
+
+[[rules]]
+match = "scripts/ui/menu_stills.gd*"
 domain = "shell"
 
 [[rules]]
@@ -1958,7 +2209,7 @@ domain = "picker"
 # The picker's Control tree (#514): the view that lays out the cards, arrows,
 # chips and winner segments. Its own narrow domain, ahead of the broad ui rule.
 [[rules]]
-match = "scripts/ui/picker_view.gd*"
+match = "scripts/ui/picker_view*.gd*"
 domain = "picker"
 
 [[rules]]
@@ -2097,6 +2348,18 @@ domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_actions.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_compact.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_filters.gd*"
 domain = "league_ui"
 
 [[rules]]

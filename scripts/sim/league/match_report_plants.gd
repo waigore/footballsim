@@ -31,7 +31,7 @@ static func miss(spec: Dictionary) -> bool:
 	return bool(spec.get("miss", false))
 
 
-static func scope(spec: Dictionary, fallback: String = "clips") -> String:
+static func scope(spec: Dictionary, fallback: String = "report") -> String:
 	return str(spec.get("scope", fallback))
 
 
@@ -43,15 +43,26 @@ static func overrides(spec: Dictionary) -> Dictionary:
 static func apply_sql(spec: Dictionary, bind: String = "") -> void:
 	for raw in spec.get("sql", []):
 		if typeof(raw) == TYPE_DICTIONARY:
+			var statement := str((raw as Dictionary).get("sql", ""))
 			var binds: Array = []
-			for entry in (raw as Dictionary).get("binds", []):
-				binds.append(bind if str(entry) == "club" else str(entry))
-			PLDatabase.execute(str((raw as Dictionary).get("sql", "")), binds)
+			var listed = (raw as Dictionary).get("binds", [])
+			if typeof(listed) == TYPE_ARRAY and not (listed as Array).is_empty():
+				for entry in listed:
+					binds.append(bind if str(entry) == "club" else str(entry))
+			elif bind != "":
+				for _i in range(statement.count("?")):
+					binds.append(bind)
+			else:
+				for _i in range(statement.count("?")):
+					binds.append("")
+			PLDatabase.execute(statement, binds)
 		else:
+			var statement := str(raw)
 			var args: Array = []
-			for _i in range(str(raw).count("?")):
-				args.append(bind)
-			PLDatabase.execute(str(raw), args)
+			var fill := bind if bind != "" else ""
+			for _i in range(statement.count("?")):
+				args.append(fill)
+			PLDatabase.execute(statement, args)
 
 
 static func _ensure() -> void:

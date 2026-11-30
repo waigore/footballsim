@@ -430,6 +430,61 @@ jobs:
             --broken-from data/season_geometry_plants.json \
             --fail-file .gd-tools/alloy-geometry-ci.json 2>&1 | tee .gd-tools/alloy-geometry.log
 
+      - name: Drift gate (availability)
+        run: python tools/check_availability_constraints.py --check --alloy tools/formal/availability/model.als
+
+      - name: Prove the availability model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/availability/model.als \
+            --broken-from data/availability_plants.json \
+            --fail-file .gd-tools/alloy-availability-ci.json 2>&1 | tee .gd-tools/alloy-availability.log
+
+      - name: Drift gate (rollover)
+        run: python tools/check_rollover_constraints.py --check --alloy tools/formal/rollover/model.als
+
+      - name: Prove the rollover model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/rollover/model.als \
+            --broken-from data/rollover_plants.json \
+            --fail-file .gd-tools/alloy-rollover-ci.json 2>&1 | tee .gd-tools/alloy-rollover.log
+
+      - name: Drift gate (substitutions)
+        run: python tools/check_substitutions_constraints.py --check --alloy tools/formal/substitutions/model.als
+
+      - name: Prove the substitutions model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/substitutions/model.als \
+            --broken-from data/substitutions_plants.json \
+            --fail-file .gd-tools/alloy-substitutions-ci.json 2>&1 | tee .gd-tools/alloy-substitutions.log
+
+      - name: Drift gate (fixtures)
+        run: python tools/check_fixtures_constraints.py --check --alloy tools/formal/fixtures/model.als
+
+      - name: Prove the fixtures model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/fixtures/model.als \
+            --broken-from data/fixtures_plants.json \
+            --fail-file .gd-tools/alloy-fixtures-ci.json 2>&1 | tee .gd-tools/alloy-fixtures.log
+
+      - name: Drift gate (match report)
+        run: python tools/check_match_report_constraints.py --check --alloy tools/formal/match_report/model.als
+
+      - name: Prove the match report model and every broken variant
+        run: |
+          set -euo pipefail
+          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+            --model tools/formal/match_report/model.als \
+            --broken-from data/match_report_plants.json \
+            --fail-file .gd-tools/alloy-match-report-ci.json 2>&1 | tee .gd-tools/alloy-match-report.log
+
       - name: Upload Alloy report
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v4
@@ -442,6 +497,16 @@ jobs:
             .gd-tools/alloy-lineup-ci.json
             .gd-tools/alloy-geometry.log
             .gd-tools/alloy-geometry-ci.json
+            .gd-tools/alloy-availability.log
+            .gd-tools/alloy-availability-ci.json
+            .gd-tools/alloy-rollover.log
+            .gd-tools/alloy-rollover-ci.json
+            .gd-tools/alloy-substitutions.log
+            .gd-tools/alloy-substitutions-ci.json
+            .gd-tools/alloy-fixtures.log
+            .gd-tools/alloy-fixtures-ci.json
+            .gd-tools/alloy-match-report.log
+            .gd-tools/alloy-match-report-ci.json
           if-no-files-found: ignore
 
   # Full screen catalogue vs desktop baseline wiki URLs (≤10 min).

@@ -17,8 +17,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var competitions: Array = ["PL"]
 	if competition_id != "PL":
 		competitions.append(competition_id)
-	var season := LeagueSeason.create("Register Sandbox", "generated", "fixture_days", seed_value,
-		competitions, uefa, [], uefa)
+	var season: LeagueSeason = MarketSandbox.open_cached("register", seed_value, competitions, uefa, [], uefa)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}

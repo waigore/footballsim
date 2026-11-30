@@ -219,6 +219,9 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	var club := str(row["club_id"])
 	SeasonAvailability.suspend(id, club, 2, "red", "2027-05-01")
 	SeasonAvailability.injure(id, club, "2027-05-01", "knock", 5, 1.0)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
+		+ "yellow_mark) VALUES (?, ?, ?, 7, 5);", [id, SeasonAvailability.league_of(club), club])
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var ban := PLDatabase.row(
@@ -229,6 +232,9 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	var injury := PLDatabase.row(
 		"SELECT 1 AS n FROM league_absence WHERE player_id = ? AND kind = 'injury';", [id])
 	assert_true(injury.is_empty(), "an old injury crossed the season boundary")
+	var tally := PLDatabase.row(
+		"SELECT 1 AS n FROM league_discipline WHERE player_id = ?;", [id])
+	assert_true(tally.is_empty(), "the yellow tally crossed the season boundary")
 
 
 func test_no_player_develops_across_the_rollover() -> void:

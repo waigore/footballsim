@@ -1,0 +1,113 @@
+module availability
+
+// The availability facts: a ban is scoped to one competition, an injury is
+// body-wide, the OUT list is the rows that apply, both settle paths produce one
+// row set, and the boundary keeps bans while clearing injuries and discipline.
+
+abstract sig Bool {}
+one sig True extends Bool {}
+one sig False extends Bool {}
+
+abstract sig Kind {}
+one sig Injury extends Kind {}
+one sig Suspension extends Kind {}
+
+sig Competition {}
+
+sig League extends Competition {
+  lastMatchday: one Int,
+  cutoffFive: one Int,
+  cutoffTen: one Int,
+  cutoffFifteen: one Int
+}
+
+sig Absence {
+  kind: one Kind,
+  competition: lone Competition,
+  pending: one Bool
+}
+
+sig Discipline { competition: one Competition }
+
+sig Briefing {
+  competition: one Competition,
+  listed: set Absence
+}
+
+sig Settle {
+  auto: set Absence,
+  watch: set Absence
+}
+
+sig Boundary {
+  starting: set Absence,
+  survivors: set Absence,
+  remainingDiscipline: set Discipline
+}
+
+fact someWorld { some a: Absence | a.kind = Suspension and one a.competition }
+
+// C-AVAIL-01
+fact avail01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
+
+// C-AVAIL-02
+fact avail02 { all a: Absence | a.kind = Injury implies no a.competition }
+
+// C-AVAIL-03
+fact avail03 {
+  all b: Briefing |
+    b.listed = { a: Absence | a.kind = Injury or a.competition = b.competition }
+}
+
+// C-AVAIL-04
+fact avail04 { all s: Settle | s.auto = s.watch }
+
+// C-AVAIL-05
+fact avail05 {
+  all b: Boundary |
+    b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
+}
+
+// C-AVAIL-06
+fact avail06 { all d: Discipline | d.competition in League }
+
+// C-AVAIL-07
+fact avail07 {
+  all l: League |
+    l.lastMatchday > 0 and
+    (l.cutoffFive = 19 or l.cutoffFive = l.lastMatchday) and
+    (l.cutoffTen = 32 or l.cutoffTen = l.lastMatchday) and
+    l.cutoffFifteen = l.lastMatchday and
+    l.cutoffFive <= l.lastMatchday and
+    l.cutoffTen <= l.lastMatchday
+}
+
+// C-AVAIL-01
+assert C_AVAIL_01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
+
+// C-AVAIL-02
+assert C_AVAIL_02 { all a: Absence | a.kind = Injury implies no a.competition }
+
+// C-AVAIL-05
+assert C_AVAIL_05 {
+  all b: Boundary |
+    b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
+}
+
+// C-AVAIL-06
+assert C_AVAIL_06 { all d: Discipline | d.competition in League }
+
+// C-AVAIL-07
+assert C_AVAIL_07 {
+  all l: League |
+    l.cutoffFifteen = l.lastMatchday and
+    l.cutoffFive <= l.lastMatchday and l.cutoffTen <= l.lastMatchday
+}
+
+check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+
+run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int

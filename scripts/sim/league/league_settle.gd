@@ -22,6 +22,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			lines[id]["yellow"] += 1
 		elif kind == "red":
 			lines[id]["red"] += 1
+			if bool(e.get("second_yellow", false)):
+				lines[id]["yellow"] += 1
 	var rows: Array = []
 	for side in [[home_xi, home], [away_xi, away]]:
 		for p in side[0]:
@@ -29,7 +31,7 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			rows.append({"player_id": id, "club_id": str(side[1]),
 				"competition_id": competition_id, "line": lines[id]})
 	record.report.add_player_lines(rows)
-	SeasonAvailability.apply_fixture(matchday, date,
+	AvailabilityApply.apply_fixture(matchday, date,
 		_sides(home_xi, away_xi, home, away, lines, events), seed, competition_id)
 
 
@@ -59,7 +61,7 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 	for club in cards:
 		sides.append({"club_id": club, "rows": cards[club]["rows"],
 			"events": cards[club]["events"]})
-	SeasonAvailability.apply_fixture(matchday, date, sides, seed, competition_id)
+	AvailabilityApply.apply_fixture(matchday, date, sides, seed, competition_id)
 
 
 static func _sides(home_xi: Array, away_xi: Array, home: String, away: String,
