@@ -50,6 +50,8 @@ static func clear_live(season: LeagueSeason) -> bool:
 			continue
 		PLDatabase.execute("DELETE FROM %s;" % table)
 	PLDatabase.transaction("COMMIT;")
+	BanScope.rescope_leagues_all()
+	BanScope.boundary()
 	return true
 
 
