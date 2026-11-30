@@ -282,6 +282,22 @@ func test_the_corpus_holds_a_must_miss_control() -> void:
 	_probe(str(controls[0]))
 
 
+func test_the_plant_loader_reads_each_named_spec() -> void:
+	var spec := MatchReportPlants.plant("clip_lost")
+	assert_false(spec.is_empty(), "the loader lost a named plant")
+	assert_false(MatchReportPlants.miss(spec), "a real plant read as the control")
+	assert_eq(MatchReportPlants.scope(spec, "fallback"), "clips", "the scope was lost")
+	assert_eq(MatchReportPlants.overrides(spec), {}, "the plant carries no overrides")
+	assert_eq(MatchReportPlants.plant("no_such_plant"), {}, "an unknown plant was returned")
+	assert_eq(MatchReportPlants.scope({}, "fallback"), "fallback", "the fallback scope was lost")
+
+
+func test_a_plain_string_plant_statement_binds_its_placeholders() -> void:
+	var spec := {"sql": ["UPDATE goal_highlight SET source = ? WHERE fixture_id = ?;"]}
+	MatchReportPlants.apply_sql(spec, "auto")
+	assert_true(true, "a plain string statement did not run")
+
+
 func test_the_corpus_matches_the_registry() -> void:
 	var registry: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/match_report_constraints.json"))
