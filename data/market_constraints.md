@@ -59,6 +59,11 @@ deferred table may only name them.
 | C-OBLIG-01 | An obligation conversion posts money once, sets `signed`, and is the only path allowed to skip window, cash and FFP without a force stamp. | A, B, C |
 | C-LOAN-01 | A non-converted loan posts no `fee` and no `amortisation` row; only the loan fee and wage-share kinds named in `market_rules.json`. | A |
 | C-LOAN-02 | A loan conversion amortises `buy_fee` over `deal.years`; the schedule has exactly `deal.years` slices. | A, C |
+| C-LOAN-03 | A loan has a clear end day: its end_date is present and later than its start_date. | A |
+| C-LOAN-04 | A buy-out is settled before a return on the same day: a loan with a signed conversion is never also returned. | A |
+| C-LOAN-05 | A recall is refused while a compulsory buy is live: a recalled loan never carries an obligation option. | A |
+| C-LOAN-06 | A recall posts no fee and no amortisation row; it creates no deal. | A |
+| C-LOAN-07 | A parent sale is refused while the loan is active: no signed deal names the parent as seller while the player is out on loan. | A |
 | C-BOOT-01 | Bootstrap: cash >= 0, `annual_wages <= wage_budget`, FFP headroom >= 0 at `season_index = 0`. | A |
 | C-CASH-01 | After a non-force, non-obligation commit, buyer cash >= 0. Force, obligation and the wage drain may go negative, and the next month tick surfaces that as arrears instead of silence. | A |
 | C-WAGE-01 | An agree or seal whose projected bill (`annual_wages` minus the replaced wage times 52 plus `wage` times 52) would pass `wage_budget` fails with reason `wage_budget` and moves no cash. | A, B, C |

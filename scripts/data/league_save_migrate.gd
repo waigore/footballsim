@@ -32,6 +32,7 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
+	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
 	PLDatabase.execute(
 		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '';")
 	LeagueSaveSchema.add_column("player_registration", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
@@ -75,6 +76,7 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
 	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
 	for cid in save.actives:
 		PLDatabase.execute(
 			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?) "

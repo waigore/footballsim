@@ -3,16 +3,19 @@ extends RefCounted
 
 
 static func ids() -> Array:
-	return ["C-OBLIG-01", "C-LOAN-01", "C-LOAN-02"]
+	return ["C-OBLIG-01", "C-LOAN-01", "C-LOAN-02", "C-LOAN-03", "C-LOAN-04", "C-LOAN-05",
+		"C-LOAN-06", "C-LOAN-07"]
 
 
 static func check(ctx: Dictionary) -> Array:
+	var out: Array = []
 	var bundle: Dictionary = ctx.get("bundle", {})
 	if not bundle.is_empty():
-		return _from_bundle(bundle)
-	var out: Array = []
-	out.append_array(_obligation())
-	out.append_array(_plain_loans())
+		out.append_array(_from_bundle(bundle))
+	else:
+		out.append_array(_obligation())
+		out.append_array(_plain_loans())
+	out.append_array(_return_rules())
 	return out
 
 
@@ -56,6 +59,36 @@ static func _obligation() -> Array:
 		if int(row.get("ev", 0)) < 1:
 			out.append(ConstraintCommon.breach("C-OBLIG-01",
 				"the conversion wrote no signed event", str(row.get("id", ""))))
+	return out
+
+
+static func _return_rules() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player_loan WHERE end_date = '' OR end_date <= start_date LIMIT 20;"):
+		out.append(ConstraintCommon.breach("C-LOAN-03",
+			"the loan has no clear end day (%s)" % str(row.get("id", ""))))
+	for row in PLDatabase.rows(
+			"SELECT l.id FROM player_loan l JOIN deal d ON d.id = l.deal_id "
+			+ "WHERE l.status = 'returned' AND d.state = 'signed' LIMIT 20;"):
+		out.append(ConstraintCommon.breach("C-LOAN-04",
+			"a signed buy-out was cancelled by a return (%s)" % str(row.get("id", ""))))
+	for row in PLDatabase.rows(
+			"SELECT id FROM player_loan WHERE return_reason = 'god_recall' "
+			+ "AND option_kind = 'obligation' LIMIT 20;"):
+		out.append(ConstraintCommon.breach("C-LOAN-05",
+			"a recall cut through a compulsory buy (%s)" % str(row.get("id", ""))))
+	for row in PLDatabase.rows(
+			"SELECT id FROM player_loan WHERE return_reason = 'god_recall' "
+			+ "AND deal_id <> '' LIMIT 20;"):
+		out.append(ConstraintCommon.breach("C-LOAN-06",
+			"the recall posted a deal (%s)" % str(row.get("id", ""))))
+	for row in PLDatabase.rows(
+			"SELECT l.id FROM player_loan l JOIN deal d ON d.player_id = l.player_id "
+			+ "WHERE l.status = 'active' AND d.state = 'signed' "
+			+ "AND d.from_club_id = l.parent_club_id AND d.kind <> 'loan_converted' LIMIT 20;"):
+		out.append(ConstraintCommon.breach("C-LOAN-07",
+			"the parent sold a player who is out on loan (%s)" % str(row.get("id", ""))))
 	return out
 
 

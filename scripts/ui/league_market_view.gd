@@ -27,8 +27,24 @@ static func hub(screen: Object) -> Dictionary:
 		"news": MarketNews.feed(index, 8), "news_count": MarketNews.count(index),
 		"free_agents": free_agents(8), "movers": movers(index, 6),
 		"wars": wars(index, 8), "recent_wars": recent_wars(index, day, 7),
-		"touch": bool(screen.touch), "deal": "",
+		"loans": on_loan(12), "touch": bool(screen.touch), "deal": "",
 	}
+
+
+static func on_loan(limit: int) -> Array:
+	if not MarketLoans.available():
+		return []
+	var out: Array = []
+	for row in MarketLoanRecords.all_active():
+		var item: Dictionary = row
+		item["player_name"] = player_name(str(row.get("player_id", "")))
+		item["parent_name"] = club_name(str(row.get("parent_club_id", "")))
+		item["loanee_name"] = club_name(str(row.get("loanee_club_id", "")))
+		item["can_recall"] = str(row.get("option_kind", "none")) != "obligation"
+		out.append(item)
+		if out.size() >= maxi(limit, 1):
+			break
+	return out
 
 
 static func wars(index: int, limit: int) -> Array:
