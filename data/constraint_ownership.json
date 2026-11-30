@@ -8,7 +8,8 @@
     "substitutions",
     "fixtures",
     "market",
-    "match-report"
+    "match-report",
+    "knockout"
   ],
   "facts": [
     {
@@ -451,6 +452,26 @@
     {
       "id": "C-MATCH-16",
       "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-01",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-02",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-03",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-04",
+      "owner": "knockout",
       "cited_by": []
     }
   ]

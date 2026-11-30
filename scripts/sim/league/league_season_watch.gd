@@ -54,12 +54,19 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	var stage := str(fx.get("stage", ""))
 	var cup := LeagueCup.is_cup_fixture(fx)
 	var uefa := LeagueUefa.is_continental(cid)
+	var extra_time := bool(engine.extra_time_played)
+	var pens := Vector2i(int(engine.shootout_score[0]), int(engine.shootout_score[1])) \
+		if int(engine.winner) >= 0 and not (engine.shootout as Array).is_empty() \
+		else Vector2i(-1, -1)
+	var winner := ""
+	if int(engine.winner) >= 0:
+		winner = str(fx["home_club_id"]) if int(engine.winner) == 0 else str(fx["away_club_id"])
 	var events := LeagueHighlights.engine_events(engine, fixture_id)
 	var table: LeagueStandings = null if cup else season.record.standings
-	if LeagueUefa.is_continental(cid) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
+	if LeagueUefa.is_continental(cid) and stage != LeagueUefa.LEAGUE_STAGE:
 		table = null
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	if uefa and str(fx.get("stage", "")) == LeagueUefa.LEAGUE_STAGE:
+	if uefa and stage == LeagueUefa.LEAGUE_STAGE:
 		LeaguePrizeSettle.uefa_win(cid, fixture_id, str(fx["home_club_id"]),
 			str(fx["away_club_id"]), home, away, season.save.current_date())
 	season.record.report.save_result(fixture_id, home, away,
@@ -67,11 +74,13 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
 	if cup:
-		LeagueCupTie.record_engine(season, fx, home, away)
+		LeagueCupTie.record_engine_result(season, fx, Vector2i(home, away), extra_time, pens,
+			winner)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	if uefa:
-		LeagueUefaState.record_engine(season, fx, home, away)
+		LeagueUefaState.record_engine_result(season, fx, Vector2i(home, away), extra_time, pens,
+			winner)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
 	season.captured = []

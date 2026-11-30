@@ -153,6 +153,10 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 		var score := "%d – %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 		UiChrome.text(c, Vector2(hx, head_y), score, 22, UiChrome.C_TEXT, bold)
 		hx += InterestNames.width(bold, score, 22) + 10.0
+		var pens := LeagueCupView.score_suffix(fx)
+		if pens != "":
+			UiChrome.text(c, Vector2(hx, head_y), pens, 12, UiChrome.C_SOFT, med)
+			hx += InterestNames.width(bold, pens, 12) + 10.0
 		InterestNames.run(c, names, away_id, str(fx.get("away_name", "")),
 			Vector2(hx, head_y), 22, LeagueInterestMark.ink(interest, away_id), bold)
 		var date := str(view.get("day", ""))

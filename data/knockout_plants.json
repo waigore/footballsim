@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "fixture_pens_drift",
+      "expected": ["C-KO-01"],
+      "scope": "watched",
+      "sql": [
+        "UPDATE league_fixture SET watched = 1, status = 'played', tie_winner = 'plant-outsider', pens_home = 4, pens_away = 2 WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "first_leg_extra_time",
+      "expected": ["C-KO-02"],
+      "scope": "decider",
+      "sql": [
+        "UPDATE league_fixture SET watched = 1, status = 'played', extra_time = 1 WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'UCL' AND stage = 'Q1' AND leg = 1 ORDER BY id LIMIT 1);",
+        "UPDATE cup_tie SET extra_time = 1 WHERE competition_id = 'UCL' AND round_id = 'Q1' AND tie_index = (SELECT CAST(substr(id, length(id) - 2, 2) AS INTEGER) FROM league_fixture WHERE competition_id = 'UCL' AND stage = 'Q1' AND leg = 1 ORDER BY id LIMIT 1);"
+      ],
+      "alloy": {"broken": "no_extra_rule"}
+    },
+    {
+      "name": "winner_not_a_club",
+      "expected": ["C-KO-03"],
+      "scope": "readings",
+      "sql": [
+        "UPDATE cup_tie SET winner_club_id = 'plant-outsider' WHERE rowid = (SELECT rowid FROM cup_tie WHERE competition_id = 'FAC' AND round_id = 'R1' ORDER BY rowid LIMIT 1);"
+      ],
+      "alloy": {"broken": "level_shootout"}
+    },
+    {
+      "name": "shootout_level",
+      "expected": ["C-KO-04"],
+      "scope": "shootout",
+      "sql": [
+        "UPDATE cup_tie SET pens_home = 3, pens_away = 3, home_goals = 1, away_goals = 1 WHERE rowid = (SELECT rowid FROM cup_tie WHERE competition_id = 'FAC' AND round_id = 'R1' ORDER BY rowid LIMIT 1);"
+      ],
+      "alloy": {"broken": "keeper_first"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-KO-01"],
+      "scope": "watched",
+      "miss": true,
+      "sql": [
+        "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
+      ]
+    }
+  ]
+}

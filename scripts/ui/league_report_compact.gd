@@ -36,10 +36,14 @@ static func cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dictionary:
 		float(place["home_w"]))
 	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, 12,
 		float(place["away_w"]))
+	var score := "%d  –  %d" % [int(fixture.get("home_goals", 0)),
+		int(fixture.get("away_goals", 0))]
+	var pens := LeagueCupView.score_suffix(fixture)
+	if pens != "":
+		score += "  " + pens
 	return {
 		"home": {"text": home, "x": float(place["home_x"]), "w": float(place["home_w"])},
-		"score": {"text": "%d  –  %d" % [int(fixture.get("home_goals", 0)),
-			int(fixture.get("away_goals", 0))], "x": float(place["score_x"])},
+		"score": {"text": score, "x": float(place["score_x"])},
 		"away": {"text": away, "right": float(place["away_r"]), "w": float(place["away_w"])},
 	}
 

@@ -475,6 +475,29 @@ suites = [
   "test_match_report_fuzz.gd",
 ]
 
+# The knockout constraint domain (#702): the watched tie's decider — the
+# engine-owned result, the round's own rule, the shared shootout law, its
+# plants, the registry and the Alloy model. Its own domain so a decider edit
+# never drags the whole league group into tier 1.
+[domains.knockout_constraints]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_watch.gd",
+  "test_knockout_fuzz.gd",
+  "test_extra_time.gd",
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_league_cup_ui.gd",
+]
+
+# The knockout Tier B fuzz (#702): watched-vs-auto taker parity, the
+# straight-to-kicks round and the first-leg rule. Its own domain so a fuzz edit
+# never enters the merge gate.
+[domains.knockout_fuzz]
+suites = [
+  "test_knockout_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1992,6 +2015,61 @@ domain = "match_report_constraints"
 [[rules]]
 match = "tools/formal/match_report/**"
 domain = "match_report_constraints"
+
+# The watched knockout decider (#702): the engine's decider, the shared
+# shootout law and the tie settler. Ahead of the league_* catch-all so a decider
+# edit stays on the knockout domain instead of the full league group.
+[[rules]]
+match = "scripts/sim/league/league_tie_decider.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_shootout.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/shared/shootout_law.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_constraints.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_watch.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_fuzz.gd*"
+domain = "knockout_fuzz"
+
+[[rules]]
+match = "data/knockout_constraints.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_constraints.md"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_plants.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/check_knockout_constraints.py"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/formal/knockout/**"
+domain = "knockout_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.

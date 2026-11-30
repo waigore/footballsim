@@ -20,7 +20,12 @@ var shootout_done := false
 
 
 func _second_half_over() -> void:
-	if requires_winner and int(score[0]) == int(score[1]):
+	score90 = score.duplicate()
+	var level := int(score[0] + tie_carry[0]) == int(score[1] + tie_carry[1])
+	if requires_winner and level:
+		if straight_to_kicks:
+			_begin_shootout()
+			return
 		phase = "et_break"
 		half_break_timer = 3.0
 		_emit("extra_time", _narrate("extra_time", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
@@ -39,6 +44,7 @@ func resume_after_break() -> void:
 		_begin_extra_time_second()
 
 func _begin_extra_time() -> void:
+	extra_time_played = true
 	_grant_extra_time_bench()
 	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
 	stoppage_events = 0
@@ -69,7 +75,7 @@ func _tick_extra_time_period() -> void:
 			blackout()
 		return
 	if half == 4 and clock >= ET_SECOND_END + float(added[3]):
-		if int(score[0]) == int(score[1]):
+		if int(score[0] + tie_carry[0]) == int(score[1] + tie_carry[1]):
 			_begin_shootout()
 		else:
 			_end_match()
@@ -117,7 +123,7 @@ func _build_shootout_order() -> void:
 		shootout_ids[t] = ids
 
 static func _pen_score(p) -> float:
-	return float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
+	return ShootoutLaw.pen_score(float(p.attr["sho"]), float(p.attr["ovr"]))
 
 func _take_shootout_kick() -> void:
 	var t: int = shootout.size() % 2
@@ -125,7 +131,7 @@ func _take_shootout_kick() -> void:
 	var conversion := 0.74
 	var who := ""
 	if p != null:
-		conversion = clampf(0.74 + float(p.attr["sho"]) * 0.0016, 0.55, 0.94)
+		conversion = ShootoutLaw.conversion(float(p.attr["sho"]))
 		who = str(p.name)
 	var scored: bool = rng.randf() <= conversion
 	if scored:
@@ -166,17 +172,8 @@ func _shootout_kicks_for(t: int) -> int:
 
 
 func _shootout_decided() -> bool:
-	var a: int = int(shootout_score[0])
-	var b: int = int(shootout_score[1])
-	var ta: int = _shootout_kicks_for(0)
-	var tb: int = _shootout_kicks_for(1)
-	if ta < SHOOTOUT_ROUND or tb < SHOOTOUT_ROUND:
-		if a > b + (SHOOTOUT_ROUND - tb):
-			return true
-		if b > a + (SHOOTOUT_ROUND - ta):
-			return true
-		return false
-	return ta == tb and a != b
+	return ShootoutLaw.decided(shootout_score, [_shootout_kicks_for(0), _shootout_kicks_for(1)],
+		(shootout_ids[0] as Array).size(), (shootout_ids[1] as Array).size())
 
 func _finish_shootout() -> void:
 	shootout_done = true
@@ -200,6 +197,10 @@ func _short(t: int) -> String:
 func to_dict() -> Dictionary:
 	var d: Dictionary = super()
 	d["requires_winner"] = requires_winner
+	d["straight_to_kicks"] = straight_to_kicks
+	d["tie_carry"] = tie_carry.duplicate()
+	d["extra_time_played"] = extra_time_played
+	d["score90"] = score90.duplicate()
 	d["winner"] = winner
 	d["shootout"] = shootout.duplicate(true)
 	d["shootout_score"] = shootout_score.duplicate()
@@ -211,6 +212,10 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	super(d)
 	requires_winner = bool(d.get("requires_winner", false))
+	straight_to_kicks = bool(d.get("straight_to_kicks", false))
+	tie_carry = (d.get("tie_carry", [0, 0]) as Array).duplicate()
+	extra_time_played = bool(d.get("extra_time_played", false))
+	score90 = (d.get("score90", []) as Array).duplicate()
 	winner = int(d.get("winner", -1))
 	shootout = d.get("shootout", []).duplicate(true)
 	shootout_score = d.get("shootout_score", [0, 0]).duplicate()

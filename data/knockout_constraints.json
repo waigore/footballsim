@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-KO-01",
+      "text": "A watched deciding leg's recorded score, extra-time goals, shootout score and winner equal the engine's, and no decider is drawn again for that leg.",
+      "tiers": ["A", "B"],
+      "scope": "watched",
+      "owner": "knockout"
+    },
+    {
+      "id": "C-KO-02",
+      "text": "A watched leg plays extra time only when its round's rule allows it for that leg, never in a first leg, and a straight-to-kicks round takes kicks at 90.",
+      "tiers": ["A", "B"],
+      "scope": "decider",
+      "owner": "knockout"
+    },
+    {
+      "id": "C-KO-03",
+      "text": "Every reading of a decided tie names the same 120-minute score, the same shootout score and the same winner.",
+      "tiers": ["A", "B"],
+      "scope": "readings",
+      "owner": "knockout"
+    },
+    {
+      "id": "C-KO-04",
+      "text": "The shootout's takers are the players on the pitch at the final whistle, each takes once before any repeat, the keeper takes only when no outfielder is left, and a short side takes no extra kick.",
+      "tiers": ["A", "B", "C"],
+      "scope": "shootout",
+      "owner": "knockout"
+    }
+  ]
+}

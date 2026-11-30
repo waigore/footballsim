@@ -153,8 +153,12 @@ var added: Array = [0.0, 0.0, 0.0, 0.0]
 
 
 var requires_winner := false
+var straight_to_kicks := false
+var tie_carry: Array = [0, 0]
 var bench_rules: Dictionary = {}
 var et_grant_done := false
+var extra_time_played := false
+var score90: Array = []
 
 var winner := -1
 var kickoff_team = 0

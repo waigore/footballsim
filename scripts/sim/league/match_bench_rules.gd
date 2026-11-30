@@ -25,6 +25,24 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1) 
 	return out
 
 
+static func for_watch(competition_id: String, round_id: String, leg: int = 1,
+		tie_carry: Array = [0, 0]) -> Dictionary:
+	var out := for_fixture(competition_id, round_id, leg)
+	var cup := LeagueCup.is_cup(competition_id)
+	var uefa := LeagueUefa.is_continental(competition_id) and round_id != LeagueUefa.LEAGUE_STAGE
+	var rule := LeagueCup.round_rule(competition_id, round_id)
+	var deciding := cup or uefa
+	var last := leg >= maxi(int(rule.get("legs", 1)), 1)
+	var decider := "none"
+	if deciding and last:
+		decider = "extra" if _plays_extra_time(rule, leg) else "kicks"
+	out["cup_tie"] = deciding
+	out["decider"] = decider
+	out["tie_carry"] = tie_carry.duplicate()
+	out["extra_time"] = decider == "extra"
+	return out
+
+
 static func _merge(into: Dictionary, from: Dictionary) -> void:
 	for key in from.keys():
 		into[key] = from[key]

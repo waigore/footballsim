@@ -211,3 +211,11 @@ static func score_line(tie: Dictionary) -> String:
 	elif bool(tie.get("extra_time", false)):
 		line += "  AET"
 	return line
+
+
+static func score_suffix(fixture: Dictionary) -> String:
+	if int(fixture.get("pens_home", -1)) >= 0:
+		return "PENS %d–%d" % [int(fixture.get("pens_home", 0)), int(fixture.get("pens_away", 0))]
+	if int(fixture.get("extra_time", 0)) == 1:
+		return "AET"
+	return ""

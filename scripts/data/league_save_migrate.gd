@@ -11,6 +11,8 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "extra_time", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("league_fixture", "pens_home", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
 	var hint_rows := LeagueSaveSchema.hint()
 	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -57,6 +59,8 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "extra_time", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("league_fixture", "pens_home", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	for cid in save.actives:
 		PLDatabase.execute(

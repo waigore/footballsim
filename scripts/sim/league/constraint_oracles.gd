@@ -42,6 +42,9 @@ static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
 		"market":
 			var script: Script = load("res://scripts/sim/market/market_constraints.gd")
 			return script.after_world()
+		"knockout":
+			var script: Script = load("res://scripts/sim/league/knockout_constraints.gd")
+			return script.after_tie(str(ctx.get("fixture_id", "")))
 	return {}
 
 

@@ -234,9 +234,12 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	var watch := run.start_watch(fixture_id)
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the cup watch did not open")
 	var engine := MatchEngine.new(SEED + 11, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 1
-	engine.score[1] = 1
+	engine.score[0] = 0
+	engine.score[1] = 0
 	engine.phase = "full_time"
+	engine.winner = 0
+	engine.shootout = [{"team": 0}, {"team": 1}]
+	engine.shootout_score = [4, 3]
 	run.record_engine(engine)
 	var stored := run.report(fixture_id)
 	assert_true(bool(stored.get("played", false)), "the watched cup tie stayed unplayed")

@@ -346,6 +346,8 @@ jobs:
             checker: tools/check_fixtures_constraints.py
           - domain: match_report
             checker: tools/check_match_report_constraints.py
+          - domain: knockout
+            checker: tools/check_knockout_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
