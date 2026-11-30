@@ -604,6 +604,26 @@
       "id": "C-KO-04",
       "owner": "knockout",
       "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-04",
+      "owner": "market",
+      "cited_by": []
     }
   ]
 }

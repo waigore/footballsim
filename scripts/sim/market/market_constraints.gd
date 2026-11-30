@@ -21,11 +21,13 @@ const WAGE := preload("res://scripts/sim/market/constraints/constraint_wage.gd")
 const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrears.gd")
 const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd")
 const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.gd")
+const CLEARANCE := preload("res://scripts/sim/market/constraints/constraint_clearance.gd")
 
 const FAMILIES := {
-	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT],
+	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT,
+		CLEARANCE],
 	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, LOAN, WAGE, ARREARS,
-		PRIZE, PERMIT],
+		PRIZE, PERMIT, CLEARANCE],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
@@ -169,6 +171,10 @@ static func bundle(deal_id: String) -> Dictionary:
 		return {}
 	return {
 		"deal": deal,
+		"pending": not PLDatabase.row(
+			"SELECT player_id FROM player_registration WHERE club_id = ? AND player_id = ? "
+			+ "AND state = 'pending';", [str(deal.get("to_club_id", "")),
+				str(deal.get("player_id", ""))]).is_empty(),
 		"ledger": PLDatabase.rows(
 			"SELECT kind, amount, date, club_id FROM club_ledger WHERE deal_id = ?;", [deal_id]),
 		"schedule": PLDatabase.rows(

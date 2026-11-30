@@ -382,6 +382,17 @@ suites = [
 
 # Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
 # the AI join path and the transfer surfaces that read them.
+# International clearance (#768): the pending freeze, the late clear, the refuse
+# and force-from-pending. Its own domain so a clearance edit stays on the small
+# deal suites instead of the whole market surface.
+[domains.market_clearance]
+suites = [
+  "test_market_clearance.gd",
+  "test_market_deals.gd",
+  "test_market_constraints.gd",
+  "test_market_fuzz.gd",
+]
+
 [domains.market_wars]
 suites = [
   "test_market_wars.gd",
@@ -1666,6 +1677,10 @@ domain = "market"
 match = "tools/market_sim/plants.gd*"
 domain = "market_constraints"
 
+[[rules]]
+match = "tools/market_sim/clearance.gd*"
+domain = "market_clearance"
+
 # The constraint oracle and the Tier B fuzz (#587, #591): ahead of the
 # tools/market_sim/*.gd* catch-all so an oracle or fuzz edit runs its own suite
 # instead of only the sandbox.
@@ -1718,7 +1733,7 @@ domain = "market_levels"
 
 [[rules]]
 match = "tests/test_market_clearance.gd*"
-domain = "market_levels"
+domain = "market_clearance"
 
 # The money and the clock hooks the new levels ride: the ledger kinds, the
 # amortisation the FFP line reads and the per-day tick that reviews loans. They
@@ -1790,6 +1805,12 @@ domain = "market_constraints"
 [[rules]]
 match = "scripts/sim/market/market_constraints.gd*"
 domain = "market_constraints"
+
+# Clearance oracle (#768): ahead of constraints/** so the new family rides the
+# clearance domain, not only the constraint suite.
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_clearance.gd*"
+domain = "market_clearance"
 
 # Listing plants (#677): ahead of constraints/** so a listing edit rides
 # squad_quota rather than only the oracle suite.

@@ -39,14 +39,14 @@ static func transfer_blocks(player_id: String) -> Array:
 		return []
 	var out: Array = [{"k": "section", "text": "TRANSFER"}]
 	var state := str(deal.get("state", ""))
+	var shown := MarketDealCopy.clearance(str(deal.get("clears_on", ""))) \
+		if state == MarketDealRecords.CLEARANCE_PENDING else MarketDealCopy.state(state)
 	var items: Array = [
-		["STATE", MarketDealCopy.state(state), true],
+		["STATE", shown, true],
 		["FROM", club_name(str(deal.get("from_club_id", ""))), false],
 		["TO", club_name(str(deal.get("to_club_id", ""))), false],
 		["FEE", MarketCurrency.format(int(deal.get("fee", 0))), false],
 	]
-	if state == MarketDealRecords.CLEARANCE_PENDING and str(deal.get("clears_on", "")) != "":
-		items.append(["CLEARS", str(deal.get("clears_on", "")), false])
 	items.append(["AGENT", MarketCurrency.format(int(deal.get("agent_fee", 0))), false])
 	items.append(["BONUS", MarketCurrency.format(int(deal.get("signing_bonus", 0))), false])
 	var extra := MarketAttribution.extras(deal)

@@ -26,7 +26,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 30.0
 	items.append({"id": "", "kind": "note", "label": "%s · %s · %s" % [
-		MarketDealCopy.state(str(view.get("state", ""))),
+		_shown_state(str(view.get("state", "")), view),
 		MarketDealCopy.reason(str(view.get("reason", ""))) if str(view.get("reason", "")) != "" else "NO REFUSAL",
 		str(view.get("date", ""))], "rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 	y += 26.0
@@ -141,3 +141,10 @@ class ViewCopy:
 	static func player(view: Dictionary) -> String:
 		var deal: Dictionary = view.get("deal", {})
 		return LeagueMarketView.player_name(str(deal.get("player_id", "")))
+
+
+static func _shown_state(state: String, view: Dictionary) -> String:
+	if state != MarketDealRecords.CLEARANCE_PENDING:
+		return MarketDealCopy.state(state)
+	var deal: Dictionary = view.get("deal", {})
+	return MarketDealCopy.clearance(str(deal.get("clears_on", "")))

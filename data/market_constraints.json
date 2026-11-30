@@ -256,6 +256,30 @@
       "scope": "force"
     },
     {
+      "id": "C-CLEAR-01",
+      "text": "While clearance_pending, no cash-kind ledger row exists for the deal, signed is not written, and the buyer's registration for it is pending.",
+      "tiers": ["A", "B", "C"],
+      "scope": "clearance"
+    },
+    {
+      "id": "C-CLEAR-02",
+      "text": "Entering clearance requires an open buying window; resolving on or after clears_on does not fail for a shut window, and a successful clear may seal after the window has closed.",
+      "tiers": ["A", "C"],
+      "scope": "clearance"
+    },
+    {
+      "id": "C-CLEAR-03",
+      "text": "A clearance refusal fails no_clearance at the published fail share, closes the pending registration, and moves no cash.",
+      "tiers": ["A", "B"],
+      "scope": "clearance"
+    },
+    {
+      "id": "C-CLEAR-04",
+      "text": "Force on clearance_pending skips the wait and the random refuse; a forced clear never fails with no_clearance, and a deal that entered clearance in-window is never re-refused for a closed window.",
+      "tiers": ["A", "C"],
+      "scope": "clearance"
+    },
+    {
       "id": "C-OBLIG-01",
       "text": "An obligation conversion posts money once, sets signed, and is the only path allowed to skip window, cash and FFP without a force stamp.",
       "tiers": [
