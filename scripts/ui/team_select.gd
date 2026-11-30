@@ -156,7 +156,7 @@ func click(id: String) -> void:
 		browse.emit(WikiModel.TEAM, away_id())
 
 
-func key(code: int) -> bool:
+func key(code: int, shift := false) -> bool:
 	if code == KEY_LEFT or code == KEY_A:
 		cycle(0, -1)
 	elif code == KEY_RIGHT or code == KEY_D:
@@ -174,7 +174,7 @@ func key(code: int) -> bool:
 	elif code == KEY_L:
 		browse.emit(WikiModel.LEAGUE, "")
 	elif code >= KEY_1 and code <= KEY_9:
-		var row := LeagueChrome.league_key_row(code, LeagueChrome.competition_rows())
+		var row := LeagueChrome.league_key_row(code, LeagueChrome.competition_rows(), shift)
 		if row.is_empty():
 			return false
 		set_league(str(row["id"]))

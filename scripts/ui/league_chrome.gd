@@ -197,21 +197,38 @@ static func competition_rows() -> Array:
 	return rows
 
 
-static func picker_league_keys(rows: Array) -> String:
-	if rows.size() < 2:
-		return ""
-	var parts: Array = []
-	for i in range(rows.size()):
+const PICKER_KEY_CHIPS := 18
+
+
+static func picker_league_specs(rows: Array) -> Array:
+	var out: Array = []
+	for i in range(mini(rows.size(), PICKER_KEY_CHIPS)):
 		var row: Dictionary = rows[i]
-		parts.append("%d  %s" % [i + 1, str(row.get("short_name", row.get("name", "")))])
+		var shift: bool = i >= 9
+		var code: int = KEY_1 + (i % 9)
+		out.append({"row": i, "code": code, "shift": shift,
+			"label": str(row.get("short_name", row.get("name", "")))})
+	return out
+
+
+static func picker_league_keys(rows: Array) -> String:
+	var parts: Array = []
+	for spec in picker_league_specs(rows):
+		var digit := int(spec["code"]) - KEY_1 + 1
+		var key_text: String = str(digit)
+		if bool(spec["shift"]):
+			key_text = "⇧%d" % digit
+		parts.append("%s  %s" % [key_text, str(spec["label"])])
+	if parts.size() < 2:
+		return ""
 	return "   ·   ".join(PackedStringArray(parts))
 
 
-static func league_key_row(code: int, rows: Array) -> Dictionary:
-	var pick := code - KEY_1
-	if pick < 0 or pick >= rows.size():
-		return {}
-	return rows[pick]
+static func league_key_row(code: int, rows: Array, shift := false) -> Dictionary:
+	for spec in picker_league_specs(rows):
+		if int(spec["code"]) == code and bool(spec["shift"]) == shift:
+			return rows[int(spec["row"])]
+	return {}
 
 
 static func picker_hints(picker, touch: bool, back_to_menu: bool) -> Array:
