@@ -36,14 +36,14 @@ static func rect(vp: Vector2, back_rect: Rect2, close_rect: Rect2) -> Rect2:
 	return r
 
 
-static func draw(c: CanvasItem, font: Font, r: Rect2, text: String, followed: bool,
+static func show(view: WikiChromeView, r: Rect2, text: String, followed: bool,
 		hovered: bool) -> void:
 	if followed:
-		WikiChrome.box(c, Color(0.96, 0.78, 0.30, 0.16), r, 8, Color(0.96, 0.78, 0.30, 0.55))
-		WikiChrome.label_c(c, font, r.get_center().x, r.position.y + r.size.y * 0.66, text, 13,
+		view.panel(r, Color(0.96, 0.78, 0.30, 0.16), 8, Color(0.96, 0.78, 0.30, 0.55), 1)
+		view.text_center(r.get_center().x, r.position.y + r.size.y * 0.66, text, 13, true,
 			WikiChrome.GOLD)
 		return
-	WikiChrome.button(c, font, r, text, hovered)
+	view.button(r, text, 13, hovered, false)
 
 
 static func door(top: Dictionary, season, vp: Vector2, back_rect: Rect2,

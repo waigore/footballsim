@@ -4,8 +4,7 @@ extends RefCounted
 
 const DEFERRED := []
 const SCOPES := ["deal", "world", "month", "rollback", "boot"]
-const META_KEY := "constraint_breaches"
-const CAP := 64
+const CAP := ConstraintBreaches.CAP
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")
 const AMORT := preload("res://scripts/sim/market/constraints/constraint_amort.gd")
