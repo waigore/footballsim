@@ -31,7 +31,7 @@ static func sheets() -> Dictionary:
 			"podium_layer"],
 		LeagueScreen.MODE_SYSTEM: ["system", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_STATS: ["stats", "layout", "", "draw_chrome"],
-		LeagueScreen.MODE_INTEREST: ["interest", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_INTEREST: ["interest", "layout", "", "draw_chrome"],
 		LeagueScreen.MODE_EUROPE: ["europe", "layout", "", "draw_chrome", "europe_layer"],
 		LeagueScreen.MODE_EUROPE_STAGE: ["europe_stage", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_EUROPE_DRAW: ["europe_draw", "layout", "draw_body", "draw_chrome"],

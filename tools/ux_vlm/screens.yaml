@@ -135,7 +135,9 @@ screens:
       - scripts/ui/league_start_sheet.gd
       - scripts/ui/league_extra.gd
       - scripts/ui/league_stats_sheet.gd
+      - scripts/ui/stats_board.gd
       - scripts/ui/league_interest_sheet.gd
+      - scripts/ui/interest_board.gd
       - scripts/ui/league_field_focus.gd
       - scripts/ui/league_system.gd
       - scripts/ui/league_system_actions.gd
