@@ -20,6 +20,7 @@ var scene = null
 func _initialize() -> void:
 	scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
+	root.size = Vector2i(1600, 900)
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("System Evidence", "generated", "fixture_days", 2026)
@@ -40,6 +41,15 @@ func _initialize() -> void:
 	await _shot("issue109_save_as")
 	print("SAVE AS name=", league.screen.state.sys["name"])
 	league.screen.click("sys:cancel")
+	await _frames(2)
+	_scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
+	await _frames(3)
+	await _shot("issue109_system_phone")
+	league.screen.click("sys:save")
+	await _shot("issue109_save_as_phone")
+	league.screen.click("sys:cancel")
+	_scale(0.0)
+	await _frames(3)
 	league.screen.click("sys:quick")
 	await _shot("issue109_quick_saved")
 	print("QUICK status=", league.screen.state.sys["status"])
@@ -59,6 +69,13 @@ func _print_doors(league: LeagueHost, label: String) -> void:
 func _frames(count: int) -> void:
 	for i in range(count):
 		await process_frame
+
+
+func _scale(ui_scale: float) -> void:
+	scene.dev.ui_scale = ui_scale
+	scene._sync_overlay_scale()
+	if scene.menus.league.screen.is_open():
+		scene.menus.league.screen.refresh()
 
 func _shot(name: String) -> void:
 	await _frames(4)

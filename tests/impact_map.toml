@@ -240,6 +240,18 @@ suites = [
   "test_league_ui.gd",
 ]
 
+# The System sheet as a Control tree (#514): its board, the action rows, the
+# naming field and its doors. Narrow so a system edit stays inside tier 1
+# rather than riding the whole league domain.
+[domains.system_ui]
+suites = [
+  "test_ui_system_board.gd",
+  "test_league_system.gd",
+  "test_league_text_fields.gd",
+  "test_league_nav_stack.gd",
+  "test_league_ui.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -3021,6 +3033,24 @@ domain = "calendar_ui"
 [[rules]]
 match = "scripts/ui/league_calendar_board.gd*"
 domain = "calendar_ui"
+
+# The System sheet and the board it pools (#514), ahead of the broad league
+# rule so a system edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_system.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "scripts/ui/system_board.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "tests/test_ui_system_board.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "tools/league_system_shots.gd*"
+domain = "system_ui"
 
 # The Teams of Interest sheet and the board it pools (#514), ahead of the broad
 # league rule so a shortlist edit stays inside tier 1.

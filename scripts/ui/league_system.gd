@@ -15,9 +15,9 @@ const ACTIONS := [
 	{"id": "sys:quit", "label": "QUIT", "hint": "close the game"},
 ]
 
-var cache := {}
-
 var hints := DateHints.new()
+
+var board := SystemBoard.new()
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
@@ -49,7 +49,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	y += ROW_H + ROW_GAP
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(bool(view.get("touch", false)))})
+	board.settle(items, str(view.get("focus", "")) == LeagueFieldFocus.SYSTEM)
 	return items
+
+
+func system_layer() -> Control:
+	return board
+
 
 # gd-tools: no cover start
 
@@ -75,29 +81,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), error, 11, UiChrome.C_DANGER, fonts["med"])
 	elif status != "":
 		UiChrome.text(c, Vector2(24.0, HEADER + 14.0), status, 11, UiChrome.C_LIVE, bold)
-
-func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var live := str(view.get("focus", "")) == LeagueFieldFocus.SYSTEM
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item["kind"]):
-			"row":
-				UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 7, UiChrome.C_BORDER, 1)
-				UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + 20.0),
-					str(item["label"]), 14, UiChrome.C_TEXT, bold)
-				UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + 36.0),
-					str(item["hint"]), 10, UiChrome.C_DIM, med)
-			"field":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y - 8.0),
-					str(item["label"]), 10, UiChrome.C_DIM, bold)
-				UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_GOLD, 1)
-				UiChrome.text(c, Vector2(rect.position.x + 10.0, rect.position.y + 25.0),
-					str(item["value"]), 15, UiChrome.C_TEXT, bold)
-				LeagueFieldFocus.caret(c, rect, str(item["value"]), bold, 15, live)
-			"button":
-				UiChrome.button(c, cache, rect, str(item["label"]), bold,
-					bool(item.get("primary", false)))
 
 # gd-tools: no cover end

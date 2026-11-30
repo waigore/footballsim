@@ -102,6 +102,22 @@ func test_calendar_controls_stay_off_the_league_catch_all() -> void:
 		% suites.size() + "calendar_ui so tier 1 fits five minutes")
 
 
+func test_system_controls_stay_off_the_league_catch_all() -> void:
+	var board := _lines(_selection("scripts/ui/system_board.gd"))
+	assert_true(board.has("tests/test_ui_system_board.gd"),
+		"a system board edit lost its own suite: %s" % JSON.stringify(board))
+	var sheet := _lines(_selection("scripts/ui/league_system.gd"))
+	assert_true(sheet.has("tests/test_ui_system_board.gd"),
+		"a system sheet edit lost the board suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.has("tests/test_league_system.gd"),
+		"a system sheet edit lost the system suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.size() <= 8,
+		"a system sheet edit expanded to %d suites; the system Controls must stay on "
+		% sheet.size() + "system_ui so tier 1 fits five minutes")
+	assert_false(sheet.has("tests/test_league_season.gd"),
+		"a system sheet edit rode the season engine: %s" % JSON.stringify(sheet))
+
+
 func test_interest_controls_stay_off_the_league_catch_all() -> void:
 	var board := _lines(_selection("scripts/ui/interest_board.gd"))
 	assert_true(board.has("tests/test_ui_interest_board.gd"),
