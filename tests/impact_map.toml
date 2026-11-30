@@ -2457,9 +2457,9 @@ domain = "goal_clips"
 match = "scripts/sim/goal/goal_vignette*.gd*"
 domain = "goal_clips"
 
-# The AUTO clip's engine director (#780): feeds the same packs as the viewer.
+# The AUTO clip's engine director and its cast/drive peels (#780): same packs.
 [[rules]]
-match = "scripts/sim/goal/goal_clip_director.gd*"
+match = "scripts/sim/goal/goal_clip_*.gd*"
 domain = "goal_clips"
 
 [[rules]]
