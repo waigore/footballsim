@@ -174,7 +174,7 @@ func key(code: int, shift := false) -> bool:
 	elif code == KEY_L:
 		browse.emit(WikiModel.LEAGUE, "")
 	elif code >= KEY_1 and code <= KEY_9:
-		var row := LeagueChrome.league_key_row(code, LeagueChrome.competition_rows(), shift)
+		var row := LeagueChromePicker.league_key_row(code, LeagueChromePicker.competition_rows(), shift)
 		if row.is_empty():
 			return false
 		set_league(str(row["id"]))

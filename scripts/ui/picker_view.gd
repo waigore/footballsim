@@ -104,7 +104,7 @@ func all_buttons() -> Array:
 		var door: PickerDoor = _chrome[sign]
 		if door.visible:
 			out.append({"id": sign, "rect": _rect_of(door)})
-	var rows: Array = LeagueChrome.competition_rows()
+	var rows: Array = LeagueChromePicker.competition_rows()
 	for i in range(_chips.size()):
 		var chip: PickerDoor = _chips[i]
 		if chip.visible and i < rows.size():
@@ -143,7 +143,7 @@ func set_mouse(p: Vector2) -> void:
 	for door in _win:
 		door.set_hover(hit_id == _win_id(door))
 	for i in range(_chips.size()):
-		var rows: Array = LeagueChrome.competition_rows()
+		var rows: Array = LeagueChromePicker.competition_rows()
 		var chip_id: String = "league:" + str(rows[i]["id"]) if i < rows.size() else ""
 		(_chips[i] as PickerDoor).set_hover(hit_id == chip_id)
 

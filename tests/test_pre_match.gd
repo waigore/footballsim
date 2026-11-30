@@ -276,7 +276,7 @@ func test_the_picker_asks_for_a_decided_match_only_when_chosen() -> void:
 	var picker = load("res://scripts/ui/team_select.gd").new()
 	assert_eq(str(picker.winner_mode), "draw", "a friendly does not default to a draw")
 	var mode_ids: Array = []
-	for spec in LeagueChrome.winner_rects(Vector2(1280, 720), 500.0):
+	for spec in LeagueChromePicker.winner_rects(Vector2(1280, 720), 500.0):
 		mode_ids.append(str(spec["id"]))
 		assert_gt((spec["rect"] as Rect2).position.y, 500.0,
 			"the winner control covers the club cards")
@@ -287,7 +287,7 @@ func test_the_picker_asks_for_a_decided_match_only_when_chosen() -> void:
 	assert_eq(str(picker.winner_mode), "draw", "the picker did not go back to a draw")
 
 	for vp in [Vector2(411, 780), Vector2(914, 411)]:
-		var last: Rect2 = LeagueChrome.winner_rects(vp, vp.y * 0.30)[1]["rect"]
+		var last: Rect2 = LeagueChromePicker.winner_rects(vp, vp.y * 0.30)[1]["rect"]
 		assert_lte(last.end.x, vp.x - 8.0, "the winner control runs off the sheet")
 		assert_lte(last.end.y, vp.y - 128.0, "the winner control reaches into the doors")
 
@@ -295,7 +295,7 @@ func test_the_picker_asks_for_a_decided_match_only_when_chosen() -> void:
 func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 	var rows: int = 1 + PLCompetitions.active().size()
 	for vp in [Vector2(914, 411), Vector2(640, 360), Vector2(411, 914)]:
-		var chips: Array = LeagueChrome.picker_chip_rects(vp, rows, true)
+		var chips: Array = LeagueChromePicker.picker_chip_rects(vp, rows, true)
 		assert_eq(chips.size(), rows, "the phone chip row lost a competition at %s" % vp)
 		for i in range(chips.size()):
 			var r: Rect2 = chips[i]
@@ -303,8 +303,8 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 			if i > 0:
 				assert_gte(r.position.x, (chips[i - 1] as Rect2).end.x,
 					"two phone chips overlap at %s" % vp)
-		var head: Dictionary = LeagueChrome.picker_header(vp, true)
-		var band: Rect2 = LeagueChrome.picker_chips_band(vp, true)
+		var head: Dictionary = LeagueChromePicker.picker_header(vp, true)
+		var band: Rect2 = LeagueChromePicker.picker_chips_band(vp, true)
 		assert_gt(band.position.y, float(head["wordmark_y"]) + 6.0,
 			"the phone chips sit on the wordmark at %s" % vp)
 		var back := Rect2(24.0, 12.0, 116.0, 44.0)
@@ -315,11 +315,11 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 			float(head["rule_y"]) + 6.0)
 		assert_lt(band.end.y, card_top, "the phone chips reach the club cards at %s" % vp)
 		var card_bottom: float = card_top + minf(vp.y * 0.32, 250.0)
-		var pills: Array = LeagueChrome.winner_rects(vp, card_bottom, true)
+		var pills: Array = LeagueChromePicker.winner_rects(vp, card_bottom, true)
 		for spec in pills:
 			assert_gte((spec["rect"] as Rect2).size.y, UiChrome.TAP_H,
 				"the %s pill is under a finger at %s" % [spec["id"], vp])
-		var doors: Array = LeagueChrome.picker_doors(vp, card_bottom, true)
+		var doors: Array = LeagueChromePicker.picker_doors(vp, card_bottom, true)
 		for pill in pills:
 			for door in doors:
 				assert_false((pill["rect"] as Rect2).intersects(door["rect"] as Rect2),
@@ -327,7 +327,7 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 		for door in doors:
 			var d: Rect2 = door["rect"]
 			assert_gte(d.size.y, UiChrome.TAP_H, "a picker door is under a finger at %s" % vp)
-			assert_gte(d.position.y, LeagueChrome.winner_bottom(card_bottom, true),
+			assert_gte(d.position.y, LeagueChromePicker.winner_bottom(card_bottom, true),
 				"a picker door rose into the pills at %s" % vp)
 			assert_lte(d.end.y, vp.y, "a picker door runs off the sheet at %s" % vp)
 
@@ -337,8 +337,8 @@ func test_the_picker_doors_never_cover_the_winner_control() -> void:
 			Vector2(913, 411), Vector2(800, 480), Vector2(640, 360), Vector2(640, 300),
 			Vector2(411, 914), Vector2(375, 812)]:
 		var card_bottom: float = vp.y * 0.42
-		var chips: Array = LeagueChrome.winner_rects(vp, card_bottom)
-		var doors: Array = LeagueChrome.picker_doors(vp, card_bottom)
+		var chips: Array = LeagueChromePicker.winner_rects(vp, card_bottom)
+		var doors: Array = LeagueChromePicker.picker_doors(vp, card_bottom)
 		assert_eq(doors.size(), 2, "the picker lost a door at %s" % vp)
 		for chip in chips:
 			for door in doors:
@@ -347,7 +347,7 @@ func test_the_picker_doors_never_cover_the_winner_control() -> void:
 		for door in doors:
 			var r: Rect2 = door["rect"]
 			assert_gte(r.size.y, 50.0, "a picker door shrank to fit at %s" % vp)
-			assert_gte(r.position.y, LeagueChrome.winner_bottom(card_bottom),
+			assert_gte(r.position.y, LeagueChromePicker.winner_bottom(card_bottom),
 				"a picker door rose into the control at %s" % vp)
 			assert_lte(r.end.x, vp.x, "a picker door runs off the sheet at %s" % vp)
 
@@ -355,8 +355,8 @@ func test_the_picker_doors_never_cover_the_winner_control() -> void:
 func test_the_picker_chips_never_cut_through_the_heading() -> void:
 	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1096, 493),
 			Vector2(914, 411), Vector2(640, 360), Vector2(411, 914)]:
-		var head: Dictionary = LeagueChrome.picker_header(vp)
-		var band: Rect2 = LeagueChrome.picker_chips_band(vp)
+		var head: Dictionary = LeagueChromePicker.picker_header(vp)
+		var band: Rect2 = LeagueChromePicker.picker_chips_band(vp)
 		var bold: FontFile = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 
 		if bool(head["title"]):
@@ -370,15 +370,15 @@ func test_the_picker_chips_never_cut_through_the_heading() -> void:
 			"the chips sit on the wordmark at %s" % vp)
 		var card_top: float = vp.y * 0.42 - minf(vp.y * 0.32, 250.0) * 0.5
 		assert_lt(band.end.y, card_top, "the chips reach the club cards at %s" % vp)
-		assert_eq(band.size.y, LeagueChrome.PICKER_CHIP_H, "the chip band changed height at %s" % vp)
+		assert_eq(band.size.y, LeagueChromePicker.PICKER_CHIP_H, "the chip band changed height at %s" % vp)
 
 
 func test_every_painted_chip_answers_a_press() -> void:
 	for vp in [Vector2(1600, 900), Vector2(1096, 493), Vector2(914, 411), Vector2(640, 360)]:
 		var rows: int = 1 + PLCompetitions.active().size()
-		var rects: Array = LeagueChrome.picker_chip_rects(vp, rows)
+		var rects: Array = LeagueChromePicker.picker_chip_rects(vp, rows)
 		assert_eq(rects.size(), rows, "the chip row lost a competition at %s" % vp)
-		var band: Rect2 = LeagueChrome.picker_chips_band(vp)
+		var band: Rect2 = LeagueChromePicker.picker_chips_band(vp)
 		for i in range(rects.size()):
 			var r: Rect2 = rects[i]
 			assert_gte(r.position.y, band.position.y - 0.5, "a chip rose out of its band at %s" % vp)
