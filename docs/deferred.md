@@ -34,15 +34,16 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02; GDScript tick, ~25–30 s a match |
+| 1 | Native match hot loop | DR-20261123-02; GDScript tick, budget `playtests/census/census_lib.gd` |
 
 No constraint registry holds a deferred predicate, and no wiki page still
 calls a shipped rule deferred.
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02) — the one gap, a performance
-ceiling rather than a missing rule.
+**Native match hot loop** (DR-20261123-02) — a performance ceiling, not a
+missing rule. Lower `CENSUS_MATCH_BUDGET_MS` when it lands; the wiki names an
+older figure (wiki pass).
 
 ## Out of scope / blocked
 
