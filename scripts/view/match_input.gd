@@ -61,7 +61,7 @@ func _select(event: InputEvent) -> void:
 		else:
 			_release(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		sheet.key(event.keycode)
+		SheetPointer.key_press(sheet, event.keycode, event.shift_pressed)
 
 func _pointer(event: InputEventMouseButton) -> void:
 	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
