@@ -182,7 +182,7 @@ static func league_key_row(code: int, rows: Array, shift := false) -> Dictionary
 	return {}
 
 
-static func picker_hints(picker, touch: bool, back_to_menu: bool) -> Array:
+static func picker_hints(picker: Object, touch: bool, back_to_menu: bool) -> Array:
 	var clubs := picker_clubs_line(picker)
 	var gold := Color(0.96, 0.78, 0.30, 0.55)
 	if touch:
@@ -196,7 +196,7 @@ static func picker_hints(picker, touch: bool, back_to_menu: bool) -> Array:
 		[-24.0, clubs, 10, gold]]
 
 
-static func picker_clubs_line(picker) -> String:
+static func picker_clubs_line(picker: Object) -> String:
 	if str(picker.league_filter) != "":
 		return picker.clubs_line(picker.ids.size(),
 			PLRepository.shared().competition_name(str(picker.league_filter)))
