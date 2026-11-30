@@ -3,15 +3,29 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_test_record_split")
 var CACHE_DIR := TestScratch.dir("cache_test_record_split")
+const SEED := 2027
+
+var open_ready := false
+var opened: Array = []
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	LeagueSave.dir = SAVE_DIR
+	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_record_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the record pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 
 func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
 	LeagueSave.close()
+	open_ready = false
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
@@ -19,18 +33,21 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 
 func _clean() -> void:
-	for dir in [SAVE_DIR, CACHE_DIR]:
-		var entry := DirAccess.open(dir)
-		if entry == null:
-			continue
-		for name in entry.get_files():
-			entry.remove(name)
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
 
-func _season() -> LeagueSeason:
-	return LeagueSeason.create("Record Split", "generated", "fixture_days", 2027)
+func _season(name: String = "Record Split") -> LeagueSeason:
+	assert_true(open_ready, "the record pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify(name)
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	season.save.put_meta("name", name.strip_edges())
+	opened.append(season)
+	return season
 
 func test_the_fixtures_door_installs_a_calendar_before_the_clips_exist() -> void:
-	var season := _season()
+	var season := _season("Record Fixtures")
 	assert_not_null(season, "the season was not created")
 	var fixtures := season.record.fixtures
 	assert_eq(fixtures.all().size(), 380, "the calendar is not a full season")
@@ -44,9 +61,9 @@ func test_the_fixtures_door_installs_a_calendar_before_the_clips_exist() -> void
 	season.close()
 
 func test_another_season_wears_its_own_slug() -> void:
-	var season := _season()
+	var season := _season("Record Split A")
 	assert_not_null(season, "the season was not created")
-	var twin := LeagueSeason.create("Record Split", "generated", "fixture_days", 2027)
+	var twin := _season("Record Split B")
 	assert_not_null(twin, "the second season was not created")
 	assert_true(twin.record != season.record, "two seasons shared one ledger")
 	assert_true(twin.save != season.save, "two seasons shared one save")
@@ -56,7 +73,7 @@ func test_another_season_wears_its_own_slug() -> void:
 	season.close()
 
 func test_unknown_fixture_ids_are_refused() -> void:
-	var season := _season()
+	var season := _season("Record Unknown")
 	assert_not_null(season, "the season was not created")
 	assert_true(not season.set_interest("", true), "an empty club reached the shortlist")
 	var missing := season.record.fixtures.one("gw99-NONE-NONE")
@@ -66,7 +83,7 @@ func test_unknown_fixture_ids_are_refused() -> void:
 	season.close()
 
 func test_a_result_and_recompute_repair_the_table() -> void:
-	var season := _season()
+	var season := _season("Record Recompute")
 	assert_not_null(season, "the season was not created")
 	var fx: Dictionary = season.plan()[0]
 	var id := str(fx["id"])
