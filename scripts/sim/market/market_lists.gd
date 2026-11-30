@@ -218,8 +218,8 @@ static func repair(club_id: String, player_id: String,
 	var row := MarketRepair.row_of(club_id, target, player_id)
 	if row.is_empty():
 		return {"ok": false, "code": "not_listed"}
-	if not MarketRepair.shed_safe(club_id, target, row):
-		return {"ok": false, "code": MarketRepair.first_floor_broken(club_id, target, row),
+	if not MarketRepairFloors.shed_safe(club_id, target, row):
+		return {"ok": false, "code": MarketRepairFloors.first_floor_broken(club_id, target, row),
 			"state": MarketRegistration.REGISTERED}
 	PLDatabase.execute(
 		"UPDATE player_registration SET state = ?, reason = 'unlisted' "

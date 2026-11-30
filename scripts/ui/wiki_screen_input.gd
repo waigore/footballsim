@@ -108,7 +108,7 @@ static func _release(screen: Object, player_id: String) -> void:
 		return
 	var competition_id := str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
 		[club_id]).get("competition_id", ""))
-	var out := MarketRepair.release(club_id, player_id, competition_id, _today())
+	var out := MarketRepairRelease.release(club_id, player_id, competition_id, _today())
 	if bool(out.get("ok", false)):
 		screen.state.changed.emit("page")
 

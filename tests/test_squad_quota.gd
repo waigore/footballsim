@@ -354,7 +354,7 @@ func test_five_submissions_leave_every_list_legal() -> void:
 				MarketRegistration.PROVISIONAL],
 				"%s reads %s at %s" % [club_id, state, competition_id])
 			assert_eq(state == MarketRegistration.SHORT,
-				MarketRepair.blocking_of(club_id, competition_id) != "",
+				MarketRepairFloors.blocking_of(club_id, competition_id) != "",
 				"%s reads %s with a mismatched blocking quota" % [club_id, state])
 			assert_lte(MarketLists.slots_used(club_id, competition_id), MarketLists.SLOTS,
 				"%s stays over its ceiling after a submission" % club_id)
@@ -470,7 +470,7 @@ func test_a_club_inside_the_ceiling_that_breaks_a_floor_reads_short() -> void:
 	assert_in("homegrown_min", reasons, "an empty homegrown count passed the floor")
 	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
 		"the probe list is over the ceiling")
-	assert_eq(MarketRepair.blocking_of(club, competition), "homegrown_min",
+	assert_eq(MarketRepairFloors.blocking_of(club, competition), "homegrown_min",
 		"the reading lost the blocking quota")
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.SHORT,
 		"a list inside the ceiling but short of a floor is not SHORT")
@@ -493,7 +493,7 @@ func test_release_pays_the_payoff_and_leaves_a_free_agent() -> void:
 	var wage := int(contract.get("wage", 0))
 	assert_gt(wage, 0, "the probe player has no wage")
 	var cash_before := MarketFinance.cash(club)
-	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	var out := MarketRepairRelease.release(club, player, competition, WINTER_DATE)
 	assert_true(bool(out.get("ok", false)), "the release refused: %s" % str(out.get("code", "")))
 	var payoff := int(out.get("payoff", 0))
 	assert_gt(payoff, 0, "the release charged nothing")
@@ -522,7 +522,7 @@ func test_release_refuses_to_drop_the_club_below_a_playable_squad() -> void:
 			[str((squad[squad.size() - 1 - index] as Dictionary)["id"])])
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
-	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	var out := MarketRepairRelease.release(club, player, competition, WINTER_DATE)
 	assert_false(bool(out.get("ok", true)), "a release dropped the club below eleven")
 	assert_eq(str(out.get("code", "")), "not_safe", "the floor refusal lost its code")
 
@@ -655,10 +655,10 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	assert_false(MarketNews.registration(club, "", competition, "list_full", WINTER_DATE))
 	assert_false(MarketNews.listing(MarketNews.SHED, "", player, competition, WINTER_DATE))
 	assert_false(MarketNews.listing(MarketNews.SHED, club, "", competition, WINTER_DATE))
-	assert_true(MarketRepair.mark_available(club, player, competition, WINTER_DATE))
-	assert_true(MarketRepair.shed_marked(club).has(player))
-	MarketRepair.unmark_available(player)
-	assert_false(MarketRepair.shed_marked(club).has(player))
+	assert_true(MarketRepairMarks.mark_available(club, player, competition, WINTER_DATE))
+	assert_true(MarketRepairMarks.shed_marked(club).has(player))
+	MarketRepairMarks.unmark_available(player)
+	assert_false(MarketRepairMarks.shed_marked(club).has(player))
 	WikiScreenInput._unlist(_fake_screen(), player)
 	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "tail-only unlist left him listed")

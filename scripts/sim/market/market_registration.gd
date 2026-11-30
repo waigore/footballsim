@@ -114,6 +114,6 @@ static func state_of(club_id: String, competition_id: String) -> String:
 		return REGISTERED
 	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
 		return PROVISIONAL
-	if MarketRepair.blocking_of(club_id, competition_id) != "":
+	if MarketRepairFloors.blocking_of(club_id, competition_id) != "":
 		return SHORT
 	return REGISTERED
