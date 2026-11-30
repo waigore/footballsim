@@ -301,6 +301,17 @@ func test_an_older_save_gains_the_side_columns_when_it_opens() -> void:
 	assert_eq(int(row["away_ga"]), 0, "a migrated row should start on zero")
 
 
+func test_a_newer_save_still_opens_with_its_own_schema() -> void:
+	var save := _fresh("Newer Build")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	save.put_meta("db_version", str(LeagueSave.SCHEMA_VERSION + 1))
+	var slug := save.slug
+	LeagueSave.close()
+	var reopened := LeagueSave.open(slug)
+	assert_not_null(reopened, "a save from a newer build refused to open")
+	assert_true(_columns().has("home_played"), "the newer save lost its table columns")
+
+
 func test_a_report_keeps_its_penalty_tag_across_a_reopen() -> void:
 	var save := _fresh("Penalty Tags")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)

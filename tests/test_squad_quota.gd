@@ -8,6 +8,7 @@ const OPEN_DATE := "2026-08-20"
 const WINTER_DATE := "2027-01-15"
 
 var opened: Array = []
+var open_ready := false
 
 
 func before_all() -> void:
@@ -16,12 +17,18 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_quota_pristine", "generated", "fixture_days", SEED, ["PL"], false)
+	assert_not_null(built, "the quota pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -35,8 +42,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_true(open_ready, "the quota pristine was never minted")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
