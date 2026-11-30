@@ -31,6 +31,7 @@ func _initialize() -> void:
 	league.show_season(season)
 	season.set_interest(CLUB, true)
 	league.screen.refresh()
+	await _shot("ui514_interest_hub")
 	LeaguePanelDoors.nav(league.screen, "interest")
 	league.screen.state.interest_query = QUERY
 	league.screen.refresh()
