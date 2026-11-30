@@ -550,7 +550,7 @@ func test_a_league_match_names_its_competition_everywhere() -> void:
 	var billing := MatchBilling.new()
 	billing.bind_fixture(str(fx["home_club_id"]), fx)
 	assert_false(billing.friendly, "a league fixture was billed as a friendly")
-	assert_eq(str(view["caption"]), "%s · MATCHDAY %d" % [billing.chrome_name(), int(fx["matchday"])],
+	assert_eq(str(view["caption"]), "%s · %s" % [billing.chrome_name(), MatchBilling.matchday_label(int(fx["matchday"]))],
 		"the caption does not name the fixture's own competition and round")
 	assert_eq(str(view["competition"]), billing.chrome_name(), "the briefing lost its competition")
 	var blurb := str((view["news"] as Dictionary).get("line", ""))
@@ -600,7 +600,7 @@ func test_the_scene_binding_is_the_one_answer_every_surface_reads() -> void:
 	assert_eq(game.billing.chrome_name(), MatchBilling.FRIENDLY, "the scene started billed as a league")
 	MatchBilling.bind_scene(game, "ENG-MUN1", {"matchday": 5})
 	assert_eq(game.billing.chrome_name(), "PREMIER LEAGUE", "the league was not bound")
-	assert_eq(game.billing.caption(), "PREMIER LEAGUE · MATCHDAY 5", "the caption lost its round")
+	assert_eq(game.billing.caption(), "PREMIER LEAGUE · GW 5", "the caption lost its round")
 
 	var bare := MatchBilling.bind_scene(null, "ENG-MUN1", {})
 	assert_true(bare.friendly, "a bare scene is not a friendly")
@@ -708,8 +708,9 @@ func test_a_league_fixture_keeps_its_matchday_caption() -> void:
 	var fx := _fixture()
 	var billing := MatchBilling.new()
 	billing.bind_fixture(str(fx["home_club_id"]), fx)
-	assert_eq(billing.round_label(), "", "a league fixture grew a cup round")
-	assert_eq(billing.caption(), "%s · MATCHDAY %d" % [billing.chrome_name(), int(fx["matchday"])],
+	assert_eq(billing.round_label(), MatchBilling.matchday_label(int(fx["matchday"])),
+		"a league fixture grew a cup round")
+	assert_eq(billing.caption(), "%s · %s" % [billing.chrome_name(), MatchBilling.matchday_label(int(fx["matchday"]))],
 		"a league fixture lost its matchday caption")
 
 
@@ -729,18 +730,18 @@ func test_a_uefa_league_phase_fixture_keeps_its_matchday() -> void:
 	billing.bind_fixture("ENG-MUN1", {"competition_id": "UCL",
 		"stage": LeagueUefa.LEAGUE_STAGE, "matchday": 3})
 	assert_eq(billing.competition_id, "UCL", "the league phase kept the club's league")
-	assert_eq(billing.round_label(), "", "the league phase grew a cup round")
+	assert_eq(billing.round_label(), "GW 3", "the league phase grew a cup round")
 	assert_eq(billing.round_prose(), "", "the league phase grew a prose round")
-	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · MATCHDAY 3",
+	assert_eq(billing.caption(), "CHAMPIONS LEAGUE · GW 3",
 		"a league-phase fixture lost its matchday")
 
 
 func test_a_stage_less_fixture_keeps_its_matchday_caption() -> void:
 	var billing := MatchBilling.new()
 	billing.bind_fixture("ENG-MUN1", {"matchday": 4})
-	assert_eq(billing.round_label(), "", "a stage-less match grew a round")
+	assert_eq(billing.round_label(), "GW 4", "a stage-less match grew a round")
 	assert_eq(billing.round_prose(), "", "a stage-less match grew a prose round")
-	assert_eq(billing.caption(), "PREMIER LEAGUE · MATCHDAY 4",
+	assert_eq(billing.caption(), "PREMIER LEAGUE · GW 4",
 		"a stage-less fixture lost its matchday")
 
 
