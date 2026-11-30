@@ -291,3 +291,100 @@ func test_the_permit_scope_is_green_and_its_plants_are_caught() -> void:
 		var result := MarketSandbox.run("constraints", {"plant": name, "seed": "7591"})
 		assert_true(bool(result.get("ok", false)),
 			"the %s plant was missed: %s" % [name, str(result.get("reason", ""))])
+
+
+func test_the_nationality_table_covers_its_edge_reads() -> void:
+	var listed: Array = MarketNationalities.rows()
+	assert_gte(listed.size(), 10, "the published table is empty")
+	assert_eq(MarketNationalities.display("NED"), "Netherlands",
+		"a code did not expand to its full name")
+	assert_eq(MarketNationalities.display(""), "Stateless",
+		"a blank nationality did not read Stateless")
+	assert_eq(MarketNationalities.display("NotARealNation"), "NotARealNation",
+		"an unknown nationality was rewritten")
+	assert_true(MarketNationalities.same("Netherlands", "NED"),
+		"a name and its code did not match")
+	assert_true(MarketNationalities.same("Ghostland", "Ghostland"),
+		"two unknown equal strings did not match")
+	assert_false(MarketNationalities.same("Ghostland", "Otherland"),
+		"two unknown unequal strings matched")
+	assert_false(MarketNationalities.known(""), "a blank nationality read as known")
+	assert_true(MarketNationalities.row_of("").get("name", "") == "Stateless"
+		or MarketNationalities.row_of("").is_empty() == false,
+		"a blank nationality did not resolve to Stateless")
+	assert_true(MarketNationalities.row_of("DefinitelyMissing").is_empty(),
+		"an unknown nationality invented a row")
+	assert_true(MarketNationalities.is_home_nation("Wales"),
+		"Wales is not a home nation")
+	assert_false(MarketNationalities.is_home_nation("Brazil"),
+		"Brazil read as a home nation")
+	assert_false(MarketEligibility.is_association_trained("Wales", ""),
+		"an empty association still trained a player")
+
+
+func test_the_encyclopedia_names_a_failing_permit() -> void:
+	var season := _fresh("Permit Wiki")
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;").get(
+			"id", ""))
+	assert_true(club_id != "", "the seed has no Premier League club")
+	var player := _outside_player(club_id, 55)
+	assert_true(player != "", "the seed has no weak outsider")
+	_set_nationality(player, "Brazil")
+	PLDatabase.execute("UPDATE player SET ovr = 50, club_id = ?, homegrown_club_id = '' WHERE id = ?;",
+		[club_id, player])
+	var out := MarketRegistrationGate.register(player, club_id, "PL", "permanent", "",
+		season.save.season_index(), DATE)
+	assert_eq(str(out.get("state", "")), MarketRegistration.INELIGIBLE,
+		"the wiki fixture lost its ineligible permit: %s" % str(out))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
+		+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
+		+ "deal_id, declined) VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 'active', '', 0);",
+		[player, club_id, season.save.season_index(), DATE, "2029-06-30", 5000])
+	var line := WikiPlayerContract._permit_line(player, club_id, {
+		"permit_state": MarketRegistration.INELIGIBLE,
+		"permit_reason": MarketRegistration.PERMIT,
+	})
+	assert_eq(line, "50 / 72", "the permit line lost its bar: %s" % line)
+	var club_name := str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get(
+		"name", ""))
+	assert_false(MarketContracts.of_player(player).is_empty(), "the wiki fixture has no contract")
+	assert_eq(str(MarketDealRecords.registration(player, "PL").get("permit_state", "")),
+		MarketRegistration.INELIGIBLE, "the registration lost its permit flag")
+	var blocks: Array = WikiPlayerContract.blocks(player, club_name, "registered")
+	var permit_seen := false
+	for block in blocks:
+		if str(block.get("k", "")) != "kv":
+			continue
+		for item in block.get("items", []):
+			if str(item[0]) == "PERMIT":
+				permit_seen = true
+	assert_true(permit_seen, "the player page lost its PERMIT row: %s" % JSON.stringify(blocks))
+	assert_eq(WikiTeamRoster._permit_label(club_id, player), "PERMIT · 50 / 72",
+		"the squad list flag lost its bar")
+	var page := {"blocks": []}
+	WikiTeamRoster.append_registration(page, club_id)
+	WikiTeamRoster.append_squad_list(page, club_id)
+	assert_gte((page["blocks"] as Array).size(), 2, "the club page lost its registration blocks")
+	var preview := LeagueMarketView._permit_preview({
+		"player_id": player, "to_club_id": club_id,
+	})
+	assert_eq(str(preview.get("name", "")), "permit", "the deal inspector lost the permit preview")
+	assert_true(str(preview.get("detail", "")).contains("PERMIT"),
+		"the permit preview has no words: %s" % str(preview.get("detail", "")))
+	assert_true(LeagueMarketView._permit_preview({"player_id": "", "to_club_id": club_id}).is_empty(),
+		"an empty player still previewed a permit")
+	var bundesliga := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'BL' AND stub = 0 ORDER BY id LIMIT 1;").get(
+			"id", ""))
+	var zero := {"blocks": []}
+	WikiTeamRoster.append_registration(zero, bundesliga)
+	var zero_named := false
+	for block in zero["blocks"]:
+		if str(block.get("k", "")) != "kv":
+			continue
+		for item in block.get("items", []):
+			if str(item[1]).contains("NO NON-EU PLACE"):
+				zero_named = true
+	assert_true(zero_named, "a German zero cap lost its words on the club page")
