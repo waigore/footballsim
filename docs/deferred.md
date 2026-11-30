@@ -55,4 +55,4 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Match HUD under non-match type rule | DR-20261124-03 |
 | Photoreal / 3D primary | requirements Non-goals |
 | Serie C; Primera Federación; ITA Relegation | Season Out of scope |
-| UEFA FFP; live FX; development; coefficient roll | Finances/Transfers/UEFA Out; DR-20261128-24 / 25 / 29 |
+| UEFA FFP; Super Cup; live FX; development; coefficient roll | Finances/Transfers/UEFA Out; DR-20261128-24 / 25 / 29 |

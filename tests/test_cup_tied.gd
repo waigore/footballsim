@@ -5,9 +5,10 @@ var SAVE_DIR := TestScratch.dir("saves_cup_tied_622")
 var CACHE_DIR := TestScratch.dir("cache_cup_tied_622")
 const SEED := 6622
 const DATE := "2026-09-10"
+const PRISTINE := "_pristine.sqlite"
+const PRISTINE_UEFA := "_pristine_uefa.sqlite"
 
 var opened: Array = []
-var shared: LeagueSeason = null
 
 
 func before_all() -> void:
@@ -16,13 +17,14 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	_mint(PRISTINE, false)
+	_mint(PRISTINE_UEFA, true)
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
-	shared = null
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -35,20 +37,24 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, competitions,
-		uefa, [], uefa)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+func _mint(name: String, uefa: bool) -> void:
+	var built := LeagueSeason.create("Cup Tied Mint", "generated", "fixture_days", SEED,
+		["PL"], uefa, [], uefa)
+	assert_not_null(built, "the %s pristine season was not created: %s"
+		% [name, LeagueSave.last_error])
+	TestMarketFixture.fund_wage_room(built)
+	TestSeasonMint.snapshot(built, SAVE_DIR, name)
+	built.close()
+
+
+func _fresh(name: String, _competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
+	var snapshot := PRISTINE_UEFA if uefa else PRISTINE
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snapshot)
+	assert_not_null(season, "%s was not restored: %s" % [name, LeagueSave.last_error])
+	PLRepository.shared().invalidate()
 	TestMarketFixture.fund_wage_room(season)
 	opened.append(season)
 	return season
-
-
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
-		return shared
-	shared = _fresh("Cup Tied Read")
-	return shared
 
 
 func _club_in(competition_id: String, index: int = 0) -> String:

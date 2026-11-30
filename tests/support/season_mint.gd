@@ -66,18 +66,18 @@ static func fast_advance(season: LeagueSeason) -> void:
 			special.append(fx)
 		else:
 			league.append(fx)
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for fx in league:
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(fx["id"])])
 	if not league.is_empty():
-		PLDatabase.transaction("BEGIN TRANSACTION;")
-		for fx in league:
-			PLDatabase.execute(
-				"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
-				+ "WHERE id = ?;", [str(fx["id"])])
-		PLDatabase.transaction("COMMIT;")
 		season.record.standings.recompute()
 	for fx in special:
 		_force_special(season, fx)
 	if not special.is_empty():
 		PLRepository.shared().invalidate()
+	PLDatabase.transaction("COMMIT;")
 	var assert_breach := MarketConstraints.assert_on_breach
 	MarketConstraints.assert_on_breach = false
 	season.roll_clock()
