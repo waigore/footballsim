@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const REASON_CUP_TIED := "cup_tied"
+const STATE_CLEARANCE := "CLEARANCE"
 
 
 const STATES := {
@@ -36,7 +37,7 @@ const REASONS := {
 	"no_non_eu_place": "NO NON-EU PLACE",
 	"permit": "NO PERMIT",
 	"keeper_min": "THE TWO-KEEPER FLOOR",
-	"no_clearance": "CLEARANCE FAILED",
+	"no_clearance": "NO CLEARANCE",
 	"god_blocked": "BLOCKED BY GOD",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
@@ -44,6 +45,12 @@ const REASONS := {
 
 static func state(state: String) -> String:
 	return str(STATES.get(state, state.to_upper()))
+
+
+static func clearance(clears_on: String) -> String:
+	if clears_on == "":
+		return STATE_CLEARANCE
+	return "%s · CLEARS %s" % [STATE_CLEARANCE, clears_on]
 
 
 static func reason(code: String) -> String:

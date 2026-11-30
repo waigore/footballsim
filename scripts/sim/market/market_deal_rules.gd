@@ -60,6 +60,8 @@ static func check(name: String, deal: Dictionary, date: String, mode: Dictionary
 static func window(deal: Dictionary, date: String) -> Dictionary:
 	if bool(deal.get("obligation", false)) or str(deal.get("kind", "")) == "loan_converted":
 		return pass_with("obligation")
+	if str(deal.get("reason", "")) == "cleared":
+		return pass_with("cleared")
 	var free_agent := is_free_agent(deal)
 	var buyer := club_row(str(deal.get("to_club_id", "")))
 	if buyer.is_empty():

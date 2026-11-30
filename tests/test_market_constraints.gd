@@ -201,10 +201,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 58, "the registry should hold 58 predicates")
-	assert_eq(int(counts["checked"]), 58, "58 predicates carry a tier")
+	assert_eq(int(counts["total"]), 62, "the registry should hold 62 predicates")
+	assert_eq(int(counts["checked"]), 62, "62 predicates carry a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 58, "every tiered predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 62, "every tiered predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -279,6 +279,13 @@ func test_force_plants() -> void:
 	_probe("force_window_skip")
 	_probe("force_reason_swapped")
 	_probe("force_list_refused")
+
+
+func test_clearance_plants() -> void:
+	_probe("clearance_pending_cash")
+	_probe("clearance_late_window")
+	_probe("clearance_refused_cash")
+	_probe("clearance_force_refused")
 
 
 func test_cash_bootstrap_and_wage_plants() -> void:
