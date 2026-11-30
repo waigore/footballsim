@@ -141,6 +141,8 @@ screens:
       - scripts/ui/league_field_focus.gd
       - scripts/ui/league_system.gd
       - scripts/ui/league_system_actions.gd
+      # The System sheet's Control tree (#514): the board it pools.
+      - scripts/ui/system_board.gd
       - scripts/ui/interest_menu.gd
       - scripts/ui/interest_layer.gd
       # Season-complete podium paint rides the same surface (#240/#260).
