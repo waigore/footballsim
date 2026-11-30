@@ -39,6 +39,8 @@ func _initialize() -> void:
 	league.show_season(season)
 	league.screen.touch = touch
 	league.screen.ui_scale = float(scale)
+	await _frames(3)
+	await _shot("issue514_stats_hub_%s" % _tag())
 	league.screen.click("nav:stats")
 	league.screen.refresh()
 	await _frames(3)
