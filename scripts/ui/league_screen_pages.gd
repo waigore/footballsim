@@ -163,8 +163,10 @@ func refresh() -> void:
 	var layer := _layer(owned, pose)
 	if layer is PlanRowStrip:
 		(layer as PlanRowStrip).settle(content)
-	if layer is CupList:
+	elif layer is CupList:
 		(layer as CupList).settle(content)
+	elif owned.has_method("settle") and layer != null:
+		Callable(owned, "settle").call(content, vp)
 	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
