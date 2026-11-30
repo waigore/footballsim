@@ -231,6 +231,69 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 	assert_eq(ConstraintOracles.breaches_for("interest").size(), 0, "the log did not clear")
 
 
+func test_rollover_dispatches_interest_and_surfaces_mark_followed() -> void:
+	assert_eq(InterestConstraints.deferred().size(), 0, "interest defers nothing")
+	var season := _fresh("oracle_surfaces")
+	var roll_assert := RolloverConstraints.assert_on_breach
+	var fix_assert := FixturesConstraints.assert_on_breach
+	var market_assert := MarketConstraints.assert_on_breach
+	RolloverConstraints.assert_on_breach = false
+	FixturesConstraints.assert_on_breach = false
+	MarketConstraints.assert_on_breach = false
+	var report := ConstraintOracles.after("rollover")
+	RolloverConstraints.assert_on_breach = roll_assert
+	FixturesConstraints.assert_on_breach = fix_assert
+	MarketConstraints.assert_on_breach = market_assert
+	var domains: Array = []
+	for row in report.get("reports", []):
+		domains.append(str(row.get("domain", "")))
+	assert_true(domains.has("interest"),
+		"rollover skipped the interest domain (got %s)" % str(domains))
+	var competition_id := "FAC"
+	var stage := LeagueCupState.stage(competition_id)
+	assert_true(stage != "", "the FA Cup has no open stage")
+	var followed := ""
+	for row in PLDatabase.rows(
+			"SELECT home_club_id AS home, away_club_id AS away FROM cup_tie "
+			+ "WHERE competition_id = ? AND round_id = ? ORDER BY tie_index LIMIT 1;",
+			[competition_id, stage]):
+		followed = str(row["home"])
+		season.set_interest(str(row["away"]), true)
+	assert_true(followed != "", "the chosen FA Cup round holds no tie")
+	season.set_interest(followed, true)
+	var view := LeagueCupView.cup(season, competition_id, stage)
+	var bracket := LeagueCupBracket.new()
+	var wide := bracket.bracket_layout(Vector2(1600, 900), view)
+	var narrow := bracket.bracket_layout(Vector2(800, 900), view)
+	assert_true(not wide.is_empty() and not narrow.is_empty(),
+		"the cup bracket laid out no items")
+	var marked := false
+	for item in wide:
+		var tie: Dictionary = (item as Dictionary).get("tie", {})
+		if bool(tie.get("followed", false)):
+			marked = true
+	for item in narrow:
+		var tie: Dictionary = (item as Dictionary).get("tie", {})
+		if bool(tie.get("followed", false)):
+			marked = true
+	assert_true(marked, "the cup bracket did not mark a followed tie")
+	var europe := _europe_stage(season)
+	assert_true((europe.get("interests", []) as Array).size() >= 2,
+		"the Europe stage dropped the shortlist")
+
+
+func _europe_stage(season: LeagueSeason) -> Dictionary:
+	var screen := _EuropeScreen.new()
+	screen.season = season
+	return LeagueEuropeView.stage(screen)
+
+
+class _EuropeScreen extends RefCounted:
+	var season: LeagueSeason = null
+	var touch := false
+	var state := {"europe": {"comp": "UCL", "tab": "", "round": ""}}
+
+
 func _probe(name: String) -> void:
 	var spec := ConstraintPlants.plant(PLANT_PATH, name)
 	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
