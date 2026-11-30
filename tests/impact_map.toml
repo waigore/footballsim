@@ -369,6 +369,16 @@ suites = [
   "test_league_save.gd",
 ]
 
+# Transfer desk copy: writers, feed, digest and war headlines. Own domain so a
+# news peel runs the news and war suites instead of the thin deals set alone.
+[domains.market_news]
+suites = [
+  "test_market_news.gd",
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_squad_quota.gd",
+]
+
 # Loans (#445), clauses and attribution (#446) and clearance (#447): three
 # levels on the L5 deal engine. They share the money and history modules, so a
 # change in any rides this domain.
@@ -1961,7 +1971,15 @@ domain = "youth_intake"
 
 [[rules]]
 match = "scripts/sim/market/market_news.gd*"
-domain = "market_deals"
+domain = "market_news"
+
+[[rules]]
+match = "scripts/sim/market/market_news_*.gd*"
+domain = "market_news"
+
+[[rules]]
+match = "tests/test_market_news.gd*"
+domain = "market_news"
 
 [[rules]]
 match = "scripts/sim/market/season_ageing.gd*"
