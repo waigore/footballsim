@@ -40,6 +40,22 @@ static func after_report() -> Dictionary:
 	return _finish("report", _collect())
 
 
+static func after_clips(fixture_id: String) -> Dictionary:
+	if not audit_enabled:
+		return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
+			"deferred": 0, "total": 0, "scope": "clips"}
+	if fixture_id == "":
+		return {"ok": true, "skipped": true, "breaches": [], "count": 0}
+	return _finish("clips", MatchReportClips.breaches(fixture_id))
+
+
+static func _collect_clips() -> Array:
+	var found: Array = []
+	for fixture_id in MatchReportClips.played_ids():
+		found.append_array(MatchReportClips.breaches(str(fixture_id)))
+	return found
+
+
 static func _collect() -> Array:
 	var found: Array = []
 	found.append_array(_penalty_assists())
@@ -79,47 +95,6 @@ static func _one_yellow() -> Array:
 		found.append(breach(ID_ONE_YELLOW,
 			"%s has %d yellows (%s)" % [str(row.get("player_id", "")),
 			int(row.get("n", 0)), str(row.get("fixture_id", ""))]))
-	return found
-
-
-static func _collect_clips() -> Array:
-	var found: Array = []
-	var sql := "SELECT f.id AS fixture_id, f.home_club_id, f.home_goals, f.away_goals, "
-	sql += "(SELECT COUNT(*) FROM match_event e WHERE e.fixture_id = f.id "
-	sql += "AND e.kind = 'goal') AS goal_events, "
-	sql += "(SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id) AS clips, "
-	sql += "(SELECT COUNT(*) FROM goal_highlight g WHERE g.fixture_id = f.id "
-	sql += "AND g.club_id = f.home_club_id) AS home_clips, "
-	sql += "(SELECT COUNT(*) FROM goal_highlight a JOIN goal_highlight b "
-	sql += "ON b.fixture_id = a.fixture_id AND b.goal_index > a.goal_index "
-	sql += "AND b.minute < a.minute WHERE a.fixture_id = f.id) AS disorder "
-	sql += "FROM league_fixture f WHERE f.status = 'played' LIMIT 4000;"
-	for row in PLDatabase.rows(sql):
-		found.append_array(_clip_breaches(row))
-	return found
-
-
-static func _clip_breaches(row: Dictionary) -> Array:
-	var found: Array = []
-	var fixture := str(row.get("fixture_id", ""))
-	var goal_events := int(row.get("goal_events", 0))
-	var clips := int(row.get("clips", 0))
-	var home_goals := int(row.get("home_goals", 0))
-	var away_goals := int(row.get("away_goals", 0))
-	if clips != goal_events:
-		found.append(breach(ID_CLIP_COUNT,
-			"%s has %d clips for %d goal events" % [fixture, clips, goal_events]))
-	if clips != home_goals + away_goals:
-		found.append(breach(ID_CLIP_SCORE,
-			"%s has %d clips for the %d-%d score" % [fixture, clips, home_goals, away_goals]))
-	var home_clips := int(row.get("home_clips", 0))
-	if int(row.get("disorder", 0)) > 0:
-		found.append(breach(ID_CLIP_RUNNING,
-			"%s lists its clips out of minute order" % fixture))
-	elif home_clips != home_goals or clips - home_clips != away_goals:
-		found.append(breach(ID_CLIP_RUNNING,
-			"%s ends %d-%d on its clips, not %d-%d" % [fixture, home_clips,
-			clips - home_clips, home_goals, away_goals]))
 	return found
 
 
