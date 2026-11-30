@@ -195,6 +195,10 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
 	+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS subsequent_submission (player_id TEXT NOT NULL, "
+	+ "competition_id TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
+	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
+	+ "PRIMARY KEY (player_id, competition_id));",
 	"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
 	+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');",

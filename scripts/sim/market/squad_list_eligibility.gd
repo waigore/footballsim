@@ -54,6 +54,9 @@ static func verdict(club_id: String, competition_id: String, player_id: String) 
 		return pass_with("u21")
 	if slots_used(club_id, competition_id, player_id) >= SquadList.slots():
 		return fail(SquadList.FULL, "the UEFA list is full")
+	if SubsequentRegistration.blocked(club_id, competition_id, player_id):
+		return fail(SubsequentRegistration.CAP_CODE,
+			"the subsequent list has taken its three names")
 	return pass_with("")
 
 

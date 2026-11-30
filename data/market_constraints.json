@@ -218,6 +218,12 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-16",
+      "text": "After a club's last league-phase fixture and through 4 February, a UEFA List A takes at most three new names; a fourth, or an over-25 addition without an unlist, reads ineligible even under force; the cup-tied exception needs the player on that list after this subsequent submission.",
+      "tiers": ["A"],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [
