@@ -1891,6 +1891,10 @@ match = "scripts/sim/market/market_repair.gd*"
 domain = "squad_quota"
 
 [[rules]]
+match = "scripts/sim/market/market_repair_*.gd*"
+domain = "squad_quota"
+
+[[rules]]
 match = "scripts/sim/market/market_registration.gd*"
 domain = "squad_quota"
 

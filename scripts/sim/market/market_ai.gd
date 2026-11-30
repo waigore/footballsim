@@ -71,11 +71,11 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 
 
 static func _accept_shed_offer(club_id: String, _day: String) -> void:
-	for player_id in MarketRepair.shed_marked(club_id):
+	for player_id in MarketRepairMarks.shed_marked(club_id):
 		var at := str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
 			[str(player_id)]).get("club_id", ""))
 		if at != club_id:
-			MarketRepair.unmark_available(str(player_id))
+			MarketRepairMarks.unmark_available(str(player_id))
 
 
 static func _pick_candidate(save: LeagueSave, day: String, club_id: String, group: String,

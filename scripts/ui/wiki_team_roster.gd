@@ -112,7 +112,7 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 		["SLOTS", "%d / %d" % [int(reading["used"]), int(reading["slots"])], true],
 		["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]), int(reading["homegrown_min"])], false],
 	]})
-	var blocking := MarketRepair.blocking_of(club_id, competition_id)
+	var blocking := MarketRepairFloors.blocking_of(club_id, competition_id)
 	if blocking != "":
 		out["blocks"].append({"k": "note",
 			"text": "BLOCKED BY %s  ·  %s" % [MarketDealCopy.reason(blocking).to_upper(),

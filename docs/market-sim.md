@@ -15,9 +15,9 @@ Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
 `--inject <reason>`, `--json`, `--keep`. A run exits `1` on a failed invariant,
 injection or isolation drift. `--keep` keeps the scratch save.
 
-The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`. One
-seed drives the corpus; a breach prints seed, step and replay command. `--bench`
-exits `1` above 120 s.
+The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`,
+`--lite`. One seed drives the corpus; a breach prints seed/step/replay.
+`--lite` shortens the plan; `--bench` fails above 120 s.
 
 ## Plants
 

@@ -74,7 +74,7 @@ static func _list_blocks(player_id: String, club_id: String, competition_id: Str
 		return out
 	var reading := MarketLists.list_reading(club_id, competition_id)
 	var over := int(reading["used"]) > int(reading["slots"])
-	var blocking := MarketRepair.blocking_of(club_id, competition_id)
+	var blocking := MarketRepairFloors.blocking_of(club_id, competition_id)
 	if not over and blocking == "":
 		return out
 	var competition_name := str(PLRepository.shared().competition_name(competition_id))
@@ -87,7 +87,7 @@ static func _list_blocks(player_id: String, club_id: String, competition_id: Str
 			competition_name.to_upper(), MarketDealCopy.reason(blocking)]
 	out.append({"k": "note", "text": note})
 	var row := MarketRepair.row_of(club_id, competition_id, player_id)
-	var safe := not row.is_empty() and MarketRepair.shed_safe(club_id, competition_id, row)
+	var safe := not row.is_empty() and MarketRepairFloors.shed_safe(club_id, competition_id, row)
 	var items: Array = []
 	if over and safe:
 		items.append({"text": "UNLIST · %s" % competition_name.to_upper(),
@@ -98,7 +98,7 @@ static func _list_blocks(player_id: String, club_id: String, competition_id: Str
 			var alt_name := str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
 				[alternative]).get("name", alternative))
 			out.append({"k": "note", "text": "HIM LEAVING OFF BREAKS %s  ·  SAFE: %s" % [
-				MarketDealCopy.reason(MarketRepair.first_floor_broken(club_id, competition_id,
+				MarketDealCopy.reason(MarketRepairFloors.first_floor_broken(club_id, competition_id,
 					row)), alt_name.to_upper()]})
 	if not items.is_empty():
 		out.append({"k": "door", "items": items})
@@ -111,7 +111,7 @@ static func _release_blocks(player_id: String, club_id: String, competition_id: 
 		return []
 	if int(contract.get("wage", 0)) <= 0:
 		return []
-	var payoff := MarketRepair.payoff_of(contract, _today())
+	var payoff := MarketRepairRelease.payoff_of(contract, _today())
 	var note := "RELEASE PAYS OFF %s OF A WAGE SAVED %s" % [MarketWages.money(payoff),
 		MarketWages.money(int(contract.get("wage", 0)) * _weeks_left(contract))]
 	return [{"k": "note", "text": note},

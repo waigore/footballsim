@@ -47,7 +47,7 @@ static func _over_reads_registered() -> Array:
 			out.append(ConstraintCommon.breach("C-ELIG-10",
 				"%s is over its %s ceiling but reads %s" % [club_id, competition_id, state]))
 		elif MarketRepair.next_candidate(club_id, competition_id) == "" \
-				and MarketRepair.blocking_of(club_id, competition_id) == "":
+				and MarketRepairFloors.blocking_of(club_id, competition_id) == "":
 			out.append(ConstraintCommon.breach("C-ELIG-10",
 				"%s is over its %s ceiling but names no blocking quota" % [
 					club_id, competition_id]))
