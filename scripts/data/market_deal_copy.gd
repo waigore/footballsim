@@ -4,6 +4,7 @@ extends RefCounted
 
 const REASON_CUP_TIED := "cup_tied"
 
+
 const STATES := {
 	"proposed": "NAMED",
 	"negotiating": "IN TALKS",
@@ -26,6 +27,14 @@ const REASONS := {
 	"wage_budget": "OVER THE WAGE BUDGET",
 	"ffp": "OVER THE FFP LINE",
 	"list_refused": "THE LIST REFUSES HIM",
+	"list_full": "THE LIST IS FULL",
+	"homegrown_min": "TOO FEW HOMEGROWN",
+	"association_trained_min": "TOO FEW ASSOCIATION-TRAINED",
+	"italy_club_min": "TOO FEW CLUB-TRAINED",
+	"italy_association_min": "TOO FEW ASSOCIATION-TRAINED",
+	"non_eu_cap": "OVER THE NON-EU CAP",
+	"no_non_eu_place": "NO NON-EU PLACE",
+	"permit": "NO PERMIT",
 	"no_clearance": "CLEARANCE FAILED",
 	"god_blocked": "BLOCKED BY GOD",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
@@ -40,3 +49,11 @@ static func reason(code: String) -> String:
 	if code == "":
 		return ""
 	return str(REASONS.get(code, code.to_upper()))
+
+
+static func permit(ovr: int, floor: int) -> String:
+	return "PERMIT · %d / %d" % [ovr, floor]
+
+
+static func permit_preview(ovr: int, floor: int) -> String:
+	return "SIGNS UNREGISTERED · PERMIT %d / %d" % [ovr, floor]

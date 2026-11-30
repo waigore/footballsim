@@ -251,6 +251,29 @@
       "scope": "deal",
       "miss": true,
       "sql": ["UPDATE deal SET war_id = 'control_noop' WHERE id = ?;"]
+    },
+    {
+      "name": "permit_voided",
+      "expected": ["C-PERMIT-04"],
+      "scope": "deal",
+      "sql": ["UPDATE deal SET state = 'failed', reason = 'permit' WHERE id = ?;"],
+      "alloy": {"broken": "permit_voided"}
+    },
+    {
+      "name": "permit_seed_blank",
+      "expected": ["C-PERMIT-02"],
+      "scope": "permit",
+      "sql": [
+        "UPDATE player SET nationality = '' WHERE id = (SELECT id FROM player ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "permit_slot_shed",
+      "expected": ["C-PERMIT-03"],
+      "scope": "permit",
+      "sql": [
+        "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id, association, permit_state, permit_reason) SELECT id, 'PL', club_id, 'permanent', 'unlisted', '', 'permit_slot_shed', 0, 0, '', 'ENG', 'ineligible', 'permit' FROM player WHERE club_id LIKE 'ENG-%' AND age >= 21 ORDER BY id LIMIT 1;"
+      ]
     }
   ]
 }

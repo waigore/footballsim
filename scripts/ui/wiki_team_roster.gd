@@ -95,6 +95,8 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 	if int(registration["non_eu_cap"]) >= 0:
 		lines.append(["NON-EU", "%d / %d" % [int(registration["non_eu"]),
 			int(registration["non_eu_cap"])], false])
+		if int(registration["non_eu_cap"]) == 0:
+			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
 	out["blocks"].append({"k": "kv", "items": lines})
 
 
@@ -115,7 +117,8 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 		out["blocks"].append({"k": "note", "text": projection_line(reading)})
 	var rows: Array = []
 	for row in PLDatabase.rows(
-			"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt FROM player p "
+			"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt, r.permit_state, "
+			+ "r.permit_reason FROM player p "
 			+ "LEFT JOIN player_registration r ON r.player_id = p.id "
 			+ "AND r.competition_id = ? WHERE p.club_id = ? ORDER BY p.ord;",
 			[competition_id, club_id]):
@@ -128,12 +131,22 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 		var reason_value: Variant = row.get("reason", "")
 		if reason_value != null and str(reason_value) != "" and str(reason_value) != state:
 			flag = str(reason_value)
+		if str(row.get("permit_state", "")) == MarketRegistration.INELIGIBLE:
+			flag = _permit_label(club_id, str(row.get("id", "")))
 		rows.append({"cells": [str(row.get("pos", "")), str(row.get("name", "")),
 			state.to_upper(), flag],
 			"target": {"page": WikiModel.PLAYER, "id": str(row.get("id", ""))}})
 	if not rows.is_empty():
 		out["blocks"].append({"k": "table", "cols": ["POS", "PLAYER", "REGISTRATION", "FLAG"],
 			"widths": [0.14, 0.48, 0.22, 0.16], "text_cols": [0, 1, 2, 3], "rows": rows})
+
+
+static func _permit_label(club_id: String, player_id: String) -> String:
+	var verdict := MarketRegistrationGate.permit(player_id, club_id)
+	var floor := int(verdict.get("floor", 0))
+	if floor > 0:
+		return MarketDealCopy.permit(int(verdict.get("ovr", 0)), floor)
+	return MarketDealCopy.reason(MarketRegistration.PERMIT)
 
 
 static func projection_line(reading: Dictionary) -> String:

@@ -31,8 +31,22 @@ static func blocks(player_id: String, club_name: String, registered: String) -> 
 			if str(registration.get("reason", "")) != "":
 				state += " · " + MarketDealCopy.reason(str(registration.get("reason", "")))
 			items.append(["REGISTRATION", state, false])
+			var permit_line := _permit_line(player_id, str(contract.get("club_id", "")),
+				registration)
+			if permit_line != "":
+				items.append(["PERMIT", permit_line, false])
 	out.append({"k": "kv", "items": items})
 	return out
+
+
+static func _permit_line(player_id: String, club_id: String, registration: Dictionary) -> String:
+	if str(registration.get("permit_state", "")) != MarketRegistration.INELIGIBLE:
+		return ""
+	var verdict := MarketRegistrationGate.permit(player_id, club_id)
+	var floor := int(verdict.get("floor", 0))
+	if floor > 0:
+		return "%d / %d" % [int(verdict.get("ovr", 0)), floor]
+	return MarketDealCopy.reason(str(registration.get("permit_reason", MarketRegistration.PERMIT)))
 
 
 static func registration_blocks(player_id: String, club_id: String) -> Array:

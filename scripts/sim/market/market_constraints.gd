@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const DEFERRED := []
-const SCOPES := ["deal", "world", "month", "rollback", "boot"]
+const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit"]
 const CAP := ConstraintBreaches.CAP
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")
@@ -19,13 +19,15 @@ const BOOT := preload("res://scripts/sim/market/constraints/constraint_boot.gd")
 const WAGE := preload("res://scripts/sim/market/constraints/constraint_wage.gd")
 const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrears.gd")
 const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd")
+const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.gd")
 
 const FAMILIES := {
-	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN],
-	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE],
+	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN, PERMIT],
+	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE, PERMIT],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
+	"permit": [PERMIT],
 }
 
 static var assert_on_breach := true
