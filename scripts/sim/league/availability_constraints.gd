@@ -3,8 +3,8 @@ extends RefCounted
 
 
 const DEFERRED := []
-const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow"]
-const WORLD_SCOPES := ["settle", "boundary", "yellow"]
+const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow", "rehome"]
+const WORLD_SCOPES := ["settle", "boundary", "yellow", "rehome"]
 const DOMAIN := "availability"
 const CAP := ConstraintBreaches.CAP
 
@@ -18,6 +18,10 @@ const ID_SETTLE := "C-AVAIL-04"
 const ID_BOUNDARY := "C-AVAIL-05"
 const ID_LEAGUE_ONLY := "C-AVAIL-06"
 const ID_LEAGUE_LENGTH := "C-AVAIL-07"
+const ID_NO_STRANDED := "C-AVAIL-08"
+const ID_SERVED_ONCE := "C-AVAIL-09"
+const ID_PRINT_PITCH := "C-AVAIL-10"
+const ID_ASSOCIATION := "C-AVAIL-11"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -88,7 +92,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
-		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH]
+		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH, ID_NO_STRANDED, ID_SERVED_ONCE, ID_PRINT_PITCH,
+		ID_ASSOCIATION]
 
 
 static func breaches() -> Array:

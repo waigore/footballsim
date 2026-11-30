@@ -1437,6 +1437,14 @@ domain = "league"
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
 
+# The boundary's ban re-scope (#721): `SeasonArchive.settle_bans`. Before
+# season_*.gd* so this edit runs the availability suites instead of the whole
+# 42-suite season group (the slow rollover suite must stay off the 5-minute
+# tier-1 job).
+[[rules]]
+match = "scripts/sim/league/season_archive.gd*"
+domain = "availability_constraints"
+
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
@@ -2149,6 +2157,10 @@ domain = "season_geometry_constraints"
 # edit runs its own small suites instead of the whole season group.
 [[rules]]
 match = "scripts/sim/league/availability_*.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope.gd*"
 domain = "availability_constraints"
 
 [[rules]]

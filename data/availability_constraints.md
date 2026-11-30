@@ -1,7 +1,8 @@
 # Availability constraints
 
-The availability domain's named invariants: suspensions, injuries, the OUT list
-and the season boundary. This page is the prose view. The machine view is
+The availability domain's named invariants: suspensions, injuries, the OUT list,
+the season boundary and where a ban is served after a move. This page is the
+prose view. The machine view is
 `data/availability_constraints.json`, and this file is the wiki page's mirror,
 so both move in the same change. The checker
 `python tools/check_availability_constraints.py --check --print-summary` fails
@@ -32,6 +33,10 @@ Tiers name the proof that owns the predicate:
 | C-AVAIL-05 | After a season boundary, suspension rows survive with their matches left, injury rows are gone, and league_discipline is empty. | A, C |
 | C-AVAIL-06 | Only a domestic league applies the yellow accumulation table: a yellow-total ban is booked in a domestic league, never in a domestic cup, supercup or UEFA competition. | A, B, C |
 | C-AVAIL-07 | Every domestic league reads the house yellow cut-offs against its own length: the fifteen-card cut-off is that league's last scheduled matchday, and no earlier cut-off passes it. | A, B, C |
+| C-AVAIL-08 | No stranded ban: every pending suspension row names a competition the player's club plays, or is due to lapse at the next boundary; no row survives a boundary that no fixture can serve. | A, B, C |
+| C-AVAIL-09 | A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count. | A, B, C |
+| C-AVAIL-10 | Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture. | A, B, C |
+| C-AVAIL-11 | An accumulation ban stays in its association; a red or second-yellow ban may cross one. | A, B, C |
 
 ## The house yellow table
 
@@ -88,7 +93,7 @@ control: its SQL touches no checked value, so it must never report its id.
 - Checker: `python tools/check_availability_constraints.py --check
   --print-summary`, `--plants`, `--alloy tools/formal/availability/model.als`,
   `--oracle scripts/sim/league/availability_constraints.gd`.
-- Domain id `availability`; family token `AVAIL`. Owns the seven `C-AVAIL-*`;
+- Domain id `availability`; family token `AVAIL`. Owns the eleven `C-AVAIL-*`;
   cites `C-ROLL-02` for the boundary order. The settle and rollover dispatch
   hook lands with the shared hook in #676.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is

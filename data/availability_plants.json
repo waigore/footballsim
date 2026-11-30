@@ -97,6 +97,56 @@
           "binds": ["club"]
         }
       ]
+    },
+    {
+      "name": "ban_stranded",
+      "expected": ["C-AVAIL-08"],
+      "scope": "rehome",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'CH', club_id, 'suspension', 'red', 0, 2, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "ban_stranded"}
+    },
+    {
+      "name": "accumulation_crosses_association",
+      "expected": ["C-AVAIL-11"],
+      "scope": "rehome",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'LL', club_id, 'suspension', 'yellow', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "accumulation_crosses_association"}
+    },
+    {
+      "name": "ban_duplicated_family",
+      "expected": ["C-AVAIL-09"],
+      "scope": "rehome",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'CH', club_id, 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        },
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'L1', club_id, 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club"]
+        }
+      ]
+    },
+    {
+      "name": "ban_printed_not_served",
+      "expected": ["C-AVAIL-10"],
+      "scope": "rehome",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', (SELECT id FROM club WHERE competition_id = 'PL' AND id <> ? AND stub = 0 ORDER BY id LIMIT 1), 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": ["club", "club"]
+        }
+      ]
     }
   ]
 }
