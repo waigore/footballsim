@@ -1913,6 +1913,12 @@ domain = "market_constraints"
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
 # here too: the bootstrap envelope, expiry and options run on the same clock.
+# The UEFA subsequent List A window (#745) is a list act over the squad list and
+# its cap; keep it on the squad_list domain rather than the whole league group.
+[[rules]]
+match = "scripts/sim/market/subsequent_registration.gd*"
+domain = "squad_list"
+
 [[rules]]
 match = "scripts/sim/market/**"
 domain = "league"
