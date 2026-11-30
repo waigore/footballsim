@@ -25,7 +25,8 @@ decline: omit the section (or record N/A + reason); still file.
 
 Autonomous `question` filing ([`elucidate-design-agent`](../elucidate-design-agent/SKILL.md)):
 include the proposal in Required work when rules/constraints apply — no mid-run
-ask; owner can trim on accept via clarify-github-issue.
+ask; owner can trim on accept via clarify-github-issue (accept rewrites onto the
+feature/bug template and keeps Formal verification there).
 
 ## Issue body shape
 

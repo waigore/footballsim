@@ -87,6 +87,18 @@ func test_the_registry_reads_sixteen_tiered_predicates() -> void:
 	assert_eq(MatchReportConstraints.checked_ids().size(), 16, "every predicate needs a check")
 
 
+func test_the_facade_collects_from_event_and_tie_families() -> void:
+	var season := _fresh("facade_families")
+	var events := MatchReportEventChecks.collect()
+	var ties := MatchReportTieChecks.collect()
+	assert_eq(typeof(events), TYPE_ARRAY, "event checks did not return an array")
+	assert_eq(typeof(ties), TYPE_ARRAY, "tie checks did not return an array")
+	var report := MatchReportConstraints.scan("report")
+	assert_true(bool(report.get("ok", false)),
+		"a clean facade scan reported %s" % JSON.stringify(report.get("breaches")))
+	assert_eq(int(report.get("checked", 0)), 16, "the facade did not run every predicate")
+
+
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

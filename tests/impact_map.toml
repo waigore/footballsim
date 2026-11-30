@@ -137,6 +137,8 @@ suites = [
   "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
+  # The cups list card and its pooled Control tree (#514).
+  "test_ui_cups.gd",
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
@@ -918,9 +920,11 @@ domain = "league_ui"
 match = "scripts/ui/league_screen*.gd*"
 domain = "market_ui"
 
+# View builder is screen wiring (#514). Ahead of any later market_ui hit so a
+# pose edit stays on league_ui with pages, not the market surface set.
 [[rules]]
 match = "scripts/ui/league_view.gd*"
-domain = "market_ui"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/wiki_history.gd*"
@@ -2268,6 +2272,11 @@ domain = "shell"
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
+# The cups list card and the pooled list that lays the cards out (#514).
+[[rules]]
+match = "scripts/ui/cup_*.gd*"
+domain = "league_ui"
+
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
 # so a row edit runs league_ui, not only the theme suite.
 [[rules]]
@@ -2449,6 +2458,12 @@ domain = "league_ui"
 # the UI suites that mount those pages, not the whole league sim domain.
 [[rules]]
 match = "scripts/ui/league_book.gd*"
+domain = "league_ui"
+
+# Domestic cups list sheet (#514). Ahead of the broad league_* rule so a cups
+# layout edit runs the UI suites that mount it, not the whole season domain.
+[[rules]]
+match = "scripts/ui/league_cups_sheet.gd*"
 domain = "league_ui"
 
 # The season podium's Control body and its view model (#514). Ahead of the
