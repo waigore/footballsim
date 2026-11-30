@@ -45,6 +45,10 @@ func podium_layout(vp: Vector2, view: Dictionary) -> Array:
 	return podium.layout(vp, view)
 
 
+func podium_layer() -> Control:
+	return podium.body
+
+
 func frame_height(view: Dictionary) -> float:
 	return podium.frame_height(view)
 
@@ -81,8 +85,5 @@ func draw_report_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Arra
 func draw_podium_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	podium.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_podium_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	podium.draw_body(c, vp, fonts, items, view)
 
 # gd-tools: no cover end
