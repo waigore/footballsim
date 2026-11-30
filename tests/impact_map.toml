@@ -181,6 +181,18 @@ suites = [
   "test_league_panel_ui.gd",
 ]
 
+# The League's stats screen as a Control tree (#514): the sheet, its board and
+# the suites that mount or click through it. Narrow so a stats edit does not
+# ride the whole 40-suite league domain and blow the tier-1 budget.
+[domains.stats_ui]
+suites = [
+  "test_ui_stats_board.gd",
+  "test_league_sheets.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -2542,6 +2554,16 @@ domain = "cup_ui"
 [[rules]]
 match = "scripts/ui/chip_pill.gd*"
 domain = "cup_ui"
+
+# The stats screen and the board it pools (#514), ahead of the broad league
+# rule so a stats edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_stats_sheet.gd*"
+domain = "stats_ui"
+
+[[rules]]
+match = "scripts/ui/stats_board.gd*"
+domain = "stats_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
