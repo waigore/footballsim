@@ -140,6 +140,8 @@ suites = [
   # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
   "test_ui_cups.gd",
   "test_ui_cup_rounds.gd",
+  # The report and calendar result lines as Control cards (#514).
+  "test_ui_result_lines.gd",
 
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
@@ -2652,6 +2654,13 @@ domain = "league_ui"
 match = "scripts/ui/league_report_filters.gd*"
 domain = "league_ui"
 
+# The result-block geometry (row heights, columns) the calendar, the plan rows
+# and the report read (#514). Geometry only: the suites that mount those rows
+# cover it, not the season engine.
+[[rules]]
+match = "scripts/ui/league_block.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "league_ui"
@@ -2721,6 +2730,16 @@ domain = "stats_ui"
 [[rules]]
 match = "scripts/ui/stats_board.gd*"
 domain = "stats_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "league_ui"
+
+# The result-line cards and lines the match report and the calendar settle
+# (#514). They ride the hub's thin domain with the report sheet above them.
+[[rules]]
+match = "scripts/ui/result_*.gd*"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"

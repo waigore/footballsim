@@ -73,6 +73,8 @@ var hints := DateHints.new()
 
 var names := InterestNames.new()
 
+var strip := ResultEventList.new()
+
 
 static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dictionary:
 	if not _month_has_fixtures(view):
@@ -137,12 +139,14 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 				y += 18.0
 		var h: float = maxf(22.0, LeagueBlock.height(fx, true))
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
-			"fixture": fx, "rect": Rect2(24.0, y, vp.x - 48.0, h)})
+			"fixture": fx, "played": str(fx.get("status", "")) == "played",
+			"rect": Rect2(24.0, y, vp.x - 48.0, h)})
 		y += h + 2.0
 	var doors := month_door_rects(vp, touch)
 	items.append({"id": "month:-1", "kind": "chip", "label": "<", "pinned": true, "rect": doors[0]})
 	items.append({"id": "month:1", "kind": "chip", "label": ">", "pinned": true, "rect": doors[1]})
 	items.append(LeagueExtra.back_item(touch))
+	strip.settle(items, {}, [])
 	return items
 
 
@@ -164,6 +168,10 @@ static func _cup_only(by_league: Dictionary) -> bool:
 
 func _paint_band(c: CanvasItem, body: Callable) -> void:
 	body.call(c)
+
+func calendar_layer() -> Control:
+	return strip
+
 
 # gd-tools: no cover start
 
@@ -218,17 +226,14 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
 			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
 				head_line, 9, UiChrome.C_GOLD, bold)
 		elif kind == "fixture":
-
-
+			if bool(item.get("played", false)):
+				continue
 			var fx: Dictionary = item["fixture"]
 			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 4)
 			var home_id := str(fx.get("home_club_id", ""))
 			var away_id := str(fx.get("away_club_id", ""))
 			var home_ink := LeagueInterestMark.ink(interest, home_id)
 			var away_ink := LeagueInterestMark.ink(interest, away_id)
-			if str(fx.get("status", "")) == "played":
-				LeagueBlock.paint(c, rect, fx, fonts, names, home_ink, away_ink, true)
-				continue
 			var fy := rect.position.y + 15.0
 			var fx_x := rect.position.x + 8.0
 			var kick := str(fx.get("kickoff_time", ""))

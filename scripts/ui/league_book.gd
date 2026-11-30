@@ -41,6 +41,14 @@ func calendar_layout(vp: Vector2, view: Dictionary) -> Array:
 func report_layout(vp: Vector2, view: Dictionary) -> Array:
 	return report_sheet.layout(vp, view)
 
+
+func calendar_layer() -> Control:
+	return calendar.calendar_layer()
+
+
+func report_layer() -> Control:
+	return report_sheet.strip
+
 func podium_layout(vp: Vector2, view: Dictionary) -> Array:
 	return podium.layout(vp, view)
 
