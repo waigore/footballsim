@@ -182,7 +182,7 @@ func test_an_under_21_player_takes_no_slot() -> void:
 	season.close()
 
 
-func test_the_twenty_sixth_signing_refuses_with_list_full() -> void:
+func test_the_twenty_sixth_signing_is_signed_but_not_registered() -> void:
 	var season := _europe("List Full")
 	var club := _eng_entrant()
 	var seller := _seller()
@@ -192,13 +192,21 @@ func test_the_twenty_sixth_signing_refuses_with_list_full() -> void:
 	var rider := _extra_adult(seller)
 	assert_true(rider != "", "the seller has no adult left")
 	var verdict := SquadListEligibility.verdict(club, "UCL", rider)
-	assert_false(bool(verdict.get("ok", true)), "a full list accepted a signing")
+	assert_false(bool(verdict.get("ok", true)), "a full list accepted a registration")
 	assert_eq(str(verdict.get("code", "")), SquadList.FULL, "the refusal has no code")
 	var agreed := MarketDeals.agree(_propose(season, seller, club, rider,
 		_terms(rider, {"fee": 1_000})), DATE)
-	assert_eq(str(agreed.get("reason", "")), MarketDealRules.LIST,
-		"the engine signed past a full list")
-	assert_eq(str(agreed.get("state", "")), MarketDealRecords.FAILED, "the refused deal stayed live")
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
+		"a full list refused the signing: %s" % str(agreed.get("reason", "")))
+	var done := MarketDeals.seal(str(agreed.get("deal", "")), DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"a full list blocked the signing")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [rider]).get(
+		"club_id", "")), club, "the signing did not move")
+	assert_eq(SquadList.state_of(rider, "UCL"), SquadList.INELIGIBLE,
+		"a signing with no slot reads as registered")
+	assert_eq(str(MarketDealRecords.registration(rider, "UCL").get("reason", "")),
+		SquadList.FULL, "the registration lost its blocking reason")
 	season.close()
 
 

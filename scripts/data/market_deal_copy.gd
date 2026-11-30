@@ -35,6 +35,7 @@ const REASONS := {
 	"non_eu_cap": "OVER THE NON-EU CAP",
 	"no_non_eu_place": "NO NON-EU PLACE",
 	"permit": "NO PERMIT",
+	"keeper_min": "THE TWO-KEEPER FLOOR",
 	"no_clearance": "CLEARANCE FAILED",
 	"god_blocked": "BLOCKED BY GOD",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",

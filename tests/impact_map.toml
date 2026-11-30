@@ -1750,6 +1750,14 @@ match = "scripts/sim/market/market_lists.gd*"
 domain = "squad_quota"
 
 [[rules]]
+match = "scripts/sim/market/market_repair.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_listing.gd*"
+domain = "squad_quota"
+
+[[rules]]
 match = "scripts/sim/market/market_registration.gd*"
 domain = "squad_quota"
 

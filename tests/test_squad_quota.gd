@@ -124,7 +124,7 @@ func test_the_submission_freezes_the_slot_count_until_the_next_window() -> void:
 		"the lapsed exemption stayed frozen past its window")
 
 
-func test_a_lapsed_exemption_can_open_the_next_season_provisional() -> void:
+func test_a_lapsed_exemption_at_the_ceiling_is_repaired_by_the_submission() -> void:
 	var season := _fresh("Quota Lapse")
 	var club := _club()
 	var competition := _competition(club)
@@ -136,23 +136,18 @@ func test_a_lapsed_exemption_can_open_the_next_season_provisional() -> void:
 		"a full but legal list read provisional before the submission")
 	var winter := MarketLists.submit(club, competition, WINTER_DATE)
 	assert_true(bool(winter.get("ok", false)), "the winter submission refused")
-	assert_eq(MarketLists.slots_used(club, competition), MarketLists.SLOTS + 1,
-		"the lapsed exemption did not take a slot")
-	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.PROVISIONAL,
-		"an over-ceiling list did not read provisional")
-	assert_eq(str(MarketLists.list_reading(club, competition)["state"]),
-		MarketRegistration.PROVISIONAL, "the reading lost the provisional state")
+	assert_eq(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
+		"the lapsed exemption was not shed back to the ceiling")
+	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.REGISTERED,
+		"an over-ceiling list was not repaired by the submission")
+	assert_gte(int(winter.get("shed", 0)), 1, "the submission shed nobody")
 
 
-func test_a_provisional_club_only_blocks_new_registrations_with_list_full() -> void:
+func test_a_repaired_club_still_blocks_a_new_registration_without_a_slot() -> void:
 	var season := _fresh("Quota Block")
 	var club := _club()
 	var competition := _competition(club)
 	_fill_to(club, competition, MarketLists.SLOTS)
-	_youth(club, competition, "2005-12-01", 1)
-	MarketLists.submit(club, competition, WINTER_DATE)
-	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.PROVISIONAL,
-		"an over-quota club read legal")
 	var outsider := str(PLDatabase.row(
 		"SELECT p.id FROM player p WHERE p.club_id <> ? AND p.club_id <> '' AND p.age >= 21 "
 		+ "AND p.id NOT IN (SELECT player_id FROM player_registration "
@@ -161,14 +156,14 @@ func test_a_provisional_club_only_blocks_new_registrations_with_list_full() -> v
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club, outsider])
 	var admitted := MarketRegistrationGate.admit(outsider, club, competition)
-	assert_false(bool(admitted.get("ok", true)), "a provisional club admitted a signing")
+	assert_false(bool(admitted.get("ok", true)), "a full list admitted a registration")
 	assert_eq(str(admitted.get("code", "")), "list_full",
-		"the provisional refusal lost its list_full code")
+		"the refusal lost its list_full code")
 	var listed := _listed(club, competition)
 	assert_true(MarketRegistration.selectable(listed, competition),
-		"provisional blocked an existing registration")
+		"a full list blocked an existing registration")
 	assert_false(MarketRegistration.ineligible_ids(club, competition).has(listed),
-		"provisional made an existing player unselectable")
+		"a full list made an existing player unselectable")
 
 
 func test_leaving_a_player_off_the_list_makes_him_unlisted_not_released() -> void:
@@ -176,8 +171,7 @@ func test_leaving_a_player_off_the_list_makes_him_unlisted_not_released() -> voi
 	var club := _club()
 	var competition := _competition(club)
 	_fill_to(club, competition, MarketLists.SLOTS)
-	_youth(club, competition, "2005-12-01", 1)
-	MarketLists.submit(club, competition, WINTER_DATE)
+	_make_over(club, competition)
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.PROVISIONAL,
 		"the probe list never went provisional")
 	var player := _listed(club, competition)
@@ -283,8 +277,7 @@ func test_the_player_page_offers_the_unlist_door_while_the_club_is_provisional()
 	var club := _club()
 	var competition := _competition(club)
 	_fill_to(club, competition, MarketLists.SLOTS)
-	_youth(club, competition, "2005-12-01", 1)
-	MarketLists.submit(club, competition, WINTER_DATE)
+	_make_over(club, competition)
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.PROVISIONAL,
 		"the probe list never went provisional")
 	var player := _listed(club, competition)
@@ -298,8 +291,9 @@ func test_the_player_page_offers_the_unlist_door_while_the_club_is_provisional()
 			if str((item as Dictionary).get("id", "")).begins_with("unlist:"):
 				door = item
 	assert_false(door.is_empty(), "the provisional club's player page has no unlist door")
-	assert_eq(str(door.get("id", "")), "unlist:" + player, "the door names the wrong player")
-	WikiScreenInput._unlist(_fake_screen(), player)
+	assert_eq(str(door.get("id", "")), "unlist:%s:%s" % [player, competition],
+		"the door names the wrong player or list")
+	WikiScreenInput._unlist(_fake_screen(), "%s:%s" % [player, competition])
 	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "the door did not list him off")
 	var repaired := WikiPlayer.page(player)
@@ -317,8 +311,7 @@ func test_the_unlisted_player_reads_unlisted_on_the_club_page() -> void:
 	var club := _club()
 	var competition := _competition(club)
 	_fill_to(club, competition, MarketLists.SLOTS)
-	_youth(club, competition, "2005-12-01", 1)
-	MarketLists.submit(club, competition, WINTER_DATE)
+	_make_over(club, competition)
 	var player := _listed(club, competition)
 	MarketLists.repair(club, player, competition)
 	assert_eq(str(WikiRegistration.flags(club).get(player, "")),
@@ -336,10 +329,257 @@ func test_the_unlisted_player_reads_unlisted_on_the_club_page() -> void:
 	assert_true(found, "the club page squad table shows no UNLISTED row")
 
 
+func test_five_seasons_of_rollover_leave_every_list_legal() -> void:
+	var season := _fresh("Quota Five Seasons")
+	for round in range(5):
+		_play_all(season)
+		season.record.standings.recompute()
+		season.save.set_status("complete")
+		season.save.reload()
+		var result := SeasonRollover.apply(season)
+		assert_true(bool(result.get("ok", false)),
+			"season %d did not roll over" % season.save.season_index())
+		for row in PLDatabase.rows(
+				"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
+				+ "ORDER BY id;"):
+			var club_id := str(row.get("id", ""))
+			var competition_id := str(row.get("competition_id", ""))
+			var state := MarketRegistration.state_of(club_id, competition_id)
+			assert_in(state, [MarketRegistration.REGISTERED, MarketRegistration.SHORT,
+				MarketRegistration.PROVISIONAL],
+				"%s reads %s at %s" % [club_id, state, competition_id])
+			var blocking := MarketRepair.blocking_of(club_id, competition_id)
+			assert_eq(state == MarketRegistration.SHORT, blocking != "",
+				"%s reads %s with blocking %s" % [club_id, state, blocking])
+		var unlisted_with_room := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM player_registration r "
+			+ "JOIN club c ON c.id = r.club_id WHERE r.state = 'unlisted' "
+			+ "AND r.competition_id = c.competition_id "
+			+ "AND (SELECT COUNT(*) FROM player_registration o WHERE o.club_id = r.club_id "
+			+ "AND o.competition_id = r.competition_id AND o.state <> 'closed' "
+			+ "AND o.state <> 'unlisted' AND o.u21_exempt = 0) < 25;").get("n", 0))
+		assert_eq(unlisted_with_room, 0,
+			"season %d keeps players unlisted while the list has room" % round)
+
+
+func _play_all(_season: LeagueSeason) -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows("SELECT id FROM league_fixture WHERE status <> 'played';"):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+
+
 class FakeScreen extends RefCounted:
 	var state := WikiUiState.new()
 
 
 func _fake_screen() -> FakeScreen:
 	return FakeScreen.new()
+
+
+func _other_club() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 AND id <> ? "
+		+ "ORDER BY id LIMIT 1;", [_club()]).get("id", ""))
+
+
+func _make_over(club_id: String, competition_id: String) -> void:
+	var rider := str(PLDatabase.row(
+		"SELECT p.id FROM player p WHERE p.club_id <> ? AND p.club_id <> '' AND p.age >= 21 "
+		+ "AND p.id NOT IN (SELECT player_id FROM player_registration "
+		+ "WHERE competition_id = ?) ORDER BY p.id LIMIT 1;",
+		[club_id, competition_id]).get("id", ""))
+	assert_true(rider != "", "the league ran out of adults")
+	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
+		[club_id, rider])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
+		+ "kind, state, reason, deal_id, season_index, u21_exempt) "
+		+ "VALUES (?, ?, ?, 'permanent', 'registered', '', '', 0, 0);",
+		[rider, competition_id, club_id])
+
+
+func _adult_elsewhere(exclude: Array) -> String:
+	var marks := PackedStringArray()
+	for _i in range(exclude.size()):
+		marks.append("?")
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id <> '' AND age >= 21 "
+		+ "AND id NOT IN (" + ", ".join(marks) + ") ORDER BY id LIMIT 1;",
+		exclude).get("id", ""))
+
+
+func test_the_submission_repairs_an_over_ceiling_club_without_the_player() -> void:
+	var season := _fresh("Quota Auto Repair")
+	var club := _club()
+	var competition := _competition(club)
+	_fill_to(club, competition, MarketLists.SLOTS)
+	_youth(club, competition, "2005-12-01", 1)
+	var early := MarketLists.submit(club, competition, OPEN_DATE)
+	assert_true(bool(early.get("ok", false)), "the summer submission refused")
+	var late := MarketLists.submit(club, competition, WINTER_DATE)
+	assert_true(bool(late.get("ok", false)), "the winter submission refused")
+	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.REGISTERED,
+		"the submission left the club over its ceiling")
+	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
+		"the submission did not shed back to the ceiling")
+	assert_gte(int(late.get("shed", 0)), 1, "the submission sheds nobody")
+
+
+func test_a_player_left_off_returns_at_the_next_submission() -> void:
+	var season := _fresh("Quota Relist")
+	var club := _club()
+	var competition := _competition(club)
+	_fill_to(club, competition, MarketLists.SLOTS)
+	_make_over(club, competition)
+	MarketLists.submit(club, competition, WINTER_DATE)
+	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
+		"the club is over the ceiling after the shed")
+	var unlisted := str(PLDatabase.row(
+		"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = ? "
+		+ "AND state = 'unlisted' ORDER BY player_id LIMIT 1;",
+		[club, competition]).get("player_id", ""))
+	assert_true(unlisted != "", "the shed left nobody unlisted")
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = 'closed', reason = 'moved' "
+		+ "WHERE rowid = (SELECT r.rowid FROM player_registration r "
+		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state = 'registered' "
+		+ "AND r.u21_exempt = 0 AND r.player_id <> ? ORDER BY r.player_id LIMIT 1);",
+		[club, competition, unlisted])
+	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS - 1,
+		"the freed slot did not open room")
+	var reopened := MarketLists.submit(club, competition, WINTER_DATE)
+	assert_true(bool(reopened.get("ok", false)), "the follow-up submission refused")
+	assert_gte(int(reopened.get("relisted", 0)), 1, "nobody was listed again")
+	assert_eq(str(MarketRegistration.row(unlisted, competition).get("state", "")),
+		MarketRegistration.REGISTERED, "the unlisted player never returned")
+
+
+func test_a_club_inside_the_ceiling_that_breaks_a_floor_reads_short() -> void:
+	var season := _fresh("Quota Short")
+	var club := _club()
+	var competition := _competition(club)
+	_fill_to(club, competition, MarketLists.SLOTS - 6)
+	PLDatabase.execute(
+		"UPDATE player SET homegrown_club_id = '' WHERE club_id = ?;", [club])
+	PLDatabase.execute(
+		"UPDATE player_registration SET homegrown_club_id = '' WHERE club_id = ? "
+		+ "AND competition_id = ?;", [club, competition])
+	var counts := MarketRegistration.tally(club, competition)
+	var reasons := MarketEligibility.breaches(competition, "ENG", counts)
+	assert_in("homegrown_min", reasons, "an empty homegrown count passed the floor")
+	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
+		"the probe list is over the ceiling")
+	assert_eq(MarketRepair.blocking_of(club, competition), "homegrown_min",
+		"the reading lost the blocking quota")
+	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.SHORT,
+		"a list inside the ceiling but short of a floor is not SHORT")
+	var page := WikiTeam.page(club)
+	var named := false
+	for block in page.get("blocks", []):
+		var row: Dictionary = block
+		if str(row.get("k", "")) == "note" and str(row.get("text", "")).contains("BLOCKED BY"):
+			named = true
+	assert_true(named, "the club page names no blocking quota")
+
+
+func test_release_pays_the_payoff_and_leaves_a_free_agent() -> void:
+	var season := _fresh("Quota Release")
+	var club := _club()
+	var competition := _competition(club)
+	var player := _listed(club, competition)
+	var contract := MarketDealRecords.active_contract(player)
+	assert_false(contract.is_empty(), "the probe player has no contract")
+	var wage := int(contract.get("wage", 0))
+	assert_gt(wage, 0, "the probe player has no wage")
+	var cash_before := MarketFinance.cash(club)
+	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	assert_true(bool(out.get("ok", false)), "the release refused: %s" % str(out.get("code", "")))
+	var payoff := int(out.get("payoff", 0))
+	assert_gt(payoff, 0, "the release charged nothing")
+	assert_eq(MarketFinance.cash(club), cash_before - payoff, "the payoff did not leave the books")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
+		"club_id", "")), "", "the released player stayed at the club")
+	assert_eq(str(PLDatabase.row(
+		"SELECT status FROM player_contract WHERE player_id = ? ORDER BY start_date DESC LIMIT 1;",
+		[player]).get("status", "")), "released", "the contract is still active")
+	assert_true(MarketContracts.free_agents(400).any(func(row): return str(
+		(row as Dictionary).get("id", "")) == player), "the released player is no free agent")
+	var news := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_news WHERE kind = 'released' AND player_id = ?;",
+		[player]).get("n", 0))
+	assert_eq(news, 1, "the release wrote no news line")
+
+
+func test_release_refuses_to_drop_the_club_below_a_playable_squad() -> void:
+	var season := _fresh("Quota Release Floor")
+	var club := _club()
+	var competition := _competition(club)
+	var squad := PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [club])
+	var spare := squad.size() - 11
+	for index in range(spare):
+		PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;",
+			[str((squad[squad.size() - 1 - index] as Dictionary)["id"])])
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
+	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	assert_false(bool(out.get("ok", true)), "a release dropped the club below eleven")
+	assert_eq(str(out.get("code", "")), "not_safe", "the floor refusal lost its code")
+
+
+func test_a_full_list_no_longer_refuses_a_signing_or_a_loan_in() -> void:
+	var season := _fresh("Quota Acquisition")
+	var buyer := _club()
+	var competition := _competition(buyer)
+	var seller := _other_club()
+	_fill_to(buyer, competition, MarketLists.SLOTS)
+	var seller_player := _adult_elsewhere([buyer])
+	assert_true(seller_player != "", "the league ran out of players")
+	PLDatabase.execute("UPDATE player SET club_id = ?, nationality = 'England', homegrown_club_id = ? WHERE id = ?;", [seller, seller, seller_player])
+	PLDatabase.execute("DELETE FROM player_registration WHERE player_id = ?;", [seller_player])
+	while MarketLists.slots_used(buyer, competition) < MarketLists.SLOTS:
+		var filler := str(PLDatabase.row(
+			"SELECT p.id FROM player p WHERE p.age >= 21 AND p.id <> ? AND p.id NOT IN "
+			+ "(SELECT player_id FROM player_registration WHERE competition_id = ?) "
+			+ "ORDER BY p.id LIMIT 1;", [seller_player, competition]).get("id", ""))
+		assert_true(filler != "", "the league ran out of adults to fill the list")
+		PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = ? WHERE id = ?;",
+			[buyer, buyer, filler])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
+			+ "kind, state, reason, deal_id, season_index, u21_exempt) "
+			+ "VALUES (?, ?, ?, 'permanent', 'registered', '', '', 0, 0);",
+			[filler, competition, buyer])
+	assert_eq(MarketLists.slots_used(buyer, competition), MarketLists.SLOTS,
+		"the buyer's list is not full before the signing")
+	var terms := {"fee": 1_000, "wage": 5000, "years": 2, "agent_fee": 0, "signing_bonus": 0,
+		"sell_on": 0.0}
+	var deal := str(MarketDeals.propose(season.save, seller, buyer, seller_player, terms,
+		OPEN_DATE).get("deal", ""))
+	assert_true(deal != "", "the deal was not proposed")
+	var agreed := MarketDeals.agree(deal, OPEN_DATE, {})
+	assert_ne(str(agreed.get("reason", "")), MarketDealRules.LIST,
+		"a full list refused the signing with %s" % str(agreed.get("reason", "")))
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
+		"a full list blocked the agreement: %s" % str(agreed.get("reason", "")))
+	var done := MarketDeals.seal(deal, OPEN_DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"a full list blocked the signing: %s" % str(done.get("reason", "")))
+	var registration := MarketDealRecords.registration(seller_player, competition)
+	assert_eq(str(registration.get("state", "")), MarketRegistration.INELIGIBLE,
+		"the signing registered despite the full list")
+	assert_eq(str(registration.get("reason", "")), "list_full",
+		"the unregistered signing lost its blocking reason")
+	var loan_player := _adult_elsewhere([buyer, seller_player])
+	assert_true(loan_player != "", "the league ran out of players to loan")
+	var loan_terms := {"wage": 5000, "wage_loanee": 5000, "fee": 0, "option_kind": "none",
+		"buy_fee": 0, "years": 1, "trigger_kind": "", "start_date": OPEN_DATE}
+	var loan := str(MarketLoans.propose(season.save, seller, buyer, loan_player, loan_terms,
+		OPEN_DATE).get("loan", ""))
+	assert_true(loan != "", "the loan was not proposed")
+	var sealed := MarketLoans.seal(loan, OPEN_DATE)
+	assert_ne(str(sealed.get("reason", "")), "list_full",
+		"a full list refused the loan-in")
 
