@@ -25,12 +25,13 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-WAGE-03 | `wage03`, `C_WAGE_03` |
 | C-ARREARS-01 | `arrears01`, `C_ARREARS_01` |
 | C-ARREARS-02 | `arrears02`, `C_ARREARS_02` |
+| C-PERMIT-01 | `permit01`, `C_PERMIT_01` |
 | C-PRIZE-01 | `prize01`, `C_PRIZE_01` |
 | C-PRIZE-02 | `prize02`, `C_PRIZE_02` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
-`Event`, `Registration`, `Rollback`, plus the wage, arrears and prize signatures
-`WageBook`, `Wallet`, `OverrideStamp` and `PrizeBook`. The deal commands keep
+`Event`, `Registration`, `Rollback`, plus the wage, arrears, prize and permit signatures
+`WageBook`, `Wallet`, `OverrideStamp`, `PrizeBook` and `Permit`. The deal commands keep
 `4 Deal, 3 Club, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
 2 Rollback, 3 ForceStamp, 8 Int`; the wage and arrears checks run alone at
 `3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int` and the prize checks at
@@ -50,6 +51,7 @@ counterexample fails the job.
 | `broken/wage_skipped.als` | C-WAGE-01 |
 | `broken/arrears_ignored.als` | C-ARREARS-01 |
 | `broken/tv_twin.als` | C-PRIZE-02 |
+| `broken/permit_voided.als` | C-PERMIT-04 |
 
 ## Run
 

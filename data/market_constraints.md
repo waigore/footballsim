@@ -36,7 +36,7 @@ deferred table may only name them.
 | C-DEAL-01 | Validator order: window, club, terms, consent, cash, `wage_budget`, ffp, list, and the same order runs at propose, agree and seal. | A |
 | C-DEAL-02 | `signed`, money, contract, registration and the `signed` deal event commit in one transaction; news is a projection written after commit. | A, C |
 | C-DEAL-03 | At most one live deal per player. | A |
-| C-ELIG-01 | Selectable implies registration not ineligible and list/permit ok. | A |
+| C-ELIG-01 | Selectable implies a registration row that is not `ineligible`, `pending` or `unlisted`. | A |
 | C-ELIG-02 | League fixtures never cup-tie; one domestic cup never bars another; single-match supercups never cup-tie. | A, C |
 | C-ELIG-03 | Cup-tied appearance iff pitch entry (starter or used substitute); unused bench and friendlies do not count; AUTO and WATCH agree. | A, B |
 | C-ELIG-04 | FA Cup and other non-EFL domestic cups: at most two clubs per season and at most one club per round. | A, B, C |
@@ -61,6 +61,10 @@ deferred table may only name them.
 | C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | A, B, C |
 | C-ARREARS-01 | After a month tick, the persisted `in_arrears` flag equals cash < 0 for every club with a `club_finance` row; a later tick that restores cash >= 0 clears it. | A, B, C |
 | C-ARREARS-02 | While in arrears, `MarketRegistrationGate.admit` refuses an incoming registration with code `arrears`, except on the completeness top-up path or under a force stamp (reason `arrears_override`). | A, B, C |
+| C-PERMIT-01 | A registration reads `ineligible` for `permit` exactly when the player's nationality is non-EU for the club's association and his overall rating is under that association's published floor; a matching association never fails. | A, B, C |
+| C-PERMIT-02 | Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality. | A |
+| C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list. | A |
+| C-PERMIT-04 | No deal is refused for `permit`; the inspector's preview equals the commit's verdict. | A |
 
 ## Plant corpus
 

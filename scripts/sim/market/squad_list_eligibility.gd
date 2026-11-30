@@ -6,8 +6,8 @@ static func trained(player_id: String, club_id: String) -> bool:
 	var player := PLDatabase.row("SELECT nationality FROM player WHERE id = ?;", [player_id])
 	if player.is_empty():
 		return false
-	var nations: Variant = SquadList.NATIONS.get(SquadList.association(club_id), [])
-	return (nations as Array).has(str(player.get("nationality", "")))
+	return MarketEligibility.is_association_trained(str(player.get("nationality", "")),
+		SquadList.association(club_id))
 
 
 static func exempt(player_id: String, competition_id: String = "") -> bool:

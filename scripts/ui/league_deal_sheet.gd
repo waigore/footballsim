@@ -118,8 +118,13 @@ func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
 			var ink: Color = UiChrome.C_GOLD if bool(row.get("ok", false)) else UiChrome.C_DANGER
 			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5
 				+ UiChrome.RISE), str(row.get("name", "")).to_upper(), 10, ink, bold)
+			var right := "OK"
+			if not bool(row.get("ok", false)):
+				right = str(row.get("code", ""))
+			elif str(row.get("name", "")) == "permit":
+				right = str(row.get("detail", ""))
 			UiChrome.text_r(c, rect.end.x, rect.position.y + rect.size.y * 0.5 + UiChrome.RISE,
-				str(row.get("code", "")) if not bool(row.get("ok", false)) else "OK", 10, ink, med)
+				right, 10, ink, med)
 		elif kind == "step":
 			var row: Dictionary = item["row"]
 			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5

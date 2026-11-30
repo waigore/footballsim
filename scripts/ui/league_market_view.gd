@@ -132,6 +132,9 @@ static func deal(screen: Object) -> Dictionary:
 	if cup_tied != "":
 		checks.append({"name": MarketDealCopy.REASON_CUP_TIED, "ok": true,
 			"code": MarketDealCopy.REASON_CUP_TIED, "detail": cup_tied})
+	var permit := _permit_preview(deal)
+	if not permit.is_empty():
+		checks.append(permit)
 	var terms: Array = [
 		["PLAYER", player_name(str(deal.get("player_id", "")))],
 		["FROM", club_name(str(deal.get("from_club_id", "")))],
@@ -152,6 +155,22 @@ static func deal(screen: Object) -> Dictionary:
 		"can_act": str(deal.get("state", "")) != MarketDealRecords.SIGNED
 			and (bool(window.get("open", false)) or free),
 	}
+
+
+static func _permit_preview(deal: Dictionary) -> Dictionary:
+	if not MarketRegistration.available():
+		return {}
+	var player := str(deal.get("player_id", ""))
+	var buyer := str(deal.get("to_club_id", ""))
+	if player == "" or buyer == "":
+		return {}
+	var verdict := MarketRegistrationGate.permit(player, buyer)
+	if bool(verdict.get("ok", true)):
+		return {}
+	var ovr := int(verdict.get("ovr", 0))
+	var floor := int(verdict.get("floor", 0))
+	return {"name": "permit", "ok": true, "code": MarketRegistration.PERMIT,
+		"detail": MarketDealCopy.permit_preview(ovr, floor)}
 
 
 static func _cup_tied_note(deal: Dictionary) -> String:

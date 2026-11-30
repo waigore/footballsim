@@ -127,7 +127,7 @@
     },
     {
       "id": "C-ELIG-01",
-      "text": "Selectable implies registration not ineligible and list/permit ok.",
+      "text": "Selectable implies a registration row that is not ineligible, pending or unlisted.",
       "tiers": [
         "A"
       ],
@@ -303,6 +303,30 @@
       "text": "While in arrears, MarketRegistrationGate.admit refuses an incoming registration with code arrears, except on the completeness top-up path or under a force stamp (reason arrears_override).",
       "tiers": ["A", "B", "C"],
       "scope": "arrears"
+    },
+    {
+      "id": "C-PERMIT-01",
+      "text": "A registration reads ineligible for permit exactly when the player's nationality is non-EU for the club's association and his overall rating is under that association's published floor; a matching association never fails.",
+      "tiers": ["A", "B", "C"],
+      "scope": "permit"
+    },
+    {
+      "id": "C-PERMIT-02",
+      "text": "Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality.",
+      "tiers": ["A"],
+      "scope": "permit"
+    },
+    {
+      "id": "C-PERMIT-03",
+      "text": "An ineligible registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list.",
+      "tiers": ["A"],
+      "scope": "permit"
+    },
+    {
+      "id": "C-PERMIT-04",
+      "text": "No deal is refused for permit; the inspector's preview equals the commit's verdict.",
+      "tiers": ["A"],
+      "scope": "permit"
     }
   ]
 }

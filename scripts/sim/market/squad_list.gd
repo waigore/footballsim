@@ -14,13 +14,6 @@ const UNLISTED := "unlisted"
 
 const FULL := "list_full"
 
-const NATIONS := {
-	"ENG": ["England", "ENG"],
-	"ESP": ["Spain", "ESP"],
-	"GER": ["Germany", "GER"],
-	"ITA": ["Italy", "ITA"],
-}
-
 static var _ready_path := ""
 static var _ready := false
 

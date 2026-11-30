@@ -146,13 +146,18 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 		state = SquadList.INELIGIBLE
 	if not MarketRegistration.available():
 		return {"ok": true, "state": state}
+	var permit := MarketRegistrationGate.permit(player_id, buyer)
+	var permit_state := MarketRegistration.OK
+	var permit_reason := ""
+	if not bool(permit.get("ok", true)):
+		permit_state = MarketRegistration.INELIGIBLE
+		permit_reason = MarketRegistration.PERMIT
 	if state == SquadList.INELIGIBLE:
 		var player := MarketRegistration.player_of(player_id)
 		if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
 				SquadList.INELIGIBLE, MarketDealRules.LIST, str(deal.get("id", "")), season_index,
 				str(player.get("homegrown_club_id", "")),
-				MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-				MarketDealRules.LIST):
+				MarketEligibility.association_of_club(club), permit_state, permit_reason):
 			writes_ok = false
 	else:
 		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
@@ -169,8 +174,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 					SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
 					str(deal.get("id", "")), season_index,
 					str(signed.get("homegrown_club_id", "")),
-					MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-					str(registered.get("code", MarketDealRules.LIST))):
+					MarketEligibility.association_of_club(club), permit_state, permit_reason):
 				writes_ok = false
 			state = SquadList.INELIGIBLE
 	var refused := state == SquadList.INELIGIBLE

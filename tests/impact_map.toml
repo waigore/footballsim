@@ -1767,6 +1767,47 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# The labour permit (#713): the one nationality table, the non-EU test, the
+# permit bar and the copy an inspector and a player page read. Its own domain
+# so a nationality or permit edit runs the permit, registration and UI suites.
+[domains.market_permit]
+suites = [
+  "test_market_permit.gd",
+  "test_market_permit_ui.gd",
+  "test_market_registration.gd",
+  "test_market_deals.gd",
+  "test_market_constraints.gd",
+  "test_squad_list.gd",
+  "test_market_ui.gd",
+  "test_wiki_model.gd",
+]
+
+# The labour permit (#713): the nationality table, its reader, the permit test
+# and the copy. Ahead of the broad sim/market rule so an edit stays narrow.
+[[rules]]
+match = "data/nationalities.json"
+domain = "market_permit"
+
+[[rules]]
+match = "scripts/data/market_nationalities.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tests/test_market_permit.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tests/test_market_permit_ui.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "market_permit"
+
+[[rules]]
+match = "tools/formal/market/**"
+domain = "market_constraints"
+
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
 # here too: the bootstrap envelope, expiry and options run on the same clock.

@@ -34,39 +34,19 @@ static func association_of_club(club: Dictionary) -> String:
 
 
 static func association_of_nationality(nationality: String) -> String:
-	match nationality.strip_edges():
-		"England", "ENG":
-			return "ENG"
-		"Spain", "ESP":
-			return "ESP"
-		"Germany", "GER":
-			return "GER"
-		"Italy", "ITA":
-			return "ITA"
-	return ""
-
-
-static func eu_nationalities() -> Dictionary:
-	var out := {}
-	for name in MarketRules.section("registration").get("eu_nationalities", []):
-		out[str(name)] = true
-	for pair in [["England", "ENG"], ["Spain", "ESP"], ["Germany", "GER"], ["Italy", "ITA"]]:
-		out[str(pair[0])] = true
-		out[str(pair[1])] = true
-	return out
+	return MarketNationalities.association_of(nationality)
 
 
 static func is_non_eu(nationality: String, association: String) -> bool:
-	var key := nationality.strip_edges()
-	if key == "":
+	if nationality.strip_edges() == "":
 		return false
-	if association_of_nationality(key) == association:
+	if MarketNationalities.association_of(nationality) == association:
 		return false
-	return not eu_nationalities().has(key)
+	return not MarketNationalities.is_eu(nationality)
 
 
 static func is_association_trained(nationality: String, association: String) -> bool:
-	return association != "" and association_of_nationality(nationality) == association
+	return association != "" and MarketNationalities.association_of(nationality) == association
 
 
 static func is_homegrown(player: Dictionary, club_id: String) -> bool:
@@ -87,10 +67,7 @@ static func non_eu_cap(association: String) -> int:
 
 
 static func permit_threshold(association: String) -> int:
-	var table: Variant = MarketRules.section("registration").get("permit_min_ovr", {})
-	if table is Dictionary:
-		return int((table as Dictionary).get(association, 0))
-	return 0
+	return MarketNationalities.permit_floor(association)
 
 
 static func is_uefa(competition_id: String) -> bool:
@@ -147,8 +124,12 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 			reasons.append("homegrown_min")
 		var cap := non_eu_cap(association)
 		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
-			reasons.append("non_eu_cap")
+			reasons.append(non_eu_code(cap))
 	return reasons
+
+
+static func non_eu_code(cap: int) -> String:
+	return "no_non_eu_place" if cap == 0 else "non_eu_cap"
 
 
 static func admits(competition_id: String, association: String, counts: Dictionary,
@@ -187,5 +168,5 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 			reasons.append("homegrown_min")
 		var cap := non_eu_cap(association)
 		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
-			reasons.append("non_eu_cap")
+			reasons.append(non_eu_code(cap))
 	return reasons
