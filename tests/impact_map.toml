@@ -1187,6 +1187,10 @@ match = "scripts/sim/match_engine/match_engine_actions.gd*"
 domain = "finishing"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "finishing"
+
+[[rules]]
 match = "scripts/sim/shared/match_contact.gd*"
 domain = "match_engine"
 
