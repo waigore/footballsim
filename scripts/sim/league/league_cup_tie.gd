@@ -166,6 +166,8 @@ static func install_round(competition_id: String, round_id: String, position: in
 		for leg in range(1, legs + 1):
 			_install_leg(competition_id, round_id, position, i, leg, home, away,
 				first_date, second_date, id_prefix, season_index)
+	LeagueInterest.note_install()
+	LeagueInterest.resync()
 	FixturesConstraints.scan("fixtures")
 
 

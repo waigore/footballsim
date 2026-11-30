@@ -2,7 +2,7 @@ class_name LeagueEuropeTies
 extends RefCounted
 
 
-static func qualifying(competition_id: String) -> Array:
+static func qualifying(competition_id: String, interests: Array = []) -> Array:
 	var out: Array = []
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
@@ -11,7 +11,7 @@ static func qualifying(competition_id: String) -> Array:
 		if not LeagueUefa.has_stage(competition_id, round_id):
 			continue
 		var ties := rows(competition_id, round_id, drop_map(competition_id, round_id),
-			arrivals(competition_id, round_id))
+			arrivals(competition_id, round_id), interests)
 		if ties.is_empty():
 			continue
 		var rule := LeagueUefa.round_rule(competition_id, round_id)
@@ -21,7 +21,7 @@ static func qualifying(competition_id: String) -> Array:
 	return out
 
 
-static func bracket(competition_id: String) -> Array:
+static func bracket(competition_id: String, interests: Array = []) -> Array:
 	var out: Array = []
 	for round_id in LeagueEurope.KO_ROUNDS:
 		if not LeagueUefa.has_stage(competition_id, round_id):
@@ -30,12 +30,13 @@ static func bracket(competition_id: String) -> Array:
 		out.append({"id": round_id, "title": LeagueEurope.round_title(competition_id, round_id),
 			"date": str(rule.get("date", "")), "legs": int(rule.get("legs", 1)),
 			"complete": LeagueUefa.stage_complete(competition_id, round_id),
-			"ties": rows(competition_id, round_id, {}, {})})
+			"ties": rows(competition_id, round_id, {}, {}, interests)})
 	return out
 
 
 static func rows(competition_id: String, round_id: String, drops: Dictionary,
-		arrivals_by_club: Dictionary) -> Array:
+		arrivals_by_club: Dictionary, interests: Array = []) -> Array:
+	var followed := LeagueInterestMark.set_of(interests)
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index;",
@@ -56,6 +57,7 @@ static func rows(competition_id: String, round_id: String, drops: Dictionary,
 			"extra_time": int(row["extra_time"]) == 1, "played": played, "legs": legs,
 			"fixture": open_leg(legs), "report_leg": last_played(legs),
 			"watched": watched(legs),
+			"followed": followed.has(home) or followed.has(away),
 			"agg": agg(home, away, home_goals, away_goals, played),
 			"drop": {} if not played or winner == "" else _one(drops, away if winner == home else home),
 			"arrival": _arrival(arrivals_by_club, home, away),

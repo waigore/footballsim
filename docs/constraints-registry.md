@@ -1,7 +1,8 @@
 # Constraint registries
 
 One schema, one checker, one owner per shared fact (#676). The market stack is
-the template; the six season domains reuse it.
+the template; the six season domains reuse it, and interest adds the follow
+rule.
 
 ## Files
 
