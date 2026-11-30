@@ -65,6 +65,8 @@ static func _terms(terms: Dictionary, date: String) -> Dictionary:
 		return fail(BUY_TERMS, "the trigger is unknown")
 	if kind == "obligation" and int(terms.get("buy_fee", 0)) <= 0:
 		return fail(BUY_TERMS, "an obligation needs a fee")
+	if kind == "obligation" and trigger == "":
+		return fail(BUY_TERMS, "an obligation needs a trigger")
 	if kind != "none" and int(terms.get("buy_fee", 0)) < 0:
 		return fail(BUY_TERMS, "the buy fee is negative")
 	var wage := int(terms.get("wage", 0))

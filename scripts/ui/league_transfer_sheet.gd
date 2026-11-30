@@ -54,9 +54,16 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		y += 24.0
 		for item in loans:
 			var loan: Dictionary = item
-			items.append({"id": "", "kind": "loan", "row": loan,
+			var door := "deal:" + str(loan.get("exercise_deal", "")) \
+				if str(loan.get("exercise_deal", "")) != "" else ""
+			items.append({"id": door, "kind": "loan", "row": loan,
 				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-			if bool(loan.get("can_recall", true)):
+			if str(loan.get("exercise_deal", "")) == "" and bool(loan.get("can_exercise", false)):
+				items.append({"id": "god:exercise:" + str(loan.get("id", "")), "kind": "button",
+					"label": "EXERCISE", "primary": false,
+					"rect": Rect2(vp.x - 24.0 - 120.0, y + 4.0, 120.0,
+						UiChrome.tap_h(28.0, touch))})
+			elif bool(loan.get("can_recall", true)):
 				items.append({"id": "god:recall:" + str(loan.get("id", "")), "kind": "button",
 					"label": "RECALL", "primary": false,
 					"rect": Rect2(vp.x - 24.0 - 120.0, y + 4.0, 120.0,

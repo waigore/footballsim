@@ -123,6 +123,26 @@ static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Diction
 		return {"ok": false, "reason": "no_loan"}
 	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
 		return answer(loan_id)
+	return _convert(loan, date, mode, true)
+
+
+static func exercise_option(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
+	var loan := MarketLoanRecords.load(loan_id)
+	if loan.is_empty():
+		return {"ok": false, "reason": "no_loan"}
+	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
+		return answer(loan_id)
+	if str(loan.get("option_kind", "none")) != "option":
+		var out := answer(loan_id)
+		out["ok"] = false
+		out["reason"] = "not_an_option"
+		return out
+	return _convert(loan, date, mode, false)
+
+
+static func _convert(loan: Dictionary, date: String, mode: Dictionary,
+		skip: bool) -> Dictionary:
+	var loan_id := str(loan.get("id", ""))
 	var parent := str(loan.get("parent_club_id", ""))
 	var loanee := str(loan.get("loanee_club_id", ""))
 	var player_id := str(loan.get("player_id", ""))
@@ -141,8 +161,10 @@ static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Diction
 	var deal_id := str(deal.get("deal", ""))
 	if deal_id == "":
 		return {"ok": false, "reason": "no_deal"}
-	PLDatabase.execute("UPDATE deal SET kind = 'loan_converted', season_index = ? WHERE id = ?;",
-		[int(loan.get("season_index", 0)), deal_id])
+	PLDatabase.execute(
+		"UPDATE deal SET kind = ?, season_index = ? WHERE id = ?;",
+		["loan_converted" if skip else "loan_option",
+			int(loan.get("season_index", 0)), deal_id])
 	if bool(mode.get("force", false)):
 		PLDatabase.execute("UPDATE deal SET god = 'force' WHERE id = ?;", [deal_id])
 	MarketLoanRecords.update(loan_id, {"deal_id": deal_id})
