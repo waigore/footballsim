@@ -31,9 +31,8 @@ clip per goal event (`C-MATCH-11`), its clip count equals the saved score
 (`C-MATCH-12`), and its clips list in minute order with the running score ending
 at the saved score (`C-MATCH-13`).
 
-The report scope checks the `match_event` rows; the clips scope reads
-`league_fixture` and `goal_highlight` for played fixtures, so clips are checked
-against the saved score rather than the event list alone.
+Report scope checks `match_event` rows; clips scope reads `league_fixture` and
+`goal_highlight` for played fixtures against the saved score.
 
 ## Checker
 
@@ -66,9 +65,10 @@ scope, or a corpus with no control plant.
 
 ## Dispatch
 
-The oracle exposes `MatchReportConstraints.scan("report")` and an inert
-`after_report()` gated by `audit_enabled`. The tests call `scan` directly on a
-seeded save; the dispatch hook can be armed once the shared commit point lands.
+`MatchReportConstraints.scan("report"|"clips")` plus inert `after_report()` /
+`after_clips(fixture_id)` gated by `audit_enabled`. `MatchReportClips` holds
+the clip checks. Tests call `scan` on a seeded save; the clip hook can be armed
+once the shared commit point lands.
 
 ## Wiki
 

@@ -335,6 +335,93 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 		_probe(name)
 
 
+func test_a_settled_day_keeps_one_clip_per_goal_against_the_score() -> void:
+	var season := _fresh("clips_green")
+	season.advance()
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"a settled day reported %s" % JSON.stringify(report.get("breaches")))
+	for fx in season.record.fixtures.all():
+		var fixture_id := str(fx["id"])
+		if str(fx.get("status", "")) != "played":
+			continue
+		var goals := 0
+		for e in season.record.report.events(fixture_id):
+			if str(e.get("kind", "")) == "goal":
+				goals += 1
+		assert_eq(season.record.clips.list(fixture_id).size(), goals,
+			"%s clips do not cover its goals" % fixture_id)
+
+
+func test_a_clip_naming_an_outsider_is_reported() -> void:
+	var found := MatchReportClips.evaluate(
+		[{"kind": "goal", "club_id": "ENG-MCI1"}],
+		[{"minute": 20, "club_id": "ENG-ARS1"}],
+		"ENG-MUN1", "ENG-MCI1", 0, 1)
+	var ids := _ids({"breaches": found})
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_RUNNING),
+		"a clip naming neither side was not reported (got %s)" % str(ids))
+
+
+func test_a_pending_or_unknown_fixture_reports_nothing() -> void:
+	var season := _fresh("clips_pending")
+	var pending := ""
+	for fx in season.record.fixtures.all():
+		if str(fx.get("status", "")) != "played":
+			pending = str(fx["id"])
+			break
+	assert_true(pending != "", "the fresh season has no pending fixture")
+	assert_eq(MatchReportClips.breaches(pending).size(), 0,
+		"a pending fixture reported a breach")
+	assert_eq(MatchReportClips.breaches("no-such-fixture").size(), 0,
+		"an unknown fixture reported a breach")
+
+
+func test_the_clip_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
+	var season := _fresh("clips_audit")
+	season.advance()
+	var fixture_id := str(PLDatabase.row(
+		"SELECT fixture_id FROM goal_highlight ORDER BY fixture_id LIMIT 1;").get(
+		"fixture_id", ""))
+	MatchReportConstraints.audit_enabled = false
+	var idle := MatchReportConstraints.after_clips(fixture_id)
+	assert_true(bool(idle.get("skipped", false)), "the idle clip audit did not skip")
+	var blank := MatchReportConstraints.after_clips("")
+	assert_true(bool(blank.get("skipped", false)), "a blank fixture did not skip")
+	MatchReportConstraints.audit_enabled = true
+	var live := MatchReportConstraints.after_clips(fixture_id)
+	assert_true(bool(live.get("ok", false)),
+		"a lawful fixture reported %s" % JSON.stringify(live.get("breaches")))
+	MatchReportConstraints.audit_enabled = false
+
+
+func _probe_clip(name: String) -> void:
+	var spec := MatchReportPlants.plant(name)
+	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
+	var season := _fresh("clip_probe_" + name)
+	season.advance()
+	var scope := MatchReportPlants.scope(spec)
+	var expected := MatchReportPlants.expected(spec)
+	var pre := _ids(MatchReportConstraints.scan(scope))
+	for raw_id in expected:
+		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+	MatchReportPlants.apply_sql(spec)
+	var after := _ids(MatchReportConstraints.scan(scope))
+	for raw_id in expected:
+		if MatchReportPlants.miss(spec):
+			assert_false(after.has(str(raw_id)),
+				"the control plant was mistaken for a catch of %s" % str(raw_id))
+		else:
+			assert_true(after.has(str(raw_id)),
+				"the plant did not report %s (got %s)" % [str(raw_id), str(after)])
+
+
+func test_the_clip_plant_corpus_trips_each_named_predicate() -> void:
+	for name in ["clip_lost", "clip_invented", "clip_out_of_order", "events_short_of_clips",
+			"score_above_clips", "clip_score_drift"]:
+		_probe_clip(name)
+
+
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
 	for spec in MatchReportPlants.all():
@@ -400,7 +487,7 @@ func _clip(fixture_id: String, index: int, minute: int, club_id: String,
 
 
 func test_a_settled_fixture_with_matching_clips_is_green() -> void:
-	var season := _fresh("clips_green")
+	var season := _fresh("clips_match_green")
 	var fx := _fixture()
 	var fixture := str(fx["id"])
 	var home := str(fx["home_club_id"])
