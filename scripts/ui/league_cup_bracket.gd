@@ -46,6 +46,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": "No round has been drawn yet.",
 			"rect": Rect2(24.0, HEADER + 20.0, vp.x - 48.0, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
+		strip.settle(items)
 		return items
 	if columns_at(vp, touch):
 		_column_items(items, rounds, row_h)
@@ -54,6 +55,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
+	strip.settle(items)
 	return items
 
 

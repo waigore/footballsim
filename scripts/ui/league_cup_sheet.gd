@@ -65,6 +65,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": "This save does not run this cup.",
 			"rect": Rect2(24.0, y, w, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
+		strip.settle(items)
 		return items
 	var rounds: Array = view.get("rounds", [])
 	if rounds.is_empty():
@@ -108,6 +109,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 				minf(140.0, maxf(cont.position.x - 32.0, 90.0)), cont.size.y)})
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
+	strip.settle(items)
 	return items
 
 # gd-tools: no cover start

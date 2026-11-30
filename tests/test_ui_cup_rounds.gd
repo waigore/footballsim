@@ -5,19 +5,20 @@ const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
 
-var strip: CupTieList = null
 var sheet := LeagueCupSheet.new()
 var bracket := LeagueCupBracket.new()
 
 
 func before_all() -> void:
-	strip = CupTieList.new()
-	add_child(strip)
+	add_child(sheet.strip)
+	add_child(bracket.strip)
 
 
 func after_all() -> void:
-	if is_instance_valid(strip):
-		strip.queue_free()
+	if is_instance_valid(sheet.strip):
+		sheet.strip.queue_free()
+	if is_instance_valid(bracket.strip):
+		bracket.strip.queue_free()
 
 
 func _tie(index: int, played: bool = false) -> Dictionary:
@@ -47,14 +48,12 @@ func _view(played: bool = false) -> Dictionary:
 
 
 func _open(vp: Vector2, view: Dictionary) -> Array:
-	strip.position = Vector2.ZERO
-	strip.size = vp
+	sheet.strip.size = vp
 	var items: Array = sheet.cup_layout(vp, view)
 	var content: Array = []
 	for item in items:
 		if not bool(item.get("pinned", false)):
 			content.append(item)
-	strip.settle(content)
 	return content
 
 
@@ -67,7 +66,7 @@ func _of_kind(items: Array, kind: String) -> Array:
 
 
 func _band_named(text: String) -> Label:
-	for node in strip._bands:
+	for node in sheet.strip._bands:
 		var label := node as Label
 		if label.visible and label.text.begins_with(text):
 			return label
@@ -86,7 +85,7 @@ func test_the_round_band_and_its_draw_chip_land_on_their_rects() -> void:
 	for vp in VIEWPORTS:
 		var content := _open(vp, _view())
 		var rounds := _of_kind(content, "round")
-		var bands := _shown(strip._bands)
+		var bands := _shown(sheet.strip._bands)
 		assert_eq(bands.size(), 2, "the round band and the field line lost a row at %s" % vp)
 		var band := _band_named("FIRST ROUND")
 		assert_eq(band.text, LeagueCupSheet.round_caption(_round()),
@@ -95,7 +94,7 @@ func test_the_round_band_and_its_draw_chip_land_on_their_rects() -> void:
 			"the selected round is not gold at %s" % vp)
 		assert_eq(band.position.y, (rounds[0] as Dictionary)["rect"].position.y + 13.0
 			- band.get_theme_font("font").get_ascent(10), "the round band left its rect at %s" % vp)
-		var chips := _shown(strip._chips)
+		var chips := _shown(sheet.strip._chips)
 		assert_eq(chips.size(), 1, "the drawn round lost its DRAW chip at %s" % vp)
 		assert_eq((chips[0] as ChipPill).label.text, "REVEAL DRAW",
 			"the selected round chip is not a reveal at %s" % vp)
@@ -104,7 +103,7 @@ func test_the_round_band_and_its_draw_chip_land_on_their_rects() -> void:
 func test_a_played_tie_reads_its_teams_and_score() -> void:
 	var content := _open(DESKTOP, _view(true))
 	var ties := _of_kind(content, "tie")
-	var cards := _shown(strip._ties)
+	var cards := _shown(sheet.strip._ties)
 	assert_eq(cards.size(), 2, "a played round lost a tie")
 	var card := cards[0] as CupTieCard
 	assert_eq(card.position, (ties[0] as Dictionary)["rect"].position, "a tie left its rect")
@@ -121,7 +120,7 @@ func test_a_played_tie_reads_its_teams_and_score() -> void:
 
 func test_an_unplayed_tie_reads_to_play() -> void:
 	_open(DESKTOP, _view(false))
-	var card := _shown(strip._ties)[0] as CupTieCard
+	var card := _shown(sheet.strip._ties)[0] as CupTieCard
 	assert_true(card._to_play.visible, "an unplayed tie lost its TO PLAY tag")
 	assert_false(card._home_score.visible, "an unplayed tie shows a score")
 	assert_eq(card._to_play.text, "TO PLAY", "the tag text changed")
@@ -133,7 +132,7 @@ func test_a_shootout_tie_reads_its_pens() -> void:
 	tie["pens_home"] = 4
 	tie["pens_away"] = 3
 	_open(DESKTOP, view)
-	var card := _shown(strip._ties)[0] as CupTieCard
+	var card := _shown(sheet.strip._ties)[0] as CupTieCard
 	assert_true(card._detail.visible, "a shootout lost its detail line")
 	assert_eq(card._detail.text, "PENS 4–3", "the shootout score is wrong: %s" % card._detail.text)
 
@@ -141,22 +140,20 @@ func test_a_shootout_tie_reads_its_pens() -> void:
 func test_the_bracket_heads_and_ties_land_on_their_rects() -> void:
 	var view := {"name": "FA CUP", "rounds": [_round(true, [_tie(0), _tie(1)])], "ties": [],
 		"clubs": 80, "touch": false, "winner": ""}
+	bracket.strip.size = DESKTOP
 	var items: Array = bracket.bracket_layout(DESKTOP, view)
 	var content: Array = []
 	for item in items:
 		if not bool(item.get("pinned", false)):
 			content.append(item)
-	strip.position = Vector2.ZERO
-	strip.size = DESKTOP
-	strip.settle(content)
 	var heads := _of_kind(content, "col_head")
-	var head := _shown(strip._heads)[0] as Label
+	var head := _shown(bracket.strip._heads)[0] as Label
 	assert_eq(head.text, "FIRST ROUND", "the bracket lost its round head")
 	assert_eq(head.position.y, (heads[0] as Dictionary)["rect"].position.y + 12.0
 		- head.get_theme_font("font").get_ascent(10), "the bracket head left its rect")
-	assert_true((_shown(strip._head_subs)[0] as Label).text.contains("2 TIES"),
+	assert_true((_shown(bracket.strip._head_subs)[0] as Label).text.contains("2 TIES"),
 		"the bracket head lost its tie count")
-	var cards := _shown(strip._ties)
+	var cards := _shown(bracket.strip._ties)
 	assert_eq(cards.size(), 2, "the bracket lost its ties")
 	assert_eq((cards[0] as Control).position, (_of_kind(content, "tie")[0] as Dictionary)["rect"].position,
 		"a bracket tie left its rect")
@@ -164,9 +161,9 @@ func test_the_bracket_heads_and_ties_land_on_their_rects() -> void:
 
 func test_the_pools_shrink_back_when_a_round_closes() -> void:
 	_open(DESKTOP, _view(true))
-	var pooled := strip._ties.size()
+	var pooled := sheet.strip._ties.size()
 	var closed := _view(true)
 	(closed["rounds"] as Array)[0]["selected"] = false
 	_open(DESKTOP, closed)
-	assert_eq(strip._ties.size(), pooled, "the tie pool was rebuilt instead of reused")
-	assert_eq(_shown(strip._ties).size(), 0, "a closed round kept its ties on screen")
+	assert_eq(sheet.strip._ties.size(), pooled, "the tie pool was rebuilt instead of reused")
+	assert_eq(_shown(sheet.strip._ties).size(), 0, "a closed round kept its ties on screen")
