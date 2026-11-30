@@ -940,6 +940,17 @@ suites = [
   "test_uefa_season.gd",
 ]
 
+# The cup-tied filter itself is a small eligibility path: the filter suites plus
+# the list and market checks that read it, not every cup and UEFA season drive.
+[domains.cup_tied_core]
+suites = [
+  "test_cup_tied.gd",
+  "test_cup_tied_fuzz.gd",
+  "test_market_move.gd",
+  "test_market_constraints.gd",
+  "test_squad_list.gd",
+]
+
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
 domain = "market_ui"
@@ -1859,7 +1870,7 @@ domain = "market_deals"
 # catch-all so the eligibility suites run instead of every league screen.
 [[rules]]
 match = "scripts/sim/market/cup_tied.gd*"
-domain = "season_sim"
+domain = "cup_tied_core"
 
 # Prize by competition (#597): domain body. Rules sit ahead of the league_*
 # catch-all (see above) so prize edits stay on these suites.
