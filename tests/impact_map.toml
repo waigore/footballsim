@@ -1321,7 +1321,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "market_prize"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -1344,7 +1344,7 @@ domain = "match_report_constraints"
 # catch-all. Interest owns the install re-sync; fixtures still scan in-process.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 # Season availability and the pre-match briefing (#155–#157): the absence model,
 # its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
@@ -1902,7 +1902,7 @@ domain = "match_report_constraints"
 # Competition bench budgets feed match setup: the laws suite pins the grants.
 [[rules]]
 match = "scripts/sim/league/match_bench_rules.gd*"
-domain = "match_laws"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
@@ -1950,7 +1950,7 @@ domain = "constraints_seam"
 # registering interest on rollover stays on the interest suites.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
@@ -2909,7 +2909,7 @@ domain = "poisson"
 # its consumer suites inside the tier-1 5 min budget.
 [[rules]]
 match = "tests/support/season_mint.gd*"
-domain = "season_mint"
+domain = "knockout_constraints"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
@@ -2927,7 +2927,7 @@ domain = "poisson"
 # Map edits select the lightest theme they touch; interest owns the #638 rules.
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.
