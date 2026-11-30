@@ -85,17 +85,34 @@ func test_name_rules_and_status_round_trip() -> void:
 	rules["ucl_places"] = 3
 	var save := _fresh("Round Trip", rules)
 	assert_eq(save.name(), "Round Trip", "the save lost its name")
-	assert_eq(str(save.meta["advance_mode"]), "every_day", "the advance mode was not stamped")
+	assert_eq(save.advance_mode(), "every_day", "the advance mode was not stamped")
+	assert_true(save.theme_ready(), "a stamped save is not market-ready")
+	assert_eq(save.season_label(), str(save.meta.get("season_label", "")), "the label facade drifted")
 	save.set_date("2027-01-02")
 	save.set_matchday(23)
 	save.set_status("in_progress")
+	assert_true(save.set_season(2, "2028-29"), "the season bump did not write")
 	save.reload()
 	assert_eq(save.current_date(), "2027-01-02", "the clock did not persist")
 	assert_eq(save.matchday(), 23, "the gameweek did not persist")
+	assert_eq(save.season_index(), 2, "the season index did not persist")
+	assert_eq(save.season_label(), "2028-29", "the season label did not persist")
 	assert_eq(int(save.rules["ucl_places"]), 3, "the save did not keep its own places")
 	var stored := LeagueRules.read()
 	assert_eq(int(stored["ucl_places"]), 3, "the rules row was not read back")
 	assert_eq(str(stored["calendar_mode"]), "generated", "the calendar mode was lost")
+
+
+func test_meta_and_persist_refuse_a_null_save() -> void:
+	assert_eq(LeagueSaveMeta.display_name(null), "", "a null save still had a name")
+	assert_false(LeagueSaveMeta.theme_ready(null), "a null save looked market-ready")
+	assert_eq(LeagueSaveMeta.season_label(null), "", "a null save still had a label")
+	assert_false(LeagueSaveMeta.set_season(null, 1, "x"), "a null save took a season bump")
+	assert_eq(LeagueSaveMeta.matchday(null), 1, "a null save lost the default gameweek")
+	LeagueSaveMeta.set_matchday(null, 9)
+	assert_eq(LeagueSaveMeta.advance_mode(null), "fixture_days", "a null save lost the default clock")
+	assert_false(LeagueSavePersist.touch(null), "Quick Save accepted a null save")
+	assert_eq(LeagueSavePersist.write_copy(null, "Ghost"), "", "Save As accepted a null save")
 
 func test_a_finished_save_can_be_listed_and_reopened() -> void:
 	var save := _fresh("Listed Season")

@@ -210,7 +210,7 @@ func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
 			var head_comp := str(item.get("competition", ""))
 			var stage := str(item.get("stage", ""))
 			var name: String = PLRepository.shared().competition_name(head_comp)
-			var head_line := "%s  ·  GW %d" % [name, int(item.get("matchday", 1))]
+			var head_line := "%s  ·  %s" % [name, MatchBilling.matchday_label(int(item.get("matchday", 1)))]
 			if LeagueCup.is_cup(head_comp):
 				head_line = "%s  ·  %s" % [name, LeagueCupView.stage_name(head_comp, stage)]
 			if LeagueUefa.is_continental(head_comp):

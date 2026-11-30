@@ -116,7 +116,7 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 static func league_head_text(competition_id: String, matchday: int,
 		stage: String = "") -> String:
 	var name: String = PLRepository.shared().competition_name(competition_id)
-	var text := "%s  ·  GW %d" % [name, matchday]
+	var text := "%s  ·  %s" % [name, MatchBilling.matchday_label(matchday)]
 	if LeagueCup.is_cup(competition_id):
 		text = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition_id, stage)]
 	if LeagueUefa.is_continental(competition_id):

@@ -17,7 +17,7 @@ The AUTO match report's named invariants live in one machine-readable registry,
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 
-The domain has ten predicates: a penalty carries no assist (`C-MATCH-01`), an
+The domain has thirteen predicates: a penalty carries no assist (`C-MATCH-01`), an
 assist is never the scorer (`C-MATCH-02`), every event names a player from that
 side (`C-MATCH-03`), every minute is in the legal window and a minute after 90
 belongs only to a goal or its assist (`C-MATCH-04`),
@@ -25,8 +25,14 @@ extra-time goals are stamped after 90 and the goal count matches the leg score
 (`C-MATCH-05`), the same seed rebuilds the same report (`C-MATCH-06`), a player
 has one exit minute and a red plus an injury both survive (`C-MATCH-07`), no
 event names an exited player (`C-MATCH-08`), a second yellow is a red send-off
-with an earlier booking and it removes the player (`C-MATCH-09`), and a report
-carries at most one yellow per player (`C-MATCH-10`).
+with an earlier booking and it removes the player (`C-MATCH-09`), a report
+carries at most one yellow per player (`C-MATCH-10`), a played fixture carries one
+clip per goal event (`C-MATCH-11`), its clip count equals the saved score
+(`C-MATCH-12`), and its clips list in minute order with the running score ending
+at the saved score (`C-MATCH-13`).
+
+Report scope checks `match_event` rows; clips scope reads `league_fixture` and
+`goal_highlight` for played fixtures against the saved score.
 
 ## Checker
 
@@ -59,9 +65,10 @@ scope, or a corpus with no control plant.
 
 ## Dispatch
 
-The oracle exposes `MatchReportConstraints.scan("report")` and an inert
-`after_report()` gated by `audit_enabled`. The tests call `scan` directly on a
-seeded save; the dispatch hook can be armed once the shared commit point lands.
+`MatchReportConstraints.scan("report"|"clips")` plus inert `after_report()` /
+`after_clips(fixture_id)` gated by `audit_enabled`. `MatchReportClips` holds
+the clip checks. Tests call `scan` on a seeded save; the clip hook can be armed
+once the shared commit point lands.
 
 ## Wiki
 

@@ -79,12 +79,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_ten_tiered_predicates() -> void:
+func test_the_registry_reads_thirteen_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
-	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 10, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 13, "every predicate needs a check")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -108,7 +108,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 10, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 13, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -330,8 +330,96 @@ func _probe(name: String) -> void:
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["penalty_with_assist", "assist_is_scorer", "outsider_named",
 			"illegal_minute", "two_exit_minutes", "event_after_exit", "double_booking",
-			"second_yellow_with_no_first"]:
+			"second_yellow_with_no_first", "clip_missing_for_a_goal_event",
+			"clips_short_of_the_score", "clips_end_on_the_wrong_score"]:
 		_probe(name)
+
+
+func test_a_settled_day_keeps_one_clip_per_goal_against_the_score() -> void:
+	var season := _fresh("clips_green")
+	season.advance()
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"a settled day reported %s" % JSON.stringify(report.get("breaches")))
+	for fx in season.record.fixtures.all():
+		var fixture_id := str(fx["id"])
+		if str(fx.get("status", "")) != "played":
+			continue
+		var goals := 0
+		for e in season.record.report.events(fixture_id):
+			if str(e.get("kind", "")) == "goal":
+				goals += 1
+		assert_eq(season.record.clips.list(fixture_id).size(), goals,
+			"%s clips do not cover its goals" % fixture_id)
+
+
+func test_a_clip_naming_an_outsider_is_reported() -> void:
+	var found := MatchReportClips.evaluate(
+		[{"kind": "goal", "club_id": "ENG-MCI1"}],
+		[{"minute": 20, "club_id": "ENG-ARS1"}],
+		"ENG-MUN1", "ENG-MCI1", 0, 1)
+	var ids := _ids({"breaches": found})
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_RUNNING),
+		"a clip naming neither side was not reported (got %s)" % str(ids))
+
+
+func test_a_pending_or_unknown_fixture_reports_nothing() -> void:
+	var season := _fresh("clips_pending")
+	var pending := ""
+	for fx in season.record.fixtures.all():
+		if str(fx.get("status", "")) != "played":
+			pending = str(fx["id"])
+			break
+	assert_true(pending != "", "the fresh season has no pending fixture")
+	assert_eq(MatchReportClips.breaches(pending).size(), 0,
+		"a pending fixture reported a breach")
+	assert_eq(MatchReportClips.breaches("no-such-fixture").size(), 0,
+		"an unknown fixture reported a breach")
+
+
+func test_the_clip_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
+	var season := _fresh("clips_audit")
+	season.advance()
+	var fixture_id := str(PLDatabase.row(
+		"SELECT fixture_id FROM goal_highlight ORDER BY fixture_id LIMIT 1;").get(
+		"fixture_id", ""))
+	MatchReportConstraints.audit_enabled = false
+	var idle := MatchReportConstraints.after_clips(fixture_id)
+	assert_true(bool(idle.get("skipped", false)), "the idle clip audit did not skip")
+	var blank := MatchReportConstraints.after_clips("")
+	assert_true(bool(blank.get("skipped", false)), "a blank fixture did not skip")
+	MatchReportConstraints.audit_enabled = true
+	var live := MatchReportConstraints.after_clips(fixture_id)
+	assert_true(bool(live.get("ok", false)),
+		"a lawful fixture reported %s" % JSON.stringify(live.get("breaches")))
+	MatchReportConstraints.audit_enabled = false
+
+
+func _probe_clip(name: String) -> void:
+	var spec := MatchReportPlants.plant(name)
+	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
+	var season := _fresh("clip_probe_" + name)
+	season.advance()
+	var scope := MatchReportPlants.scope(spec)
+	var expected := MatchReportPlants.expected(spec)
+	var pre := _ids(MatchReportConstraints.scan(scope))
+	for raw_id in expected:
+		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+	MatchReportPlants.apply_sql(spec)
+	var after := _ids(MatchReportConstraints.scan(scope))
+	for raw_id in expected:
+		if MatchReportPlants.miss(spec):
+			assert_false(after.has(str(raw_id)),
+				"the control plant was mistaken for a catch of %s" % str(raw_id))
+		else:
+			assert_true(after.has(str(raw_id)),
+				"the plant did not report %s (got %s)" % [str(raw_id), str(after)])
+
+
+func test_the_clip_plant_corpus_trips_each_named_predicate() -> void:
+	for name in ["clip_lost", "clip_invented", "clip_out_of_order", "events_short_of_clips",
+			"score_above_clips", "clip_score_drift"]:
+		_probe_clip(name)
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
@@ -376,6 +464,85 @@ func test_an_unknown_scope_fails_closed() -> void:
 	var report := MatchReportConstraints.scan("moon")
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
+
+
+func _played(fixture_id: String, home_goals: int, away_goals: int) -> void:
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+		+ "WHERE id = ?;", [home_goals, away_goals, fixture_id])
+
+
+func _goal(fixture_id: String, minute: int, club_id: String) -> void:
+	PLDatabase.execute(
+		"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) "
+		+ "VALUES (?, ?, 'goal', ?, ?);", [fixture_id, minute, _player(club_id), club_id])
+
+
+func _clip(fixture_id: String, index: int, minute: int, club_id: String,
+		home: String, away: String) -> void:
+	PLDatabase.execute(
+		"INSERT INTO goal_highlight (fixture_id, goal_index, minute, club_id, home_club_id, "
+		+ "away_club_id) VALUES (?, ?, ?, ?, ?, ?);",
+		[fixture_id, index, minute, club_id, home, away])
+
+
+func test_a_settled_fixture_with_matching_clips_is_green() -> void:
+	var season := _fresh("clips_match_green")
+	var fx := _fixture()
+	var fixture := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	_played(fixture, 1, 1)
+	_goal(fixture, 20, home)
+	_goal(fixture, 70, away)
+	_clip(fixture, 0, 20, home, home, away)
+	_clip(fixture, 1, 70, away, home, away)
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
+	assert_eq(int(report.get("checked", 0)), 13, "the clip scan did not run every predicate")
+
+
+func test_a_goal_event_with_no_clip_is_reported() -> void:
+	var season := _fresh("clips_missing")
+	var fx := _fixture()
+	var fixture := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	_played(fixture, 1, 0)
+	_goal(fixture, 30, home)
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_CLIP_COUNT),
+		"a goal with no clip went unreported")
+
+
+func test_a_report_short_of_the_saved_score_is_reported() -> void:
+	var season := _fresh("clips_short")
+	var fx := _fixture()
+	var fixture := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	_played(fixture, 2, 1)
+	_goal(fixture, 20, home)
+	_clip(fixture, 0, 20, home, home, away)
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_CLIP_SCORE),
+		"a report short of the saved score went unreported")
+
+
+func test_clips_out_of_order_or_ending_off_the_score_are_reported() -> void:
+	var season := _fresh("clips_running")
+	var fx := _fixture()
+	var fixture := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	_played(fixture, 1, 1)
+	_goal(fixture, 20, home)
+	_goal(fixture, 70, away)
+	_clip(fixture, 0, 70, home, home, away)
+	_clip(fixture, 1, 20, away, home, away)
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_CLIP_RUNNING),
+		"clips out of minute order went unreported")
 
 
 func test_the_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
