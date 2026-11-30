@@ -39,6 +39,7 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-11 | A played fixture carries one goal clip per goal event on its report. | A, B |
 | C-MATCH-12 | A played fixture's clip count equals its saved score, home goals plus away goals. | A, B |
 | C-MATCH-13 | The clips list in minute order and the running score on the last clip is the saved score. | A, B |
+| C-MATCH-14 | A played fixture's goal-event count equals its saved score on each side. | A, B |
 
 ## The defects this domain fixes
 
@@ -63,6 +64,12 @@ Tiers name the proof that owns the predicate:
   caught it. The clips now share the report's domain: each played fixture gets
   one clip per goal event, the clip count matches the saved score, the clips list
   in minute order and the running score on the last clip is the saved score.
+- **A score the report cannot attribute.** A goal was dropped when the picker
+  found nobody left on the pitch, so the saved score could hold a goal the
+  report never named. `MatchEvents.side` now draws the goal at a minute when a
+  chosen player was still on, and `LeagueSeasonSim` reduces the saved score to
+  the goal events it wrote. The oracle checks every played fixture's goal-event
+  count against its saved score.
 
 ## Plants and dispatch
 

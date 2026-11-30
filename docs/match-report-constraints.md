@@ -17,7 +17,7 @@ The AUTO match report's named invariants live in one machine-readable registry,
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 
-The domain has thirteen predicates: a penalty carries no assist (`C-MATCH-01`), an
+The domain has fourteen predicates: a penalty carries no assist (`C-MATCH-01`), an
 assist is never the scorer (`C-MATCH-02`), every event names a player from that
 side (`C-MATCH-03`), every minute is in the legal window and a minute after 90
 belongs only to a goal or its assist (`C-MATCH-04`),
@@ -28,8 +28,9 @@ event names an exited player (`C-MATCH-08`), a second yellow is a red send-off
 with an earlier booking and it removes the player (`C-MATCH-09`), a report
 carries at most one yellow per player (`C-MATCH-10`), a played fixture carries one
 clip per goal event (`C-MATCH-11`), its clip count equals the saved score
-(`C-MATCH-12`), and its clips list in minute order with the running score ending
-at the saved score (`C-MATCH-13`).
+(`C-MATCH-12`), its clips list in minute order with the running score ending at
+the saved score (`C-MATCH-13`), and its goal events number the saved score on each
+side (`C-MATCH-14`).
 
 Report scope checks `match_event` rows; clips scope reads `league_fixture` and
 `goal_highlight` for played fixtures against the saved score.

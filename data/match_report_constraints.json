@@ -83,6 +83,13 @@
       "tiers": ["A", "B"],
       "scope": "clips",
       "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-14",
+      "text": "A played fixture's goal-event count equals its saved score on each side.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
     }
   ]
 }

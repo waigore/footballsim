@@ -57,6 +57,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
 	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
+	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		table = season.record.standings
@@ -84,6 +85,7 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
 	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
+	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
 	if not LeagueCup.is_cup(cid):
 		table = season.record.standings

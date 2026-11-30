@@ -79,12 +79,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_thirteen_tiered_predicates() -> void:
+func test_the_registry_reads_fourteen_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
+	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 13, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 14, "every predicate needs a check")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -108,7 +108,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 13, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 14, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -178,8 +178,8 @@ func test_a_legal_extra_time_goal_is_green() -> void:
 	var fixture := "cup-FAC-R3-00-1"
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
-		+ "home_club_id, away_club_id, status, stage, leg) "
-		+ "VALUES (?, 'FAC', 1, '2026-09-01', ?, ?, 'played', 'R3', 1);",
+		+ "home_club_id, away_club_id, status, home_goals, away_goals, stage, leg) "
+		+ "VALUES (?, 'FAC', 1, '2026-09-01', ?, ?, 'played', 1, 0, 'R3', 1);",
 		[fixture, home, away])
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
@@ -214,6 +214,33 @@ func test_an_event_after_an_exit_is_reported() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(_ids(report).has(MatchReportConstraints.ID_AFTER),
 		"an event naming an exited player was not reported")
+
+
+func test_a_score_with_no_goal_events_is_reported() -> void:
+	var season := _fresh("goal_count")
+	var fx := _fixture()
+	var fixture := str(fx["id"])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+		+ "WHERE id = ?;", [fixture])
+	var report := MatchReportConstraints.scan("report")
+	assert_true(_ids(report).has(MatchReportConstraints.ID_GOAL_COUNT),
+		"a saved score with no goal events was not reported")
+
+
+func test_a_score_matching_its_goal_events_is_green() -> void:
+	var season := _fresh("goal_count_ok")
+	var fx := _fixture()
+	var club := str(fx["home_club_id"])
+	var fixture := str(fx["id"])
+	var scorer := _player(club)
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+		+ "WHERE id = ?;", [fixture])
+	_add(fixture, 20, "goal", scorer, club)
+	var report := MatchReportConstraints.scan("report")
+	assert_false(_ids(report).has(MatchReportConstraints.ID_GOAL_COUNT),
+		"a matching score was reported as a goal-count breach")
 
 
 func test_a_red_and_an_injury_both_settle() -> void:
@@ -331,7 +358,8 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["penalty_with_assist", "assist_is_scorer", "outsider_named",
 			"illegal_minute", "two_exit_minutes", "event_after_exit", "double_booking",
 			"second_yellow_with_no_first", "clip_missing_for_a_goal_event",
-			"clips_short_of_the_score", "clips_end_on_the_wrong_score"]:
+			"clips_short_of_the_score", "clips_end_on_the_wrong_score",
+			"score_without_goal_events"]:
 		_probe(name)
 
 
@@ -500,7 +528,7 @@ func test_a_settled_fixture_with_matching_clips_is_green() -> void:
 	var report := MatchReportConstraints.scan("clips")
 	assert_true(bool(report.get("ok", false)),
 		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 13, "the clip scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 14, "the clip scan did not run every predicate")
 
 
 func test_a_goal_event_with_no_clip_is_reported() -> void:
