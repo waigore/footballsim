@@ -661,4 +661,18 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	assert_eq(str(MarketRepair.shed(club, "", competition, WINTER_DATE).get("code", "")),
 		"no_player")
 	assert_eq(str(MarketRepair.repair("", competition, WINTER_DATE).get("code", "")), "no_club")
+	assert_false(MarketNews.registration("", player, competition, "list_full", WINTER_DATE))
+	assert_false(MarketNews.registration(club, "", competition, "list_full", WINTER_DATE))
+	assert_false(MarketNews.listing(MarketNews.SHED, "", player, competition, WINTER_DATE))
+	assert_false(MarketNews.listing(MarketNews.SHED, club, "", competition, WINTER_DATE))
+	assert_true(MarketRepair.mark_available(club, player, competition, WINTER_DATE))
+	assert_true(MarketRepair.shed_marked(club).has(player))
+	MarketRepair.unmark_available(player)
+	assert_false(MarketRepair.shed_marked(club).has(player))
+	WikiScreenInput._unlist(_fake_screen(), player)
+	WikiScreenInput._relist(_fake_screen(), player)
+	assert_eq(str(MarketRepair.shed(club, player, competition, WINTER_DATE).get("code", "")),
+		"not_listed")
+	assert_eq(str(MarketRepair.listed_rows("", competition)), [])
+	assert_eq(MarketRepair.next_candidate(club, "no-such-comp"), "")
 
