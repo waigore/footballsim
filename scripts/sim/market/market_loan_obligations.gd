@@ -20,17 +20,20 @@ static func due(save: LeagueSave, date: String) -> Array:
 
 static func review(save: LeagueSave, date: String) -> Dictionary:
 	var triggered := fire(save, date)
+	var exercised := exercise_options(save, date)
 	var returned := 0
 	for loan_id in due(save, date):
 		var out := MarketLoans.return_loan(str(loan_id), date)
 		if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
 			returned += 1
-	return {"returned": returned, "converted": triggered}
+	return {"returned": returned, "converted": triggered, "exercised": exercised}
 
 
 static func fire(save: LeagueSave, date: String) -> int:
 	var fired := 0
 	for loan in MarketLoanRecords.all_active():
+		if str(loan.get("option_kind", "none")) != "obligation":
+			continue
 		var kind := str(loan.get("trigger_kind", ""))
 		if kind == "":
 			continue
@@ -42,11 +45,43 @@ static func fire(save: LeagueSave, date: String) -> int:
 	return fired
 
 
+static func exercise_options(save: LeagueSave, date: String) -> int:
+	var exercised := 0
+	for loan in MarketLoanRecords.all_active():
+		if str(loan.get("option_kind", "none")) != "option":
+			continue
+		if not need_positive(loan):
+			continue
+		var out := MarketLoans.exercise_option(str(loan.get("id", "")), date)
+		if str(out.get("state", "")) == MarketLoanRecords.CONVERTED:
+			exercised += 1
+	return exercised
+
+
+static func need_positive(loan: Dictionary) -> bool:
+	var loanee := str(loan.get("loanee_club_id", ""))
+	var player := PLRepository.shared().player(str(loan.get("player_id", "")))
+	if loanee == "" or player.is_empty():
+		return false
+	var group := MarketNeeds.group_of(str(player.get("pos", "")))
+	var profile := MarketNeeds.profile(loanee)
+	var row: Dictionary = (profile.get("groups", {}) as Dictionary).get(group, {})
+	return float(row.get("severity", 0.0)) > 0.0
+
+
 static func trigger(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
-	return MarketLoans.buy(loan_id, date, mode)
+	match str(loan.get("option_kind", "none")):
+		"obligation":
+			return MarketLoans.buy(loan_id, date, mode)
+		"option":
+			return MarketLoans.exercise_option(loan_id, date, mode)
+	var out := MarketLoans.answer(loan_id)
+	out["ok"] = false
+	out["reason"] = "no_buy"
+	return out
 
 
 static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
@@ -59,17 +94,35 @@ static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
 	match kind:
 		"appearances_n":
 			var needed := maxi(int(value), 1)
-			var apps := int(PLDatabase.row(
-				"SELECT COALESCE(SUM(apps), 0) AS n FROM league_player_stat "
-				+ "WHERE club_id = ? AND player_id = ?;", [loanee, player_id]).get("n", 0))
-			return apps >= needed
+			return appearances_of(loanee, player_id, int(loan.get("season_index", 0))) >= needed
 		"club_promoted":
 			return promoted(save, loanee)
 		"league_position":
-			return position_met(loanee, int(value))
+			return loanee_league_over(loanee) and position_met(loanee, int(value))
 		"season_end":
-			return season_over(save, date)
+			return loanee_league_over(loanee)
 	return false
+
+
+static func appearances_of(loanee_club_id: String, player_id: String, season_index: int) -> int:
+	if loanee_club_id == "" or player_id == "":
+		return 0
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(apps), 0) AS n FROM league_player_stat "
+		+ "WHERE club_id = ? AND player_id = ? AND season_index = ?;",
+		[loanee_club_id, player_id, season_index])
+	return int(row.get("n", 0))
+
+
+static func loanee_league_over(loanee_club_id: String) -> bool:
+	var competition_id := MarketLoanRegister.competition_of(loanee_club_id)
+	if competition_id == "":
+		return false
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
+		+ "AND (home_club_id = ? OR away_club_id = ?) AND status <> 'played';",
+		[competition_id, loanee_club_id, loanee_club_id])
+	return int(row.get("n", 0)) == 0
 
 
 static func season_end(save: LeagueSave) -> String:

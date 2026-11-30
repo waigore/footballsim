@@ -665,7 +665,7 @@ func _loan_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	var wage := int(MarketDealRecords.active_contract(player_id).get("wage", 5000))
 	var terms := {"wage": wage, "wage_loanee": wage / 2, "start_date": DATE,
 		"end_date": "2027-05-31", "fee": 0, "option_kind": "none", "buy_fee": 0,
-		"trigger_kind": "", "trigger_value": ""}
+		"trigger_kind": "season_end", "trigger_value": ""}
 	for key in overrides:
 		terms[key] = overrides[key]
 	return terms
@@ -716,3 +716,33 @@ func test_a_compulsory_loan_shows_no_recall_door() -> void:
 			"a compulsory loan still shows a recall door")
 	assert_eq(str(MarketLoans.recall(str(sealed.get("loan", "")), DATE).get("reason", "")),
 		"recall_obligation", "the recall cut through a compulsory buy")
+
+
+func test_an_option_loan_shows_an_exercise_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[0])
+	var loanee := str(clubs[1])
+	var player := _player_at(parent)
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [loanee])
+	MarketSandbox.fund_wage_room()
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player, {"option_kind": "option", "buy_fee": 2_000_000,
+			"trigger_kind": ""}), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the option loan did not seal: %s" % str(
+		sealed.get("reason", "")))
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	var exercise_door := ""
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		if str(item.get("id", "")).begins_with("god:exercise:"):
+			exercise_door = str(item["id"])
+	assert_eq(exercise_door, "god:exercise:" + str(sealed.get("loan", "")),
+		"the exercise door names no loan")
+	var cash := MarketFinance.cash(loanee)
+	LeagueMarketDoors.god(fake, "exercise:" + str(sealed.get("loan", "")))
+	assert_eq(str(MarketLoanRecords.load(str(sealed.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.CONVERTED, "the exercise door did not convert the loan")
+	assert_eq(MarketFinance.cash(loanee), cash - 2_000_000,
+		"the exercise door did not pay the fee")

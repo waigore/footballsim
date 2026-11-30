@@ -266,6 +266,30 @@
       "scope": "loan"
     },
     {
+      "id": "C-OBLIG-02",
+      "text": "An option never auto-fires from a trigger alone: an option conversion is never a loan_converted deal unless god forced it.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "loan"
+    },
+    {
+      "id": "C-OBLIG-03",
+      "text": "An obligation names a trigger: an obligation loan is never stored with an empty trigger_kind.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "loan"
+    },
+    {
+      "id": "C-OBLIG-04",
+      "text": "An option conversion respects normal cash and FFP: it charges the buy fee through the ordinary permanent path and is never a forced obligation skip.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "loan"
+    },
+    {
       "id": "C-LOAN-01",
       "text": "A non-converted loan posts no fee and no amortisation row; only the loan fee and wage-share kinds named in market_rules.json.",
       "tiers": [

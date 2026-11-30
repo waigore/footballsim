@@ -41,6 +41,9 @@ static func on_loan(limit: int) -> Array:
 		item["parent_name"] = club_name(str(row.get("parent_club_id", "")))
 		item["loanee_name"] = club_name(str(row.get("loanee_club_id", "")))
 		item["can_recall"] = str(row.get("option_kind", "none")) != "obligation"
+		item["can_exercise"] = str(row.get("option_kind", "none")) == "option"
+		item["exercise_deal"] = str(row.get("deal_id", "")) if str(
+			row.get("status", "")) == MarketLoanRecords.CONVERTED else ""
 		out.append(item)
 		if out.size() >= maxi(limit, 1):
 			break
