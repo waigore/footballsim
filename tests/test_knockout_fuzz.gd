@@ -221,6 +221,44 @@ func test_every_auto_decider_keeps_the_readings_agree() -> void:
 				JSON.stringify(report.get("breaches"))])
 
 
+func test_a_watched_uefa_aggregate_records_the_engine_result() -> void:
+	var season := _fresh("fuzz_watched_uefa")
+	var leg_one := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
+	var leg_two := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-2';")
+	assert_false(leg_one.is_empty(), "the UCL Q1 first leg is missing")
+	assert_false(leg_two.is_empty(), "the UCL Q1 second leg is missing")
+	var first := season.start_watch(str(leg_one["id"]))
+	assert_false(first.is_empty(), "the watched first leg did not open")
+	var one := MatchEngine.new(SEED + 93, str(first["home"]), str(first["away"]))
+	one.requires_winner = false
+	one.extra_time_allowed = false
+	one.score = [2, 0]
+	one.phase = "full_time"
+	season.record_engine(one)
+	var second := season.start_watch(str(leg_two["id"]))
+	assert_false(second.is_empty(), "the watched second leg did not open")
+	var two := MatchEngine.new(SEED + 94, str(second["home"]), str(second["away"]))
+	two.requires_winner = false
+	two.extra_time_allowed = true
+	two.score = [1, 0]
+	two.phase = "full_time"
+	season.record_engine(two)
+	var tie := LeagueCupTie.one("UCL", "Q1", 0)
+	assert_eq(int(tie.get("home_goals", -1)), 2, "the watched legs lost the aggregate")
+	assert_eq(int(tie.get("away_goals", -1)), 1, "the watched legs lost the aggregate")
+	assert_eq(str(tie.get("winner_club_id", "")), str(tie.get("home_club_id", "")),
+		"the aggregate did not settle the tie")
+	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;",
+		[str(leg_two["id"])])
+	assert_eq(int(fixture.get("extra_time", 1)), 0, "an unlevel aggregate played extra time")
+	assert_eq(int(fixture.get("pens_home", -1)), -1, "an unlevel aggregate went to kicks")
+	var report := KnockoutConstraints.scan("knockout")
+	assert_true(bool(report.get("ok", false)),
+		"the watched UEFA legs left the oracle red: %s" % JSON.stringify(report.get("breaches")))
+
+
 func test_the_auto_shootout_is_deterministic_for_a_seed() -> void:
 	var first := LeagueShootout.settle(9101, "ENG-MUN1", "ENG-MCI1")
 	var again := LeagueShootout.settle(9101, "ENG-MUN1", "ENG-MCI1")
