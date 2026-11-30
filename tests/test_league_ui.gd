@@ -290,7 +290,9 @@ func test_leaving_a_watch_early_finishes_and_saves_it() -> void:
 	press_id("continue")
 	assert_false(game.paused, "Continue did not open the watched match")
 
-
+	game.engine.requires_winner = false
+	game.engine.straight_to_kicks = false
+	game.engine.tie_carry = [0, 0]
 	game.engine.half = 2
 	game.engine.clock = 5399.9
 	game.engine.added[1] = 0.0
@@ -323,6 +325,9 @@ func test_a_leftover_watch_finishes_behind_the_main_menu() -> void:
 		press_id("toggle:" + held)
 	press_id("continue")
 	assert_false(game.paused, "Continue did not open the watched match")
+	game.engine.requires_winner = false
+	game.engine.straight_to_kicks = false
+	game.engine.tie_carry = [0, 0]
 	game.engine.half = 2
 	game.engine.clock = 5399.9
 	game.engine.added[1] = 0.0
