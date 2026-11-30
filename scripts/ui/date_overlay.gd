@@ -10,6 +10,8 @@ var body = null
 var rows_local := false
 var cache := {}
 
+var tooltip: DateTooltip = null
+
 
 static func attach(sheet, window, local_rows: bool) -> DateOverlay:
 	var out := DateOverlay.new()
@@ -22,6 +24,9 @@ static func attach(sheet, window, local_rows: bool) -> DateOverlay:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	tooltip = DateTooltip.new()
+	tooltip.name = "Tooltip"
+	add_child(tooltip)
 
 
 func showing() -> bool:
@@ -45,16 +50,17 @@ func zone_at() -> Dictionary:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	_settle()
 
-# gd-tools: no cover start
 
-func _draw() -> void:
+func _settle() -> void:
+	if tooltip == null:
+		return
 	if not showing():
+		tooltip.visible = false
 		return
 	var zone := zone_at()
 	if zone.is_empty():
+		tooltip.visible = false
 		return
-	DateHints.paint(self, cache, zone, screen.design_vp(), UiChrome.fonts())
-
-# gd-tools: no cover end
+	tooltip.show_zone(zone, screen.design_vp())

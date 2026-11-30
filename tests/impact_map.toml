@@ -772,6 +772,18 @@ suites = [
   "test_ux_parity.gd",
 ]
 
+# Teams of Interest: the long-press menu, its Control card and the HUD/picker/
+# league/wiki entry points. Its own domain so an overlay edit does not pull the
+# 41-suite league group into tier 1 (#514).
+[domains.interest]
+suites = [
+  "test_interest_long_press.gd",
+  "test_league_interest.gd",
+  "test_ui_overlay_widgets.gd",
+  "test_ux_parity.gd",
+  "test_wiki_render.gd",
+]
+
 # Lightest suite for tooling / project / addons / map edits.
 [domains.misc]
 suites = [
@@ -2435,13 +2447,27 @@ match = "scripts/ui/league_*.gd*"
 domain = "league"
 
 # Teams of Interest: the shared long-press menu and the HUD/picker entry points.
+# Their own narrow domain so an overlay edit runs the long-press, interest and
+# parity suites, not the 41-suite league group (#514).
 [[rules]]
 match = "scripts/ui/interest_*.gd*"
-domain = "league"
+domain = "interest"
+
+[[rules]]
+match = "ui/components/interest_card.gd*"
+domain = "interest"
 
 [[rules]]
 match = "scripts/ui/date_*.gd*"
 domain = "dates"
+
+[[rules]]
+match = "ui/components/date_tooltip.gd*"
+domain = "dates"
+
+[[rules]]
+match = "tests/test_ui_overlay_widgets.gd*"
+domain = "interest"
 
 [[rules]]
 match = "scripts/view/actor_layer.gd*"
