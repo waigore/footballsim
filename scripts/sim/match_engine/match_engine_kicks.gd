@@ -1,7 +1,7 @@
 extends "res://scripts/sim/match_engine/match_engine_actions.gd"
 
 
-func pass_ball(p, target_point: Vector2, lofted: bool = false, receiver = null, kind: String = "pass") -> void:
+func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver: Player = null, kind: String = "pass") -> void:
 	if p == null:
 		return
 	var dist: float = p.pos.distance_to(target_point)
@@ -62,7 +62,7 @@ func pass_ball(p, target_point: Vector2, lofted: bool = false, receiver = null, 
 		_add_involvement(p, "pass", "Pass %dm" % int(dist), p.pos)
 
 
-func shoot_ball(p, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot",
+func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot",
 		force_goal: bool = false) -> void:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
@@ -185,7 +185,7 @@ func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:
 	return clampf(atan2(half, maxf(dx, 0.4)) / 0.9, 0.0, 1.0)
 
 
-func clear_ball(p, point: Vector2) -> void:
+func clear_ball(p: Player, point: Vector2) -> void:
 	var dist: float = p.pos.distance_to(point)
 	ball.vz = sqrt(2.0 * 9.81 * clampf(dist * 0.22, 4.0, 11.0))
 	var flight = 2.0 * ball.vz / 9.81
@@ -204,7 +204,7 @@ func clear_ball(p, point: Vector2) -> void:
 	ball_kicked.emit(0.7)
 
 
-func would_be_offside(receiver) -> bool:
+func would_be_offside(receiver: Player) -> bool:
 	var t: int = receiver.team
 	var ax_ball: float = attacking_x(t, ball.pos)
 	var xs := offside_xs(t)
@@ -215,7 +215,7 @@ func would_be_offside(receiver) -> bool:
 	return ax > ax_ball + 0.35 and ax > L * 0.5 and ax > line + 0.45
 
 
-func _mark_offside_at_pass(p) -> void:
+func _mark_offside_at_pass(p: Player) -> void:
 	if phase != "play":
 		return
 	var t: int = p.team
