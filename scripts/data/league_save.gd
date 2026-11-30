@@ -89,6 +89,18 @@ func advance_mode() -> String:
 	return LeagueSaveMeta.advance_mode(self)
 
 
+func theme_ready() -> bool:
+	return LeagueSaveMeta.theme_ready(self)
+
+
+func set_season(index: int, label: String) -> bool:
+	return LeagueSaveMeta.set_season(self, index, label)
+
+
+func set_matchday(value: int) -> void:
+	LeagueSaveMeta.set_matchday(self, value)
+
+
 func season_index() -> int:
 	return int(str(meta.get("season_index", "0")))
 

@@ -369,7 +369,7 @@ func test_the_market_panel_exposes_no_club_context_inbox_or_tasks() -> void:
 func test_the_fixture_save_is_what_the_market_suites_open() -> void:
 	assert_true(FileAccess.file_exists(FIXTURE), "the ui-fixture was not written")
 	var season := _open()
-	assert_true(LeagueSaveMeta.theme_ready(season.save), "the ui-fixture is not a market save")
+	assert_true(season.save.theme_ready(), "the ui-fixture is not a market save")
 	assert_gt(int(PLDatabase.row("SELECT COUNT(*) AS n FROM deal;").get("n", 0)), 0,
 		"the ui-fixture holds no deals")
 	assert_gt(MarketNews.count(season.save.season_index()), 0, "the ui-fixture holds no news")

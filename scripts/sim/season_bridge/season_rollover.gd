@@ -8,7 +8,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	if season.save.status() != "complete" or season.record.fixtures.unplayed() > 0:
 		return {"ok": false, "reason": "season_open"}
 	var played_index := season.save.season_index()
-	var played_label := LeagueSaveMeta.season_label(season.save)
+	var played_label := season.save.season_label()
 	var index := played_index + 1
 	var trace: Array = []
 	var settled := SeasonSettle.apply(season)
@@ -21,7 +21,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var cup_runners := _cup_runners()
 	SeasonCalendar.shift(season, 1)
 	trace.append("calendar")
-	var label := SeasonCalendar.next_label(LeagueSaveMeta.season_label(season.save))
+	var label := SeasonCalendar.next_label(season.save.season_label())
 	var start := _start_date(season)
 	var ageing := SeasonAgeing.apply(season, index, start)
 	trace.append("age")
@@ -43,7 +43,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("reset_wars")
 	season.save.put_meta(SeasonSettle.LINKED_KEY, "")
 	season.record.report.memo.clear()
-	LeagueSaveMeta.set_season(season.save, index, label)
+	season.save.set_season(index, label)
 	trace.append("season_bump")
 	_reset_cup_pools()
 	trace.append("cup_pools_reset")
@@ -65,7 +65,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("finance_roll")
 	var first := season.record.fixtures.next_date("")
 	season.save.set_date(first)
-	LeagueSaveMeta.set_matchday(season.save, season.matchday_of(first))
+	season.save.set_matchday(season.matchday_of(first))
 	season.save.set_status("in_progress")
 	season.save.reload()
 	season.rules_by = season.save.rules_by

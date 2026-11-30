@@ -333,16 +333,16 @@ func test_the_wizard_league_toggle_keeps_one_on() -> void:
 func test_the_system_sheet_can_switch_the_advance_mode() -> void:
 	assert_not_null(season, "the shared season was not created")
 
-	if LeagueSaveMeta.advance_mode(season.save) != "fixture_days":
+	if season.save.advance_mode() != "fixture_days":
 		season.set_advance_mode("fixture_days")
 	var screen := FakeSys.new()
 	screen.season = season
 	screen.state.sys = {"status": "", "error": ""}
 	LeagueSystemActions.toggle_advance(screen)
-	assert_eq(LeagueSaveMeta.advance_mode(season.save), "every_day", "the clock policy did not switch")
+	assert_eq(season.save.advance_mode(), "every_day", "the clock policy did not switch")
 	assert_true(str(screen.state.sys["status"]).begins_with("ADVANCE:"), "the switch was silent")
 	LeagueSystemActions.toggle_advance(screen)
-	assert_eq(LeagueSaveMeta.advance_mode(season.save), "fixture_days", "the clock policy did not switch back")
+	assert_eq(season.save.advance_mode(), "fixture_days", "the clock policy did not switch back")
 
 class FakeStats:
 	var state := LeagueUiState.new()

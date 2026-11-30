@@ -87,11 +87,11 @@ static func _embargo_case(club_id: String, season: LeagueSeason, index: int) -> 
 		"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
 	var future := index + 1
 	_force_breach(club_id, future)
-	var label := LeagueSaveMeta.season_label(season.save)
-	LeagueSaveMeta.set_season(season.save, future, label)
+	var label := season.save.season_label()
+	season.save.set_season(future, label)
 	var embargoed := MarketFFPMeasure.embargoed(club_id)
 	var blocked := MarketRegistrationGate.admit(_outsider(club_id), club_id, competition_id)
-	LeagueSaveMeta.set_season(season.save, index, label)
+	season.save.set_season(index, label)
 	var verdict := {
 		"ok": embargoed and str(blocked.get("code", "")) == "ffp",
 		"embargoed": embargoed, "registration_code": str(blocked.get("code", "")),
@@ -120,12 +120,12 @@ static func _deduction_case(club_id: String, season: LeagueSeason, index: int) -
 		"breach", season.save.current_date(), future)
 	var pending := MarketFFPSanctions.pending(club_id, competition_id, future)
 	var applied := MarketFFPSanctions.apply_at_table_start(competition_id, future)
-	var label := LeagueSaveMeta.season_label(season.save)
-	LeagueSaveMeta.set_season(season.save, future, label)
+	var label := season.save.season_label()
+	season.save.set_season(future, label)
 	season.record.standings.recompute()
 	var after := _row_points(club_id, competition_id)
 	var again := MarketFFPSanctions.apply_at_table_start(competition_id, future)
-	LeagueSaveMeta.set_season(season.save, index, label)
+	season.save.set_season(index, label)
 	return {
 		"ok": booked and not pending.is_empty() and applied == 1 and again == 0 \
 			and after == -MarketFFPMeasure.deduction_points(),

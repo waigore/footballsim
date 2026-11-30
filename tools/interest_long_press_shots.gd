@@ -27,7 +27,7 @@ func _initialize() -> void:
 	league.show_season(season)
 	# The day the plan is on, so the first rows carry club names.
 	season.save.set_date(season.record.fixtures.all(2)[0]["kickoff"])
-	LeagueSaveMeta.set_matchday(season.save, 2)
+	season.save.set_matchday(2)
 	league.screen.refresh()
 	await _frames(3)
 	var screen: LeagueScreen = league.screen

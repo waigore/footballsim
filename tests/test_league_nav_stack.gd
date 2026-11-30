@@ -182,7 +182,7 @@ func test_the_history_is_session_state_and_is_never_saved() -> void:
 	screen.click("calendar")
 	assert_gte(screen.nav.depth(), 2, "the season kept no history to lose")
 
-	LeagueSavePersist.touch(season.save)
+	season.save.touch()
 	assert_false(str(season.save.read_meta()).contains("nav"),
 		"the page history was written into the save")
 

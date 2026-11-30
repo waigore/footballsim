@@ -325,7 +325,7 @@ func test_deleting_the_open_save_unloads_it_first() -> void:
 		left.append(str(row["slug"]))
 	assert_false(left.has(slug), "the deleted save is still on disk")
 
-	var copy := LeagueSavePersist.write_copy(season.save, "Doors other copy")
+	var copy := season.save.write_copy("Doors other copy")
 	assert_true(copy != "", "the stand-in save was not written")
 	screen.season = season
 	screen.state.saves = LeagueSaveCatalog.list()
@@ -338,7 +338,7 @@ func test_deleting_the_open_save_unloads_it_first() -> void:
 
 func test_the_delete_question_is_a_door_of_its_own() -> void:
 
-	var copy := LeagueSavePersist.write_copy(season.save, "Doors kept copy")
+	var copy := season.save.write_copy("Doors kept copy")
 	assert_true(copy != "", "the kept save was not written")
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_LOAD

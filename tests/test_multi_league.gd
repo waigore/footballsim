@@ -262,11 +262,11 @@ func test_leaders_are_competition_correct() -> void:
 			assert_eq(str(row["competition_id"]), str(cid), "the leader chart mixed competitions")
 
 func test_the_advance_mode_can_change_mid_season() -> void:
-	assert_eq(LeagueSaveMeta.advance_mode(season.save), "fixture_days", "the save opened on another clock")
+	assert_eq(season.save.advance_mode(), "fixture_days", "the save opened on another clock")
 	assert_true(season.set_advance_mode("every_day"), "the mid-season change did not stick")
-	assert_eq(LeagueSaveMeta.advance_mode(season.save), "every_day", "the save kept the old policy")
+	assert_eq(season.save.advance_mode(), "every_day", "the save kept the old policy")
 	season.save.reload()
-	assert_eq(LeagueSaveMeta.advance_mode(season.save), "every_day", "the policy did not survive a reload")
+	assert_eq(season.save.advance_mode(), "every_day", "the policy did not survive a reload")
 	assert_true(season.set_advance_mode("fixture_days"), "the change back did not stick")
 
 func test_the_summary_waits_for_every_active_league() -> void:

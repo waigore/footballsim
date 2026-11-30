@@ -44,7 +44,7 @@ func _initialize() -> void:
 		league.show_season(season)
 	await _refresh()
 	print("WIZARD create name=[%s] slug=[%s]" % [
-		"" if season == null else str(LeagueSaveMeta.display_name(season.save)),
+		"" if season == null else str(season.save.name()),
 		"" if season == null else str(season.save.slug)])
 	await _shot("league_hub_desktop")
 	print("WIZARD done vp=%s" % scene.get_viewport().get_visible_rect().size)

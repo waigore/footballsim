@@ -120,7 +120,7 @@ func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
-	assert_eq(LeagueSaveMeta.season_label(season.save), "2027-28", "the label did not follow the index")
+	assert_eq(season.save.season_label(), "2027-28", "the label did not follow the index")
 	var trace := RolloverConstraints.trace(season)
 	assert_eq(JSON.stringify(trace), JSON.stringify(RolloverConstraints.steps()),
 		"the trace does not hold one row per declared step")

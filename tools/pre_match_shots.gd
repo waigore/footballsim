@@ -40,7 +40,7 @@ func _initialize() -> void:
 	_rule_out(home, date, 0)
 	_rule_out(away, date, 1)
 	season.save.set_date(date)
-	LeagueSaveMeta.set_matchday(season.save, int(fixture["matchday"]))
+	season.save.set_matchday(int(fixture["matchday"]))
 	league.show_season(season)
 	await _frames(2)
 	# A watched fixture goes Continue → briefing, exactly as a player sees it.

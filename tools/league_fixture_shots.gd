@@ -38,7 +38,7 @@ func _initialize() -> void:
 	# a reading pose, not a gameplay step.
 	var rows: Array = season.record.fixtures.on(day)
 	season.save.set_date(day)
-	LeagueSaveMeta.set_matchday(season.save, int((rows[0] as Dictionary).get("matchday", 1)))
+	season.save.set_matchday(int((rows[0] as Dictionary).get("matchday", 1)))
 	season.record.report.memo.clear()
 	# A hand-added injury, red card and own goal so every mark the row knows is
 	# painted: the auto report writes goals, assists and cards, and an own goal
