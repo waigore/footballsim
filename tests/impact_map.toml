@@ -137,8 +137,10 @@ suites = [
   "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
-  # The cups list card and its pooled Control tree (#514).
+  # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
   "test_ui_cups.gd",
+  "test_ui_cup_rounds.gd",
+
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
@@ -162,6 +164,21 @@ suites = [
   "test_wiki_render.gd",
   "test_wiki_entry.gd",
   "test_ui_picker.gd",
+]
+
+# The cup screens' Control trees (#514): the cups list, the rounds list, the
+# bracket and the widgets they pool. A narrow domain of its own, so a cup edit
+# does not ride the whole 42-suite league domain and blow the tier-1 budget.
+[domains.cup_ui]
+suites = [
+  "test_league_cups.gd",
+  "test_league_cup_ui.gd",
+  "test_ui_cups.gd",
+  "test_ui_cup_rounds.gd",
+  "test_cup_season.gd",
+  "test_cup_settle.gd",
+  "test_league_doors.gd",
+  "test_league_panel_ui.gd",
 ]
 
 # The shared Theme (visual source of truth) and the chrome modules that read it.
@@ -2212,10 +2229,7 @@ domain = "shell"
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
-# The cups list card and the pooled list that lays the cards out (#514).
-[[rules]]
-match = "scripts/ui/cup_*.gd*"
-domain = "league_ui"
+
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
 # so a row edit runs league_ui, not only the theme suite.
@@ -2514,6 +2528,20 @@ domain = "league_ui"
 [[rules]]
 match = "scripts/ui/league_chrome.gd*"
 domain = "picker"
+
+# The cup screens and their pooled widgets (#514), ahead of the broad league
+# rule so their Control-tree edits stay inside tier 1.
+[[rules]]
+match = "scripts/ui/league_cup*.gd*"
+domain = "cup_ui"
+
+[[rules]]
+match = "scripts/ui/cup_*.gd*"
+domain = "cup_ui"
+
+[[rules]]
+match = "scripts/ui/chip_pill.gd*"
+domain = "cup_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"

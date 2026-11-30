@@ -8,7 +8,6 @@ const CHIP_SIZE := 9
 var _note: Label = null
 var _cards: Array = []
 var _chips: Array = []
-var _chip_labels: Array = []
 
 
 func _init() -> void:
@@ -47,10 +46,7 @@ func settle(items: Array) -> void:
 				chip.visible = true
 				chip.position = rect.position
 				chip.size = rect.size
-				var chip_text := _chip_labels[chips - 1] as Label
-				chip_text.text = str(item.get("label", ""))
-				chip_text.position = Vector2.ZERO
-				chip_text.size = rect.size
+				chip.show_text(str(item.get("label", "")))
 	_note.visible = noted
 	_hide_from(_cards, cards)
 	_hide_from(_chips, chips)
@@ -70,30 +66,13 @@ func _card(index: int) -> CupCard:
 	return _cards[index] as CupCard
 
 
-func _chip(index: int) -> Panel:
+func _chip(index: int) -> ChipPill:
 	while _chips.size() <= index:
-		var chip := Panel.new()
+		var chip := ChipPill.new()
 		chip.name = "Chip%d" % _chips.size()
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var box := StyleBoxFlat.new()
-		box.bg_color = UiTheme.color(&"gold").darkened(0.15)
-		box.border_color = UiTheme.color(&"gold")
-		box.set_border_width_all(1)
-		box.set_corner_radius_all(5)
-		box.content_margin_left = 0.0
-		box.content_margin_right = 0.0
-		box.content_margin_top = 0.0
-		box.content_margin_bottom = 0.0
-		chip.add_theme_stylebox_override("panel", box)
 		add_child(chip)
-		var label := _label("ChipText%d" % _chips.size(), CHIP_SIZE, true)
-		label.add_theme_color_override("font_color", UiTheme.color(&"ink"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		chip.add_child(label)
 		_chips.append(chip)
-		_chip_labels.append(label)
-	return _chips[index] as Panel
+	return _chips[index] as ChipPill
 
 
 func _ascent(label: Label, px: int) -> float:

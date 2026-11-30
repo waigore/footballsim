@@ -18,6 +18,8 @@ var hints := DateHints.new()
 
 var names := InterestNames.new()
 
+var strip := CupTieList.new()
+
 
 static func row_height(touch: bool) -> float:
 	return maxf(TIE_H, UiChrome.TAP_H) if touch else TIE_H
@@ -63,6 +65,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": "This save does not run this cup.",
 			"rect": Rect2(24.0, y, w, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
+		strip.settle(items)
 		return items
 	var rounds: Array = view.get("rounds", [])
 	if rounds.is_empty():
@@ -106,6 +109,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 				minf(140.0, maxf(cont.position.x - 32.0, 90.0)), cont.size.y)})
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
+	strip.settle(items)
 	return items
 
 # gd-tools: no cover start
@@ -127,76 +131,5 @@ func draw_cup_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictio
 		UiChrome.text_c(c, door.get_center().x, door.position.y + door.size.y * 0.5 + 5.0,
 			"BRACKET", 12, UiChrome.C_TEXT, bold)
 
-
-func draw_cup_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item["kind"]):
-			"note":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-					11, UiChrome.C_SOFT, med)
-			"field":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-					10, UiChrome.C_GOLD, bold)
-			"round":
-				var row: Dictionary = item["round"]
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 13.0),
-					round_caption(row), 10,
-					UiChrome.C_GOLD if bool(row.get("selected", false)) else UiChrome.C_DIM, bold)
-				c.draw_rect(Rect2(rect.position.x, rect.end.y - 4.0, rect.size.x, 1.0),
-					Color(1, 1, 1, 0.10))
-			"chip":
-				UiChrome.panel(c, cache, rect, UiChrome.C_GOLD.darkened(0.15), 5, UiChrome.C_GOLD, 1)
-				UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-					str(item["label"]), 9, Color(0.06, 0.06, 0.05), bold)
-			"tie":
-				paint_tie(c, rect, item["tie"], fonts, cache)
-			"extent":
-				pass
-
-
-static func paint_tie(c: CanvasItem, rect: Rect2, tie: Dictionary, fonts: Dictionary,
-		cache_in: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var played := bool(tie.get("played", false))
-	UiChrome.panel(c, cache_in, rect, UiChrome.C_PANEL, 5,
-		UiChrome.C_GOLD if played else UiChrome.C_BORDER, 1)
-	var score_w: float = SCORE_W if played else 0.0
-	var name_x := rect.position.x + 10.0
-	var room: float = rect.size.x - score_w - 34.0
-	var line1 := rect.position.y + 17.0
-	var line2 := rect.position.y + 32.0
-	var winner := str(tie.get("winner", ""))
-	var home_ink: Color = UiChrome.C_GOLD if winner != "" and winner == str(tie.get("home", "")) \
-		else UiChrome.C_TEXT
-	var away_ink: Color = UiChrome.C_GOLD if winner != "" and winner == str(tie.get("away", "")) \
-		else UiChrome.C_TEXT
-	var home_name: String = LeagueColumns.fit_name(str(tie.get("home_name", "")), bold, 12, room)
-	var away_name: String = LeagueColumns.fit_name(str(tie.get("away_name", "")), bold, 12, room)
-	UiChrome.text(c, Vector2(name_x, line1), home_name, 12, home_ink, bold)
-	UiChrome.text(c, Vector2(name_x, line2), away_name, 12, away_ink, bold)
-	if not played:
-		UiChrome.text_r(c, rect.end.x - 10.0, rect.get_center().y + 4.0, "TO PLAY", 9,
-			UiChrome.C_DIM, bold)
-		return
-	UiChrome.text_r(c, rect.end.x - 10.0, line1, "%d" % int(tie.get("home_goals", 0)), 13,
-		home_ink, bold)
-	UiChrome.text_r(c, rect.end.x - 10.0, line2, "%d" % int(tie.get("away_goals", 0)), 13,
-		away_ink, bold)
-	var detail := ""
-	if int(tie.get("pens_home", -1)) >= 0:
-		detail = "PENS %d–%d" % [int(tie.get("pens_home", 0)), int(tie.get("pens_away", 0))]
-	elif bool(tie.get("extra_time", false)):
-		detail = "AET"
-	if detail != "":
-		UiChrome.text(c, Vector2(rect.end.x - score_w - 8.0, line2), detail, 9, UiChrome.C_SOFT, med)
-	if int(tie.get("legs", 1)) > 1:
-		UiChrome.text(c, Vector2(rect.end.x - score_w - 8.0, line1), "AGG", 9, UiChrome.C_DIM, med)
 
 # gd-tools: no cover end
