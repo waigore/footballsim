@@ -66,9 +66,9 @@ static func side(seed: int, fixture_id: String, club_id: String, xi: Array, goal
 	var extra := clampi(extra_goals, 0, maxi(goals, 0))
 	var regulation := maxi(goals, 0) - extra
 	for i in range(regulation):
-		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute(rng), out)
+		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute(rng), false, out)
 	for i in range(extra):
-		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute_extra(rng), out)
+		_draw_goal(rng, fixture_id, club_id, xi, gone, _minute_extra(rng), true, out)
 	out.append_array(bookings)
 	out.append_array(exit_rows)
 	out.sort_custom(func(a, b): return int(a["minute"]) < int(b["minute"]))
@@ -138,10 +138,15 @@ static func collapse_exits(exit_rows: Array) -> Array:
 
 
 static func _draw_goal(rng: RandomNumberGenerator, fixture_id: String, club_id: String,
-		xi: Array, gone: Dictionary, minute: int, out: Array) -> void:
+		xi: Array, gone: Dictionary, minute: int, extra: bool, out: Array) -> void:
 	var scorer := pick(xi, GOAL_SHARE, "sho", rng, "", gone, minute)
 	if scorer.is_empty():
-		return
+		minute = _on_pitch_minute(xi, gone, extra)
+		if minute < 0:
+			return
+		scorer = pick(xi, GOAL_SHARE, "sho", rng, "", gone, minute)
+		if scorer.is_empty():
+			return
 	var row := _row(fixture_id, minute, "goal", scorer, club_id)
 	if rng.randf() < PENALTY_SHARE:
 		row["penalty"] = true
@@ -157,6 +162,34 @@ static func _draw_goal(rng: RandomNumberGenerator, fixture_id: String, club_id: 
 	out.append(row)
 	if not assist_row.is_empty():
 		out.append(assist_row)
+
+
+static func scored(events: Array, club_id: String) -> int:
+	var count := 0
+	for e in events:
+		if str(e.get("kind", "")) == "goal" and str(e.get("club_id", "")) == club_id:
+			count += 1
+	return count
+
+
+static func reduce_score(score: Vector2i, events: Array, home: String, away: String) -> Vector2i:
+	return Vector2i(mini(score.x, scored(events, home)), mini(score.y, scored(events, away)))
+
+
+static func _on_pitch_minute(xi: Array, gone: Dictionary, extra: bool) -> int:
+	var lo := MATCH_MINUTES + 1 if extra else 1
+	var hi := MATCH_MINUTES + EXTRA_MINUTES if extra else MATCH_MINUTES
+	var latest := -1
+	for p in xi:
+		var id := str(p.get("id", ""))
+		if id == "":
+			continue
+		if not gone.has(id):
+			return hi
+		latest = maxi(latest, int(gone[id]))
+	if latest <= lo:
+		return -1
+	return mini(latest - 1, hi)
 
 
 static func pick(xi: Array, shares: Dictionary, ability: String, rng: RandomNumberGenerator,

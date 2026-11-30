@@ -20,6 +20,7 @@ const ID_ONE_YELLOW := "C-MATCH-10"
 const ID_CLIP_COUNT := "C-MATCH-11"
 const ID_CLIP_SCORE := "C-MATCH-12"
 const ID_CLIP_RUNNING := "C-MATCH-13"
+const ID_GOAL_COUNT := "C-MATCH-14"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -66,6 +67,29 @@ static func _collect() -> Array:
 	found.append_array(_after_exit())
 	found.append_array(_second_yellow())
 	found.append_array(_one_yellow())
+	found.append_array(_goal_count())
+	return found
+
+
+static func _goal_count() -> Array:
+	var found: Array = []
+	var sql := "SELECT f.id AS fixture_id, f.home_goals, f.away_goals, "
+	sql += "SUM(CASE WHEN e.club_id = f.home_club_id THEN 1 ELSE 0 END) AS home_events, "
+	sql += "SUM(CASE WHEN e.club_id = f.away_club_id THEN 1 ELSE 0 END) AS away_events "
+	sql += "FROM league_fixture f LEFT JOIN match_event e ON e.fixture_id = f.id "
+	sql += "AND e.kind = 'goal' WHERE f.status = 'played' GROUP BY f.id LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		var fixture := str(row.get("fixture_id", ""))
+		var home := int(row.get("home_goals", 0))
+		var away := int(row.get("away_goals", 0))
+		if int(row.get("home_events", 0)) != home:
+			found.append(breach(ID_GOAL_COUNT,
+				"the home score %d has %d goal events (%s)" % [home,
+				int(row.get("home_events", 0)), fixture]))
+		if int(row.get("away_events", 0)) != away:
+			found.append(breach(ID_GOAL_COUNT,
+				"the away score %d has %d goal events (%s)" % [away,
+				int(row.get("away_events", 0)), fixture]))
 	return found
 
 
@@ -225,7 +249,7 @@ static func deferred() -> Array:
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
-		ID_CLIP_RUNNING]
+		ID_CLIP_RUNNING, ID_GOAL_COUNT]
 
 
 static func registry_counts() -> Dictionary:
