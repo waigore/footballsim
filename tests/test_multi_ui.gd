@@ -59,19 +59,19 @@ func test_the_picker_offers_the_german_tiers() -> void:
 				"%s is not a %s club" % [id, pair[0]])
 
 
-	assert_eq(LeagueChrome.competition_chip_label({"id": "BL", "short_name": "BUNDESLIGA"}, 150.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "BL", "short_name": "BUNDESLIGA"}, 150.0),
 		"BUNDESLIGA", "a wide chip lost its name")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "BL", "short_name": "BUNDESLIGA"}, 66.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "BL", "short_name": "BUNDESLIGA"}, 66.0),
 		"BL", "a narrow chip did not fall back to its code")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "BL2", "short_name": "2. BUNDESLIGA"}, 66.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "BL2", "short_name": "2. BUNDESLIGA"}, 66.0),
 		"2.BL", "the second tier's narrow chip is not its code")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "", "short_name": "ALL"}, 66.0), "ALL",
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "", "short_name": "ALL"}, 66.0), "ALL",
 		"the ALL chip was shortened")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "PL", "short_name": "PREMIER LEAGUE"}, 66.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "PL", "short_name": "PREMIER LEAGUE"}, 66.0),
 		"PL", "the Premier League chip is not its code")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "LL", "short_name": "LA LIGA"}, 66.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "LL", "short_name": "LA LIGA"}, 66.0),
 		"LL", "the La Liga chip is not its code")
-	assert_eq(LeagueChrome.competition_chip_label({"id": "XX", "short_name": "SOMEWHERE"}, 66.0),
+	assert_eq(LeagueChromePicker.competition_chip_label({"id": "XX", "short_name": "SOMEWHERE"}, 66.0),
 		"SOMEW", "an unknown competition chip was not clipped")
 	picker.set_league("")
 
@@ -165,13 +165,13 @@ func test_stats_filters_reports_and_leaders() -> void:
 
 
 func test_the_picker_legend_names_every_league_key() -> void:
-	var rows := LeagueChrome.competition_rows()
+	var rows := LeagueChromePicker.competition_rows()
 	assert_eq(rows.size(), 1 + PLCompetitions.active().size(), "the chip list lost a league")
 	assert_eq(str(rows[0]["short_name"]), "ALL", "the first chip is not ALL")
-	var legend := LeagueChrome.picker_league_keys(rows)
+	var legend := LeagueChromePicker.picker_league_keys(rows)
 	assert_true(legend.begins_with("1  ALL"), "key 1 is not named as ALL: %s" % legend)
 	var parts := legend.split("   ·   ")
-	assert_eq(parts.size(), mini(rows.size(), LeagueChrome.PICKER_KEY_CHIPS),
+	assert_eq(parts.size(), mini(rows.size(), LeagueChromePicker.PICKER_KEY_CHIPS),
 		"the legend does not name one key per chip: %s" % legend)
 	for i in range(parts.size()):
 		var short: String = str(rows[i]["short_name"])
@@ -183,16 +183,16 @@ func test_the_picker_legend_names_every_league_key() -> void:
 		assert_eq(str(parts[i]).length(), ordinal.length(),
 			"the shift key made the footer longer at chip %d" % (i + 1))
 	assert_false(legend.contains("/"), "the legend still prints a bare key range: %s" % legend)
-	assert_eq(LeagueChrome.picker_league_keys([{"id": "", "short_name": "ALL"}]), "",
+	assert_eq(LeagueChromePicker.picker_league_keys([{"id": "", "short_name": "ALL"}]), "",
 		"a sheet with no league chips advertised keys")
-	assert_false(LeagueChrome.league_key_row(KEY_1, rows).is_empty(),
+	assert_false(LeagueChromePicker.league_key_row(KEY_1, rows).is_empty(),
 		"key 1 names no chip")
-	assert_eq(str(LeagueChrome.league_key_row(KEY_1, rows)["id"]), "", "key 1 is not ALL")
-	assert_true(LeagueChrome.league_key_row(KEY_1, []).is_empty(),
+	assert_eq(str(LeagueChromePicker.league_key_row(KEY_1, rows)["id"]), "", "key 1 is not ALL")
+	assert_true(LeagueChromePicker.league_key_row(KEY_1, []).is_empty(),
 		"a key with no chips still named one")
-	assert_true(LeagueChrome.league_key_row(KEY_1 + 2, rows.slice(0, 2)).is_empty(),
+	assert_true(LeagueChromePicker.league_key_row(KEY_1 + 2, rows.slice(0, 2)).is_empty(),
 		"a key past the last chip named one")
-	assert_true(LeagueChrome.league_key_row(KEY_0, rows).is_empty(), "key 0 named a chip")
+	assert_true(LeagueChromePicker.league_key_row(KEY_0, rows).is_empty(), "key 0 named a chip")
 	var picker = load("res://scripts/ui/team_select.gd").new()
 	assert_true(picker.key(KEY_1), "key 1 is not taken")
 	assert_eq(picker.league_filter, "", "key 1 did not select ALL")
@@ -210,8 +210,8 @@ func chip_rows(n: int) -> Array:
 
 
 func test_every_advertised_chip_key_is_accepted() -> void:
-	var rows := chip_rows(LeagueChrome.PICKER_KEY_CHIPS + 2)
-	var parts := LeagueChrome.picker_league_keys(rows).split("   ·   ")
+	var rows := chip_rows(LeagueChromePicker.PICKER_KEY_CHIPS + 2)
+	var parts := LeagueChromePicker.picker_league_keys(rows).split("   ·   ")
 	for part in parts:
 		var bits := str(part).split("  ", false, 1)
 		assert_eq(bits.size(), 2, "a footer entry names no chip: %s" % part)
@@ -220,11 +220,11 @@ func test_every_advertised_chip_key_is_accepted() -> void:
 		var digits: String = key_name
 		if shift:
 			digits = key_name.substr(1)
-		var row := LeagueChrome.league_key_row(KEY_1 + int(digits) - 1, rows, shift)
+		var row := LeagueChromePicker.league_key_row(KEY_1 + int(digits) - 1, rows, shift)
 		assert_false(row.is_empty(), "the footer advertises %s and the sheet refuses it" % key_name)
 		assert_eq(str(row["short_name"]), str(bits[1]), "%s selects the wrong chip" % key_name)
 	var picker = load("res://scripts/ui/team_select.gd").new()
-	for part in LeagueChrome.picker_league_keys(LeagueChrome.competition_rows()).split("   ·   "):
+	for part in LeagueChromePicker.picker_league_keys(LeagueChromePicker.competition_rows()).split("   ·   "):
 		var bits := str(part).split("  ", false, 1)
 		var key_name: String = str(bits[0])
 		var shift := key_name.begins_with("⇧")
@@ -237,20 +237,20 @@ func test_every_advertised_chip_key_is_accepted() -> void:
 
 
 func test_chips_past_the_last_key_are_click_only() -> void:
-	var rows := chip_rows(LeagueChrome.PICKER_KEY_CHIPS + 2)
-	var parts := LeagueChrome.picker_league_keys(rows).split("   ·   ")
-	assert_eq(parts.size(), LeagueChrome.PICKER_KEY_CHIPS,
+	var rows := chip_rows(LeagueChromePicker.PICKER_KEY_CHIPS + 2)
+	var parts := LeagueChromePicker.picker_league_keys(rows).split("   ·   ")
+	assert_eq(parts.size(), LeagueChromePicker.PICKER_KEY_CHIPS,
 		"the footer named a key the picker has no room for")
 	assert_eq(str(parts[9]), "⇧1  X9", "the tenth chip does not wear shift 1")
-	assert_eq(str(parts[LeagueChrome.PICKER_KEY_CHIPS - 1]), "⇧9  X17",
+	assert_eq(str(parts[LeagueChromePicker.PICKER_KEY_CHIPS - 1]), "⇧9  X17",
 		"the last keyed chip is not shift 9")
-	assert_eq(str(LeagueChrome.league_key_row(KEY_1, rows, true)["id"]), "X9",
+	assert_eq(str(LeagueChromePicker.league_key_row(KEY_1, rows, true)["id"]), "X9",
 		"shift 1 does not reach the tenth chip")
-	assert_eq(str(LeagueChrome.league_key_row(KEY_9, rows, true)["id"]), "X17",
+	assert_eq(str(LeagueChromePicker.league_key_row(KEY_9, rows, true)["id"]), "X17",
 		"shift 9 does not reach the eighteenth chip")
-	assert_true(LeagueChrome.league_key_row(KEY_0, rows, true).is_empty(),
+	assert_true(LeagueChromePicker.league_key_row(KEY_0, rows, true).is_empty(),
 		"shift 0 named a chip")
-	assert_false(LeagueChrome.picker_league_keys(rows).contains("X18"),
+	assert_false(LeagueChromePicker.picker_league_keys(rows).contains("X18"),
 		"the footer named a chip past the last key")
 
 func test_the_podium_frames_one_block_per_league() -> void:

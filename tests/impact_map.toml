@@ -2997,10 +2997,10 @@ domain = "league_ui"
 match = "scripts/ui/league_sheet.gd*"
 domain = "league_ui"
 
-# Picker key legend / chip map lives on LeagueChrome; keep it on the picker
-# domain so a key-binding edit does not pull the 40-suite league catch-all.
+# Picker key legend / chip map lives on LeagueChrome(+Picker); keep it on the
+# picker domain so a key-binding edit does not pull the 40-suite league catch-all.
 [[rules]]
-match = "scripts/ui/league_chrome.gd*"
+match = "scripts/ui/league_chrome*.gd*"
 domain = "picker"
 
 # The cup screens and their pooled widgets (#514), ahead of the broad league

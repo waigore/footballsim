@@ -404,7 +404,7 @@ func test_the_phone_table_reads_the_segunda_bands() -> void:
 
 func test_the_ui_names_the_second_tier() -> void:
 	var ll2 := PLRepository.shared().competition("LL2")
-	assert_eq(LeagueChrome.competition_chip_label(ll2, 40.0), "LL2",
+	assert_eq(LeagueChromePicker.competition_chip_label(ll2, 40.0), "LL2",
 		"the phone chip does not name La Liga 2")
 	assert_eq(str(ll2.get("short_name", "")).to_upper(), "LA LIGA 2",
 		"the encyclopedia chip does not name La Liga 2")
