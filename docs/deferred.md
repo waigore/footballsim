@@ -31,17 +31,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05–11; #597–#599 |
 | Season constraint domains + ownership | #670–#676; #696/#700/#701 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
+| Watched knockout decider; one shootout law | DR-20261130-02; #702 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Watched knockout owns the result | DR-20261130-02; #702; `record_engine` re-draws ET/pens |
-| 2 | Native match hot loop | DR-20261123-02; GDScript tick |
+| 1 | Native match hot loop | DR-20261123-02; GDScript tick |
 
 ## Next pick
 
-**Watched knockout owns the result** (DR-20261130-02; #702).
+**Native match hot loop** (DR-20261123-02).
 
 ## Out of scope / blocked
 
