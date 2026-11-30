@@ -1264,6 +1264,12 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
 
+# Restart lane peeled from match_engine.gd: run the match_engine suites that
+# call _start_restart / _execute_restart so patch coverage holds.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_restarts.gd*"
+domain = "match_engine"
+
 # Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
 # edit stays on goal_clips inside five minutes.
 [[rules]]
