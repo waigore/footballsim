@@ -534,6 +534,7 @@ suites = [
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
+  "test_impact_map.gd",
 ]
 
 # The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
