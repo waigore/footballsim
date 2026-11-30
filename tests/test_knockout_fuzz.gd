@@ -196,11 +196,11 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 	assert_eq(str(tie.get("winner_club_id", "")), str(watch["home"]),
 		"the UEFA tie named another winner than the engine")
 	var bare := MatchEngine.new(SEED + 94)
-	assert_true(LeagueUefaState.record_engine(null, fx, bare).is_empty(),
+	assert_true(LeagueUefaState.record_watched(null, fx, bare).is_empty(),
 		"a missing season still wrote a UEFA tie")
-	assert_true(LeagueUefaState.record_engine(season, {"competition_id": "PL"}, bare).is_empty(),
+	assert_true(LeagueUefaState.record_watched(season, {"competition_id": "PL"}, bare).is_empty(),
 		"a league fixture still wrote a UEFA tie")
-	assert_true(LeagueUefaState.record_engine(season,
+	assert_true(LeagueUefaState.record_watched(season,
 		{"competition_id": "UCL", "stage": LeagueUefa.LEAGUE_STAGE}, bare).is_empty(),
 		"a league-phase fixture still wrote a UEFA tie")
 
