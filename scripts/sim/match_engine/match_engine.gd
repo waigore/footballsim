@@ -74,7 +74,7 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) 
 	_vlog("RESTART %s team %s at (%.1f,%.1f)" % [kind, teams[team]["id"], pos.x, pos.y])
 	_emit(kind, _restart_text(kind, team, taker), team, taker)
 
-	if manager != null:
+	if manager != null and not directed:
 		manager.on_stoppage(kind, team)
 
 

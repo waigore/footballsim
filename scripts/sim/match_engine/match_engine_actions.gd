@@ -162,7 +162,8 @@ func pass_ball(p, target_point: Vector2, lofted: bool = false, receiver = null, 
 		_add_involvement(p, "pass", "Through ball", p.pos)
 	else:
 		_add_involvement(p, "pass", "Pass %dm" % int(dist), p.pos)
-func shoot_ball(p, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot") -> void:
+func shoot_ball(p, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot",
+		force_goal: bool = false) -> void:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
@@ -177,22 +178,33 @@ func shoot_ball(p, aim_y: float, aim_z: float, power: float = 1.0, kind: String 
 	var speed = Attrs.shot_speed(p, power) * rng.randf_range(0.94, 1.06)
 	var frame_aim := ""
 	ball.planned_goal = false
-	var split := _shot_split(xg, line_save_chance(gkk, 1 - p.team, corner, speed))
-	var roll: float = rng.randf()
-	if roll < float(split[0]):
+	if force_goal:
+		var keeper_y: float = goal.y
+		if gkk != null and not gkk.sent_off:
+			keeper_y = gkk.pos.y
+		var keep_side: float = 1.0 if keeper_y <= goal.y else -1.0
+		corner = goal.y + keep_side * minf(GOAL_W * 0.5 - 1.0, rng.randf_range(1.8, 2.4))
 		framed_y = corner
+		sigma = 0.0
 		ball.planned_goal = true
-	elif roll < float(split[0]) + float(split[1]):
-		framed_y = corner
-		speed *= 0.97
-	elif gkk != null and rng.randf() < MatchStats.WOODWORK_P:
-		frame_aim = "bar" if rng.randf() < 0.25 else "post"
-		if frame_aim == "bar":
-			framed_y = goal.y + side * rng.randf_range(0.6, GOAL_W * 0.5 - 0.2)
-		else:
-			framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
+		speed *= 0.96
 	else:
-		framed_y = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.60))
+		var split := _shot_split(xg, line_save_chance(gkk, 1 - p.team, corner, speed))
+		var roll: float = rng.randf()
+		if roll < float(split[0]):
+			framed_y = corner
+			ball.planned_goal = true
+		elif roll < float(split[0]) + float(split[1]):
+			framed_y = corner
+			speed *= 0.97
+		elif gkk != null and rng.randf() < MatchStats.WOODWORK_P:
+			frame_aim = "bar" if rng.randf() < 0.25 else "post"
+			if frame_aim == "bar":
+				framed_y = goal.y + side * rng.randf_range(0.6, GOAL_W * 0.5 - 0.2)
+			else:
+				framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
+		else:
+			framed_y = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.60))
 	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x) + deg_to_rad(rng.randf_range(-sigma, sigma))
 	var dir = Vector2(cos(ang), sin(ang))
 	var tg0: float = (goal.x - p.pos.x) / maxf(absf(dir.x), 0.05) * signf(goal.x - p.pos.x)
@@ -216,7 +228,8 @@ func shoot_ball(p, aim_y: float, aim_z: float, power: float = 1.0, kind: String 
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
-	ball.assist_id = -1
+	if not force_goal:
+		ball.assist_id = -1
 	var tg: float = (goal.x - p.pos.x) / maxf(absf(dir.x * speed), 0.1) * signf(goal.x - p.pos.x)
 	if tg > 0.0:
 		var y_at: float = p.pos.y + dir.y * speed * tg

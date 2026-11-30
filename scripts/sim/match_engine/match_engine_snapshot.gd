@@ -29,7 +29,7 @@ func to_dict() -> Dictionary:
 			"shot_xg": ball.shot_xg},
 		"players": ps, "stats": stats.duplicate(true), "events": events.duplicate(true),
 		"referee": {"pos": referee.pos, "vel": referee.vel, "whistle": referee.whistle,
-			"focus": referee.focus, "focus_t": referee.focus_t},
+			"focus": referee.focus, "focus_t": referee.focus_t, "facing": referee.facing},
 		"ev_seq": ev_seq, "sim_tick": sim_tick, "goal_timer": goal_timer,
 		"last_goal": last_goal.duplicate(true), "goal_sheet": goal_sheet.duplicate(true),
 		"report_log": report_log.duplicate(true),
@@ -87,6 +87,7 @@ func from_dict(d: Dictionary) -> void:
 		referee.whistle = r["whistle"]
 		referee.focus = r["focus"]
 		referee.focus_t = r["focus_t"]
+		referee.facing = r.get("facing", Vector2.RIGHT)
 	var old_trails := {}
 	for q in players:
 		old_trails[q.id] = q.trail

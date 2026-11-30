@@ -23,6 +23,7 @@ const REF_TRAIL := 12.0
 const REF_SIDE := 6.5
 const REF_JOG := 7.6
 const REF_SPRINT := 8.8
+const OFFICIAL_MARGIN := 3.0
 
 
 const HANDBALL_P := 0.055
@@ -130,6 +131,8 @@ var rng = RandomNumberGenerator.new()
 var home_team := 0
 var home_advantage := 0.05
 var seed_value = 4242
+var squad_sides: Dictionary = {}
+var directed := false
 
 var teams: Array = []
 var players: Array = []

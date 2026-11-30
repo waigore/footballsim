@@ -42,7 +42,24 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-14 | A played fixture's goal-event count equals its saved score on each side. | A, B |
 | C-MATCH-15 | Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture. | A, B |
 | C-MATCH-16 | The tie winner still matches the score, extra time and penalties rule; the report never changes it. | A, B |
-| C-MATCH-17 | Every frame of a stored goal-clip pack carries an on-pitch official, and the replay places that official instead of a viewer-side offset. | A |
+| C-MATCH-17 | A pack's goal frame credits the report's scorer: the frame the engine block names shows the goal (g = 1) and the block's scorer key equals the report scorer. | A, B |
+| C-MATCH-18 | A pack's engine block equals the report row: same scorer, same assist when tagged, no assist on a penalty row, the assist is never the scorer, and the block's minute equals the row's. | A, B |
+| C-MATCH-19 | A pack's last frame carries score_after, and every frame before the goal frame carries the score before it. | A, B |
+| C-MATCH-20 | Every version 2 frame carries the referee's position and facing. On-pitch means 3 <= x <= L-3 and 3 <= y <= W-3, the bounds the engine clamps to. A version 1 frame carries no referee field. | A, B |
+| C-MATCH-21 | The goal frame's clock reads the report's minute: ceil(clock / 60) equals the report minute. | A, B |
+| C-MATCH-22 | The same seed, XI and report row rebuild a byte-identical pack after GoalHighlight.pack; a changed seed changes it. | B |
+| C-MATCH-23 | The auto draw path builds packs through the director, and no goal_vignette module exists in the tree. | A |
+| C-MATCH-24 | A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame. | A, B |
+
+### Goal-clip terms
+
+- **on-pitch**: `3 <= x <= L-3` and `3 <= y <= W-3`, the same bounds
+  `_update_referee` clamps to.
+- **reads the minute**: `ceil(clock / 60) == report minute`.
+- **same pack**: byte equality after `GoalHighlight.pack`, not frame equality;
+  compression is deterministic in Godot, so the byte compare is the stricter
+  claim. The invariant is over `(seed, XI, report row)`, because the XI depends
+  on availability, ineligibility and lineup state at draw time.
 
 ## The defects this domain fixes
 
@@ -72,12 +89,6 @@ Tiers name the proof that owns the predicate:
   caught it. The clips now share the report's domain: each played fixture gets
   one clip per goal event, the clip count matches the saved score, the clips list
   in minute order and the running score on the last clip is the saved score.
-- **A replay official who stood in the wrong place.** Packs dropped the official
-  the snapshots carried and the viewer lerped him to a guessed point beside the
-  ball, so report clips showed an official who was nowhere near the match one.
-  Every frame now stores his pitch position and the replay places him from the
-  frame; a pack written before the field existed is redrawn on open, never
-  replayed on the guess.
 - **A score the report cannot attribute.** A goal was dropped when the picker
   found nobody left on the pitch, so the saved score could hold a goal the
   report never named. `MatchEvents.side` now draws the goal at a minute when a
@@ -93,8 +104,7 @@ control: its SQL touches no checked row, so it must never report its id.
 
 The runtime oracle exposes `MatchReportConstraints.scan("report")` and an inert
 `after_report()` gated by `audit_enabled`, plus `scan("clips")` and an inert
-`after_clips(fixture_id)`. `MatchReportClips` holds the clip checks, including
-C-MATCH-17's pass over every stored pack frame. The seeded
+`after_clips(fixture_id)`. `MatchReportClips` holds the clip checks. The seeded
 fuzz lives in `tests/test_match_report_fuzz.gd`; the tier-1
 `match-report-constraints-lint` job runs the registry, plant and oracle checks.
 The tier-C Alloy model at `tools/formal/match_report/` proves the send-off

@@ -358,6 +358,10 @@ func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 			break
 	assert_true(door != "", "the report offers no play door")
 	press_id(door)
+	for i in range(40):
+		if game.replay != null:
+			break
+		game.menus.league.watch.tick()
 	assert_not_null(game.replay, "the play door did not start a clip")
 	assert_false(bool(game.menus.league.layer.visible), "the report stayed over the pitch")
 	assert_true(str(game.home_id) != "" and str(game.away_id) != "", "the viewer has no clubs")
@@ -385,6 +389,10 @@ func test_the_number_keys_play_report_goals() -> void:
 	screen().pages.show_report(fixture)
 	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	assert_true(screen().key(KEY_1), "the first goal key was not taken")
+	for i in range(40):
+		if game.replay != null:
+			break
+		game.menus.league.watch.tick()
 	assert_not_null(game.replay, "the key did not start a clip")
 	assert_false(screen().has_clip(fewest), "a goal beyond the report claims a clip")
 	game._skip()

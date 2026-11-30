@@ -102,14 +102,37 @@ func _build_squads() -> void:
 	by_id.clear()
 	for t in range(2):
 		var data: Dictionary = teams[t]["data"]
+		var source: Array = data["starters"]
+		var key := "home" if t == 0 else "away"
+		var given: Array = squad_sides.get(key, [])
+		if not given.is_empty():
+			source = given
 		var i = 0
-		for pd in data["starters"]:
+		for pd in source:
 			var p = _make_player(pd, t, t * 100 + i)
 			players.append(p)
 			appeared.append(p)
 			by_id[p.id] = p
 			i += 1
 	_touch_squad()
+
+
+func sides_dict() -> Dictionary:
+	var out := {"home": [], "away": []}
+	for p in players:
+		var pd := {
+			"id": p.key, "name": p.name, "number": p.number, "role": p.role,
+			"pos": p.pos_label,
+			"ovr": p.attr["ovr"], "pac": p.attr["pac"], "sho": p.attr["sho"],
+			"pas": p.attr["pas"], "dri": p.attr["dri"], "def": p.attr["def"],
+			"phy": p.attr["phy"], "height": p.attr.get("height", 180),
+			"gk": p.gk.duplicate(true),
+		}
+		if p.team == 0:
+			out["home"].append(pd)
+		else:
+			out["away"].append(pd)
+	return out
 
 func _make_player(pd: Dictionary, t: int, id_in: int) -> Player:
 	var p = Player.new()

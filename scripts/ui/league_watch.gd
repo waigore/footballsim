@@ -13,6 +13,10 @@ var engine = null
 var briefing: Dictionary = {}
 var match_rules: Dictionary = {}
 
+var building = null
+var build_fixture := ""
+var build_index := -1
+
 func _init(owner) -> void:
 	host = owner
 	port = HostPort.new(owner.game)
@@ -44,6 +48,9 @@ func leave() -> bool:
 func tick() -> void:
 	if host == null:
 		return
+	if building != null:
+		_step_build()
+		return
 	var season: LeagueSeason = host.season
 	if engine == null:
 		return
@@ -64,6 +71,7 @@ func clear() -> void:
 	engine = null
 	briefing = {}
 	match_rules = {}
+	abort_build()
 
 
 func on_match_requested(home: String, away: String, fixture_id: String) -> void:
@@ -123,8 +131,58 @@ func start_watch(home: String, away: String) -> void:
 
 
 func on_goal_highlight(fixture_id: String, goal_index: int) -> void:
-	if host.season == null or fixture_id == "":
+	if host.season == null or fixture_id == "" or building != null:
 		return
+	var clips = host.season.record.clips if host.season.record != null else null
+	if clips == null:
+		return
+	if clips.cached(fixture_id, goal_index):
+		_play_goal(fixture_id, goal_index)
+		return
+	building = clips.begin_director(fixture_id, goal_index)
+	if building == null:
+		_play_goal(fixture_id, goal_index)
+		return
+	build_fixture = fixture_id
+	build_index = goal_index
+	if host.screen != null:
+		host.screen.clip_loading = true
+		host.screen.refresh()
+
+
+func _step_build() -> void:
+	if host == null or host.screen == null or host.screen.mode != host.screen.MODE_REPORT:
+		abort_build()
+		return
+	if not building.advance(60):
+		return
+	var director = building
+	var fixture := build_fixture
+	var index := build_index
+	building = null
+	build_fixture = ""
+	build_index = -1
+	if host.screen != null:
+		host.screen.clip_loading = false
+	if host.season != null and host.season.record != null:
+		host.season.record.clips.finish_director(fixture, index, director)
+	if host.screen != null:
+		host.screen.refresh()
+	_play_goal(fixture, index)
+
+
+func abort_build() -> void:
+	if building == null:
+		return
+	building = null
+	build_fixture = ""
+	build_index = -1
+	if host != null and host.screen != null:
+		host.screen.clip_loading = false
+		host.screen.refresh()
+
+
+func _play_goal(fixture_id: String, goal_index: int) -> void:
 	var pack: Dictionary = host.season.goal_clip(fixture_id, goal_index)
 	if pack.is_empty():
 		return

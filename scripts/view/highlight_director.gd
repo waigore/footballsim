@@ -136,6 +136,16 @@ func meta(e: Dictionary, engine: MatchEngine) -> Dictionary:
 		"assist_name": str(goal.get("assist", "")),
 		"commentary": str(e.get("text", "")),
 		"score_after": [int(engine.score[0]), int(engine.score[1])],
+		"sides": engine.sides_dict(),
+		"goal": {
+			"scorer_key": str(scorer.key) if scorer != null else "",
+			"scorer": str(goal.get("scorer", e.get("player", ""))),
+			"assist_key": str(goal.get("assist_key", "")),
+			"assist": str(goal.get("assist", "")),
+			"team": team, "minute": int(e.get("minute", 0)),
+			"clock": float(e.get("clock", engine.clock)),
+			"penalty": false, "goal_frame": -1,
+		},
 	}
 
 
