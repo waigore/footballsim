@@ -68,7 +68,6 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
-	strip.settle(items)
 	return items
 
 # gd-tools: no cover start
