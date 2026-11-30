@@ -223,8 +223,16 @@ const INDEXES := [
 ]
 
 
+static func table_exists(name: String) -> bool:
+	var row := PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name])
+	return not row.is_empty()
+
+
 static func active_from_disk() -> Array:
 	var out: Array = []
+	if not table_exists("save_competition"):
+		return hint()
 	for row in PLDatabase.rows(
 			"SELECT competition_id FROM save_competition WHERE active = 1 ORDER BY position, competition_id;"):
 		out.append(str(row["competition_id"]))
@@ -234,17 +242,19 @@ static func active_from_disk() -> Array:
 
 
 static func hint() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
-	if not row.is_empty() and str(row.get("value", "")) != "":
-		var out: Array = []
-		for part in str(row["value"]).split(",", false):
-			if part != "":
-				out.append(part)
-		if not out.is_empty():
-			return out
-	var fx := PLDatabase.row("SELECT competition_id FROM league_fixture WHERE competition_id <> '' LIMIT 1;")
-	if not fx.is_empty():
-		return [str(fx["competition_id"])]
+	if table_exists("save_meta"):
+		var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
+		if not row.is_empty() and str(row.get("value", "")) != "":
+			var out: Array = []
+			for part in str(row["value"]).split(",", false):
+				if part != "":
+					out.append(part)
+			if not out.is_empty():
+				return out
+	if columns("league_fixture").has("competition_id"):
+		var fx := PLDatabase.row("SELECT competition_id FROM league_fixture WHERE competition_id <> '' LIMIT 1;")
+		if not fx.is_empty():
+			return [str(fx["competition_id"])]
 	var comp := PLDatabase.row("SELECT id FROM competition ORDER BY rowid LIMIT 1;")
 	return [str(comp.get("id", "PL"))] if not comp.is_empty() else ["PL"]
 
