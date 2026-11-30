@@ -1280,7 +1280,7 @@ domain = "market_ai"
 # suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_settle.gd*"
@@ -1379,7 +1379,7 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
