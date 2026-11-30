@@ -80,6 +80,54 @@
       "sql": [
         "UPDATE club SET city = city;"
       ]
+    },
+    {
+      "name": "clip_lost",
+      "expected": ["C-MATCH-11", "C-MATCH-12", "C-MATCH-13"],
+      "scope": "clips",
+      "sql": [
+        "DELETE FROM goal_highlight WHERE rowid = (SELECT g.rowid FROM goal_highlight g ORDER BY g.fixture_id, g.goal_index DESC LIMIT 1);"
+      ]
+    },
+    {
+      "name": "clip_invented",
+      "expected": ["C-MATCH-11", "C-MATCH-12", "C-MATCH-13"],
+      "scope": "clips",
+      "sql": [
+        "INSERT INTO goal_highlight (fixture_id, goal_index, minute, club_id, scorer_id, source, codec, version) SELECT (SELECT fixture_id FROM goal_highlight ORDER BY fixture_id LIMIT 1), 99, 89, (SELECT home_club_id FROM league_fixture WHERE id = (SELECT fixture_id FROM goal_highlight ORDER BY fixture_id LIMIT 1)), '', 'auto', '', 0;"
+      ]
+    },
+    {
+      "name": "clip_out_of_order",
+      "expected": ["C-MATCH-11"],
+      "scope": "clips",
+      "sql": [
+        "UPDATE goal_highlight SET minute = 999 WHERE goal_index = 0 AND fixture_id = (SELECT g.fixture_id FROM goal_highlight g GROUP BY g.fixture_id HAVING COUNT(*) >= 2 ORDER BY g.fixture_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "events_short_of_clips",
+      "expected": ["C-MATCH-11"],
+      "scope": "clips",
+      "sql": [
+        "DELETE FROM match_event WHERE id = (SELECT e.id FROM match_event e WHERE e.kind = 'goal' ORDER BY e.id DESC LIMIT 1);"
+      ]
+    },
+    {
+      "name": "score_above_clips",
+      "expected": ["C-MATCH-12", "C-MATCH-13"],
+      "scope": "clips",
+      "sql": [
+        "UPDATE league_fixture SET home_goals = home_goals + 1 WHERE id = (SELECT fixture_id FROM goal_highlight ORDER BY fixture_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "clip_score_drift",
+      "expected": ["C-MATCH-13"],
+      "scope": "clips",
+      "sql": [
+        "UPDATE goal_highlight SET club_id = (SELECT home_club_id FROM league_fixture WHERE id = goal_highlight.fixture_id) WHERE fixture_id = (SELECT g.fixture_id FROM goal_highlight g JOIN league_fixture f ON f.id = g.fixture_id WHERE g.club_id <> f.home_club_id ORDER BY g.fixture_id LIMIT 1);"
+      ]
     }
   ]
 }

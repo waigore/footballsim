@@ -124,3 +124,73 @@ func test_a_clean_sweep_never_reports_a_second_exit_minute() -> void:
 				assert_eq(int(e["minute"]), int(minutes[id]),
 					"two exit minutes for one player at seed %d" % seed)
 			minutes[id] = int(e["minute"])
+
+
+func test_the_auto_clips_always_number_the_saved_score() -> void:
+	var away := "ENG-BUR1"
+	for seed in range(1, 31):
+		var home_goals := seed % 5
+		var away_goals := (seed * 3) % 4
+		var events: Array = []
+		events.append_array(MatchEvents.side(seed + 11, "fuzz-CLIP", "ENG-MCI1", _xi(),
+			home_goals))
+		events.append_array(MatchEvents.side(seed + 23, "fuzz-CLIP", away,
+			StrongestXI.pick(TeamData.get_team(away)), away_goals))
+		var clips := _build_clips("fuzz-CLIP", events, "ENG-MCI1")
+		var goal_events := 0
+		for e in events:
+			if str(e.get("kind", "")) == "goal":
+				goal_events += 1
+		assert_eq(clips.size(), goal_events, "seed %d clips do not cover its goals" % seed)
+		assert_eq(clips.size(), home_goals + away_goals,
+			"seed %d clips do not cover its score" % seed)
+		var score := [0, 0]
+		var minute := -1
+		for row in clips:
+			assert_gte(int(row["minute"]), minute, "seed %d clips are out of order" % seed)
+			minute = int(row["minute"])
+			if str(row["club_id"]) == "ENG-MCI1":
+				score[0] += 1
+			else:
+				score[1] += 1
+		assert_eq(score[0], home_goals, "seed %d running home score drifted" % seed)
+		assert_eq(score[1], away_goals, "seed %d running away score drifted" % seed)
+		var breaches := MatchReportClips.evaluate(events, clips, "ENG-MCI1", away,
+			home_goals, away_goals)
+		assert_eq(breaches.size(), 0,
+			"seed %d reported %s" % [seed, JSON.stringify(breaches)])
+
+
+func test_a_short_clip_list_is_caught_at_every_seed() -> void:
+	var away := "ENG-BUR1"
+	for seed in range(1, 21):
+		var events: Array = []
+		events.append_array(MatchEvents.side(seed + 11, "fuzz-SHORT", "ENG-MCI1", _xi(), 3))
+		events.append_array(MatchEvents.side(seed + 23, "fuzz-SHORT", away,
+			StrongestXI.pick(TeamData.get_team(away)), 2))
+		var clips := _build_clips("fuzz-SHORT", events, "ENG-MCI1")
+		clips.pop_back()
+		var breaches := MatchReportClips.evaluate(events, clips, "ENG-MCI1", away, 3, 2)
+		var ids: Array = []
+		for item in breaches:
+			ids.append(str(item.get("id", "")))
+		assert_true(ids.has(MatchReportConstraints.ID_CLIP_EVENTS),
+			"seed %d missed a short clip list (got %s)" % [seed, str(ids)])
+		assert_true(ids.has(MatchReportConstraints.ID_CLIP_SCORE),
+			"seed %d missed the score shortfall (got %s)" % [seed, str(ids)])
+
+
+func _build_clips(fixture_id: String, events: Array, home: String) -> Array:
+	var rows: Array = []
+	var score := [0, 0]
+	for e in LeagueHighlights.goal_rows(events):
+		if str(e.get("club_id", "")) == home:
+			score[0] += 1
+		else:
+			score[1] += 1
+		rows.append({
+			"fixture_id": fixture_id, "goal_index": rows.size(),
+			"minute": int(e.get("minute", 0)), "club_id": str(e.get("club_id", "")),
+			"score": [int(score[0]), int(score[1])],
+		})
+	return rows

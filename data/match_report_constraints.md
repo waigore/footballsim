@@ -35,6 +35,9 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-08 | No goal, assist or booking names a player at or after their exit minute. | A, B |
 | C-MATCH-09 | A second yellow in one match is a red send-off: no second-yellow red lacks an earlier booking, and a flagged second-yellow red removes the player at its own minute. | A, B, C |
 | C-MATCH-10 | A report carries at most one yellow per player; a second booking is folded into the red. | A, B, C |
+| C-MATCH-11 | A played fixture holds one goal clip per goal event, and the clips run in minute order. | A, B |
+| C-MATCH-12 | A played fixture's goal clip count equals the saved score's goals. | A, B |
+| C-MATCH-13 | The running score on the last goal clip is the saved score. | A, B |
 
 ## The defects this domain fixes
 
@@ -53,6 +56,11 @@ Tiers name the proof that owns the predicate:
   booking per player and turns the next into a red marked `second_yellow`, at a
   later minute, and removes the player for the rest of the report. The flag is
   stored in `match_event.second_yellow` so the oracle can check it.
+- **Clips that drift from the scoreline.** The AUTO clips are built from the
+  goal events, so a report short of the saved score used to store a short clip
+  list and nothing compared the two. `MatchReportClips` reads the committed
+  fixture, its events and its clips after `LeagueHighlights.store_auto` and
+  reports a fixture whose clip count, order or running score disagrees.
 
 ## Plants and dispatch
 
@@ -61,11 +69,12 @@ Tiers name the proof that owns the predicate:
 control: its SQL touches no checked row, so it must never report its id.
 
 The runtime oracle exposes `MatchReportConstraints.scan("report")` and an inert
-`after_report()` gated by `audit_enabled`. The seeded fuzz lives in
-`tests/test_match_report_fuzz.gd`; the tier-1 `match-report-constraints-lint` job
-runs the registry, plant and oracle checks. The tier-C Alloy model at
-`tools/formal/match_report/` proves the send-off predicates; its broken variants
-produce a counterexample on CI tier 2.
+`after_report()` gated by `audit_enabled`, plus `scan("clips")` and an inert
+`after_clips(fixture_id)` called from `LeagueHighlights.store_auto`. The seeded
+fuzz lives in `tests/test_match_report_fuzz.gd`; the tier-1
+`match-report-constraints-lint` job runs the registry, plant and oracle checks.
+The tier-C Alloy model at `tools/formal/match_report/` proves the send-off
+predicates; its broken variants produce a counterexample on CI tier 2.
 
 ## Where the rules live
 
