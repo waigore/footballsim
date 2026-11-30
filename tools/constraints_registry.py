@@ -49,6 +49,8 @@ DOMAINS = {
                  "oracle": "scripts/sim/league/fixtures_constraints.gd"},
     "match-report": {"slug": "match_report", "family": "MATCH",
                      "oracle": "scripts/sim/league/match_report_constraints.gd"},
+    "interest": {"slug": "interest", "family": "INT",
+                 "oracle": "scripts/sim/league/interest_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

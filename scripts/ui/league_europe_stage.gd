@@ -295,9 +295,15 @@ func _tie(c: CanvasItem, rect: Rect2, tie: Dictionary, fonts: Dictionary, view: 
 	var legs := _legs(tie)
 	var agg := str(tie.get("agg", "—"))
 	var status := _status(tie)
-	UiChrome.text(c, Vector2(rect.position.x + 8.0, bottom),
-		(("AGG " + agg + "  ·  " + legs) if legs != "" else "AGG " + agg), 8,
-		UiChrome.C_SOFT, med)
+	if not bool(tie.get("played", false)) and bool(tie.get("followed", false)):
+		var chip := Rect2(rect.end.x - 74.0, bottom - 11.0, 64.0, 14.0)
+		UiChrome.panel(c, cache, chip, UiChrome.C_GOLD.darkened(0.15), 4, UiChrome.C_GOLD, 1)
+		UiChrome.text_c(c, chip.get_center().x, chip.position.y + 10.0, "FOLLOWED", 8,
+			Color(0.06, 0.06, 0.05), bold)
+	else:
+		UiChrome.text(c, Vector2(rect.position.x + 8.0, bottom),
+			(("AGG " + agg + "  ·  " + legs) if legs != "" else "AGG " + agg), 8,
+			UiChrome.C_SOFT, med)
 	var badge := LeagueEuropeTies.drop_label(tie.get("drop", {}))
 	var badge_ink := UiChrome.C_DANGER
 	if badge == "":

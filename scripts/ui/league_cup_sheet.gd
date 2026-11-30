@@ -182,6 +182,13 @@ static func paint_tie(c: CanvasItem, rect: Rect2, tie: Dictionary, fonts: Dictio
 	UiChrome.text(c, Vector2(name_x, line1), home_name, 12, home_ink, bold)
 	UiChrome.text(c, Vector2(name_x, line2), away_name, 12, away_ink, bold)
 	if not played:
+		if bool(tie.get("followed", false)):
+			var chip := Rect2(rect.end.x - 76.0, rect.get_center().y - 8.0, 66.0, 16.0)
+			UiChrome.panel(c, cache_in, chip, UiChrome.C_GOLD.darkened(0.15), 4,
+				UiChrome.C_GOLD, 1)
+			UiChrome.text_c(c, chip.get_center().x, chip.position.y + 12.0, "FOLLOWED", 9,
+				Color(0.06, 0.06, 0.05), bold)
+			return
 		UiChrome.text_r(c, rect.end.x - 10.0, rect.get_center().y + 4.0, "TO PLAY", 9,
 			UiChrome.C_DIM, bold)
 		return

@@ -475,6 +475,25 @@ suites = [
   "test_match_report_fuzz.gd",
 ]
 
+# The interest domain (#638): one shortlist across leagues, cups and UEFA, the
+# install re-sync and the FOLLOWED marks on the cup and Europe surfaces.
+[domains.interest_constraints]
+suites = [
+  "test_interest_constraints.gd",
+  "test_league_interest.gd",
+  "test_league_cup_ui.gd",
+  "test_league_europe_ui.gd",
+  "test_league_sheets.gd",
+]
+
+# The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
+# flag covers every competition and no manual Auto escapes it. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.interest_fuzz]
+suites = [
+  "test_interest_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1992,6 +2011,47 @@ domain = "match_report_constraints"
 [[rules]]
 match = "tools/formal/match_report/**"
 domain = "match_report_constraints"
+
+# The interest domain (#638): the oracle, its plants and the registry. Before
+# the league_* catch-all so a follow edit runs its own small suites instead of
+# the whole season group.
+[[rules]]
+match = "scripts/sim/league/interest_*.gd*"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tests/test_interest_constraints.gd*"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tests/test_interest_fuzz.gd*"
+domain = "interest_fuzz"
+
+[[rules]]
+match = "data/interest_constraints.json"
+domain = "interest_constraints"
+
+[[rules]]
+match = "data/interest_constraints.md"
+domain = "interest_constraints"
+
+[[rules]]
+match = "data/interest_plants.json"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tools/check_interest_constraints.py"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tools/formal/interest/**"
+domain = "interest_constraints"
+
+# The interest store (#638): the shortlist the follow promise reads. Before the
+# scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
+[[rules]]
+match = "scripts/data/league_interest.gd*"
+domain = "interest_constraints"
 
 # Per-goal report clips: the pack generator, the store and the viewer that
 # plays one back. They all belong to the season theme.
