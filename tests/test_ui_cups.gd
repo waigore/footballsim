@@ -30,6 +30,7 @@ func _open(vp: Vector2, cups: Array, touch: bool = false) -> Array:
 	for item in items:
 		if not bool(item.get("pinned", false)):
 			content.append(item)
+	sheet.strip.settle(content)
 	return content
 
 
