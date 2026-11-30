@@ -29,7 +29,7 @@ static func sheets() -> Dictionary:
 			"report_layer"],
 		LeagueScreen.MODE_PODIUM: ["book", "podium_layout", "", "draw_podium_chrome",
 			"podium_layer"],
-		LeagueScreen.MODE_SYSTEM: ["system", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_SYSTEM: ["system", "layout", "", "draw_chrome", "system_layer"],
 		LeagueScreen.MODE_STATS: ["stats", "layout", "", "draw_chrome"],
 		LeagueScreen.MODE_INTEREST: ["interest", "layout", "", "draw_chrome"],
 		LeagueScreen.MODE_EUROPE: ["europe", "layout", "", "draw_chrome", "europe_layer"],
