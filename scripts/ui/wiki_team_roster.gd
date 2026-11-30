@@ -195,6 +195,8 @@ static func uefa_lists(club_id: String) -> Array:
 			["ASSOCIATION-TRAINED", "%d / %d" % [int(reading["trained"]),
 				int(reading["trained_min"])], false],
 		]})
+		out.append({"k": "note", "text": SubsequentRegistration.line(club_id,
+			str(competition_id))})
 		var rows: Array = []
 		for player in reading["players"]:
 			var state := str(player["state"])

@@ -202,10 +202,18 @@ func test_a_post_league_phase_list_a_signing_frees_the_knockout() -> void:
 		"INSERT OR REPLACE INTO deal (id, state, player_id, to_club_id, signed_on) "
 		+ "VALUES ('cup-tied-list-a-deal', 'signed', ?, ?, '2027-01-10');", [player, to])
 	_move_to(player, to)
+	assert_true(CupTied.barred(player, "UCL", to, "R16"),
+		"a mere post-phase signing freed the knockout without a subsequent list")
+	SubsequentRegistration.record(to, "UCL", player, "2027-01-10")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
+		+ "state, reason, deal_id, season_index, u21_exempt) VALUES (?, 'UCL', ?, 'permanent', "
+		+ "'registered', '', '', ?, 0);",
+		[player, to, LeagueSave.current.season_index()])
 	assert_false(CupTied.barred(player, "UCL", to, "R16"),
-		"a post-league-phase List A signing was barred from the knockout")
+		"a subsequent List A registration was barred from the knockout")
 	assert_true(CupTied.barred(player, "UCL", to, "LP"),
-		"the List A signing cleared the league phase too")
+		"the subsequent List A registration cleared the league phase too")
 
 
 func test_a_new_season_clears_cup_ties() -> void:
