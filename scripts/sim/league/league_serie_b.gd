@@ -163,9 +163,13 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 	var high_goals: int = score.x
 	var low_goals: int = score.y
 	var extra_time := false
+	var high_extra := 0
+	var low_extra := 0
 	var decided := "ninety"
 	if high_goals == low_goals:
 		var et := LeaguePlayoffs._extra_time(seed + 4177, str(high["club_id"]), str(low["club_id"]))
+		high_extra = et.x
+		low_extra = et.y
 		high_goals += et.x
 		low_goals += et.y
 		extra_time = true
@@ -178,6 +182,8 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 	}
 	if extra_time:
 		leg["extra_time"] = true
+		leg["home_extra"] = high_extra
+		leg["away_extra"] = low_extra
 	return _tie_dict(label, high, low, [leg], high_goals, low_goals, extra_time, decided,
 		winner, Vector2i(-1, -1))
 
@@ -225,6 +231,8 @@ static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dicti
 			str(final_leg["away"]))
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
+		final_leg["home_extra"] = et.x
+		final_leg["away_extra"] = et.y
 		final_leg["extra_time"] = true
 		if str(final_leg["home"]) == str(high["club_id"]):
 			high_goals += et.x

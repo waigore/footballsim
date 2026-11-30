@@ -291,3 +291,25 @@ func _build_clips(fixture_id: String, events: Array, home: String) -> Array:
 			"score": [int(score[0]), int(score[1])],
 		})
 	return rows
+
+
+func test_a_tie_leg_draws_its_goals_and_extra_time_like_any_auto_fixture() -> void:
+	var xi := _xi()
+	for seed in range(1, SEEDS + 1):
+		for extra in [0, 1, 2]:
+			var goals := 3
+			var events := MatchEvents.side(seed, "fuzz-TIE", "ENG-MCI1", xi, goals, extra)
+			var counted := 0
+			var beyond := 0
+			var known := {}
+			for p in xi:
+				known[str(p["id"])] = true
+			for e in events:
+				assert_true(known.has(str(e["player_id"])),
+					"a tie event named an outsider at seed %d" % seed)
+				if str(e["kind"]) == "goal":
+					counted += 1
+					if int(e["minute"]) > 90:
+						beyond += 1
+			assert_eq(counted, goals, "the tie leg's goals do not number its score at seed %d" % seed)
+			assert_eq(beyond, extra, "the tie leg's extra-time goals were mis-stamped at seed %d" % seed)

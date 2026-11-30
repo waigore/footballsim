@@ -40,9 +40,16 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-12 | A played fixture's clip count equals its saved score, home goals plus away goals. | A, B |
 | C-MATCH-13 | The clips list in minute order and the running score on the last clip is the saved score. | A, B |
 | C-MATCH-14 | A played fixture's goal-event count equals its saved score on each side. | A, B |
+| C-MATCH-15 | Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture. | A, B |
+| C-MATCH-16 | The tie winner still matches the score, extra time and penalties rule; the report never changes it. | A, B |
 
 ## The defects this domain fixes
 
+- **Score-only ties.** Play-off and relegation ties used to sample a score and
+  write nothing else. They now write a full AUTO report through `TieReports`,
+  so those legs carry goals, assists, cards, injuries, player lines and
+  absences like a league or cup fixture. Extra-time goals land after 90 and the
+  tie's winner is still the sampled one.
 - **Extra time in AUTO legs.** A cup or continental knockout leg that went past
   90 used to stamp every event inside regulation. `LeagueCupTie.simulate` now
   returns the extra-time goals per side, and `MatchEvents.side` draws those

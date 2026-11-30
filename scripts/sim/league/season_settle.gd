@@ -17,6 +17,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var payload := build(season)
 	if payload.is_empty():
 		return {}
+	write_reports(season, payload)
 	if payload.has("pyramid"):
 		LeaguePyramid.apply(season, payload["pyramid"])
 	if payload.has("promotion"):
@@ -50,6 +51,10 @@ static func read(season: LeagueSeason) -> Dictionary:
 	if not stored.is_empty():
 		return stored
 	return build(season)
+
+
+static func write_reports(season: LeagueSeason, payload: Dictionary) -> void:
+	TieReports.write(season, payload)
 
 
 static func build(season: LeagueSeason) -> Dictionary:

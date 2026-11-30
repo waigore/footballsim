@@ -167,6 +167,23 @@
       "sql": [
         "UPDATE goal_highlight SET club_id = (SELECT home_club_id FROM league_fixture WHERE id = goal_highlight.fixture_id) WHERE fixture_id = (SELECT g.fixture_id FROM goal_highlight g JOIN league_fixture f ON f.id = g.fixture_id WHERE g.club_id <> f.home_club_id ORDER BY g.fixture_id LIMIT 1);"
       ]
+    },
+    {
+      "name": "tie_without_events",
+      "expected": ["C-MATCH-15"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, home_club_id, away_club_id, home_goals, away_goals, status, stage, leg) SELECT 'plant-tie-empty', f.competition_id, 1000, f.kickoff, f.home_club_id, f.away_club_id, 0, 0, 'played', 'TIE', 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "tie_winner_outside",
+      "expected": ["C-MATCH-16"],
+      "scope": "report",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, home_club_id, away_club_id, home_goals, away_goals, status, stage, leg, tie_winner) SELECT 'plant-tie-winner', f.competition_id, 1000, f.kickoff, f.home_club_id, f.away_club_id, 0, 0, 'played', 'TIE', 1, 'plant-outsider' FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT 'plant-tie-winner', 20, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = (SELECT home_club_id FROM league_fixture WHERE id = 'plant-tie-winner') ORDER BY p.id LIMIT 1), (SELECT home_club_id FROM league_fixture WHERE id = 'plant-tie-winner');"
+      ]
     }
   ]
 }

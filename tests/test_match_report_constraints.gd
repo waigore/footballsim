@@ -79,12 +79,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_fourteen_tiered_predicates() -> void:
+func test_the_registry_reads_sixteen_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
-	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 16, "the registry should hold sixteen predicates")
+	assert_eq(int(counts["checked"]), 16, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 14, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 16, "every predicate needs a check")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -108,7 +108,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 14, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 16, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -334,6 +334,104 @@ func test_a_flagged_second_yellow_with_a_first_is_green() -> void:
 		"a proper second yellow was reported as a ghost")
 
 
+func test_a_played_tie_writes_match_events_and_player_lines() -> void:
+	var season := _fresh("tie_writes")
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var tie := {
+		"label": "SEMI-FINAL 1", "home": home, "away": away,
+		"legs": [{"leg": 1, "home": home, "away": away, "home_goals": 3, "away_goals": 2}],
+	}
+	TieReports.write(season, {"playoffs": {"PL": {"rounds": [{"ties": [tie]}]}}})
+	var fixture_id := TieReports.fixture_id("PL", "SEMI-FINAL 1", 1)
+	var rows := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ? AND kind <> ?;",
+		[fixture_id, CupTied.APPEARANCE])
+	assert_gt(int(rows.get("n", 0)), 0, "the played tie wrote no match events")
+	var goals := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ? AND kind = 'goal';",
+		[fixture_id])
+	assert_eq(int(goals.get("n", 0)), 5, "the tie's goal events do not number its score")
+	var lines := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_player_stat WHERE competition_id = 'PL' AND apps > 0;")
+	assert_gt(int(lines.get("n", 0)), 0, "the played tie wrote no player lines")
+	var report := MatchReportConstraints.scan("report")
+	assert_true(bool(report.get("ok", false)),
+		"the played tie broke a report check: %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_a_played_tie_with_extra_time_stamps_its_goals_after_ninety() -> void:
+	var season := _fresh("tie_extra")
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var tie := {
+		"label": "FINAL", "home": home, "away": away,
+		"legs": [{"leg": 1, "home": home, "away": away, "home_goals": 2, "away_goals": 1,
+			"home_extra": 1, "away_extra": 0, "extra_time": true}],
+	}
+	TieReports.write(season, {"playoffs": {"PL": {"rounds": [{"ties": [tie]}]}}})
+	var fixture_id := TieReports.fixture_id("PL", "FINAL", 1)
+	var extra := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ? AND kind = 'goal' "
+		+ "AND minute > 90;", [fixture_id])
+	assert_eq(int(extra.get("n", 0)), 1, "the extra-time goal was not stamped after 90")
+	var report := MatchReportConstraints.scan("report")
+	assert_true(bool(report.get("ok", false)),
+		"an extra-time tie broke a report check: %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_a_tie_report_keeps_the_sampled_winner() -> void:
+	var season := _fresh("tie_winner")
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var tie := {
+		"label": "FINAL", "home": home, "away": away, "winner_club_id": home,
+		"legs": [{"leg": 1, "home": home, "away": away, "home_goals": 1, "away_goals": 1,
+			"home_extra": 1, "away_extra": 0, "extra_time": true}],
+	}
+	TieReports.write(season, {"playoffs": {"PL": {"rounds": [{"ties": [tie]}]}}})
+	var fixture_id := TieReports.fixture_id("PL", "FINAL", 1)
+	var row := PLDatabase.row(
+		"SELECT tie_winner FROM league_fixture WHERE id = ?;", [fixture_id])
+	assert_eq(str(row.get("tie_winner", "")), home, "the tie winner did not reach the report")
+	var report := MatchReportConstraints.scan("report")
+	assert_false(_ids(report).has(MatchReportConstraints.ID_TIE_WINNER),
+		"a lawful tie winner was reported as outside its clubs")
+
+
+func test_settling_a_finished_pyramid_writes_lawful_tie_reports() -> void:
+	var pair := LeagueSeason.create("report_settle_pair", "generated", "fixture_days", SEED + 5,
+		["PL", "CH"])
+	assert_not_null(pair, "the two-tier report season was not created")
+	opened.append(pair)
+	TestSeasonMint.mark_finished(pair)
+	var summary := pair.summary()
+	assert_false(summary.is_empty(), "the finished pyramid has no podium")
+	assert_false((summary.get("playoffs", {}) as Dictionary).is_empty(),
+		"the finished pyramid played no bracket")
+	var tie_ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE stage = ?;", [TieReports.STAGE]):
+		tie_ids.append(str(row["id"]))
+	assert_gt(tie_ids.size(), 0, "the settle wrote no tie fixtures")
+	for fixture_id in tie_ids:
+		var goals := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM match_event WHERE fixture_id = ? AND kind = 'goal';",
+			[fixture_id]).get("n", 0))
+		var score := PLDatabase.row(
+			"SELECT home_goals, away_goals FROM league_fixture WHERE id = ?;", [fixture_id])
+		assert_eq(goals, int(score.get("home_goals", 0)) + int(score.get("away_goals", 0)),
+			"the settled tie %s does not write its score's goals" % fixture_id)
+	var report := MatchReportConstraints.scan("report")
+	for item in report.get("breaches", []):
+		for fixture_id in tie_ids:
+			assert_false(str(item.get("detail", "")).contains(str(fixture_id)),
+				"a settled tie broke a report check: %s" % JSON.stringify(item))
+
+
 func _probe(name: String) -> void:
 	var spec := MatchReportPlants.plant(name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
@@ -359,7 +457,7 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 			"illegal_minute", "two_exit_minutes", "event_after_exit", "double_booking",
 			"second_yellow_with_no_first", "clip_missing_for_a_goal_event",
 			"clips_short_of_the_score", "clips_end_on_the_wrong_score",
-			"score_without_goal_events"]:
+			"score_without_goal_events", "tie_without_events", "tie_winner_outside"]:
 		_probe(name)
 
 
@@ -528,7 +626,7 @@ func test_a_settled_fixture_with_matching_clips_is_green() -> void:
 	var report := MatchReportConstraints.scan("clips")
 	assert_true(bool(report.get("ok", false)),
 		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 14, "the clip scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 16, "the clip scan did not run every predicate")
 
 
 func test_a_goal_event_with_no_clip_is_reported() -> void:
