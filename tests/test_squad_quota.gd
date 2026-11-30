@@ -670,9 +670,11 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	MarketRepair.unmark_available(player)
 	assert_false(MarketRepair.shed_marked(club).has(player))
 	WikiScreenInput._unlist(_fake_screen(), player)
-	WikiScreenInput._relist(_fake_screen(), player)
+	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
+		MarketRegistration.UNLISTED, "tail-only unlist left him listed")
 	assert_eq(str(MarketRepair.shed(club, player, competition, WINTER_DATE).get("code", "")),
 		"not_listed")
-	assert_eq(str(MarketRepair.listed_rows("", competition)), [])
+	WikiScreenInput._relist(_fake_screen(), player)
+	assert_true(MarketRepair.listed_rows("", competition).is_empty())
 	assert_eq(MarketRepair.next_candidate(club, "no-such-comp"), "")
 
