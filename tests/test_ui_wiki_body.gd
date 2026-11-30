@@ -25,7 +25,7 @@ func test_a_row_renders_as_controls_without_a_draw() -> void:
 	assert_gt(rows.size(), 0, "the league page laid out no rows")
 	await get_tree().process_frame
 	var painted := 0
-	for node in body._pool:
+	for node in body._pool.items:
 		if (node as Control).visible:
 			painted += 1
 	assert_gt(painted, 4, "the body pooled no visible row controls")
@@ -107,7 +107,7 @@ func test_the_strip_renders_its_chips_as_controls() -> void:
 	var built := WikiPageStrip.layout(UiTheme.bold(), 600.0, chips)
 	strip.settle(built["rects"], chips, bool(built["short"]), 0.0, 600.0, {}, Vector2(-1000, -1000))
 	var visible := 0
-	for node in strip._pool:
+	for node in strip._pool.items:
 		if (node as Control).visible:
 			visible += 1
 	assert_gt(visible, 2, "the strip pooled no visible chips")
@@ -121,11 +121,11 @@ func test_the_chrome_view_clears_between_frames() -> void:
 	view.fill(Rect2(0, 0, 100, 100), Color.BLACK)
 	view.label(Vector2(10, 20), "TITLE", 12, true, Color.WHITE)
 	view.end()
-	assert_true((view._fills[0] as Control).visible, "a frame's fill was hidden")
+	assert_true((view._fills.items[0] as Control).visible, "a frame's fill was hidden")
 	view.begin()
 	view.end()
-	assert_false((view._fills[0] as Control).visible, "the next frame kept a stale fill")
-	assert_false((view._labels[0] as Control).visible, "the next frame kept a stale label")
+	assert_false((view._fills.items[0] as Control).visible, "the next frame kept a stale fill")
+	assert_false((view._labels.items[0] as Control).visible, "the next frame kept a stale label")
 	view.queue_free()
 
 
@@ -172,7 +172,7 @@ func test_the_compile_bar_renders_as_a_control() -> void:
 	view.begin()
 	view.line(Vector2(10, 20), Vector2(100, 20), Color.WHITE, 1.0)
 	view.end()
-	assert_true((view._fills[0] as Control).visible, "the line fill was hidden")
+	assert_true((view._fills.items[0] as Control).visible, "the line fill was hidden")
 	view.queue_free()
 
 
@@ -187,3 +187,59 @@ func test_the_body_and_rows_paint_nothing_by_hand() -> void:
 		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)
 		assert_eq(text.find("draw_rect"), -1, "%s still draws rectangles" % path)
 		assert_eq(text.find("draw_string"), -1, "%s still draws strings" % path)
+
+
+func test_a_node_pool_grows_reuses_and_hides() -> void:
+	var host := Control.new()
+	add_child(host)
+	var pool := WikiNodePool.new(host, "Row", WikiNodePool.Kind.ROW)
+	var first := pool.take(0)
+	assert_true(first == pool.take(0), "the pool built a second node for the same slot")
+	assert_eq(host.get_child_count(), 1, "the pool added more than one child")
+	pool.take(2)
+	assert_eq(pool.size(), 3, "the pool did not grow to the asked slot")
+	assert_eq((pool.items[2] as Control).name, "Row2", "the pool lost its name prefix")
+	(pool.items[2] as Control).visible = true
+	pool.hide_from(1)
+	assert_false((pool.items[2] as Control).visible, "the pool kept a stripped node visible")
+	host.queue_free()
+
+
+func test_a_front_pool_stacks_new_nodes_below_the_rest() -> void:
+	var host := Control.new()
+	add_child(host)
+	var pool := WikiNodePool.new(host, "Bg", WikiNodePool.Kind.RECT, true)
+	pool.take(0)
+	var second := pool.take(1)
+	assert_eq(host.get_child(0), second, "a front pool did not push the newest first")
+	assert_true((second as ColorRect).mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"a pooled fill catches the pointer")
+	host.queue_free()
+
+
+func test_the_layout_maps_a_table_row_to_its_date_cells() -> void:
+	var built := WikiBodyLayout.build([{
+		"k": "table", "cols": ["DATE", "CLUB"], "text_cols": [1],
+		"rows": [{
+			"cells": ["1 AUG", "Arsenal"], "dates": {0: "2026-08-01"},
+			"target": {"page": WikiModel.TEAM, "id": "ENG-ARS1"},
+		}],
+	}], 400.0, false, false)
+	var row := {}
+	for r in built["rows"]:
+		if str(r.get("k", "")) == "trow":
+			row = r
+	assert_false(row.is_empty(), "the table laid out no body row")
+	var zones := WikiBodyLayout.date_zones(row, 40.0)
+	assert_eq(zones.size(), 1, "the dated cell did not map to one zone")
+	assert_eq(str(zones[0]["date"]), "2026-08-01", "the zone lost its date")
+	assert_almost_eq((zones[0]["rect"] as Rect2).position.y, 42.0, 0.001,
+		"the zone did not ride the scroll")
+	var chips := WikiBodyLayout.build([{
+		"k": "chips",
+		"items": [{"text": "ARSENAL", "target": {"page": WikiModel.TEAM, "id": "ENG-ARS1"}}],
+	}], 400.0, false, false)
+	var chip: Dictionary = chips["rows"][0]
+	var named := WikiBodyLayout.name_zones(chip, chip["rect"])
+	assert_eq(named.size(), 1, "a club chip did not map to a name zone")
+	assert_eq(str(named[0]["id"]), "ENG-ARS1", "the zone lost its club")

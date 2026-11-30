@@ -46,11 +46,11 @@ var _layer: Control = null
 
 var _sticky_layer: Control = null
 
-var _pool: Array = []
+var _pool: WikiNodePool = null
 
-var _sticky_pool: Array = []
+var _sticky_pool: WikiNodePool = null
 
-var _sticky_bg: Array = []
+var _sticky_bg: WikiNodePool = null
 
 var _epoch := 0
 
@@ -176,13 +176,16 @@ func _ensure_layer() -> void:
 	_sticky_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sticky_layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(_sticky_layer)
+	_pool = WikiNodePool.new(_layer, "Row", WikiNodePool.Kind.ROW)
+	_sticky_pool = WikiNodePool.new(_sticky_layer, "Head", WikiNodePool.Kind.ROW)
+	_sticky_bg = WikiNodePool.new(_sticky_layer, "HeadBg", WikiNodePool.Kind.RECT, true)
 
 
 func _sync() -> void:
 	_ensure_layer()
 	if _rows.is_empty():
-		_hide_pool(_pool, 0)
-		_hide_pool(_sticky_pool, 0)
+		_pool.hide_from(0)
+		_sticky_pool.hide_from(0)
 		return
 	hints.clear()
 	names.clear()
@@ -202,29 +205,31 @@ func _sync() -> void:
 		var top: float = rect.position.y - scroll
 		if top + rect.size.y < 0.0 or top > size.y:
 			continue
-		var node := _row_node(used)
+		var node := _pool.take(used) as WikiRow
 		used += 1
 		var shifted := Rect2(rect.position.x, top, rect.size.x, rect.size.y)
 		_place(node, row, shifted, i == focus_row)
-		_name_strip(row, shifted)
-		_row_hints(row, top)
-	_hide_pool(_pool, used)
+		for zone in WikiBodyLayout.name_zones(row, shifted):
+			names.add(zone["rect"], zone["id"])
+		for zone in WikiBodyLayout.date_zones(row, top):
+			hints.add(zone["rect"], zone["date"])
+	_pool.hide_from(used)
 	var head_used := 0
 	for row in heads:
 		var head := head_rect(row)
 		if head.end.y <= 0.0 or head.position.y > size.y:
 			continue
-		var node := _sticky_node(head_used)
+		var node := _sticky_pool.take(head_used) as WikiRow
 		_place(node, row, head, false)
-		var bg := _sticky_bg_node(head_used)
+		var bg := _sticky_bg.take(head_used) as ColorRect
+		bg.color = UiChrome.C_BG
 		var pinned: bool = head.position.y > float(row["rect"].position.y) - scroll
 		bg.visible = pinned
 		bg.position = head.position
 		bg.size = head.size
 		head_used += 1
-	_hide_pool(_sticky_pool, head_used)
-	for i in range(head_used, _sticky_bg.size()):
-		(_sticky_bg[i] as Control).visible = false
+	_sticky_pool.hide_from(head_used)
+	_sticky_bg.hide_from(head_used)
 
 
 func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
@@ -239,77 +244,6 @@ func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.content_epoch = _epoch
 	node.hovered = hovered
 	node.show_row(row, hovered)
-
-
-func _name_strip(row: Dictionary, rect: Rect2) -> void:
-	var target: Dictionary = row.get("target", {})
-	if str(target.get("page", "")) != WikiModel.TEAM:
-		return
-	if str(row.get("k", "")) == "chip":
-		names.add(rect, str(target.get("id", "")))
-		return
-	var idx := int(row.get("club_cell", -1))
-	var cells: Array = row.get("cells", [])
-	if idx < 0 or idx >= cells.size():
-		return
-	var widths: Array = row["widths"]
-	var inner: float = rect.size.x - 6.0
-	var x: float = rect.position.x + 6.0
-	for i in range(idx):
-		x += inner * float(widths[i])
-	names.add(Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y), str(target["id"]))
-
-
-func _row_hints(row: Dictionary, top: float) -> void:
-	if str(row.get("k", "")) != "trow":
-		return
-	var dates: Dictionary = row.get("dates", {})
-	if dates.is_empty():
-		return
-	var widths: Array = row["widths"]
-	var cells: Array = row.get("cells", [])
-	var rect: Rect2 = row["rect"]
-	var x := rect.position.x + 6.0
-	for i in range(cells.size()):
-		var cw: float = (rect.size.x - 6.0) * float(widths[i])
-		if dates.has(i):
-			hints.add(Rect2(x, top + 2.0, cw, rect.size.y - 4.0), str(dates[i]))
-		x += cw
-
-
-func _row_node(index: int) -> WikiRow:
-	while _pool.size() <= index:
-		var node := WikiRow.new()
-		node.name = "Row%d" % _pool.size()
-		_layer.add_child(node)
-		_pool.append(node)
-	return _pool[index]
-
-
-func _sticky_node(index: int) -> WikiRow:
-	while _sticky_pool.size() <= index:
-		var node := WikiRow.new()
-		node.name = "Head%d" % _sticky_pool.size()
-		_sticky_layer.add_child(node)
-		_sticky_pool.append(node)
-	return _sticky_pool[index]
-
-
-func _sticky_bg_node(index: int) -> ColorRect:
-	while _sticky_bg.size() <= index:
-		var node := ColorRect.new()
-		node.name = "HeadBg%d" % _sticky_bg.size()
-		node.color = UiChrome.C_BG
-		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_sticky_layer.add_child(node)
-		_sticky_layer.move_child(node, 0)
-		_sticky_bg.append(node)
-	return _sticky_bg[index]
-
-
-func _hide_pool(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _process(_d: float) -> void:

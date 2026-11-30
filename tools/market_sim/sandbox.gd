@@ -18,7 +18,7 @@ const MODULES := [
 	"MarketFinance", "MarketFinanceFlows", "MarketLists",
 	"MarketLoanObligations", "MarketLoanRecords", "MarketLoanRegister", "MarketLoanRules",
 	"MarketLoans", "MarketNeeds", "MarketNews", "MarketPlants", "MarketPrize", "MarketPurse",
-	"MarketRegistration",
+	"MarketRegistration", "MarketRepair",
 	"MarketRegistrationBoot", "MarketRegistrationGate", "MarketRules", "MarketSeed",
 	"MarketShortlist", "MarketTick", "MarketValuation", "MarketWages", "MarketWarMatrix",
 	"MarketWarRecords", "MarketWars", "MarketWindows", "PreMatchCopy",

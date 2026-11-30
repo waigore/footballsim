@@ -85,11 +85,13 @@ static func is_domestic(competition_id: String) -> bool:
 static func tally(players: Array, club_id: String, competition_id: String,
 		association: String) -> Dictionary:
 	var out := {"slots": 0, "homegrown": 0, "association": 0, "non_eu": 0, "u21": 0,
-		"club_trained": 0}
+		"club_trained": 0, "keepers": 0}
 	for raw in players:
 		var row: Dictionary = raw
 		var nationality := str(row.get("nationality", ""))
 		var owned := is_homegrown(row, club_id)
+		if str(row.get("pos", "")) == "GK":
+			out["keepers"] = int(out["keepers"]) + 1
 		if bool(row.get("exempt", false)) or is_u21(row):
 			out["u21"] = int(out["u21"]) + 1
 		else:
