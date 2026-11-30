@@ -13,7 +13,7 @@ const META_DIR := LeagueTableSort.META_DIR
 
 const ROW_H := 22.0
 const TAP_ROW_H := 49.0
-const ZONE_BAND_W := LeagueTablePaint.ZONE_BAND_W
+const ZONE_BAND_W := 4.0
 const TAB_H := LeagueTableLayout.TAB_H
 
 const COMPACT_COLS := LeagueColumns.COMPACT_COLS
@@ -27,6 +27,7 @@ var order := LeagueTableSort.new()
 var league_tab := ""
 var cache := {}
 var names := InterestNames.new()
+var board := TableBoard.new()
 
 
 func attach(save: LeagueSave) -> void:
@@ -71,6 +72,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
+	board.settle(items, reading)
 	return items
 
 
@@ -119,11 +121,6 @@ func _store(save: LeagueSave, key: String, value: String) -> void:
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	LeagueTableChrome.draw(c, vp, fonts, view, hints)
-
-
-func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
-		_view: Dictionary, strips: InterestNames = null) -> void:
-	LeagueTablePaint.draw_body(c, fonts, items, mode, cache, strips)
 
 
 static func club_label(row: Dictionary) -> String:

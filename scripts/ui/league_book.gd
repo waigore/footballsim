@@ -31,7 +31,11 @@ func _init() -> void:
 
 
 func table_layout(vp: Vector2, view: Dictionary) -> Array:
-	return table.layout(vp, view)
+	var items: Array = table.layout(vp, view)
+	names.clear()
+	for zone in table.board.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
+	return items
 
 
 func calendar_layout(vp: Vector2, view: Dictionary) -> Array:
@@ -48,6 +52,9 @@ func calendar_layer() -> Control:
 
 func report_layer() -> Control:
 	return report_sheet.strip
+
+func table_layer() -> Control:
+	return table.board
 
 func podium_layout(vp: Vector2, view: Dictionary) -> Array:
 	return podium.layout(vp, view)
@@ -69,9 +76,6 @@ static func _podium_sections(summary: Dictionary) -> Array:
 func draw_table_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	table.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_table_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	table.draw_body(c, vp, fonts, items, view, names)
 
 
 func draw_calendar_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
