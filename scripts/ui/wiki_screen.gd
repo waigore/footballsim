@@ -13,6 +13,7 @@ var mouse := Vector2(-1000, -1000)
 
 
 var holding := false
+var drag_from := Vector2(-10000, -10000)
 var buttons: Array = []
 var body: WikiBody = null
 
@@ -28,20 +29,31 @@ var interest := InterestHold.new()
 
 var menu_layer: InterestLayer = null
 
-var nav := WikiNav.new()
-var page_data: Dictionary = {}
+var state := WikiUiState.new()
+var season: LeagueSeason = null
 var strip := WikiPageStrip.new()
 var input: WikiScreenInput = null
+var sync: WikiScreenSync = null
+
+var nav: WikiNav:
+	get:
+		return state.nav
+
+var stack: Array:
+	get:
+		return state.stack()
+	set(value):
+		state.nav.entries = value
+
+var page_data: Dictionary:
+	get:
+		return state.page_data
+	set(value):
+		state.page_data = value
 
 var f_bold: FontFile
 var f_med: FontFile
 var f_body: FontFile
-
-var stack: Array:
-	get:
-		return nav.entries
-	set(value):
-		nav.entries = value
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,94 +66,56 @@ func _ready() -> void:
 	add_child(body)
 	rows_hints = body.hints
 	tooltip = DateOverlay.attach(self, body, true)
+	sync = WikiScreenSync.new(self)
 	input = WikiScreenInput.new(self)
-
-
-	interest.club_at = func(p: Vector2) -> String:
-		var own := names.at(p)
-		if own != "":
-			return own
-		return body.club_at(p) if body != null else ""
-	interest.season_of = func(): return LeagueSeason.active
-	interest.on_changed = func():
-		body.followed = WikiInterest.followed_set(LeagueSeason.active)
-		body.queue_redraw()
-		queue_redraw()
+	state.changed.connect(_on_state_changed)
+	sync.wire_interest()
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
 	menu_layer.screen = self
 	add_child(menu_layer)
 
 
+func bind_season(target: LeagueSeason) -> void:
+	if season == target:
+		return
+	season = target
+	if state.is_open() and sync != null:
+		sync.refresh()
+
+
+func current_season():
+	return season if season != null else LeagueSeason.active
+
+
 func open(page: String = WikiModel.LEAGUE, id: String = "") -> void:
-	nav.open(page, id)
-	_refresh()
+	state.open(page, id)
 
 func push(page: String, id: String) -> void:
-	if nav.push(page, id):
-		_refresh()
+	state.push(page, id)
 
 func back() -> void:
-	if nav.back():
-		_refresh()
+	if not state.back():
+		close()
 		return
-	close()
 
 func close() -> void:
-	nav.close()
-	page_data = {}
+	state.close()
 	strip.clear()
 	closed.emit()
 
 func current() -> Dictionary:
-	return nav.current()
+	return state.current()
 
 func is_open() -> bool:
-	return nav.is_open()
-
+	return state.is_open()
 
 func crumb_pages() -> Array:
-	return nav.crumb_pages()
+	return state.crumb_pages()
 
-func _refresh() -> void:
-	var top := current()
-	var page := str(top.get("page", WikiModel.LEAGUE))
-	var mode := ""
-	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
-		mode = Prefs.load_attrs()
-	page_data = WikiModel.page(page, str(top.get("id", "")), mode if mode != "" else "SIMPLIFIED")
-	_strip_sync()
-	if body != null:
-		var box := body_rect(design_vp())
-		body.touch = touch
-		body.position = box.position
-		body.size = box.size
-		body.set_page(page_data, is_compact())
-		body.followed = WikiInterest.followed_set(LeagueSeason.active)
-	queue_redraw()
-
-
-func set_attr_view(mode: String) -> bool:
-	var page := str(current().get("page", ""))
-	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
-		return false
-	Prefs.save_attrs(mode)
-	_refresh()
-	return true
-
-
-func set_currency(code: String) -> bool:
-	if not MarketCurrency.currencies().has(code):
-		return false
-	Prefs.save_currency(code)
-	_refresh()
-	return true
-
-
-func _strip_sync() -> void:
-	var width: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-	strip.rebuild(page_data, f_bold, width)
-
+func _on_state_changed(scope: String) -> void:
+	if sync != null:
+		sync.on_state_changed(scope)
 
 func click(id: String) -> void:
 	if input != null:
@@ -183,14 +157,5 @@ func _add(id: String, r: Rect2) -> void:
 	buttons.append({"id": id, "rect": r})
 
 func _process(d: float) -> void:
-	if interest.tick(d):
-		queue_redraw()
-	if body != null:
-		var box := body_rect(design_vp())
-		body.mouse = mouse
-		body.position = box.position
-		body.size = box.size
-		var width: float = float(WikiHeader.metrics(design_vp(), is_compact(), touch, false)["width"])
-		if strip.stale(page_data, width):
-			_strip_sync()
-	queue_redraw()
+	if sync != null:
+		sync.tick(d)

@@ -220,41 +220,115 @@ func test_the_podium_makes_room_for_the_promoting_tier_and_the_tie() -> void:
 
 func test_the_stats_doors_write_their_filter() -> void:
 	var screen := FakeStats.new()
-	screen.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
+	screen.state.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
 	assert_true(LeagueStatsActions.press(screen, "statsleague:LL"), "the league door was not handled")
-	assert_eq(str(screen.stats_filter["league"]), "LL", "the league filter did not change")
+	assert_eq(str(screen.state.stats_filter["league"]), "LL", "the league filter did not change")
 	assert_true(LeagueStatsActions.press(screen, "statsstat:assists"), "the stat door was not handled")
-	assert_eq(str(screen.stats_filter["stat"]), "assists", "the leader stat did not change")
+	assert_eq(str(screen.state.stats_filter["stat"]), "assists", "the leader stat did not change")
 	assert_true(LeagueStatsActions.press(screen, "statsteam"), "the team field press was not handled")
 	assert_false(LeagueStatsActions.press(screen, "back"), "a foreign door was swallowed")
 	assert_eq(screen.refreshes, 3, "a filter door did not repaint")
 
 
 	assert_true(LeagueStatsActions.press(screen, "statsmonth:1"), "the month door was not handled")
-	assert_eq(str(screen.stats_filter["month"]), "", "a month was invented with no season")
+	assert_eq(str(screen.state.stats_filter["month"]), "", "a month was invented with no season")
 
 func test_the_month_door_steps_from_the_clock() -> void:
 	assert_not_null(season, "the shared season was not created")
 	var screen := FakeStats.new()
 	screen.season = season
-	screen.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
+	screen.state.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
 	assert_true(LeagueStatsActions.press(screen, "statsmonth:1"), "the month door was not handled")
 	var date := str(season.state().get("date", ""))
 	var base := date.substr(0, 7)
-	assert_eq(str(screen.stats_filter["month"]), LeagueMonth.shift(base, 1),
+	assert_eq(str(screen.state.stats_filter["month"]), LeagueMonth.shift(base, 1),
 		"the month door did not step once from the clock")
+
+func test_the_league_view_builders_cover_their_edges() -> void:
+	assert_not_null(season, "the shared season was not created")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET home_goals = 1, away_goals = 0, status = 'played' "
+		+ "WHERE competition_id = 'PL';")
+	season.record.standings.recompute()
+	var dates: Array = season.record.fixtures.dates()
+	assert_gt(dates.size(), 0, "the shared season has no fixture days")
+	var month := str(dates[0]).substr(0, 7)
+	var club_id := str(PLRepository.shared().club_ids("PL")[0])
+	var club: Dictionary = PLRepository.shared().club(club_id)
+	var abbr := str(club.get("abbr", ""))
+	assert_ne(abbr, "", "a Premier League club has no abbr")
+	var stats := FakeStats.new()
+	stats.season = season
+	stats.touch = true
+	stats.state.stats_filter = {"league": "PL", "month": month, "team": abbr, "stat": "assists"}
+	var filtered := LeagueStatsView.build(stats, season.state())
+	assert_true(filtered.has("leaders"), "the stats view lost its leaders")
+	assert_true(filtered.has("reports"), "the stats view lost its matchdays")
+	assert_eq(str((filtered["filters"] as Dictionary).get("stat", "")), "assists",
+		"the assists filter did not stick")
+	stats.state.stats_filter = {"league": "", "month": "1900-01", "team": "", "stat": "goals"}
+	var blank_month := LeagueStatsView.build(stats, season.state())
+	assert_eq((blank_month["reports"] as Array).size(), 0, "a dead month still listed matchdays")
+	stats.state.stats_filter = {"league": "", "month": "", "team": "zzznope", "stat": "goals"}
+	var blank_team := LeagueStatsView.build(stats, season.state())
+	assert_eq((blank_team["leaders"] as Array).size(), 0, "an unknown team still had leaders")
+	assert_eq((blank_team["reports"] as Array).size(), 0, "an unknown team still had matchdays")
+	stats.season = null
+	var empty := LeagueStatsView.build(stats, {})
+	assert_eq((empty["reports"] as Array).size(), 0, "a null season still listed matchdays")
+	assert_eq((empty["leaders"] as Array).size(), 0, "a null season still listed leaders")
+	var book := FakeBook.new()
+	book.table.league_tab = "XX"
+	var table_screen := FakeTableScreen.new()
+	table_screen.book = book
+	table_screen.touch = true
+	var comps: Array = [{"id": "PL", "short": "PREMIER LEAGUE"}, {"id": "LL", "short": "LA LIGA"}]
+	var table_view := LeagueTableViewBuilder.build(table_screen,
+		{"competitions": comps, "primary": "LL", "tables": {"LL": [{"club": "A"}]},
+			"rules_by": {"LL": {"places": 20}}, "name": "World", "date": "2026-08-01",
+			"interests": []}, {})
+	assert_eq(str(table_view["league_tab"]), "LL", "an unknown tab did not fall back")
+	assert_false(LeagueTableViewBuilder.has_comp(comps, "XX"), "has_comp invented a league")
+	assert_true(LeagueTableViewBuilder.has_comp(comps, "PL"), "has_comp missed PL")
+	var interest := FakeInterestScreen.new()
+	interest.state.interest_query = "ars"
+	var no_season := LeagueInterestView.build(interest, {"interests": ["ENG-ARS1"]}, null)
+	assert_eq((no_season["clubs"] as Array).size(), 0, "a null season kept a shortlist")
+	var report := FakeReportScreen.new()
+	report.state.roundup = [{"events": []}]
+	report.state.report_filter = {}
+	var bare := LeagueReportView.build(report, {"interests": []})
+	assert_eq(str(bare.get("day", "x")), "", "a fixture-less roundup invented a day")
+	report.state.roundup = [{"fixture": {"kickoff": "2026-08-15"}, "events": []}]
+	var with_day := LeagueReportView.build(report, {"interests": []})
+	assert_eq(str(with_day.get("day", "")), "2026-08-15", "a roundup lost its kickoff day")
+	assert_eq(LeagueCalendarViewBuilder.filters(null, "").size(), 1,
+		"a null season invented competition chips")
+	var cal_screen := FakeCalScreen.new()
+	cal_screen.season = season
+	cal_screen.state.calendar_filter = ""
+	cal_screen.state.month = month
+	cal_screen.state.day = str(dates[0])
+	cal_screen.state.days_cache = {}
+	cal_screen.state.day_fixtures = []
+	var cal_view := LeagueCalendarViewBuilder.build(cal_screen, {"interests": []}, season)
+	assert_true(cal_view.has("filters"), "the calendar view lost its filter chips")
+	if season.save != null:
+		for cid in LeagueEurope.active_ids(season.save):
+			var euro := LeagueCalendarViewBuilder.filters(season, str(cid))
+			assert_gt(euro.size(), 1, "an active European competition offered no chips")
 
 func test_the_wizard_league_toggle_keeps_one_on() -> void:
 	var screen := FakeWizard.new()
 	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.wizard["competitions"], ["PL"], "the wizard switched its only league off")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "the wizard switched its only league off")
 	LeagueWizardActions.toggle_league(screen, "LL")
-	assert_eq(screen.wizard["competitions"], ["PL", "LL"], "La Liga did not join the wizard")
+	assert_eq(screen.state.wizard["competitions"], ["PL", "LL"], "La Liga did not join the wizard")
 	assert_eq(screen.refreshes, 1, "the wizard did not repaint after a pick")
 	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.wizard["competitions"], ["LL"], "the Premier League did not come off")
+	assert_eq(screen.state.wizard["competitions"], ["LL"], "the Premier League did not come off")
 	LeagueWizardActions.toggle_league(screen, "")
-	assert_eq(screen.wizard["competitions"], ["LL"], "an empty id changed the set")
+	assert_eq(screen.state.wizard["competitions"], ["LL"], "an empty id changed the set")
 
 func test_the_system_sheet_can_switch_the_advance_mode() -> void:
 	assert_not_null(season, "the shared season was not created")
@@ -263,32 +337,71 @@ func test_the_system_sheet_can_switch_the_advance_mode() -> void:
 		season.set_advance_mode("fixture_days")
 	var screen := FakeSys.new()
 	screen.season = season
-	screen.sys = {"status": "", "error": ""}
+	screen.state.sys = {"status": "", "error": ""}
 	LeagueSystemActions.toggle_advance(screen)
 	assert_eq(season.save.advance_mode(), "every_day", "the clock policy did not switch")
-	assert_true(str(screen.sys["status"]).begins_with("ADVANCE:"), "the switch was silent")
+	assert_true(str(screen.state.sys["status"]).begins_with("ADVANCE:"), "the switch was silent")
 	LeagueSystemActions.toggle_advance(screen)
 	assert_eq(season.save.advance_mode(), "fixture_days", "the clock policy did not switch back")
 
 class FakeStats:
-	var stats_filter := {}
+	var state := LeagueUiState.new()
 	var season = null
+	var touch := false
 	var refreshes := 0
 
 	func refresh() -> void:
 		refreshes += 1
 
+class FakeTable:
+	var league_tab := ""
+
+class FakeBook:
+	var table := FakeTable.new()
+
+class FakeTableScreen:
+	var book := FakeBook.new()
+	var touch := false
+	var season = null
+
+class FakeInterestScreen:
+	var state := LeagueUiState.new()
+	var touch := false
+	var focus := LeagueFieldFocus.new()
+
+class FakeReportScreen:
+	var state := LeagueUiState.new()
+	var touch := false
+
+class FakeCalScreen:
+	var state := LeagueUiState.new()
+	var touch := false
+	var season = null
+
 class FakeWizard:
-	var wizard := {"competitions": ["PL"]}
+	var state := LeagueUiState.new()
 	var refreshes := 0
+
+	func _init() -> void:
+		state.wizard = {"competitions": ["PL"]}
 
 	func refresh() -> void:
 		refreshes += 1
 
 class FakeSys:
+	var state := LeagueUiState.new()
 	var season = null
-	var sys := {}
+	var pages = null
 	var refreshes := 0
+
+	func _init() -> void:
+		pages = self
 
 	func refresh() -> void:
 		refreshes += 1
+
+	func close() -> void:
+		pass
+
+	func push_page() -> void:
+		pass

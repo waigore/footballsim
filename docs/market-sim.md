@@ -1,73 +1,80 @@
 # Market sandbox
 
-Run one market subsystem headless, against a scratch save built from the
-shipped seed. The CLI prints; every rule lives in the verb's own module
+Run one market subsystem headless on a scratch save; rules live in the verb's
+module
 ([DR-20261128-31](https://github.com/waigore/footballsim/wiki/dr-20261128-31)).
 
 ## Commands
 
 ```bash
+tools/market_sim.sh <verb> [flags]
 godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
 ```
 
-Flags: `--seed`, `--clubs`, `--days`, `--expire`, `--seasons`, `--currency`,
-`--json`-style output is the printed JSON line. The run exits `1` on a failed
-invariant.
+Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
+`--inject <reason>`, `--json`, `--keep`. A run exits `1` on a failed invariant,
+injection or isolation drift. `--keep` keeps the scratch save.
+
+The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`. One
+seed drives the corpus; a breach prints seed, step and replay command. `--bench`
+exits `1` above 120 s.
+
+## Plants
+
+`constraints --plant` and `fuzz --plant` read `data/market_plants.json`, the one
+corpus of known-defect plants: name, expected `C-*`, scope, SQL, typed overrides
+and an optional Alloy `broken` map. An unknown name fails closed;
+`tools/check_market_constraints.py --check` fails when a plant id, name, scope
+or map drifts.
 
 ## Verbs
 
 | Verb | Runs | Proves |
 |------|------|--------|
 | `season` | settle, archive, rollover | archives, ageing, idempotence |
-| `contracts` | expiry, renewal, options | the bootstrap envelope, free agency |
-| `windows` | the association calendar | open and closed by date alone |
+| `contracts` | expiry, renewal, options | bootstrap envelope, free agency |
+| `windows` | the association calendar | open and closed by date |
 | `ledger` | revenue, wages, amortisation, prize | ledger kinds, currency display |
-| `deal` | one permanent move end to end | the validators, the commit, clearance |
+| `amort` / `ledger --amort` | one fee over N seasons | slices, sum, write-off |
+| `ledger --arrears` | one club driven red, then black | flag, shortfall, clear tick |
+| `deal` | one permanent move end to end | validators, commit, clearance |
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
-| `clauses` | clause, sell-on, agent, solidarity | the money beyond the fee |
+| `clauses` | clause, sell-on, agent, solidarity | money beyond the fee |
 | `clearance` | a cross-association move | pending, failure, the window close |
 | `register` | lists and permits | slots, homegrown, non-EU, U21, permit, freeze |
-| `ffp` | the rolling three-year measure | the measure, the embargo, the deduction |
-| `youth` | ageing, retirement and intake for N seasons | the intake shape, the exit, names |
+| `ffp` | the rolling three-year measure | measure, commit cost, embargo, deduction |
+| `youth` | ageing, retirement and intake for N seasons | intake shape, exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
+| `move` | a mid-season move across a played fixture | both clubs' lines, history |
+| `war` | open, join, raise, withdraw, block, resolve | lifecycle, matrix signs, fingerprint |
+| `constraints` | the registry at each scope | the oracle, plants, bench |
+| `fuzz` | a seeded legal corpus | Tier B determinism, replay, mode parity |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
-Each verb owns a file under `tools/market_sim/`; `tools/market_sim.gd` only
-parses flags, loads the verb and prints its dictionary.
+Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.
 
-## The ai, ledger and youth verbs
+## Isolation
 
-```bash
-godot --headless --path . --script res://tools/market_sim.gd -- ai --clubs 172 --days 365
-godot --headless --path . --script res://tools/market_sim.gd -- ledger --currency EUR
-godot --headless --path . --script res://tools/market_sim.gd -- youth --seasons 3
-```
-
-`ai` prints a season's deal transcript; `--mode every_day` must match it and
-exit `1` if a club is stranded. `ledger` posts a season of lines and prints the
-club's envelope and ledger tail. `youth` ages, retires and runs each club's
-intake; a fixed seed repeats the names. Money stays in pounds; `--currency`
-only changes the display.
+Every verb declares an allowlist in `tools/market_sim/sandbox.gd`;
+`MarketSandbox.loaded_modules(verb)` reads its source classes, so
+`contracts` cannot load the deal engine. `tests/support/market_fixture.gd` opens
+one sandbox per suite.
 
 ## What a run builds
 
-`LeagueSeason.create` from `data/pl_seed.sqlite`; the seed stays untouched and
-each run copies it into its own save directory.
+`LeagueSeason.create` from `data/pl_seed.sqlite`; each run copies the seed into
+its own directory.
 
-## The deal, register and ffp verbs
+## Injections
 
 ```bash
-godot --headless --path . --script res://tools/market_sim.gd -- deal --inject clearance
-godot --headless --path . --script res://tools/market_sim.gd -- register --inject permit
-godot --headless --path . --script res://tools/market_sim.gd -- ffp --inject deduction
+tools/market_sim.sh deal --inject clearance
+tools/market_sim.sh register --inject permit
+tools/market_sim.sh ffp --inject deduction
+tools/market_sim.sh ffp --inject cost
 ```
 
-`deal` runs one permanent move through the validators and one transaction.
-`register` prints the club's list and one verdict per rule. `ffp` prints the
-rolling measure term by term. Each `--inject` names the path to prove — a
-closed window, `list_full`, `homegrown_min`, `permit`, `ffp` or clearance — and
-the run exits `1` when the injected failure does not land.
+Each `--inject` names the failure and exits `1` if it misses.
 
-The sandbox is development tooling; a player reaches the same code through the
-season and the club and player pages.
+The sandbox is development tooling; players reach the same code in game.

@@ -19,6 +19,7 @@ func before_all() -> void:
 	var built := LeagueSeason.create("_clearance_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the clearance pristine season was not created")
+	TestMarketFixture.fund_wage_room(built)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	pristine_ready = true

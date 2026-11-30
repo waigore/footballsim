@@ -9,8 +9,7 @@ extends RefCounted
 
 
 static func run(options: Dictionary) -> Dictionary:
-	var season := LeagueSeason.create("Clauses Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7046")), ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("clauses", int(options.get("seed", "7046")), ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -44,8 +43,8 @@ static func run(options: Dictionary) -> Dictionary:
 	}
 	var extras := MarketAttribution.extras(deal)
 	var clause_met := MarketAttribution.clause_met(player, fee)
-	print("fee %d, clause %d, clause met %s" % [fee, clause, clause_met])
-	print("sell-on %s, solidarity %d shares, training %s" % [
+	MarketSandbox.say("fee %d, clause %d, clause met %s" % [fee, clause, clause_met])
+	MarketSandbox.say("sell-on %s, solidarity %d shares, training %s" % [
 		JSON.stringify(extras.get("sell_on", {})),
 		(extras.get("solidarity", []) as Array).size(),
 		JSON.stringify(extras.get("training", {}))])
@@ -55,7 +54,7 @@ static func run(options: Dictionary) -> Dictionary:
 		"sell_on": extras.get("sell_on", {}), "solidarity": extras.get("solidarity", []),
 		"training": extras.get("training", {}), "buyer_cost": MarketAttribution.buyer_cost(deal),
 	}
-	print("market_sim clauses: " + JSON.stringify(out))
+	MarketSandbox.say("market_sim clauses: " + JSON.stringify(out))
 	season.close()
 	return out
 

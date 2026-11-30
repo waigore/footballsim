@@ -1,0 +1,274 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+const VIEWPORTS := [DESKTOP, PHONE]
+
+var strip: PlanRowStrip = null
+
+
+func before_all() -> void:
+	strip = PlanRowStrip.new()
+	add_child(strip)
+
+func after_all() -> void:
+	if is_instance_valid(strip):
+		strip.queue_free()
+
+
+func _fixture(i: int, played: bool = false) -> Dictionary:
+	var fx := {
+		"id": "gw01-A%d-B%d" % [i, i], "matchday": 1, "kickoff": "2026-08-15",
+		"kickoff_time": "15:00", "home_club_id": "A%d" % i, "away_club_id": "B%d" % i,
+		"home_name": "Home %d" % i, "away_name": "Away %d" % i,
+		"home_goals": 0, "away_goals": 0, "status": "pending",
+		"watched": 0, "suggested": 0,
+	}
+	if played:
+		fx["status"] = "played"
+		fx["home_goals"] = 2
+		fx["away_goals"] = 1
+	return fx
+
+
+func _items(plan: Array, touch: bool = false) -> Array:
+	var items: Array = LeaguePlanSheet.layout(plan, {}, 24.0, 600.0, 72.0, touch)
+	items.append({"id": "back", "kind": "button", "pinned": true,
+		"rect": LeagueExtra.back_rect(touch)})
+	return items
+
+
+func _open(vp: Vector2, plan: Array, touch: bool = false) -> Array:
+	strip.position = Vector2.ZERO
+	strip.size = vp
+	var items := _items(plan, touch)
+	strip.settle(items)
+	return items
+
+
+func test_a_fixture_row_shows_a_card_per_pending_game() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, [_fixture(1), _fixture(2)])
+		assert_eq(strip._rows.size(), 2, "a pending game lost its row at %s" % vp)
+		for row in strip._rows:
+			var node := row as PlanRow
+			assert_true(node.visible, "a row was left hidden at %s" % vp)
+			assert_eq(node.kind, PlanRow.FIXTURE, "a pending game drew as a result at %s" % vp)
+			assert_eq(node._kick.text, "15:00", "a pending row lost its kick-off time at %s" % vp)
+			assert_true(node._home.visible and node._away.visible,
+				"a pending row lost a club at %s" % vp)
+
+
+func test_a_played_game_reads_as_a_result_with_its_score() -> void:
+	_open(DESKTOP, [_fixture(1, true)])
+	var row := strip._rows[0] as PlanRow
+	assert_eq(row.kind, PlanRow.RESULT, "a played game drew as a fixture")
+	assert_eq(row._kick.text, "FT", "a played game does not read FT")
+	assert_true(row._score.visible, "a played game lost its score")
+	assert_true(row._score.text.contains("2") and row._score.text.contains("1"),
+		"the score is wrong: %s" % row._score.text)
+	assert_false(row._home.visible, "a result kept the pending club line")
+	assert_true(row._home_head.visible and row._away_head.visible,
+		"a result lost its club headings")
+
+
+func test_a_played_game_lists_its_events_under_the_right_club() -> void:
+	var fx := _fixture(1, true)
+	fx["events"] = [
+		{"minute": 12, "kind": "goal", "club_id": "A1", "player_name": "A. Striker"},
+		{"minute": 30, "kind": "yellow", "club_id": "B1", "player_name": "C. Pivot"},
+		{"minute": 61, "kind": "goal", "club_id": "A1", "player_name": "B. Winger"},
+	]
+	_open(DESKTOP, [fx])
+	var row := strip._rows[0] as PlanRow
+	var marks := 0
+	var home_marks := 0
+	var away_marks := 0
+	var places := LeagueBlock.columns(Rect2(Vector2.ZERO, row.size))
+	for child in row.get_children():
+		if child is ResultMark:
+			marks += 1
+			if (child as Control).position.x == float(places["home_x"]):
+				home_marks += 1
+			elif (child as Control).position.x == float(places["away_x"]):
+				away_marks += 1
+	assert_eq(marks, 3, "the result lost an event mark")
+	assert_eq(home_marks, 2, "the home goals left their column")
+	assert_eq(away_marks, 1, "the away card left its column")
+
+
+func test_a_goal_mark_is_gold_and_a_card_is_not() -> void:
+	var goal := ResultMark.new()
+	add_child(goal)
+	goal.show_event({"kind": "goal"})
+	var gold := UiTheme.color(&"gold")
+	var found_gold := false
+	for shape in goal._shapes:
+		if shape is Panel:
+			var box := (shape as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+			if box != null and box.bg_color.is_equal_approx(gold):
+				found_gold = true
+	assert_true(found_gold, "a goal lost its gold dot")
+	goal.show_event({"kind": "yellow"})
+	var found_gold_after := false
+	for shape in goal._shapes:
+		if shape is Panel:
+			var box := (shape as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+			if box != null and box.bg_color.is_equal_approx(gold):
+				found_gold_after = true
+	assert_false(found_gold_after, "a yellow card drew as a goal")
+	goal.queue_free()
+
+
+func test_the_toggle_chip_reads_auto_or_watch() -> void:
+	_open(DESKTOP, [_fixture(1)])
+	var chip := strip._chips[0] as PlanChip
+	assert_true(chip.visible, "a pending game lost its toggle")
+	assert_eq(chip.text, PlanChip.AUTO, "an unwatched game does not read AUTO")
+	assert_false(chip.watching, "an unwatched game claims WATCH")
+	var fx := _fixture(2)
+	fx["watched"] = 1
+	_open(DESKTOP, [_fixture(1), fx])
+	assert_eq((strip._chips[1] as PlanChip).text, PlanChip.WATCH,
+		"a watched game does not read WATCH")
+	assert_true((strip._chips[1] as PlanChip).watching, "a watched game lost its state")
+
+
+func test_a_followed_game_shows_no_door() -> void:
+	var plan: Array = [_fixture(1)]
+	var items: Array = LeaguePlanSheet.layout(plan, {"A1": true}, 24.0, 600.0, 72.0)
+	for item in items:
+		if str(item.get("kind")) == "chip":
+			assert_eq(str(item["id"]), "", "a followed game still offers a toggle door")
+			strip.settle(items)
+			assert_eq((strip._chips[0] as PlanChip).text, PlanChip.FOLLOWED,
+				"a followed game does not read FOLLOWED")
+			return
+	assert_true(false, "a followed game laid out no chip at all")
+
+
+func test_a_played_game_offers_no_toggle() -> void:
+	_open(DESKTOP, [_fixture(1, true)])
+	assert_true(strip._chips.is_empty() or not (strip._chips[0] as PlanChip).visible,
+		"a played game still offers AUTO/WATCH")
+
+
+func test_every_row_sits_inside_its_own_rect() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, [_fixture(1), _fixture(2, true)])
+		var rows: Array = []
+		for item in items:
+			if str(item.get("kind")) == "row":
+				rows.append(item)
+		assert_eq(rows.size(), 2, "the plan lost a row at %s" % vp)
+		for i in range(rows.size()):
+			var rect: Rect2 = rows[i]["rect"]
+			var node := strip._rows[i] as PlanRow
+			assert_eq(node.position, rect.position, "row %d left its rect at %s" % [i, vp])
+			assert_eq(node.size, rect.size, "row %d changed size at %s" % [i, vp])
+			assert_lte(rect.size.y, vp.y, "a row is taller than the sheet at %s" % vp)
+
+
+func test_the_chip_sits_inside_its_row() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, [_fixture(1)], vp == PHONE)
+		var row := Rect2()
+		var chip := Rect2()
+		for item in items:
+			if str(item.get("kind")) == "row":
+				row = item["rect"]
+			elif str(item.get("kind")) == "chip":
+				chip = item["rect"]
+		assert_true(row.encloses(chip),
+			"the toggle left its row at %s" % vp)
+
+
+func test_a_phone_row_and_toggle_meet_the_tap_floor() -> void:
+	var items := _open(PHONE, [_fixture(1)], true)
+	for item in items:
+		var kind := str(item.get("kind"))
+		if kind != "row" and kind != "chip":
+			continue
+		assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+			"a phone %s is under a finger" % kind)
+
+
+func test_the_league_heading_names_its_competition_and_round() -> void:
+	var plan: Array = [_fixture(1)]
+	plan[0]["competition_id"] = "PL"
+	plan[0]["matchday"] = 4
+	_open(DESKTOP, plan)
+	assert_eq(strip._heads.size(), 1, "the plan drew no league heading")
+	var head := strip._heads[0] as Label
+	assert_true(head.visible, "the league heading was left hidden")
+	assert_true(head.text.contains("GW 4"), "the heading lost its gameweek: %s" % head.text)
+	assert_gte(head.size.y, 16.0, "the heading has no height")
+
+
+func test_a_second_league_opens_its_own_heading() -> void:
+	var plan: Array = [_fixture(1), _fixture(2)]
+	plan[0]["competition_id"] = "PL"
+	plan[1]["competition_id"] = "LL"
+	_open(DESKTOP, plan)
+	assert_eq(strip._heads.size(), 2, "a two-league day drew one heading")
+	var texts: Array = []
+	for head in strip._heads:
+		if (head as Label).visible:
+			texts.append((head as Label).text)
+	assert_eq(texts.size(), 2, "a second league lost its heading")
+
+
+func test_a_shorter_day_hides_the_rows_it_no_longer_needs() -> void:
+	_open(DESKTOP, [_fixture(1), _fixture(2), _fixture(3)])
+	assert_eq(strip._rows.size(), 3, "three games drew three rows")
+	_open(DESKTOP, [_fixture(1)])
+	for i in range(1, 3):
+		assert_false((strip._rows[i] as PlanRow).visible,
+			"row %d stayed visible after the day shrank" % i)
+
+
+func test_the_club_name_zones_follow_the_rows() -> void:
+	var plan: Array = [_fixture(1), _fixture(2)]
+	_open(DESKTOP, plan)
+	var zones := strip.name_zones()
+	assert_eq(zones.size(), 4, "two fixtures should name four clubs")
+	for zone in zones:
+		var rect: Rect2 = zone["rect"]
+		assert_gt(rect.size.x, 0.0, "a club name zone has no width")
+		assert_eq(str(zone["club_id"]).length() > 0, true, "a zone lost its club")
+
+
+func test_a_result_zone_covers_the_club_heading() -> void:
+	_open(DESKTOP, [_fixture(1, true)])
+	var zones := strip.name_zones()
+	assert_eq(zones.size(), 2, "a result should name both clubs")
+	var row := strip._rows[0] as PlanRow
+	var places := LeagueBlock.columns(Rect2(Vector2.ZERO, row.size))
+	assert_almost_eq((zones[0]["rect"] as Rect2).position.x,
+		row.position.x + float(places["home_x"]), 0.01,
+		"the home heading zone left its column")
+	assert_almost_eq((zones[1]["rect"] as Rect2).position.x,
+		row.position.x + float(places["away_x"]), 0.01,
+		"the away heading zone left its column")
+
+
+func test_the_interest_ink_marks_the_followed_club() -> void:
+	var gold := UiTheme.color(&"gold")
+	var plan: Array = [_fixture(1)]
+	var items: Array = LeaguePlanSheet.layout(plan, {"A1": true}, 24.0, 600.0, 72.0)
+	strip.settle(items)
+	var row := strip._rows[0] as PlanRow
+	var home_ink: Color = row._home.get_theme_color("font_color")
+	var away_ink: Color = row._away.get_theme_color("font_color")
+	assert_true(home_ink.is_equal_approx(gold), "the followed club lost its gold ink")
+	assert_false(away_ink.is_equal_approx(gold), "the unfollowed club picked up the gold ink")
+
+
+func test_the_strip_paints_nothing_by_hand() -> void:
+	for path in ["res://ui/components/plan_row.gd", "res://ui/components/plan_chip.gd",
+			"res://ui/components/result_mark.gd", "res://scripts/ui/plan_row_strip.gd"]:
+		var text := FileAccess.get_file_as_string(path)
+		assert_false(text.is_empty(), "%s did not load" % path)
+		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)
+		assert_eq(text.find("draw_rect"), -1, "%s still draws rectangles" % path)

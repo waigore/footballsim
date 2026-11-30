@@ -5,6 +5,7 @@ extends RefCounted
 const LAYER := 40
 
 var game = null
+var port: HostPort = null
 var layer: CanvasLayer = null
 var screen: PreMatchScreen = null
 
@@ -21,6 +22,7 @@ static func mount(host) -> PreMatchHost:
 
 func attach(host) -> void:
 	game = host
+	port = HostPort.new(host)
 
 func build() -> void:
 	if layer != null or game == null:
@@ -51,14 +53,13 @@ func ask(req: Dictionary, kick: Callable, back: Callable) -> void:
 	request = req
 	on_kick = kick
 	on_back = back
-	if game != null:
-		game.paused = true
+	port.set_paused(true)
 	layer.visible = true
 	screen.setup(req)
-	screen.ui_scale = game.chrome_scale if game != null else 1.0
-	screen.touch = bool(game.touch) if game != null else false
+	screen.ui_scale = port.chrome_scale()
+	screen.touch = port.touch()
 	screen.visible = true
-	screen.queue_redraw()
+	screen.settle()
 
 func close() -> void:
 	if layer != null:
@@ -89,7 +90,7 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	layer.transform = frame
 	screen.ui_scale = scale
 	screen.touch = touch
-	screen.queue_redraw()
+	screen.settle()
 
 
 func handle_input(event: InputEvent, design_point: Vector2) -> bool:
@@ -97,6 +98,7 @@ func handle_input(event: InputEvent, design_point: Vector2) -> bool:
 		return false
 	if event is InputEventMouseMotion:
 		screen.mouse = design_point
+		screen.set_mouse(design_point)
 		if not screen.touch:
 			Input.set_default_cursor_shape(
 				Input.CURSOR_POINTING_HAND if screen.button_at(design_point) != "" else Input.CURSOR_ARROW)

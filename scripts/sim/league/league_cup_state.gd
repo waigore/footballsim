@@ -57,6 +57,7 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	PLDatabase.execute(
 		"UPDATE cup_round SET status = 'complete' WHERE competition_id = ? AND round_id = ?;",
 		[competition_id, round_id])
+	LeaguePrizeSettle.cup_round(competition_id, round_id, season.save.current_date())
 	var next := LeagueCup.next_round(competition_id, round_id)
 	if next == "" or LeagueCup.has_round(competition_id, next):
 		return

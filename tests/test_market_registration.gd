@@ -37,8 +37,8 @@ func _clean() -> void:
 
 
 func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, competitions,
-		uefa, [], uefa)
+	var season := MarketSandbox.open_cached(name, SEED, competitions, uefa, [], uefa,
+		"fixture_days", true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
 	opened.append(season)
 	return season
@@ -233,15 +233,15 @@ func test_a_registration_after_the_window_closes_is_refused() -> void:
 	assert_true(bool(open.get("ok", false)), "the same signing was refused in the window")
 
 
-func test_cup_tied_stays_off_so_a_cup_player_remains_selectable() -> void:
+func test_a_league_appearance_never_cup_ties_a_mover() -> void:
 	var season := _fresh("Registration Cup-tied")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
-	var they_played := _count(
-		"SELECT COUNT(*) AS n FROM match_event WHERE player_id = ?;", [player])
-	assert_eq(MarketRegistration.selectable(player, _competition(to)), true,
-		"a player with cup appearances reads as cup-tied")
+	assert_eq(MarketRegistration.selectable(player, _competition(to), "R3"), true,
+		"a league mover reads as cup-tied")
+	assert_eq(CupTied.barred(player, _competition(to), to, "R3"), false,
+		"a league fixture entered the cup-tied filter")
 
 
 func test_a_signed_player_is_registered_by_the_deal_engine() -> void:

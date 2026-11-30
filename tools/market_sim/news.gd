@@ -6,8 +6,7 @@ extends RefCounted
 static func run(options: Dictionary) -> Dictionary:
 	var wanted := maxi(int(options.get("deals", "20")), 1)
 	var inject := str(options.get("inject", ""))
-	var season := LeagueSeason.create("News Sandbox", "generated", "fixture_days",
-		int(options.get("seed", "7061")), ["PL"], false)
+	var season: LeagueSeason = MarketSandbox.open_cached("news", int(options.get("seed", "7061")), ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -67,7 +66,7 @@ static func run(options: Dictionary) -> Dictionary:
 	for row in PLDatabase.rows("SELECT kind, COUNT(*) AS n FROM market_news GROUP BY kind;"):
 		kinds[str(row["kind"])] = int(row["n"])
 	var feed := MarketNews.feed(-1, 20)
-	print("news: %d deals, feed %d, kinds %s" % [made, feed.size(), JSON.stringify(kinds)])
+	MarketSandbox.say("news: %d deals, feed %d, kinds %s" % [made, feed.size(), JSON.stringify(kinds)])
 	season.close()
 	return {"ok": feed.size() > 0 and not kinds.is_empty(), "deals": made, "feed": feed.size(),
 		"kinds": kinds, "failures": failures, "sample": feed.slice(0, 3)}

@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-MONEY-01",
+      "text": "Cash kinds move club_finance.cash; amortisation never does; every club_ledger.kind is in MarketFinance.KINDS and in exactly one of cash or non-cash.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ledger"
+    },
+    {
+      "id": "C-MONEY-02",
+      "text": "No durable cash movement for a deal unless the deal is durable as signed, written in the same transaction.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ledger"
+    },
+    {
+      "id": "C-MONEY-03",
+      "text": "A rolled-back commit leaves total cash across all clubs and the total club_ledger row count unchanged.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "ledger"
+    },
+    {
+      "id": "C-MONEY-04",
+      "text": "Per deal_id, cash-kind amounts sum to zero across all clubs.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "ledger"
+    },
+    {
+      "id": "C-MONEY-05",
+      "text": "Display currency never changes stored pounds.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "ledger"
+    },
+    {
+      "id": "C-AMORT-01",
+      "text": "Fee F over N years posts exactly N season slices on the buyer, each floor(F/N) except the last = F - (N-1)*floor(F/N); the sum is F.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "amortisation"
+    },
+    {
+      "id": "C-AMORT-02",
+      "text": "The FFP measure sums amortisation rows whose season_index falls in the rolling window.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "amortisation"
+    },
+    {
+      "id": "C-AMORT-03",
+      "text": "Amortisation stops at disposal: no slice posts for a season after a permanent sale or release, and the remaining book value is written off once in the disposal season.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "amortisation"
+    },
+    {
+      "id": "C-FFP-01",
+      "text": "Commit headroom and the finance sheet call the same measure function and read the same terms.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-02",
+      "text": "Projected commit cost = amort(fee, years) + wage*52 + agent_fee + signing_bonus + solidarity + training: every cash cost the deal posts in the signing season.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-03",
+      "text": "KIND to FFP term is total and single-valued: no kind is unmapped and none is double-counted.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-DEAL-01",
+      "text": "Validator order: window, club, terms, consent, cash, wage_budget, ffp, list, and the same order runs at propose, agree and seal.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "deal"
+    },
+    {
+      "id": "C-DEAL-02",
+      "text": "signed, money, contract, registration and the signed deal_event commit in one transaction; news is a projection written after commit.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "deal"
+    },
+    {
+      "id": "C-DEAL-03",
+      "text": "At most one live deal per player.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "deal"
+    },
+    {
+      "id": "C-ELIG-01",
+      "text": "Selectable implies registration not ineligible and list/permit ok.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-02",
+      "text": "League fixtures never cup-tie; one domestic cup never bars another; single-match supercups never cup-tie.",
+      "tiers": ["A", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-03",
+      "text": "Cup-tied appearance iff pitch entry (starter or used substitute); unused bench and friendlies do not count; AUTO and WATCH agree.",
+      "tiers": ["A", "B"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-04",
+      "text": "FA Cup and other non-EFL domestic cups: at most two clubs per season and at most one club per round.",
+      "tiers": ["A", "B", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-05",
+      "text": "EFL Cup: the two-club season cap and no two different clubs in the semi-final stage; the final stays open inside the cap.",
+      "tiers": ["A", "B", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-06",
+      "text": "UEFA UCL/UEL/UECL are one pool: one fielded club unless qualifying-only or the post-league-phase List A exception applies.",
+      "tiers": ["A", "B", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-07",
+      "text": "Selectable for competition c iff registered, not ineligible/unlisted, and not cup-tied for c (extends C-ELIG-01).",
+      "tiers": ["A"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-08",
+      "text": "Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied.",
+      "tiers": ["A", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-09",
+      "text": "A new season clears cup-ties; they do not carry the way bans can.",
+      "tiers": ["A", "C"],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-REG-01",
+      "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "registration"
+    },
+    {
+      "id": "C-FORCE-01",
+      "text": "Force does not skip the window.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "force"
+    },
+    {
+      "id": "C-FORCE-02",
+      "text": "The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an arrears_override stamp.",
+      "tiers": ["A", "B", "C"],
+      "scope": "force"
+    },
+    {
+      "id": "C-FORCE-03",
+      "text": "Force and a failing list means signed and registration ineligible.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "force"
+    },
+    {
+      "id": "C-OBLIG-01",
+      "text": "An obligation conversion posts money once, sets signed, and is the only path allowed to skip window, cash and FFP without a force stamp.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-01",
+      "text": "A non-converted loan posts no fee and no amortisation row; only the loan fee and wage-share kinds named in market_rules.json.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-02",
+      "text": "A loan conversion amortises buy_fee over deal.years; the schedule has exactly deal.years slices.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "loan"
+    },
+    {
+      "id": "C-BOOT-01",
+      "text": "Bootstrap: cash >= 0, annual_wages <= wage_budget, FFP headroom >= 0 at season_index = 0.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "bootstrap"
+    },
+    {
+      "id": "C-CASH-01",
+      "text": "After a non-force, non-obligation commit, buyer cash >= 0. Force, obligation and the wage drain may go negative, and the next month tick surfaces that as arrears instead of silence.",
+      "tiers": ["A"],
+      "scope": "cash"
+    },
+    {
+      "id": "C-WAGE-01",
+      "text": "An agree or seal whose projected bill (annual_wages minus the replaced wage times 52 plus wage times 52) would pass wage_budget fails with reason wage_budget and moves no cash.",
+      "tiers": ["A", "B", "C"],
+      "scope": "wage"
+    },
+    {
+      "id": "C-WAGE-02",
+      "text": "A forced over-budget signing commits and writes, inside the commit transaction, one deal_event with reason wage_budget_override; the deal row carries god = force. No new column.",
+      "tiers": ["A", "B", "C"],
+      "scope": "wage"
+    },
+    {
+      "id": "C-WAGE-03",
+      "text": "The month's posted wage rows times 12 equal annual_wages within rounding, and wage_budget is recomputed whenever revenue_base changes.",
+      "tiers": ["A", "B", "C"],
+      "scope": "wage"
+    },
+    {
+      "id": "C-PRIZE-01",
+      "text": "Each paying competition posts prize per its shape and timing: league place at season end, cup and supercup by round as it settles, UEFA place, win and knockout as designed.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "prize"
+    },
+    {
+      "id": "C-PRIZE-02",
+      "text": "Each payment is exactly one kind=prize line naming competition and place/round, and no other kind posts for the same competition event.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "prize"
+    },
+    {
+      "id": "C-ARREARS-01",
+      "text": "After a month tick, the persisted in_arrears flag equals cash < 0 for every club with a club_finance row; a later tick that restores cash >= 0 clears it.",
+      "tiers": ["A", "B", "C"],
+      "scope": "arrears"
+    },
+    {
+      "id": "C-ARREARS-02",
+      "text": "While in arrears, MarketRegistrationGate.admit refuses an incoming registration with code arrears, except on the completeness top-up path or under a force stamp (reason arrears_override).",
+      "tiers": ["A", "B", "C"],
+      "scope": "arrears"
+    }
+  ]
+}

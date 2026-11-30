@@ -8,6 +8,8 @@ const SKIP_TICK_CAP := 240
 
 const BREAK_PHASES := ["half_time", "et_break", "full_time"]
 
+static var skip_budget_usec := SKIP_BUDGET_USEC
+
 var game = null
 
 func _init(host: Node) -> void:
@@ -122,7 +124,7 @@ func advance_skip() -> void:
 	if engine == null:
 		game.skip_armed = false
 		return
-	var budget := Time.get_ticks_usec() + SKIP_BUDGET_USEC
+	var budget := Time.get_ticks_usec() + int(skip_budget_usec)
 	for i in range(SKIP_TICK_CAP):
 		if str(engine.phase) in BREAK_PHASES or game.batch_abort:
 			game.batch_abort = false
@@ -130,6 +132,9 @@ func advance_skip() -> void:
 			return
 		engine.tick()
 		game.highlights.sample()
+		if str(engine.phase) in BREAK_PHASES:
+			game.skip_armed = false
+			return
 		if Time.get_ticks_usec() > budget:
 			return
 

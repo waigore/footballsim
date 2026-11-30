@@ -130,7 +130,7 @@ func _book(club: String, player_id: String, yellow: int, red: int, matchday: int
 		"player_id": player_id, "club_id": club, "competition_id": competition_id,
 		"line": {"apps": 1, "goals": 0, "assists": 0, "yellow": yellow, "red": red},
 	}])
-	SeasonAvailability.apply_fixture(matchday, "2026-08-15", [{
+	AvailabilityApply.apply_fixture(matchday, "2026-08-15", [{
 		"club_id": club,
 		"rows": [{"player_id": player_id, "yellow": yellow, "red": red}],
 		"events": [],
@@ -148,7 +148,7 @@ func test_five_yellows_ban_one_match_and_the_ban_is_served() -> void:
 	assert_eq(str((absences[0] as Dictionary)["kind"]), "suspension", "the ban is not a suspension")
 	assert_eq(str((absences[0] as Dictionary)["label"]), "1 MATCH", "the ban length is wrong")
 
-	SeasonAvailability.apply_fixture(2, "2026-08-22", [{"club_id": club, "rows": [], "events": []}], SEED)
+	AvailabilityApply.apply_fixture(2, "2026-08-22", [{"club_id": club, "rows": [], "events": []}], SEED)
 	assert_eq(SeasonAvailability.absences(club).size(), 0, "the ban was not served")
 
 	_book(club, id, 1, 0, 2)
@@ -162,7 +162,7 @@ func test_ten_yellows_ban_two_matches() -> void:
 	var absences := SeasonAvailability.absences(club)
 	assert_eq(absences.size(), 1, "ten yellows did not ban the player")
 	assert_eq(str((absences[0] as Dictionary)["label"]), "2 MATCHES", "the second threshold is wrong")
-	SeasonAvailability.apply_fixture(21, "2026-09-01", [{"club_id": club, "rows": [], "events": []}], SEED)
+	AvailabilityApply.apply_fixture(21, "2026-09-01", [{"club_id": club, "rows": [], "events": []}], SEED)
 	assert_eq(str((SeasonAvailability.absences(club)[0] as Dictionary)["label"]), "1 MATCH",
 		"the second match of the ban was not served")
 
@@ -181,6 +181,39 @@ func test_a_straight_red_and_a_second_yellow_both_ban_one_match() -> void:
 	for row in SeasonAvailability.rows(away):
 		kinds[str(row["player_id"])] = str(row["grade"])
 	assert_eq(str(kinds.get(two_yellows, "")), "second_yellow", "a second yellow did not ban")
+
+
+func test_the_settle_fold_reads_a_second_yellow_as_two() -> void:
+	assert_eq(AvailabilityApply.discipline_grade(2, 1), "second_yellow",
+		"a second yellow did not grade as a send-off")
+	assert_eq(AvailabilityApply.discipline_grade(1, 1), "red",
+		"a straight red graded as a second yellow")
+	assert_eq(AvailabilityApply.discipline_grade(2, 0), "second_yellow",
+		"two yellows with no red graded as a straight red")
+	assert_eq(AvailabilityApply.discipline_grade(1, 0), "",
+		"a single yellow graded as a send-off")
+
+
+func test_a_flagged_second_yellow_accumulates_two() -> void:
+	var club := str(TeamData.team_ids()[0])
+	var player := str(TeamData.get_team(club)["starters"][0]["id"])
+	var events := [
+		{"player_id": player, "club_id": club, "minute": 40, "kind": "yellow"},
+		{"player_id": player, "club_id": club, "minute": 63, "kind": "red",
+			"second_yellow": true},
+	]
+	LeagueSettle.auto(season.record, "fx-second-yellow-auto", club,
+		str(TeamData.team_ids()[1]), TeamData.get_team(club)["starters"], [], events, SEED,
+		"2026-08-15", 1)
+	var grade := ""
+	for row in SeasonAvailability.rows(club):
+		if str(row["player_id"]) == player:
+			grade = str(row["grade"])
+	assert_eq(grade, "second_yellow", "a flagged second yellow did not grade")
+	var yellows := int(PLDatabase.row(
+		"SELECT yellows FROM league_discipline WHERE player_id = ? AND competition_id = ?;",
+		[player, SeasonAvailability.league_of(club)]).get("yellows", 0))
+	assert_eq(yellows, 2, "a second yellow did not count as two toward accumulation")
 
 func test_a_threshold_past_its_cut_off_does_not_ban() -> void:
 	var club := _first_club()
@@ -236,7 +269,7 @@ func test_an_auto_fixture_can_injure_and_the_season_keeps_it() -> void:
 		if str(e.get("kind", "")) == "injury":
 			hurt += 1
 	assert_gte(hurt, 1, "twelve auto fixtures never injured a body")
-	SeasonAvailability.apply_fixture(1, "2026-08-15", [{
+	AvailabilityApply.apply_fixture(1, "2026-08-15", [{
 		"club_id": club, "rows": [], "events": events,
 	}], SEED)
 	var injured := 0
@@ -298,10 +331,10 @@ func test_a_cup_red_bans_the_cup_and_leaves_the_league_alone() -> void:
 	assert_false(_picked(StrongestXI.pick(TeamData.get_team(club), "FAC"), id),
 		"the cup ban did not empty the cup XI")
 	assert_true(WikiAbsence.statuses(club).has(id), "the encyclopedia lost the cup ban")
-	SeasonAvailability.apply_fixture(4, "2026-08-22",
+	AvailabilityApply.apply_fixture(4, "2026-08-22",
 		[{"club_id": club, "rows": [], "events": []}], SEED, league)
 	assert_true(_unavailable(club, id, "FAC"), "a league fixture served a cup ban")
-	SeasonAvailability.apply_fixture(5, "2026-08-29",
+	AvailabilityApply.apply_fixture(5, "2026-08-29",
 		[{"club_id": club, "rows": [], "events": []}], SEED, "FAC")
 	assert_false(_unavailable(club, id, "FAC"), "the cup fixture did not serve the cup ban")
 
@@ -320,7 +353,7 @@ func test_a_league_ban_does_not_empty_the_cup_xi() -> void:
 func test_a_cup_injury_keeps_him_out_of_every_competition() -> void:
 	var club := _first_club()
 	var id := str(TeamData.get_team(club)["starters"][7]["id"])
-	SeasonAvailability.apply_fixture(3, "2026-08-15", [{
+	AvailabilityApply.apply_fixture(3, "2026-08-15", [{
 		"club_id": club, "rows": [],
 		"events": [{"kind": "injury", "player_id": id, "club_id": club}],
 	}], SEED, "FAC")

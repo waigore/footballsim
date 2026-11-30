@@ -11,10 +11,20 @@ var active_pose := ""
 var screen = null
 
 var delete: LeagueDelete = null
+var confirm: ConfirmSheet = null
+
+var drawer: LeaguePanelView = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	drawer = LeaguePanelView.new()
+	add_child(drawer)
+	confirm = ConfirmSheet.new()
+	confirm.name = "DeleteConfirm"
+	add_child(confirm)
+	if delete != null:
+		delete.bind(confirm, screen)
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)
@@ -25,18 +35,6 @@ func design_vp() -> Vector2:
 
 func _process(_delta: float) -> void:
 	if delete != null and delete.is_open():
-		queue_redraw()
-
-# gd-tools: no cover start
-
-func _draw() -> void:
-	if panel == null:
-		return
-	var vp := design_vp()
-	panel.draw(self, vp, fonts, active_pose)
-	if delete == null or not delete.is_open():
-		return
-	delete.paint(self, vp, fonts, screen.mouse if screen is Control else Vector2(-1000, -1000),
-		screen != null and screen.touch)
-
-# gd-tools: no cover end
+		delete.sync()
+	if drawer != null and panel != null:
+		drawer.sync(design_vp(), panel, active_pose)

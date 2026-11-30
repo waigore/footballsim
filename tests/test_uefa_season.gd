@@ -4,6 +4,9 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_uefa_season_speed")
 var CACHE_DIR := TestScratch.dir("cache_uefa_season_speed")
 const SEED := 424242
+const SNAP_DROP := "drop.sqlite"
+const SNAP_LEAGUE := "league_phase.sqlite"
+const SNAP_DONE := "complete.sqlite"
 
 var opened: Array = []
 var pristine_ready := false
@@ -21,6 +24,7 @@ func before_all() -> void:
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	pristine_ready = true
+	_mint_calendar_checkpoints()
 
 
 func after_all() -> void:
@@ -40,25 +44,45 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _season(name: String = "UEFA Path") -> LeagueSeason:
+func _mint_calendar_checkpoints() -> void:
+	var season := TestSeasonMint.restore(SAVE_DIR, "_uefa_walk", TestSeasonMint.PRISTINE)
+	assert_not_null(season, "the UEFA walk season was not restored")
+	var guard := 0
+	while guard < 40 and not LeagueUefa.has_stage("UEL", "Q3CH"):
+		TestSeasonMint.fast_advance(season)
+		guard += 1
+	assert_true(LeagueUefa.has_stage("UEL", "Q3CH"), "the UEFA walk never reached UEL Q3CH")
+	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_DROP)
+	while guard < 120:
+		var ready := true
+		for cid in LeagueUefa.IDS:
+			if not LeagueUefa.has_stage(str(cid), LeagueUefa.LEAGUE_STAGE):
+				ready = false
+				break
+		if ready:
+			break
+		TestSeasonMint.fast_advance(season)
+		guard += 1
+	assert_true(LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE),
+		"the UEFA walk never opened the league phase")
+	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_LEAGUE)
+	while guard < 400 and season.save.status() != "complete":
+		TestSeasonMint.fast_advance(season)
+		guard += 1
+	assert_eq(season.save.status(), "complete", "the UEFA walk never finished the season")
+	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_DONE)
+	season.close()
+
+
+func _season(name: String = "UEFA Path", snap: String = TestSeasonMint.PRISTINE) -> LeagueSeason:
 	assert_true(pristine_ready, "the UEFA pristine season was never minted")
 	var previous: LeagueSeason = null
 	if LeagueSeason.active != null:
 		previous = LeagueSeason.active
-	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, previous)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
-
-
-func _advance_to_complete(season: LeagueSeason, cap: int = 400) -> int:
-	var guard := 0
-	while guard < cap:
-		if season.save.status() == "complete":
-			break
-		TestSeasonMint.fast_advance(season)
-		guard += 1
-	return guard
 
 
 func test_the_three_competitions_boot_on_the_shared_clock() -> void:
@@ -68,6 +92,20 @@ func test_the_three_competitions_boot_on_the_shared_clock() -> void:
 		var staged := PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ?;", [cid])
 		assert_gte(int(staged.get("n", 0)), 2, "%s has no fixtures on the clock" % cid)
+	season.close()
+
+
+func test_the_hub_counts_every_league_and_continental_fixture() -> void:
+	var season := _season("UEFA Count")
+	var state := season.state()
+	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
+	assert_gt(int(state["total"]), league_only,
+		"the hub total left the UEFA fixtures out")
+	assert_eq(int(state["played"]), season.record.fixtures.played(),
+		"the hub played count is not the whole ledger")
+	assert_eq(int(state["total"]),
+		season.record.fixtures.played() + season.record.fixtures.unplayed(),
+		"the hub total is not the whole ledger")
 	season.close()
 
 
@@ -84,18 +122,7 @@ func test_the_qualifying_path_opens_at_the_first_round() -> void:
 
 
 func test_the_league_phase_is_thirty_six_clubs() -> void:
-	var season := _season("UEFA League Phase")
-	var guard := 0
-	while guard < 80:
-		var ready := true
-		for cid in LeagueUefa.IDS:
-			if not LeagueUefa.has_stage(str(cid), LeagueUefa.LEAGUE_STAGE):
-				ready = false
-				break
-		if ready:
-			break
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	var season := _season("UEFA League Phase", SNAP_LEAGUE)
 	assert_true(LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE),
 		"the UCL league phase never opened")
 	for cid in LeagueUefa.IDS:
@@ -119,8 +146,8 @@ func test_the_league_phase_is_thirty_six_clubs() -> void:
 
 
 func test_a_full_season_crowns_three_winners() -> void:
-	var season := _season("UEFA Full Season")
-	_advance_to_complete(season)
+	var season := _season("UEFA Full Season", SNAP_DONE)
+	assert_eq(season.save.status(), "complete", "the completed UEFA season was not restored")
 	for cid in LeagueUefa.IDS:
 		var final := PLDatabase.row(
 			"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? AND round_id = 'F' "
@@ -205,11 +232,8 @@ func _fixtures_of(competition_id: String) -> Array:
 
 
 func test_a_lost_tie_drops_into_the_competition_below() -> void:
-	var season := _season("UEFA Drop")
-	var guard := 0
-	while guard < 40 and not LeagueUefa.has_stage("UEL", "Q3CH"):
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	var season := _season("UEFA Drop", SNAP_DROP)
+	assert_true(LeagueUefa.has_stage("UEL", "Q3CH"), "the drop checkpoint missed UEL Q3CH")
 	var dropped := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM competition_member WHERE role LIKE 'drop:%';")
 	assert_gte(int(dropped.get("n", 0)), 1, "no club dropped between competitions")

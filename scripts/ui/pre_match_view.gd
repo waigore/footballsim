@@ -1,0 +1,315 @@
+class_name PreMatchView
+extends Control
+
+const HEADER := 58.0
+const BAR := 52.0
+const NEWS_H := 42.0
+const ROW := 15.0
+const QUOTE_H := 46.0
+const ROWS_MAX := 4
+const NEWS_LINES := 2
+const EDGE := 24.0
+const GUTTER := 24.0
+
+var sheet = null
+
+var _backdrop: ColorRect = null
+var _title: Label = null
+var _caption: Label = null
+var _rule: ColorRect = null
+var _doors: Dictionary = {}
+var _sides: Array = []
+var _news: Panel = null
+var _news_title: Label = null
+var _news_lines: Array = []
+var _bar_caption: Label = null
+var _bar_keys: Label = null
+var _geo: Dictionary = {}
+
+
+func _init(host: Control) -> void:
+	sheet = host
+	name = "View"
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	_build()
+
+
+static func kick_width(vp: Vector2) -> float:
+	return clampf(vp.x * 0.28, 132.0, 210.0)
+
+
+static func geometry(vp: Vector2, touch: bool) -> Dictionary:
+	var compact := vp.y < 620.0 or vp.x < 860.0
+	var top := HEADER + 8.0
+	var col_w := (vp.x - 72.0) * 0.5
+	var news_y := vp.y - 12.0 - BAR - NEWS_H - 8.0
+	var rows := 3 if compact else 4
+	var room: float = news_y - top - 26.0 - 16.0 - rows * ROW - 10.0 - QUOTE_H - 4.0
+	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
+	var pitch_y := top + 26.0
+	var out_y := pitch_y + pitch_h + 16.0
+	var quote_y: float = out_y + rows * ROW + 10.0
+	var kick := LeagueExtra.primary_rect(vp, kick_width(vp), touch)
+	var skip := Rect2(vp.x - GUTTER - 118.0, vp.y - 12.0 - BAR, 118.0, BAR)
+	return {
+		"compact": compact,
+		"home_pitch": Rect2(GUTTER, pitch_y, col_w, pitch_h),
+		"away_pitch": Rect2(GUTTER + col_w + GUTTER, pitch_y, col_w, pitch_h),
+		"home_out": Rect2(GUTTER, out_y, col_w, rows * ROW),
+		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
+		"home_quote": Rect2(GUTTER, quote_y, col_w, QUOTE_H),
+		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, QUOTE_H),
+		"news": Rect2(GUTTER, news_y, vp.x - 2.0 * GUTTER, NEWS_H),
+		"rows": rows,
+		"buttons":
+		[
+			{"id": "back", "rect": LeagueExtra.back_rect(touch)},
+			{"id": "skip", "rect": skip},
+			{"id": "kick", "rect": kick},
+		],
+	}
+
+
+static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Array:
+	var out: Array = []
+	var font := UiTheme.medium()
+	if font == null or width <= 0.0:
+		return out
+	var line := ""
+	for word in text.split(" ", false):
+		var trial := word if line == "" else line + " " + word
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+			line = trial
+			continue
+		out.append(line)
+		line = word
+		if out.size() >= max_lines:
+			break
+	if out.size() < max_lines and line != "":
+		out.append(line)
+	return out
+
+
+func _build() -> void:
+	_backdrop = ColorRect.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.color = UiTheme.color(&"bg")
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_backdrop)
+
+	_rule = ColorRect.new()
+	_rule.name = "Rule"
+	_rule.color = UiTheme.color(&"border")
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rule)
+
+	_title = _label("Title", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_title.text = "PRE-MATCH"
+	_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_title)
+
+	_caption = _label("Caption", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_caption)
+
+	for which in [0, 1]:
+		var side := PreMatchSide.new(self, which)
+		add_child(side)
+		_sides.append(side)
+
+	_news = Panel.new()
+	_news.name = "News"
+	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var news_box := UiTheme.box(&"Panel", &"panel_light")
+	if news_box != null:
+		news_box.set_corner_radius_all(6)
+		news_box.border_color = Color(1.0, 1.0, 1.0, 0.10)
+		_news.add_theme_stylebox_override("panel", news_box)
+	add_child(_news)
+	_news_title = _label("NewsTitle", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_news_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_news_title)
+	for i in range(NEWS_LINES):
+		var line := _label("NewsLine%d" % i, 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+		line.add_theme_color_override("font_color", UiTheme.color(&"text"))
+		add_child(line)
+		_news_lines.append(line)
+
+	for id in ["back", "kick", "skip"]:
+		var door := PickerDoor.new()
+		door.name = "Door_" + id
+		add_child(door)
+		_doors[id] = door
+
+	_bar_caption = _label("BarCaption", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_bar_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_bar_caption)
+
+	_bar_keys = _label("BarKeys", 10, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_bar_keys.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	add_child(_bar_keys)
+
+
+func layout(vp: Vector2) -> Dictionary:
+	size = vp
+	position = Vector2.ZERO
+	_geo = geometry(vp, bool(sheet.touch))
+	_backdrop.position = Vector2.ZERO
+	_backdrop.size = vp
+	_place_header(vp)
+	_place_doors(vp)
+	var rows := int(_geo.get("rows", ROWS_MAX))
+	for side in _sides:
+		(side as PreMatchSide).data = sheet.view
+	(_sides[0] as PreMatchSide).settle(
+		_geo["home_pitch"], _geo["home_out"], _geo["home_quote"], rows
+	)
+	(_sides[1] as PreMatchSide).settle(
+		_geo["away_pitch"], _geo["away_out"], _geo["away_quote"], rows
+	)
+	_place_news(_geo)
+	_place_bar(vp)
+	return _geo
+
+
+func _kicker() -> String:
+	var caption := str(sheet.view.get("caption", ""))
+	var when := str(sheet.view.get("date_label", ""))
+	var time := str(sheet.view.get("time", ""))
+	if time != "":
+		when = when + " · " + time if when != "" else time
+	return caption if when == "" else caption + " · " + when
+
+
+func _place_header(vp: Vector2) -> void:
+	var bold := UiTheme.bold()
+	var title_w: float = bold.get_string_size("PRE-MATCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var title_end: float = 136.0 + title_w
+	var right: float = kick_width(vp) + 12.0
+	var room: float = (vp.x - EDGE - right) - title_end - 12.0
+	var line := ""
+	if room >= 60.0:
+		line = LeagueColumns.fit_name(_kicker(), bold, 10, room)
+	_place(_title, Vector2(136.0, 36.0), 16, title_w + 8.0)
+	_caption.text = line
+	_caption.visible = line != ""
+	_place(_caption, Vector2(title_end, 34.0), 10, maxf(vp.x - EDGE - right - title_end, 0.0))
+	_rule.position = Vector2(EDGE, HEADER - 8.0)
+	_rule.size = Vector2(maxf(vp.x - 2.0 * EDGE, 0.0), 1.0)
+
+
+func _place_doors(vp: Vector2) -> void:
+	var touch := bool(sheet.touch)
+	_place_door("back", LeagueExtra.back_rect(touch), "‹  BACK", PickerDoor.PLAIN, 13)
+	_place_door(
+		"kick",
+		LeagueExtra.primary_rect(vp, kick_width(vp), touch),
+		str(sheet.view.get("kick", "KICK OFF")),
+		PickerDoor.PRIMARY,
+		16
+	)
+	_place_door(
+		"skip",
+		Rect2(vp.x - GUTTER - 118.0, vp.y - 12.0 - BAR, 118.0, BAR),
+		"SKIP",
+		PickerDoor.PLAIN,
+		12
+	)
+
+
+func _place_door(id: String, rect: Rect2, label: String, mode: String, px: int) -> void:
+	var door: PickerDoor = _doors[id]
+	door.position = rect.position
+	door.size = rect.size
+	door.visible = true
+	door.setup(label, mode, px)
+
+
+func _place_news(geo: Dictionary) -> void:
+	var rect: Rect2 = geo["news"]
+	_news.position = rect.position
+	_news.size = rect.size
+	var news: Dictionary = sheet.view.get("news", {})
+	_news_title.text = "◈ " + str(news.get("title", ""))
+	_place(
+		_news_title,
+		Vector2(rect.position.x + 12.0, rect.position.y + 16.0),
+		10,
+		maxf(rect.size.x - 130.0, 0.0)
+	)
+	var lines := wrap_text(str(news.get("line", "")), rect.size.x - 190.0, NEWS_LINES, 11)
+	for i in range(NEWS_LINES):
+		var line: Label = _news_lines[i]
+		line.visible = i < lines.size()
+		if line.visible:
+			line.text = str(lines[i])
+			_place(
+				line,
+				Vector2(rect.position.x + 118.0, rect.position.y + 16.0 + float(i) * 14.0),
+				11,
+				maxf(rect.end.x - (rect.position.x + 118.0) - 12.0, 0.0)
+			)
+
+
+func _place_bar(vp: Vector2) -> void:
+	var kick_label := str(sheet.view.get("kick", "KICK OFF"))
+	var bar_y: float = vp.y - 12.0 - BAR
+	var caption := ""
+	if sheet.held:
+		caption = "BRIEFING HELD · %s WHEN READY" % kick_label
+	elif sheet.auto_left > 0.0:
+		caption = "%s IN %d s · SKIP HOLDS THE BRIEFING" % [kick_label, int(ceil(sheet.auto_left))]
+	var room: float = maxf(vp.x - EDGE - 118.0 - 36.0, 60.0)
+	if caption != "":
+		caption = LeagueColumns.fit_name(caption, UiTheme.bold(), 10, room)
+	_bar_caption.text = caption
+	_bar_caption.visible = caption != ""
+	_place(_bar_caption, Vector2(EDGE, bar_y + 22.0), 10, room)
+	_bar_keys.visible = not bool(sheet.touch)
+	_bar_keys.text = "ENTER  %s   ·   ESC  BACK" % kick_label
+	_place(_bar_keys, Vector2(EDGE, bar_y + 38.0), 10, room)
+
+
+func all_buttons() -> Array:
+	return _geo.get("buttons", [])
+
+
+func rect_for(id: String) -> Rect2:
+	for item in all_buttons():
+		if str(item["id"]) == id:
+			return item["rect"]
+	return Rect2()
+
+
+func hit(p: Vector2) -> String:
+	for item in all_buttons():
+		if (item["rect"] as Rect2).has_point(p):
+			return str(item["id"])
+	return ""
+
+
+func set_mouse(p: Vector2) -> void:
+	var hit_id := hit(p)
+	for id in _doors:
+		(_doors[id] as PickerDoor).set_hover(hit_id == id)
+
+
+func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
+	var font: Font = label.get_theme_font("font")
+	var ascent: float = font.get_ascent(px) if font != null else float(px)
+	label.position = Vector2(baseline.x, baseline.y - ascent)
+	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
+
+
+func _label(node_name: String, px: int, align: int, bold: bool) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.horizontal_alignment = align
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.clip_text = true
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	label.add_theme_font_size_override("font_size", px)
+	return label

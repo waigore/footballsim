@@ -26,12 +26,16 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
 	PLDatabase.execute(
 		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '';")
 	LeagueSaveSchema.add_column("player_registration", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "association", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "permit_state", "TEXT NOT NULL DEFAULT 'ok'")
 	LeagueSaveSchema.add_column("player_registration", "permit_reason", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("deal", "war_id", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("market_news", "war_id", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("club_finance", "in_arrears")
 
 
 static func ensure(save: LeagueSave) -> void:
@@ -45,6 +49,7 @@ static func ensure(save: LeagueSave) -> void:
 
 
 	LeagueSaveSchema.add_column("match_event", "penalty")
+	LeagueSaveSchema.add_column("match_event", "second_yellow")
 	LeagueSaveSchema.add_column("goal_highlight", "penalty")
 	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")

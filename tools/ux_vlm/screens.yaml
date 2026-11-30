@@ -29,10 +29,14 @@ screens:
       labels: [START SIM]
     scripts:
       - scripts/ui/menu_screen.gd
+      - scripts/ui/menu_layout.gd
+      - scripts/ui/menu_stills.gd
       - scripts/ui/menu_host.gd
+      - ui/components/menu_door.gd
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
   - id: settings
     title: Settings
@@ -42,6 +46,7 @@ screens:
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-settings-1600.jpg
   - id: fixture-picker
     title: Fixture picker
@@ -50,7 +55,10 @@ screens:
       labels: [KICK OFF]
     scripts:
       - scripts/ui/team_select.gd
-      - scripts/ui/team_select_paint.gd
+      - scripts/ui/picker_view.gd
+      - scripts/ui/picker_view_layout.gd
+      - ui/components/picker_door.gd
+      - ui/components/picker_card.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
   - id: pre-match
     title: Pre-match briefing
@@ -59,6 +67,8 @@ screens:
       labels: [KICK OFF, CONTINUE]
     scripts:
       - scripts/ui/pre_match.gd
+      - scripts/ui/pre_match_view.gd
+      - scripts/ui/pre_match_side.gd
       - scripts/ui/pre_match_host.gd
       - scripts/ui/pre_match_model.gd
       - scripts/ui/pre_match_pitch.gd
@@ -117,6 +127,8 @@ screens:
       - scripts/ui/league_season_doors.gd
       # The settled day's reading rides the same surface (#326).
       - scripts/ui/league_report_sheet.gd
+      - scripts/ui/league_report_compact.gd
+      - scripts/ui/league_report_filters.gd
       # The season's other sheets ride the same surface: its front door (New
       # League / Load) and the drawer's own readings (Stats, Interest, System),
       # plus the club long-press menu they raise (#310).
@@ -173,6 +185,8 @@ screens:
     kind: browse
     scripts:
       - scripts/ui/wiki_screen.gd
+      - scripts/ui/wiki_screen_sync.gd
+      - scripts/ui/wiki_screen_input.gd
       - scripts/ui/wiki_host.gd
       - scripts/ui/wiki_body.gd
       - scripts/ui/wiki_chrome.gd
@@ -180,7 +194,14 @@ screens:
       - scripts/ui/wiki_model.gd
       - scripts/ui/wiki_league.gd
       - scripts/ui/wiki_team.gd
+      - scripts/ui/wiki_team_finance.gd
+      - scripts/ui/wiki_team_fixtures.gd
+      - scripts/ui/wiki_team_roster.gd
+      - scripts/ui/wiki_team_wars.gd
+      - scripts/ui/wiki_history.gd
       - scripts/ui/wiki_player.gd
+      - scripts/ui/wiki_player_contract.gd
+      - scripts/ui/wiki_player_deals.gd
       - scripts/ui/wiki_manager.gd
       - scripts/ui/wiki_absence.gd
       - scripts/ui/wiki_ledger.gd
@@ -196,8 +217,10 @@ screens:
     primary_cta:
       labels: [QUIT, YES]
     scripts:
-      - scripts/ui/confirm_prompt.gd
+      - ui/components/confirm_sheet.gd
+      - ui/components/door_button.gd
       - scripts/ui/app_shell.gd
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
+      - scripts/ui/app_shell_nav.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-123-quit-confirm.jpg

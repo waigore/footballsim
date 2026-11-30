@@ -6,9 +6,11 @@ var CACHE_DIR := TestScratch.dir("cache_season_rollover_440")
 const SEED := 5150
 const FIRST_LABEL := "2026-27"
 const SECOND_LABEL := "2027-28"
+const SNAP_OPEN := "_open_pl.sqlite"
 
 var open_seasons: Array = []
 var finished_cache: Dictionary = {}
+var open_ready := false
 
 
 func before_all() -> void:
@@ -17,6 +19,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_open_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the open PL pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, SNAP_OPEN)
+	built.close()
+	open_ready = true
 
 
 func after_all() -> void:
@@ -24,6 +31,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	open_seasons.clear()
 	finished_cache.clear()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -34,6 +42,13 @@ func after_all() -> void:
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
+
+
+func _open(name: String) -> LeagueSeason:
+	assert_true(open_ready, "the open PL pristine was never minted")
+	var season := TestSeasonMint.restore(SAVE_DIR, name, SNAP_OPEN)
+	assert_not_null(season, "%s was not restored" % name)
+	return _track(season)
 
 
 func _track(season: LeagueSeason) -> LeagueSeason:
@@ -89,7 +104,7 @@ func test_a_new_save_lands_on_the_first_season() -> void:
 
 
 func test_every_market_table_carries_a_season_index() -> void:
-	var season := _track(LeagueSeason.create("Season Schema", "generated", "fixture_days", SEED))
+	var season := _open("Season Schema")
 	assert_not_null(season, "the save was not created")
 	for table in ["league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
 			"season_archive", "player_season_archive", "player_history", "player_contract",
@@ -136,7 +151,7 @@ func test_retirement_is_a_priced_chance() -> void:
 
 
 func test_age_comes_from_the_date_of_birth() -> void:
-	var season := _track(LeagueSeason.create("Ageing", "generated", "fixture_days", SEED))
+	var season := _open("Ageing")
 	assert_not_null(season, "the ageing save was not created")
 	PLDatabase.execute(
 		"UPDATE player SET date_of_birth = '2000-01-15', age = 1 WHERE id = ("
@@ -204,6 +219,9 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	var club := str(row["club_id"])
 	SeasonAvailability.suspend(id, club, 2, "red", "2027-05-01")
 	SeasonAvailability.injure(id, club, "2027-05-01", "knock", 5, 1.0)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
+		+ "yellow_mark) VALUES (?, ?, ?, 7, 5);", [id, SeasonAvailability.league_of(club), club])
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var ban := PLDatabase.row(
@@ -214,6 +232,9 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	var injury := PLDatabase.row(
 		"SELECT 1 AS n FROM league_absence WHERE player_id = ? AND kind = 'injury';", [id])
 	assert_true(injury.is_empty(), "an old injury crossed the season boundary")
+	var tally := PLDatabase.row(
+		"SELECT 1 AS n FROM league_discipline WHERE player_id = ?;", [id])
+	assert_true(tally.is_empty(), "the yellow tally crossed the season boundary")
 
 
 func test_no_player_develops_across_the_rollover() -> void:
@@ -325,7 +346,7 @@ func test_the_cups_are_redrawn_for_the_new_season() -> void:
 
 
 func test_both_advance_paths_route_through_the_clock() -> void:
-	var season := _track(LeagueSeason.create("Clock Seam", "generated", "fixture_days", SEED))
+	var season := _open("Clock Seam")
 	assert_not_null(season, "the clock save was not created")
 	var ticks := season.market_ticks
 	season.advance()
@@ -383,7 +404,7 @@ func test_an_old_save_refuses_to_open_and_writes_nothing() -> void:
 
 
 func test_an_unfinished_season_cannot_roll_over() -> void:
-	var season := _track(LeagueSeason.create("Open Season", "generated", "fixture_days", SEED))
+	var season := _open("Open Season")
 	assert_not_null(season, "the open save was not created")
 	var before := FileAccess.get_md5(season.save.path)
 	var result := SeasonRollover.apply(season)
@@ -701,14 +722,29 @@ class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_PODIUM
-	var month := ""
-	var report: Dictionary = {}
-	var roundup: Array = []
+	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
+	var pages = null
 	var refreshes := 0
 
 	func _init(owner: LeagueSeason) -> void:
 		season = owner
+		pages = self
 
 	func refresh() -> void:
 		refreshes += 1
+
+	func push_page() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+	func show_report(_fixture_id: String) -> void:
+		pass
+
+	func show_roundup(_reports: Array) -> void:
+		pass
+
+	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
+		pass

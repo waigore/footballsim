@@ -13,7 +13,7 @@ static func continue_day(screen) -> void:
 	var played: Array = result.get("played", [])
 	if str(result.get("status", "")) == "complete" or bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
-		screen.month = LeagueMonth.state_month(screen.season, screen.month)
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 		screen.refresh()
 		return
 	var pending: Array = result.get("pending", [])
@@ -23,9 +23,9 @@ static func continue_day(screen) -> void:
 			request_watch(screen, watch)
 			return
 	if not played.is_empty():
-		screen.show_roundup(played)
+		screen.pages.show_roundup(played)
 		return
-	screen.month = LeagueMonth.state_month(screen.season, screen.month)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 	screen.refresh()
 
 
@@ -45,7 +45,7 @@ static func leave_results(screen: LeagueScreen) -> void:
 	if screen.season != null:
 
 
-		screen.month = LeagueMonth.state_month(screen.season, screen.month)
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 	screen.refresh()
 
 
@@ -69,7 +69,7 @@ static func press_fixture(screen, fixture_id: String) -> void:
 	if fx.is_empty():
 		return
 	if str(fx["status"]) == "played":
-		screen.show_report(fixture_id)
+		screen.pages.show_report(fixture_id)
 	elif int(fx["watched"]) == 1:
 		var watch: Dictionary = screen.season.start_watch(fixture_id)
 		if not watch.is_empty():
@@ -86,10 +86,10 @@ static func open_day(screen, date: String) -> void:
 		if str(fx["status"]) == "played":
 			rows.append(screen.season.report(str(fx["id"])))
 	LeagueDoors.go(screen, screen.MODE_REPORT)
-	screen.roundup = rows
+	screen.state.roundup = rows
 	LeagueReportActions.reset(screen)
-	screen.report = {}
-	screen.report_back = screen.MODE_STATS
+	screen.state.report = {}
+	screen.state.report_back = screen.MODE_STATS
 
 
 static func set_interest(screen, club_id: String, follow: bool) -> bool:
@@ -98,5 +98,5 @@ static func set_interest(screen, club_id: String, follow: bool) -> bool:
 	if not screen.season.set_interest(club_id, follow):
 		return false
 	if follow:
-		screen.interest_query = ""
+		screen.state.interest_query = ""
 	return true

@@ -135,6 +135,10 @@ func test_a_phone_header_lays_its_doors_for_a_finger() -> void:
 	assert_gte(back.size.y, UiChrome.TAP_H, "the phone's BACK is under a finger")
 	assert_gte(close.size.y, UiChrome.TAP_H, "the phone's close door is under a finger")
 	assert_lte(back.end.x, close.position.x, "the phone's header doors overlap")
+	var band: Rect2 = WikiHeader.strip_band(Vector2(914.0, 411.0), true)
+	assert_gte(band.position.x, back.end.x, "the competition strip overlaps BACK")
+	assert_lte(band.end.x, close.position.x, "the competition strip overlaps the close door")
+	assert_gte(band.size.y, UiChrome.TAP_H, "the competition strip is under a finger")
 	wiki.touch = was
 
 
@@ -320,22 +324,76 @@ func _strip_size() -> int:
 
 
 func test_a_phone_league_page_keeps_its_competition_doors() -> void:
-	var width: float = WikiHeader.metrics(Vector2(914.0, 411.0), true, true, true)["width"]
+	var band: Rect2 = WikiHeader.strip_band(Vector2(914.0, 411.0), true)
 	var chips := WikiPageStrip.items(WikiModel.page(WikiModel.LEAGUE, ""))
-	var built := WikiPageStrip.layout(wiki.f_bold, width, chips)
+	var built := WikiPageStrip.layout(wiki.f_bold, band.size.x, chips, band.size.y)
 	var rects: Array = built["rects"]
 	assert_eq(rects.size(), _strip_size(), "the phone strip dropped a competition")
-	var doors := WikiPageStrip.doors(Vector2(24.0, 60.0), rects, chips)
-	assert_eq(doors.size(), _strip_size() - 1, "the phone strip lost a door to another competition")
+	var labels: Dictionary = {}
+	for i in range(chips.size()):
+		var r: Rect2 = rects[i]
+		assert_gte(r.size.x, WikiPageStrip.MIN_W, "a strip cell is too narrow to name")
+		assert_gte(r.size.y, UiChrome.TAP_H, "a strip cell is under a finger")
+		var label := WikiPageStrip.label_for(wiki.f_bold, chips[i], r.size.x, bool(built["short"]))
+		assert_false(label.ends_with("…"), "a strip cell cut a name to %s" % label)
+		labels[label] = true
+	assert_eq(labels.size(), _strip_size(), "two competitions share a strip name")
+	var doors := WikiPageStrip.doors(band.position, rects, chips, 0.0, band.size.x)
+	assert_gte(doors.size(), 1, "the phone strip lost a door to another competition")
 	for door in doors:
 		var r: Rect2 = door["rect"]
-		assert_gte(r.size.y, 24.0, "a strip door is too short to press")
-		assert_lte(r.end.x, 24.0 + width + 0.5, "a strip door ran off the sheet")
+		assert_gte(r.size.y, UiChrome.TAP_H, "a strip door is too short to press")
+		assert_gte(r.position.x, band.position.x - 0.5, "a strip door ran off the left")
+		assert_lte(r.end.x, band.end.x + 0.5, "a strip door ran off the right")
 	var seen: Array = []
-	for row in WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], width, true, true)["rows"]:
+	for row in WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], band.size.x,
+			true, true)["rows"]:
 		if str(row["k"]) == "chip":
 			seen.append(str(row["text"]))
 	assert_eq(seen.size(), 20, "the phone body still repeats the competition strip's chips")
+
+
+func test_the_phone_strip_scrolls_to_every_competition() -> void:
+	var band: Rect2 = WikiHeader.strip_band(Vector2(914.0, 411.0), true)
+	var page := WikiModel.page(WikiModel.LEAGUE, "")
+	var chips := WikiPageStrip.items(page)
+	var strip := WikiPageStrip.new()
+	strip.rebuild(page, wiki.f_bold, band.size.x, band.size.y)
+	assert_true(strip.overflows(), "the phone strip claims twenty names fit one band")
+	strip.scroll = 0.0
+	var reached: Dictionary = {}
+	while true:
+		for door in WikiPageStrip.doors(band.position, strip.rects, chips, strip.scroll,
+				band.size.x):
+			reached[str(door["id"])] = true
+		if not strip.overflows():
+			break
+		var before := strip.scroll
+		strip.scroll_by(band.size.x * 0.5)
+		if is_equal_approx(before, strip.scroll):
+			break
+	assert_eq(reached.size(), _strip_size() - 1, "scrolling the strip missed a competition")
+	assert_gte(strip.scroll, 0.0, "the strip scrolled before its start")
+	assert_lte(strip.scroll, strip.max_scroll(), "the strip scrolled past its end")
+
+
+func test_a_sideways_drag_scrolls_the_strip_not_the_page() -> void:
+	wiki.touch = true
+	wiki.ui_scale = 4.0
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	assert_true(wiki.strip.overflows(), "the phone strip should overflow")
+	var at: Vector2 = WikiHeader.strip_band(wiki.design_vp(), wiki.touch).get_center()
+	wiki.drag_from = at
+	var seen: float = wiki.strip.scroll
+	wiki.scroll_by(3.0, 90.0)
+	assert_gt(wiki.strip.scroll, seen, "a sideways drag did not move the strip")
+	wiki.drag_from = at
+	var page_seen: float = wiki.body.scroll
+	wiki.scroll_by(90.0, 2.0)
+	assert_gt(wiki.body.scroll, page_seen, "a downward drag in the strip band skipped the page")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
 
 
 func test_a_competition_strip_door_opens_that_league() -> void:
@@ -360,7 +418,9 @@ func test_a_phone_strip_names_the_league_it_cannot_fit() -> void:
 	assert_true(bool(built["short"]), "a strip narrower than its names kept the long ones")
 	var rects: Array = built["rects"]
 	assert_eq(rects.size(), _strip_size(), "the squeezed strip dropped a competition")
-	assert_lte((rects[7] as Rect2).end.x, 150.5, "the squeezed strip ran past its band")
+	assert_gt(float(built["content"]), 150.0, "the squeezed strip claims it fits")
+	for r in rects:
+		assert_lte((r as Rect2).size.x, 150.5, "a squeezed cell is wider than its band")
 
 
 func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
@@ -376,4 +436,56 @@ func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
 			pitches.append(row["rect"])
 	assert_almost_eq((pitches[1] as Rect2).position.y - (pitches[0] as Rect2).position.y, 22.0,
 		0.01, "the desktop table stopped being dense")
+
+
+func test_the_peeled_sync_keeps_page_doors_and_interest() -> void:
+	var lonely := LeagueSeason.new()
+	wiki.bind_season(lonely)
+	assert_eq(wiki.season, lonely, "binding a season did not stick")
+	wiki.bind_season(lonely)
+	wiki.state.changed.emit("season")
+	wiki.state.changed.emit("data")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	Prefs._currency_cache = ""
+	Prefs.save_currency("GBP")
+	assert_true(wiki.sync.set_currency("EUR"), "a real currency did not save")
+	assert_eq(Prefs.load_currency(), "EUR", "the currency door did not flip the setting")
+	wiki.click("currency:GBP")
+	assert_eq(Prefs.load_currency(), "GBP", "the click path did not reset the currency")
+	assert_false(wiki.sync.set_currency("ZZZ"), "a fake currency was accepted")
+	Prefs.save_attrs("SIMPLIFIED")
+	wiki.open(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	await get_tree().process_frame
+	assert_true(wiki.sync.set_attr_view("FULL"), "the attribute door did not flip")
+	assert_eq(Prefs.load_attrs(), "FULL", "the attribute door did not save")
+	wiki.click("attrs:SIMPLIFIED")
+	assert_eq(Prefs.load_attrs(), "SIMPLIFIED", "the attribute click did not flip back")
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	assert_false(wiki.sync.set_attr_view("FULL"), "the league page accepted an attribute door")
+	wiki.names.clear()
+	wiki.body.names.clear()
+	wiki.body.names.add(Rect2(0.0, 0.0, 80.0, 24.0), "ENG-MUN1")
+	var at: Vector2 = wiki.body.position + Vector2(40.0, 12.0)
+	assert_eq(str(wiki.interest.club_at.call(at)), "ENG-MUN1",
+		"interest did not fall through to the body name")
+	assert_eq(str(wiki.interest.club_at.call(Vector2(-50, -50))), "",
+		"a miss still named a club")
+	wiki.interest.on_changed.call()
+	assert_true(wiki.body.followed is Dictionary, "followed redraw did not refresh the set")
+	var hold: InterestHold = wiki.interest
+	wiki.interest = _TickYes.new()
+	wiki.sync.tick(0.01)
+	wiki.interest = hold
+	wiki.close()
+	wiki.state.changed.emit("page")
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_currency("GBP")
+	wiki.season = null
+
+
+class _TickYes extends InterestHold:
+	func tick(_d: float) -> bool:
+		return true
 

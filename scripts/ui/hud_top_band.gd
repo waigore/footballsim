@@ -112,7 +112,7 @@ func meta(p: HudPaint, c: CanvasItem, engine, game, touch: bool, mouse: Vector2,
 	var city := str(home.get("city", "")).to_upper()
 	UiChrome.wordmark(c, Vector2(x + 14, y + 16), 13, f_bold)
 	p.text(c, Vector2(x + 14, y + 33), "%s  ·  %s" % [venue, city], 13, UiChrome.C_TEXT, f_bold)
-	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_name(game, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)
+	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_line(game, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)
 	p.text(c, Vector2(x + 14, y + 60), "REFEREE", 9, UiChrome.C_DIM, f_bold)
 	p.text(c, Vector2(x + 70, y + 60), engine.referee_name, 10, UiChrome.C_TEXT, f_bold)
 	var btn := Rect2(x + 12, y + 68, 262, 20)
@@ -138,6 +138,15 @@ static func billing_name(game, engine) -> String:
 		return (binding as MatchBilling).chrome_name()
 	var home: Dictionary = engine.teams[0]["data"]
 	return str(home.get("competition_short", MatchBilling.FRIENDLY))
+
+
+static func billing_line(game: Variant, engine: Variant) -> String:
+	var binding = game.get("billing") if game != null else null
+	if not (binding is MatchBilling):
+		return billing_name(game, engine)
+	var round := (binding as MatchBilling).round_label()
+	var name := (binding as MatchBilling).chrome_name()
+	return name if round == "" else "%s  ·  %s" % [name, round]
 
 static func thousands(n: int) -> String:
 	var s := str(n)

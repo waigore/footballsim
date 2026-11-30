@@ -38,7 +38,7 @@ func test_the_forks_point_at_the_same_palette() -> void:
 	assert_eq(WikiChrome.GOLD, UiTheme.color(&"gold"), "the encyclopedia kept its own gold")
 	assert_eq(WikiChrome.DIM, UiTheme.color(&"soft"), "the encyclopedia kept a third dim")
 	assert_eq(HudChrome.BORDER, UiTheme.color(&"border"), "the HUD kept a second border")
-	assert_eq(MenuScreen.FOOT, UiTheme.color(&"soft"), "the menu kept its own footer ink")
+	assert_eq(MenuLayout.FOOT, UiTheme.color(&"soft"), "the menu kept its own footer ink")
 
 
 func test_the_theme_carries_the_fonts() -> void:

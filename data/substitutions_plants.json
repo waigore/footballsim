@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "bench_over_cap",
+      "expected": ["C-SUB-01"],
+      "scope": "kickoff",
+      "overrides": {"bench_named": 13},
+      "alloy": {"broken": "bench_over_cap"}
+    },
+    {
+      "name": "sixth_change",
+      "expected": ["C-SUB-02"],
+      "scope": "full_time",
+      "overrides": {"subs_made": 6, "sub_limit": 5},
+      "alloy": {"broken": "sixth_change"}
+    },
+    {
+      "name": "extra_window",
+      "expected": ["C-SUB-03"],
+      "scope": "full_time",
+      "overrides": {"windows_used": 4, "window_limit": 3},
+      "alloy": {"broken": "extra_window"}
+    },
+    {
+      "name": "double_window_stoppage",
+      "expected": ["C-SUB-03"],
+      "scope": "full_time",
+      "overrides": {"double_window_at_stoppage": true}
+    },
+    {
+      "name": "injury_left_on",
+      "expected": ["C-SUB-04"],
+      "scope": "full_time",
+      "overrides": {"injuries": 1, "injury_subs": 0, "subs_left": 0}
+    },
+    {
+      "name": "et_grant_too_big",
+      "expected": ["C-SUB-05"],
+      "scope": "et_start",
+      "overrides": {"extra_time": true, "et_grant_changes": 2},
+      "alloy": {"broken": "et_grant_too_big"}
+    },
+    {
+      "name": "emergency_gk_window",
+      "expected": ["C-SUB-05"],
+      "scope": "et_start",
+      "overrides": {"emergency_gk_window": true}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-SUB-01"],
+      "scope": "kickoff",
+      "miss": true,
+      "overrides": {}
+    }
+  ]
+}

@@ -16,7 +16,13 @@ func button_at(p: Vector2) -> String:
 	return ""
 
 
-func scroll_by(delta: float, _dx: float = 0.0) -> void:
+func scroll_by(delta: float, dx: float = 0.0) -> void:
+	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
+	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
+			and band.has_point(screen.drag_from):
+		if screen.strip.scroll_by(dx):
+			screen.queue_redraw()
+		return
 	if screen.body != null:
 		screen.body.scroll_by(delta)
 
@@ -39,20 +45,32 @@ func click(id: String) -> void:
 	elif id == "close":
 		screen.close()
 	elif id.begins_with("attrs:"):
-		screen.set_attr_view(id.substr(6))
+		screen.sync.set_attr_view(id.substr(6))
 	elif id.begins_with("currency:"):
-		screen.set_currency(id.substr(9))
+		screen.sync.set_currency(id.substr(9))
 	elif id.begins_with("crumb:"):
-		screen.nav.truncate_to(int(id.substr(6)))
-		screen._refresh()
+		screen.state.truncate_to(int(id.substr(6)))
 	elif id.begins_with("interest:"):
 		screen.interest_toggled.emit(id.substr(9))
+	elif id.begins_with("unlist:"):
+		_unlist(screen, id.substr(7))
 	elif id.begins_with("page:"):
 		var rest := id.substr(5)
 		var cut := rest.find(":")
 		if cut < 0:
 			return
 		screen.push(rest.substr(0, cut), rest.substr(cut + 1))
+
+
+static func _unlist(screen: Object, player_id: String) -> void:
+	if player_id == "" or not MarketRegistration.available():
+		return
+	var player := MarketRegistration.player_of(player_id)
+	var club_id := str(player.get("club_id", ""))
+	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	var out := MarketLists.repair(club_id, player_id, str(club.get("competition_id", "")))
+	if bool(out.get("ok", false)):
+		screen.state.changed.emit("page")
 
 
 func tap(p: Vector2) -> bool:

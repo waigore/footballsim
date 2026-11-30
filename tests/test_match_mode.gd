@@ -194,6 +194,36 @@ func test_skip_runs_the_match_on_to_the_next_whistle() -> void:
 	assert_gte(float(game.engine.clock), 2700.0, "the skip stopped short of half time")
 
 
+func test_a_skip_disarms_even_when_the_whistle_tick_spends_the_budget() -> void:
+	engine_dirty = true
+	game.view.set_mode("highlights")
+	game.paused = false
+	game.engine.added = [1.0, 1.0]
+	game.engine.clock = 2699.4
+	MatchPlayback.skip_budget_usec = 0
+	_key(KEY_S)
+	var calls := 0
+	while str(game.engine.phase) != "half_time" and calls < 400:
+		game.playback.advance_skip()
+		calls += 1
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
+	assert_eq(str(game.engine.phase), "half_time", "the skip missed the half-time whistle")
+	assert_false(game.skip_armed, "a spent budget left the skip armed past the whistle")
+
+
+func test_a_skip_that_spends_its_budget_stays_armed_mid_half() -> void:
+	engine_dirty = true
+	game.view.set_mode("highlights")
+	game.paused = false
+	game.engine.clock = 60.0
+	MatchPlayback.skip_budget_usec = 0
+	_key(KEY_S)
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
+	var clock := float(game.engine.clock)
+	assert_true(game.skip_armed, "a spent budget disarmed the skip before any whistle")
+	assert_gt(clock, 60.0, "the budgeted skip moved the match nowhere")
+
+
 func test_a_skip_spends_one_frame_budget_at_a_time() -> void:
 	engine_dirty = true
 	game.view.set_mode("highlights")
@@ -385,15 +415,14 @@ func test_settings_shows_and_sets_the_same_view() -> void:
 	game.menus.open_settings()
 	var shell = game.menus.shell
 	assert_eq(shell.match_mode, "highlights", "the sheet did not read the saved view")
-	var segs: Array = SettingsLayout.seg_rects(shell.design_vp())
-	shell.click((segs[1] as Rect2).get_center())
+	shell.click(shell.settings.rect_for("mode:goals").get_center())
 	assert_eq(shell.match_mode, "goals", "the Goals only segment did not take")
 	assert_eq(Prefs.load_mode(PREFS), "goals", "the segment did not save the view")
 	assert_eq(game.mode, "goals", "the match did not follow the settings choice")
-	shell.click((segs[2] as Rect2).get_center())
+	shell.click(shell.settings.rect_for("mode:full").get_center())
 	assert_eq(game.mode, "full", "the full-match segment did not reach the match")
 	assert_false(game.fast_mode, "the full match kept the fast-forward")
-	shell.click((segs[0] as Rect2).get_center())
+	shell.click(shell.settings.rect_for("mode:highlights").get_center())
 	assert_eq(game.mode, "highlights", "the Highlights segment did not take")
 	assert_eq(Prefs.load_mode(PREFS), "highlights", "the last segment did not save")
 
@@ -409,16 +438,20 @@ func test_settings_keys_reach_the_three_views() -> void:
 
 func test_the_segments_are_finger_sized_and_on_the_card() -> void:
 	for vp in _vps():
-		var card: Rect2 = SettingsLayout.card_rect(vp)
-		var segs: Array = SettingsLayout.seg_rects(vp)
+		game.menus.shell.settings.open(0.7, true, Prefs.DEFAULT_MODE, vp.y < 620.0, vp)
+		var sheet = game.menus.shell.settings
+		var card: Rect2 = sheet.rect_for("card")
+		var segs: Array = []
+		for mode in Prefs.MODES:
+			segs.append(sheet.rect_for("mode:" + mode))
 		assert_eq(segs.size(), 3, "the view row is not three segments at %s" % vp)
 		for i in range(segs.size()):
 			var r: Rect2 = segs[i]
 			assert_gte(r.size.y, 44.0, "a segment is under the 44-unit tap floor at %s" % vp)
 			assert_true(card.encloses(r), "a segment left the card at %s" % vp)
-			assert_false(r.intersects(SettingsLayout.track_rect(vp)), "a segment covers the volume track at %s" % vp)
-			assert_false(r.intersects(SettingsLayout.hud_toggle_rect(vp)), "a segment covers the HUD switch at %s" % vp)
-			assert_false(r.intersects(SettingsLayout.minus_rect(vp)), "a segment covers a volume step at %s" % vp)
-			assert_false(r.intersects(SettingsLayout.back_rect(vp)), "a segment covers BACK at %s" % vp)
-			assert_eq(game.menus.shell.settings.button_at(r.get_center(), vp), "mode:%s" % Prefs.MODES[i],
+			assert_false(r.intersects(sheet.rect_for("track")), "a segment covers the volume track at %s" % vp)
+			assert_false(r.intersects(sheet.rect_for("hud")), "a segment covers the HUD switch at %s" % vp)
+			assert_false(r.intersects(sheet.rect_for("minus")), "a segment covers a volume step at %s" % vp)
+			assert_false(r.intersects(sheet.rect_for("back")), "a segment covers BACK at %s" % vp)
+			assert_eq(sheet.button_at(r.get_center()), "mode:%s" % Prefs.MODES[i],
 				"segment %d did not answer a press at %s" % [i, vp])

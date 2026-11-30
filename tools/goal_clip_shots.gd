@@ -38,7 +38,7 @@ func _initialize() -> void:
 		print("EXIT no fixture with clips")
 		quit()
 		return
-	league.screen.show_report(fixture)
+	league.screen.pages.show_report(fixture)
 	var rows := season.record.clips.list(fixture)
 	print("REPORT fixture=", fixture, " goals=", rows.size(), " mode=", league.screen.mode)
 	for row in rows:

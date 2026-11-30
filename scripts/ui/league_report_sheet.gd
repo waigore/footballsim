@@ -12,16 +12,16 @@ const PLAY_W := 44.0
 const PLAY_H := 26.0
 const GUTTER := 16.0
 
+const COMPACT_H := LeagueReportCompact.COMPACT_H
+const MIN_COL := LeagueReportCompact.MIN_COL
+const GRID_EDGE := LeagueReportCompact.GRID_EDGE
+const NAME_INSET := LeagueReportCompact.NAME_INSET
+
 const ROW_H := 20.0
 const CLIP_H := 40.0
 
-const CHIP_H := 30.0
-const CHIP_GAP := 8.0
-const CHIP_TOP := 8.0
-const CHIP_MAX_W := 150.0
-
-const ALL_CHIP := "resultleague:"
-const INTEREST_CHIP := "resultinterest"
+const ALL_CHIP := LeagueReportFilters.ALL_CHIP
+const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
 var cache := {}
 
@@ -35,48 +35,12 @@ static func columns(vp: Vector2) -> Dictionary:
 	return {"home_x": 24.0, "away_x": 24.0 + w + GUTTER, "w": maxf(w, 120.0)}
 
 
-static func block_fixture(report: Dictionary) -> Dictionary:
-	var fx: Dictionary = (report.get("fixture", {}) as Dictionary).duplicate()
-	fx["events"] = report.get("events", [])
-	return fx
+static func compact_bands(rect: Rect2) -> Dictionary:
+	return LeagueReportCompact.bands(rect)
 
 
-static func day_competitions(roundup: Array) -> Array:
-	var out: Array = []
-	for report in roundup:
-		var cid := str((report.get("fixture", {}) as Dictionary).get("competition_id", ""))
-		if not out.has(cid):
-			out.append(cid)
-	return out
-
-
-static func filters(view: Dictionary, roundup: Array) -> Dictionary:
-	var raw: Dictionary = view.get("filters", {})
-	var comps := day_competitions(roundup)
-	var league := str(raw.get("league", ""))
-	if comps.size() < 2 or not comps.has(league):
-		league = ""
-	var marks := LeagueInterestMark.set_of(view.get("interests", []))
-	var followed := false
-	for report in roundup:
-		var fx: Dictionary = report.get("fixture", {})
-		if LeagueInterestMark.follows(marks, fx):
-			followed = true
-			break
-	return {"mixed": comps.size() > 1, "league": league, "comps": comps, "marks": marks,
-		"followed": followed, "interest": followed and bool(raw.get("interest", false))}
-
-
-static func shown(roundup: Array, flags: Dictionary) -> Array:
-	var out: Array = []
-	for report in roundup:
-		var fx: Dictionary = report.get("fixture", {})
-		if str(flags["league"]) != "" and str(fx.get("competition_id", "")) != str(flags["league"]):
-			continue
-		if bool(flags["interest"]) and not LeagueInterestMark.follows(flags["marks"], fx):
-			continue
-		out.append(report)
-	return out
+static func compact_cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dictionary:
+	return LeagueReportCompact.cells(rect, fixture, bold)
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
@@ -85,34 +49,21 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 	var touch := bool(view.get("touch", false))
 	var roundup: Array = view.get("roundup", [])
-	var flags := filters(view, roundup)
+	var flags := LeagueReportFilters.flags(view, roundup)
 	items.append(LeagueExtra.back_item(touch))
 	if not roundup.is_empty():
 		items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 			"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	var y := HEADER + 70.0
-	var chips := _chips(vp, flags, touch)
+	var chips := LeagueReportFilters.chips(vp, flags, touch, HEADER)
 	if not chips.is_empty():
-		var strip: float = UiChrome.tap_h(CHIP_H, touch) + CHIP_TOP + 8.0
+		var strip: float = LeagueReportFilters.strip_height(touch)
 		items.append({"id": "", "kind": "band", "pinned": true,
 			"rect": Rect2(0.0, HEADER, vp.x, strip)})
 		items.append_array(chips)
 		y = HEADER + strip + 14.0
-	var rows := shown(roundup, flags)
-	var last_comp := ""
-	for report in rows:
-		var fx := block_fixture(report)
-		var comp := str(fx.get("competition_id", ""))
-		if bool(flags["mixed"]) and comp != last_comp:
-			last_comp = comp
-			items.append({"id": "", "kind": "league_head", "competition": comp,
-				"matchday": int(fx.get("matchday", 1)),
-				"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})
-			y += 18.0
-		var row := Rect2(24.0, y, vp.x - 48.0, LeagueBlock.height(fx) + 10.0)
-		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
-			"report": report, "rect": row, "centered_score": true})
-		y += row.size.y + 6.0
+	var rows := LeagueReportFilters.shown(roundup, flags)
+	y = LeagueReportCompact.append_rows(items, rows, flags, vp, touch, y)
 	if rows.is_empty() and not roundup.is_empty():
 		items.append({"id": "", "kind": "note", "label": "No results match these filters.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
@@ -125,7 +76,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			y += 22.0
 			for item in news:
 				var row_h: float = UiChrome.tap_h(32.0, touch)
-				items.append({"id": "deal:" + str(item.get("deal_id", "")), "kind": "news",
+				var news_war := str(item.get("war_id", ""))
+				var door := ("war:" + news_war) if news_war != "" \
+					else ("deal:" + str(item.get("deal_id", "")))
+				items.append({"id": door, "kind": "news",
 					"news": item, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 				y += row_h + 4.0
 		return items
@@ -160,41 +114,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		cursors[side] = float(cursors[side]) + h + 1.0
 	return items
 
-
-static func _chips(vp: Vector2, flags: Dictionary, touch: bool) -> Array:
-	var wanted: Array = []
-	if bool(flags["mixed"]):
-		wanted.append({"id": ALL_CHIP, "label": "ALL", "selected": str(flags["league"]) == ""})
-		for comp in flags["comps"]:
-			wanted.append({"id": ALL_CHIP + str(comp), "comp": str(comp),
-				"selected": str(flags["league"]) == str(comp)})
-	if bool(flags["followed"]):
-		wanted.append({"id": INTEREST_CHIP, "label": "FOLLOWED",
-			"selected": bool(flags["interest"])})
-	if wanted.is_empty():
-		return []
-	var h: float = UiChrome.tap_h(CHIP_H, touch)
-	var gap := CHIP_GAP
-	var w: float = minf(CHIP_MAX_W,
-		(vp.x - 48.0 - gap * float(wanted.size() - 1)) / float(wanted.size()))
-	var x := 24.0
-	var out: Array = []
-	for chip in wanted:
-		var label := str(chip.get("label", ""))
-		if chip.has("comp"):
-			label = _comp_label(str(chip["comp"]), w)
-		out.append({"id": str(chip["id"]), "kind": "choice", "label": label,
-			"selected": bool(chip["selected"]), "pinned": true,
-			"rect": Rect2(x, HEADER + CHIP_TOP, w, h)})
-		x += w + gap
-	return out
-
-
-static func _comp_label(competition_id: String, width: float) -> String:
-	var row := PLRepository.shared().competition(competition_id)
-	if row.is_empty():
-		return competition_id.substr(0, 6)
-	return LeagueChrome.competition_chip_label(row, width)
 
 # gd-tools: no cover start
 
@@ -261,14 +180,7 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 			LeagueExtra.draw_league_head(c, rect, str(item.get("competition", "")),
 				int(item.get("matchday", 1)), fonts)
 		elif kind == "result":
-			var block := block_fixture(item["report"])
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
-			var home_id := str(block.get("home_club_id", ""))
-			var away_id := str(block.get("away_club_id", ""))
-			LeagueBlock.paint(c, rect, block, fonts, names,
-				LeagueInterestMark.ink(interest, home_id),
-				LeagueInterestMark.ink(interest, away_id), false,
-				bool(item.get("centered_score", false)))
+			LeagueReportCompact.draw(c, cache, names, rect, item, fonts, interest)
 		elif kind == "note":
 			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0),
 				str(item["label"]), 11, UiChrome.C_SOFT, med)
@@ -285,6 +197,7 @@ func _draw_play(c: CanvasItem, rect: Rect2, bold: Font) -> void:
 	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.55), 1)
 	var mid: float = rect.position.y + rect.size.y * 0.5 + UiChrome.RISE
 	UiChrome.text_c(c, rect.get_center().x, mid, "▶ PLAY", 10, UiChrome.C_GOLD, bold)
+
 
 func _draw_event(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary,
 		interest: Dictionary) -> void:

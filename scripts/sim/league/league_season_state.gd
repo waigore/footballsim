@@ -35,14 +35,11 @@ static func build(season: LeagueSeason) -> Dictionary:
 
 
 	var ready := 0
-	var league_played := 0
-	var league_total := 0
 	for cid in save.actives:
-		var played := season.record.fixtures.played(str(cid))
-		league_played += played
-		league_total += played + season.record.fixtures.unplayed(str(cid))
 		if season.record.fixtures.completed_matchdays(str(cid)) >= LeaguePlanner.SUGGEST_AFTER_ROUNDS:
 			ready += 1
+	var league_played := season.record.fixtures.played()
+	var league_total := league_played + season.record.fixtures.unplayed()
 	return {
 		"slug": save.slug,
 		"name": save.name(),

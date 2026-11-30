@@ -6,7 +6,9 @@ const TABLE := "player_registration"
 const REGISTERED := "registered"
 const PROVISIONAL := "provisional"
 const INELIGIBLE := "ineligible"
+const PENDING := "pending"
 const CLOSED := "closed"
+const UNLISTED := "unlisted"
 
 const OK := "ok"
 const PERMIT := "permit"
@@ -45,24 +47,29 @@ static func rows_of(club_id: String, competition_id: String) -> Array:
 		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
 
 
-static func selectable(player_id: String, competition_id: String) -> bool:
+static func selectable(player_id: String, competition_id: String, stage: String = "") -> bool:
 	if player_id == "":
 		return true
 	var found := row(player_id, competition_id)
-	if found.is_empty():
-		return true
-	var state := str(found.get("state", ""))
-	return state != INELIGIBLE
+	if not found.is_empty():
+		var state := str(found.get("state", ""))
+		if state == INELIGIBLE or state == PENDING or state == UNLISTED:
+			return false
+	return not CupTied.barred(player_id, competition_id, "", stage)
 
 
-static func ineligible_ids(club_id: String, competition_id: String) -> Dictionary:
+static func ineligible_ids(club_id: String, competition_id: String,
+		stage: String = "") -> Dictionary:
 	var out := {}
 	if club_id == "" or competition_id == "" or not available():
 		return out
 	for found in PLDatabase.rows(
 			"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = ? "
-			+ "AND state = 'ineligible';", [club_id, competition_id]):
+			+ "AND state IN ('ineligible', 'pending', 'unlisted');",
+			[club_id, competition_id]):
 		out[str(found["player_id"])] = true
+	for id in CupTied.ids(club_id, competition_id, stage):
+		out[str(id)] = true
 	return out
 
 
@@ -80,6 +87,8 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 	var association := MarketEligibility.association_of_club(club)
 	var players: Array = []
 	for found in rows_of(club_id, competition_id):
+		if str(found.get("state", "")) == UNLISTED:
+			continue
 		var trained := str(found.get("homegrown_club_id", ""))
 		if trained == "":
 			var player := PLDatabase.row(
@@ -90,6 +99,7 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 			"nationality": str(found.get("nationality", "")),
 			"age": int(found.get("age", 0)),
 			"homegrown_club_id": trained,
+			"exempt": int(found.get("u21_exempt", 0)) == 1,
 		})
 	var out := MarketEligibility.tally(players, club_id, competition_id, association)
 	out["association_code"] = association
@@ -98,8 +108,8 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 
 
 static func state_of(club_id: String, competition_id: String) -> String:
-	var counts := tally(club_id, competition_id)
-	if (MarketEligibility.bands(competition_id, str(counts.get("association_code", "")),
-			counts) as Array).is_empty():
+	if club_id == "" or competition_id == "" or not available():
 		return REGISTERED
-	return PROVISIONAL
+	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
+		return PROVISIONAL
+	return REGISTERED

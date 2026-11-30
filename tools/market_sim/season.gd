@@ -8,7 +8,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var seasons := maxi(int(options.get("seasons", "2")), 1)
 	var seed_value := int(options.get("seed", "7001"))
 	var name := str(options.get("name", "Market Sim"))
-	var season := LeagueSeason.create(name, "generated", "fixture_days", seed_value, ["PL"])
+	var season: LeagueSeason = MarketSandbox.open_cached(name, seed_value, ["PL"])
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created"}
 	var log: Array = []
@@ -40,14 +40,14 @@ static func run(options: Dictionary) -> Dictionary:
 			"settle_repeat_is_a_no_op": _same(settled, again),
 			"archive_fingerprint": _fingerprint(season, index),
 		})
-		print("season %d: clubs %d, players %d, retired %d, next %s from %s" % [
+		MarketSandbox.say("season %d: clubs %d, players %d, retired %d, next %s from %s" % [
 			index, int((rollover["archived"] as Dictionary).get("clubs", 0)),
 			int((rollover["archived"] as Dictionary).get("players", 0)),
 			int((rollover["aged"] as Dictionary).get("retired", 0)),
 			str(rollover.get("season_label", "")), str(rollover.get("date", ""))])
-	print("archive:")
+	MarketSandbox.say("archive:")
 	for row in SeasonArchive.table(0, ""):
-		print("  %s %2d %-4s %3d pts  %s" % [str(row["club_id"]), int(row["position"]),
+		MarketSandbox.say("  %s %2d %-4s %3d pts  %s" % [str(row["club_id"]), int(row["position"]),
 			str(row["competition_id"]), int(row["points"]), str(row["club_name"])])
 	season.close()
 	return {"ok": ok, "save": name, "seasons": seasons, "seed": seed_value, "log": log}

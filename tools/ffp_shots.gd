@@ -47,8 +47,8 @@ func _initialize() -> void:
 	_scroll_to("FINANCES", 120.0)
 	await _frames(3)
 	await _shot("market_ffp_%s" % tag)
-	var measured := MarketFFP.measure(club_id)
-	print("EXIT ", tag, " club=", club_id, " headroom=", MarketFFP.headroom(club_id),
+	var measured := MarketFFPMeasure.measure(club_id)
+	print("EXIT ", tag, " club=", club_id, " headroom=", MarketFFPMeasure.headroom(club_id),
 		" sheet=", MarketFinance.ffp_headroom(club_id), " measure=", JSON.stringify(measured))
 	var slug := season.save.slug
 	season.close()

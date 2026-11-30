@@ -66,6 +66,7 @@ static func create(name: String, calendar_mode: String, advance_mode: String, se
 	season.rules_by = save.rules_by
 	season.rules = save.rules
 	SquadListBootstrap.bootstrap(season.save)
+	MarketLists.submit_all(first)
 	if uefa:
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")

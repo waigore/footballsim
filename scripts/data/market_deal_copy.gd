@@ -2,6 +2,8 @@ class_name MarketDealCopy
 extends RefCounted
 
 
+const REASON_CUP_TIED := "cup_tied"
+
 const STATES := {
 	"proposed": "NAMED",
 	"negotiating": "IN TALKS",
@@ -20,10 +22,13 @@ const REASONS := {
 	"terms_incomplete": "THE TERMS ARE INCOMPLETE",
 	"refused_consent": "THE PLAYER SAID NO",
 	"no_cash": "THE BUYER CANNOT PAY",
+	"arrears": "THE CLUB IS IN ARREARS",
+	"wage_budget": "OVER THE WAGE BUDGET",
 	"ffp": "OVER THE FFP LINE",
 	"list_refused": "THE LIST REFUSES HIM",
 	"no_clearance": "CLEARANCE FAILED",
 	"god_blocked": "BLOCKED BY GOD",
+	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
 
 

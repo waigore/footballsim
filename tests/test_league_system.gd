@@ -111,7 +111,7 @@ func test_quick_save_stamps_the_save_and_acknowledges_on_the_sheet() -> void:
 	_system(season)
 	press_id("sys:quick")
 	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "Quick Save left the sheet")
-	assert_true(str(screen().sys["status"]).begins_with("SAVED"),
+	assert_true(str(screen().state.sys["status"]).begins_with("SAVED"),
 		"Quick Save gave no acknowledgement")
 	var saved_at := str(season.save.read_meta().get("saved_at", ""))
 	assert_true(saved_at != "", "Quick Save did not stamp the save")
@@ -122,7 +122,7 @@ func test_save_as_takes_a_typed_name_and_writes_a_copy() -> void:
 	var season := _season("Named Origin")
 	_system(season)
 	press_id("sys:save")
-	assert_true(bool(screen().sys["naming"]), "SAVE AS did not open the name field")
+	assert_true(bool(screen().state.sys["naming"]), "SAVE AS did not open the name field")
 	screen().key(KEY_BACKSPACE)
 	screen().key(KEY_BACKSPACE)
 	screen().key(KEY_BACKSPACE)
@@ -131,11 +131,11 @@ func test_save_as_takes_a_typed_name_and_writes_a_copy() -> void:
 	screen().key(KEY_O)
 	screen().key(KEY_P)
 	screen().key(KEY_Y)
-	assert_eq(str(screen().sys["name"]), "Named Origin COPY",
+	assert_eq(str(screen().state.sys["name"]), "Named Origin COPY",
 		"the name field did not take the typing")
 	press_id("sys:commit")
-	assert_false(bool(screen().sys["naming"]), "SAVE AS left the name field open")
-	assert_true(str(screen().sys["status"]).begins_with("SAVED AS"),
+	assert_false(bool(screen().state.sys["naming"]), "SAVE AS left the name field open")
+	assert_true(str(screen().state.sys["status"]).begins_with("SAVED AS"),
 		"SAVE AS gave no acknowledgement")
 	var slugs: Array = []
 	for entry in LeagueSaveCatalog.list():
@@ -180,8 +180,8 @@ func test_load_unloads_the_previous_season_first() -> void:
 	assert_eq(PLDatabase.current_path(), LeagueSave.current.path,
 		"the connection is not on the loaded save")
 	assert_eq(LeagueSave.current.slug, second_slug, "the old save is still the live one")
-	assert_true((screen().report as Dictionary).is_empty(), "the old report survived the load")
-	assert_true((screen().roundup as Array).is_empty(), "the old roundup survived the load")
+	assert_true((screen().state.report as Dictionary).is_empty(), "the old report survived the load")
+	assert_true((screen().state.roundup as Array).is_empty(), "the old roundup survived the load")
 	assert_eq(screen().book.table.order.key, "", "the old table pose survived the load")
 	assert_ne(str(LeagueSeason.active.state()["date"]), first_date,
 		"the freshly loaded save already played the old one's matchdays")
@@ -227,7 +227,7 @@ func test_quit_asks_the_shell_to_confirm() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM,
 		"Quit skipped the shell's confirmation")
 	assert_not_null(LeagueSeason.active, "Quit unloaded the season before the confirm")
-	game.menus.shell.back_to_menu()
+	game.menus.shell.nav.back_to_menu()
 	LeagueSystemActions.leave(screen())
 	assert_false(game.menus.league_active(), "the league stayed open")
 	LeagueSystemActions.unload(screen())
@@ -250,7 +250,7 @@ func test_quit_from_the_system_sheet_raises_an_answerable_confirm() -> void:
 		"the shell stayed above the season sheet after the cancel")
 	press_id("sys:quit")
 	var vp: Vector2 = game.menus.shell.design_vp()
-	_click(ConfirmPrompt.cancel_rect(vp).get_center())
+	_click(game.menus.shell.confirm.rect_for("cancel").get_center())
 	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "CANCEL left the season sheet instead of the dialog")
 	assert_not_null(LeagueSeason.active, "CANCEL dropped the season")
 	_leave()

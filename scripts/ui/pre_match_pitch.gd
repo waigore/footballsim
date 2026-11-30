@@ -6,6 +6,28 @@ const GRASS := Color(0.045, 0.115, 0.068)
 const LINE := Color(1, 1, 1, 0.20)
 
 
+class Pitch extends Control:
+	var fonts: Dictionary = {}
+	var team: Dictionary = {}
+	var xi: Array = []
+	var captain := ""
+	var mirror := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_side(next_team: Dictionary, next_xi: Array, next_captain: String,
+			next_mirror: bool) -> void:
+		team = next_team
+		xi = next_xi
+		captain = next_captain
+		mirror = next_mirror
+		queue_redraw()
+
+	func _draw() -> void:
+		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror)
+
+
 # gd-tools: no cover start
 static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 		captain_id: String, fonts: Dictionary, mirror: bool) -> void:

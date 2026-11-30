@@ -1,0 +1,32 @@
+# Rollover constraints
+
+The season boundary's named invariants live in
+`data/rollover_constraints.json`; the prose mirror is
+`data/rollover_constraints.md`. Both move in the same change.
+
+`SeasonRollover.STEPS` is not a second list: the registry's `steps` array is the
+declared order, and every rollover appends one row per step to the trace under
+`save_meta['rollover_trace']`. `RolloverConstraints` compares the trace to the
+registry.
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-ROLL-01 | `season_index` and `season_label` move together by exactly one. | A, C |
+| C-ROLL-02 | Every declared step runs exactly once, in the declared order; the boundary outcome is cited, not restated. | A, C |
+
+The boundary outcome belongs to availability (`C-AVAIL-05`); cup-ties clearing
+belongs to market (`C-ELIG-09`). Both are citations.
+
+## Checker
+
+```bash
+python tools/check_rollover_constraints.py --check --print-summary
+python tools/check_rollover_constraints.py --plants --print-summary
+python tools/check_rollover_constraints.py --oracle scripts/sim/league/rollover_constraints.gd
+python tools/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
+```
+
+Tier A is `ConstraintOracles.after("rollover", …)`. Tier C is
+`tools/formal/rollover/`; the broken variants skip, reorder and repeat a step.
+
+Do not carry IDs in `.gd` comments; the registry is the machine view.

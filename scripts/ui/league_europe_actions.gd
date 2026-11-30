@@ -14,7 +14,7 @@ static func open(screen: Object) -> void:
 	var active := ids(screen)
 	if active.is_empty():
 		return
-	screen.europe = {"comp": str(active[0]), "tab": "", "round": ""}
+	screen.state.europe = {"comp": str(active[0]), "tab": "", "round": ""}
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE)
 	screen.refresh()
 
@@ -26,15 +26,15 @@ static func open_stage(screen: Object, competition_id: String = "") -> void:
 	var comp := competition_id
 	if comp == "" or not active.has(comp):
 		comp = str(active[0])
-	screen.europe["comp"] = comp
+	screen.state.europe["comp"] = comp
 	var stage := LeagueEurope.stage_of(comp)
 	if LeagueEurope.KO_ROUNDS.has(stage):
-		screen.europe["tab"] = "bracket"
+		screen.state.europe["tab"] = "bracket"
 	elif stage == LeagueUefa.LEAGUE_STAGE:
-		screen.europe["tab"] = "table"
+		screen.state.europe["tab"] = "table"
 	else:
-		screen.europe["tab"] = "qualifying"
-	screen.europe["round"] = ""
+		screen.state.europe["tab"] = "qualifying"
+	screen.state.europe["round"] = ""
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
 	screen.refresh()
 
@@ -43,7 +43,7 @@ static func open_draw(screen: Object, competition_id: String, round_id: String) 
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	var settled := LeagueEuropeDraws.seen(save, competition_id, round_id)
 	var count := LeagueEuropeDraws.pairs(competition_id, round_id).size()
-	screen.europe_draw = {"competition": competition_id, "round": round_id,
+	screen.state.europe_draw = {"competition": competition_id, "round": round_id,
 		"revealed": count if settled else 0, "done": settled, "t": 0.0}
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_DRAW)
 	screen.refresh()
@@ -54,18 +54,18 @@ static func press(screen: Object, id: String) -> bool:
 		open_stage(screen, id.substr(12))
 		return true
 	if id.begins_with("europe:tab:"):
-		screen.europe["tab"] = id.substr(11)
+		screen.state.europe["tab"] = id.substr(11)
 		screen.refresh()
 		return true
 	if id.begins_with("europe:round:"):
-		screen.europe["round"] = id.substr(13)
+		screen.state.europe["round"] = id.substr(13)
 		screen.refresh()
 		return true
 	if id == "europe:draw:skip":
 		finish(screen)
 		return true
 	if id == "europe:draw:open":
-		var comp := str(screen.europe_draw.get("competition", ""))
+		var comp := str(screen.state.europe_draw.get("competition", ""))
 		finish(screen)
 		open_stage(screen, comp)
 		return true
@@ -79,10 +79,10 @@ static func press(screen: Object, id: String) -> bool:
 
 static func finish(screen: Object) -> void:
 	var save: LeagueSave = screen.season.save if screen.season != null else null
-	var competition_id := str(screen.europe_draw.get("competition", ""))
-	var round_id := str(screen.europe_draw.get("round", ""))
-	screen.europe_draw["revealed"] = LeagueEuropeDraws.pairs(competition_id, round_id).size()
-	screen.europe_draw["done"] = true
+	var competition_id := str(screen.state.europe_draw.get("competition", ""))
+	var round_id := str(screen.state.europe_draw.get("round", ""))
+	screen.state.europe_draw["revealed"] = LeagueEuropeDraws.pairs(competition_id, round_id).size()
+	screen.state.europe_draw["done"] = true
 	LeagueEuropeDraws.mark_seen(save, competition_id, round_id)
 	screen.refresh()
 
@@ -90,20 +90,20 @@ static func finish(screen: Object) -> void:
 static func tick(screen: Object, delta: float) -> bool:
 	if screen.mode != LeagueScreen.MODE_EUROPE_DRAW:
 		return false
-	if bool(screen.europe_draw.get("done", false)):
+	if bool(screen.state.europe_draw.get("done", false)):
 		return false
-	var competition_id := str(screen.europe_draw.get("competition", ""))
-	var round_id := str(screen.europe_draw.get("round", ""))
+	var competition_id := str(screen.state.europe_draw.get("competition", ""))
+	var round_id := str(screen.state.europe_draw.get("round", ""))
 	var count := LeagueEuropeDraws.pairs(competition_id, round_id).size()
-	screen.europe_draw["t"] = float(screen.europe_draw.get("t", 0.0)) + delta
-	var step := int(float(screen.europe_draw["t"]) / STEP)
-	var revealed := int(screen.europe_draw.get("revealed", 0))
+	screen.state.europe_draw["t"] = float(screen.state.europe_draw.get("t", 0.0)) + delta
+	var step := int(float(screen.state.europe_draw["t"]) / STEP)
+	var revealed := int(screen.state.europe_draw.get("revealed", 0))
 	if step <= revealed and revealed < count:
 		return false
 	if count == 0:
-		screen.europe_draw["done"] = true
+		screen.state.europe_draw["done"] = true
 		screen.refresh()
 		return true
-	screen.europe_draw["revealed"] = mini(step, count)
+	screen.state.europe_draw["revealed"] = mini(step, count)
 	screen.refresh()
 	return true
