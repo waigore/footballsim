@@ -2218,7 +2218,7 @@ domain = "league_ui"
 
 # The gold pill the cup screens draw their DRAW / REVEAL DRAW doors with (#514).
 [[rules]]
-match = "ui/components/chip_pill.gd*"
+match = "scripts/ui/chip_pill.gd*"
 domain = "league_ui"
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
