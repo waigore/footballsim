@@ -99,9 +99,10 @@ gd-tools test --coverage --min 80 --parallel 4 --timeout 600
 
 ### 5. PR + babysit
 
-Open one PR with `gh` (why-focused body; link the `ci-tier2` issue with
-`Closes #N` only if you will close via merge — otherwise mention the
-issue and close it explicitly after merge).
+Open one PR with `gh` (why-focused body; cite the `ci-tier2` issue with
+`Refs #N` / `Part of #N` only — never `Fixes`/`Closes`/`Resolves` + `#N`;
+`pr-closing-keywords` CI hard-bans them). Close the sticky issue explicitly
+after merge.
 
 Then follow [`babysit-pr-agent`](../babysit-pr-agent/SKILL.md) for **this**
 PR: unblock conflicts/behind/red checks, arm squash auto-merge, watch
