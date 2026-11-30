@@ -70,8 +70,10 @@ func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
 			+ "AND status = 'pending' ORDER BY id;", [round_id])
 		assert_eq(rows.size(), int(ties[round_id]) * legs,
 			"the Coppa %s did not install its fixtures" % round_id)
+		PLDatabase.transaction("BEGIN TRANSACTION;")
 		for fx in rows:
 			LeagueSeasonSim.fixture(season, fx)
+		PLDatabase.transaction("COMMIT;")
 		assert_true(LeagueCup.round_complete("CI", round_id),
 			"the Coppa %s did not settle" % round_id)
 	assert_true(LeagueCupState.winner("CI") != "", "the Coppa crowned no winner")

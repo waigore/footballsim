@@ -4,6 +4,7 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_cups_455")
 var CACHE_DIR := TestScratch.dir("cache_test_cups_455")
 const SEED := 4242
+const PRISTINE := "_pristine.sqlite"
 
 var season: LeagueSeason = null
 
@@ -14,6 +15,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
+	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
 
 func after_all() -> void:
 	if season != null:
@@ -158,8 +160,10 @@ func test_round_one_winners_make_round_two() -> void:
 	var rows := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' ORDER BY id;")
 	assert_eq(rows.size(), 40, "round one lost a tie")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for fx in rows:
 		LeagueSeasonSim.fixture(season, fx)
+	PLDatabase.transaction("COMMIT;")
 	var done := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'FAC' AND round_id = 'R1' "
 		+ "AND winner_club_id <> '';")
@@ -216,9 +220,9 @@ func test_a_cup_fixture_takes_a_watch_flag() -> void:
 
 func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	var shared_slug := season.save.slug
-	var run := LeagueSeason.create("Watched Cup", "generated", "fixture_days", SEED + 41,
-		["PL"], true)
-	assert_not_null(run, "the watched-cup season could not be created")
+	var run := TestSeasonMint.restore(SAVE_DIR, "Watched Cup", PRISTINE)
+	assert_not_null(run, "the watched-cup season could not be restored")
+	PLRepository.shared().invalidate()
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status = 'pending' LIMIT 1;")
