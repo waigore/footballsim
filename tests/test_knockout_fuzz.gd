@@ -150,6 +150,61 @@ func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
 		"the watched pens-only leg left the oracle red")
 
 
+func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
+	var season := _fresh("fuzz_watched_uefa")
+	var fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'UCL' AND stage = 'Q1' "
+		+ "AND leg = 2 AND status <> 'played' ORDER BY id LIMIT 1;")
+	assert_false(fx.is_empty(), "the Champions League first qualifying return leg is missing")
+	var stage := str(fx.get("stage", ""))
+	var tie_index := LeagueCupTie.tie_index_of(str(fx["id"]))
+	var tie_row := LeagueCupTie.one("UCL", stage, tie_index)
+	assert_false(tie_row.is_empty(), "the UEFA qualifying tie is missing")
+	var tie_home := str(tie_row.get("home_club_id", ""))
+	var tie_away := str(tie_row.get("away_club_id", ""))
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 1 "
+		+ "WHERE competition_id = 'UCL' AND stage = ? AND leg = 1 "
+		+ "AND home_club_id = ? AND away_club_id = ?;",
+		[stage, tie_home, tie_away])
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 1, away_goals = 1 WHERE competition_id = 'UCL' "
+		+ "AND round_id = ? AND tie_index = ?;", [stage, tie_index])
+	var watch := season.start_watch(str(fx["id"]))
+	assert_false(watch.is_empty(), "the watched UEFA tie did not open")
+	var engine := MatchEngine.new(SEED + 93, str(watch["home"]), str(watch["away"]))
+	engine.requires_winner = true
+	engine.extra_time_allowed = true
+	engine.score = [1, 1]
+	engine.regulation_score = [1, 1]
+	engine.et_grant_done = true
+	engine.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
+	engine.shootout_score = [5, 4]
+	engine.winner = 0
+	engine.phase = "full_time"
+	season.record_engine(engine)
+	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
+	var tie := LeagueCupTie.one("UCL", stage, tie_index)
+	assert_eq(int(fixture.get("pens_home", -1)), 5, "the UEFA fixture lost the watched kicks")
+	assert_eq(int(fixture.get("pens_away", -1)), 4, "the UEFA fixture lost the watched kicks")
+	assert_eq(int(fixture.get("extra_time", 0)), 1, "the UEFA fixture lost the watched extra time")
+	var home_side := str(watch["home"]) == tie_home
+	assert_eq(int(tie.get("pens_home", -1)), 5 if home_side else 4,
+		"the UEFA tie lost the watched kicks")
+	assert_eq(int(tie.get("pens_away", -1)), 4 if home_side else 5,
+		"the UEFA tie lost the watched kicks")
+	assert_eq(str(tie.get("winner_club_id", "")), str(watch["home"]),
+		"the UEFA tie named another winner than the engine")
+	var bare := MatchEngine.new(SEED + 94)
+	assert_true(LeagueUefaState.record_engine(null, fx, bare).is_empty(),
+		"a missing season still wrote a UEFA tie")
+	assert_true(LeagueUefaState.record_engine(season, {"competition_id": "PL"}, bare).is_empty(),
+		"a league fixture still wrote a UEFA tie")
+	assert_true(LeagueUefaState.record_engine(season,
+		{"competition_id": "UCL", "stage": LeagueUefa.LEAGUE_STAGE}, bare).is_empty(),
+		"a league-phase fixture still wrote a UEFA tie")
+
+
 func test_every_auto_decider_keeps_the_readings_agree() -> void:
 	var season := _fresh("fuzz_auto")
 	var rng := RandomNumberGenerator.new()

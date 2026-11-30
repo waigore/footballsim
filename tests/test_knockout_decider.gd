@@ -117,3 +117,9 @@ func test_a_snapshot_keeps_the_rounds_decider() -> void:
 	other.from_dict(snap)
 	assert_false(other.extra_time_allowed, "the snapshot lost the pens-only rule")
 	assert_eq(other.regulation_score, [0, 0], "the snapshot lost the ninety-minute score")
+
+
+func test_an_unknown_tie_reads_as_level() -> void:
+	assert_true(LeagueCupTie.aggregate_level("", "R16", 0), "a blank competition was not level")
+	assert_true(LeagueCupTie.aggregate_level("UCL", "", 0), "a blank round was not level")
+	assert_true(LeagueCupTie.aggregate_level("UCL", "R16", -1), "a missing tie index was not level")
