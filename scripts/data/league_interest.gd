@@ -50,8 +50,6 @@ func force_watch() -> bool:
 
 
 static func note_install() -> void:
-	if PLDatabase.get_db() == null:
-		return
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES (?, '1') "
 		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);",
@@ -59,15 +57,11 @@ static func note_install() -> void:
 
 
 static func pending_installs() -> int:
-	if PLDatabase.get_db() == null:
-		return 0
 	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [INSTALL_KEY])
 	return int(str(row.get("value", "0")))
 
 
 static func resync() -> bool:
-	if PLDatabase.get_db() == null:
-		return false
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES (?, '0') "
 		+ "ON CONFLICT(key) DO UPDATE SET value = '0';", [INSTALL_KEY])

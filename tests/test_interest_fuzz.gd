@@ -11,7 +11,6 @@ var pristine_ready := false
 
 
 func before_all() -> void:
-	InterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
 	LeagueSave.dir = SAVE_DIR
@@ -27,7 +26,6 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	InterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
 		(season as LeagueSeason).close()

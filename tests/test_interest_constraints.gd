@@ -11,7 +11,6 @@ var pristine_ready := false
 
 
 func before_all() -> void:
-	InterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
 	LeagueSave.dir = SAVE_DIR
@@ -27,7 +26,6 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	InterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
 		(season as LeagueSeason).close()
@@ -129,6 +127,114 @@ func test_the_install_counter_returns_to_zero() -> void:
 	_fresh("counter_interest")
 	assert_eq(LeagueInterest.pending_installs(), 0,
 		"an install landed without a re-sync on the clean save")
+
+
+func test_the_oracle_dispatches_the_interest_scan_on_rollover() -> void:
+	var season := _fresh("oracle_dispatch")
+	assert_true(season != null, "the save did not open")
+	var result := ConstraintOracles.after("rollover", {"trace": RolloverConstraints.steps()})
+	var domains: Array = []
+	for report in result.get("reports", []):
+		domains.append(str((report as Dictionary).get("domain", "")))
+	assert_true(domains.has("interest"), "the rollover dispatch did not run the interest scan")
+
+
+func test_the_registry_helpers_read_the_deferred_table() -> void:
+	assert_true(InterestConstraints.deferred().is_empty(), "the interest registry defers a predicate")
+	assert_eq(InterestConstraints.checked_ids().size(), 3, "the checker ids drifted")
+
+
+func test_a_split_shortlist_table_trips_the_one_list_predicate() -> void:
+	var season := _fresh("split_shortlist")
+	PLDatabase.execute("ALTER TABLE league_interest ADD COLUMN competition_id TEXT NOT NULL DEFAULT '';")
+	var report := InterestConstraints.scan("interest")
+	assert_true(_ids(report).has(InterestConstraints.ID_ONE),
+		"a two-column shortlist was not reported")
+
+
+func test_the_cup_hub_cards_and_narrow_bracket_render() -> void:
+	var season := _fresh("cup_narrow")
+	var cards := LeagueCupView.cups(season)
+	assert_true(not cards.is_empty(), "the cups hub read no card")
+	var competition_id := "FAC"
+	var stage := LeagueCupState.stage(competition_id)
+	var view := LeagueCupView.cup(season, competition_id, stage)
+	view["touch"] = true
+	var stacked := LeagueCupBracket.new().bracket_layout(Vector2(600.0, 800.0), view)
+	var ties := 0
+	for item in stacked:
+		if str(item["kind"]) == "tie":
+			ties += 1
+	assert_gt(ties, 0, "the narrow bracket laid out no ties")
+	var columns := LeagueCupBracket.new().bracket_layout(Vector2(1400.0, 900.0), view)
+	var col_ties := 0
+	for item in columns:
+		if str(item["kind"]) == "tie":
+			col_ties += 1
+	assert_gt(col_ties, 0, "the wide bracket laid out no ties")
+
+
+func test_a_cup_fixture_on_the_hub_carries_a_followed_chip() -> void:
+	var season := _fresh("hub_cup_chip")
+	var competition_id := "FAC"
+	var stage := LeagueCupState.stage(competition_id)
+	var followed := ""
+	for row in PLDatabase.rows(
+			"SELECT f.id, f.home_club_id AS home FROM league_fixture f WHERE f.competition_id = ? "
+			+ "AND f.stage = ? ORDER BY f.id LIMIT 1;", [competition_id, stage]):
+		followed = str(row["home"])
+		PLDatabase.execute(
+			"UPDATE league_fixture SET kickoff = ? WHERE id = ?",
+			[str(season.save.current_date()), str(row["id"])])
+	assert_true(followed != "", "the FA Cup holds no fixture")
+	season.set_interest(followed, true)
+	var plan: Array = []
+	for fx in season.plan():
+		if str(fx.get("competition_id", "")) == competition_id:
+			plan.append(fx)
+	assert_true(not plan.is_empty(), "the cup fixture is not on today's plan")
+	var items := LeaguePlanSheet.layout(plan, LeagueInterestMark.set_of([followed]),
+		24.0, 1200.0, 60.0, false)
+	var chip := _chip_for(items, str(plan[0]["id"]))
+	assert_true(bool(chip.get("followed", false)),
+		"the followed cup fixture carries no FOLLOWED chip")
+	assert_eq(str(chip.get("id", "x")), "", "the followed cup chip is still a door")
+
+
+func _chip_for(items: Array, fixture_id: String) -> Dictionary:
+	for item in items:
+		if str(item["kind"]) != "chip" or not item.has("fixture"):
+			continue
+		if str((item["fixture"] as Dictionary)["id"]) == fixture_id:
+			return item
+	return {}
+
+
+func test_the_europe_stage_view_carries_the_shortlist() -> void:
+	var season := _fresh("europe_stage")
+	var competition_id := "UCL"
+	var followed := ""
+	for row in PLDatabase.rows(
+			"SELECT home_club_id AS club_id FROM cup_tie WHERE competition_id = ? "
+			+ "ORDER BY round_id, tie_index LIMIT 1;", [competition_id]):
+		followed = str(row["club_id"])
+	assert_true(followed != "", "the save holds no UEFA tie")
+	season.set_interest(followed, true)
+	var screen := FakeScreen.new(season)
+	var view := LeagueEuropeView.stage(screen)
+	assert_eq((view.get("interests", []) as Array).size(), 1,
+		"the Europe stage view dropped the shortlist")
+	assert_true(not (view.get("qualifying", []) as Array).is_empty()
+		or not (view.get("bracket", []) as Array).is_empty(),
+		"the Europe stage view holds no ties")
+
+
+class FakeScreen extends RefCounted:
+	var season: LeagueSeason = null
+	var state := {"europe": {"comp": "UCL", "tab": "qualifying", "round": ""}}
+	var touch := false
+	func _init(s: LeagueSeason) -> void:
+		season = s
 
 
 func test_the_cup_hub_marks_a_followed_tie() -> void:
