@@ -53,6 +53,7 @@
     "cup_state",
     "uefa_state",
     "interest",
+    "ban_scope",
     "market_scan"
   ]
 }

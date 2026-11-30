@@ -77,6 +77,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("uefa_state")
 	season.record.interest.force_watch()
 	trace.append("interest")
+	var bans := SeasonArchive.settle_bans()
+	trace.append("ban_scope")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
@@ -96,7 +98,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
 		"amortised": amortised,
 		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
-		"entries": entries, "pools": pools, "lists": lists,
+		"entries": entries, "pools": pools, "lists": lists, "bans": bans,
 	}
 
 

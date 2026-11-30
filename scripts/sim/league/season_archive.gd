@@ -53,6 +53,13 @@ static func clear_live(season: LeagueSeason) -> bool:
 	return true
 
 
+static func settle_bans() -> Dictionary:
+	if not BanScope.available():
+		return {"rescoped": 0, "lapsed": 0}
+	BanScope.rescope_leagues_all()
+	return BanScope.boundary()
+
+
 static func table(season_index: int, competition_id: String) -> Array:
 	var sql := ("SELECT * FROM season_archive WHERE season_index = ?")
 	var bindings: Array = [season_index]

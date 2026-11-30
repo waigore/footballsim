@@ -68,9 +68,16 @@ static func absences(club_id: String, competition_id: String = "") -> Array:
 			"kind": kind,
 			"grade": str(row.get("grade", "")),
 			"competition_id": str(row.get("competition_id", "")),
+			"competition": competition_label(str(row.get("competition_id", ""))),
 			"label": label,
 		})
 	return out
+
+
+static func competition_label(competition_id: String) -> String:
+	if competition_id == "":
+		return ""
+	return str(PLRepository.shared().competition_name(competition_id))
 
 
 static func recovery_label(days_left: int) -> String:
