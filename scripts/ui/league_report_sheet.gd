@@ -29,6 +29,8 @@ var hints := DateHints.new()
 
 var names := InterestNames.new()
 
+var strip := ResultEventList.new()
+
 
 static func columns(vp: Vector2) -> Dictionary:
 	var w := (vp.x - 48.0 - GUTTER) * 0.5
@@ -89,12 +91,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		clips[int(row.get("goal_index", -1))] = row
 	var numbered: Array = []
 	var goal := 0
+	var fx: Dictionary = view.get("fixture", {})
 	for e in LeagueRoundup.lines(report):
 		var ordinal := -1
 		if LeagueRoundup.is_goal(e):
 			ordinal = goal
 			goal += 1
-		numbered.append({"event": e, "goal": ordinal})
+		numbered.append({"event": e, "goal": ordinal, "fx": fx})
 
 
 	var places := columns(vp)
@@ -112,6 +115,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			items.append({"id": "goal:%d" % int(item["goal"]), "kind": "play", "clip": clip,
 				"rect": Rect2(line.end.x - PLAY_W, line.position.y + 1.0, PLAY_W, PLAY_H)})
 		cursors[side] = float(cursors[side]) + h + 1.0
+	var body := view.get("fixture", {})
+	strip.settle(items, body if body is Dictionary else {}, [float(places["w"]),
+		float(places["w"])])
 	return items
 
 
@@ -173,6 +179,8 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 				float(places["w"]))
 			InterestNames.run(c, names, club_id, caption, Vector2(x, CAPTION_Y), 10,
 				LeagueInterestMark.ink(interest, club_id), bold)
+	for zone in strip.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item["kind"])
@@ -183,43 +191,16 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 				int(item.get("matchday", 1)), fonts)
 		elif kind == "result":
 			LeagueReportCompact.draw(c, cache, names, rect, item, fonts, interest)
-		elif kind == "note":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0),
-				str(item["label"]), 11, UiChrome.C_SOFT, med)
 		elif kind == "news":
 			var news: Dictionary = item["news"]
 			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
 			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5
 				+ UiChrome.RISE), str(news.get("headline", "")), 10, UiChrome.C_GOLD, bold)
-		elif kind == "event":
-			_draw_event(c, rect, item, fonts, interest)
 
 
 func _draw_play(c: CanvasItem, rect: Rect2, bold: Font) -> void:
 	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.55), 1)
 	var mid: float = rect.position.y + rect.size.y * 0.5 + UiChrome.RISE
 	UiChrome.text_c(c, rect.get_center().x, mid, "▶ PLAY", 10, UiChrome.C_GOLD, bold)
-
-
-func _draw_event(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary,
-		interest: Dictionary) -> void:
-	var e: Dictionary = item["event"]
-	var clip: Dictionary = item.get("clip", {})
-	var club := str(e.get("club_id", ""))
-	var ink := LeagueInterestMark.ink(interest, club) if club != "" else UiChrome.C_TEXT
-	if LeagueRoundup.is_goal(e):
-		ink = UiChrome.C_GOLD
-
-
-	var room := rect.size.x - 8.0
-	if not clip.is_empty():
-		room -= PLAY_W + 8.0
-	LeagueMarks.line(c, rect.position, e, fonts, room, ink)
-	if not clip.is_empty():
-		var line := str(clip.get("commentary", ""))
-		if line != "":
-			var fit := maxi(int(room / 5.4), 12)
-			UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + 32.0),
-				line.substr(0, fit), 10, UiChrome.C_SOFT, fonts["med"])
 
 # gd-tools: no cover end
