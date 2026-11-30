@@ -55,7 +55,7 @@ func _build_shootout_order() -> void:
 	shootout_limit = ShootoutLaw.limit_for(
 		(shootout_ids[0] as Array).size(), (shootout_ids[1] as Array).size())
 
-static func _pen_score(p) -> float:
+static func _pen_score(p: Player) -> float:
 	return float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
 
 func _take_shootout_kick() -> void:
