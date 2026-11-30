@@ -84,13 +84,16 @@ var motion := 0.0
 
 var scrim: GradientTexture2D = null
 var input: AppShellInput = null
-var paint: AppShellPaint = null
+var backdrop: AppShellBackdrop = null
 var nav: AppShellNav = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	fonts = UiChrome.fonts()
+	backdrop = AppShellBackdrop.new()
+	backdrop.name = "Backdrop"
+	add_child(backdrop)
 	menu = MenuScreen.new()
 	add_child(menu)
 	settings = SettingsScreen.new()
@@ -109,7 +112,6 @@ func _ready() -> void:
 			stills.append(tex)
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
-	paint = AppShellPaint.new(self)
 	nav = AppShellNav.new(self)
 	confirm.confirmed.connect(nav.on_confirm_quit)
 	confirm.cancelled.connect(nav.cancel_confirm)
@@ -119,13 +121,18 @@ func _ready() -> void:
 func _on_state_changed(scope: String) -> void:
 	if scope == "volume" and music != null:
 		music.set_volume(state.volume)
-	queue_redraw()
+	_settle_backdrop()
 
 func _process(delta: float) -> void:
 	if not active():
 		return
 	motion += delta
-	queue_redraw()
+	_settle_backdrop()
+
+func _settle_backdrop() -> void:
+	if backdrop == null:
+		return
+	backdrop.settle(screen, prev_screen, stills, motion, scrim, design_vp())
 
 func active() -> bool:
 	return screen != SCREEN_NONE
@@ -150,8 +157,3 @@ func key(code: int) -> bool:
 func handle_input(event: InputEvent, p: Vector2) -> bool:
 	return input.handle(event, p) if input != null else false
 
-
-func _draw() -> void:
-	if not active() or paint == null:
-		return
-	paint.draw(design_vp())

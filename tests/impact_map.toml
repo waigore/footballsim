@@ -185,6 +185,8 @@ suites = [
   "test_ui_settings_screen.gd",
   # The menu Control tree and its door widget (#514).
   "test_ui_menu_screen.gd",
+  # The shell's moving backdrop as a Control tree (#514).
+  "test_ui_shell_backdrop.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -2126,6 +2128,12 @@ domain = "shell"
 
 [[rules]]
 match = "scripts/ui/app_shell_paint.gd*"
+domain = "shell"
+
+# The shell's moving backdrop as a Control tree (#514), replacing the painted
+# app_shell_paint path.
+[[rules]]
+match = "scripts/ui/app_shell_backdrop.gd*"
 domain = "shell"
 
 [[rules]]
