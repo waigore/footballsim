@@ -1,13 +1,54 @@
 extends GdToolsTest
 
 
+var SAVE_DIR := TestScratch.dir("saves_league_europe_speed")
+var CACHE_DIR := TestScratch.dir("cache_league_europe_speed")
 const SEED := 424242
 
+var opened: Array = []
+var open_ready := false
 
-func _season() -> LeagueSeason:
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_europe_pristine", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	assert_not_null(built, "the Europe pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	open_ready = false
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _season(name: String = "Europe") -> LeagueSeason:
+	assert_true(open_ready, "the Europe pristine was never minted")
+	var previous: LeagueSeason = null
 	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
-	return LeagueSeason.create("Europe", "generated", "fixture_days", SEED, ["PL"], false, [], true)
+		previous = LeagueSeason.active
+	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
 
 
 func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> void:
@@ -105,7 +146,7 @@ func test_qualifying_drops_and_the_bracket_keep_their_reading() -> void:
 	assert_eq(str(LeagueEurope.stage_label("UCL")), LeagueEurope.badge(knockout),
 		"an open knockout stage has the wrong label")
 	season.close()
-	season = _season()
+	season = _season("Europe League Phase")
 	_run_to(season, "UCL", "POLP")
 	assert_true(str(LeagueEurope.stage_label("UCL")).begins_with("LEAGUE PHASE"),
 		"the league phase label is wrong while it runs")
