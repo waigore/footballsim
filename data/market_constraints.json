@@ -277,6 +277,36 @@
       "scope": "loan"
     },
     {
+      "id": "C-LOAN-03",
+      "text": "A loan has a clear end day: its end_date is present and later than its start_date.",
+      "tiers": ["A"],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-04",
+      "text": "A buy-out is settled before a return on the same day: a loan with a signed conversion is never also returned.",
+      "tiers": ["A"],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-05",
+      "text": "A recall is refused while a compulsory buy is live: a recalled loan never carries an obligation option.",
+      "tiers": ["A"],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-06",
+      "text": "A recall posts no fee and no amortisation row; it creates no deal.",
+      "tiers": ["A"],
+      "scope": "loan"
+    },
+    {
+      "id": "C-LOAN-07",
+      "text": "A parent sale is refused while the loan is active: no signed deal names the parent as seller while the player is out on loan.",
+      "tiers": ["A"],
+      "scope": "loan"
+    },
+    {
       "id": "C-BOOT-01",
       "text": "Bootstrap: cash >= 0, annual_wages <= wage_budget, FFP headroom >= 0 at season_index = 0.",
       "tiers": [
