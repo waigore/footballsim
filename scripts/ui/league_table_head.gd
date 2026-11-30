@@ -61,23 +61,3 @@ static func cell(y: float, x: float, w: float, label: String, key: String,
 	var id: String = "" if key == "" else "tbl:sort:" + key
 	return {"id": id, "kind": "head", "label": label, "align_right": right_align,
 		"sorted": key != "" and key == sort, "rect": Rect2(x, y, w, band_h)}
-
-# gd-tools: no cover start
-
-
-static func draw(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary,
-		compact: bool) -> void:
-	var size: int = 9 if compact else 8
-	var colour: Color = UiChrome.C_GOLD if bool(item["sorted"]) else UiChrome.C_DIM
-	var tall: bool = rect.size.y > 20.0
-	var y: float = rect.position.y + rect.size.y * 0.5 + float(size) * 0.36 if tall \
-		else rect.position.y + float(size) + 1.0
-	if bool(item["align_right"]):
-		UiChrome.text_r(c, rect.end.x, y, str(item["label"]), size, colour, fonts["bold"])
-	else:
-		UiChrome.text(c, Vector2(rect.position.x, y), str(item["label"]), size, colour, fonts["bold"])
-	if bool(item["sorted"]):
-		var rule_y: float = y + 3.0 if tall else rect.end.y - 1.0
-		c.draw_rect(Rect2(rect.position.x, rule_y, rect.size.x, 1.0), UiChrome.C_GOLD)
-
-# gd-tools: no cover end
