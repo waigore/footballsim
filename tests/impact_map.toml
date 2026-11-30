@@ -942,7 +942,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "knockout_constraints"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -2629,6 +2629,10 @@ match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "league_ui"
 
 [[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "league_ui"
+
+[[rules]]
 match = "scripts/ui/league_report_view.gd*"
 domain = "league_ui"
 
@@ -2734,6 +2738,12 @@ domain = "league_ui"
 # cover it, not the season engine.
 [[rules]]
 match = "scripts/ui/league_block.gd*"
+domain = "league_ui"
+
+# Painted event-line chrome removed in favour of ResultEventLine Controls
+# (#514). Keep the deletion on league_ui, not the season catch-all.
+[[rules]]
+match = "scripts/ui/league_marks.gd*"
 domain = "league_ui"
 
 [[rules]]
@@ -2943,10 +2953,10 @@ full = true
 match = "playtests/census/**"
 domain = "poisson"
 
-# Map edits select the lightest theme they touch; interest owns the #638 rules.
+# Map edits select the lightest theme they touch; league_ui owns the #514 rules.
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "knockout_constraints"
+domain = "league_ui"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.
