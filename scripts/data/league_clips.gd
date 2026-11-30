@@ -61,13 +61,15 @@ func pack(fixture_id: String, goal_index: int) -> Dictionary:
 		return {}
 	var bytes = row.get("bytes", PackedByteArray())
 	if bytes is PackedByteArray and not (bytes as PackedByteArray).is_empty():
-		return GoalHighlight.unpack(bytes)
+		var stored := GoalHighlight.unpack(bytes)
+		if not stored.is_empty():
+			return stored
 	var drawn := _draw(row)
 	if drawn.is_empty():
 		return {}
 	PLDatabase.execute(
-		"UPDATE goal_highlight SET bytes = ? WHERE fixture_id = ? AND goal_index = ?;",
-		[drawn, fixture_id, goal_index],
+		"UPDATE goal_highlight SET bytes = ?, version = ? WHERE fixture_id = ? AND goal_index = ?;",
+		[drawn, GoalHighlight.VERSION, fixture_id, goal_index],
 	)
 	return GoalHighlight.unpack(drawn)
 

@@ -23,6 +23,7 @@ const ID_CLIP_RUNNING := "C-MATCH-13"
 const ID_GOAL_COUNT := "C-MATCH-14"
 const ID_TIE_ROWS := "C-MATCH-15"
 const ID_TIE_WINNER := "C-MATCH-16"
+const ID_CLIP_OFFICIAL := "C-MATCH-17"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -77,7 +78,7 @@ static func deferred() -> Array:
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
-		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER]
+		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER, ID_CLIP_OFFICIAL]
 
 
 static func registry_counts() -> Dictionary:

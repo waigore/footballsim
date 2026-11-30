@@ -5,6 +5,8 @@ extends RefCounted
 const SCORE_GOALS_MISMATCH := "the clip count does not equal the saved score's goals"
 const ORDER_MISMATCH := "the clips are not in minute order"
 const RUNNING_MISMATCH := "the running score on the last clip is not the saved score"
+const OFFICIAL_MISSING := "a packed frame carries no on-pitch official"
+const PACK_BROKEN := "a stored clip pack does not decode"
 
 
 static func breaches(fixture_id: String) -> Array:
@@ -13,9 +15,34 @@ static func breaches(fixture_id: String) -> Array:
 		+ "FROM league_fixture WHERE id = ?;", [fixture_id])
 	if fixture.is_empty() or str(fixture.get("status", "")) != "played":
 		return []
-	return evaluate(events(fixture_id), clips(fixture_id),
+	var found := evaluate(events(fixture_id), clips(fixture_id),
 		str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", "")),
 		int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0)))
+	found.append_array(pack_breaches(fixture_id))
+	return found
+
+
+static func pack_breaches(fixture_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+		"SELECT goal_index, bytes FROM goal_highlight WHERE fixture_id = ? ORDER BY goal_index;",
+		[fixture_id]):
+		var bytes = row.get("bytes", PackedByteArray())
+		if not bytes is PackedByteArray or (bytes as PackedByteArray).is_empty():
+			continue
+		var index := int(row.get("goal_index", 0))
+		var clip := GoalHighlight.unpack(bytes)
+		if clip.is_empty():
+			out.append(clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+				"%s (clip %d)" % [PACK_BROKEN, index]))
+			continue
+		for frame in clip.get("frames", []):
+			if GoalHighlight.official_on_pitch(frame as Dictionary):
+				continue
+			out.append(clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
+				"%s (clip %d)" % [OFFICIAL_MISSING, index]))
+			break
+	return out
 
 
 static func evaluate(events: Array, clips: Array, home: String, away: String,

@@ -193,8 +193,14 @@ func apply(first: bool) -> void:
 		goal_shown = true
 		_show_line(a)
 
-	engine.referee.pos = engine.referee.pos.lerp(bp + Vector2(-9.0, 7.0), 0.12)
-	engine.referee.facing = (bp - engine.referee.pos).normalized()
+	var official := GoalHighlight.official_at(pose)
+	if official.x >= 0.0:
+		engine.referee.pos = Vector2(
+			clampf(official.x, 0.0, GoalHighlight.PITCH_L),
+			clampf(official.y, 0.0, GoalHighlight.PITCH_W))
+		engine.referee.vel = Vector2.ZERO
+		engine.referee.facing = (bp - engine.referee.pos).normalized() \
+			if bp.distance_to(engine.referee.pos) > 0.05 else engine.referee.facing
 
 func set_score(home: int, away: int) -> void:
 	engine.score = [home, away]

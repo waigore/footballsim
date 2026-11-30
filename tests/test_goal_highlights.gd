@@ -767,6 +767,120 @@ func test_a_watched_fixture_keeps_the_captured_clip() -> void:
 	season.capture_goal(captured)
 	assert_eq(season.captured.size(), 1, "the season did not hold the capture")
 
+func test_a_pack_carries_the_official_on_every_frame() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 17)
+	var frames: Array = clip["frames"]
+	assert_gt(frames.size(), 2, "the clip is too short to carry an official")
+	for frame in frames:
+		assert_true(GoalHighlight.official_on_pitch(frame as Dictionary),
+			"a packed frame has no on-pitch official")
+	var first := GoalHighlight.official_at(frames[0])
+	var last := GoalHighlight.official_at(frames[frames.size() - 1])
+	assert_gt(first.distance_to(last), 0.5, "the official never moved with the play")
+	assert_true(GoalHighlight.unpack(GoalHighlight.pack(clip)).get("frames", []).size() > 0,
+		"the official frames do not survive the codec")
+
+func test_a_captured_pack_keeps_the_engine_referee() -> void:
+	var engine = MatchEngine.new(321, "ENG-MUN1", "ENG-MCI1")
+	var snaps: Array = []
+	var refs: Array = []
+	for i in range(12):
+		engine.tick()
+		if i % 3 == 0:
+			snaps.append(engine.to_dict())
+			refs.append(engine.referee.pos)
+	var clip := GoalHighlight.from_snapshots(snaps, {"seed": 321, "fixture_id": "gw01-MUN-MCI"})
+	assert_eq((clip["frames"] as Array).size(), refs.size(), "the capture lost a frame")
+	var frames: Array = clip["frames"]
+	for i in range(frames.size()):
+		var stored := GoalHighlight.official_at(frames[i])
+		assert_lt(stored.distance_to(refs[i]), 0.02,
+			"the pack moved the engine's official at frame %d" % i)
+
+func test_the_replay_places_the_pack_official() -> void:
+	var clip := GoalHighlight.build(_goal(), _sides(), 23)
+	var host := FakeHost.new()
+	host.engine = MatchEngine.new(int(clip["seed"]), "ENG-MUN1", "ENG-MCI1")
+	var replay := GoalReplay.open_live(host, clip)
+	assert_not_null(replay, "the clip did not open")
+	var frames: Array = replay.frames
+	var at := frames.size() / 2
+	replay.t = float(frames[at].get("t", 0.0))
+	replay.apply(false)
+	var stored := GoalHighlight.official_at(frames[at])
+	assert_lt(host.engine.referee.pos.distance_to(stored), 0.05,
+		"the replay did not place the stored official")
+	var ball := GoalHighlight.ball_at(frames[at])
+	var invented := Vector2(ball.x - 9.0, ball.y + 7.0)
+	assert_gt(host.engine.referee.pos.distance_to(invented), 0.05,
+		"the replay still invented the official's offset")
+	assert_true(host.engine.referee.pos.x >= 0.0 and host.engine.referee.pos.x <= 105.0,
+		"the official left the pitch on x")
+	assert_true(host.engine.referee.pos.y >= 0.0 and host.engine.referee.pos.y <= 68.0,
+		"the official left the pitch on y")
+	replay.finish(false)
+	var bare := clip.duplicate(true)
+	for frame in bare["frames"]:
+		(frame as Dictionary).erase("r")
+	var fallback := GoalReplay.open_live(host, bare)
+	assert_not_null(fallback, "a pack without officials stopped the clip playing")
+	var kept: Vector2 = host.engine.referee.pos
+	fallback.t = float(frames[at].get("t", 0.0))
+	fallback.apply(false)
+	assert_lt(host.engine.referee.pos.distance_to(kept), 0.001,
+		"a pack without officials moved the official anyway")
+	assert_false(GoalHighlight.blend(bare["frames"][0], bare["frames"][1], 0.5).has("r"),
+		"a blend invented an official the pack never stored")
+	fallback.finish(false)
+
+func test_the_oracle_catches_a_pack_without_an_official() -> void:
+	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var row := season.record.fixtures.one(fx)
+	var home := str(row["home_club_id"])
+	season.record.clips.clear(fx)
+	var clip := GoalHighlight.build(_goal(), _sides(), 29)
+	for frame in clip["frames"]:
+		(frame as Dictionary).erase("r")
+	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
+		"minute": 34, "source": "auto"}])
+	PLDatabase.execute(
+		"UPDATE goal_highlight SET bytes = ? WHERE fixture_id = ? AND goal_index = 0;",
+		[GoalHighlight.pack(clip), fx])
+	var found := MatchReportClips.pack_breaches(fx)
+	assert_eq(found.size(), 1, "a pack with no official passed the oracle")
+	assert_eq(str((found[0] as Dictionary)["id"]), MatchReportConstraints.ID_CLIP_OFFICIAL,
+		"the oracle reported the wrong predicate")
+	var whole := GoalHighlight.build(_goal(), _sides(), 29)
+	PLDatabase.execute(
+		"UPDATE goal_highlight SET bytes = ? WHERE fixture_id = ? AND goal_index = 0;",
+		[GoalHighlight.pack(whole), fx])
+	assert_true(MatchReportClips.pack_breaches(fx).is_empty(),
+		"a good pack raised an official breach")
+	season.record.clips.clear(fx)
+
+func test_an_old_pack_is_redrawn_with_the_official() -> void:
+	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var row := season.record.fixtures.one(fx)
+	var home := str(row["home_club_id"])
+	season.record.clips.clear(fx)
+	var legacy := GoalHighlight.build(_goal(), _sides(), 31)
+	legacy["version"] = 1
+	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
+		"minute": 34, "source": "auto", "home_club_id": home,
+		"away_club_id": str(row["away_club_id"])}])
+	PLDatabase.execute(
+		"UPDATE goal_highlight SET bytes = ?, version = 1 WHERE fixture_id = ? AND goal_index = 0;",
+		[GoalHighlight.pack(legacy), fx])
+	var drawn := season.record.clips.pack(fx, 0)
+	assert_false(drawn.is_empty(), "an old pack stopped the clip playing")
+	assert_eq(int(drawn["version"]), GoalHighlight.VERSION, "the redraw kept the old codec")
+	assert_true(GoalHighlight.official_on_pitch((drawn["frames"] as Array)[0]),
+		"the redrawn pack carries no official")
+	var stored := PLDatabase.row(
+		"SELECT version FROM goal_highlight WHERE fixture_id = ? AND goal_index = 0;", [fx])
+	assert_eq(int(stored.get("version", 0)), GoalHighlight.VERSION, "the redraw was not saved")
+	season.record.clips.clear(fx)
+
 func test_the_schema_migrates_an_older_save() -> void:
 	var save := LeagueSave.create("Migrating", LeagueRules.defaults())
 	assert_not_null(save, "the save was not created")

@@ -3,9 +3,11 @@ extends RefCounted
 
 
 const CODEC := "goal-highlight"
-const VERSION := 1
+const VERSION := 2
 
 const FPS := 12
+const PITCH_L := 105.0
+const PITCH_W := 68.0
 
 
 static func seed_for(save_seed: int, fixture_id: String, goal_index: int) -> int:
@@ -66,6 +68,8 @@ static func from_snapshots(snaps: Array, meta: Dictionary) -> Dictionary:
 			flat.append(snappedf(pos.y, 0.01))
 		var ball: Dictionary = snap.get("ball", {})
 		var bp: Vector2 = ball.get("pos", Vector2.ZERO)
+		var official: Dictionary = snap.get("referee", {})
+		var rp: Vector2 = official.get("pos", Vector2(52.5, 24.0))
 		var score: Array = snap.get("score", before)
 		frames.append({
 			"t": snappedf(float(snap.get("clock", 0.0)) - start, 0.01),
@@ -73,6 +77,7 @@ static func from_snapshots(snaps: Array, meta: Dictionary) -> Dictionary:
 			"s": [int(score[0]), int(score[1])],
 			"g": 1 if int(score[0]) + int(score[1]) > int(before[0]) + int(before[1]) else 0,
 			"b": [snappedf(bp.x, 0.01), snappedf(bp.y, 0.01), snappedf(float(ball.get("z", 0.0)), 0.01)],
+			"r": [snappedf(clampf(rp.x, 0.0, PITCH_L), 0.01), snappedf(clampf(rp.y, 0.0, PITCH_W), 0.01)],
 			"p": flat,
 		})
 	var score_after: Array = meta.get("score_after", snaps[snaps.size() - 1].get("score", before))
@@ -132,6 +137,18 @@ static func ball_at(frame: Dictionary) -> Vector3:
 	return Vector3(float(b[0]), float(b[1]), float(b[2]))
 
 
+static func official_at(frame: Dictionary) -> Vector2:
+	var r: Array = frame.get("r", [])
+	if r.size() < 2:
+		return Vector2(-1.0, -1.0)
+	return Vector2(float(r[0]), float(r[1]))
+
+
+static func official_on_pitch(frame: Dictionary) -> bool:
+	var at := official_at(frame)
+	return at.x >= 0.0 and at.x <= PITCH_L and at.y >= 0.0 and at.y <= PITCH_W
+
+
 static func blend(a: Dictionary, b: Dictionary, alpha: float) -> Dictionary:
 	var k := clampf(alpha, 0.0, 1.0)
 	var ba := ball_at(a)
@@ -141,7 +158,12 @@ static func blend(a: Dictionary, b: Dictionary, alpha: float) -> Dictionary:
 	var pb: Array = b.get("p", [])
 	for i in range(mini(pa.size(), pb.size())):
 		out.append(lerpf(float(pa[i]), float(pb[i]), k))
-	return {
+	var ra := official_at(a)
+	var rb := official_at(b)
+	var blended := {
 		"b": [lerpf(ba.x, bb.x, k), lerpf(ba.y, bb.y, k), lerpf(ba.z, bb.z, k)],
 		"p": out,
 	}
+	if ra.x >= 0.0 and rb.x >= 0.0:
+		blended["r"] = [lerpf(ra.x, rb.x, k), lerpf(ra.y, rb.y, k)]
+	return blended

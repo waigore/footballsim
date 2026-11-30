@@ -14,6 +14,8 @@ const DT := 1.0 / 24.0
 const SUB := 16
 const GRAVITY := 9.81
 const NEAR := 1.7
+const REF_TRAIL := 12.0
+const REF_SIDE := 6.5
 
 class Sim:
 	var rng := RandomNumberGenerator.new()
@@ -95,6 +97,9 @@ class Sim:
 			flat[i * 2 + 1] = snappedf(p.y, 0.01)
 		var shown: Array = score_after if scored else score_before
 		var bx := L - ball.x if mirror else ball.x
+		var rx := clampf(bx - REF_TRAIL, 3.0, L - 3.0)
+		var side := REF_SIDE if ball.y <= W * 0.5 else -REF_SIDE
+		var ry := clampf(ball.y + side, 3.0, W - 3.0)
 		frames.append({
 			"t": snappedf(t, 0.01),
 
@@ -102,6 +107,7 @@ class Sim:
 			"s": [int(shown[0]), int(shown[1])],
 			"g": 1 if scored else 0,
 			"b": [snappedf(bx, 0.01), snappedf(ball.y, 0.01), snappedf(ball.z, 0.01)],
+			"r": [snappedf(rx, 0.01), snappedf(ry, 0.01)],
 			"p": flat,
 		})
 

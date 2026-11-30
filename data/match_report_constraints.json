@@ -104,6 +104,13 @@
       "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-17",
+      "text": "Every frame of a stored goal-clip pack carries an on-pitch official, and the replay places that official instead of a viewer-side offset.",
+      "tiers": ["A"],
+      "scope": "clips",
+      "owner": "match-report"
     }
   ]
 }
