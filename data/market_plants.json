@@ -187,6 +187,31 @@
       ]
     },
     {
+      "name": "option_auto_convert",
+      "expected": ["C-OBLIG-02"],
+      "scope": "world",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, season_index) SELECT 'deal:optplant', 'loan_converted', 'signed', from_club_id, to_club_id, player_id, season_index FROM deal WHERE id = ?;",
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, start_date, end_date, option_kind, status, deal_id) SELECT 'loan:optplant', player_id, from_club_id, to_club_id, season_index, '2026-08-20', '2027-05-31', 'option', 'converted', 'deal:optplant' FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "obligation_no_trigger",
+      "expected": ["C-OBLIG-03"],
+      "scope": "world",
+      "sql": [
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, start_date, end_date, option_kind, buy_fee, trigger_kind, status) SELECT 'loan:plant', player_id, from_club_id, to_club_id, season_index, '2026-08-20', '2027-05-31', 'obligation', 2000000, '', 'active' FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "option_conversion_free",
+      "expected": ["C-OBLIG-04"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET kind = 'loan_option', fee = 0 WHERE id = ?;"
+      ]
+    },
+    {
       "name": "loan_fee_posted",
       "expected": ["C-LOAN-01"],
       "scope": "world",

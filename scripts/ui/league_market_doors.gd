@@ -51,6 +51,11 @@ static func god(screen: Object, rest: String) -> void:
 			out = MarketDeals.block(deal_id, date)
 		"recall":
 			out = MarketLoans.recall(deal_id, date)
+		"exercise":
+			out = MarketLoans.exercise_option(deal_id, date)
+			if str(out.get("state", "")) == MarketLoanRecords.CONVERTED \
+					and str(out.get("deal", "")) != "":
+				open_deal(screen, str(out["deal"]))
 		"rewrite":
 			out = MarketDeals.rewrite(deal_id, rewrite_terms(deal_id), date)
 		"forcewar":
