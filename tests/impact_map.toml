@@ -564,6 +564,14 @@ suites = [
   "test_match_report_fuzz.gd",
 ]
 
+# Per-goal clip packs (#781): the pack, the vignette, the store and the replay
+# viewer. Kept off the league domain so a clip edit stays inside five minutes.
+[domains.goal_clips]
+suites = [
+  "test_goal_highlights.gd",
+  "test_match_report_constraints.gd",
+]
+
 # The interest domain (#638): one shortlist across leagues, cups and UEFA, the
 # install re-sync and the FOLLOWED marks on the cup and Europe surfaces.
 [domains.interest_constraints]
@@ -2386,44 +2394,47 @@ domain = "interest_constraints"
 match = "scripts/data/league_fixtures.gd*"
 domain = "interest_constraints"
 
-# Per-goal report clips: the pack generator, the store and the viewer that
-# plays one back. They all belong to the season theme.
+# Per-goal report clips (#781): pack, vignette, store and replay — goal_clips
+# so a clip edit never pulls the whole league domain past five minutes.
 [[rules]]
 match = "scripts/sim/goal/goal_highlight.gd*"
-domain = "league"
+domain = "goal_clips"
 
-# The AUTO clip's physics vignette: the same season theme as the pack it feeds.
 [[rules]]
 match = "scripts/sim/goal/goal_vignette.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/goal/goal_vignette_ai.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/goal/goal_vignette_cast.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/goal/goal_vignette_flight.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/goal/goal_vignette_penalty.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/league/league_highlights.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/view/goal_replay.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/view/highlight_director.gd*"
-domain = "league"
+domain = "goal_clips"
+
+[[rules]]
+match = "tests/test_goal_highlights.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
@@ -2493,6 +2504,11 @@ domain = "league_rules"
 [[rules]]
 match = "scripts/data/league_fixtures.gd*"
 domain = "match_report_constraints"
+
+# Clip pack store (#781): ahead of league_* so a clips edit stays on goal_clips.
+[[rules]]
+match = "scripts/data/league_clips.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"

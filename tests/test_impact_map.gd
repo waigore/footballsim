@@ -59,6 +59,22 @@ func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 		% suites.size() + "domain so tier 1 fits five minutes")
 
 
+func test_goal_clip_edits_stay_off_the_league_domain() -> void:
+	var pack := _lines(_selection("scripts/sim/goal/goal_highlight.gd"))
+	assert_true(pack.has("tests/test_goal_highlights.gd"),
+		"a goal-pack edit lost the highlights suite: %s" % JSON.stringify(pack))
+	assert_true(pack.has("tests/test_match_report_constraints.gd"),
+		"a goal-pack edit lost the report constraint suite: %s" % JSON.stringify(pack))
+	assert_true(pack.size() <= 4,
+		"a goal-pack edit expanded to %d suites; clip paths must stay on goal_clips "
+		% pack.size() + "so tier 1 fits five minutes")
+	assert_false(pack.has("tests/test_league_season.gd"),
+		"a goal-pack edit rode the season engine: %s" % JSON.stringify(pack))
+	var store := _lines(_selection("scripts/data/league_clips.gd"))
+	assert_eq(store, pack,
+		"the clip store left goal_clips: %s" % JSON.stringify(store))
+
+
 func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_body.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
