@@ -195,6 +195,21 @@ suites = [
   "test_multi_ui.gd",
 ]
 
+# The League table as a Control tree (#514): the board, its rows and headers,
+# the table view, head and side-table geometry, and the suites that mount or
+# sort it. Narrow so a table edit stays inside the tier-1 budget instead of
+# riding the whole 43-suite league catch-all.
+[domains.table_ui]
+suites = [
+  "test_ui_table_board.gd",
+  "test_league_table_chrome.gd",
+  "test_league_table_order.gd",
+  "test_league_touch_targets.gd",
+  "test_form_guide.gd",
+  "test_league_interest.gd",
+  "test_league_sheets.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -2854,6 +2869,29 @@ domain = "cup_ui"
 [[rules]]
 match = "scripts/ui/chip_pill.gd*"
 domain = "cup_ui"
+
+# The table screen as a Control tree (#514): the board, its rows and headers,
+# the table view/head/side-table geometry, and the paint file it replaced.
+# Ahead of the broad league rule so a table edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/table_*.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_table_*.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_side_table.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_form_columns.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "tests/test_ui_table_board.gd*"
+domain = "table_ui"
 
 # The stats screen and the board it pools (#514), ahead of the broad league
 # rule so a stats edit stays inside tier 1.

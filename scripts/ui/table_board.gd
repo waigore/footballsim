@@ -1,0 +1,189 @@
+class_name TableBoard
+extends Control
+
+const CHIP_SIZE := 10
+const CAPTION_SIZE := 7
+const HEAD_SIZE := 8
+const TAP_HEAD_SIZE := 9
+const RULE_H := 1.0
+const CHIP_RADIUS := 5
+
+var _rows: Array = []
+var _heads: Array = []
+var _captions: Array = []
+var _chips: Array = []
+
+
+func _init() -> void:
+	name = "TableBoard"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+
+
+func settle(items: Array, reading: String) -> void:
+	var used := {"row": 0, "head": 0, "caption": 0, "chip": 0}
+	var compact: bool = reading == LeagueTableLayout.COMPACT
+	for item in items:
+		var kind := str(item.get("kind", ""))
+		var rect: Rect2 = item["rect"]
+		match kind:
+			"table_row":
+				var row: TableRow = _row(used["row"])
+				used["row"] += 1
+				row.position = rect.position
+				row.size = rect.size
+				row.visible = true
+				row.show_row(item, reading)
+			"head":
+				var head: Control = _head(used["head"])
+				used["head"] += 1
+				head.position = rect.position
+				head.size = rect.size
+				_show_head(head, item, compact)
+			"caption":
+				var caption: Label = _caption(used["caption"])
+				used["caption"] += 1
+				_show_caption(caption, rect, item)
+			"chip":
+				var chip: Panel = _chip(used["chip"])
+				used["chip"] += 1
+				_show_chip(chip, rect, item)
+	_hide_from(_rows, used["row"])
+	_hide_from(_heads, used["head"])
+	_hide_from(_captions, used["caption"])
+	_hide_from(_chips, used["chip"])
+
+
+func name_zones() -> Array:
+	var out: Array = []
+	for row in _rows:
+		var node := row as TableRow
+		if not node.visible:
+			continue
+		var zone := node.name_zone()
+		if not zone.is_empty():
+			out.append(zone)
+	return out
+
+
+func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
+	head.visible = true
+	var label := head.get_node("Text") as Label
+	var sorted := bool(item.get("sorted", false))
+	var tall := head.size.y > 20.0
+	var size_px: int = TAP_HEAD_SIZE if tall else HEAD_SIZE
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(size_px))
+	label.add_theme_color_override("font_color", UiTheme.color(&"gold") if sorted
+		else UiTheme.color(&"dim"))
+	var base: float = head.size.y * 0.5 + float(size_px) * 0.36 if tall \
+		else float(size_px) + 1.0
+	if bool(item.get("align_right", false)):
+		WikiText.right(label, str(item.get("label", "")), head.size.x, base)
+	else:
+		WikiText.fill(label, str(item.get("label", "")), Vector2(0.0, base), head.size.x)
+	var rule := head.get_node("Rule") as ColorRect
+	rule.visible = sorted
+	if sorted:
+		rule.position = Vector2(0.0, (base + 3.0) if tall else (head.size.y - RULE_H))
+		rule.size = Vector2(head.size.x, RULE_H)
+
+
+func _show_caption(caption: Label, rect: Rect2, item: Dictionary) -> void:
+	caption.visible = true
+	caption.position = rect.position
+	caption.size = rect.size
+	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	if item.has("right"):
+		WikiText.right(caption, str(item.get("label", "")), float(item["right"]) - rect.position.x,
+			8.0)
+	else:
+		WikiText.fill(caption, str(item.get("label", "")), Vector2(2.0, 8.0), rect.size.x)
+
+
+func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
+	chip.visible = true
+	chip.position = rect.position
+	chip.size = rect.size
+	var on := bool(item.get("selected", false))
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
+	box.set_corner_radius_all(CHIP_RADIUS)
+	box.border_color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
+	box.set_border_width_all(1)
+	chip.add_theme_stylebox_override("panel", box)
+	var label := chip.get_node("Text") as Label
+	label.text = str(item.get("label", ""))
+	label.position = Vector2.ZERO
+	label.size = rect.size
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
+	WikiText.fill_color(label, UiTheme.color(&"ink") if on else UiTheme.color(&"soft"))
+
+
+func _hide_from(pool: Array, used: int) -> void:
+	for i in range(used, pool.size()):
+		(pool[i] as Control).visible = false
+
+
+func _row(index: int) -> TableRow:
+	while _rows.size() <= index:
+		var row := TableRow.new()
+		row.name = "Row%d" % _rows.size()
+		add_child(row)
+		_rows.append(row)
+	return _rows[index] as TableRow
+
+
+func _head(index: int) -> Control:
+	while _heads.size() <= index:
+		var head := Control.new()
+		head.name = "Head%d" % _heads.size()
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := Label.new()
+		label.name = "Text"
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.clip_text = true
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_font_override("font", UiTheme.bold())
+		head.add_child(label)
+		var rule := ColorRect.new()
+		rule.name = "Rule"
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rule.color = UiTheme.color(&"gold")
+		rule.visible = false
+		head.add_child(rule)
+		add_child(head)
+		_heads.append(head)
+	return _heads[index] as Control
+
+
+func _caption(index: int) -> Label:
+	while _captions.size() <= index:
+		var label := Label.new()
+		label.name = "Caption%d" % _captions.size()
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		label.clip_text = true
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_font_override("font", UiTheme.bold())
+		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+		add_child(label)
+		_captions.append(label)
+	return _captions[index] as Label
+
+
+func _chip(index: int) -> Panel:
+	while _chips.size() <= index:
+		var panel := Panel.new()
+		panel.name = "Chip%d" % _chips.size()
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := Label.new()
+		label.name = "Text"
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.clip_text = true
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_font_override("font", UiTheme.bold())
+		panel.add_child(label)
+		add_child(panel)
+		_chips.append(panel)
+	return _chips[index] as Panel
