@@ -66,3 +66,12 @@ func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	assert_true(suites.size() <= 20,
 		"a hub body edit expanded to %d suites; plan Controls must stay on league_ui "
 		% suites.size() + "so tier 1 fits five minutes")
+
+
+func test_stats_controls_stay_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/stats_board.gd"))
+	assert_true(suites.has("tests/test_ui_stats_board.gd"),
+		"a stats board edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a stats board edit expanded to %d suites; the stats Controls must stay on stats_ui "
+		% suites.size() + "so tier 1 fits five minutes")
