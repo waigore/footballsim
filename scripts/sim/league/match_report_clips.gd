@@ -26,7 +26,7 @@ static func evaluate(events: Array, clips: Array, home: String, away: String,
 			goals += 1
 	var found: Array = []
 	if clips.size() != goals:
-		found.append(clip_breach(MatchReportConstraints.ID_CLIP_EVENTS,
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_COUNT,
 			"%d clips for %d goal events" % [clips.size(), goals]))
 	if clips.size() != home_goals + away_goals:
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_SCORE,
@@ -37,7 +37,7 @@ static func evaluate(events: Array, clips: Array, home: String, away: String,
 	for row in clips:
 		var minute := int((row as Dictionary).get("minute", 0))
 		if minute < last_minute:
-			found.append(clip_breach(MatchReportConstraints.ID_CLIP_EVENTS, ORDER_MISMATCH))
+			found.append(clip_breach(MatchReportConstraints.ID_CLIP_RUNNING, ORDER_MISMATCH))
 		last_minute = minute
 		var club := str((row as Dictionary).get("club_id", ""))
 		if club == home:
@@ -45,10 +45,10 @@ static func evaluate(events: Array, clips: Array, home: String, away: String,
 		elif club == away:
 			score[1] += 1
 		else:
-			found.append(clip_breach(MatchReportConstraints.ID_CLIP_EVENTS,
+			found.append(clip_breach(MatchReportConstraints.ID_CLIP_RUNNING,
 				"a clip names %s, neither side" % club))
 	if int(score[0]) != home_goals or int(score[1]) != away_goals:
-		found.append(clip_breach(MatchReportConstraints.ID_RUNNING,
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_RUNNING,
 			"%s (%d-%d against %d-%d)" % [RUNNING_MISMATCH, int(score[0]), int(score[1]),
 				home_goals, away_goals]))
 	return found

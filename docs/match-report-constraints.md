@@ -26,10 +26,13 @@ extra-time goals are stamped after 90 and the goal count matches the leg score
 has one exit minute and a red plus an injury both survive (`C-MATCH-07`), no
 event names an exited player (`C-MATCH-08`), a second yellow is a red send-off
 with an earlier booking and it removes the player (`C-MATCH-09`), a report
-carries at most one yellow per player (`C-MATCH-10`), and the goal clips agree
-with the report: one clip per goal event in minute order (`C-MATCH-11`), a clip
-count equal to the saved score's goals (`C-MATCH-12`), and a running score on
-the last clip equal to the saved score (`C-MATCH-13`).
+carries at most one yellow per player (`C-MATCH-10`), a played fixture carries one
+clip per goal event (`C-MATCH-11`), its clip count equals the saved score
+(`C-MATCH-12`), and its clips list in minute order with the running score ending
+at the saved score (`C-MATCH-13`).
+
+Report scope checks `match_event` rows; clips scope reads `league_fixture` and
+`goal_highlight` for played fixtures against the saved score.
 
 ## Checker
 
@@ -62,12 +65,10 @@ scope, or a corpus with no control plant.
 
 ## Dispatch
 
-The oracle exposes `MatchReportConstraints.scan("report")` and an inert
-`after_report()` gated by `audit_enabled`, plus `scan("clips")` and an inert
-`after_clips(fixture_id)` that `LeagueHighlights.store_auto` calls after it
-stores the clips. `MatchReportClips` holds the clip checks over the committed
-fixture, its events and its clips. The tests call `scan` directly on a seeded
-save; the dispatch hook can be armed once the shared commit point lands.
+`MatchReportConstraints.scan("report"|"clips")` plus inert `after_report()` /
+`after_clips(fixture_id)` (gated by `audit_enabled`;
+`LeagueHighlights.store_auto` calls the clip hook). `MatchReportClips` holds the
+clip checks. Tests call `scan` on a seeded save.
 
 ## Wiki
 
