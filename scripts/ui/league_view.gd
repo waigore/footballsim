@@ -34,7 +34,7 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_EUROPE: ["europe", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_EUROPE_STAGE: ["europe_stage", "layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_EUROPE_DRAW: ["europe_draw", "layout", "draw_body", "draw_chrome"],
-		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "draw_cups_body", "draw_cups_chrome"],
+		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "", "draw_cups_chrome"],
 		LeagueScreen.MODE_CUP: ["cup", "cup_layout", "draw_cup_body", "draw_cup_chrome"],
 		LeagueScreen.MODE_BRACKET: ["bracket", "bracket_layout", "draw_body", "draw_chrome"],
 		LeagueScreen.MODE_CUP_DRAW: ["draw", "draw_layout", "draw_body", "draw_chrome"],
