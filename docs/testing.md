@@ -74,10 +74,11 @@ Instrumentation (`coverage show --min 90` lists untracked files):
 - Prefer pure fixtures over full UI mounts.
 - Cache shared state in `before_all`; one Godot boot per theme.
 - Reuse models: one `PoissonModel` per fixture, not per season.
-- Point save/cache dirs at `TestScratch`: shared Godot user dirs let concurrent runs delete
-  each other's SQLite.
+- Point save/cache dirs at `TestScratch`; shared dirs let concurrent runs delete each other's
+  SQLite.
 - Keep PR suites under 5 minutes; profile with `--durations`.
-- Tier 2 shards the plan 4×; `coverage-gate` merges shard coverage and enforces 90%.
+- Tier 2 shards 4×; `coverage-gate` merges coverage by path
+  (`tools/merge_coverage_shards.py`; gd-tools numbers `file_id` per runner) then enforces 90%.
 
 ## Related
 

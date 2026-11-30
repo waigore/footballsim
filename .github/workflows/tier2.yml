@@ -131,14 +131,18 @@ jobs:
           path: .gd-tools/coverage-shards
           merge-multiple: false
 
+      - name: Prove the shard merge is path-aware
+        if: steps.project.outputs.ready == 'true'
+        run: python tools/merge_coverage_shards.py --self-test
+
       - name: Merge shard coverage and enforce 90%
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
           mkdir -p .gd-tools/coverage
-          cp "$(ls .gd-tools/coverage-shards/*/plan.json | head -n1)" .gd-tools/coverage/plan.json
-          gd-tools coverage merge .gd-tools/coverage-shards/*/coverage.json \
-            --output .gd-tools/coverage/coverage.json
+          python tools/merge_coverage_shards.py \
+            --shards .gd-tools/coverage-shards \
+            --output .gd-tools/coverage
           gd-tools coverage show --min 90
 
   # The census is its own reusable workflow: the fixed grid is sharded across
