@@ -4,8 +4,7 @@ extends RefCounted
 
 const DEFERRED := []
 const SCOPES := ["xi"]
-const META_KEY := "lineup_constraint_breaches"
-const CAP := 64
+const CAP := ConstraintBreaches.CAP
 const WINDOW_MIN := 11
 
 const ID_INELIGIBLE := "C-LINEUP-01"

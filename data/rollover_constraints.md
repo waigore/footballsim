@@ -4,9 +4,10 @@ The season boundary's named invariants. The machine view is
 `data/rollover_constraints.json`; this page mirrors the wiki page of the same
 name, so both move in the same change.
 
-The rollover runs one declared sequence. `SeasonRollover.STEPS` is the order,
-and the run writes one row per step under `save_meta['rollover_trace']`. The
-trace is the proof that the order is not three different lists.
+The rollover runs one declared sequence. The registry's `steps` array is the
+only order — no second list in code or prose — and the run writes one row per
+step under `save_meta['rollover_trace']`. The trace is the proof that the order
+is not three different lists.
 
 The rollover does not own the boundary outcome. It cites the fact another
 domain owns and must not restate it:

@@ -4,8 +4,8 @@ extends RefCounted
 
 const DEFERRED := []
 const SCOPES := ["report", "clips"]
-const META_KEY := "match_report_constraint_breaches"
-const CAP := 64
+const DOMAIN := "match-report"
+const CAP := ConstraintBreaches.CAP
 
 const ID_PENALTY := "C-MATCH-01"
 const ID_ASSIST := "C-MATCH-02"
@@ -20,6 +20,7 @@ const ID_ONE_YELLOW := "C-MATCH-10"
 const ID_CLIP_COUNT := "C-MATCH-11"
 const ID_CLIP_SCORE := "C-MATCH-12"
 const ID_CLIP_RUNNING := "C-MATCH-13"
+const ID_GOAL_COUNT := "C-MATCH-14"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -66,6 +67,29 @@ static func _collect() -> Array:
 	found.append_array(_after_exit())
 	found.append_array(_second_yellow())
 	found.append_array(_one_yellow())
+	found.append_array(_goal_count())
+	return found
+
+
+static func _goal_count() -> Array:
+	var found: Array = []
+	var sql := "SELECT f.id AS fixture_id, f.home_goals, f.away_goals, "
+	sql += "SUM(CASE WHEN e.club_id = f.home_club_id THEN 1 ELSE 0 END) AS home_events, "
+	sql += "SUM(CASE WHEN e.club_id = f.away_club_id THEN 1 ELSE 0 END) AS away_events "
+	sql += "FROM league_fixture f LEFT JOIN match_event e ON e.fixture_id = f.id "
+	sql += "AND e.kind = 'goal' WHERE f.status = 'played' GROUP BY f.id LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		var fixture := str(row.get("fixture_id", ""))
+		var home := int(row.get("home_goals", 0))
+		var away := int(row.get("away_goals", 0))
+		if int(row.get("home_events", 0)) != home:
+			found.append(breach(ID_GOAL_COUNT,
+				"the home score %d has %d goal events (%s)" % [home,
+				int(row.get("home_events", 0)), fixture]))
+		if int(row.get("away_events", 0)) != away:
+			found.append(breach(ID_GOAL_COUNT,
+				"the away score %d has %d goal events (%s)" % [away,
+				int(row.get("away_events", 0)), fixture]))
 	return found
 
 
@@ -225,7 +249,7 @@ static func deferred() -> Array:
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
-		ID_CLIP_RUNNING]
+		ID_CLIP_RUNNING, ID_GOAL_COUNT]
 
 
 static func registry_counts() -> Dictionary:
@@ -246,15 +270,11 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
-	if row.is_empty():
-		return []
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "[]")))
-	return parsed if parsed is Array else []
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [META_KEY])
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
@@ -284,17 +304,4 @@ static func _unique(found: Array) -> Array:
 
 
 static func _record(found: Array) -> void:
-	var kept := breaches()
-	var known := {}
-	for item in kept:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		kept.append({"id": str(item.get("id", "")), "detail": str(item.get("detail", ""))})
-	while kept.size() > CAP:
-		kept.pop_front()
-	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
-		[META_KEY, JSON.stringify(kept)])
+	ConstraintBreaches.record(DOMAIN, found)
