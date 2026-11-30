@@ -30,7 +30,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Constraint registry; amortisation | DR-20261129-04; [#587](https://github.com/waigore/footballsim/issues/587)–[#588](https://github.com/waigore/footballsim/issues/588) |
 | Cup-tied; cup AUTO books cards / availability | [#622](https://github.com/waigore/footballsim/issues/622); DR-20261129-10 |
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05–11; [#597](https://github.com/waigore/footballsim/issues/597)–[#599](https://github.com/waigore/footballsim/issues/599) |
-| Availability / lineup / geometry / report constraints | [#670](https://github.com/waigore/footballsim/issues/670)–[#672](https://github.com/waigore/footballsim/issues/672); [#700](https://github.com/waigore/footballsim/pull/700)/[#701](https://github.com/waigore/footballsim/pull/701) |
+| Season constraint domains + ownership seam | [#670](https://github.com/waigore/footballsim/issues/670)–[#676](https://github.com/waigore/footballsim/issues/676); [#696](https://github.com/waigore/footballsim/pull/696)/[#700](https://github.com/waigore/footballsim/pull/700)/[#701](https://github.com/waigore/footballsim/pull/701) |
 | House yellow table; per-league cut-offs | DR-20261129-12; [#660](https://github.com/waigore/footballsim/issues/660); [#704](https://github.com/waigore/footballsim/pull/704) |
 
 ## Remaining gaps (impact order)

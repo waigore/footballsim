@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const DEFERRED := []
-const SCOPES := ["report"]
+const SCOPES := ["report", "clips"]
 const DOMAIN := "match-report"
 const CAP := ConstraintBreaches.CAP
 
@@ -17,6 +17,9 @@ const ID_EXIT := "C-MATCH-07"
 const ID_AFTER := "C-MATCH-08"
 const ID_SECOND_YELLOW := "C-MATCH-09"
 const ID_ONE_YELLOW := "C-MATCH-10"
+const ID_CLIP_COUNT := "C-MATCH-11"
+const ID_CLIP_SCORE := "C-MATCH-12"
+const ID_CLIP_RUNNING := "C-MATCH-13"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -25,6 +28,8 @@ static var audit_enabled := false
 static func scan(scope: String) -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	if scope == "clips":
+		return _finish(scope, _collect_clips())
 	return _finish(scope, _collect())
 
 
@@ -33,6 +38,22 @@ static func after_report() -> Dictionary:
 		return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
 			"deferred": 0, "total": 0, "scope": "report"}
 	return _finish("report", _collect())
+
+
+static func after_clips(fixture_id: String) -> Dictionary:
+	if not audit_enabled:
+		return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
+			"deferred": 0, "total": 0, "scope": "clips"}
+	if fixture_id == "":
+		return {"ok": true, "skipped": true, "breaches": [], "count": 0}
+	return _finish("clips", MatchReportClips.breaches(fixture_id))
+
+
+static func _collect_clips() -> Array:
+	var found: Array = []
+	for fixture_id in MatchReportClips.played_ids():
+		found.append_array(MatchReportClips.breaches(str(fixture_id)))
+	return found
 
 
 static func _collect() -> Array:
@@ -203,7 +224,8 @@ static func deferred() -> Array:
 
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
-		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW]
+		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
+		ID_CLIP_RUNNING]
 
 
 static func registry_counts() -> Dictionary:

@@ -49,6 +49,7 @@ func refresh() -> void:
 		screen.body.size = box.size
 		screen.body.set_page(screen.state.page_data, screen.is_compact())
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+	screen.refresh_chrome()
 	screen.queue_redraw()
 
 

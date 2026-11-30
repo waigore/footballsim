@@ -36,49 +36,6 @@ static func close() -> void:
 	LeagueSaveBoot.close()
 
 
-func touch() -> bool:
-	if not ensure_open():
-		return false
-	var stamp := Time.get_datetime_string_from_system(true, true)
-	if not put_meta("saved_at", stamp):
-		return false
-	meta["saved_at"] = stamp
-	return true
-
-
-func write_copy(name: String) -> String:
-	var typed := name.strip_edges()
-	if typed == "" or not ensure_open():
-		return ""
-	var slug := LeagueSaveCatalog.slugify(typed)
-	if slug == "" or slug == self.slug:
-		return self.slug if touch() else ""
-	DirAccess.make_dir_recursive_absolute(dir)
-	var target := dir.path_join(slug + EXT)
-
-
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(path)
-	var out := FileAccess.open(target, FileAccess.WRITE)
-	if out == null or bytes.is_empty():
-		last_error = "cannot write %s" % target
-		ensure_open()
-		return ""
-	out.store_buffer(bytes)
-	out.close()
-	var copy := open(target)
-	if copy == null:
-		ensure_open()
-		return ""
-	copy.put_meta("name", typed)
-	copy.put_meta("saved_at", Time.get_datetime_string_from_system(true, true))
-
-	ensure_open()
-	current = self
-	PLRepository.shared().invalidate()
-	return slug
-
-
 func ensure_open() -> bool:
 	if PLDatabase.current_path() == path and PLDatabase.get_db() != null:
 		return true
@@ -107,25 +64,45 @@ func put_meta(key: String, value: String) -> bool:
 		meta[key] = value
 	return ok
 
+
+func touch() -> bool:
+	return LeagueSavePersist.touch(self)
+
+
+func write_copy(name: String) -> String:
+	return LeagueSavePersist.write_copy(self, name)
+
+
 func name() -> String:
-	return str(meta.get("name", slug))
+	return LeagueSaveMeta.display_name(self)
+
+
+func season_label() -> String:
+	return LeagueSaveMeta.season_label(self)
+
+
+func matchday() -> int:
+	return LeagueSaveMeta.matchday(self)
+
+
+func advance_mode() -> String:
+	return LeagueSaveMeta.advance_mode(self)
 
 
 func theme_ready() -> bool:
-	return meta.has("season_index")
+	return LeagueSaveMeta.theme_ready(self)
+
+
+func set_season(index: int, label: String) -> bool:
+	return LeagueSaveMeta.set_season(self, index, label)
+
+
+func set_matchday(value: int) -> void:
+	LeagueSaveMeta.set_matchday(self, value)
 
 
 func season_index() -> int:
 	return int(str(meta.get("season_index", "0")))
-
-
-func season_label() -> String:
-	return str(meta.get("season_label", ""))
-
-
-func set_season(index: int, label: String) -> bool:
-	var ok := put_meta("season_index", str(maxi(index, 0)))
-	return put_meta("season_label", label) and ok
 
 
 func status() -> String:
@@ -139,12 +116,6 @@ func current_date() -> String:
 
 func set_date(value: String) -> bool:
 	return put_meta("current_date", value)
-
-func matchday() -> int:
-	return int(meta.get("matchday", "1"))
-
-func set_matchday(value: int) -> void:
-	put_meta("matchday", str(maxi(value, 1)))
 
 
 func competition_ids() -> Array:
@@ -167,9 +138,6 @@ func set_advance_mode(value: String) -> bool:
 		rules_by[str(cid)] = r
 	rules = rules_for(str(actives[0])) if not actives.is_empty() else rules
 	return put_meta("advance_mode", mode) and ok
-
-func advance_mode() -> String:
-	return str(meta.get("advance_mode", rules.get("advance_mode", "fixture_days")))
 
 func reload() -> void:
 	if not ensure_open():

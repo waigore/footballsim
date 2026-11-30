@@ -41,22 +41,24 @@ static func button(c: CanvasItem, cache: Dictionary, r: Rect2, label: String, fo
 	var mid: float = middle - RISE if hint != "" else middle + RISE
 	var ink: Color = Color(0.06, 0.06, 0.05) if primary else C_TEXT
 	if not enabled:
-		panel(c, cache, r, C_PANEL, 7, C_BORDER, 1)
-		text_c(c, cx, mid, label, px, Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.55), font)
+		HudPrimitives.panel(c, cache, r, C_PANEL, 7, C_BORDER, 1)
+		HudPrimitives.text_c(c, cx, mid, label, px, Color(C_DIM.r, C_DIM.g, C_DIM.b, 0.55), font)
 		return
 	if primary:
-		panel(c, cache, r, C_GOLD, 7, Color(0.96, 0.78, 0.30, 0.85), 1)
+		HudPrimitives.panel(c, cache, r, C_GOLD, 7, Color(0.96, 0.78, 0.30, 0.85), 1)
 	else:
-		panel(c, cache, r, C_PANEL_LIGHT, 7)
-	text_c(c, cx, mid, label, px, ink, font)
+		HudPrimitives.panel(c, cache, r, C_PANEL_LIGHT, 7)
+	HudPrimitives.text_c(c, cx, mid, label, px, ink, font)
 	if hint != "":
 		var hint_ink: Color = Color(0.06, 0.06, 0.05, 0.65) if primary else C_DIM
-		text_c(c, cx, middle + HINT_DROP, hint, 10, hint_ink, font)
+		HudPrimitives.text_c(c, cx, middle + HINT_DROP, hint, 10, hint_ink, font)
 
 
 static func chip(c: CanvasItem, cache: Dictionary, r: Rect2, label: String, font: Font) -> void:
-	panel(c, cache, r, C_PANEL_LIGHT, 5)
-	text_c(c, r.get_center().x, r.position.y + r.size.y * 0.5 + RISE, label, 13, C_TEXT, font)
+	HudPrimitives.panel(c, cache, r, C_PANEL_LIGHT, 5)
+	HudPrimitives.text_c(c, r.get_center().x, r.position.y + r.size.y * 0.5 + RISE, label, 13,
+		C_TEXT, font)
+
 
 static func fonts() -> Dictionary:
 	var from_theme := UiTheme.fonts()
@@ -73,7 +75,9 @@ static func fonts() -> Dictionary:
 static func theme() -> Theme:
 	return UiTheme.theme()
 
-static func style(cache: Dictionary, fill: Color, radius: int = 10, border: Color = C_BORDER, width: int = 1) -> StyleBoxFlat:
+
+static func style(cache: Dictionary, fill: Color, radius: int = 10, border: Color = C_BORDER,
+		width: int = 1) -> StyleBoxFlat:
 	var key := "%s|%d|%s|%d" % [fill.to_html(true), radius, border.to_html(true), width]
 	if cache.has(key):
 		return cache[key]
@@ -85,39 +89,34 @@ static func style(cache: Dictionary, fill: Color, radius: int = 10, border: Colo
 	cache[key] = sb
 	return sb
 
-static func panel(c: CanvasItem, cache: Dictionary, r: Rect2, fill: Color, radius: int = 10, border: Color = C_BORDER, width: int = 1) -> void:
-	c.draw_style_box(style(cache, fill, radius, border, width), r)
 
-static func text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color = C_TEXT, font: Font = null, outline: int = 0, outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
-	var f: Font = font if font != null else fonts()["med"]
-	var px := ChromeDensity.read_size(size)
-	if outline > 0:
-		c.draw_string_outline(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, outline_col)
-	c.draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+static func panel(c: CanvasItem, cache: Dictionary, r: Rect2, fill: Color, radius: int = 10,
+		border: Color = C_BORDER, width: int = 1) -> void:
+	HudPrimitives.panel(c, cache, r, fill, radius, border, width)
+
+
+static func text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color = C_TEXT,
+		font: Font = null, outline: int = 0,
+		outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+	HudPrimitives.text(c, pos, s, size, color, font, outline, outline_col)
 
 
 static func text_width(font: Font, s: String, size: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size)).x
 
-static func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: int, color: Color = C_TEXT, font: Font = null) -> void:
-	var f: Font = font if font != null else fonts()["med"]
-	var w: float = text_width(f, s, size)
-	text(c, Vector2(center_x - w * 0.5, y), s, size, color, f)
 
-static func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int, color: Color = C_TEXT, font: Font = null) -> void:
-	var f: Font = font if font != null else fonts()["med"]
-	var w: float = text_width(f, s, size)
-	text(c, Vector2(right_x - w, y), s, size, color, f)
+static func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: int,
+		color: Color = C_TEXT, font: Font = null) -> void:
+	HudPrimitives.text_c(c, center_x, y, s, size, color, font)
+
+
+static func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int,
+		color: Color = C_TEXT, font: Font = null) -> void:
+	HudPrimitives.text_r(c, right_x, y, s, size, color, font)
 
 
 static func wordmark(c: CanvasItem, pos: Vector2, size: int, font: Font) -> float:
-	var head: String = PRODUCT
-	var tail: String = PRODUCT_TAIL
-	var hw: float = font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var gap: float = size * 0.22
-	text(c, pos, head, size, C_TEXT, font)
-	text(c, Vector2(pos.x + hw + gap, pos.y), tail, size, C_GOLD, font)
-	return hw + gap + font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return HudPrimitives.wordmark(c, pos, size, font)
 
 
 static func make_scrim() -> GradientTexture2D:
@@ -132,29 +131,22 @@ static func make_scrim() -> GradientTexture2D:
 	tex.fill_to = Vector2(1.0, 0.5)
 	return tex
 
+
 static func wordmark_width(size: int, font: Font) -> float:
 	var hw: float = font.get_string_size(PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var gap: float = size * 0.22
 	return hw + gap + font.get_string_size(PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
+
 static func wordmark_c(c: CanvasItem, center_x: float, y: float, size: int, font: Font) -> void:
-	wordmark(c, Vector2(center_x - wordmark_width(size, font) * 0.5, y), size, font)
+	HudPrimitives.wordmark_c(c, center_x, y, size, font)
 
 
-static func rule(c: CanvasItem, center_x: float, y: float, w: float = 64.0, col: Color = C_GOLD) -> void:
-	c.draw_rect(Rect2(center_x - w * 0.5, y, w, 3.0), col)
+static func rule(c: CanvasItem, center_x: float, y: float, w: float = 64.0,
+		col: Color = C_GOLD) -> void:
+	HudPrimitives.rule(c, center_x, y, w, col)
 
 
 static func sheet_header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 		caption: String = "") -> void:
-	var bold: Font = fonts["bold"]
-
-
-	if caption != "":
-		text_r(c, vp.x - 24.0, 40.0, caption, 11, C_DIM, bold)
-	if vp.y < 620.0:
-		rule(c, vp.x * 0.5, vp.y * 0.135, 48.0)
-		text_c(c, vp.x * 0.5, vp.y * 0.195, title, 30, C_TEXT, bold)
-	else:
-		rule(c, vp.x * 0.5, vp.y * 0.185, 54.0)
-		text_c(c, vp.x * 0.5, vp.y * 0.235, title, 38, C_TEXT, bold)
+	HudPrimitives.sheet_header(c, vp, fonts, title, caption)
