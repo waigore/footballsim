@@ -34,10 +34,21 @@ static func status(row: Dictionary, club_id: String) -> String:
 	var kind := str(row.get("kind", ""))
 	if not TAGS.has(kind):
 		return ""
+	var parts: Array = [str(TAGS[kind])]
+	if kind == SeasonAvailability.KIND_SUSPENSION:
+		var name := competition_name(str(row.get("competition_id", "")))
+		if name != "":
+			parts.append(name)
 	var back := return_text(row, club_id)
-	if back == "":
-		return str(TAGS[kind])
-	return str(TAGS[kind]) + SEPARATOR + back
+	if back != "":
+		parts.append(back)
+	return SEPARATOR.join(PackedStringArray(parts))
+
+
+static func competition_name(competition_id: String) -> String:
+	if competition_id == "":
+		return ""
+	return str(PLRepository.shared().competition_name(competition_id))
 
 
 static func return_text(row: Dictionary, club_id: String) -> String:
@@ -63,6 +74,10 @@ static func ban_return(club_id: String, matches_left: int,
 		competition_id: String = "") -> String:
 	if matches_left <= 0 or club_id == "":
 		return ""
+	if competition_id != "":
+		var kind := BanScope.kind_of(competition_id)
+		if kind != "" and not BanScope.kind_available(club_id, kind):
+			return "LAPSES AT SEASON END"
 	var fixtures := PLRepository.shared().upcoming(club_id, matches_left + 1, competition_id)
 	if fixtures.size() <= matches_left:
 		return "BACK AFTER SEASON"

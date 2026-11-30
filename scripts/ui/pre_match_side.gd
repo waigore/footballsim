@@ -149,7 +149,9 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 			ink = UiTheme.color(&"gold")
 		left.text = "%s  %s" % [tag, str(entry.get("name", "")).to_upper()]
 		left.add_theme_color_override("font_color", ink)
-		right.text = str(entry.get("label", ""))
+		var label := str(entry.get("label", ""))
+		var competition := str(entry.get("competition", ""))
+		right.text = ("%s · %s" % [competition, label]) if competition != "" else label
 		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
 		_place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
 		_place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)

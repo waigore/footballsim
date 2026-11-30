@@ -59,6 +59,26 @@
       "cited_by": []
     },
     {
+      "id": "C-AVAIL-08",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-09",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-10",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-11",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
       "id": "C-ROLL-01",
       "owner": "rollover",
       "cited_by": [
@@ -217,6 +237,11 @@
     },
     {
       "id": "C-ELIG-15",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-16",
       "owner": "market",
       "cited_by": []
     },

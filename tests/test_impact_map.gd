@@ -84,3 +84,19 @@ func test_calendar_controls_stay_off_the_league_catch_all() -> void:
 	assert_true(suites.size() <= 7,
 		"a calendar board edit expanded to %d suites; the calendar Controls must stay on "
 		% suites.size() + "calendar_ui so tier 1 fits five minutes")
+
+
+func test_interest_controls_stay_off_the_league_catch_all() -> void:
+	var board := _lines(_selection("scripts/ui/interest_board.gd"))
+	assert_true(board.has("tests/test_ui_interest_board.gd"),
+		"an interest board edit lost its own suite: %s" % JSON.stringify(board))
+	var sheet := _lines(_selection("scripts/ui/league_interest_sheet.gd"))
+	assert_true(sheet.has("tests/test_ui_interest_board.gd"),
+		"a shortlist sheet edit lost the board suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.has("tests/test_league_text_fields.gd"),
+		"a shortlist sheet edit lost the search suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.size() <= 12,
+		"a shortlist sheet edit expanded to %d suites; the interest Controls must stay on "
+		% sheet.size() + "interest_ui so tier 1 fits five minutes")
+	assert_false(sheet.has("tests/test_league_season.gd"),
+		"a shortlist sheet edit rode the season engine: %s" % JSON.stringify(sheet))

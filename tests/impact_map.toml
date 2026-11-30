@@ -223,6 +223,23 @@ suites = [
   "test_multi_ui.gd",
 ]
 
+# The Teams of Interest sheet as a Control tree (#514): the board, its field,
+# result and shortlist rows, and the suites that mount, type into or click
+# through it. Narrow so a shortlist edit does not ride the 42-suite league
+# domain into tier 1.
+[domains.interest_ui]
+suites = [
+  "test_ui_interest_board.gd",
+  "test_league_sheets.gd",
+  "test_league_text_fields.gd",
+  "test_league_panel_ui.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+  "test_ux_parity.gd",
+  "test_league_ui.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -953,6 +970,17 @@ suites = [
   "test_uefa_season.gd",
 ]
 
+# The cup-tied filter itself is a small eligibility path: the filter suites plus
+# the list and market checks that read it, not every cup and UEFA season drive.
+[domains.cup_tied_core]
+suites = [
+  "test_cup_tied.gd",
+  "test_cup_tied_fuzz.gd",
+  "test_market_move.gd",
+  "test_market_constraints.gd",
+  "test_squad_list.gd",
+]
+
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
 domain = "market_ui"
@@ -1450,6 +1478,14 @@ domain = "league"
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
 
+# The boundary's ban re-scope (#721): `SeasonArchive.settle_bans`. Before
+# season_*.gd* so this edit runs the availability suites instead of the whole
+# 42-suite season group (the slow rollover suite must stay off the 5-minute
+# tier-1 job).
+[[rules]]
+match = "scripts/sim/league/season_archive.gd*"
+domain = "availability_constraints"
+
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
 domain = "league"
@@ -1872,7 +1908,7 @@ domain = "market_deals"
 # catch-all so the eligibility suites run instead of every league screen.
 [[rules]]
 match = "scripts/sim/market/cup_tied.gd*"
-domain = "season_sim"
+domain = "cup_tied_core"
 
 # Prize by competition (#597): domain body. Rules sit ahead of the league_*
 # catch-all (see above) so prize edits stay on these suites.
@@ -1926,6 +1962,12 @@ domain = "market_constraints"
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
 # here too: the bootstrap envelope, expiry and options run on the same clock.
+# The UEFA subsequent List A window (#745) is a list act over the squad list and
+# its cap; keep it on the squad_list domain rather than the whole league group.
+[[rules]]
+match = "scripts/sim/market/subsequent_registration.gd*"
+domain = "squad_list"
+
 [[rules]]
 match = "scripts/sim/market/**"
 domain = "league"
@@ -2162,6 +2204,10 @@ domain = "season_geometry_constraints"
 # edit runs its own small suites instead of the whole season group.
 [[rules]]
 match = "scripts/sim/league/availability_*.gd*"
+domain = "availability_constraints"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope.gd*"
 domain = "availability_constraints"
 
 [[rules]]
@@ -2921,6 +2967,24 @@ domain = "calendar_ui"
 [[rules]]
 match = "scripts/ui/league_calendar_board.gd*"
 domain = "calendar_ui"
+
+# The Teams of Interest sheet and the board it pools (#514), ahead of the broad
+# league rule so a shortlist edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_interest_sheet.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "scripts/ui/interest_board.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "tests/test_ui_interest_board.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "tools/interest_board_shots.gd*"
+domain = "interest_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"

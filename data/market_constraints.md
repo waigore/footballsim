@@ -51,6 +51,7 @@ deferred table may only name them.
 | C-ELIG-13 | No club stays provisional for two submissions when a legal shed exists. | A, B |
 | C-ELIG-14 | No transfer or loan-in is refused for list occupancy or a homegrown, association-trained or club-trained shortfall; those codes appear only as registration outcomes. | A, B |
 | C-ELIG-15 | A release charges the payoff to the club, leaves it at or above a playable squad and the keeper floor, and leaves the player a free agent who can be signed outside the window. | A, B |
+| C-ELIG-16 | After a club's last league-phase fixture and through 4 February, a UEFA List A takes at most three new names; a fourth, or an over-25 addition without an unlist, reads `ineligible` even under force; the cup-tied exception needs the player on that list after this subsequent submission. | A |
 | C-REG-01 | For every `signed` deal: active contract club = `to_club_id` = `player.club_id`, and a registration row exists in the buyer's domestic competition. | A |
 | C-FORCE-01 | Force does not skip the window. | A, C |
 | C-FORCE-02 | The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an `arrears_override` stamp. | A, B, C |

@@ -292,6 +292,211 @@ func test_a_refused_registration_also_refuses_the_uefa_row() -> void:
 	season.close()
 
 
+func _settle_league_phase(club: String, competition_id: String = "UCL") -> void:
+	var opponent := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND id <> ? ORDER BY id LIMIT 1;",
+		[club]).get("id", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "kickoff_time, home_club_id, away_club_id, status, stage, season_index) "
+		+ "VALUES (?, ?, 1, '2026-12-01', '15:00', ?, ?, 'played', 'LP', ?);",
+		["subsequent-lp-" + club, competition_id, club, opponent,
+			LeagueSave.current.season_index()])
+
+
+func _spare_adults(seller: String, count: int) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND age >= 21 ORDER BY ovr, id LIMIT ?;",
+			[seller, count]):
+		out.append(str(row["id"]))
+	return out
+
+
+func _unlist_room(club: String, competition_id: String, count: int,
+		keep_homegrown: bool) -> void:
+	var removed := 0
+	while removed < count:
+		var player_id := str(PLDatabase.row(
+			"SELECT r.player_id FROM player_registration r "
+			+ "JOIN player p ON p.id = r.player_id WHERE r.club_id = ? "
+			+ "AND r.competition_id = ? AND r.state = 'registered' "
+			+ ("AND p.homegrown_club_id <> r.club_id " if keep_homegrown else "")
+			+ "ORDER BY p.ovr ASC LIMIT 1;", [club, competition_id]).get("player_id", ""))
+		if player_id == "":
+			break
+		PLDatabase.execute(
+			"UPDATE player_registration SET state = 'unlisted' "
+			+ "WHERE club_id = ? AND competition_id = ? AND player_id = ?;",
+			[club, competition_id, player_id])
+		removed += 1
+
+
+func test_the_subsequent_window_opens_after_the_league_phase_and_closes_on_four_february() -> void:
+	var season := _europe("Subsequent Window")
+	var club := _eng_entrant()
+	_settle_league_phase(club)
+	season.save.set_date("2027-01-10")
+	var state := SubsequentRegistration.window(club, "UCL")
+	assert_true(bool(state["open"]), "the subsequent door stayed shut after the league phase")
+	assert_eq(str(state["closes_on"]), "2027-02-04", "the door closed on the wrong day")
+	assert_true(str(state["opens_on"]) != "", "the door named no opening fixture")
+	assert_eq(int(state["used"]), 0, "a fresh window spent a name")
+	assert_eq(SubsequentRegistration.line(club, "UCL"),
+		"SUBSEQUENT · OPENS 4/FEB · 0 / 3 USED", "the open door printed the wrong line")
+	season.save.set_date("2027-02-05")
+	assert_false(bool(SubsequentRegistration.window(club, "UCL")["open"]),
+		"the door stayed open past 4 February")
+	assert_true(SubsequentRegistration.line(club, "UCL").begins_with("LIST FROZEN"),
+		"the shut door did not read LIST FROZEN")
+	season.close()
+
+
+func test_a_subsequent_signing_joins_the_list_and_the_fourth_name_is_ineligible() -> void:
+	var season := _europe("Subsequent Cap")
+	var club := _eng_entrant()
+	var seller := _seller()
+	_settle_league_phase(club)
+	season.save.set_date("2027-01-10")
+	_unlist_room(club, "UCL", 4, false)
+	_unlist_room(club, "PL", 4, true)
+	PLRepository.shared().invalidate()
+	var riders := _spare_adults(seller, 4)
+	assert_eq(riders.size(), 4, "the seller had too few spare adults")
+	var first := str(riders[0])
+	var deal := _propose(season, seller, club, first, _terms(first, {"fee": 1_000}),
+		"2027-01-10")
+	assert_eq(str(MarketDeals.agree(deal, "2027-01-10").get("state", "")),
+		MarketDealRecords.AGREED, "the subsequent deal did not agree")
+	var done := MarketDeals.seal(deal, "2027-01-10")
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"the subsequent deal did not sign")
+	assert_eq(SquadList.state_of(first, "UCL"), SquadList.REGISTERED,
+		"the subsequent name did not join the list")
+	assert_true(SubsequentRegistration.listed(club, "UCL", first),
+		"the subsequent name was not stamped")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 1, "the window spent no name")
+	for index in range(1, 3):
+		SubsequentRegistration.record(club, "UCL", str(riders[index]), "2027-01-10")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 3, "the window did not spend three")
+	var fourth := str(riders[3])
+	var verdict := SquadListEligibility.verdict(club, "UCL", fourth)
+	assert_false(bool(verdict.get("ok", true)), "a fourth subsequent name passed the verdict")
+	assert_eq(str(verdict.get("code", "")), SubsequentRegistration.CAP_CODE,
+		"the fourth name failed for another reason")
+	var forced := MarketDeals.force(_propose(season, seller, club, fourth,
+		_terms(fourth, {"fee": 1_000}), "2027-01-10"), "2027-01-10")
+	assert_eq(str(forced.get("state", "")), MarketDealRecords.SIGNED,
+		"force voided the fourth deal")
+	assert_eq(SquadList.state_of(fourth, "UCL"), SquadList.INELIGIBLE,
+		"force skipped the subsequent cap")
+	season.close()
+
+
+func test_the_subsequent_window_engine_reads_its_edges() -> void:
+	var season := _europe("Subsequent Edges")
+	var club := _eng_entrant()
+	var seller := _seller()
+	assert_eq(SubsequentRegistration.cap(), SubsequentRegistration.CAP, "the cap moved")
+	assert_eq(SubsequentRegistration.cap(), 3, "the subsequent cap is not three")
+	assert_true(SubsequentRegistration.available(), "the window engine has no table")
+	assert_eq(SubsequentRegistration.current_date(), season.save.current_date(),
+		"the engine read another date")
+	assert_eq(SubsequentRegistration.season_index(), season.save.season_index(),
+		"the engine read another season")
+	assert_eq(SubsequentRegistration.season_year("UCL"), 2027, "the season year is wrong")
+	assert_eq(SubsequentRegistration.season_year(""), 2027, "the bare season year is wrong")
+	assert_eq(SubsequentRegistration.close_date("UCL"), "2027-02-04", "the close date is wrong")
+	var label := str(season.save.meta.get("season_label", ""))
+	season.save.meta["season_label"] = ""
+	assert_eq(SubsequentRegistration.season_year("UCL"), 2027,
+		"the season_end fallback is not read")
+	season.save.meta["season_label"] = label
+	assert_eq(SubsequentRegistration.last_phase_fixture("", "UCL"), "",
+		"an empty club named a fixture")
+	assert_eq(SubsequentRegistration.last_phase_fixture(club, ""), "",
+		"an empty competition named a fixture")
+	assert_false(SubsequentRegistration.phase_settled("", "UCL"), "an empty club settled")
+	assert_false(SubsequentRegistration.phase_settled(club, ""), "an empty competition settled")
+	assert_false(SubsequentRegistration.open("", "UCL"), "an empty club opened")
+	assert_false(SubsequentRegistration.open(club, ""), "an empty competition opened")
+	assert_false(SubsequentRegistration.open(club, "UCL"), "a door with no fixture opened")
+	_settle_league_phase(club)
+	assert_eq(SubsequentRegistration.opens_on(club, "UCL"), "2026-12-01",
+		"the door opened off another fixture")
+	assert_true(SubsequentRegistration.phase_settled(club, "UCL"), "the phase did not settle")
+	assert_false(SubsequentRegistration.open(club, "UCL", "2026-11-01"),
+		"the door opened before the phase end")
+	assert_true(SubsequentRegistration.open(club, "UCL", "2027-01-10"), "the door stayed shut")
+	assert_false(SubsequentRegistration.open(club, "UCL", "2027-02-05"),
+		"the door stayed open past 4 February")
+	season.save.set_date("2027-01-10")
+	assert_true(SubsequentRegistration.open(club, "UCL"), "the door ignored the current date")
+	assert_eq(SubsequentRegistration.used("", "UCL"), 0, "an empty club spent a name")
+	assert_eq(SubsequentRegistration.used(club, ""), 0, "an empty competition spent a name")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 0, "a fresh window spent a name")
+	assert_eq(SubsequentRegistration.remaining(club, "UCL"), 3, "the window has no room")
+	var riders := _spare_adults(seller, 5)
+	assert_eq(riders.size(), 5, "the seller had too few spare adults")
+	var first := str(riders[0])
+	assert_false(SubsequentRegistration.listed("", "UCL", first), "an empty club listed a player")
+	assert_false(SubsequentRegistration.listed(club, "UCL", ""), "an empty player was listed")
+	assert_false(SubsequentRegistration.listed(club, "UCL", first), "an unlisted player read listed")
+	assert_false(SubsequentRegistration.record("", "UCL", first), "an empty club stamped a name")
+	assert_false(SubsequentRegistration.record(club, "UCL", ""), "an empty player was stamped")
+	assert_true(SubsequentRegistration.record(club, "UCL", first, "2027-01-10"),
+		"the first name was not stamped")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 1, "the first name was not spent")
+	assert_eq(SubsequentRegistration.remaining(club, "UCL"), 2, "the window lost its room")
+	assert_false(SubsequentRegistration.on_list("", "UCL", club), "an empty player read listed")
+	assert_false(SubsequentRegistration.on_list(first, "UCL", ""), "an empty club read listed")
+	assert_false(SubsequentRegistration.on_list(first, "UCL", club),
+		"a stamp without a list row read on the list")
+	assert_false(SubsequentRegistration.blocked(club, "UCL", first),
+		"a spent window blocked before the cap")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
+		+ "state, reason, deal_id, season_index, u21_exempt) VALUES (?, 'UCL', ?, 'permanent', "
+		+ "'registered', '', '', ?, 0);", [first, club, season.save.season_index()])
+	assert_true(SubsequentRegistration.listed(club, "UCL", first), "a listed player did not read")
+	assert_false(SubsequentRegistration.blocked(club, "UCL", first), "a listed player was blocked")
+	assert_true(SubsequentRegistration.on_list(first, "UCL", club),
+		"a subsequent name on the list was not read")
+	assert_false(SubsequentRegistration.record_if_open(club, "UCL", first, "2027-01-10"),
+		"an already-listed name spent a slot")
+	assert_false(SubsequentRegistration.record_if_open(club, "UCL", str(riders[1]), "2027-02-05"),
+		"a shut door stamped a name")
+	assert_true(SubsequentRegistration.record_if_open(club, "UCL", str(riders[1]), "2027-01-10"),
+		"the open door refused a name")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 2, "the second name was not spent")
+	assert_true(SubsequentRegistration.record(club, "UCL", str(riders[2]), "2027-01-10"),
+		"the third name was not stamped")
+	assert_eq(SubsequentRegistration.used(club, "UCL"), 3, "the window did not reach its cap")
+	assert_false(SubsequentRegistration.record_if_open(club, "UCL", str(riders[3]), "2027-01-10"),
+		"a full window stamped a fourth name")
+	assert_true(SubsequentRegistration.blocked(club, "UCL", str(riders[3])),
+		"the cap did not block a fourth name")
+	assert_false(SubsequentRegistration.blocked("", "UCL", str(riders[3])),
+		"a shut door blocked a name")
+	assert_true(SubsequentRegistration.record(club, "UCL", str(riders[4]), "2027-01-10"),
+		"the witness name was not stamped")
+	assert_false(SubsequentRegistration.on_list(str(riders[4]), "UCL", club),
+		"a stamp without a list row read on the list")
+	var found := false
+	for item in ConstraintListing.check({"scope": "world"}):
+		if str(item.get("id", "")) == "C-ELIG-16":
+			found = true
+	assert_true(found, "the oracle missed a club over the subsequent cap")
+	assert_true(SubsequentRegistration.line(club, "UCL", "2027-01-10").begins_with(
+		"SUBSEQUENT · OPENS 4/FEB"), "the open door printed the wrong line")
+	assert_eq(SubsequentRegistration.line(club, "UCL", "2027-02-05"),
+		"LIST FROZEN · CLOSED 4/FEB/2027", "the shut door printed the wrong line")
+	var window := SubsequentRegistration.window(club, "UCL", "2027-01-10")
+	assert_true(bool(window["open"]), "the window read shut")
+	assert_eq(int(window["cap"]), 3, "the window named another cap")
+	season.close()
+
+
 func test_the_engine_refuses_an_empty_list_call() -> void:
 	assert_true(SquadList.entries("").is_empty(), "an empty club named a list")
 	assert_true(SquadListBootstrap.reading("", "UCL").is_empty(), "an empty club read a list")

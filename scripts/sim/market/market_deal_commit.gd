@@ -188,13 +188,18 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 	for listed_id in SquadList.entries(buyer):
 		if str(listed_id) == competition_id:
 			continue
+		var already := SubsequentRegistration.listed(buyer, str(listed_id), player_id)
 		var checked := SquadListEligibility.verdict(buyer, str(listed_id), player_id)
 		var ok := bool(checked.get("ok", true))
 		var code := "" if ok and not refused else str(checked.get("code", ""))
 		if code == "" and (refused or not ok):
 			code = refused_code
+		var placed := ok and not refused
+		if placed and not already \
+				and not SquadListEligibility.exempt(player_id, str(listed_id)):
+			SubsequentRegistration.record_if_open(buyer, str(listed_id), player_id, date)
 		if not SquadList.register(buyer, str(listed_id), player_id,
-				SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
+				SquadList.REGISTERED if placed else SquadList.INELIGIBLE,
 				code, str(deal.get("id", "")), season_index, kind):
 			writes_ok = false
 	return {"ok": writes_ok, "state": state}

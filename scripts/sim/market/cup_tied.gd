@@ -199,17 +199,9 @@ static func _subsequent_list_a(player_id: String, target: String,
 		competition_id: String) -> bool:
 	if player_id == "" or target == "" or competition_id == "":
 		return false
-	var phase := PLDatabase.row(
-		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
-		+ "AND stage = ?;", [competition_id, LEAGUE_STAGE])
-	var phase_end := str(phase.get("d", ""))
-	if phase_end == "":
+	if not SubsequentRegistration.available():
 		return false
-	var joined := PLDatabase.row(
-		"SELECT MAX(signed_on) AS d FROM deal WHERE player_id = ? AND to_club_id = ? "
-		+ "AND state = 'signed';", [player_id, target])
-	var signed_on := str(joined.get("d", ""))
-	return signed_on != "" and signed_on > phase_end
+	return SubsequentRegistration.on_list(player_id, competition_id, target)
 
 
 static func _qualifying_only(rows: Array) -> bool:

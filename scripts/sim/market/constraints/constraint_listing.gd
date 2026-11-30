@@ -3,7 +3,8 @@ extends RefCounted
 
 
 static func ids() -> Array:
-	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15"]
+	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15",
+		"C-ELIG-16"]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -15,8 +16,23 @@ static func check(ctx: Dictionary) -> Array:
 		"world":
 			return _over_reads_registered() + _override_reads(ctx) + _broken_floors() \
 				+ _unlisted_with_room() + _stale_provisional(ctx) + _signed_reason() \
-				+ _override_release(ctx) + _released()
+				+ _override_release(ctx) + _released() + _subsequent_cap()
 	return []
+
+
+static func _subsequent_cap() -> Array:
+	var out: Array = []
+	if not SubsequentRegistration.available():
+		return out
+	for row in PLDatabase.rows(
+			"SELECT club_id, competition_id, COUNT(*) AS n FROM subsequent_submission "
+			+ "WHERE season_index = ? GROUP BY club_id, competition_id "
+			+ "HAVING n > ? ORDER BY club_id LIMIT 200;",
+			[SubsequentRegistration.season_index(), SubsequentRegistration.CAP]):
+		out.append(ConstraintCommon.breach("C-ELIG-16",
+			"%s holds %d subsequent names at %s" % [str(row.get("club_id", "")),
+				int(row.get("n", 0)), str(row.get("competition_id", ""))]))
+	return out
 
 
 static func _over_reads_registered() -> Array:
