@@ -39,6 +39,7 @@ static func caption(view: Dictionary) -> String:
 
 func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
+	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	var items: Array = []
 	var rounds: Array = view.get("rounds", [])
 	var row_h := tie_height(touch)
@@ -49,9 +50,9 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 		strip.settle(items)
 		return items
 	if columns_at(vp, touch):
-		_column_items(items, rounds, row_h)
+		_column_items(items, rounds, row_h, interest)
 	else:
-		_stack_items(items, rounds, row_h, vp)
+		_stack_items(items, rounds, row_h, vp, interest)
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
@@ -59,7 +60,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
-func _column_items(items: Array, rounds: Array, row_h: float) -> void:
+func _column_items(items: Array, rounds: Array, row_h: float, interest: Dictionary) -> void:
 	var x := 24.0
 	var tallest := 0.0
 	for row in rounds:
@@ -68,7 +69,7 @@ func _column_items(items: Array, rounds: Array, row_h: float) -> void:
 			"rect": Rect2(x, HEADER + 14.0, COL_W, COL_HEAD)})
 		var y := HEADER + 14.0 + COL_HEAD
 		for tie in round_row.get("ties", []):
-			items.append(_tie_item(tie, Rect2(x, y, COL_W, row_h)))
+			items.append(_tie_item(tie, Rect2(x, y, COL_W, row_h), interest))
 			y += row_h + TIE_GAP
 		tallest = maxf(tallest, y)
 		x += COL_W + COL_GAP
@@ -76,7 +77,8 @@ func _column_items(items: Array, rounds: Array, row_h: float) -> void:
 		"rect": Rect2(24.0, tallest, maxf(x - 24.0, COL_W), 1.0)})
 
 
-func _stack_items(items: Array, rounds: Array, row_h: float, vp: Vector2) -> void:
+func _stack_items(items: Array, rounds: Array, row_h: float, vp: Vector2,
+		interest: Dictionary) -> void:
 	var y := HEADER + 16.0
 	for row in rounds:
 		var round_row: Dictionary = row
@@ -84,16 +86,19 @@ func _stack_items(items: Array, rounds: Array, row_h: float, vp: Vector2) -> voi
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		y += 22.0 + 4.0
 		for tie in round_row.get("ties", []):
-			items.append(_tie_item(tie, Rect2(24.0, y, vp.x - 48.0, row_h)))
+			items.append(_tie_item(tie, Rect2(24.0, y, vp.x - 48.0, row_h), interest))
 			y += row_h + TIE_GAP
 		y += ROUND_GAP
 
 
-func _tie_item(tie: Dictionary, rect: Rect2) -> Dictionary:
+func _tie_item(tie: Dictionary, rect: Rect2, interest: Dictionary) -> Dictionary:
 	var data: Dictionary = tie
 	var played := str(data.get("played_fixture", ""))
+	var copy: Dictionary = data.duplicate(true)
+	copy["followed"] = interest.has(str(data.get("home", ""))) \
+		or interest.has(str(data.get("away", "")))
 	return {"id": ("cupmatch:" + played) if played != "" else "", "kind": "tie",
-		"tie": data, "rect": rect}
+		"tie": copy, "rect": rect}
 
 # gd-tools: no cover start
 

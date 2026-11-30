@@ -45,6 +45,7 @@ static func stage(screen: Object) -> Dictionary:
 	for cid in ids:
 		var row := PLRepository.shared().competition(str(cid))
 		comps.append({"id": str(cid), "short": str(row.get("short_name", cid))})
+	var interests: Array = season.record.interest.interests() if season != null else []
 	var tabs: Array = [
 		{"id": "qualifying", "label": "QUALIFYING"},
 		{"id": "table", "label": "LEAGUE PHASE"},
@@ -55,11 +56,11 @@ static func stage(screen: Object) -> Dictionary:
 		"tab": tab, "comps": comps, "tabs": tabs, "touch": bool(screen.touch),
 		"draw_round": draw_round,
 		"table": PLRepository.shared().table(comp) if season != null else [],
-		"qualifying": LeagueEuropeTies.qualifying(comp) if season != null else [],
-		"bracket": LeagueEuropeTies.bracket(comp) if season != null else [],
+		"qualifying": LeagueEuropeTies.qualifying(comp, interests) if season != null else [],
+		"bracket": LeagueEuropeTies.bracket(comp, interests) if season != null else [],
 		"entrants": LeagueEuropeEntries.entrants(save, comp) if save != null else [],
 		"round": str(screen.state.europe.get("round", "")),
-		"interests": season.record.interest.interests() if season != null else []}
+		"interests": interests}
 
 
 static func draw(screen: Object) -> Dictionary:

@@ -8,7 +8,8 @@
     "substitutions",
     "fixtures",
     "market",
-    "match-report"
+    "match-report",
+    "interest"
   ],
   "facts": [
     {
@@ -451,6 +452,21 @@
     {
       "id": "C-MATCH-16",
       "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-01",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-02",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-03",
+      "owner": "interest",
       "cited_by": []
     }
   ]
