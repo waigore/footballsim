@@ -31,6 +31,7 @@ func _initialize() -> void:
 	LeagueCupState.after_played(season, fx)
 	league.show_season(season)
 	await _frames(3)
+	await _shot("knockout_hub")
 	league.screen.pages.show_report(str(fx["id"]))
 	await _shot("knockout_report_pens")
 	print("EXIT pens=", pens, " winner=", str(tie.get("winner", "")))

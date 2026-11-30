@@ -940,7 +940,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "market_ui"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -1280,7 +1280,7 @@ domain = "market_ai"
 # suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "cup_settle"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_settle.gd*"
@@ -1290,11 +1290,11 @@ domain = "cup_settle"
 # edits on the season/cup/Europe suites instead of the whole league UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/data/league_report.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 # Prize by competition (#597): settle module, call-site hooks and purse
 # redirect. Before the league_* / season_settle / market catch-alls so a prize
@@ -1458,11 +1458,11 @@ domain = "save_layer"
 # report schema bump stays inside the five-minute budget.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
-domain = "match_report_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/data/league_save_migrate.gd*"
-domain = "match_report_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "tests/test_league_save.gd*"
@@ -2671,7 +2671,7 @@ domain = "league_ui"
 # thin wiring domain instead of the broad league rule below.
 [[rules]]
 match = "scripts/ui/league_watch.gd*"
-domain = "league_ui"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
