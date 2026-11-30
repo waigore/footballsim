@@ -1128,6 +1128,25 @@ domain = "europe"
 match = "scripts/ui/league_europe*.gd*"
 domain = "europe"
 
+# The Europe hub's Control body and its card/caption widgets (#514). Ahead of
+# the ui/components/** theme rule so a widget edit runs the Europe suites that
+# mount it rather than only the theme suite.
+[[rules]]
+match = "ui/components/europe_card.gd*"
+domain = "europe"
+
+[[rules]]
+match = "ui/components/section_caption.gd*"
+domain = "europe"
+
+[[rules]]
+match = "ui/components/accent_chip.gd*"
+domain = "europe"
+
+[[rules]]
+match = "tests/test_ui_europe_hub.gd*"
+domain = "europe"
+
 # UEFA knockout draws (same-association guard): ahead of the league_*
 # catch-all so a draw edit stays on the small draw/Europe suites.
 [[rules]]
