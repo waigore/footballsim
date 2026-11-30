@@ -9,9 +9,10 @@ both move in the same change. The checker
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
-The report owns how a synthetic event set is drawn. It does not own the
-scoreline, the selection or the availability outcome; those stay with the season
-loop, the lineup and availability domains.
+The report owns how a synthetic event set is drawn. Its goal clips follow that
+event set, so the clips share this domain. The report does not own the scoreline,
+the selection or the availability outcome; those stay with the season loop, the
+lineup and availability domains.
 
 ## The predicates
 
@@ -35,6 +36,9 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-08 | No goal, assist or booking names a player at or after their exit minute. | A, B |
 | C-MATCH-09 | A second yellow in one match is a red send-off: no second-yellow red lacks an earlier booking, and a flagged second-yellow red removes the player at its own minute. | A, B, C |
 | C-MATCH-10 | A report carries at most one yellow per player; a second booking is folded into the red. | A, B, C |
+| C-MATCH-11 | A played fixture carries one goal clip per goal event on its report. | A, B |
+| C-MATCH-12 | A played fixture's clip count equals its saved score, home goals plus away goals. | A, B |
+| C-MATCH-13 | The clips list in minute order and the running score on the last clip is the saved score. | A, B |
 
 ## The defects this domain fixes
 
@@ -53,6 +57,12 @@ Tiers name the proof that owns the predicate:
   booking per player and turns the next into a red marked `second_yellow`, at a
   later minute, and removes the player for the rest of the report. The flag is
   stored in `match_event.second_yellow` so the oracle can check it.
+- **Goal clips short of the scoreline.** `LeagueHighlights.store_auto` walked the
+  goal events and incremented a running score from those rows alone. When the
+  event list fell short of the saved score, the clips were short too, and nothing
+  caught it. The clips now share the report's domain: each played fixture gets
+  one clip per goal event, the clip count matches the saved score, the clips list
+  in minute order and the running score on the last clip is the saved score.
 
 ## Plants and dispatch
 
