@@ -4,15 +4,17 @@ description: |-
   Chat with the Footballsim product owner to accept, revise, or reject one open
   GitHub issue labelled question (usually a design proposal from
   elucidate-design). On accept (as-written or with revisions): rewrite the issue
-  body if needed, comment what changed, remove question, add todo plus bug or
-  enhancement. On reject: close the issue right away. One issue per run. Use when
-  the user asks to clarify a question issue, review a design proposal, accept or
-  reject a wiki clarification, or run the clarify-github-issue skill.
+  body to the feature or bug work-item template (Design Record + Design Changelog
+  stay explicit Acceptance checkboxes), comment what changed, remove question,
+  add todo plus bug or enhancement. On reject: close the issue right away. One
+  issue per run. Use when the user asks to clarify a question issue, review a
+  design proposal, accept or reject a wiki clarification, or run the
+  clarify-github-issue skill.
 
   Examples:
     - no target → pick one open question; interview in chat; accept/reject
     - "#42" or "clarify #42" → that question issue only
-    - "accept with these changes…" → rewrite body; todo + bug|enhancement
+    - "accept with these changes…" → rewrite to feature/bug template; todo + type
 ---
 
 # Clarify GitHub issue (facade)
