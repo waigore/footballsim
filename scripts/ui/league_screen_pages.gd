@@ -155,13 +155,15 @@ func refresh() -> void:
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
 	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
 	var fonts: Dictionary = UiChrome.fonts()
-	screen.body.painter = Callable(owned, str(pose[2])).bind(vp, fonts, content, view)
-	if owned.get("strip") is PlanRowStrip:
-		var strip := owned.get("strip") as PlanRowStrip
-		strip.settle(content)
-		screen.body.attach_layer(strip)
+	var paint_name := str(pose[2])
+	if paint_name != "":
+		screen.body.painter = Callable(owned, paint_name).bind(vp, fonts, content, view)
 	else:
-		screen.body.attach_layer(null)
+		screen.body.painter = Callable()
+	var layer := _layer(owned, pose)
+	if layer is PlanRowStrip:
+		(layer as PlanRowStrip).settle(content)
+	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
@@ -187,6 +189,13 @@ func refresh() -> void:
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
 	screen.queue_redraw()
+
+
+static func _layer(owned: RefCounted, pose: Array) -> Control:
+	if pose.size() > 4 and str(pose[4]) != "":
+		return Callable(owned, str(pose[4])).call() as Control
+	var strip: Variant = owned.get("strip")
+	return strip as Control if strip is Control else null
 
 
 func paint(vp: Vector2) -> void:

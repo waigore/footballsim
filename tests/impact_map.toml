@@ -2353,6 +2353,26 @@ domain = "league_ui"
 match = "scripts/ui/league_podium_view.gd*"
 domain = "league_ui"
 
+# The page book only wires a pose to a sheet's layout/paint; a book edit runs
+# the UI suites that mount those pages, not the whole league sim domain.
+[[rules]]
+match = "scripts/ui/league_book.gd*"
+domain = "league_ui"
+
+# The season podium's Control body and its view model (#514). Ahead of the
+# broad league_* rule so a body edit runs the UI suites that mount it.
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_podium_model.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "tests/test_ui_podium_body.gd*"
+domain = "league_ui"
+
 # The host's match-launch and result-hold collaborators (#513). They read and
 # drive the scene and the hub, not the league engine, so they stay on the hub's
 # thin wiring domain instead of the broad league rule below.
