@@ -1,7 +1,54 @@
 extends GdToolsTest
 
 
+var SAVE_DIR := TestScratch.dir("saves_league_europe_ui_speed")
+var CACHE_DIR := TestScratch.dir("cache_league_europe_ui_speed")
 const SEED := 515151
+
+var opened: Array = []
+var open_ready := false
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_europe_ui_pristine", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	assert_not_null(built, "the Europe UI pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	open_ready = false
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _europe(name: String) -> LeagueSeason:
+	assert_true(open_ready, "the Europe UI pristine was never minted")
+	var previous: LeagueSeason = null
+	if LeagueSeason.active != null:
+		previous = LeagueSeason.active
+	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
 
 
 class PanelStub extends RefCounted:
@@ -37,12 +84,9 @@ class Fake extends RefCounted:
 		pass
 
 
-func _screen(touch: bool = false) -> Fake:
-	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
+func _screen(touch: bool = false, name: String = "Europe UI") -> Fake:
 	var fake := Fake.new()
-	fake.season = LeagueSeason.create("Europe UI", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+	fake.season = _europe(name)
 	fake.touch = touch
 	return fake
 
@@ -330,8 +374,7 @@ class CalFake extends RefCounted:
 
 func test_calendar_filter_keeps_only_one_competition() -> void:
 	var fake := CalFake.new()
-	fake.season = LeagueSeason.create("Europe Cal", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+	fake.season = _europe("Europe Cal")
 	LeagueCalendar.open(fake)
 	assert_gt(fake.state.days_cache.size(), 0, "the calendar has no UEFA nights")
 	var before := fake.state.days_cache.size()
@@ -392,8 +435,7 @@ func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 	assert_eq(bool(fake.state.wizard["uefa"]), false, "wuefa did not flip the UEFA switch")
 	LeagueDoors.press(fake, "wuefa")
 	assert_eq(bool(fake.state.wizard["uefa"]), true, "wuefa did not flip UEFA back on")
-	fake.season = LeagueSeason.create("Europe Door", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+	fake.season = _europe("Europe Door")
 	fake.mode = LeagueScreen.MODE_HUB
 	LeagueDoors.press(fake, "europe:comp:UCL")
 	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE_STAGE, "doors did not route a Europe card")
