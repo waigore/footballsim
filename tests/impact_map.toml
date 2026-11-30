@@ -210,6 +210,19 @@ suites = [
   "test_league_sheets.gd",
 ]
 
+# The season calendar as a Control tree (#514): the board that pools its day
+# grid, chips and league heads, plus the suites that mount the calendar or read
+# the result cards it settles. Narrow for the same tier-1 reason as stats_ui.
+[domains.calendar_ui]
+suites = [
+  "test_ui_calendar_board.gd",
+  "test_league_sheets.gd",
+  "test_ui_result_lines.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -2693,10 +2706,6 @@ match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "league_ui"
 
 [[rules]]
-match = "scripts/ui/league_calendar_view.gd*"
-domain = "league_ui"
-
-[[rules]]
 match = "scripts/ui/league_report_view.gd*"
 domain = "league_ui"
 
@@ -2902,6 +2911,16 @@ domain = "stats_ui"
 [[rules]]
 match = "scripts/ui/stats_board.gd*"
 domain = "stats_ui"
+
+# The calendar screen and the board it pools (#514), ahead of the broad league
+# rule so a calendar edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "calendar_ui"
+
+[[rules]]
+match = "scripts/ui/league_calendar_board.gd*"
+domain = "calendar_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
