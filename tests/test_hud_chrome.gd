@@ -442,10 +442,20 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 	MatchBilling.bind_scene(game, "ENG-MUN1", {"matchday": 5})
 	assert_eq(HudTopBand.billing_name(game, eng), game.billing.chrome_name(),
 		"the card disagrees with the briefing about the competition")
-	assert_eq(game.billing.caption(), "PREMIER LEAGUE · MATCHDAY 5",
+	assert_eq(game.billing.caption(), "PREMIER LEAGUE · GW 5",
 		"the briefing lost its round")
-	assert_eq(HudTopBand.billing_line(game, eng), "PREMIER LEAGUE",
-		"the HUD grew a round a league fixture does not have")
+	assert_eq(game.billing.round_label(), "GW 5", "the round label changed shape")
+	var hub_head := LeagueExtra.league_head_text("PL", 5)
+	var briefing := game.billing.caption()
+	var hud_line := HudTopBand.billing_line(game, eng)
+	assert_eq(hub_head, "PREMIER LEAGUE  ·  GW 5",
+		"the hub names a league round with a word of its own")
+	assert_eq(hud_line, "PREMIER LEAGUE  ·  GW 5",
+		"the HUD dropped the round the briefing names")
+	for line in [hub_head, briefing, hud_line]:
+		assert_true(str(line).contains(MatchBilling.matchday_label(5)),
+			"a surface names the round differently: %s" % line)
+	assert_false(briefing.contains("MATCHDAY"), "the briefing kept a second word for the round")
 
 	for phone in [false, true]:
 		hud.touch = phone

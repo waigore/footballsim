@@ -101,18 +101,21 @@ func prose_name() -> String:
 
 func caption() -> String:
 	if not friendly:
-		var round := round_label()
-		if round != "":
-			return "%s · %s" % [short_name, round]
-		return "%s · MATCHDAY %d" % [short_name, matchday]
+		return "%s · %s" % [short_name, round_label()]
 	if home_short != "" and away_short != "" and home_short != away_short:
 		return "FRIENDLY · %s v %s" % [home_short, away_short]
 	return FRIENDLY_CAPTION
 
 
+static func matchday_label(matchday: int) -> String:
+	return "GW %d" % matchday
+
+
 func round_label() -> String:
-	if round_name == "":
+	if friendly:
 		return ""
+	if round_name == "":
+		return matchday_label(matchday)
 	if leg > 0 and legs > 1:
 		return "%s · %s LEG" % [round_name, _ordinal(leg)]
 	return round_name
