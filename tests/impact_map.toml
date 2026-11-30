@@ -2288,7 +2288,7 @@ match = "scripts/sim/league/availability_*.gd*"
 domain = "availability_constraints"
 
 [[rules]]
-match = "scripts/sim/shared/ban_scope.gd*"
+match = "scripts/sim/shared/ban_scope*.gd*"
 domain = "availability_constraints"
 
 [[rules]]
