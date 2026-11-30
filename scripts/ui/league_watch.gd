@@ -70,8 +70,12 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	briefing = {"home": home, "away": away, "fixture": fixture_id}
 	var season: LeagueSeason = host.season
 	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
-	match_rules = MatchBenchRules.for_fixture(str(fx.get("competition_id", "")),
-		str(fx.get("stage", "")), int(fx.get("leg", 1)))
+	var competition_id := str(fx.get("competition_id", ""))
+	var stage := str(fx.get("stage", ""))
+	var tie_index := LeagueCupTie.tie_index_of(fixture_id)
+	var level := LeagueCupTie.aggregate_level(competition_id, stage, tie_index)
+	match_rules = MatchBenchRules.for_fixture(competition_id, stage,
+		int(fx.get("leg", 1)), level)
 	if port.game != null and "match_rules" in port.game:
 		port.game.match_rules = match_rules.duplicate(true)
 
@@ -111,7 +115,9 @@ func start_watch(home: String, away: String) -> void:
 	match_port.set_match_started(true)
 	match_port.new_match()
 	if port.game != null and "engine" in port.game and port.game.engine != null:
-		port.game.engine.requires_winner = bool(match_rules.get("extra_time", false))
+		var decider := str(match_rules.get("decider", ""))
+		port.game.engine.requires_winner = decider != ""
+		port.game.engine.extra_time_allowed = decider == "extra_time"
 	port.set_paused(false)
 	port.set_hud_visible(true)
 

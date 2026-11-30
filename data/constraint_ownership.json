@@ -9,7 +9,8 @@
     "fixtures",
     "market",
     "match-report",
-    "interest"
+    "interest",
+    "knockout"
   ],
   "facts": [
     {
@@ -487,6 +488,26 @@
     {
       "id": "C-INT-03",
       "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-01",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-02",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-03",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-04",
+      "owner": "knockout",
       "cited_by": []
     }
   ]
