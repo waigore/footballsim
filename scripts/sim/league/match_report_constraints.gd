@@ -71,7 +71,6 @@ static func _collect() -> Array:
 	found.append_array(_one_yellow())
 	found.append_array(_goal_count())
 	found.append_array(_tie_rows())
-	found.append_array(_tie_winner())
 	return found
 
 
@@ -106,18 +105,12 @@ static func _tie_rows() -> Array:
 	for row in PLDatabase.rows(sql, [TieReports.STAGE, CupTied.APPEARANCE]):
 		found.append(breach(ID_TIE_ROWS,
 			"a played tie holds no match events (%s)" % str(row.get("id", ""))))
-	return found
-
-
-static func _tie_winner() -> Array:
-	var found: Array = []
-	var sql := "SELECT id, home_club_id, away_club_id, tie_winner FROM league_fixture "
-	sql += "WHERE stage = ? AND tie_winner <> '' LIMIT 4000;"
-	for row in PLDatabase.rows(sql, [TieReports.STAGE]):
+	var winners := "SELECT id, home_club_id, away_club_id, tie_winner FROM league_fixture "
+	winners += "WHERE stage = ? AND tie_winner <> '' LIMIT 4000;"
+	for row in PLDatabase.rows(winners, [TieReports.STAGE]):
 		var winner := str(row.get("tie_winner", ""))
-		var home := str(row.get("home_club_id", ""))
-		var away := str(row.get("away_club_id", ""))
-		if winner != home and winner != away:
+		if winner != str(row.get("home_club_id", "")) \
+				and winner != str(row.get("away_club_id", "")):
 			found.append(breach(ID_TIE_WINNER,
 				"a tie winner is not one of its clubs (%s)" % str(row.get("id", ""))))
 	return found
