@@ -8,6 +8,8 @@ const PATHS: Array[String] = [
 	"res://scripts/sim/match_engine/match_engine_snapshot.gd",
 
 	"res://scripts/sim/goal/goal_clip_director.gd",
+	"res://scripts/sim/goal/goal_clip_cast.gd",
+	"res://scripts/sim/goal/goal_clip_drive.gd",
 	"res://scripts/sim/match_engine/match_engine_duels.gd",
 	"res://scripts/ui/sheet_pointer.gd",
 	"res://scripts/ui/app_shell_input.gd",
