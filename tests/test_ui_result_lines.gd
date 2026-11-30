@@ -11,14 +11,14 @@ var calendar := LeagueCalendarView.new()
 
 func before_all() -> void:
 	add_child(report.strip)
-	add_child(calendar.strip)
+	add_child(calendar.board)
 
 
 func after_all() -> void:
 	if is_instance_valid(report.strip):
 		report.strip.queue_free()
-	if is_instance_valid(calendar.strip):
-		calendar.strip.queue_free()
+	if is_instance_valid(calendar.board):
+		calendar.board.queue_free()
 
 
 func _fixture(played: bool) -> Dictionary:

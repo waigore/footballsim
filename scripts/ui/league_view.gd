@@ -23,7 +23,7 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_WIZARD: ["start", "wizard_layout", "draw_wizard_body", "draw_wizard_chrome"],
 		LeagueScreen.MODE_LOAD: ["start", "load_layout", "draw_load_body", "draw_load_chrome"],
 		LeagueScreen.MODE_TABLE: ["book", "table_layout", "", "draw_table_chrome", "table_layer"],
-		LeagueScreen.MODE_CALENDAR: ["book", "calendar_layout", "draw_calendar_body",
+		LeagueScreen.MODE_CALENDAR: ["book", "calendar_layout", "",
 			"draw_calendar_chrome", "calendar_layer"],
 		LeagueScreen.MODE_REPORT: ["book", "report_layout", "draw_report_body", "draw_report_chrome",
 			"report_layer"],
