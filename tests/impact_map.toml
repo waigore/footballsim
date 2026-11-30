@@ -137,8 +137,9 @@ suites = [
   "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
-  # The cups list card and its pooled Control tree (#514).
+  # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
   "test_ui_cups.gd",
+  "test_ui_cup_rounds.gd",
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
@@ -2213,6 +2214,11 @@ domain = "shell"
 # The cups list card and the pooled list that lays the cards out (#514).
 [[rules]]
 match = "ui/components/cup_*.gd*"
+domain = "league_ui"
+
+# The gold pill the cup screens draw their DRAW / REVEAL DRAW doors with (#514).
+[[rules]]
+match = "ui/components/chip_pill.gd*"
 domain = "league_ui"
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**

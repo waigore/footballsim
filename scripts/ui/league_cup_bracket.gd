@@ -19,6 +19,8 @@ var hints := DateHints.new()
 
 var names := InterestNames.new()
 
+var strip := CupTieList.new()
+
 
 static func columns_at(vp: Vector2, touch: bool) -> bool:
 	return vp.x >= NARROW and not touch
@@ -104,36 +106,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	UiChrome.text(c, Vector2(24.0, HEADER + 10.0), note, 10, UiChrome.C_DIM, fonts["bold"])
 	hints_out.add(Rect2(24.0, HEADER + 2.0, 300.0, 12.0), "bracket")
 
-
-func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		_view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item["kind"]):
-			"note":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-					11, UiChrome.C_SOFT, med)
-			"col_head", "round_head":
-				_draw_head(c, rect, item["round"], bold, med)
-			"tie":
-				LeagueCupSheet.paint_tie(c, rect, item["tie"], fonts, cache)
-			"extent":
-				pass
-
-
-func _draw_head(c: CanvasItem, rect: Rect2, row: Dictionary, bold: Font, med: Font) -> void:
-	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0), str(row.get("name", "")), 10,
-		UiChrome.C_GOLD, bold)
-	var line := FixtureCalendar.day_label(str(row.get("date", "")))
-	var count := int(row.get("count", 0))
-	if count > 0:
-		line += "  ·  %d TIES" % count
-	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 24.0), line, 9, UiChrome.C_DIM, med)
-	c.draw_rect(Rect2(rect.position.x, rect.position.y + 30.0, rect.size.x, 1.0),
-		Color(1, 1, 1, 0.10))
 
 # gd-tools: no cover end

@@ -165,6 +165,8 @@ func refresh() -> void:
 		(layer as PlanRowStrip).settle(content)
 	if layer is CupList:
 		(layer as CupList).settle(content)
+	if layer is CupTieList:
+		(layer as CupTieList).settle(content)
 	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache

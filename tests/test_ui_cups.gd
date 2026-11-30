@@ -84,8 +84,7 @@ func test_a_pending_draw_shows_the_reveal_chip_on_gold() -> void:
 	assert_eq(card._hint.text, "THE DRAW IS READY", "a pending draw does not say the draw is ready")
 	var chips := _shown(strip._chips)
 	assert_eq(chips.size(), 1, "a pending draw lost its REVEAL DRAW chip")
-	var chip_label := strip._chip_labels[strip._chips.find(chips[0])] as Label
-	assert_eq(chip_label.text, "REVEAL DRAW", "the chip lost its label")
+	assert_eq((chips[0] as ChipPill).label.text, "REVEAL DRAW", "the chip lost its label")
 
 
 func test_a_settled_cup_reads_its_winner_without_a_chip() -> void:
