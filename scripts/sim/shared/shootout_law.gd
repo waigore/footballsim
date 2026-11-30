@@ -1,4 +1,4 @@
-class_name ShootoutRules
+class_name ShootoutLaw
 extends RefCounted
 
 

@@ -1085,7 +1085,7 @@ match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/sim/shared/shootout_rules.gd*"
+match = "scripts/sim/shared/shootout_law.gd*"
 domain = "knockout_constraints"
 
 [[rules]]

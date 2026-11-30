@@ -117,7 +117,7 @@ func _build_shootout_order() -> void:
 		if keeper != null and not keeper.sent_off:
 			ids.append(keeper.id)
 		shootout_ids[t] = ids
-	shootout_limit = ShootoutRules.limit_for(
+	shootout_limit = ShootoutLaw.limit_for(
 		(shootout_ids[0] as Array).size(), (shootout_ids[1] as Array).size())
 
 static func _pen_score(p) -> float:
@@ -126,10 +126,10 @@ static func _pen_score(p) -> float:
 func _take_shootout_kick() -> void:
 	var t: int = shootout.size() % 2
 	var p = _shootout_taker(t)
-	var conversion := ShootoutRules.chance(50.0)
+	var conversion := ShootoutLaw.chance(50.0)
 	var who := ""
 	if p != null:
-		conversion = ShootoutRules.chance(float(p.attr["sho"]))
+		conversion = ShootoutLaw.chance(float(p.attr["sho"]))
 		who = str(p.name)
 	var scored: bool = rng.randf() <= conversion
 	if scored:
@@ -171,7 +171,7 @@ func _shootout_kicks_for(t: int) -> int:
 
 func _shootout_decided() -> bool:
 	var taken := [_shootout_kicks_for(0), _shootout_kicks_for(1)]
-	return ShootoutRules.decided(shootout_score, taken, shootout_limit)
+	return ShootoutLaw.decided(shootout_score, taken, shootout_limit)
 
 func _finish_shootout() -> void:
 	shootout_done = true

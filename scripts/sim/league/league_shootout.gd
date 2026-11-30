@@ -2,15 +2,15 @@ class_name LeagueShootout
 extends RefCounted
 
 
-const ROUND := ShootoutRules.ROUND
+const ROUND := ShootoutLaw.ROUND
 
 
 static func chance(sho: float) -> float:
-	return ShootoutRules.chance(sho)
+	return ShootoutLaw.chance(sho)
 
 
 static func ordered(entries: Array) -> Array:
-	return ShootoutRules.ordered(entries)
+	return ShootoutLaw.ordered(entries)
 
 
 static func xi_takers(club_id: String) -> Array:
@@ -33,15 +33,15 @@ static func xi_takers(club_id: String) -> Array:
 
 
 static func limit_for(home_takers: int, away_takers: int) -> int:
-	return ShootoutRules.limit_for(home_takers, away_takers)
+	return ShootoutLaw.limit_for(home_takers, away_takers)
 
 
 static func decided(score: Array, taken: Array, limit: int) -> bool:
-	return ShootoutRules.decided(score, taken, limit)
+	return ShootoutLaw.decided(score, taken, limit)
 
 
 static func winner_of(pens: Vector2i, home: String, away: String) -> String:
-	return ShootoutRules.winner_of(pens, home, away)
+	return ShootoutLaw.winner_of(pens, home, away)
 
 
 static func settle(seed_value: int, home: String, away: String) -> Vector2i:
