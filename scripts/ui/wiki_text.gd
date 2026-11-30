@@ -16,20 +16,28 @@ static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Col
 	out.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	out.clip_text = true
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	out.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	out.add_theme_font_size_override("font_size", px)
-	out.add_theme_color_override("font_color", ink)
+	style(out, px, bold, ink)
 	parent.add_child(out)
 	return out
 
 
-static func fill(label: Label, text: String, baseline: Vector2, room: float) -> void:
-	label.text = text
+static func style(label: Label, px: int, bold: bool, ink: Color) -> void:
+	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", ink)
+
+
+static func place(label: Label, baseline: Vector2, room: float = 2000.0) -> void:
 	var px: int = label.get_theme_font_size("font_size")
 	var font: Font = label.get_theme_font("font")
 	var ascent: float = font.get_ascent(px) if font != null else float(px)
 	label.position = Vector2(baseline.x, baseline.y - ascent)
 	label.size = Vector2(maxf(room, 0.0), float(px) * 1.4)
+
+
+static func fill(label: Label, text: String, baseline: Vector2, room: float) -> void:
+	label.text = text
+	place(label, baseline, room)
 
 
 static func right(label: Label, text: String, right_x: float, baseline_y: float) -> void:
@@ -40,6 +48,14 @@ static func right(label: Label, text: String, right_x: float, baseline_y: float)
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if font != null else 0.0
 	label.position = Vector2(right_x - w, baseline_y - ascent)
 	label.size = Vector2(maxf(w, 0.0), float(px) * 1.4)
+
+
+static func center(label: Label, text: String, cx: float, baseline_y: float) -> void:
+	label.text = text
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if font != null else 0.0
+	place(label, Vector2(cx - w * 0.5, baseline_y))
 
 
 static func fill_color(label: Label, ink: Color) -> void:
@@ -65,15 +81,20 @@ static func panel(parent: Node, node_name: String, colour: Color, pos: Vector2, 
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	out.position = pos
 	out.size = sz
+	style_panel(out, colour, radius, border, border_w)
+	parent.add_child(out)
+	return out
+
+
+static func style_panel(node: Panel, colour: Color, radius: int = 0,
+		border: Color = Color(0, 0, 0, 0), border_w: int = 0) -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = colour
 	box.set_corner_radius_all(radius)
 	if border_w > 0:
 		box.border_color = border
 		box.set_border_width_all(border_w)
-	out.add_theme_stylebox_override("panel", box)
-	parent.add_child(out)
-	return out
+	node.add_theme_stylebox_override("panel", box)
 
 
 static func dot(parent: Node, node_name: String, colour: Color, centre: Vector2,
