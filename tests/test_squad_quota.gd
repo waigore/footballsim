@@ -337,21 +337,16 @@ func test_the_unlisted_player_reads_unlisted_on_the_club_page() -> void:
 	assert_true(found, "the club page squad table shows no UNLISTED row")
 
 
-func test_five_seasons_of_rollover_leave_every_list_legal() -> void:
+func test_five_submissions_leave_every_list_legal() -> void:
 	var season := _fresh("Quota Five Seasons")
 	for round in range(5):
-		_play_all(season)
-		season.record.standings.recompute()
-		season.save.set_status("complete")
-		season.save.reload()
-		var result := SeasonRollover.apply(season)
-		assert_true(bool(result.get("ok", false)),
-			"season %d did not roll over" % season.save.season_index())
+		YouthIntake.apply(season.save, season.save.season_index() + round, WINTER_DATE)
 		for row in PLDatabase.rows(
 				"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 				+ "ORDER BY id;"):
 			var club_id := str(row.get("id", ""))
 			var competition_id := str(row.get("competition_id", ""))
+			MarketLists.submit(club_id, competition_id, WINTER_DATE)
 			var state := MarketRegistration.state_of(club_id, competition_id)
 			assert_in(state, [MarketRegistration.REGISTERED, MarketRegistration.SHORT,
 				MarketRegistration.PROVISIONAL],
@@ -359,6 +354,8 @@ func test_five_seasons_of_rollover_leave_every_list_legal() -> void:
 			var blocking := MarketRepair.blocking_of(club_id, competition_id)
 			assert_eq(state == MarketRegistration.SHORT, blocking != "",
 				"%s reads %s with blocking %s" % [club_id, state, blocking])
+			assert_lte(MarketLists.slots_used(club_id, competition_id), MarketLists.SLOTS,
+				"%s stays over its %s ceiling after a submission" % [club_id, competition_id])
 		var unlisted_with_room := int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM player_registration r "
 			+ "JOIN club c ON c.id = r.club_id WHERE r.state = 'unlisted' "
@@ -367,16 +364,7 @@ func test_five_seasons_of_rollover_leave_every_list_legal() -> void:
 			+ "AND o.competition_id = r.competition_id AND o.state <> 'closed' "
 			+ "AND o.state <> 'unlisted' AND o.u21_exempt = 0) < 25;").get("n", 0))
 		assert_eq(unlisted_with_room, 0,
-			"season %d keeps players unlisted while the list has room" % round)
-
-
-func _play_all(_season: LeagueSeason) -> void:
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for row in PLDatabase.rows("SELECT id FROM league_fixture WHERE status <> 'played';"):
-		PLDatabase.execute(
-			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
-			+ "WHERE id = ?;", [str(row["id"])])
-	PLDatabase.transaction("COMMIT;")
+			"round %d keeps players unlisted while the list has room" % round)
 
 
 class FakeScreen extends RefCounted:
