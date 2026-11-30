@@ -1267,6 +1267,10 @@ domain = "match_engine"
 # Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
 # edit stays on goal_clips inside five minutes.
 [[rules]]
+match = "scripts/sim/match_engine/match_engine_restarts.gd*"
+domain = "goal_clips"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine.gd*"
 domain = "goal_clips"
 
