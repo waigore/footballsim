@@ -354,7 +354,7 @@ func test_five_submissions_leave_every_list_legal() -> void:
 				MarketRegistration.PROVISIONAL],
 				"%s reads %s at %s" % [club_id, state, competition_id])
 			assert_eq(state == MarketRegistration.SHORT,
-				MarketRepair.blocking_of(club_id, competition_id) != "",
+				MarketRepairFloors.blocking_of(club_id, competition_id) != "",
 				"%s reads %s with a mismatched blocking quota" % [club_id, state])
 			assert_lte(MarketLists.slots_used(club_id, competition_id), MarketLists.SLOTS,
 				"%s stays over its ceiling after a submission" % club_id)
@@ -470,7 +470,7 @@ func test_a_club_inside_the_ceiling_that_breaks_a_floor_reads_short() -> void:
 	assert_in("homegrown_min", reasons, "an empty homegrown count passed the floor")
 	assert_lte(MarketLists.slots_used(club, competition), MarketLists.SLOTS,
 		"the probe list is over the ceiling")
-	assert_eq(MarketRepair.blocking_of(club, competition), "homegrown_min",
+	assert_eq(MarketRepairFloors.blocking_of(club, competition), "homegrown_min",
 		"the reading lost the blocking quota")
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.SHORT,
 		"a list inside the ceiling but short of a floor is not SHORT")
@@ -493,7 +493,7 @@ func test_release_pays_the_payoff_and_leaves_a_free_agent() -> void:
 	var wage := int(contract.get("wage", 0))
 	assert_gt(wage, 0, "the probe player has no wage")
 	var cash_before := MarketFinance.cash(club)
-	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	var out := MarketRepairRelease.release(club, player, competition, WINTER_DATE)
 	assert_true(bool(out.get("ok", false)), "the release refused: %s" % str(out.get("code", "")))
 	var payoff := int(out.get("payoff", 0))
 	assert_gt(payoff, 0, "the release charged nothing")
@@ -522,7 +522,7 @@ func test_release_refuses_to_drop_the_club_below_a_playable_squad() -> void:
 			[str((squad[squad.size() - 1 - index] as Dictionary)["id"])])
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
-	var out := MarketRepair.release(club, player, competition, WINTER_DATE)
+	var out := MarketRepairRelease.release(club, player, competition, WINTER_DATE)
 	assert_false(bool(out.get("ok", true)), "a release dropped the club below eleven")
 	assert_eq(str(out.get("code", "")), "not_safe", "the floor refusal lost its code")
 
@@ -655,10 +655,10 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	assert_false(MarketNews.registration(club, "", competition, "list_full", WINTER_DATE))
 	assert_false(MarketNews.listing(MarketNews.SHED, "", player, competition, WINTER_DATE))
 	assert_false(MarketNews.listing(MarketNews.SHED, club, "", competition, WINTER_DATE))
-	assert_true(MarketRepair.mark_available(club, player, competition, WINTER_DATE))
-	assert_true(MarketRepair.shed_marked(club).has(player))
-	MarketRepair.unmark_available(player)
-	assert_false(MarketRepair.shed_marked(club).has(player))
+	assert_true(MarketRepairMarks.mark_available(club, player, competition, WINTER_DATE))
+	assert_true(MarketRepairMarks.shed_marked(club).has(player))
+	MarketRepairMarks.unmark_available(player)
+	assert_false(MarketRepairMarks.shed_marked(club).has(player))
 	WikiScreenInput._unlist(_fake_screen(), player)
 	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "tail-only unlist left him listed")
@@ -667,4 +667,121 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	WikiScreenInput._relist(_fake_screen(), player)
 	assert_true(MarketRepair.listed_rows("", competition).is_empty())
 	assert_eq(MarketRepair.next_candidate(club, "no-such-comp"), "")
+
+
+func test_the_peeled_repair_helpers_cover_their_edge_paths() -> void:
+	var season := _fresh("Quota Peel Edges")
+	var club := _club()
+	var competition := _competition(club)
+	assert_eq(MarketRepairFloors.blocking_of("", ""), "")
+	assert_eq(MarketRepairFloors.blocking_of(club, ""), "")
+	assert_false(MarketRepairMarks.mark_available(club, "", competition, WINTER_DATE))
+	MarketRepairMarks.unmark_available("")
+	assert_eq(str(MarketRepairRelease.release("", "", competition, WINTER_DATE).get("code", "")),
+		"no_player")
+	assert_eq(str(MarketRepairRelease.release(club, "no-such-player", competition, WINTER_DATE)
+		.get("code", "")), "not_at_club")
+	assert_eq(MarketRepairRelease.payoff_of({"wage": 0}, WINTER_DATE), 0)
+	assert_eq(MarketRepairRelease.payoff_of({"wage": 100, "end_date": ""}, ""), 5200)
+	assert_eq(MarketRepairRelease.payoff_of({"wage": 100, "end_date": "2027-06-30"}, ""), 5200)
+	var before := {
+		"keepers": 2,
+		"slots": 26,
+		"association_code": "ENG",
+		"homegrown": 10,
+		"club_trained": 4,
+		"association": 8,
+		"non_eu": 0,
+	}
+	var after_keeper := before.duplicate()
+	after_keeper["keepers"] = 1
+	assert_false(MarketRepairFloors.floors_hold(club, competition, before, after_keeper))
+	var after_same := before.duplicate()
+	assert_true(MarketRepairFloors.floors_hold(club, competition, before, after_same))
+	var after_short := before.duplicate()
+	after_short["homegrown"] = 0
+	assert_false(MarketRepairFloors.floors_hold(club, competition, before, after_short))
+	var gk_row := {
+		"player_id": "edge-gk",
+		"pos": "GK",
+		"u21_exempt": 0,
+		"homegrown_club_id": club,
+		"club_id": club,
+		"nationality": "Brazil",
+	}
+	var after_counts := MarketRepairFloors.after_counts(before, gk_row)
+	assert_eq(int(after_counts.get("keepers", 0)), 1)
+	assert_eq(MarketRepairFloors.first_floor_broken(club, competition, gk_row), "keeper_min")
+	var youth_row := {
+		"player_id": "edge-youth",
+		"pos": "ST",
+		"u21_exempt": 1,
+		"homegrown_club_id": "",
+		"club_id": club,
+		"nationality": "England",
+	}
+	var after_youth := MarketRepairFloors.after_counts(before, youth_row)
+	assert_eq(int(after_youth.get("slots", 0)), int(before.get("slots", 0)))
+	assert_eq(MarketRepairFloors.stacking_block(club, competition),
+		MarketRepairFloors.floor_short(club, competition))
+	_fill_to(club, competition, MarketLists.SLOTS)
+	_make_over(club, competition)
+	assert_eq(MarketRepairFloors.stacking_block(club, competition),
+		MarketRepairFloors.floor_short(club, competition))
+	assert_ne(MarketRepairFloors.first_floor_broken(club, competition, {}), "")
+	var keepers := PLDatabase.rows(
+		"SELECT r.player_id FROM player_registration r JOIN player p ON p.id = r.player_id "
+		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state = 'registered' "
+		+ "AND p.pos = 'GK' ORDER BY r.player_id;", [club, competition])
+	assert_gte(keepers.size(), 2, "the probe club lists fewer than two keepers")
+	while keepers.size() > 2:
+		var drop := str((keepers.pop_back() as Dictionary).get("player_id", ""))
+		PLDatabase.execute(
+			"UPDATE player_registration SET state = 'closed' WHERE player_id = ? "
+			+ "AND competition_id = ?;", [drop, competition])
+	var keeper := str(PLDatabase.row(
+		"SELECT r.player_id FROM player_registration r JOIN player p ON p.id = r.player_id "
+		+ "JOIN player_contract c ON c.player_id = r.player_id AND c.status = 'active' "
+		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state = 'registered' "
+		+ "AND p.pos = 'GK' AND c.club_id = ? ORDER BY r.player_id LIMIT 1;",
+		[club, competition, club]).get("player_id", ""))
+	assert_true(keeper != "", "the probe club has no contracted keeper left on the list")
+	var unsafe := MarketRepair.shed(club, keeper, competition, WINTER_DATE)
+	assert_false(bool(unsafe.get("ok", true)), "shedding a floor keeper was allowed")
+	assert_eq(str(unsafe.get("code", "")), "keeper_min")
+	var list_unsafe := MarketLists.repair(club, keeper, competition)
+	assert_false(bool(list_unsafe.get("ok", true)), "the list repair dropped a floor keeper")
+	assert_eq(str(list_unsafe.get("code", "")), "keeper_min")
+	assert_eq(str(MarketRepairRelease.release(club, keeper, competition, WINTER_DATE)
+		.get("code", "")), "not_safe")
+	var player := str(PLDatabase.row(
+		"SELECT r.player_id FROM player_registration r JOIN player p ON p.id = r.player_id "
+		+ "JOIN player_contract c ON c.player_id = r.player_id AND c.status = 'active' "
+		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state = 'registered' "
+		+ "AND r.u21_exempt = 0 AND p.pos <> 'GK' AND c.club_id = ? "
+		+ "ORDER BY r.player_id LIMIT 1;",
+		[club, competition, club]).get("player_id", ""))
+	assert_true(player != "", "the probe list lost its contracted field players")
+	var cash_now := MarketFinance.cash(club)
+	if cash_now > 0:
+		MarketFinance.post_in_season(club, WINTER_DATE, 0, MarketFinance.KIND_FEE, -cash_now,
+			"drain", "", "")
+		MarketFinance.invalidate()
+	assert_eq(str(MarketRepairRelease.release(club, player, competition, WINTER_DATE)
+		.get("code", "")), "no_cash")
+	assert_true(MarketRepairMarks.mark_available(club, player, competition, WINTER_DATE))
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player])
+	MarketAi._accept_shed_offer(club, WINTER_DATE)
+	assert_false(MarketRepairMarks.shed_marked(club).has(player))
+	for row in keepers:
+		PLDatabase.execute(
+			"UPDATE player_registration SET state = 'closed' WHERE player_id = ? "
+			+ "AND competition_id = ?;",
+			[str((row as Dictionary).get("player_id", "")), competition])
+	PLDatabase.execute(
+		"UPDATE player SET homegrown_club_id = ? WHERE club_id = ?;", [club, club])
+	PLDatabase.execute(
+		"UPDATE player_registration SET homegrown_club_id = ? WHERE club_id = ? "
+		+ "AND competition_id = ?;", [club, club, competition])
+	assert_eq(MarketRepairFloors.floor_short(club, competition), "keeper_min")
 
