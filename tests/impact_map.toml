@@ -534,6 +534,7 @@ suites = [
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
+  "test_impact_map.gd",
 ]
 
 # The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
@@ -1280,7 +1281,7 @@ domain = "market_ai"
 # suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_settle.gd*"
@@ -1379,7 +1380,7 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
