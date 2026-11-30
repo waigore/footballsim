@@ -16,7 +16,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var gameweeks := {}
 	for cid in save.actives:
 		var rows := season.record.fixtures.on(date, str(cid))
-		var gw := save.matchday()
+		var gw := LeagueSaveMeta.matchday(save)
 		if not rows.is_empty():
 			gw = int(rows[0]["matchday"])
 		gameweeks[str(cid)] = gw
@@ -42,13 +42,13 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var league_total := league_played + season.record.fixtures.unplayed()
 	return {
 		"slug": save.slug,
-		"name": save.name(),
+		"name": LeagueSaveMeta.display_name(save),
 		"status": save.status(),
 		"season_index": save.season_index(),
-		"season_label": save.season_label(),
+		"season_label": LeagueSaveMeta.season_label(save),
 		"date": date,
 		"day": FixtureCalendar.day_label(date),
-		"matchday": save.matchday(),
+		"matchday": LeagueSaveMeta.matchday(save),
 		"fixtures": season.record.fixtures.on(date),
 		"pending": season.record.fixtures.pending_upto(date),
 		"table": tables.get(primary, []),
@@ -61,7 +61,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"rounds": season.record.fixtures.completed_matchdays(primary),
 		"can_suggest": ready > 0,
 		"interests": season.record.interest.interests(),
-		"advance_mode": save.advance_mode(),
+		"advance_mode": LeagueSaveMeta.advance_mode(save),
 		"rules": season.rules.duplicate(true),
 		"rules_by": season.rules_by.duplicate(true),
 		"complete": complete,

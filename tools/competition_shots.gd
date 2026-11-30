@@ -49,7 +49,7 @@ func _initialize() -> void:
 	await _shot("issue209_briefing_league")
 	_print_caption(scene.prematch.screen.view, "league briefing")
 	season.save.set_date(str(fixture["kickoff"]))
-	season.save.set_matchday(int(fixture["matchday"]))
+	LeagueSaveMeta.set_matchday(season.save, int(fixture["matchday"]))
 	league.show_season(season)
 	season.set_watch(str(fixture["id"]), true)
 	MatchBilling.bind_scene(scene, home, fixture)

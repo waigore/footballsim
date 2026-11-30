@@ -324,7 +324,7 @@ func test_reputation_is_bounded_and_recomputed_at_rollover() -> void:
 	var club_id := _club()
 	var clubs := 20
 	var played := season.save.season_index()
-	season.save.set_season(played + 1, "next")
+	LeagueSaveMeta.set_season(season.save, played + 1, "next")
 	PLDatabase.execute("INSERT OR REPLACE INTO season_archive (season_index, competition_id, "
 		+ "club_id, club_name, position, played, won, drawn, lost, gf, ga, points) "
 		+ "VALUES (?, 'PL', ?, 'Club', 20, 0, 0, 0, 0, 0, 0, 0);", [played, club_id])

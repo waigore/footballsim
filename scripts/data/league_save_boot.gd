@@ -92,7 +92,7 @@ static func open(slug_or_path: String) -> LeagueSave:
 	if save.meta.is_empty():
 		PLDatabase.reset()
 		return null
-	if not save.theme_ready():
+	if not LeagueSaveMeta.theme_ready(save):
 		LeagueSave.last_error = LeagueSave.NEW_SAVE_MESSAGE
 		PLDatabase.reset()
 		return null

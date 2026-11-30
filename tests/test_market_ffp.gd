@@ -120,7 +120,7 @@ func test_season_one_is_monitored_and_never_sanctioned() -> void:
 func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
 	var season := _fresh("FFP Embargo")
 	var club_id := _club()
-	season.save.set_season(1, "2027-28")
+	LeagueSaveMeta.set_season(season.save, 1, "2027-28")
 	_breach(club_id, 1)
 	assert_true(MarketFFPMeasure.sanctioned(club_id, 1), "the club is not over the line")
 	var competition_id := _competition(club_id)
@@ -134,7 +134,7 @@ func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
 		1, DATE)
 	assert_false(bool(out.get("ok", false)), "an embargoed club registered a signing")
 	assert_eq(str(out.get("code", "")), MarketDealRules.FFP, "the refusal does not name FFP")
-	season.save.set_season(0, "2026-27")
+	LeagueSaveMeta.set_season(season.save, 0, "2026-27")
 
 
 func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -> void:
@@ -153,8 +153,8 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 		"the booked points are not the rule's deduction")
 	assert_eq(MarketFFPSanctions.apply_at_table_start(competition_id, next + 1), 1,
 		"the table start did not apply the booked points")
-	var label := season.save.season_label()
-	season.save.set_season(next + 1, label)
+	var label := LeagueSaveMeta.season_label(season.save)
+	LeagueSaveMeta.set_season(season.save, next + 1, label)
 	season.record.standings.recompute()
 	var points := int(PLDatabase.row(
 		"SELECT points FROM league_table WHERE club_id = ? AND competition_id = ?;",
@@ -167,7 +167,7 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 	assert_eq(again, -MarketFFPMeasure.deduction_points(), "a recompute applied the deduction twice")
 	assert_eq(MarketFFPSanctions.apply_at_table_start(competition_id, next + 1), 0,
 		"a second table start re-applied the deduction")
-	season.save.set_season(0, label)
+	LeagueSaveMeta.set_season(season.save, 0, label)
 
 
 func test_the_sheet_headroom_is_the_value_the_commit_check_uses() -> void:
@@ -222,7 +222,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var to := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
-	season.save.set_season(1, "2027-28")
+	LeagueSaveMeta.set_season(season.save, 1, "2027-28")
 	_breach(to, 1)
 	PLDatabase.execute("UPDATE club_finance SET cash = 500000000 WHERE club_id = ?;", [to])
 	assert_true(MarketFFPMeasure.sanctioned(to, 1), "the buyer is not over the line")
@@ -237,7 +237,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 	assert_eq(str(agreed.get("reason", "")), MarketDealRules.FFP, "the deal does not name FFP")
 	var sheet := _kv_value(WikiModel.page(WikiModel.TEAM, to), "FFP HEADROOM")
 	assert_true(sheet != "", "the finance sheet shows no headroom")
-	season.save.set_season(0, "2026-27")
+	LeagueSaveMeta.set_season(season.save, 0, "2026-27")
 
 
 func test_the_month_tick_embargoes_and_books() -> void:
@@ -246,13 +246,13 @@ func test_the_month_tick_embargoes_and_books() -> void:
 	var competition_id := _competition(club_id)
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	_breach(club_id, 1)
-	season.save.set_season(1, "2027-28")
+	LeagueSaveMeta.set_season(season.save, 1, "2027-28")
 	var out := MarketFFPSanctions.tick(season.save, DATE)
 	assert_gte(int(out.get("embargoed", 0)), 1, "the month tick found no embargoed club")
 	assert_gte(int(out.get("booked", 0)), 1, "the month tick booked no deduction")
 	var pending := MarketFFPSanctions.pending(club_id, competition_id, 2)
 	assert_false(pending.is_empty(), "the tick did not book a next-season deduction")
-	season.save.set_season(0, "2026-27")
+	LeagueSaveMeta.set_season(season.save, 0, "2026-27")
 
 
 func test_a_monitored_season_tick_books_nothing() -> void:

@@ -32,7 +32,7 @@ func _initialize() -> void:
 	# Follow the club, then make sure the day it plays is the day on screen.
 	season.set_interest(CLUB, true)
 	season.save.set_date(season.record.fixtures.all(3)[0]["kickoff"])
-	season.save.set_matchday(3)
+	LeagueSaveMeta.set_matchday(season.save, 3)
 	league.screen.refresh()
 	await _shot("interest_hub")
 	league.screen.click("table")

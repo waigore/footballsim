@@ -41,12 +41,12 @@ func _initialize() -> void:
 	league.show_season(season, true)
 	_pose(league)
 	await _shot("season_rollover_podium_%s" % tag)
-	var before := "%s %s" % [season.save.season_label(), season.save.current_date()]
+	var before := "%s %s" % [LeagueSaveMeta.season_label(season.save), season.save.current_date()]
 	league.screen.click("season:new")
 	_pose(league)
 	await _frames(8)
 	await _shot("season_rollover_hub_%s" % tag)
-	print("EXIT ", tag, " from=", before, " label=", season.save.season_label(),
+	print("EXIT ", tag, " from=", before, " label=", LeagueSaveMeta.season_label(season.save),
 		" index=", season.save.season_index(), " date=", season.save.current_date(),
 		" unplayed=", season.record.fixtures.unplayed())
 	var slug := season.save.slug

@@ -182,7 +182,7 @@ func matchday_of(date: String) -> int:
 		gw = maxi(gw, int(fx["matchday"]))
 	if gw > 0:
 		return gw
-	return save.matchday()
+	return LeagueSaveMeta.matchday(save)
 
 
 func report(fixture_id: String) -> Dictionary:
