@@ -277,6 +277,12 @@ func test_rollover_dispatches_interest_and_surfaces_mark_followed() -> void:
 		if bool(tie.get("followed", false)):
 			marked = true
 	assert_true(marked, "the cup bracket did not mark a followed tie")
+	var card := CupTieCard.new()
+	card.size = Vector2(400, 44)
+	card.show_tie({"home": followed, "away": "x", "home_name": "Home", "away_name": "Away",
+		"played": false, "followed": true, "legs": 1})
+	assert_eq((card.get_node("ToPlay") as Label).text, "FOLLOWED",
+		"the cup-tie card did not show FOLLOWED")
 	var europe := _europe_stage(season)
 	assert_true((europe.get("interests", []) as Array).size() >= 2,
 		"the Europe stage dropped the shortlist")
