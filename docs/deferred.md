@@ -24,7 +24,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
 | Contracts, windows, money, deals, loans | #441–#447 |
 | Market AI; youth; news; god UX; sandbox | #450–#453, #473 |
-| Registration; permits; FFP; U21 freeze | DR-20261128-41 / 42 / 29-02; #448–#449 |
+| Registration; permit table; list repair; FFP; U21 | DR-20261128-41/42/29-02; DR-20261130-03/04; #448–#449/#713/#677 |
 | Moves across encyclopedia / XI / ledger | #454; #581 |
 | Constraint registry; amortisation | DR-20261129-04; #587–#588 |
 | Cup-tied; cup AUTO cards / availability | #622; DR-20261129-10 |

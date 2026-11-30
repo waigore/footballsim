@@ -132,6 +132,46 @@ static func build(blocks: Array, width: float, compact: bool = false,
 	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
 
 
+static func name_zones(row: Dictionary, rect: Rect2) -> Array:
+	var target: Dictionary = row.get("target", {})
+	if str(target.get("page", "")) != WikiModel.TEAM:
+		return []
+	if str(row.get("k", "")) == "chip":
+		return [{"rect": rect, "id": str(target.get("id", ""))}]
+	var idx := int(row.get("club_cell", -1))
+	var cells: Array = row.get("cells", [])
+	if idx < 0 or idx >= cells.size():
+		return []
+	var widths: Array = row["widths"]
+	var inner: float = rect.size.x - 6.0
+	var x: float = rect.position.x + 6.0
+	for i in range(idx):
+		x += inner * float(widths[i])
+	return [{
+		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
+		"id": str(target["id"]),
+	}]
+
+
+static func date_zones(row: Dictionary, top: float) -> Array:
+	if str(row.get("k", "")) != "trow":
+		return []
+	var dates: Dictionary = row.get("dates", {})
+	if dates.is_empty():
+		return []
+	var widths: Array = row["widths"]
+	var cells: Array = row.get("cells", [])
+	var rect: Rect2 = row["rect"]
+	var x := rect.position.x + 6.0
+	var out: Array = []
+	for i in range(cells.size()):
+		var cw: float = (rect.size.x - 6.0) * float(widths[i])
+		if dates.has(i):
+			out.append({"rect": Rect2(x, top + 2.0, cw, rect.size.y - 4.0), "date": str(dates[i])})
+		x += cw
+	return out
+
+
 static func _widths(block: Dictionary, count: int) -> Array:
 	if block.has("widths"):
 		var given: Array = block["widths"]

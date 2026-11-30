@@ -312,6 +312,21 @@ func test_a_newer_save_still_opens_with_its_own_schema() -> void:
 	assert_true(_columns().has("home_played"), "the newer save lost its table columns")
 
 
+func test_a_save_missing_its_base_tables_still_opens() -> void:
+	var save := _fresh("Missing Tables")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	var slug := save.slug
+	PLDatabase.execute("DROP TABLE save_competition;")
+	PLDatabase.execute("DELETE FROM save_meta WHERE key = 'competitions';")
+	PLDatabase.execute("DROP INDEX IF EXISTS league_fixture_comp_idx;")
+	PLDatabase.execute("ALTER TABLE league_fixture DROP COLUMN competition_id;")
+	LeagueSave.close()
+	var reopened := LeagueSave.open(slug)
+	assert_not_null(reopened, "a save missing its base tables refused to open")
+	assert_eq(reopened.competition_ids(), ["PL"], "the repair guessed the wrong competition")
+	reopened.close()
+
+
 func test_a_report_keeps_its_penalty_tag_across_a_reopen() -> void:
 	var save := _fresh("Penalty Tags")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
