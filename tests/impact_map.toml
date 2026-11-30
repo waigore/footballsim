@@ -1250,6 +1250,26 @@ domain = "fixtures_constraints"
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
 
+# The play-off / play-out / Relegation tie builders (#694): the only behaviour
+# here that the report domain proves is the extra-time leg keys the tie writer
+# reads, so these files ride the match-report and pyramid suites rather than the
+# whole league group. Before the league_* catch-all.
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_segunda.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_serie_b.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_relegation.gd*"
+domain = "match_report_constraints"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
