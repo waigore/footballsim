@@ -2213,7 +2213,7 @@ domain = "shell"
 
 # The cups list card and the pooled list that lays the cards out (#514).
 [[rules]]
-match = "ui/components/cup_*.gd*"
+match = "scripts/ui/cup_*.gd*"
 domain = "league_ui"
 
 # The gold pill the cup screens draw their DRAW / REVEAL DRAW doors with (#514).
