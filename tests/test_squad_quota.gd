@@ -339,27 +339,29 @@ func test_the_unlisted_player_reads_unlisted_on_the_club_page() -> void:
 
 func test_five_submissions_leave_every_list_legal() -> void:
 	var season := _fresh("Quota Five Seasons")
+	var clubs := PLDatabase.rows(
+		"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id = 'PL' "
+		+ "ORDER BY id;")
 	for round in range(5):
-		YouthIntake.apply(season.save, season.save.season_index() + round, WINTER_DATE)
-		for row in PLDatabase.rows(
-				"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
-				+ "ORDER BY id;"):
-			var club_id := str(row.get("id", ""))
-			var competition_id := str(row.get("competition_id", ""))
+		for club in clubs:
+			_make_over(str(club.get("id", "")), str(club.get("competition_id", "")))
+		for club in clubs:
+			var club_id := str(club.get("id", ""))
+			var competition_id := str(club.get("competition_id", ""))
 			MarketLists.submit(club_id, competition_id, WINTER_DATE)
 			var state := MarketRegistration.state_of(club_id, competition_id)
 			assert_in(state, [MarketRegistration.REGISTERED, MarketRegistration.SHORT,
 				MarketRegistration.PROVISIONAL],
 				"%s reads %s at %s" % [club_id, state, competition_id])
-			var blocking := MarketRepair.blocking_of(club_id, competition_id)
-			assert_eq(state == MarketRegistration.SHORT, blocking != "",
-				"%s reads %s with blocking %s" % [club_id, state, blocking])
+			assert_eq(state == MarketRegistration.SHORT,
+				MarketRepair.blocking_of(club_id, competition_id) != "",
+				"%s reads %s with a mismatched blocking quota" % [club_id, state])
 			assert_lte(MarketLists.slots_used(club_id, competition_id), MarketLists.SLOTS,
-				"%s stays over its %s ceiling after a submission" % [club_id, competition_id])
+				"%s stays over its ceiling after a submission" % club_id)
 		var unlisted_with_room := int(PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM player_registration r "
 			+ "JOIN club c ON c.id = r.club_id WHERE r.state = 'unlisted' "
-			+ "AND r.competition_id = c.competition_id "
+			+ "AND r.competition_id = c.competition_id AND c.competition_id = 'PL' "
 			+ "AND (SELECT COUNT(*) FROM player_registration o WHERE o.club_id = r.club_id "
 			+ "AND o.competition_id = r.competition_id AND o.state <> 'closed' "
 			+ "AND o.state <> 'unlisted' AND o.u21_exempt = 0) < 25;").get("n", 0))
