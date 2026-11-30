@@ -1041,9 +1041,11 @@ domain = "save"
 match = "scripts/ui/league_panel*.gd*"
 domain = "market_ui"
 
+# Report play doors / loading (#780): ahead of league_ui so a clip-label edit
+# stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "league_ui"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -1066,6 +1068,12 @@ domain = "market_ui"
 [[rules]]
 match = "scripts/ui/league_screen_pages.gd*"
 domain = "league_ui"
+
+# Clip loading flag on the hub screen (#780). Ahead of league_screen*.gd* so a
+# loading-state edit stays on goal_clips, not market_ui.
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_screen*.gd*"
@@ -1178,9 +1186,11 @@ domain = "match_engine"
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
 domain = "match_engine"
 
+# Directed clip runs mute manager/goal hooks (#780). Ahead of match_laws so a
+# directed-mode edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_rules.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
@@ -1198,14 +1208,16 @@ domain = "knockout_constraints"
 match = "scripts/sim/shared/match_stats.gd*"
 domain = "match_stats"
 
+# Directed clip clock and side seeding (#780). Ahead of match_laws so a
+# directed-mode edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
-# Snapshot serialize peeled off the clock: same laws suites still cover it.
+# Referee facing on the clip pack snapshot (#780). Ahead of match_laws.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
 # Extra time and shootouts: the decider lane rides the clock it extends, and
 # its own lines ride with it. The watched decider (#702) owns the engine lane so
@@ -1222,29 +1234,35 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
 
+# Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
+# edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/shared/match_restarts.gd*"
 domain = "match_engine"
 
+# Directed flag and squad_sides (#780). Ahead of match_engine so a directed-mode
+# edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
+# Clip XI override via squad_sides (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_squad.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_pitch.gd*"
 domain = "match_engine"
 
+# Official margin shared with clip constraint packs (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_presentation.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match/match_ai.gd*"
@@ -2100,11 +2118,11 @@ domain = "lineup_constraints"
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
 
-# Interest domain wiring on the oracle seam (#638). Ahead of constraint_* so
-# registering interest on rollover stays on the interest suites.
+# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
+# clip_draw registration stays on match_report suites, not knockout.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "knockout_constraints"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
@@ -2786,9 +2804,11 @@ domain = "league_ui"
 match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "league_ui"
 
+# Report clip_loading pose (#780). Ahead of league_ui so a loading-state edit
+# stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_report_view.gd*"
-domain = "league_ui"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_podium_view.gd*"
@@ -2826,12 +2846,11 @@ domain = "league_ui"
 match = "tests/test_ui_podium_body.gd*"
 domain = "league_ui"
 
-# The host's match-launch and result-hold collaborators (#513). They read and
-# drive the scene and the hub, not the league engine, so they stay on the hub's
-# thin wiring domain instead of the broad league rule below.
+# Engine-directed report clip build (#780). Ahead of the league catch-all so a
+# director-wait edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_watch.gd*"
-domain = "knockout_constraints"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
@@ -3030,6 +3049,12 @@ domain = "league_ui"
 [[rules]]
 match = "scripts/ui/result_*.gd*"
 domain = "league_ui"
+
+# Report play-door loading gate (#780). Ahead of league_* so a door edit stays
+# on goal_clips inside five minutes.
+[[rules]]
+match = "scripts/ui/league_goal_doors.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
