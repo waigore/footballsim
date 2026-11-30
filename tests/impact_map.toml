@@ -459,6 +459,11 @@ suites = [
   "test_match_report_constraints.gd",
   "test_match_report_fuzz.gd",
   "test_league_rules.gd",
+  # The pyramid suites settle play-offs and relegations, so they see the tie
+  # reports the oracle now checks (#694).
+  "test_german_relegation.gd",
+  "test_italian_pyramid.gd",
+  "test_spanish_pyramid.gd",
 ]
 
 # The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
@@ -1932,6 +1937,13 @@ domain = "availability_constraints"
 # plant loader and the registry. match_events.gd is remapped above.
 [[rules]]
 match = "scripts/sim/league/match_report_*.gd*"
+domain = "match_report_constraints"
+
+# A tie's synthetic report (#694): the writer that gives every played
+# play-off / play-out / relegation leg a full AUTO report. Rides the report
+# oracle suite because that is what proves the rows lawful.
+[[rules]]
+match = "scripts/sim/league/tie_reports.gd*"
 domain = "match_report_constraints"
 
 [[rules]]

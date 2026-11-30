@@ -149,6 +149,8 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 		extra_time = true
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
+		final_leg["home_extra"] = et.x
+		final_leg["away_extra"] = et.y
 		final_leg["extra_time"] = true
 		if str(final_leg["home"]) == str(high["club_id"]):
 			high_goals += et.x

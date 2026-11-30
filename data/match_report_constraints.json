@@ -90,6 +90,20 @@
       "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-15",
+      "text": "Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-16",
+      "text": "The tie winner still matches the score, extra time and penalties rule; the report never changes it.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
     }
   ]
 }
