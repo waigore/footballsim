@@ -68,9 +68,9 @@ on a plant id missing from the registry, an unknown scope, or no control plant.
 ## Dispatch
 
 `MatchReportConstraints.scan("report"|"clips")` plus inert `after_report()` /
-`after_clips(fixture_id)` gated by `audit_enabled`. The facade owns the registry;
-`MatchReportEventChecks` holds the event and card checks, `MatchReportTieChecks`
-the tie legs and `MatchReportClips` the clips. Tests call `scan` on a seeded save.
+`after_clips(fixture_id)` gated by `audit_enabled`. Facade owns registry;
+`MatchReportEventChecks` events/cards, `MatchReportTieChecks` tie legs,
+`MatchReportClips` clips. Tests call `scan` on a seeded save.
 
 ## Wiki
 
