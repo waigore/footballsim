@@ -2,12 +2,13 @@ class_name WikiStripRow
 extends Control
 
 
-var _pool: Array = []
+var _pool: WikiNodePool
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
+	_pool = WikiNodePool.new(self, "Chip", WikiNodePool.Kind.CHIP)
 
 
 func settle(rects: Array, chips: Array, short: bool, scroll: float, view_w: float,
@@ -19,7 +20,7 @@ func settle(rects: Array, chips: Array, short: bool, scroll: float, view_w: floa
 		var left: float = local.position.x - scroll
 		if view_w >= 0.0 and (left + local.size.x <= 0.0 or left >= view_w):
 			continue
-		var node := _node(used)
+		var node := _pool.take(used) as WikiStripChip
 		used += 1
 		var rect := Rect2(left, local.position.y, local.size.x, local.size.y)
 		var chip: Dictionary = chips[i]
@@ -31,14 +32,4 @@ func settle(rects: Array, chips: Array, short: bool, scroll: float, view_w: floa
 		node.show_chip(rect, label, accent,
 			followed.has(str((chip.get("target", {}) as Dictionary).get("id", ""))),
 			inside and rect.has_point(mouse))
-	for i in range(used, _pool.size()):
-		(_pool[i] as Control).visible = false
-
-
-func _node(index: int) -> WikiStripChip:
-	while _pool.size() <= index:
-		var node := WikiStripChip.new()
-		node.name = "Chip%d" % _pool.size()
-		add_child(node)
-		_pool.append(node)
-	return _pool[index]
+	_pool.hide_from(used)
