@@ -99,6 +99,24 @@ static func return_loan(loan_id: String, date: String) -> Dictionary:
 	return answer(loan_id)
 
 
+static func recall(loan_id: String, date: String) -> Dictionary:
+	var loan := MarketLoanRecords.load(loan_id)
+	if loan.is_empty():
+		return {"ok": false, "reason": "no_loan"}
+	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
+		return answer(loan_id)
+	if str(loan.get("option_kind", "none")) == "obligation":
+		var refused := answer(loan_id)
+		refused["ok"] = false
+		refused["reason"] = "recall_obligation"
+		return refused
+	var out := return_loan(loan_id, date)
+	if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
+		MarketLoanRecords.update(loan_id, {"return_reason": "god_recall"})
+		out["reason"] = "god_recall"
+	return out
+
+
 static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
@@ -175,6 +193,8 @@ static func answer(loan_id: String) -> Dictionary:
 		"wage_parent": int(loan.get("wage_parent", 0)),
 		"wage_loanee": int(loan.get("wage_loanee", 0)),
 		"end_date": str(loan.get("end_date", "")),
+		"returned_on": str(loan.get("returned_on", "")),
+		"return_reason": str(loan.get("return_reason", "")),
 		"option_kind": str(loan.get("option_kind", "none")),
 		"buy_fee": int(loan.get("buy_fee", 0)),
 		"years": maxi(int(loan.get("years", 3)), 1),

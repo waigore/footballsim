@@ -659,3 +659,60 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 		"BLOCK WINDOW did not land")
 	LeagueMarketDoors.open_war(fake, "")
 	assert_eq(fake.war_id, block_id, "an empty war door cleared the screen")
+
+
+func _loan_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
+	var wage := int(MarketDealRecords.active_contract(player_id).get("wage", 5000))
+	var terms := {"wage": wage, "wage_loanee": wage / 2, "start_date": DATE,
+		"end_date": "2027-05-31", "fee": 0, "option_kind": "none", "buy_fee": 0,
+		"trigger_kind": "", "trigger_value": ""}
+	for key in overrides:
+		terms[key] = overrides[key]
+	return terms
+
+
+func test_the_hub_carries_the_on_loan_band_and_the_recall_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[0])
+	var loanee := str(clubs[1])
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the hub loan did not seal")
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	assert_gte((hub.get("loans", []) as Array).size(), 1, "the hub lost its ON LOAN band")
+	var recall_door := ""
+	var kinds := {}
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		kinds[str(item["kind"])] = true
+		if str(item.get("id", "")).begins_with("god:recall:"):
+			recall_door = str(item["id"])
+	assert_true(kinds.has("loan"), "the hub layout lost its loan row")
+	assert_eq(recall_door, "god:recall:" + str(sealed.get("loan", "")),
+		"the recall door names no loan")
+	LeagueMarketDoors.god(fake, "recall:" + str(sealed.get("loan", "")))
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
+		"club_id", "")), parent, "the hub recall did not bring him home")
+
+
+func test_a_compulsory_loan_shows_no_recall_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[2])
+	var loanee := str(clubs[3])
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player, {"option_kind": "obligation", "buy_fee": 2_000_000,
+			"trigger_kind": "appearances_n", "trigger_value": "10"}), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the compulsory loan did not seal")
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		assert_false(str(item.get("id", "")).begins_with("god:recall:"),
+			"a compulsory loan still shows a recall door")
+	assert_eq(str(MarketLoans.recall(str(sealed.get("loan", "")), DATE).get("reason", "")),
+		"recall_obligation", "the recall cut through a compulsory buy")

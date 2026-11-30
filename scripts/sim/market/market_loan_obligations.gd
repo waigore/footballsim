@@ -2,27 +2,29 @@ class_name MarketLoanObligations
 extends RefCounted
 
 
-static func due(_save: LeagueSave, date: String) -> Array:
+static func due(save: LeagueSave, date: String) -> Array:
 	var out: Array = []
 	if not MarketLoans.available() or date == "":
 		return out
+	var stop := season_end(save)
 	for loan in MarketLoanRecords.all_active():
 		var end := str(loan.get("end_date", ""))
-		if end != "" and date >= end:
-			out.append(str(loan.get("id", "")))
+		if end == "":
 			continue
-		if last_fixture_passed(str(loan.get("loanee_club_id", "")), date):
+		if stop != "" and stop < end:
+			end = stop
+		if date >= end:
 			out.append(str(loan.get("id", "")))
 	return out
 
 
 static func review(save: LeagueSave, date: String) -> Dictionary:
+	var triggered := fire(save, date)
 	var returned := 0
 	for loan_id in due(save, date):
 		var out := MarketLoans.return_loan(str(loan_id), date)
 		if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
 			returned += 1
-	var triggered := fire(save, date)
 	return {"returned": returned, "converted": triggered}
 
 
@@ -70,19 +72,11 @@ static func triggered(save: LeagueSave, loan: Dictionary, date: String) -> bool:
 	return false
 
 
-static func last_fixture_passed(loanee_club_id: String, date: String) -> bool:
-	if loanee_club_id == "":
-		return false
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE (home_club_id = ? OR away_club_id = ?) "
-		+ "AND status <> 'played' AND kickoff > ?;",
-		[loanee_club_id, loanee_club_id, date])
-	if int(row.get("n", 0)) > 0:
-		return false
-	var any := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE home_club_id = ? OR away_club_id = ?;",
-		[loanee_club_id, loanee_club_id])
-	return int(any.get("n", 0)) > 0
+static func season_end(save: LeagueSave) -> String:
+	if save == null:
+		return ""
+	var competition_id := str(save.actives[0]) if not save.actives.is_empty() else ""
+	return str(save.rules_for(competition_id).get("season_end", ""))
 
 
 static func promoted(save: LeagueSave, club_id: String) -> bool:
