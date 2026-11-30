@@ -591,3 +591,74 @@ func test_a_full_list_no_longer_refuses_a_signing_or_a_loan_in() -> void:
 	assert_ne(str(sealed.get("reason", "")), "list_full",
 		"a full list refused the loan-in")
 
+
+func test_the_god_doors_release_and_relist_through_the_wiki_input() -> void:
+	var season := _fresh("Quota God Doors")
+	var club := _club()
+	var competition := _competition(club)
+	_fill_to(club, competition, MarketLists.SLOTS)
+	_make_over(club, competition)
+	var player := _listed(club, competition)
+	var screen := _fake_screen()
+	WikiScreenInput._release(screen, player)
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
+		"club_id", "")), "", "the release door left him at the club")
+	var spare := _listed(club, competition)
+	WikiScreenInput._unlist(screen, "%s:%s" % [spare, competition])
+	assert_eq(str(MarketRegistration.row(spare, competition).get("state", "")),
+		MarketRegistration.UNLISTED, "the unlist door failed")
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = 'closed' WHERE rowid = ("
+		+ "SELECT r.rowid FROM player_registration r WHERE r.club_id = ? "
+		+ "AND r.competition_id = ? AND r.state = 'registered' AND r.player_id <> ? "
+		+ "ORDER BY r.player_id LIMIT 1);", [club, competition, spare])
+	WikiScreenInput._relist(screen, "%s:%s" % [spare, competition])
+	assert_eq(str(MarketRegistration.row(spare, competition).get("state", "")),
+		MarketRegistration.REGISTERED, "the relist door left him unlisted")
+	WikiScreenInput._unlist(screen, "")
+	WikiScreenInput._relist(screen, "")
+	WikiScreenInput._release(screen, "")
+
+
+func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
+	var season := _fresh("Quota News Copy")
+	var club := _club()
+	var competition := _competition(club)
+	var player := _listed(club, competition)
+	assert_eq(WikiTeamRoster.blocking_note("homegrown_min"),
+		"NAME A SHORTER LIST OR ADD HOMEGROWN PLAYERS")
+	assert_eq(WikiTeamRoster.blocking_note("association_trained_min"),
+		"NAME A SHORTER LIST OR ADD ASSOCIATION-TRAINED PLAYERS")
+	assert_eq(WikiTeamRoster.blocking_note("italy_club_min"),
+		"NAME A SHORTER LIST OR ADD CLUB-TRAINED PLAYERS")
+	assert_eq(WikiTeamRoster.blocking_note("non_eu_cap"),
+		"TOO MANY NON-EU PLAYERS FOR THE LIST")
+	assert_eq(WikiTeamRoster.blocking_note("keeper_min"),
+		"KEEP AT LEAST TWO GOALKEEPERS")
+	assert_eq(WikiTeamRoster.blocking_note("other"), "STILL OVER THE CEILING")
+	assert_true(MarketNews.registration(club, player, competition, "list_full", WINTER_DATE),
+		"registration news refused")
+	assert_false(MarketNews.registration(club, player, competition, "list_full", WINTER_DATE),
+		"registration news duplicated")
+	assert_true(MarketNews.listing(MarketNews.SHED, club, player, competition, WINTER_DATE,
+		"over"), "shed news refused")
+	assert_true(MarketNews.listing(MarketNews.RELISTED, club, player, competition,
+		WINTER_DATE, ""), "relist news refused")
+	assert_true(MarketNews.listing(MarketNews.RELEASED, club, player, competition,
+		WINTER_DATE, "payoff"), "release news refused")
+	var who := str(PLDatabase.row("SELECT name FROM player WHERE id = ?;", [player]).get(
+		"name", player))
+	var club_name := str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club]).get(
+		"name", club))
+	assert_true(MarketNews.headline({"kind": MarketNews.UNREGISTERED, "player_name": who,
+		"to_name": club_name}).contains("NOT REGISTERED"))
+	assert_true(MarketNews.headline({"kind": MarketNews.SHED, "player_name": who,
+		"from_name": club_name}).contains("LEFT OFF"))
+	assert_true(MarketNews.headline({"kind": MarketNews.RELISTED, "player_name": who,
+		"to_name": club_name}).contains("ADDED BACK"))
+	assert_true(MarketNews.headline({"kind": MarketNews.RELEASED, "player_name": who,
+		"from_name": club_name}).contains("RELEASED BY"))
+	assert_eq(MarketRepair.shed("", player, competition, WINTER_DATE).get("code", ""),
+		"no_player")
+	assert_eq(MarketRepair.repair("", competition, WINTER_DATE).get("code", ""), "no_club")
+
