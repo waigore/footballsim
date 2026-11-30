@@ -75,7 +75,7 @@ data/availability_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Deferred
 
-None.
+None; the ranked backlog is [`deferred.md`](deferred.md).
 
 ## Wiki
 
