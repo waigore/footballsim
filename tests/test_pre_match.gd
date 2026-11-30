@@ -4,8 +4,11 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_prematch")
 var CACHE_DIR := TestScratch.dir("cache_test_prematch")
 const SEED := 909
+const UEFA_SNAP := "_uefa_pristine.sqlite"
 
 var season: LeagueSeason = null
+var briefing_slug := ""
+var uefa_ready := false
 
 
 class StubGame extends Node:
@@ -55,17 +58,46 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var uefa := LeagueSeason.create("_uefa_caption", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
+	assert_not_null(uefa, "the UEFA caption pristine was not created")
+	TestSeasonMint.snapshot(uefa, SAVE_DIR, UEFA_SNAP)
+	uefa.close()
+	uefa_ready = true
 	season = LeagueSeason.create("Briefing Season", "generated", "fixture_days", SEED)
+	assert_not_null(season, "the briefing season was not created")
+	briefing_slug = str(season.save.slug)
 
 func after_all() -> void:
 	if season != null:
 		season.close()
+	briefing_slug = ""
+	uefa_ready = false
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+
+
+func _uefa(name: String) -> LeagueSeason:
+	assert_true(uefa_ready, "the UEFA caption pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var restored := TestSeasonMint.restore(SAVE_DIR, name, UEFA_SNAP, previous)
+	assert_not_null(restored, "%s was not restored" % name)
+	return restored
+
+
+func _reopen_briefing() -> void:
+	if briefing_slug == "":
+		return
+	var previous: LeagueSeason = LeagueSeason.active
+	if previous != null:
+		previous.close()
+	LeagueSeason.active = null
+	season = LeagueSeason.open(briefing_slug)
+	assert_not_null(season, "the briefing season could not reopen")
 
 func _fixture() -> Dictionary:
 	var rows := season.plan()
@@ -670,8 +702,7 @@ func test_a_phone_picker_caption_keeps_the_unit_when_it_is_cut() -> void:
 
 
 func test_a_cup_tie_is_captioned_with_its_round_and_leg() -> void:
-	var cup_season := LeagueSeason.create("Cup Caption", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+	var cup_season := _uefa("Cup Caption")
 	var leg_one := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
 	var leg_two := PLDatabase.row(
@@ -702,6 +733,7 @@ func test_a_cup_tie_is_captioned_with_its_round_and_leg() -> void:
 		assert_false(cup_billing.caption().contains("MATCHDAY"),
 			"a domestic cup tie is still captioned as a matchday")
 	cup_season.close()
+	_reopen_briefing()
 
 
 func test_a_league_fixture_keeps_its_matchday_caption() -> void:
@@ -746,8 +778,7 @@ func test_a_stage_less_fixture_keeps_its_matchday_caption() -> void:
 
 
 func test_two_legged_cup_rounds_number_their_legs() -> void:
-	var europe := LeagueSeason.create("Two Leg Caption", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+	var europe := _uefa("Two Leg Caption")
 	var leg_two := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-2';")
 	assert_false(leg_two.is_empty(), "the UCL Q1 tie has no second leg")
@@ -757,6 +788,7 @@ func test_two_legged_cup_rounds_number_their_legs() -> void:
 	assert_eq(billing.round_prose(), "first qualifying round, 2nd leg",
 		"the prose round lost its leg number")
 	europe.close()
+	_reopen_briefing()
 
 
 func test_the_leg_ordinal_counts_past_the_teens() -> void:

@@ -5,14 +5,23 @@ var SAVE_DIR := TestScratch.dir("saves_test_ui_chrome_doors")
 var CACHE_DIR := TestScratch.dir("cache_test_ui_chrome_doors")
 var PREFS := TestScratch.file("test_ui_chrome_doors.cfg")
 
+const SEED := 11
+
 var game = null
+var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	LeagueSave.dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_chrome_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the chrome pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -26,7 +35,9 @@ func after_all() -> void:
 		game.queue_free()
 	LeagueSeason.active = null
 	LeagueSave.close()
+	open_ready = false
 	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
@@ -37,8 +48,10 @@ func screen():
 
 
 func _season(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", 11)
-	assert_not_null(season, "could not create %s: %s" % [name, LeagueSave.last_error])
+	assert_true(open_ready, "the chrome pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
 	game.menus.league.show_season(season)
 	return season
 

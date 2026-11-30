@@ -1,11 +1,13 @@
 extends GdToolsTest
 
 
-const SAVE_DIR := "user://saves_test_system_109"
-const CACHE_DIR := "user://cache_test_system_109"
-const PREFS := "user://test_league_system_109.cfg"
+var SAVE_DIR := TestScratch.dir("saves_test_system_109")
+var CACHE_DIR := TestScratch.dir("cache_test_system_109")
+var PREFS := TestScratch.file("test_league_system_109.cfg")
+const SEED := 7
 
 var game = null
+var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -13,6 +15,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_system_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the system pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -26,6 +33,7 @@ func after_all() -> void:
 		game.queue_free()
 	LeagueSeason.active = null
 	LeagueSave.close()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -80,8 +88,12 @@ func _press_panel_row(id: String) -> void:
 
 
 func _season(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", 7)
-	assert_not_null(season, "could not create %s: %s" % [name, LeagueSave.last_error])
+	assert_true(open_ready, "the system pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify(name)
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	season.save.put_meta("name", name.strip_edges())
 	game.menus.league.show_season(season)
 	return season
 

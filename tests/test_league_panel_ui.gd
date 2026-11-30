@@ -5,7 +5,10 @@ var SAVE_DIR := TestScratch.dir("saves_test_panel_103")
 var CACHE_DIR := TestScratch.dir("cache_test_panel_103")
 var PREFS := TestScratch.file("test_league_panel_103.cfg")
 
+const SEED := 103
+
 var game = null
+var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -13,6 +16,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_panel_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the panel pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -29,6 +37,7 @@ func after_all() -> void:
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
 	LeagueSave.close()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -77,9 +86,12 @@ func press_nav(id: String) -> void:
 	assert_true(false, "no panel row %s" % id)
 
 func new_season() -> void:
-	game.menus.open_menu()
-	press(_menu_door("new_league").get_center())
-	press_id("create")
+	assert_true(open_ready, "the panel pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var season := TestSeasonMint.restore(SAVE_DIR, "Panel Hub", TestSeasonMint.PRISTINE,
+		previous)
+	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSave.last_error)
+	game.menus.league.show_season(season)
 	assert_eq(screen().mode, "hub", "could not open a season")
 
 func _menu_door(id: String) -> Rect2:
