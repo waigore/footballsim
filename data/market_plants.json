@@ -318,6 +318,40 @@
       ]
     },
     {
+      "name": "clearance_pending_cash",
+      "expected": ["C-CLEAR-01"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET state = 'clearance_pending', reason = '', clears_on = '2026-09-01' WHERE id = ?;",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, deal_id) SELECT season_index, '2026-08-20', to_club_id, 'fee', -5000000, id FROM deal WHERE id = ?;"
+      ],
+      "alloy": {"broken": "clearance_pending_cash"}
+    },
+    {
+      "name": "clearance_late_window",
+      "expected": ["C-CLEAR-02"],
+      "scope": "deal",
+      "sql": ["UPDATE deal SET state = 'failed', reason = 'window_closed', clears_on = '2026-09-05' WHERE id = ?;"]
+    },
+    {
+      "name": "clearance_refused_cash",
+      "expected": ["C-CLEAR-03"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET state = 'failed', reason = 'no_clearance' WHERE id = ?;",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, deal_id) SELECT season_index, '2026-08-20', to_club_id, 'fee', -5000000, id FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "clearance_force_refused",
+      "expected": ["C-CLEAR-04"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET state = 'failed', god = 'force', reason = 'no_clearance' WHERE id = ?;",
+        "INSERT INTO deal_event (deal_id, date, state, reason) VALUES (?, '2026-08-20', 'agreed', 'cleared');"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-MONEY-02"],
       "scope": "deal",

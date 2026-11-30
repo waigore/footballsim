@@ -6,7 +6,7 @@ extends RefCounted
 ##   godot --headless --path . --script res://tools/market_sim.gd -- clearance \
 ##     --from ARS --to RMA --days 5 --inject clearance
 ##
-## --inject  none | clearance (fail) | window (a window that closes first)
+## --inject  none | clearance (fail) | window (a clear resolved after the window shuts)
 
 
 static func run(options: Dictionary) -> Dictionary:
@@ -36,7 +36,8 @@ static func run(options: Dictionary) -> Dictionary:
 			outcome = MarketDeals.resolve_clearance(deal_id,
 				str(agreed.get("clears_on", date)), {"clearance": "fail", "allow_all_list": true})
 		"window":
-			outcome = MarketDeals.resolve_clearance(deal_id, "2026-09-10", {"allow_all_list": true})
+			outcome = MarketDeals.resolve_clearance(deal_id, "2026-09-10",
+				{"clearance": "pass", "allow_all_list": true})
 		_:
 			outcome = MarketDeals.resolve_clearance(deal_id,
 				str(agreed.get("clears_on", date)), {"clearance": "pass", "allow_all_list": true})

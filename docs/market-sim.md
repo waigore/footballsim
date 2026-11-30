@@ -22,10 +22,9 @@ exits `1` above 120 s.
 ## Plants
 
 `constraints --plant` and `fuzz --plant` read `data/market_plants.json`, the one
-corpus of known-defect plants: name, expected `C-*`, scope, SQL, typed overrides
-and an optional Alloy `broken` map. An unknown name fails closed;
-`tools/check_market_constraints.py --check` fails when a plant id, name, scope
-or map drifts.
+known-defect corpus: name, expected `C-*`, scope, SQL, typed overrides and an
+optional Alloy `broken` map. An unknown name fails closed; `--check` fails when a
+plant id, name, scope or map drifts.
 
 ## Verbs
 
@@ -41,7 +40,7 @@ or map drifts.
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
 | `clauses` | clause, sell-on, agent, solidarity | money beyond the fee |
-| `clearance` | a cross-association move | pending, failure, the window close |
+| `clearance` | a cross-association move | pending freeze, failure, a clear after the window shuts |
 | `register` | lists and permits | slots, homegrown, non-EU, U21, permit, freeze |
 | `ffp` | the rolling three-year measure | measure, commit cost, embargo, deduction |
 | `youth` | ageing, retirement and intake for N seasons | intake shape, exit, names |

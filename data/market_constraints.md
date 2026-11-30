@@ -56,6 +56,10 @@ deferred table may only name them.
 | C-FORCE-01 | Force does not skip the window. | A, C |
 | C-FORCE-02 | The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an `arrears_override` stamp. | A, B, C |
 | C-FORCE-03 | Force and a failing list means `signed` and registration `ineligible`. | A, C |
+| C-CLEAR-01 | While `clearance_pending`, no cash-kind ledger row exists for the deal, `signed` is not written, and the buyer's registration for it is `pending`. | A, B, C |
+| C-CLEAR-02 | Entering clearance requires an open buying window; resolving on or after `clears_on` does not fail for a shut window, and a successful clear may seal after the window has closed. | A, C |
+| C-CLEAR-03 | A clearance refusal fails `no_clearance` at the published fail share, closes the pending registration, and moves no cash. | A, B |
+| C-CLEAR-04 | Force on `clearance_pending` skips the wait and the random refuse; a forced clear never fails with `no_clearance`, and a deal that entered clearance in-window is never re-refused for a closed window. | A, C |
 | C-OBLIG-01 | An obligation conversion posts money once, sets `signed`, and is the only path allowed to skip window, cash and FFP without a force stamp. | A, B, C |
 | C-OBLIG-02 | An option never auto-fires from a trigger alone: an option conversion is never a `loan_converted` deal unless god forced it. | A |
 | C-OBLIG-03 | An obligation names a trigger: an obligation loan is never stored with an empty `trigger_kind`. | A |

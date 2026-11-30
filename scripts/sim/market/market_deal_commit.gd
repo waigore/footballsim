@@ -152,6 +152,7 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 	if not bool(permit.get("ok", true)):
 		permit_state = MarketRegistration.INELIGIBLE
 		permit_reason = MarketRegistration.PERMIT
+	var in_window := str(deal.get("reason", "")) == "cleared"
 	if state == SquadList.INELIGIBLE:
 		var player := MarketRegistration.player_of(player_id)
 		if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
@@ -161,7 +162,8 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 			writes_ok = false
 	else:
 		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
-			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal), exempt)
+			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal), exempt,
+			in_window)
 		state = str(registered.get("state", SquadList.REGISTERED))
 		if str(registered.get("code", "")) == MarketRegistrationGate.WRITE_FAILED:
 			return {"ok": false, "state": state}

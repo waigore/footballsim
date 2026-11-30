@@ -57,14 +57,15 @@ static func permit(player_id: String, club_id: String) -> Dictionary:
 
 static func register(player_id: String, club_id: String, competition_id: String,
 		kind: String = "permanent", deal_id: String = "", season_index: int = 0,
-		date: String = "", free_agent: bool = false, exempt: bool = false) -> Dictionary:
+		date: String = "", free_agent: bool = false, exempt: bool = false,
+		in_window: bool = false) -> Dictionary:
 	if not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	if club.is_empty():
 		return {"ok": false, "code": "no_club"}
-	if date != "" and not free_agent:
+	if date != "" and not free_agent and not in_window:
 		var country := MarketEligibility.association_of_club(club)
 		if MarketWindows.open_window(date, country).is_empty():
 			return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}

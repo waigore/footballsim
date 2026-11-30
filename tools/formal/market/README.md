@@ -18,6 +18,7 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-FORCE-01 | `force01`, `C_FORCE_01` |
 | C-FORCE-02 | `force02`, `C_FORCE_02` |
 | C-FORCE-03 | `force03`, `C_FORCE_03` |
+| C-CLEAR-01 | `clear01`, `C_CLEAR_01` |
 | C-OBLIG-01 | `oblig01`, `C_OBLIG_01` |
 | C-LOAN-02 | `loan02`, `C_LOAN_02` |
 | C-WAGE-01 | `wage01`, `C_WAGE_01` |
@@ -28,14 +29,18 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-PERMIT-01 | `permit01`, `C_PERMIT_01` |
 | C-PRIZE-01 | `prize01`, `C_PRIZE_01` |
 | C-PRIZE-02 | `prize02`, `C_PRIZE_02` |
+| C-CLEAR-02 | `clear02`, `C_CLEAR_02` |
+| C-CLEAR-04 | `clear04`, `C_CLEAR_04` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
-`Event`, `Registration`, `Rollback`, plus the wage, arrears, prize and permit signatures
-`WageBook`, `Wallet`, `OverrideStamp`, `PrizeBook` and `Permit`. The deal commands keep
+`Event`, `Registration`, `Rollback`, plus the wage, arrears, prize, permit and clearance
+signatures `WageBook`, `Wallet`, `OverrideStamp`, `PrizeBook`, `Permit` and `Clearance`. The deal commands keep
 `4 Deal, 3 Club, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration,
 2 Rollback, 3 ForceStamp, 8 Int`; the wage and arrears checks run alone at
-`3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int` and the prize checks at
-`3 Club, 3 PrizeBook, 3 Int` so the shared universe does not grow. Raise a bound
+`3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int`, the prize checks at
+`3 Club, 3 PrizeBook, 3 Int`, and the clearance checks at `3 Clearance, 4 Int` so the
+shared universe does not grow. Every other explicit check carries `0 Clearance` so the
+new signature never widens it. Raise a bound
 only when a predicate needs it, and record the reason here.
 
 ## Broken variants
@@ -52,6 +57,7 @@ counterexample fails the job.
 | `broken/arrears_ignored.als` | C-ARREARS-01 |
 | `broken/tv_twin.als` | C-PRIZE-02 |
 | `broken/permit_voided.als` | C-PERMIT-04 |
+| `broken/clearance_pending_cash.als` | C-CLEAR-01 |
 
 ## Run
 

@@ -5,11 +5,12 @@ module market
 enum DealState { Proposed, Agreed, Signed, Failed }
 enum DealKind { Permanent, Loan, LoanConverted }
 enum LedgerKind { CashFee, CashAgent, Amortisation, NonCash }
-enum RegState { Registered, Ineligible }
+enum RegState { Registered, Ineligible, Pending }
 enum ForceCheck { WindowCheck, ClubCheck, Terms, Consent, Cash, Wage, Ffp, List }
 enum YesNo { Yes, No }
 enum GateCode { GateOk, GateArrears }
 enum PrizeShape { LeaguePlace, CupRound, CupChampion, UefaPlace, UefaWin, UefaRound }
+enum ClearState { ClearPending, ClearCleared, ClearRefused }
 
 // The wage and arrears facts sit on their own small signatures, so the deal
 // commands keep the universe they were proved at. A Wallet carries the money
@@ -89,6 +90,20 @@ sig Permit {
 }
 
 sig Rollback { preTotal: one Int, postTotal: one Int }
+
+// A Clearance is one cross-association wait: whether the buying window was open
+// when it started, whether the freeze held (no cash, pending row), how it
+// resolved, and whether a resolve or force re-imposed a shut window or drew the
+// random refuse it was meant to skip.
+sig Clearance {
+  phase: one ClearState,
+  enteredOpen: one YesNo,
+  movedCash: one YesNo,
+  registration: one RegState,
+  forced: one YesNo,
+  reRefused: one YesNo,
+  randomRefused: one YesNo
+}
 
 fact populated {
   some d: Deal | d.fee > 0 and d.years > 0
@@ -184,6 +199,23 @@ fact permit01 {
   all p: Permit | p.pIneligible = Yes iff
     (p.pNonEu = Yes and p.pFloor > 0 and p.pRating < p.pFloor)
 }
+
+// C-CLEAR-01
+fact clear01 { all c: Clearance | c.phase = ClearPending implies
+  (c.movedCash = No and c.registration = Pending) }
+
+// C-CLEAR-02
+fact clear02 { all c: Clearance |
+  (c.phase = ClearPending implies c.enteredOpen = Yes) and
+  (c.enteredOpen = Yes implies c.reRefused = No) }
+
+// C-CLEAR-03
+fact clear03 { all c: Clearance | c.phase = ClearRefused implies
+  (c.movedCash = No and c.registration != Pending) }
+
+// C-CLEAR-04
+fact clear04 { all c: Clearance | c.forced = Yes implies
+  (c.randomRefused = No and (c.enteredOpen = Yes implies c.reRefused = No)) }
 
 // C-PRIZE-01
 fact prize01 {
@@ -284,27 +316,27 @@ assert C_LOAN_02 {
   all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
 }
 
-check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
-check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
+check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
+check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
 
-check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit
-check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit
-check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit
-check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit
-check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit
-check C_PRIZE_01 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit
-check C_PRIZE_02 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit
+check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance
+check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance
+check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance
+check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance
+check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance
+check C_PRIZE_01 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance
+check C_PRIZE_02 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance
 
-run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit
+run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance
 
 // C-PERMIT-01
 assert C_PERMIT_01 {
@@ -312,7 +344,29 @@ assert C_PERMIT_01 {
     (p.pNonEu = Yes and p.pFloor > 0 and p.pRating < p.pFloor)
 }
 
-check C_PERMIT_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Permit, 4 Int
+// C-CLEAR-01
+assert C_CLEAR_01 { all c: Clearance | c.phase = ClearPending implies
+  (c.movedCash = No and c.registration = Pending) }
+
+// C-CLEAR-02
+assert C_CLEAR_02 { all c: Clearance |
+  (c.phase = ClearPending implies c.enteredOpen = Yes) and
+  (c.enteredOpen = Yes implies c.reRefused = No) }
+
+// C-CLEAR-03
+assert C_CLEAR_03 { all c: Clearance | c.phase = ClearRefused implies
+  (c.movedCash = No and c.registration != Pending) }
+
+// C-CLEAR-04
+assert C_CLEAR_04 { all c: Clearance | c.forced = Yes implies
+  (c.randomRefused = No and (c.enteredOpen = Yes implies c.reRefused = No)) }
+
+check C_PERMIT_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Permit, 4 Int, 0 Clearance
+
+check C_CLEAR_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int
+check C_CLEAR_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int
+check C_CLEAR_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int
+check C_CLEAR_04 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int
 
 // ---- Cup-tied eligibility (issue #622) ----
 
