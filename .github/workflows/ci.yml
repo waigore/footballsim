@@ -308,6 +308,9 @@ jobs:
       - name: Ban leftover issue/probe/proto-test scripts under tools/
         run: python tools/lint_tools_hygiene.py
 
+      - name: Prove the shard coverage merge is path-aware
+        run: python tools/merge_coverage_shards.py --self-test
+
   arch-lint:
     name: arch-lint
     runs-on: ubuntu-latest

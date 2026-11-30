@@ -18,8 +18,9 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 - `owner` is `availability`; `cites` names a fact another domain owns. A
-  self-citation is a failure. Cross-domain resolution lands with the ownership
-  map (#676); until then the checker validates citation shape only.
+  self-citation is a failure. Citations resolve against
+  `data/constraint_ownership.json` (#676); an absent owner registry is
+  `pending` until it lands.
 
 The domain has seven predicates: a suspension is competition-scoped
 (`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows

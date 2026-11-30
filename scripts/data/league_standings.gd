@@ -69,7 +69,8 @@ func recompute() -> void:
 			acc[key] = zero
 	for fx in PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, home_goals, away_goals, competition_id, stage "
-		+ "FROM league_fixture WHERE status = 'played';"
+		+ "FROM league_fixture WHERE status = 'played' AND stage <> ?;",
+		[TieReports.STAGE],
 	):
 		var comp := str(fx.get("competition_id", ""))
 		if LeagueUefa.is_continental(comp) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:

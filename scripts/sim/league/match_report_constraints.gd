@@ -21,6 +21,8 @@ const ID_CLIP_COUNT := "C-MATCH-11"
 const ID_CLIP_SCORE := "C-MATCH-12"
 const ID_CLIP_RUNNING := "C-MATCH-13"
 const ID_GOAL_COUNT := "C-MATCH-14"
+const ID_TIE_ROWS := "C-MATCH-15"
+const ID_TIE_WINNER := "C-MATCH-16"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -68,6 +70,7 @@ static func _collect() -> Array:
 	found.append_array(_second_yellow())
 	found.append_array(_one_yellow())
 	found.append_array(_goal_count())
+	found.append_array(_tie_rows())
 	return found
 
 
@@ -90,6 +93,26 @@ static func _goal_count() -> Array:
 			found.append(breach(ID_GOAL_COUNT,
 				"the away score %d has %d goal events (%s)" % [away,
 				int(row.get("away_events", 0)), fixture]))
+	return found
+
+
+static func _tie_rows() -> Array:
+	var found: Array = []
+	var sql := "SELECT f.id FROM league_fixture f "
+	sql += "WHERE f.stage = ? AND f.status = 'played' AND NOT EXISTS ("
+	sql += "SELECT 1 FROM match_event e WHERE e.fixture_id = f.id "
+	sql += "AND e.kind <> ?) LIMIT 4000;"
+	for row in PLDatabase.rows(sql, [TieReports.STAGE, CupTied.APPEARANCE]):
+		found.append(breach(ID_TIE_ROWS,
+			"a played tie holds no match events (%s)" % str(row.get("id", ""))))
+	var winners := "SELECT id, home_club_id, away_club_id, tie_winner FROM league_fixture "
+	winners += "WHERE stage = ? AND tie_winner <> '' LIMIT 4000;"
+	for row in PLDatabase.rows(winners, [TieReports.STAGE]):
+		var winner := str(row.get("tie_winner", ""))
+		if winner != str(row.get("home_club_id", "")) \
+				and winner != str(row.get("away_club_id", "")):
+			found.append(breach(ID_TIE_WINNER,
+				"a tie winner is not one of its clubs (%s)" % str(row.get("id", ""))))
 	return found
 
 
@@ -172,7 +195,8 @@ static func _selection() -> Array:
 
 static func _window() -> Array:
 	var found: Array = []
-	var sql := "SELECT e.fixture_id, e.minute, e.kind, f.competition_id, f.stage "
+	var sql := "SELECT e.fixture_id, e.minute, e.kind, f.competition_id, f.stage, "
+	sql += "COALESCE(f.extra_time, 0) AS xtra "
 	sql += "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
 	sql += "WHERE e.kind <> ? LIMIT 4000;"
 	for row in PLDatabase.rows(sql, [CupTied.APPEARANCE]):
@@ -184,8 +208,10 @@ static func _window() -> Array:
 			continue
 		if minute <= 90:
 			continue
-		if not _plays_extra_time(fixture, str(row.get("competition_id", "")),
-				str(row.get("stage", ""))):
+		var extra := int(row.get("xtra", 0)) == 1 \
+			or _plays_extra_time(fixture, str(row.get("competition_id", "")),
+				str(row.get("stage", "")))
+		if not extra:
 			found.append(breach(ID_WINDOW,
 				"a minute after 90' in a match with no extra time (%s)" % fixture))
 		elif str(row.get("kind", "")) not in ["goal", "assist"]:
@@ -249,7 +275,7 @@ static func deferred() -> Array:
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
-		ID_CLIP_RUNNING, ID_GOAL_COUNT]
+		ID_CLIP_RUNNING, ID_GOAL_COUNT, ID_TIE_ROWS, ID_TIE_WINNER]
 
 
 static func registry_counts() -> Dictionary:

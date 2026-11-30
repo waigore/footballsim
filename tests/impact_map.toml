@@ -459,6 +459,13 @@ suites = [
   "test_match_report_constraints.gd",
   "test_match_report_fuzz.gd",
   "test_league_rules.gd",
+  # Standings skip TIE-stage legs; the table-order suite pins that filter.
+  "test_league_table_order.gd",
+  # Schema/migrate add the tie-leg columns; the save suite opens a fresh DB.
+  "test_league_save.gd",
+  # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
+  "test_fixture_calendar.gd",
+  "test_fixtures_constraints.gd",
 ]
 
 # The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
@@ -1229,7 +1236,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "market_prize"
+domain = "match_report_constraints"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 # The cup-tie installer (#675): before the league_* catch-all.
@@ -1244,6 +1251,21 @@ domain = "fixtures_constraints"
 [[rules]]
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
+
+# Play-off / play-out writers that stamp home_extra/away_extra for TieReports
+# (#694). Ahead of league_* so those edits stay on the match-report domain
+# instead of the full league group.
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_segunda.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_serie_b.gd*"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -1318,13 +1340,15 @@ domain = "market_arrears"
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
 
+# Tie-leg columns on league_fixture (#694): on the match-report domain so a
+# report schema bump stays inside the five-minute budget.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
-domain = "save_layer"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/data/league_save_migrate.gd*"
-domain = "save_layer"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "tests/test_league_save.gd*"
@@ -1934,6 +1958,13 @@ domain = "availability_constraints"
 match = "scripts/sim/league/match_report_*.gd*"
 domain = "match_report_constraints"
 
+# A tie's synthetic report (#694): the writer that gives every played
+# play-off / play-out / relegation leg a full AUTO report. Rides the report
+# oracle suite because that is what proves the rows lawful.
+[[rules]]
+match = "scripts/sim/league/tie_reports.gd*"
+domain = "match_report_constraints"
+
 [[rules]]
 match = "tests/test_match_report_constraints.gd*"
 domain = "match_report_constraints"
@@ -2047,12 +2078,12 @@ domain = "pitch_queries"
 match = "scripts/data/league_save*.gd*"
 domain = "save"
 
-# The FFP deduction reads the table at recompute (#449). Nailed to the FFp
-# domain with the rollover and table-order suites, before the broad league rule,
-# so this one hook does not pull the whole league domain past the 5 min cap.
+# Standings skip TIE-stage legs (#694). Match-report owns the file so a
+# tie-filter edit stays inside the report domain (table-order suite included
+# there); FFP edits still hit market_ffp through market_ffp.gd.
 [[rules]]
 match = "scripts/data/league_standings.gd*"
-domain = "market_ffp"
+domain = "match_report_constraints"
 
 # Rules templates/store/facade (#578): ahead of the broad league_* rule so a
 # rules-only edit does not pull the whole season domain past five minutes.
@@ -2064,10 +2095,11 @@ domain = "league_rules"
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
 
-# The fixture writer (#675): before the data league_* catch-all.
+# Fixture queries hide TIE-stage legs (#694): on the match-report domain so a
+# tie-filter edit does not pull league_season via fixtures_constraints.
 [[rules]]
 match = "scripts/data/league_fixtures.gd*"
-domain = "fixtures_constraints"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"
@@ -2597,7 +2629,7 @@ domain = "poisson"
 
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "misc"
+domain = "match_report_constraints"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.
