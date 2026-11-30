@@ -159,6 +159,11 @@ screens:
       - scripts/ui/league_europe_view.gd
       - scripts/ui/league_europe_draw.gd
       - scripts/ui/league_europe_actions.gd
+      # The market's transfer hub and its sheets ride the season surface too
+      # (#730): one season door opens the transfer readings.
+      - scripts/ui/league_transfer_sheet.gd
+      - scripts/ui/league_market_view.gd
+      - scripts/ui/league_market_doors.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
   - id: league-table
     title: League table

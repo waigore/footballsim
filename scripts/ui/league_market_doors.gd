@@ -49,6 +49,8 @@ static func god(screen: Object, rest: String) -> void:
 			out = MarketDeals.force(deal_id, date)
 		"block":
 			out = MarketDeals.block(deal_id, date)
+		"recall":
+			out = MarketLoans.recall(deal_id, date)
 		"rewrite":
 			out = MarketDeals.rewrite(deal_id, rewrite_terms(deal_id), date)
 		"forcewar":
