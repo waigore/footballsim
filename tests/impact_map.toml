@@ -525,6 +525,25 @@ suites = [
   "test_interest_fuzz.gd",
 ]
 
+# The knockout domain (#702): the watched decider's engine, its tie and fixture
+# rows, and the one shootout law shared with the auto path.
+[domains.knockout_constraints]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_decider.gd",
+  "test_extra_time.gd",
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+]
+
+# The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
+# level tie in a pens-only round. Its own domain so a fuzz edit never enters the
+# merge gate.
+[domains.knockout_fuzz]
+suites = [
+  "test_knockout_fuzz.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -921,7 +940,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "market_ui"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -1066,6 +1085,10 @@ match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "match_laws"
 
 [[rules]]
+match = "scripts/sim/shared/shootout_law.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
 match = "scripts/sim/shared/match_stats.gd*"
 domain = "match_stats"
 
@@ -1079,10 +1102,11 @@ match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "match_laws"
 
 # Extra time and shootouts: the decider lane rides the clock it extends, and
-# its own lines ride with it.
+# its own lines ride with it. The watched decider (#702) owns the engine lane so
+# a change here runs the knockout oracle and its parity suites.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_decider.gd*"
-domain = "match_laws"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/commentary/commentary_extra_time.gd*"
@@ -1256,7 +1280,7 @@ domain = "market_ai"
 # suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "cup_settle"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_settle.gd*"
@@ -1266,11 +1290,11 @@ domain = "cup_settle"
 # edits on the season/cup/Europe suites instead of the whole league UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/data/league_report.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 # Prize by competition (#597): settle module, call-site hooks and purse
 # redirect. Before the league_* / season_settle / market catch-alls so a prize
@@ -1297,7 +1321,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "market_prize"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -1320,7 +1344,7 @@ domain = "match_report_constraints"
 # catch-all. Interest owns the install re-sync; fixtures still scan in-process.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 # Season availability and the pre-match briefing (#155–#157): the absence model,
 # its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
@@ -1344,6 +1368,18 @@ domain = "match_report_constraints"
 [[rules]]
 match = "scripts/sim/league/league_serie_b.gd*"
 domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_shootout.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -1422,11 +1458,11 @@ domain = "save_layer"
 # report schema bump stays inside the five-minute budget.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
-domain = "match_report_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/data/league_save_migrate.gd*"
-domain = "match_report_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "tests/test_league_save.gd*"
@@ -1866,7 +1902,7 @@ domain = "match_report_constraints"
 # Competition bench budgets feed match setup: the laws suite pins the grants.
 [[rules]]
 match = "scripts/sim/league/match_bench_rules.gd*"
-domain = "match_laws"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
@@ -1914,7 +1950,7 @@ domain = "constraints_seam"
 # registering interest on rollover stays on the interest suites.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
@@ -2152,6 +2188,45 @@ domain = "interest_constraints"
 [[rules]]
 match = "tools/formal/interest/**"
 domain = "interest_constraints"
+
+# The knockout domain (#702): the oracle, its plants, the registry and the
+# one shootout law. Before the league_* catch-all so a decider edit runs its own
+# small suites instead of the whole season group.
+[[rules]]
+match = "scripts/sim/league/knockout_*.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_constraints.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_decider.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_fuzz.gd*"
+domain = "knockout_fuzz"
+
+[[rules]]
+match = "data/knockout_constraints.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_constraints.md"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_plants.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/check_knockout_constraints.py"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/formal/knockout/**"
+domain = "knockout_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
@@ -2596,7 +2671,7 @@ domain = "league_ui"
 # thin wiring domain instead of the broad league rule below.
 [[rules]]
 match = "scripts/ui/league_watch.gd*"
-domain = "league_ui"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
@@ -2834,7 +2909,7 @@ domain = "poisson"
 # its consumer suites inside the tier-1 5 min budget.
 [[rules]]
 match = "tests/support/season_mint.gd*"
-domain = "season_mint"
+domain = "knockout_constraints"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
@@ -2852,7 +2927,7 @@ domain = "poisson"
 # Map edits select the lightest theme they touch; interest owns the #638 rules.
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "interest_constraints"
+domain = "knockout_constraints"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.

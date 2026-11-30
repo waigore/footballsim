@@ -236,15 +236,21 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	var engine := MatchEngine.new(SEED + 11, str(watch["home"]), str(watch["away"]))
 	engine.score[0] = 1
 	engine.score[1] = 1
+	engine.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
+	engine.shootout_score = [4, 3]
+	engine.winner = 0
 	engine.phase = "full_time"
 	run.record_engine(engine)
 	var stored := run.report(fixture_id)
 	assert_true(bool(stored.get("played", false)), "the watched cup tie stayed unplayed")
+	var stored_fx: Dictionary = stored.get("fixture", {})
+	assert_eq(int(stored_fx.get("pens_home", -1)), 4, "the watched shootout did not reach the report")
+	assert_eq(int(stored_fx.get("pens_away", -1)), 3, "the watched shootout did not reach the report")
 	assert_true(LeagueCupState.winner("CS") != "", "the watched Shield kept no winner")
 	var after := PLDatabase.row(
 		"SELECT SUM(played) AS n FROM league_table WHERE competition_id = 'PL';")
 	assert_eq(int(after["n"]), int(before["n"]), "a watched cup tie moved the league table")
-	assert_true(LeagueCupTie.record_engine(run, {}, 0, 0).is_empty(),
+	assert_true(LeagueCupTie.record_auto(run, {}, 0, 0).is_empty(),
 		"an unknown cup fixture claimed a result")
 	var rows := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' "
@@ -254,10 +260,10 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	var flipped := fa.duplicate()
 	flipped["home_club_id"] = str(fa["away_club_id"])
 	flipped["away_club_id"] = str(fa["home_club_id"])
-	var away_side := LeagueCupTie.record_engine(run, flipped, 2, 0)
+	var away_side := LeagueCupTie.record_auto(run, flipped, 2, 0)
 	assert_true(str(away_side.get("winner", "")) != "",
 		"an away-legged watch did not crown a winner")
-	var level := LeagueCupTie.record_engine(run, rows[1], 0, 0)
+	var level := LeagueCupTie.record_auto(run, rows[1], 0, 0)
 	assert_true(bool(level.get("extra_time", false)) or int((level.get("pens", Vector2i(-1, -1)) as Vector2i).x) >= 0,
 		"a level FA Cup watch skipped extra time and penalties")
 	assert_true(str(level.get("winner", "")) != "", "a level FA Cup watch crowned no winner")

@@ -97,10 +97,21 @@ static func _force_special(season: LeagueSeason, fx: Dictionary) -> void:
 			season.record.report.save_result(fixture_id, hg, ag, home, away,
 				season.record.standings, cid)
 		else:
-			LeagueUefaState.record_engine(season, fx, hg, ag)
-			season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+			var tie := LeagueUefaState.record_auto(season, fx, hg, ag)
+			season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid,
+				_pens(tie, "x"), _pens(tie, "y"), bool(tie.get("extra_time", false)),
+				str(tie.get("winner", "")))
 		LeagueUefaState.after_played(season, fx)
 		return
-	LeagueCupTie.record_engine(season, fx, hg, ag)
-	season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+	var cup_tie := LeagueCupTie.record_auto(season, fx, hg, ag)
+	season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid,
+		_pens(cup_tie, "x"), _pens(cup_tie, "y"), bool(cup_tie.get("extra_time", false)),
+		str(cup_tie.get("winner", "")))
 	LeagueCupState.after_played(season, fx)
+
+
+static func _pens(tie: Dictionary, axis: String) -> int:
+	var pens: Variant = tie.get("pens", Vector2i(-1, -1))
+	if not pens is Vector2i:
+		return -1
+	return int((pens as Vector2i).x) if axis == "x" else int((pens as Vector2i).y)

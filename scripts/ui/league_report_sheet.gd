@@ -151,6 +151,8 @@ func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view
 		hx += InterestNames.run(c, names, home_id, str(fx.get("home_name", "")),
 			Vector2(hx, head_y), 22, LeagueInterestMark.ink(interest, home_id), bold) + 10.0
 		var score := "%d – %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
+		if int(fx.get("pens_home", -1)) >= 0:
+			score += "  (%d–%d PENS)" % [int(fx.get("pens_home", 0)), int(fx.get("pens_away", 0))]
 		UiChrome.text(c, Vector2(hx, head_y), score, 22, UiChrome.C_TEXT, bold)
 		hx += InterestNames.width(bold, score, 22) + 10.0
 		InterestNames.run(c, names, away_id, str(fx.get("away_name", "")),
