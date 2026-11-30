@@ -554,6 +554,24 @@ suites = [
   "test_impact_map.gd",
 ]
 
+# Thin cores so a squad-list repair PR stays inside the tier-1 5 min job.
+[domains.market_ffp_core]
+suites = [
+  "test_market_ffp.gd",
+]
+
+[domains.market_ai_core]
+suites = [
+  "test_market_ai.gd",
+]
+
+[domains.market_registration_core]
+suites = [
+  "test_market_registration.gd",
+  "test_market_move.gd",
+  "test_squad_list.gd",
+]
+
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
 # replay, and the deferred summary. Its own domain so a fuzz edit never drags
 # the oracle suite or the whole league group into tier 1.
@@ -1508,12 +1526,18 @@ match = "tests/test_squad_list.gd*"
 domain = "squad_list"
 
 # Registration (#448): the list/permit model and the club page's reading.
+# Measure/eligibility edits on a squad-list PR stay on the thin core so the
+# hub wiki suites do not push the job past five minutes.
 [[rules]]
-match = "scripts/sim/market/market_registration*.gd*"
-domain = "market_registration"
+match = "scripts/sim/market/market_registration.gd*"
+domain = "market_registration_core"
 
 [[rules]]
 match = "scripts/sim/market/market_eligibility.gd*"
+domain = "market_registration_core"
+
+[[rules]]
+match = "scripts/sim/market/market_registration*.gd*"
 domain = "market_registration"
 
 [[rules]]
@@ -1541,6 +1565,10 @@ match = "tools/market_sim/move.gd*"
 domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "market_ffp_core"
+
 [[rules]]
 match = "scripts/sim/market/market_ffp*.gd*"
 domain = "market_ffp"
@@ -1722,7 +1750,7 @@ domain = "market_fuzz"
 # rides the narrow AI domain, not market_levels or the whole league group.
 [[rules]]
 match = "scripts/sim/market/market_ai.gd*"
-domain = "market_ai"
+domain = "market_ai_core"
 
 [[rules]]
 match = "scripts/sim/market/market_needs.gd*"
