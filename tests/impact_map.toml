@@ -1241,9 +1241,13 @@ domain = "goal_clips"
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "goal_clips"
 
-# Extra time and shootouts: the decider lane rides the clock it extends, and
-# its own lines ride with it. The watched decider (#702) owns the engine lane so
-# a change here runs the knockout oracle and its parity suites.
+# Extra time and shootouts: the shootout lane and the decider that opens it ride
+# the clock they extend. The watched decider (#702) owns the engine lane so a
+# change here runs the knockout oracle and its parity suites.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_shootout.gd*"
+domain = "knockout_constraints"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_decider.gd*"
 domain = "knockout_constraints"
