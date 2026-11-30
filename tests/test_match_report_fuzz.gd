@@ -3,6 +3,53 @@ extends GdToolsTest
 
 const SEEDS := 60
 
+var SAVE_DIR := TestScratch.dir("saves_match_report_fuzz_693")
+var CACHE_DIR := TestScratch.dir("cache_match_report_fuzz_693")
+const CLIP_SEED := 6693
+
+var pristine_ready := false
+var opened: Array = []
+
+
+func before_all() -> void:
+	MatchReportConstraints.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_report_fuzz_pristine", "generated", "fixture_days",
+		CLIP_SEED, ["PL"], false)
+	assert_not_null(built, "the report fuzz pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
+
+
+func after_all() -> void:
+	MatchReportConstraints.assert_on_breach = true
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	assert_true(pristine_ready, "the report fuzz pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
 
 func _xi() -> Array:
 	return StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
@@ -124,3 +171,19 @@ func test_a_clean_sweep_never_reports_a_second_exit_minute() -> void:
 				assert_eq(int(e["minute"]), int(minutes[id]),
 					"two exit minutes for one player at seed %d" % seed)
 			minutes[id] = int(e["minute"])
+
+
+func test_seeded_auto_fixtures_keep_their_clips_on_the_scoreline() -> void:
+	var season := _fresh("clips_fuzz")
+	var days := 0
+	while days < 2 and season.matches_remaining() > 0:
+		var settled := season.advance()
+		if bool(settled.get("complete", false)):
+			break
+		days += 1
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"the settled save reported %s" % JSON.stringify(report.get("breaches")))
+	var played := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played';").get("n", 0))
+	assert_gt(played, 0, "the fuzz settled no fixtures to check")
