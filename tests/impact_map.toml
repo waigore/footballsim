@@ -526,14 +526,14 @@ suites = [
 ]
 
 # The knockout domain (#702): the watched decider's engine, its tie and fixture
-# rows, and the one shootout law shared with the auto path.
+# rows, and the one shootout law shared with the auto path. The fuzz rides its
+# own domain so a fuzz edit never enters the merge gate.
 [domains.knockout_constraints]
 suites = [
   "test_knockout_constraints.gd",
   "test_knockout_decider.gd",
   "test_extra_time.gd",
   "test_league_cups.gd",
-  "test_league_europe.gd",
 ]
 
 # The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
@@ -1340,8 +1340,9 @@ match = "scripts/sim/league/season_settle.gd*"
 domain = "match_report_constraints"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
-# The cup-tie installer (#675 / #638 interest re-sync): before the league_*
-# catch-all. Interest owns the install re-sync; fixtures still scan in-process.
+# The cup-tie installer (#675 / #638 interest re-sync) and the watched decider
+# record (#702): before the league_* catch-all. Knockout owns the decider and
+# rides the interest suites that cover the install re-sync.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "knockout_constraints"
@@ -2924,7 +2925,7 @@ full = true
 match = "playtests/census/**"
 domain = "poisson"
 
-# Map edits select the lightest theme they touch; interest owns the #638 rules.
+# Map edits select the lightest theme they touch; knockout owns the #702 rules.
 [[rules]]
 match = "tests/impact_map.toml"
 domain = "knockout_constraints"

@@ -143,6 +143,11 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 
 
 static func record_engine(season: LeagueSeason, fixture: Dictionary,
+		home_goals: int, away_goals: int) -> Dictionary:
+	return record_auto(season, fixture, home_goals, away_goals)
+
+
+static func record_watched(season: LeagueSeason, fixture: Dictionary,
 		engine: MatchEngine) -> Dictionary:
 	if season == null or season.save == null:
 		return {}

@@ -66,9 +66,9 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		LeaguePrizeSettle.uefa_win(cid, fixture_id, str(fx["home_club_id"]),
 			str(fx["away_club_id"]), home, away, season.save.current_date())
 	if cup:
-		tie_winner = str(LeagueCupTie.record_engine(season, fx, engine).get("winner", ""))
+		tie_winner = str(LeagueCupTie.record_watched(season, fx, engine).get("winner", ""))
 	elif uefa and stage != LeagueUefa.LEAGUE_STAGE:
-		tie_winner = str(LeagueUefaState.record_engine(season, fx, engine).get("winner", ""))
+		tie_winner = str(LeagueUefaState.record_watched(season, fx, engine).get("winner", ""))
 	season.record.report.save_result(fixture_id, home, away,
 		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid,
 		pens.x, pens.y, extra_time, tie_winner)

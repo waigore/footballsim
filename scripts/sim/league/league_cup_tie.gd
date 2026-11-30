@@ -60,6 +60,11 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 
 
 static func record_engine(season: LeagueSeason, fixture: Dictionary,
+		home_goals: int, away_goals: int) -> Dictionary:
+	return record_auto(season, fixture, home_goals, away_goals)
+
+
+static func record_watched(season: LeagueSeason, fixture: Dictionary,
 		engine: MatchEngine) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
