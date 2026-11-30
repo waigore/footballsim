@@ -167,25 +167,35 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 			return {"ok": false, "state": state}
 		if not bool(registered.get("ok", false)):
 			var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
-			if not forced:
-				return {"ok": true, "state": state}
+			var code := str(registered.get("code", MarketDealRules.LIST))
 			var signed := MarketRegistration.player_of(player_id)
 			if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
-					SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
+					SquadList.INELIGIBLE, code,
 					str(deal.get("id", "")), season_index,
 					str(signed.get("homegrown_club_id", "")),
 					MarketEligibility.association_of_club(club), permit_state, permit_reason):
 				writes_ok = false
 			state = SquadList.INELIGIBLE
+			if not forced:
+				MarketNews.registration(buyer, player_id, competition_id, code, date)
 	var refused := state == SquadList.INELIGIBLE
+	var refused_code := ""
+	if refused:
+		refused_code = str(MarketRegistration.row(player_id, competition_id).get("reason",
+			MarketDealRules.LIST))
+	if refused_code == "":
+		refused_code = MarketDealRules.LIST
 	for listed_id in SquadList.entries(buyer):
 		if str(listed_id) == competition_id:
 			continue
-		var ok := bool(SquadListEligibility.verdict(buyer, str(listed_id), player_id).get("ok", true))
+		var checked := SquadListEligibility.verdict(buyer, str(listed_id), player_id)
+		var ok := bool(checked.get("ok", true))
+		var code := "" if ok and not refused else str(checked.get("code", ""))
+		if code == "" and (refused or not ok):
+			code = refused_code
 		if not SquadList.register(buyer, str(listed_id), player_id,
 				SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
-				"" if ok and not refused else MarketDealRules.LIST,
-				str(deal.get("id", "")), season_index, kind):
+				code, str(deal.get("id", "")), season_index, kind):
 			writes_ok = false
 	return {"ok": writes_ok, "state": state}
 

@@ -13,6 +13,11 @@ const BID_WITHDRAWN := "bid_withdrawn"
 const WAR_RESOLVED := "war_resolved"
 const WAR_COLLAPSED := "war_collapsed"
 const WAR_BLOCKED := "war_blocked"
+const UNREGISTERED := "unregistered"
+const SHED := "shed"
+const RELISTED := "relisted"
+const RELEASED := "released"
+const LISTING_KINDS := [SHED, RELISTED, RELEASED]
 const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
 	WAR_BLOCKED]
 const WAR_LIVE := "war_live"
@@ -113,6 +118,52 @@ static func war(kind: String, war: Dictionary, date: String, bidder_id: String =
 		 str(war.get("from_club_id", "")), bidder_id, bidder_id, war_id, key])
 	if not ok:
 		return false
+	prune(season)
+	return true
+
+
+static func registration(club_id: String, player_id: String, competition_id: String,
+		code: String, date: String) -> bool:
+	if not available() or club_id == "" or player_id == "":
+		return false
+	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	var key := "%s|%s|%s|%s" % [UNREGISTERED, club_id, player_id, competition_id]
+	if not PLDatabase.row("SELECT id FROM market_news WHERE dedupe_key = ?;", [key]).is_empty():
+		return false
+	var ok := PLDatabase.execute(
+		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, '', ?, '', ?, ?, '', ?);",
+		[season, date, UNREGISTERED, player_id, club_id, club_id, key])
+	if not ok:
+		return false
+	PLDatabase.execute(
+		"INSERT INTO market_event (date, kind, club_id, player_id, detail) "
+		+ "VALUES (?, ?, ?, ?, ?);", [date, UNREGISTERED, club_id, player_id, code])
+	prune(season)
+	return true
+
+
+static func listing(kind: String, club_id: String, player_id: String, competition_id: String,
+		date: String, detail: String = "") -> bool:
+	if not available() or club_id == "" or player_id == "":
+		return false
+	var season := LeagueSave.current.season_index() if LeagueSave.current != null else 0
+	var key := "%s|%s|%s|%s|%s" % [kind, club_id, player_id, competition_id, date]
+	if not PLDatabase.row("SELECT id FROM market_news WHERE dedupe_key = ?;", [key]).is_empty():
+		return false
+	var from_id := club_id if kind == SHED or kind == RELEASED else ""
+	var to_id := club_id if kind == RELISTED else ""
+	var ok := PLDatabase.execute(
+		"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
+		+ "from_club_id, to_club_id, club_id, war_id, dedupe_key) "
+		+ "VALUES (?, ?, ?, '', ?, ?, ?, ?, '', ?);",
+		[season, date, kind, player_id, from_id, to_id, club_id, key])
+	if not ok:
+		return false
+	PLDatabase.execute(
+		"INSERT INTO market_event (date, kind, club_id, player_id, detail) "
+		+ "VALUES (?, ?, ?, ?, ?);", [date, kind, club_id, player_id, detail])
 	prune(season)
 	return true
 
@@ -254,6 +305,14 @@ static func headline(item: Dictionary) -> String:
 			return "GOD BLOCKS THE MOVE FOR %s" % who.to_upper()
 		WAR_LIVE:
 			return "%s STILL IN DEMAND" % who.to_upper()
+		UNREGISTERED:
+			return "%s JOINS %s BUT IS NOT REGISTERED" % [who.to_upper(), to.to_upper()]
+		SHED:
+			return "%s LEFT OFF %s'S LIST" % [who.to_upper(), from.to_upper()]
+		RELISTED:
+			return "%s ADDED BACK TO %s'S LIST" % [who.to_upper(), to.to_upper()]
+		RELEASED:
+			return "%s RELEASED BY %s" % [who.to_upper(), from.to_upper()]
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
 
 

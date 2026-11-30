@@ -7,6 +7,7 @@ const SEED := 4480
 const DATE := "2026-08-20"
 
 var opened: Array = []
+var open_ready := false
 
 
 func before_all() -> void:
@@ -15,12 +16,19 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_europe_pristine", "generated", "fixture_days", SEED, ["PL"],
+		false, [], true)
+	assert_not_null(built, "the Europe pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -34,9 +42,9 @@ func _clean() -> void:
 
 
 func _europe(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false, [],
-		true)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_true(open_ready, "the Europe pristine was never minted")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
@@ -182,7 +190,7 @@ func test_an_under_21_player_takes_no_slot() -> void:
 	season.close()
 
 
-func test_the_twenty_sixth_signing_refuses_with_list_full() -> void:
+func test_the_twenty_sixth_signing_is_signed_but_not_registered() -> void:
 	var season := _europe("List Full")
 	var club := _eng_entrant()
 	var seller := _seller()
@@ -192,13 +200,21 @@ func test_the_twenty_sixth_signing_refuses_with_list_full() -> void:
 	var rider := _extra_adult(seller)
 	assert_true(rider != "", "the seller has no adult left")
 	var verdict := SquadListEligibility.verdict(club, "UCL", rider)
-	assert_false(bool(verdict.get("ok", true)), "a full list accepted a signing")
+	assert_false(bool(verdict.get("ok", true)), "a full list accepted a registration")
 	assert_eq(str(verdict.get("code", "")), SquadList.FULL, "the refusal has no code")
 	var agreed := MarketDeals.agree(_propose(season, seller, club, rider,
 		_terms(rider, {"fee": 1_000})), DATE)
-	assert_eq(str(agreed.get("reason", "")), MarketDealRules.LIST,
-		"the engine signed past a full list")
-	assert_eq(str(agreed.get("state", "")), MarketDealRecords.FAILED, "the refused deal stayed live")
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
+		"a full list refused the signing: %s" % str(agreed.get("reason", "")))
+	var done := MarketDeals.seal(str(agreed.get("deal", "")), DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"a full list blocked the signing")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [rider]).get(
+		"club_id", "")), club, "the signing did not move")
+	assert_eq(SquadList.state_of(rider, "UCL"), SquadList.INELIGIBLE,
+		"a signing with no slot reads as registered")
+	assert_eq(str(MarketDealRecords.registration(rider, "UCL").get("reason", "")),
+		SquadList.FULL, "the registration lost its blocking reason")
 	season.close()
 
 

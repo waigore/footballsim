@@ -246,6 +246,53 @@
       "alloy": {"broken": "tv_twin"}
     },
     {
+      "name": "listing_stale_provisional",
+      "expected": ["C-ELIG-13"],
+      "scope": "world",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('lists_submitted', '1');",
+        "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, state, reason, deal_id, season_index, u21_exempt) SELECT p.id, 'PL', 'ENG-ARS1', 'permanent', 'registered', '', '', 0, 0 FROM player p WHERE p.age >= 21 AND p.id NOT IN (SELECT player_id FROM player_registration WHERE competition_id = 'PL' AND club_id = 'ENG-ARS1') ORDER BY p.id LIMIT 30;"
+      ]
+    },
+    {
+      "name": "listing_over_reads_registered",
+      "expected": ["C-ELIG-10"],
+      "scope": "world",
+      "sql": ["INSERT OR REPLACE INTO save_meta (key, value) VALUES ('lists_submitted', '1');"],
+      "overrides": {"list_state": [{"club_id": "ENG-ARS1", "state": "registered"}]}
+    },
+    {
+      "name": "listing_release_too_deep",
+      "expected": ["C-ELIG-15"],
+      "scope": "world",
+      "sql": [],
+      "overrides": {"released": [{"club_id": "ENG-ARS1", "left": 5}]}
+    },
+    {
+      "name": "listing_keep_only_one_keeper",
+      "expected": ["C-ELIG-11"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_registration SET state = 'unlisted', reason = 'unlisted' WHERE rowid IN (SELECT r.rowid FROM player_registration r JOIN player p ON p.id = r.player_id WHERE r.club_id = 'ENG-ARS1' AND r.competition_id = 'PL' AND p.pos = 'GK' AND r.state = 'registered' ORDER BY p.ovr DESC LIMIT 10);"
+      ]
+    },
+    {
+      "name": "listing_unlisted_with_room",
+      "expected": ["C-ELIG-12"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_registration SET state = 'unlisted', reason = 'unlisted' WHERE rowid = (SELECT r.rowid FROM player_registration r JOIN player p ON p.id = r.player_id JOIN club c ON c.id = r.club_id WHERE r.state = 'registered' AND r.u21_exempt = 0 AND c.stub = 0 AND c.competition_id <> '' ORDER BY r.club_id, p.ovr DESC LIMIT 1);"
+      ]
+    },
+    {
+      "name": "listing_signed_reason",
+      "expected": ["C-ELIG-14"],
+      "scope": "deal",
+      "sql": [
+        "UPDATE deal SET reason = 'homegrown_min' WHERE id = ?;"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-MONEY-02"],
       "scope": "deal",

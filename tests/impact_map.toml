@@ -140,6 +140,8 @@ suites = [
   # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
   "test_ui_cups.gd",
   "test_ui_cup_rounds.gd",
+  # The report and calendar result lines as Control cards (#514).
+  "test_ui_result_lines.gd",
 
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
@@ -534,6 +536,7 @@ suites = [
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
+  "test_impact_map.gd",
 ]
 
 # The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
@@ -542,6 +545,31 @@ suites = [
 [domains.knockout_fuzz]
 suites = [
   "test_knockout_fuzz.gd",
+]
+
+# Impact-map edits only: the map suite itself. Production paths named in the
+# map still expand through their own domain rules.
+[domains.impact_map]
+suites = [
+  "test_impact_map.gd",
+]
+
+# Thin cores so a squad-list repair PR stays inside the tier-1 5 min job.
+[domains.market_ffp_core]
+suites = [
+  "test_market_ffp.gd",
+]
+
+[domains.market_ai_core]
+suites = [
+  "test_market_ai.gd",
+]
+
+[domains.market_registration_core]
+suites = [
+  "test_market_registration.gd",
+  "test_market_move.gd",
+  "test_squad_list.gd",
 ]
 
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
@@ -940,7 +968,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "knockout_constraints"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -982,9 +1010,11 @@ domain = "market_ui"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
+# Contract repair doors (UNLIST / RELEASE) ride squad_quota with the list
+# repair module, not the broader market_ui hub set.
 [[rules]]
 match = "scripts/ui/wiki_player_contract.gd*"
-domain = "market_ui"
+domain = "squad_quota"
 
 [[rules]]
 match = "scripts/ui/wiki_player_deals.gd*"
@@ -1008,9 +1038,10 @@ domain = "market_arrears"
 match = "scripts/ui/wiki_team.gd*"
 domain = "market_registration"
 
+# Roster list block notes (SHORT / OVER / BLOCKED BY) ride squad_quota.
 [[rules]]
 match = "scripts/ui/wiki_team_roster.gd*"
-domain = "market_registration"
+domain = "squad_quota"
 
 # ----------------------------------------------------------------- sim ---
 
@@ -1280,7 +1311,7 @@ domain = "market_ai"
 # suite rides in the cup_settle domain body below rather than a second rule.
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_settle.gd*"
@@ -1379,7 +1410,7 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/league_season_sim.gd*"
-domain = "knockout_constraints"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -1454,15 +1485,15 @@ domain = "market_arrears"
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
 
-# Tie-leg columns on league_fixture (#694): on the match-report domain so a
-# report schema bump stays inside the five-minute budget.
+# Save schema and migrate stay on the small save domain so a market table bump
+# (shed / event) does not pull the knockout suite set past the tier-1 budget.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
-domain = "knockout_constraints"
+domain = "save"
 
 [[rules]]
 match = "scripts/data/league_save_migrate.gd*"
-domain = "knockout_constraints"
+domain = "save"
 
 [[rules]]
 match = "tests/test_league_save.gd*"
@@ -1495,12 +1526,18 @@ match = "tests/test_squad_list.gd*"
 domain = "squad_list"
 
 # Registration (#448): the list/permit model and the club page's reading.
+# Measure/eligibility edits on a squad-list PR stay on the thin core so the
+# hub wiki suites do not push the job past five minutes.
 [[rules]]
-match = "scripts/sim/market/market_registration*.gd*"
-domain = "market_registration"
+match = "scripts/sim/market/market_registration.gd*"
+domain = "market_registration_core"
 
 [[rules]]
 match = "scripts/sim/market/market_eligibility.gd*"
+domain = "market_registration_core"
+
+[[rules]]
+match = "scripts/sim/market/market_registration*.gd*"
 domain = "market_registration"
 
 [[rules]]
@@ -1528,6 +1565,10 @@ match = "tools/market_sim/move.gd*"
 domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "market_ffp_core"
+
 [[rules]]
 match = "scripts/sim/market/market_ffp*.gd*"
 domain = "market_ffp"
@@ -1686,6 +1727,12 @@ domain = "market_constraints"
 match = "scripts/sim/market/market_constraints.gd*"
 domain = "market_constraints"
 
+# Listing plants (#677): ahead of constraints/** so a listing edit rides
+# squad_quota rather than only the oracle suite.
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_listing.gd*"
+domain = "squad_quota"
+
 [[rules]]
 match = "scripts/sim/market/constraints/**"
 domain = "market_constraints"
@@ -1703,7 +1750,7 @@ domain = "market_fuzz"
 # rides the narrow AI domain, not market_levels or the whole league group.
 [[rules]]
 match = "scripts/sim/market/market_ai.gd*"
-domain = "market_ai"
+domain = "market_ai_core"
 
 [[rules]]
 match = "scripts/sim/market/market_needs.gd*"
@@ -1744,6 +1791,10 @@ domain = "market_wars"
 # edit stays on the small quota suites rather than the whole market surface.
 [[rules]]
 match = "scripts/sim/market/market_lists.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/market_repair.gd*"
 domain = "squad_quota"
 
 [[rules]]
@@ -2627,6 +2678,10 @@ match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "league_ui"
 
 [[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "league_ui"
+
+[[rules]]
 match = "scripts/ui/league_report_view.gd*"
 domain = "league_ui"
 
@@ -2727,6 +2782,19 @@ domain = "league_ui"
 match = "scripts/ui/league_report_filters.gd*"
 domain = "league_ui"
 
+# The result-block geometry (row heights, columns) the calendar, the plan rows
+# and the report read (#514). Geometry only: the suites that mount those rows
+# cover it, not the season engine.
+[[rules]]
+match = "scripts/ui/league_block.gd*"
+domain = "league_ui"
+
+# Painted event-line chrome removed in favour of ResultEventLine Controls
+# (#514). Keep the deletion on league_ui, not the season catch-all.
+[[rules]]
+match = "scripts/ui/league_marks.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "league_ui"
@@ -2796,6 +2864,16 @@ domain = "stats_ui"
 [[rules]]
 match = "scripts/ui/stats_board.gd*"
 domain = "stats_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "league_ui"
+
+# The result-line cards and lines the match report and the calendar settle
+# (#514). They ride the hub's thin domain with the report sheet above them.
+[[rules]]
+match = "scripts/ui/result_*.gd*"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
@@ -2924,10 +3002,11 @@ full = true
 match = "playtests/census/**"
 domain = "poisson"
 
-# Map edits select the lightest theme they touch; interest owns the #638 rules.
+# Map edits re-run the map suite only. Theme domains already expand from the
+# production paths the map names; pulling league_ui here blew the 5 min budget.
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "knockout_constraints"
+domain = "impact_map"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.

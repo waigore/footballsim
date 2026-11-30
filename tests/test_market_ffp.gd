@@ -8,6 +8,7 @@ const DATE := "2026-08-20"
 
 var opened: Array = []
 var shared: LeagueSeason = null
+var open_ready := false
 
 
 func before_all() -> void:
@@ -16,6 +17,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_ffp_pristine", "generated", "fixture_days", SEED, ["PL"], false)
+	assert_not_null(built, "the FFP pristine was not created")
+	TestMarketFixture.fund_wage_room(built)
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 
 
 func after_all() -> void:
@@ -23,6 +30,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	shared = null
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -36,9 +44,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
-	TestMarketFixture.fund_wage_room(season)
+	assert_true(open_ready, "the FFP pristine was never minted")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	shared = null
 	return season
@@ -329,7 +337,7 @@ func test_every_ledger_kind_has_exactly_one_ffp_term() -> void:
 		assert_false(seen.has(str(kind)), "%s is counted twice" % str(kind))
 		seen[str(kind)] = name
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
-	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 3, "the cost kinds moved")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 4, "the cost kinds moved")
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
 	assert_eq(str(MarketFFPMeasure.term("mystery")), "", "an unknown kind was given a term")
 

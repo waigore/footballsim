@@ -3,6 +3,7 @@ extends RefCounted
 
 
 static func run() -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for sql in LeagueSaveSchema.TABLES:
 		PLDatabase.execute(sql)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -40,11 +41,23 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("deal", "war_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("market_news", "war_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club_finance", "in_arrears")
+	PLDatabase.execute(
+		"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
+		+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "
+		+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '');")
+	PLDatabase.execute(
+		"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+		+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
+		+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');")
+	PLDatabase.transaction("COMMIT;")
 
 
 static func ensure(save: LeagueSave) -> void:
 	if not save.ensure_open():
 		return
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for sql in LeagueSaveSchema.TABLES:
+		PLDatabase.execute(sql)
 	for column in LeagueSaveSchema.SIDE_COLUMNS:
 		LeagueSaveSchema.add_column("league_table", column)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -67,6 +80,7 @@ static func ensure(save: LeagueSave) -> void:
 			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?) "
 			+ "ON CONFLICT(competition_id) DO UPDATE SET active = 1;",
 			[str(cid), save.actives.find(cid)])
+	PLDatabase.transaction("COMMIT;")
 
 
 static func create_two_table_index() -> void:

@@ -36,7 +36,7 @@ static func term(kind: String) -> String:
 			MarketFinance.KIND_PRIZE].has(kind):
 		return MarketFFP.TERM_REVENUE
 	if [MarketFinance.KIND_WAGE, MarketFinance.KIND_AMORTISATION,
-			MarketFinance.KIND_AGENT].has(kind):
+			MarketFinance.KIND_AGENT, MarketFinance.KIND_RELEASE].has(kind):
 		return MarketFFP.TERM_COST
 	if [MarketFinance.KIND_FEE, MarketFinance.KIND_SELL_ON, MarketFinance.KIND_SOLIDARITY,
 			MarketFinance.KIND_TRAINING, MarketFinance.KIND_FFP].has(kind):
@@ -65,6 +65,7 @@ static func earnings(club_id: String, first_season: int, last_season: int) -> Di
 	var wages := 0
 	var amortisation := 0
 	var agent := 0
+	var released := 0
 	for row in PLDatabase.rows(
 			"SELECT kind, COALESCE(SUM(amount), 0) AS total FROM club_ledger "
 			+ "WHERE club_id = ? AND season_index >= ? AND season_index <= ? GROUP BY kind;",
@@ -83,10 +84,12 @@ static func earnings(club_id: String, first_season: int, last_season: int) -> Di
 				amortisation += absi(total)
 			MarketFinance.KIND_AGENT:
 				agent += absi(total)
-	var measure := revenue - wages - amortisation - agent
+			MarketFinance.KIND_RELEASE:
+				released += absi(total)
+	var measure := revenue - wages - amortisation - agent - released
 	return {
 		"revenue": revenue, "wages": wages, "amortisation": amortisation,
-		"agent": agent, "measure": measure,
+		"agent": agent, "release": released, "measure": measure,
 		"first_season": first_season, "last_season": last_season,
 	}
 
