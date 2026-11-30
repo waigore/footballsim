@@ -56,22 +56,26 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	var uefa := LeagueUefa.is_continental(cid)
 	var events := LeagueHighlights.engine_events(engine, fixture_id)
 	var table: LeagueStandings = null if cup else season.record.standings
-	if LeagueUefa.is_continental(cid) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
+	if LeagueUefa.is_continental(cid) and stage != LeagueUefa.LEAGUE_STAGE:
 		table = null
+	var pens := engine.shootout_pens()
+	var extra_time := engine.extra_time_played()
+	var tie_winner := ""
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	if uefa and str(fx.get("stage", "")) == LeagueUefa.LEAGUE_STAGE:
+	if uefa and stage == LeagueUefa.LEAGUE_STAGE:
 		LeaguePrizeSettle.uefa_win(cid, fixture_id, str(fx["home_club_id"]),
 			str(fx["away_club_id"]), home, away, season.save.current_date())
+	if cup:
+		tie_winner = str(LeagueCupTie.record_engine(season, fx, engine).get("winner", ""))
+	elif uefa and stage != LeagueUefa.LEAGUE_STAGE:
+		tie_winner = str(LeagueUefaState.record_engine(season, fx, engine).get("winner", ""))
 	season.record.report.save_result(fixture_id, home, away,
-		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid)
+		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid,
+		pens.x, pens.y, extra_time, tie_winner)
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
-	if cup:
-		LeagueCupTie.record_engine(season, fx, home, away)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
-	if uefa:
-		LeagueUefaState.record_engine(season, fx, home, away)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
 	season.captured = []

@@ -135,48 +135,52 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	advance(season, competition_id, round_id)
 
 
-static func record_engine(season: LeagueSeason, fixture: Dictionary, home_goals: int,
-		away_goals: int) -> void:
+static func record_auto(season: LeagueSeason, fixture: Dictionary,
+		home_goals: int, away_goals: int) -> Dictionary:
+	if not LeagueUefa.is_continental(str(fixture.get("competition_id", ""))):
+		return {}
+	return LeagueCupTie.record_auto(season, fixture, home_goals, away_goals)
+
+
+static func record_engine(season: LeagueSeason, fixture: Dictionary,
+		engine: MatchEngine) -> Dictionary:
 	if season == null or season.save == null:
-		return
+		return {}
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	if not LeagueUefa.is_continental(competition_id) or round_id == LeagueUefa.LEAGUE_STAGE:
-		return
+		return {}
 	var tie_index := _tie_index(str(fixture.get("id", "")))
 	var tie := LeagueCupTie.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
-		return
+		return {}
 	var rule := LeagueUefa.round_rule(competition_id, round_id)
-	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
 	var goals_home := int(tie.get("home_goals", 0))
 	var goals_away := int(tie.get("away_goals", 0))
+	var leg_home := int(engine.score[0])
+	var leg_away := int(engine.score[1])
 	if home == tie_home:
-		goals_home += home_goals
-		goals_away += away_goals
+		goals_home += leg_home
+		goals_away += leg_away
 	else:
-		goals_home += away_goals
-		goals_away += home_goals
+		goals_home += leg_away
+		goals_away += leg_home
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
-	var extra_time := false
-	var pens := Vector2i(-1, -1)
+	var extra_time := engine.extra_time_played()
+	var pens := engine.shootout_pens()
+	if pens.x >= 0 and home != tie_home:
+		pens = Vector2i(pens.y, pens.x)
 	var winner := ""
 	if last:
-		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := _extra(seed + 4177, home, str(fixture.get("away_club_id", "")))
-			if home == tie_home:
-				goals_home += et.x
-				goals_away += et.y
-			else:
-				goals_home += et.y
-				goals_away += et.x
-			extra_time = true
 		if goals_home == goals_away:
-			pens = LeagueShootout.settle(seed + 7717, tie_home, tie_away)
-			winner = tie_home if pens.x > pens.y else tie_away
+			winner = engine.winner_club()
+			if winner != tie_home and winner != tie_away:
+				winner = ""
+			if winner == "" and pens.x >= 0:
+				winner = LeagueShootout.winner_of(pens, tie_home, tie_away)
 		else:
 			winner = tie_home if goals_home > goals_away else tie_away
 	PLDatabase.execute(
@@ -185,6 +189,10 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary, home_goals:
 		+ "AND round_id = ? AND tie_index = ?;",
 		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
 		 competition_id, round_id, tie_index])
+	return {
+		"pens": pens, "extra_time": extra_time, "winner": winner,
+		"extra": engine.extra_time_goals(),
+	}
 
 
 static func _tie_index(fixture_id: String) -> int:

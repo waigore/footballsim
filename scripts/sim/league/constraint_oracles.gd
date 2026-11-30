@@ -7,7 +7,7 @@ const CAP := ConstraintBreaches.CAP
 
 const REGISTRY := {
 	"settle": ["lineup"],
-	"rollover": ["rollover", "fixtures", "market", "interest"],
+	"rollover": ["rollover", "fixtures", "market", "interest", "knockout"],
 }
 
 static var assert_on_breach := true
@@ -45,6 +45,9 @@ static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
 		"interest":
 			var script: Script = load("res://scripts/sim/league/interest_constraints.gd")
 			return script.scan("interest", ctx)
+		"knockout":
+			var script: Script = load("res://scripts/sim/league/knockout_constraints.gd")
+			return script.scan("knockout", ctx)
 	return {}
 
 
