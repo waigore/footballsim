@@ -4,10 +4,10 @@ The season boundary's named invariants live in
 `data/rollover_constraints.json`; the prose mirror is
 `data/rollover_constraints.md`. Both move in the same change.
 
-`SeasonRollover.STEPS` is not a second list: the registry's `steps` array is the
-declared order, and every rollover appends one row per step to the trace under
-`save_meta['rollover_trace']`. `RolloverConstraints` compares the trace to the
-registry.
+The registry's `steps` array is the only declared order — no second list in code
+or prose. Every rollover appends one row per step to the trace under
+`save_meta['rollover_trace']`, and `RolloverConstraints` compares the trace to the
+registry. The check itself runs through `ConstraintOracles.after("rollover", …)`.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
