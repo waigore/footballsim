@@ -2,9 +2,6 @@ class_name LeagueBook
 extends RefCounted
 
 
-var cache := {}
-
-
 var hints := DateHints.new()
 
 
@@ -26,7 +23,6 @@ func _init() -> void:
 	report_sheet.names = names
 	calendar.hints = hints
 	calendar.names = names
-	calendar.cache = cache
 	podium.hints = hints
 
 
@@ -81,10 +77,6 @@ func draw_table_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dict
 func draw_calendar_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	calendar.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_calendar_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	calendar.draw_body(c, vp, fonts, items, view)
-
 
 func draw_report_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:

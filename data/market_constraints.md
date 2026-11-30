@@ -57,6 +57,9 @@ deferred table may only name them.
 | C-FORCE-02 | The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an `arrears_override` stamp. | A, B, C |
 | C-FORCE-03 | Force and a failing list means `signed` and registration `ineligible`. | A, C |
 | C-OBLIG-01 | An obligation conversion posts money once, sets `signed`, and is the only path allowed to skip window, cash and FFP without a force stamp. | A, B, C |
+| C-OBLIG-02 | An option never auto-fires from a trigger alone: an option conversion is never a `loan_converted` deal unless god forced it. | A |
+| C-OBLIG-03 | An obligation names a trigger: an obligation loan is never stored with an empty `trigger_kind`. | A |
+| C-OBLIG-04 | An option conversion respects normal cash and FFP: it charges the buy fee through the ordinary permanent path and is never a forced obligation skip. | A |
 | C-LOAN-01 | A non-converted loan posts no `fee` and no `amortisation` row; only the loan fee and wage-share kinds named in `market_rules.json`. | A |
 | C-LOAN-02 | A loan conversion amortises `buy_fee` over `deal.years`; the schedule has exactly `deal.years` slices. | A, C |
 | C-LOAN-03 | A loan has a clear end day: its end_date is present and later than its start_date. | A |

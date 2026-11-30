@@ -71,6 +71,20 @@ func _initialize() -> void:
 				"years": 2, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0},
 			CLOSED).get("deal", ""))
 		MarketDeals.agree(doomed, CLOSED)
+	PLDatabase.execute("UPDATE club_finance SET cash = 200000000 WHERE club_id LIKE 'ENG-%';")
+	MarketSandbox.fund_wage_room()
+	var loan_parent := str(clubs[0])
+	var loan_loanee := str(clubs[1])
+	var loan_player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;",
+		[loan_parent]).get("id", ""))
+	if loan_player != "":
+		var loan_wage := int(MarketDealRecords.active_contract(loan_player).get("wage", 5000))
+		var loan := MarketLoans.propose(season.save, loan_parent, loan_loanee, loan_player,
+			{"wage": loan_wage, "wage_loanee": loan_wage / 2, "start_date": DATE,
+				"end_date": "2027-05-31", "fee": 0, "option_kind": "option",
+				"buy_fee": 2_000_000, "trigger_kind": ""}, DATE)
+		MarketLoans.seal(str(loan.get("loan", "")), DATE)
 	var league: LeagueHost = scene.menus.league
 	league.show_season(season)
 	await _frames(4)

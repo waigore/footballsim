@@ -1444,23 +1444,19 @@ func test_the_plan_rows_and_side_table_carry_the_shortlist_mark() -> void:
 	assert_eq((side[0]["places"] as Dictionary), rail, "the rows disagree about the rail")
 
 
-func test_the_calendar_paint_band_reuses_the_draw_call() -> void:
+func test_the_calendar_body_is_a_control_tree_not_a_paint_band() -> void:
 	var book := LeagueBook.new()
-	var band := _PaintProbe.new()
-	band.book = book
-	add_child(band)
-	await get_tree().process_frame
-	assert_true(band.painted, "the calendar body never reached its paint")
-	band.queue_free()
-
-
-class _PaintProbe extends Control:
-	var book: LeagueBook = null
-	var painted := false
-
-	func _draw() -> void:
-		book.draw_calendar_body(self, Vector2(1280, 800), UiChrome.fonts(), [], {"month": "2026-08"})
-		painted = true
+	assert_false(book.has_method("draw_calendar_body"),
+		"the calendar body still paints on the league canvas")
+	var view := {"month": "2026-08", "day": "2026-08-15", "touch": false, "filters": [],
+		"days": {"2026-08-15": {"n": 1, "played": 0, "by_league": {}}},
+		"day_fixtures": [], "interests": []}
+	var sheet := LeagueCalendarView.new()
+	var items := sheet.layout(Vector2(1280, 800), view)
+	assert_true(not items.is_empty(), "the calendar laid out nothing")
+	var layer := sheet.calendar_layer()
+	assert_true(layer is LeagueCalendarBoard, "the calendar layer is not its Control board")
+	layer.queue_free()
 
 
 func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:

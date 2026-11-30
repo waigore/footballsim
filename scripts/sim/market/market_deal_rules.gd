@@ -78,7 +78,7 @@ static func club(deal: Dictionary) -> Dictionary:
 		[str(deal.get("player_id", ""))])
 	if player.is_empty():
 		return fail(NOT_AT_CLUB, "no such player")
-	if is_obligation(deal):
+	if is_obligation(deal) or str(deal.get("kind", "")) == "loan_option":
 		if str(player.get("club_id", "x")) != str(deal.get("to_club_id", "")):
 			return fail(NOT_AT_CLUB, "the loanee does not hold the player")
 		return pass_with("obligation")
