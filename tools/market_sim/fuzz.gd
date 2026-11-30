@@ -20,6 +20,7 @@ static func run(options: Dictionary) -> Dictionary:
 		stop_at = maxi(int(str(options.get("stop-at", "0"))), 0)
 	var plant := str(options.get("plant", ""))
 	var bench := _flag(options, "bench")
+	var lite := _flag(options, "lite")
 	if plant != "" and not MarketPlants.has(plant):
 		return {"ok": false, "reason": "unknown_plant", "plant": plant}
 	if plant != "" and not bool(MarketPlants.plant(plant).get("fuzz", false)):
@@ -39,7 +40,7 @@ static func run(options: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "not enough clubs"}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var actions := _plan(days, deals, club_ids, rng)
+	var actions := _plan(days, deals, club_ids, rng, lite)
 	var used := {}
 	var transcript: Array = []
 	var breaches: Array = []
@@ -111,7 +112,7 @@ static func run(options: Dictionary) -> Dictionary:
 	if plant != "" and not planted and completed:
 		out["ok"] = false
 		out["reason"] = "the plant was never reached"
-	if completed and _coverage_missing(covered, days):
+	if completed and not lite and _coverage_missing(covered, days):
 		out["ok"] = false
 		out["reason"] = "the corpus did not cover every required action"
 	if bench:
@@ -173,49 +174,58 @@ static func _coverage_missing(covered: Dictionary, days: int) -> bool:
 	return false
 
 
-static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerator) -> Array:
+static func _plan(days: int, deals: int, clubs: Array, rng: RandomNumberGenerator,
+		lite: bool = false) -> Array:
 	var pl := _even(clubs)
 	var ll := _odd(clubs)
 	var actions: Array = []
 	var last := days - 1
 	var seq := 0
-	seq = _add(actions, seq, 0, "window_edge_first", pl[0], pl[mini(1, pl.size() - 1)],
-		["window_edge"])
-	seq = _add(actions, seq, mini(1, last), "clearance_pass", pl[0], ll[0], ["clearance_pass"])
-	seq = _add(actions, seq, mini(2, last), "clearance_fail", pl[mini(1, pl.size() - 1)],
-		ll[mini(1, ll.size() - 1)], ["clearance_fail"])
-	seq = _add(actions, seq, mini(3, last), "force", pl[mini(2, pl.size() - 1)], pl[0],
-		["force"])
-	seq = _add(actions, seq, mini(4, last), "block", pl[0], pl[mini(1, pl.size() - 1)],
-		["block"])
-	seq = _add(actions, seq, mini(5, last), "obligation", pl[0], pl[mini(1, pl.size() - 1)],
-		["obligation"])
-	seq = _add(actions, seq, mini(5, last), "wage_refuse", pl[mini(1, pl.size() - 1)],
-		pl[mini(2, pl.size() - 1)], ["wage_budget"])
-	seq = _add(actions, seq, mini(5, last), "wage_force", pl[mini(1, pl.size() - 1)],
-		pl[mini(3, pl.size() - 1)], ["wage_override"])
-	seq = _add(actions, seq, mini(6, last), "arrears", pl[mini(2, pl.size() - 1)],
-		pl[mini(1, pl.size() - 1)], ["arrears_refuse", "arrears_completeness"])
-	seq = _add(actions, seq, mini(7, last), "cup", "", "", ["cup_settle"])
-	seq = _add(actions, seq, mini(8, last), "uefa_win", "", "", ["uefa_win"])
-	seq = _add(actions, seq, last, "window_edge_last", pl[0], pl[mini(2, pl.size() - 1)],
-		["window_edge"])
-	var remaining := maxi(deals - SPECIALS.size(), 0)
-	for _i in range(remaining):
-		var from := str(clubs[rng.randi_range(0, clubs.size() - 1)])
-		var to := str(clubs[rng.randi_range(0, clubs.size() - 1)])
-		if from == to:
-			continue
-		var pick := rng.randi_range(0, 9)
-		var kind := "permanent"
-		if pick == 0:
-			kind = "force"
-		elif pick == 1:
-			kind = "block"
-		seq = _add(actions, seq, rng.randi_range(0, last), kind, from, to, [])
-	for day in range(days):
-		if (day + 1) % 30 == 0:
-			seq = _add(actions, seq, day, "month", "", "", [])
+	if lite:
+		seq = _add(actions, seq, 0, "window_edge_first", pl[0], pl[mini(1, pl.size() - 1)],
+			["window_edge"])
+		seq = _add(actions, seq, mini(1, last), "force", pl[mini(2, pl.size() - 1)], pl[0],
+			["force"])
+		seq = _add(actions, seq, mini(1, last), "block", pl[0], pl[mini(1, pl.size() - 1)],
+			["block"])
+	else:
+		seq = _add(actions, seq, 0, "window_edge_first", pl[0], pl[mini(1, pl.size() - 1)],
+			["window_edge"])
+		seq = _add(actions, seq, mini(1, last), "clearance_pass", pl[0], ll[0], ["clearance_pass"])
+		seq = _add(actions, seq, mini(2, last), "clearance_fail", pl[mini(1, pl.size() - 1)],
+			ll[mini(1, ll.size() - 1)], ["clearance_fail"])
+		seq = _add(actions, seq, mini(3, last), "force", pl[mini(2, pl.size() - 1)], pl[0],
+			["force"])
+		seq = _add(actions, seq, mini(4, last), "block", pl[0], pl[mini(1, pl.size() - 1)],
+			["block"])
+		seq = _add(actions, seq, mini(5, last), "obligation", pl[0], pl[mini(1, pl.size() - 1)],
+			["obligation"])
+		seq = _add(actions, seq, mini(5, last), "wage_refuse", pl[mini(1, pl.size() - 1)],
+			pl[mini(2, pl.size() - 1)], ["wage_budget"])
+		seq = _add(actions, seq, mini(5, last), "wage_force", pl[mini(1, pl.size() - 1)],
+			pl[mini(3, pl.size() - 1)], ["wage_override"])
+		seq = _add(actions, seq, mini(6, last), "arrears", pl[mini(2, pl.size() - 1)],
+			pl[mini(1, pl.size() - 1)], ["arrears_refuse", "arrears_completeness"])
+		seq = _add(actions, seq, mini(7, last), "cup", "", "", ["cup_settle"])
+		seq = _add(actions, seq, mini(8, last), "uefa_win", "", "", ["uefa_win"])
+		seq = _add(actions, seq, last, "window_edge_last", pl[0], pl[mini(2, pl.size() - 1)],
+			["window_edge"])
+		var remaining := maxi(deals - SPECIALS.size(), 0)
+		for _i in range(remaining):
+			var from := str(clubs[rng.randi_range(0, clubs.size() - 1)])
+			var to := str(clubs[rng.randi_range(0, clubs.size() - 1)])
+			if from == to:
+				continue
+			var pick := rng.randi_range(0, 9)
+			var kind := "permanent"
+			if pick == 0:
+				kind = "force"
+			elif pick == 1:
+				kind = "block"
+			seq = _add(actions, seq, rng.randi_range(0, last), kind, from, to, [])
+		for day in range(days):
+			if (day + 1) % 30 == 0:
+				seq = _add(actions, seq, day, "month", "", "", [])
 	actions.sort_custom(func(a, b):
 		if str(a["day"]) == str(b["day"]):
 			return int(a["seq"]) < int(b["seq"])

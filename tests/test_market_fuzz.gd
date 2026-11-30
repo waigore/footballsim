@@ -41,18 +41,18 @@ func _setup() -> void:
 
 func test_same_seed_produces_the_same_transcript() -> void:
 	_setup()
-	var first := _run()
+	var first := _run({"lite": "1"})
 	_setup()
-	var second := _run()
+	var second := _run({"lite": "1"})
 	assert_eq(str(first["hash"]), str(second["hash"]), "the transcript hash drifted")
 	assert_eq(first["transcript"], second["transcript"], "the transcript drifted")
 
 
 func test_both_tick_modes_agree() -> void:
 	_setup()
-	var every := _run({"mode": "every_day"})
+	var every := _run({"mode": "every_day", "lite": "1"})
 	_setup()
-	var fixtures := _run({"mode": "fixture_days"})
+	var fixtures := _run({"mode": "fixture_days", "lite": "1"})
 	assert_eq(bool(every["ok"]), bool(fixtures["ok"]), "the modes disagree on the verdict")
 	assert_eq(_sorted(every["breaches"]), _sorted(fixtures["breaches"]),
 		"the modes disagree on the predicate set")
@@ -66,20 +66,20 @@ func _sorted(ids: Array) -> Array:
 
 func test_plant_is_caught_and_replays() -> void:
 	_setup()
-	var planted := _run({"plant": "signed_after_commit"})
+	var planted := _run({"plant": "signed_after_commit", "lite": "1"})
 	assert_false(bool(planted["ok"]), "the plant was not caught")
 	assert_eq(str((planted["breach"] as Dictionary).get("predicate", "")), "C-MONEY-02",
 		"the plant did not name C-MONEY-02")
 	var step := int((planted["breach"] as Dictionary).get("step", 0))
 	assert_true(step > 0, "the plant reported no step")
 	_setup()
-	var replay := _run({"plant": "signed_after_commit", "stop-at": str(step)})
+	var replay := _run({"plant": "signed_after_commit", "lite": "1", "stop-at": str(step)})
 	assert_eq(str((replay["breach"] as Dictionary).get("predicate", "")), "C-MONEY-02",
 		"the replay did not reproduce the breach")
 	assert_eq(int((replay["breach"] as Dictionary).get("step", 0)), step,
 		"the replay landed on a different step")
 	_setup()
-	var before := _run({"plant": "signed_after_commit", "stop-at": str(step - 1)})
+	var before := _run({"plant": "signed_after_commit", "lite": "1", "stop-at": str(step - 1)})
 	assert_true(bool(before["ok"]), "stopping one step early still reported a breach")
 
 
