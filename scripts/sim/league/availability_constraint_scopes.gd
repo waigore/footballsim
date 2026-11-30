@@ -16,6 +16,8 @@ static func collect(scope: String, club_id: String) -> Array:
 			return _boundary_breaches()
 		"yellow":
 			return AvailabilityYellow.breaches()
+		"rehome":
+			return _rehome_breaches()
 	return []
 
 
@@ -155,6 +157,62 @@ static func _settle_breaches() -> Array:
 	return found
 
 
+static func _rehome_breaches() -> Array:
+	var found: Array = []
+	var rows := PLDatabase.rows(
+		"SELECT a.*, p.club_id AS current_club FROM league_absence a "
+		+ "LEFT JOIN player p ON p.id = a.player_id WHERE a.kind = ? "
+		+ "ORDER BY a.player_id, a.competition_id;",
+		[AvailabilityConstraints.KIND_SUSPENSION])
+	var families := {}
+	for row in rows:
+		var player_id := str(row.get("player_id", ""))
+		var club := str(row.get("club_id", ""))
+		var competition := str(row.get("competition_id", ""))
+		var current := str(row.get("current_club", ""))
+		if player_id == "" or current == "":
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_NO_STRANDED,
+				"a suspension row has no player or club (%s)" % player_id))
+			continue
+		if current != club:
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_PRINT_PITCH,
+				"%s's BAN names %s but the player is at %s" % [player_id, club, current]))
+			continue
+		var kind := BanScope.kind_of(competition)
+		if kind == "":
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_NO_STRANDED,
+				"%s's ban names no known competition (%s)" % [player_id, competition]))
+			continue
+		if int(row.get("matches_left", 0)) <= 0:
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_SERVED_ONCE,
+				"%s's ban has no matches left" % player_id))
+		var key := player_id + "|" + kind
+		if families.has(key):
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_SERVED_ONCE,
+				"%s holds two %s bans at once" % [player_id, kind]))
+		families[key] = true
+		if not BanScope.entered(club, competition):
+			var target := BanScope.replacement(club, kind)
+			if target != "":
+				found.append(AvailabilityConstraints.breach(
+					AvailabilityConstraints.ID_NO_STRANDED,
+					"%s's %s ban is stranded; it could serve in %s"
+					% [player_id, competition, target]))
+		if kind == BanScope.KIND_LEAGUE and str(row.get("grade", "")) == "yellow":
+			var booked := BanScope.country_of(competition)
+			var club_country := BanScope.country_of_club(club)
+			if booked != "" and club_country != "" and booked != club_country:
+				found.append(AvailabilityConstraints.breach(
+					AvailabilityConstraints.ID_ASSOCIATION,
+					"%s's accumulation ban leaves its association (%s)"
+					% [player_id, competition]))
+		if not SeasonAvailability.unavailable(club, competition).has(player_id):
+			found.append(AvailabilityConstraints.breach(
+				AvailabilityConstraints.ID_PRINT_PITCH,
+				"%s's BAN line is not enforced in %s" % [player_id, competition]))
+	return found
+
+
 static func _boundary_breaches() -> Array:
 	var found: Array = []
 	var injuries := PLDatabase.row(
@@ -173,6 +231,7 @@ static func _boundary_breaches() -> Array:
 			"SELECT * FROM league_absence WHERE kind = ?;",
 			[AvailabilityConstraints.KIND_SUSPENSION]):
 		var player_id := str(row.get("player_id", ""))
+		var club := str(row.get("club_id", ""))
 		var competition := str(row.get("competition_id", ""))
 		if int(row.get("matches_left", 0)) <= 0:
 			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_BOUNDARY,
@@ -180,6 +239,10 @@ static func _boundary_breaches() -> Array:
 		if not _known_competition(competition):
 			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_BOUNDARY,
 				"%s's surviving suspension names no known competition (%s)"
+				% [player_id, competition]))
+		elif BanScope.kind_of(competition) == "" or not BanScope.entered(club, competition):
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_NO_STRANDED,
+				"%s's surviving suspension has no fixture to serve it (%s)"
 				% [player_id, competition]))
 	return found
 

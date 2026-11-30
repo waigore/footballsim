@@ -12,6 +12,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	var stored := stored_payload(season)
 	if not stored.is_empty():
+		BanScope.rescope_leagues_all()
 		ConstraintOracles.after("settle", {})
 		return stored
 	var payload := build(season)
@@ -22,6 +23,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		LeaguePyramid.apply(season, payload["pyramid"])
 	if payload.has("promotion"):
 		LeaguePromotion.apply(season, payload["promotion"])
+	BanScope.rescope_leagues_all()
 	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
 	ConstraintOracles.after("settle", {})
 	return payload

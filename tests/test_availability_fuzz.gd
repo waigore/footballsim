@@ -227,3 +227,34 @@ func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_c
 	var report := AvailabilityConstraints.scan("yellow")
 	assert_true(bool(report.get("ok", false)),
 		"the shipped lengths reported %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_a_seeded_move_rescopes_and_lapses_without_losing_a_match() -> void:
+	var season := _fresh("fuzz_rehome")
+	var club := _club()
+	var roster := _roster(club)
+	var league := SeasonAvailability.league_of(club)
+	var abroad := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'LL' AND stub = 0 ORDER BY name LIMIT 1;")
+		.get("id", ""))
+	assert_true(abroad != "", "the save carries no La Liga club")
+	var count := mini(roster.size(), 6)
+	for i in range(count):
+		_insert_absence(str(roster[i]), league, club, "suspension", "red", 0, 2)
+	var moved_player := str(roster[0])
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [abroad, moved_player])
+	BanScope.rehome_player(moved_player, abroad)
+	for i in range(1, count):
+		var row := PLDatabase.row(
+			"SELECT matches_left FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+			[str(roster[i])])
+		assert_eq(int(row.get("matches_left", 0)), 2, "a re-scope reset a booked count")
+	var moved := PLDatabase.row(
+		"SELECT competition_id, matches_left FROM league_absence WHERE player_id = ? "
+		+ "AND kind = 'suspension';", [moved_player])
+	assert_eq(str(moved.get("competition_id", "")), "LL",
+		"the sold red ban did not re-scope into La Liga")
+	assert_eq(int(moved.get("matches_left", 0)), 2, "the sold ban lost a match")
+	var report := AvailabilityConstraints.scan("rehome")
+	assert_true(bool(report.get("ok", false)),
+		"the rehome scan reported %s" % JSON.stringify(report.get("breaches")))

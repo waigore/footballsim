@@ -1,0 +1,168 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+const VIEWPORTS := [DESKTOP, PHONE]
+
+var sheet := LeagueInterestSheet.new()
+
+
+func before_all() -> void:
+	add_child(sheet.strip)
+
+
+func after_all() -> void:
+	if is_instance_valid(sheet.strip):
+		sheet.strip.queue_free()
+
+
+func _club(id: String, name: String = "Manchester United", abbr: String = "MUN") -> Dictionary:
+	return {"id": id, "name": name, "abbr": abbr, "color": UiTheme.color(&"gold")}
+
+
+func _view(extra: Dictionary = {}) -> Dictionary:
+	var view := {"query": "man", "clubs": [_club("ENG-MUN1")], "results": [_club("ENG-MUN1")],
+		"touch": false, "focus": ""}
+	view.merge(extra, true)
+	return view
+
+
+func _open(vp: Vector2, view: Dictionary) -> Array:
+	sheet.strip.size = vp
+	var items: Array = sheet.layout(vp, view)
+	sheet.settle(items, vp)
+	return items
+
+
+func _of_kind(items: Array, kind: String) -> Array:
+	var out: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == kind:
+			out.append(item)
+	return out
+
+
+func _shown(pool: Array) -> Array:
+	var out: Array = []
+	for node in pool:
+		if (node as Control).visible:
+			out.append(node)
+	return out
+
+
+func test_every_kind_lands_on_its_layout_rect() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, _view())
+		var results := _of_kind(items, "result")
+		var clubs := _of_kind(items, "club")
+		var removes := _of_kind(items, "remove")
+		assert_eq(_shown(sheet.strip._results).size(), results.size(),
+			"a result row lost its Control at %s" % vp)
+		assert_eq(_shown(sheet.strip._clubs).size(), clubs.size(),
+			"a shortlist row lost its Control at %s" % vp)
+		assert_eq(_shown(sheet.strip._removes).size(), removes.size(),
+			"a REMOVE door lost its Control at %s" % vp)
+		for i in range(results.size()):
+			var rect: Rect2 = (results[i] as Dictionary)["rect"]
+			var panel := _shown(sheet.strip._results)[i] as Control
+			assert_eq(panel.position, rect.position, "result %d left its rect at %s" % [i, vp])
+			assert_eq(panel.size, rect.size, "result %d lost its size at %s" % [i, vp])
+		for i in range(clubs.size()):
+			var rect: Rect2 = (clubs[i] as Dictionary)["rect"]
+			var panel := _shown(sheet.strip._clubs)[i] as Control
+			assert_eq(panel.position, rect.position, "club %d left its rect at %s" % [i, vp])
+			assert_eq(panel.size, rect.size, "club %d lost its size at %s" % [i, vp])
+		for i in range(removes.size()):
+			var rect: Rect2 = (removes[i] as Dictionary)["rect"]
+			var panel := _shown(sheet.strip._removes)[i] as Control
+			assert_eq(panel.position, rect.position, "REMOVE %d left its rect at %s" % [i, vp])
+			assert_eq(panel.size, rect.size, "REMOVE %d lost its size at %s" % [i, vp])
+		var field: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
+		assert_eq(sheet.strip._field.position, field.position, "the field left its rect at %s" % vp)
+		assert_eq(sheet.strip._field.size, field.size, "the field lost its size at %s" % vp)
+
+
+func test_the_search_reads_the_typed_query_or_the_placeholder() -> void:
+	_open(DESKTOP, _view({"query": "ars"}))
+	var search := sheet.strip._search
+	assert_eq(search.text, "ars", "the field lost the typed query")
+	assert_eq(search.get_theme_color("font_color"), UiTheme.color(&"text"),
+		"a typed field left its text dim")
+	_open(DESKTOP, _view({"query": ""}))
+	assert_eq(search.text, "SEARCH CLUBS", "the field lost its placeholder")
+	assert_eq(search.get_theme_color("font_color"), UiTheme.color(&"dim"),
+		"the placeholder left its dim ink")
+
+
+func test_the_caret_only_shows_while_the_search_holds_focus() -> void:
+	_open(DESKTOP, _view())
+	assert_false(sheet.strip._caret.visible, "a resting search drew a caret")
+	_open(DESKTOP, _view({"focus": LeagueFieldFocus.INTEREST}))
+	assert_true(sheet.strip._caret.visible, "a focused search drew no caret")
+	assert_gte(sheet.strip._caret.size.y, 1.0, "the caret collapsed to nothing")
+	_open(DESKTOP, _view())
+	assert_false(sheet.strip._caret.visible, "the caret outlived the focus")
+
+
+func test_a_result_row_reads_its_club_and_the_add_door() -> void:
+	var items := _open(DESKTOP, _view())
+	var club: Dictionary = (_of_kind(items, "result")[0] as Dictionary)["club"]
+	var panel := _shown(sheet.strip._results)[0] as Panel
+	assert_eq((panel.get_node("Name") as Label).text, str(club["name"]),
+		"the result lost its club name")
+	assert_eq((panel.get_node("Door") as Label).text, "ADD  +", "the result lost its ADD door")
+
+
+func test_a_shortlist_row_reads_the_club_and_its_abbreviation() -> void:
+	var items := _open(DESKTOP, _view())
+	var club: Dictionary = (_of_kind(items, "club")[0] as Dictionary)["club"]
+	var panel := _shown(sheet.strip._clubs)[0] as Panel
+	assert_eq((panel.get_node("Name") as Label).text, str(club["name"]),
+		"the shortlist lost its club name")
+	assert_eq((panel.get_node("Abbr") as Label).text, str(club["abbr"]),
+		"the shortlist lost its club abbreviation")
+	assert_eq((panel.get_node("Name") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"gold"), "the shortlist left its gold name")
+	var remove := _shown(sheet.strip._removes)[0] as Panel
+	assert_eq((remove.get_node("Text") as Label).text, "REMOVE", "REMOVE lost its label")
+	assert_true((_of_kind(items, "club")[0] as Dictionary)["rect"].encloses(
+		_of_kind(items, "remove")[0]["rect"]), "REMOVE left its shortlist row")
+
+
+func test_a_second_layout_reuses_the_pool() -> void:
+	_open(DESKTOP, _view())
+	var nodes: int = sheet.strip.get_child_count()
+	var results: int = sheet.strip._results.size()
+	_open(DESKTOP, _view())
+	assert_eq(sheet.strip.get_child_count(), nodes, "a second layout minted new Controls")
+	assert_eq(sheet.strip._results.size(), results, "a second layout grew the result pool")
+	_open(DESKTOP, _view({"results": [], "clubs": []}))
+	assert_eq(sheet.strip._results.size(), results, "an empty sheet grew the result pool")
+	assert_eq(_shown(sheet.strip._results).size(), 0, "an empty sheet kept a result row")
+	assert_eq(_shown(sheet.strip._clubs).size(), 0, "an empty shortlist kept a club row")
+	assert_eq(_shown(sheet.strip._removes).size(), 0, "an empty shortlist kept a REMOVE door")
+
+
+func test_an_empty_shortlist_and_a_full_search_note_read() -> void:
+	var items := _open(DESKTOP, _view({"results": [], "clubs": []}))
+	var notes := _of_kind(items, "note")
+	assert_eq(notes.size(), 1, "an empty shortlist lost its note")
+	assert_eq(_shown(sheet.strip._notes)[0].text, str((notes[0] as Dictionary)["label"]),
+		"the note lost its wording")
+	var caption: Dictionary = _of_kind(items, "caption")[0]
+	assert_eq(_shown(sheet.strip._captions)[0].text, str(caption["label"]),
+		"the YOUR CLUBS caption lost its wording")
+
+
+func test_the_board_stays_inside_both_viewports() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, _view())
+		var controls: Array = []
+		controls.append_array(_shown(sheet.strip._results))
+		controls.append_array(_shown(sheet.strip._clubs))
+		controls.append_array(_shown(sheet.strip._removes))
+		for node in controls:
+			var rect: Rect2 = (node as Control).get_rect()
+			assert_true(rect.position.x >= 0.0 and rect.end.x <= vp.x + 0.5,
+				"a Control crossed the viewport edge at %s: %s" % [vp, rect])
