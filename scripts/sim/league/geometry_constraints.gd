@@ -4,8 +4,8 @@ extends RefCounted
 
 const DEFERRED := []
 const SCOPES := ["league", "europe", "pyramid", "cup"]
-const META_KEY := "season_geometry_constraint_breaches"
-const CAP := 64
+const DOMAIN := "season-geometry"
+const CAP := ConstraintBreaches.CAP
 
 const ID_MEMBERSHIP := "C-GEOM-01"
 const ID_EUROPE := "C-GEOM-02"
@@ -199,15 +199,11 @@ static func checked_ids() -> Array:
 
 
 static func breaches() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
-	if row.is_empty():
-		return []
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "[]")))
-	return parsed if parsed is Array else []
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [META_KEY])
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
@@ -237,17 +233,4 @@ static func _unique(found: Array) -> Array:
 
 
 static func _record(found: Array) -> void:
-	var kept := breaches()
-	var known := {}
-	for item in kept:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		kept.append({"id": str(item.get("id", "")), "detail": str(item.get("detail", ""))})
-	while kept.size() > CAP:
-		kept.pop_front()
-	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
-		[META_KEY, JSON.stringify(kept)])
+	ConstraintBreaches.record(DOMAIN, found)

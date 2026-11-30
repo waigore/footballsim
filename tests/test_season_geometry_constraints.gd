@@ -242,6 +242,24 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	assert_eq(SeasonGeometryConstraints.deferred().size(), 0, "the domain defers nothing")
 
 
+func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
+	var season := _fresh("shared_breach")
+	ConstraintOracles.clear()
+	SeasonGeometryConstraints._record([{"id": "C-GEOM-98", "detail": "x"}])
+	var parsed: Variant = JSON.parse_string(str(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = ?;",
+		[ConstraintBreaches.META_KEY]).get("value", "{}")))
+	assert_true(parsed is Dictionary, "the shared breach log is not an object")
+	assert_true((parsed as Dictionary).has("season-geometry:C-GEOM-98"),
+		"the breach was not named under season-geometry:")
+	assert_eq(ConstraintOracles.breaches_for("season-geometry").size(), 1,
+		"the seam does not read the geometry breach")
+	assert_true(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		["season_geometry_constraint_breaches"]).is_empty(),
+		"the domain still writes its own breach key")
+	ConstraintOracles.clear()
+
+
 func test_a_settled_multi_tier_season_keeps_the_membership_invariants() -> void:
 	var season := _fresh("settled")
 	TestSeasonMint.mark_finished(season)

@@ -157,6 +157,40 @@ func test_a_red_and_an_injury_on_one_player_both_survive() -> void:
 	assert_true(seen.has("red") and seen.has("injury"), "an exit outcome went missing")
 
 
+func test_a_short_or_empty_side_keeps_every_goal_attributable() -> void:
+	for size in [0, 1, 3, 5]:
+		var xi := _xi().slice(0, size)
+		for seed in range(1, 41):
+			var events := MatchEvents.side(seed, "short-%d-%d" % [size, seed], "ENG-MCI1", xi, 6)
+			var exit_at := {}
+			for e in events:
+				var kind := str(e["kind"])
+				if kind != "red" and kind != "injury":
+					continue
+				var id := str(e["player_id"])
+				if not exit_at.has(id):
+					exit_at[id] = int(e["minute"])
+			for e in events:
+				if str(e["kind"]) != "goal":
+					continue
+				var id := str(e["player_id"])
+				if exit_at.has(id):
+					assert_lt(int(e["minute"]), int(exit_at[id]),
+						"size %d seed %d stamped a goal after the scorer left" % [size, seed])
+			var count := MatchEvents.scored(events, "ENG-MCI1")
+			var reduced := MatchEvents.reduce_score(Vector2i(6, 0), events, "ENG-MCI1", "X")
+			assert_eq(reduced.x, count,
+				"size %d seed %d reduced the score past its goal events" % [size, seed])
+
+
+func test_a_full_side_never_loses_a_goal_to_the_score_reduction() -> void:
+	var xi := _xi()
+	for seed in range(1, 61):
+		var events := MatchEvents.side(seed, "full-%d" % seed, "ENG-MCI1", xi, 6)
+		var reduced := MatchEvents.reduce_score(Vector2i(6, 0), events, "ENG-MCI1", "X")
+		assert_eq(reduced.x, 6, "seed %d lost a goal on a full side" % seed)
+
+
 func test_a_clean_sweep_never_reports_a_second_exit_minute() -> void:
 	var xi := _xi()
 	for seed in range(1, SEEDS + 1):

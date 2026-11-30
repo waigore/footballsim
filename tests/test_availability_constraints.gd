@@ -538,3 +538,21 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	assert_eq(AvailabilityConstraints.breaches().size(), 0, "the log did not clear")
 	assert_eq(int(AvailabilityConstraints.registry_counts()["deferred"]), 0,
 		"the domain defers nothing")
+
+
+func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
+	var season := _fresh("shared_breach")
+	ConstraintOracles.clear()
+	AvailabilityConstraints._record([{"id": "C-AVAIL-98", "detail": "x"}])
+	var raw := str(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		[ConstraintBreaches.META_KEY]).get("value", "{}"))
+	var parsed: Variant = JSON.parse_string(raw)
+	assert_true(parsed is Dictionary, "the shared breach log is not an object")
+	assert_true((parsed as Dictionary).has("availability:C-AVAIL-98"),
+		"the breach was not named under availability:")
+	assert_eq(ConstraintOracles.breaches_for("availability").size(), 1,
+		"the seam does not read the availability breach")
+	assert_true(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		["availability_constraint_breaches"]).is_empty(),
+		"the domain still writes its own breach key")
+	ConstraintOracles.clear()

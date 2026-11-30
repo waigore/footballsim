@@ -104,6 +104,14 @@
       ]
     },
     {
+      "name": "score_without_goal_events",
+      "expected": ["C-MATCH-14"],
+      "scope": "report",
+      "sql": [
+        "UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 WHERE competition_id = 'PL' AND id = (SELECT id FROM league_fixture WHERE competition_id = 'PL' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-MATCH-01"],
       "scope": "report",
