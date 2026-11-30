@@ -1,0 +1,189 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+const VIEWPORTS := [DESKTOP, PHONE]
+
+
+func _body(vp: Vector2, touch: bool = false) -> WikiBody:
+	var body := WikiBody.new()
+	body.size = vp
+	body.touch = touch
+	add_child(body)
+	return body
+
+
+func _league_rows(body: WikiBody, compact: bool) -> Array:
+	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), compact)
+	return body.rows()
+
+
+func test_a_row_renders_as_controls_without_a_draw() -> void:
+	var body := _body(DESKTOP)
+	var rows := _league_rows(body, false)
+	assert_gt(rows.size(), 0, "the league page laid out no rows")
+	await get_tree().process_frame
+	var painted := 0
+	for node in body._pool:
+		if (node as Control).visible:
+			painted += 1
+	assert_gt(painted, 4, "the body pooled no visible row controls")
+	body.queue_free()
+
+
+func test_every_row_kind_builds_its_own_children() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(600.0, 24.0)
+	for sample in [
+		{"k": "section", "text": "LEAGUE TABLE"},
+		{"k": "note", "text": "No results yet."},
+		{"k": "kv", "items": [["POSITION", "1", true], ["POINTS", "30", false]], "cols": 2},
+		{"k": "bar", "label": "PRESS", "value": 0.6},
+		{"k": "chip", "text": "ARSENAL", "accent": "#ff0000", "target": {"page": "team", "id": "ENG-ARS1"}},
+		{"k": "thead", "cols": ["#", "CLUB"], "widths": [0.2, 0.8], "text_cols": [1]},
+		{"k": "trow", "cells": ["1", "Arsenal"], "widths": [0.2, 0.8], "text_cols": [1],
+			"index": 0, "target": {"page": "team", "id": "ENG-ARS1"}},
+		{"k": "gridrow", "groups": [{"title": "TECHNIQUE", "cells": [["PASSING", "80"]]}],
+			"cols": 1, "row_h": 22.0},
+		{"k": "door", "text": "FULL", "accent": "#ff0000", "on": true},
+	]:
+		row.size = Vector2(600.0, 96.0 if str(sample["k"]) == "gridrow" else 24.0)
+		row.show_row(sample, false)
+		assert_gt(row.get_child_count(), 0, "a %s row built no children" % str(sample["k"]))
+	row.queue_free()
+
+
+func test_a_followed_club_renders_gold() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.followed = {"ENG-ARS1": true}
+	row.size = Vector2(600.0, 22.0)
+	row.show_row({
+		"k": "trow", "cells": ["1", "Arsenal"], "widths": [0.2, 0.8], "text_cols": [1],
+		"index": 0, "club_cell": 1, "target": {"page": "team", "id": "ENG-ARS1"},
+	}, false)
+	var found_gold := false
+	for node in row.get_children():
+		if node is Label and (node as Label).text == "Arsenal":
+			if (node as Label).get_theme_color("font_color").is_equal_approx(UiTheme.color(&"gold")):
+				found_gold = true
+	assert_true(found_gold, "the followed club did not render in gold")
+	row.followed = {}
+	row.show_row({
+		"k": "trow", "cells": ["1", "Arsenal"], "widths": [0.2, 0.8], "text_cols": [1],
+		"index": 0, "club_cell": 1, "target": {"page": "team", "id": "ENG-ARS1"},
+	}, false)
+	for node in row.get_children():
+		if node is Label and (node as Label).text == "Arsenal":
+			assert_false((node as Label).get_theme_color("font_color").is_equal_approx(
+				UiTheme.color(&"gold")), "an unfollowed club kept the gold ink")
+	row.queue_free()
+
+
+func test_a_sticky_head_stays_pinned_while_the_table_scrolls() -> void:
+	var body := _body(PHONE)
+	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
+	assert_gt(body.max_scroll(), 0.0, "the phone league page should scroll")
+	await get_tree().process_frame
+	var head := {}
+	for row in body.rows():
+		if str(row.get("k", "")) == "thead":
+			head = row
+			break
+	assert_false(head.is_empty(), "the league page laid out no heading")
+	body.scroll_to(float(head["table_end"]) - 40.0)
+	var pinned := body.head_rect(head)
+	assert_gte(pinned.position.y, -0.01, "the pinned heading left the top of the body")
+	assert_lte(pinned.position.y, body.size.y, "the heading fell below the window")
+	body.queue_free()
+
+
+func test_the_strip_renders_its_chips_as_controls() -> void:
+	var strip := WikiStripRow.new()
+	add_child(strip)
+	var chips := WikiPageStrip.items(WikiModel.page(WikiModel.LEAGUE, ""))
+	var built := WikiPageStrip.layout(UiTheme.bold(), 600.0, chips)
+	strip.settle(built["rects"], chips, bool(built["short"]), 0.0, 600.0, {}, Vector2(-1000, -1000))
+	var visible := 0
+	for node in strip._pool:
+		if (node as Control).visible:
+			visible += 1
+	assert_gt(visible, 2, "the strip pooled no visible chips")
+	strip.queue_free()
+
+
+func test_the_chrome_view_clears_between_frames() -> void:
+	var view := WikiChromeView.new()
+	add_child(view)
+	view.begin()
+	view.fill(Rect2(0, 0, 100, 100), Color.BLACK)
+	view.label(Vector2(10, 20), "TITLE", 12, true, Color.WHITE)
+	view.end()
+	assert_true((view._fills[0] as Control).visible, "a frame's fill was hidden")
+	view.begin()
+	view.end()
+	assert_false((view._fills[0] as Control).visible, "the next frame kept a stale fill")
+	assert_false((view._labels[0] as Control).visible, "the next frame kept a stale label")
+	view.queue_free()
+
+
+func test_a_table_without_widths_splits_evenly() -> void:
+	var built := WikiBodyLayout.build([{
+		"k": "table", "cols": ["A", "B", "C", "D"],
+		"rows": [{"cells": ["1", "2", "3", "4"]}],
+	}], 400.0, false, false)
+	var head := {}
+	for row in built["rows"]:
+		if str(row.get("k", "")) == "thead":
+			head = row
+	assert_false(head.is_empty(), "the table laid out no heading")
+	assert_eq((head["widths"] as Array).size(), 4, "the widths did not match the columns")
+	assert_almost_eq(float((head["widths"] as Array)[0]), 0.25, 0.001, "columns did not split evenly")
+
+
+func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
+	var wiki = load("res://scripts/ui/wiki_screen.gd").new()
+	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(wiki)
+	await get_tree().process_frame
+	wiki.touch = false
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	wiki.refresh_chrome()
+	var view: WikiChromeView = wiki.chrome
+	assert_gt(view._panels.size(), 0, "the chrome drew no door panels")
+	var saw_back := false
+	for b in wiki.buttons:
+		if str(b["id"]) == "back":
+			saw_back = true
+	assert_true(saw_back, "the chrome registered no back door")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	wiki.refresh_chrome()
+	assert_gt(view._labels.size(), 0, "the club header drew no labels")
+	wiki.queue_free()
+
+
+func test_the_compile_bar_renders_as_a_control() -> void:
+	var view := WikiChromeView.new()
+	add_child(view)
+	view.begin()
+	view.line(Vector2(10, 20), Vector2(100, 20), Color.WHITE, 1.0)
+	view.end()
+	assert_true((view._fills[0] as Control).visible, "the line fill was hidden")
+	view.queue_free()
+
+
+func test_the_body_and_rows_paint_nothing_by_hand() -> void:
+	for path in ["res://scripts/ui/wiki_body.gd", "res://scripts/ui/wiki_body_layout.gd",
+			"res://scripts/ui/wiki_header.gd", "res://scripts/ui/wiki_chrome.gd",
+			"res://scripts/ui/wiki_chrome_view.gd", "res://scripts/ui/wiki_strip_row.gd",
+			"res://scripts/ui/wiki_text.gd", "res://ui/components/wiki_row.gd",
+			"res://ui/components/wiki_strip_chip.gd"]:
+		var text := FileAccess.get_file_as_string(path)
+		assert_false(text.is_empty(), "%s did not load" % path)
+		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)
+		assert_eq(text.find("draw_rect"), -1, "%s still draws rectangles" % path)
+		assert_eq(text.find("draw_string"), -1, "%s still draws strings" % path)

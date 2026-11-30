@@ -55,11 +55,16 @@ var f_bold: FontFile
 var f_med: FontFile
 var f_body: FontFile
 
+var chrome: WikiChromeView = null
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	f_bold = UiTheme.bold()
 	f_med = UiTheme.medium()
 	f_body = UiTheme.body()
+	chrome = WikiChromeView.new()
+	chrome.name = "Chrome"
+	add_child(chrome)
 	body = WikiBody.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -150,8 +155,10 @@ func body_rect(vp: Vector2) -> Rect2:
 	return WikiHeader.body_rect(vp, is_compact(), touch, not strip.chips.is_empty())
 
 
-func _draw() -> void:
-	WikiHeader.paint(self)
+func refresh_chrome() -> void:
+	if chrome != null and is_open():
+		WikiHeader.paint(self)
+
 
 func _add(id: String, r: Rect2) -> void:
 	buttons.append({"id": id, "rect": r})
@@ -159,3 +166,4 @@ func _add(id: String, r: Rect2) -> void:
 func _process(d: float) -> void:
 	if sync != null:
 		sync.tick(d)
+	refresh_chrome()
