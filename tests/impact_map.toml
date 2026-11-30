@@ -137,6 +137,8 @@ suites = [
   "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
+  # The cups list card and its pooled Control tree (#514).
+  "test_ui_cups.gd",
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
@@ -2207,6 +2209,11 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
+
+# The cups list card and the pooled list that lays the cards out (#514).
+[[rules]]
+match = "ui/components/cup_*.gd*"
+domain = "league_ui"
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
 # so a row edit runs league_ui, not only the theme suite.

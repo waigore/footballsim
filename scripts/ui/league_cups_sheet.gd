@@ -10,11 +10,11 @@ const NOTE_TOP := 22.0
 
 const DRAW_W := 150.0
 
-var cache := {}
-
 var hints := DateHints.new()
 
 var names := InterestNames.new()
+
+var strip := CupList.new()
 
 
 static func caption(view: Dictionary) -> String:
@@ -82,47 +82,5 @@ func draw_cups_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dicti
 		UiChrome.C_DIM, bold)
 	hints_out.add(Rect2(24.0, HEADER + 2.0, 260.0, 12.0), "cups")
 
-
-func draw_cups_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
-		_view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "note":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-				12, UiChrome.C_SOFT, med)
-		elif kind == "cup_card":
-			_paint_card(c, rect, item["cup"], bold, med)
-		elif kind == "chip":
-			UiChrome.panel(c, cache, rect, UiChrome.C_GOLD.darkened(0.15), 5, UiChrome.C_GOLD, 1)
-			UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-				str(item["label"]), 9, Color(0.06, 0.06, 0.05), bold)
-
-
-func _paint_card(c: CanvasItem, rect: Rect2, cup: Dictionary, bold: Font, med: Font) -> void:
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 7, UiChrome.C_BORDER, 1)
-	c.draw_rect(Rect2(rect.position.x, rect.position.y + 8.0, 3.0, rect.size.y - 16.0),
-		UiChrome.C_GOLD if bool(cup.get("pending_draw", false)) else UiChrome.C_PANEL_LIGHT)
-	var lines := card_lines(cup)
-	UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + 26.0), str(cup["name"]),
-		15, UiChrome.C_TEXT, bold)
-	var stage_w: float = UiChrome.text_width(bold, str(lines[0]), 9) + 18.0
-	UiChrome.text_r(c, rect.end.x - 12.0 - stage_w, rect.position.y + 25.0, str(cup["full"]), 9,
-		UiChrome.C_DIM, med)
-	UiChrome.panel(c, cache, Rect2(rect.end.x - 12.0 - stage_w, rect.position.y + 12.0, stage_w, 18.0),
-		UiChrome.C_PANEL_LIGHT, 4, UiChrome.C_BORDER, 1)
-	UiChrome.text_c(c, rect.end.x - 12.0 - stage_w * 0.5, rect.position.y + 25.0, str(lines[0]), 9,
-		UiChrome.C_GOLD, bold)
-	var ink: Color = UiChrome.C_GOLD if bool(cup.get("complete", false)) else UiChrome.C_SOFT
-	UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + 48.0), str(lines[1]), 11,
-		ink, bold)
-	var hint := "TAP TO READ THE BRACKET"
-	if bool(cup.get("pending_draw", false)):
-		hint = "THE DRAW IS READY"
-	UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.end.y - 12.0), hint, 9, UiChrome.C_DIM, med)
 
 # gd-tools: no cover end
