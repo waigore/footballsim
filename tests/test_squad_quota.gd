@@ -596,13 +596,13 @@ func test_the_god_doors_release_and_relist_through_the_wiki_input() -> void:
 	var season := _fresh("Quota God Doors")
 	var club := _club()
 	var competition := _competition(club)
-	_fill_to(club, competition, MarketLists.SLOTS)
-	_make_over(club, competition)
-	var player := _listed(club, competition)
 	var screen := _fake_screen()
+	var player := _listed(club, competition)
 	WikiScreenInput._release(screen, player)
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
 		"club_id", "")), "", "the release door left him at the club")
+	_fill_to(club, competition, MarketLists.SLOTS)
+	_make_over(club, competition)
 	var spare := _listed(club, competition)
 	WikiScreenInput._unlist(screen, "%s:%s" % [spare, competition])
 	assert_eq(str(MarketRegistration.row(spare, competition).get("state", "")),
@@ -658,7 +658,7 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 		"to_name": club_name}).contains("ADDED BACK"))
 	assert_true(MarketNews.headline({"kind": MarketNews.RELEASED, "player_name": who,
 		"from_name": club_name}).contains("RELEASED BY"))
-	assert_eq(MarketRepair.shed("", player, competition, WINTER_DATE).get("code", ""),
+	assert_eq(str(MarketRepair.shed(club, "", competition, WINTER_DATE).get("code", "")),
 		"no_player")
-	assert_eq(MarketRepair.repair("", competition, WINTER_DATE).get("code", ""), "no_club")
+	assert_eq(str(MarketRepair.repair("", competition, WINTER_DATE).get("code", "")), "no_club")
 
