@@ -19,8 +19,9 @@ change.
 - `tiers` is a subset of `A`, `B`, `C` — the runtime oracle, the seeded fuzz and
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 - `owner` is `season-geometry`; `cites` names a fact another domain owns. A
-  self-citation is a failure. Cross-domain resolution lands with the ownership
-  map (#676); until then the checker validates citation shape only.
+  self-citation is a failure. Citations resolve against
+  `data/constraint_ownership.json` (#676); an absent owner registry is
+  `pending` until it lands.
 
 The domain has five predicates: active-league membership counts (`C-GEOM-01`),
 at most one live European entry with the drop-down exception (`C-GEOM-02`), a
@@ -67,9 +68,8 @@ tier 2.
 ## Dispatch
 
 The oracle exposes `SeasonGeometryConstraints.after_geometry()`, inert unless
-`audit_enabled` is set. The settle and rollover dispatch hook is issue #676, the
-seam that owns one hook per commit; until it lands the oracle runs from the
-tests and the tools above.
+`audit_enabled` is set. Settle and rollover call `ConstraintOracles.after` from
+the ownership seam (#676); the geometry check is registered there.
 
 ## Wiki
 
