@@ -170,6 +170,104 @@ func test_a_returning_sent_off_player_trips_the_send_off_fact() -> void:
 		"a sent-off player who returned was not caught")
 
 
+func test_a_sent_off_player_holding_the_ball_trips_the_send_off_fact() -> void:
+	var eng := _engine(7114)
+	var p = eng.players[0]
+	p.sent_off = true
+	eng.ball.owner_id = int(p.id)
+	eng.phase_audit = {"phase": str(eng.phase), "half": int(eng.half), "home": 0, "away": 0,
+		"goal_conceded_by": -1, "sent_off": [int(p.id)]}
+	var report := MatchPhaseConstraints.audit("tick", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_SENDOFF),
+		"a sent-off player holding the ball was not caught")
+
+
+func test_a_short_side_that_plays_on_trips_the_floor_fact() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "play", "half": 1, "score": [0, 0],
+			"on_pitch": [6, 11], "abandoned": false}])
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_FLOOR),
+		"a side short of seven that played on was not caught")
+
+
+func test_an_abandoned_match_outside_full_time_trips_the_floor_fact() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "play", "half": 1, "score": [0, 0],
+			"on_pitch": [11, 11], "abandoned": true}])
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_FLOOR),
+		"an abandoned match still in play was not caught")
+
+
+func test_a_short_side_keeping_its_lead_trips_the_award_fact() -> void:
+	var eng := _engine(7115)
+	var sent := 0
+	for p in eng.players:
+		if p.team == 0 and sent < 5:
+			p.sent_off = true
+			sent += 1
+	eng._touch_squad()
+	eng.abandoned = true
+	eng.phase = "full_time"
+	eng.finished = true
+	eng.half = 2
+	eng.score = [2, 1]
+	eng.abandon_reason = MatchFloor.REASON_SIDE
+	eng.abandon_live = [2, 1]
+	eng.phase_audit = {"phase": "full_time", "half": 2, "home": 2, "away": 1,
+		"goal_conceded_by": -1, "sent_off": MatchPhaseEnd.sent_off_ids(eng)}
+	var report := MatchPhaseConstraints.audit("tick", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_AWARD),
+		"a short side that kept a 2-1 lead was not caught")
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_FLOOR),
+		"full time after an abandon was faulted: %s" % JSON.stringify(_ids(report)))
+
+
+func test_a_faithful_forfeit_award_stands() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "full_time", "half": 2, "score": [0, 3], "finished": true,
+			"on_pitch": [6, 11], "abandoned": true,
+			"abandon_reason": MatchFloor.REASON_SIDE, "abandon_live": [0, 0]}])
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_AWARD),
+		"a 0-3 forfeit of a 0-0 was faulted: %s" % JSON.stringify(_ids(report)))
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_FLOOR),
+		"full time after a forfeit was faulted")
+
+
+func test_a_void_abandon_does_not_take_a_forfeit_award() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "full_time", "half": 2, "score": [0, 0], "finished": true,
+			"on_pitch": [6, 5], "abandoned": true,
+			"abandon_reason": MatchFloor.REASON_BOTH, "abandon_live": [1, 1]}])
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_AWARD),
+		"a void was given a forfeit award: %s" % JSON.stringify(_ids(report)))
+
+
+func test_a_full_strength_abandon_does_not_invent_an_award() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "full_time", "half": 2, "score": [1, 0], "finished": true,
+			"on_pitch": [11, 11], "abandoned": true,
+			"abandon_reason": MatchFloor.REASON_SIDE, "abandon_live": [1, 0]}])
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_AWARD),
+		"a full-strength abandon invented an award: %s" % JSON.stringify(_ids(report)))
+
+
+func test_a_live_match_does_not_take_an_abandon_award() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "play", "half": 1, "score": [2, 1],
+			"on_pitch": [6, 11], "abandoned": false,
+			"abandon_reason": MatchFloor.REASON_SIDE, "abandon_live": [2, 1]}])
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_AWARD),
+		"a live match took a forfeit award: %s" % JSON.stringify(_ids(report)))
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_FLOOR),
+		"a short side still in play was not caught")
+
+
 func test_a_goal_without_its_kickoff_trips_the_goal_fact() -> void:
 	var eng := _engine(7107)
 	eng.phase_audit = {"phase": "goal", "half": 1, "home": 0, "away": 1,
