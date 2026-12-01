@@ -12,7 +12,9 @@
     "interest",
     "knockout",
     "match-phase",
-    "handball"
+    "match-clock",
+    "handball",
+    "added-time"
   ],
   "facts": [
     {
@@ -809,6 +811,26 @@
       "cited_by": []
     },
     {
+      "id": "C-CLOCK-01",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-02",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-03",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-04",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
       "id": "C-HANDBALL-01",
       "owner": "handball",
       "cited_by": []
@@ -821,6 +843,36 @@
     {
       "id": "C-HANDBALL-03",
       "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-01",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-02",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-03",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-04",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-05",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-06",
+      "owner": "added-time",
       "cited_by": []
     }
   ]

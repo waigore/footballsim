@@ -155,7 +155,7 @@ func _award_foul(fouler, victim) -> void:
 	elif card == "red":
 		stats[fouler.team]["red"] += 1
 	if card != "":
-		_send_off_or_book(fouler, card)
+		_send_off_or_book(fouler, card, "penalty" if box else "free_kick")
 	var spot = victim.pos
 	if box:
 		spot = Vector2(PEN_D if fouler.team == 1 else L - PEN_D, W * 0.5)
@@ -209,7 +209,7 @@ func _book_handball(q: Player) -> String:
 	var card := "yellow"
 	if q.yellow >= 2:
 		card = "red_second"
-	_send_off_or_book(q, card)
+	_send_off_or_book(q, card, "penalty")
 	return card
 
 
@@ -220,7 +220,7 @@ func _audit_handball(q: Player, record: Dictionary) -> void:
 	HandballConstraints.audit("handball", record)
 
 
-func _send_off_or_book(p, card: String) -> void:
+func _send_off_or_book(p, card: String, restart: String = "") -> void:
 	var line: String = _narrate("card", {"player": p.name, "card": card})
 	if card == "yellow":
 		_emit("card", line, p.team, p)
@@ -237,7 +237,7 @@ func _send_off_or_book(p, card: String) -> void:
 		_touch_squad()
 		_emit("card", line, p.team, p)
 		_remove_body(p)
-	stoppage_events += 1
+	_credit_stoppage("card", restart)
 
 	manager.on_event("card", {"team": p.team, "red": card != "yellow"})
 

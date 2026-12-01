@@ -474,6 +474,58 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'match phase fuzz skipped (no project).'
 
+  # Tier B: the match clock corpus (#812). A run proves a penalty forced on each
+  # period limit is taken before the whistle, the extension keeps the added-time
+  # board, and a saved end-of-period kick ends the period. Never the PR merge
+  # gate.
+  match-clock-fuzz:
+    name: match-clock-fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — match clock fuzz no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run the match clock Tier B fuzz
+        if: steps.project.outputs.ready == 'true'
+        run: gd-tools test --timeout 300 tests/test_match_clock_fuzz.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'match clock fuzz skipped (no project).'
+
   # Tier B: the handball law corpus (#825). A run proves every box handball
   # awards a penalty on the mark and books the offender (or sends off a
   # second-yellow), an outside-box handball never books and a keeper is exempt.
@@ -526,6 +578,58 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'handball fuzz skipped (no project).'
 
+  # Tier B: the added-time catalog (#837). Seeded engine runs prove a booked
+  # foul, an injury, a goal, a substitution and a plain restart each credit the
+  # board once, and that both half boards stay inside the published caps.
+  # Never the PR merge gate.
+  added-time-fuzz:
+    name: added-time-fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — added-time fuzz no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run the added-time Tier B fuzz
+        if: steps.project.outputs.ready == 'true'
+        run: gd-tools test --timeout 300 tests/test_added_time_fuzz.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'added-time fuzz skipped (no project).'
+
   # Tier C: an Alloy model and its broken variants, one job per domain
   # (#592, #669). One job each keeps the ten-minute wall clock per model and
   # stops one broken model from masking the rest. The jar is pinned by URL and
@@ -560,8 +664,12 @@ jobs:
             checker: tools/check_knockout_constraints.py
           - domain: match_phase
             checker: tools/check_match_phase_constraints.py
+          - domain: match_clock
+            checker: tools/check_match_clock_constraints.py
           - domain: handball
             checker: tools/check_handball_constraints.py
+          - domain: added_time
+            checker: tools/check_added_time_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
@@ -650,7 +758,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue, fuzz, match-phase-fuzz, handball-fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue, fuzz, match-phase-fuzz, match-clock-fuzz, handball-fuzz, added-time-fuzz, alloy]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -733,7 +841,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, ux-vlm-catalogue, fuzz (Tier B), match-phase-fuzz, handball-fuzz, alloy (Tier C)
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, ux-vlm-catalogue, fuzz (Tier B), match-phase-fuzz, handball-fuzz, added-time-fuzz, alloy (Tier C)
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

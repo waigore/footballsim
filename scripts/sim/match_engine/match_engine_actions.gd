@@ -9,6 +9,8 @@ func _try_control(p, d: float) -> void:
 	if p.offside_flag:
 		_offside(p)
 		return
+	if _penalty_touch_by(p):
+		return
 	if rng.randf() > chance:
 		if verbose:
 			_vlog("MISCONTROL %s (speed %.1f chance %.2f)" % [p.name, speed, chance])
@@ -24,6 +26,8 @@ func _try_control(p, d: float) -> void:
 
 
 func _claim_ball(p) -> void:
+	if _penalty_touch_by(p):
+		return
 	var intercepted: bool = p.team != ball.last_touch_team and ball.last_touch_team >= 0 \
 		and ball.shot_team < 0 and ball.assist_id >= 0 and ball.last_touch_id == ball.assist_id \
 		and ball.vel.length() >= MatchStats.INTERCEPTION_SPEED \

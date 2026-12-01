@@ -362,6 +362,8 @@ suites = [
   "test_match_contact.gd",
   "test_kicking.gd",
   "test_match_phase_constraints.gd",
+  "test_added_time_constraints.gd",
+  "test_added_time_fuzz.gd",
 ]
 
 [domains.teams]
@@ -558,6 +560,7 @@ suites = [
 [domains.constraints_seam]
 suites = [
   "test_constraint_registry.gd",
+  "test_added_time_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
   "test_handball_constraints.gd",
@@ -565,6 +568,7 @@ suites = [
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
+  "test_match_clock_constraints.gd",
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
   "test_match_report_constraints.gd",
@@ -578,6 +582,7 @@ suites = [
 # full=true past the tier-1 5 min budget.
 [domains.constraint_plants]
 suites = [
+  "test_added_time_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
   "test_handball_constraints.gd",
@@ -724,6 +729,25 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
+# The match-clock domain (#812): the period-extension oracle, the end-of-period
+# penalty completion and the double-touch ban. Its own domain so a clock edit
+# never drags the whole season group into tier 1.
+[domains.match_clock_constraints]
+suites = [
+  "test_match_clock_constraints.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+  "test_match_phase_constraints.gd",
+]
+
+# The match-clock Tier B fuzz (#812): a penalty forced on each period limit is
+# taken, the extension keeps the board, and a saved end-of-period kick ends the
+# period. Its own domain so a fuzz edit never enters the merge gate.
+[domains.match_clock_fuzz]
+suites = [
+  "test_match_clock_fuzz.gd",
+]
+
 # The handball domain (#825): the box-booking / mark oracle, its plants and the
 # engine's handball path. Its own domain so a handball edit never drags the whole
 # season group into tier 1.
@@ -740,6 +764,25 @@ suites = [
 [domains.handball_fuzz]
 suites = [
   "test_handball_fuzz.gd",
+]
+
+# The added-time domain (#837): the post-2022 credit catalog oracle, its plants
+# and the engine's credit path. Its own domain so an added-time edit never drags
+# the whole season group into tier 1.
+[domains.added_time_constraints]
+suites = [
+  "test_added_time_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+]
+
+# The added-time Tier B fuzz (#837): seeded engine runs force booked fouls,
+# injuries, goals, substitutions and plain restarts, and the boards are pinned to
+# the published caps. Its own domain so a fuzz edit never enters the merge gate.
+[domains.added_time_fuzz]
+suites = [
+  "test_added_time_fuzz.gd",
 ]
 
 # Impact-map edits only: the map suite itself. Production paths named in the
@@ -1225,6 +1268,18 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_clock_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_match_clock_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_match_clock_fuzz.gd*"
+domain = "match_clock_fuzz"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
 domain = "constraints_seam"
 
@@ -1233,8 +1288,20 @@ match = "scripts/sim/match_engine/handball_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
+match = "scripts/sim/match_engine/added_time_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_added_time_constraints.gd*"
+domain = "added_time_constraints"
+
+[[rules]]
+match = "tests/test_added_time_fuzz.gd*"
+domain = "added_time_fuzz"
 
 [[rules]]
 match = "tests/test_constraint_registry.gd*"
@@ -1707,6 +1774,12 @@ domain = "match_laws"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
+
+# The period-penalty layer (#812): the end-of-period kick, its completion and
+# the double-touch ban. Its own domain so a clock edit stays on the clock suite.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_period_penalty.gd*"
+domain = "match_clock_constraints"
 
 # Restart lane peeled from match_engine.gd: run the match_engine suites that
 # call _start_restart / _execute_restart so patch coverage holds.
