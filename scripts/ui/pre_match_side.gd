@@ -16,6 +16,7 @@ var _name: Label = null
 var _strip: Label = null
 var _pitch: PreMatchPitch.Pitch = null
 var _out_head: Label = null
+var _gk_note: Label = null
 var _rows: Array = []
 var _more: Label = null
 var _quote: Panel = null
@@ -52,6 +53,9 @@ func _build() -> void:
 	_pitch.name = tag + "Pitch"
 	_pitch.fonts = UiTheme.fonts()
 	add_child(_pitch)
+	_gk_note = LeafText.label(tag + "GkNote", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_gk_note.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_gk_note)
 	_out_head = LeafText.label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_out_head.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_out_head)
@@ -126,6 +130,12 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 
 
 func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
+	var stand_in := str(data.get(key + "_stand_in", ""))
+	_gk_note.visible = stand_in != ""
+	if _gk_note.visible:
+		_gk_note.text = "IN GOAL · %s · STAND-IN" % stand_in.to_upper()
+		LeafText.place(_gk_note, Vector2(out_rect.position.x, out_rect.position.y - 12.0),
+			10, out_rect.size.x)
 	var absences: Array = data.get(key + "_absences", [])
 	_out_head.text = "OUT · %d" % absences.size()
 	LeafText.place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)

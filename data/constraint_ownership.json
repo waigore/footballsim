@@ -185,6 +185,20 @@
       ]
     },
     {
+      "id": "C-SUB-06",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
+      "id": "C-SUB-07",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
       "id": "C-ELIG-01",
       "owner": "market",
       "cited_by": [

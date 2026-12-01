@@ -78,6 +78,17 @@ func _draw(rng: RandomNumberGenerator, roster: Array) -> Dictionary:
 				"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, "
 				+ "grade, days_left, matches_left) VALUES (?, ?, ?, 'injury', 'knock', 5, 0);",
 				[id, COMP, _club()])
+	if rng.randf() < 0.30:
+		for row in PLDatabase.rows(
+				"SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [_club()]):
+			var id := str(row.get("id", ""))
+			if unavailable.has(id):
+				continue
+			unavailable.append(id)
+			PLDatabase.execute(
+				"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, "
+				+ "grade, days_left, matches_left) VALUES (?, ?, ?, 'injury', 'knock', 5, 0);",
+				[id, COMP, _club()])
 	PLRepository.shared().invalidate()
 	return {"ineligible": ineligible, "unavailable": unavailable}
 
@@ -116,6 +127,23 @@ func _assert_invariants(club: String, team: Dictionary, drawn: Dictionary) -> vo
 			if str(p.get("role", "")) == "GK":
 				keepers += 1
 		assert_eq(keepers, 1, "the XI did not hold exactly one keeper while one was fit")
+	else:
+		assert_true(not xi.is_empty(), "the keeperless XI named nobody at all")
+		var fit_outfield: Array = []
+		for p in xi:
+			var pid := str(p.get("id", ""))
+			if str(p.get("role", "")) == "GK" or unavailable.has(pid) or ineligible.has(pid):
+				continue
+			fit_outfield.append(p)
+		var named: Variant = KeeperNomination.stand_in(fit_outfield)
+		if named == null:
+			named = KeeperNomination.stand_in(xi)
+		assert_not_null(named, "the keeperless XI named no stand-in")
+		assert_eq(str((xi[0] as Dictionary).get("id", "")), str((named as Dictionary)["id"]),
+			"the keeper slot is not the highest-def fit outfielder")
+		for p in xi:
+			assert_ne(str(p.get("role", "")), "GK",
+				"a card keeper was fielded while none was fit")
 
 
 func _ids(xi: Array) -> Array:
