@@ -132,3 +132,16 @@ func test_interest_controls_stay_off_the_league_catch_all() -> void:
 		% sheet.size() + "interest_ui so tier 1 fits five minutes")
 	assert_false(sheet.has("tests/test_league_season.gd"),
 		"a shortlist sheet edit rode the season engine: %s" % JSON.stringify(sheet))
+
+
+func test_the_busy_door_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_busy.gd"))
+	assert_true(suites.has("tests/test_league_busy.gd"),
+		"a busy-door edit lost its suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_doors.gd"),
+		"a busy-door edit lost the door suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 4,
+		"a busy-door edit expanded to %d suites; the gate must stay off the league "
+		% suites.size() + "domain so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a busy-door edit rode the season engine: %s" % JSON.stringify(suites))

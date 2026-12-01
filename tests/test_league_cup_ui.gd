@@ -62,6 +62,7 @@ func press(p: Vector2) -> void:
 		ev.pressed = down
 		ev.position = p * game.menus.shell.ui_scale
 		game._input(ev)
+	LeagueBusy.tick(screen())
 
 func press_id(id: String) -> void:
 	for item in screen().buttons:
