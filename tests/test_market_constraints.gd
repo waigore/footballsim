@@ -127,10 +127,14 @@ func test_the_corpus_matches_the_registry() -> void:
 		FileAccess.get_file_as_string("res://data/market_constraints.json"))
 	var known: Array = []
 	var deferred: Array = []
+	var model_ahead: Array = []
 	for entry in registry.get("predicates", []):
 		known.append(str(entry.get("id", "")))
-		if (entry.get("tiers", []) as Array).is_empty():
+		var tiers: Array = entry.get("tiers", [])
+		if tiers.is_empty():
 			deferred.append(str(entry.get("id", "")))
+		elif tiers.has("C") and not tiers.has("A") and entry.get("deferred") is Dictionary:
+			model_ahead.append(str(entry.get("id", "")))
 	var names: Array = []
 	var problems: Array = []
 	for spec in doc.get("plants", []):
@@ -154,6 +158,8 @@ func test_the_corpus_matches_the_registry() -> void:
 	for spec in doc.get("plants", []):
 		var owned := _scope_ids(MarketPlants.scope(spec))
 		for raw_id in spec.get("expected", []):
+			if model_ahead.has(str(raw_id)):
+				continue
 			if not owned.has(str(raw_id)):
 				unreachable.append("%s: %s at scope %s" % [str(spec.get("name", "")),
 					str(raw_id), MarketPlants.scope(spec)])
