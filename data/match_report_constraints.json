@@ -149,7 +149,7 @@
     },
     {
       "id": "C-MATCH-23",
-      "text": "The auto draw path builds packs through the director, and no goal_vignette module exists in the tree.",
+      "text": "The auto draw path builds packs through GoalClipBuild, and no goal_vignette module exists in the tree.",
       "tiers": ["A"],
       "scope": "clips",
       "owner": "match-report"
@@ -157,6 +157,20 @@
     {
       "id": "C-MATCH-24",
       "text": "A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-25",
+      "text": "Over the pre-goal frames of a drawn pack, at least ceil(0.68n) bodies travel two metres, at least ceil(0.55n) show a step of 0.08 metres, and at least ceil(0.36n) still step in the last second, where n is the body count.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-26",
+      "text": "Every drawn pack reaches its goal before the pack ends, with the goal frame crediting the report's scorer and the assist the request carries.",
       "tiers": ["A", "B"],
       "scope": "clips",
       "owner": "match-report"

@@ -2,8 +2,8 @@ class_name GoalHighlight
 extends RefCounted
 
 const CODEC := "goal-highlight"
-const VERSION := 2
-const MIN_VERSION := 1
+const VERSION := 3
+const MIN_VERSION := 2
 
 const FPS := 12
 const PITCH_L := 105.0
@@ -61,7 +61,7 @@ static func request_of(goal: Dictionary) -> Dictionary:
 
 
 static func build(goal: Dictionary, sides: Dictionary, seed: int) -> Dictionary:
-	var run := GoalClipDirector.play(request_of(goal), sides, seed)
+	var run := GoalClipBuild.play(request_of(goal), sides, seed)
 	return assemble(goal, sides, seed, run)
 
 
@@ -91,6 +91,7 @@ static func assemble(goal: Dictionary, sides: Dictionary, seed: int, run: Dictio
 		"keys": run.get("keys", []),
 		"frames": run.get("frames", []),
 		"goal": run.get("goal", {}),
+		"intent": run.get("intent", {}),
 	}
 
 

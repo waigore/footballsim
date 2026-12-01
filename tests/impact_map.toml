@@ -3157,9 +3157,13 @@ domain = "goal_clips"
 match = "scripts/sim/goal/goal_vignette*.gd*"
 domain = "goal_clips"
 
-# The AUTO clip's engine director and its cast/drive peels (#780): same packs.
+# The AUTO clip's re-enactment harness and its goal intent (#885): same packs.
 [[rules]]
 match = "scripts/sim/goal/goal_clip_*.gd*"
+domain = "goal_clips"
+
+[[rules]]
+match = "scripts/sim/goal/goal_intent.gd*"
 domain = "goal_clips"
 
 [[rules]]

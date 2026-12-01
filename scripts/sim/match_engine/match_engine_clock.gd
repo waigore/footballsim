@@ -151,7 +151,7 @@ func tick() -> void:
 		return
 
 
-	if not directed:
+	if not directed or clip_ai:
 		brain.update(DT)
 	_move_players(DT)
 	_ball_physics(DT)

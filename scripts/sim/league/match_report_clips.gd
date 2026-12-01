@@ -35,7 +35,73 @@ static func pack_checks(pack: Dictionary, request: Dictionary) -> Array:
 	found.append_array(_block_checks(body, request))
 	found.append_array(_score_checks(frames, goal_frame, request))
 	found.append_array(_minute_checks(frames, goal_frame, request))
+	found.append_array(_motion_checks(frames, goal_frame))
+	found.append_array(_inevitability_checks(body, request, frames))
 	return found
+
+
+static func _motion_checks(frames: Array, goal_frame: int) -> Array:
+	if goal_frame <= 0:
+		return [clip_breach(MatchReportConstraints.ID_CLIP_MOTION,
+			"the pack has no pre-goal frames to compare")]
+	var bodies := (frames[0] as Dictionary).get("p", [])
+	var n := (bodies as Array).size() / 2
+	var travelled := 0
+	var stepped := 0
+	var still_last := 0
+	var last := goal_frame
+	for i in range(n):
+		var base := player_at(frames[0], i)
+		var far := 0.0
+		var step := 0.0
+		for f in range(1, goal_frame + 1):
+			var at := player_at(frames[f], i)
+			far = maxf(far, at.distance_to(base))
+			step = maxf(step, at.distance_to(player_at(frames[f - 1], i)))
+		if far >= 2.0:
+			travelled += 1
+		if step >= 0.08:
+			stepped += 1
+		var tail := player_at(frames[last], i).distance_to(player_at(frames[last - 1], i))
+		if tail >= 0.02:
+			still_last += 1
+	var found: Array = []
+	if travelled < int(ceil(0.68 * float(n))):
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_MOTION,
+			"only %d of %d bodies travelled two metres" % [travelled, n]))
+	if stepped < int(ceil(0.55 * float(n))):
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_MOTION,
+			"only %d of %d bodies took a step" % [stepped, n]))
+	if still_last < int(ceil(0.36 * float(n))):
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_MOTION,
+			"only %d of %d bodies moved in the last second" % [still_last, n]))
+	return found
+
+
+static func _inevitability_checks(block: Dictionary, request: Dictionary,
+		frames: Array) -> Array:
+	var found: Array = []
+	var goal_frame := int(block.get("goal_frame", -1))
+	if goal_frame < 0 or goal_frame >= frames.size() - 1:
+		return [clip_breach(MatchReportConstraints.ID_CLIP_INEVITABLE,
+			"the pack never reaches its goal")]
+	var scorer := str(request.get("scorer_id", ""))
+	if scorer != "" and str(block.get("scorer_key", "")) != scorer:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_INEVITABLE,
+			"the drawn pack credits another scorer"))
+	var assist := str(request.get("assist_id", ""))
+	if assist != "" and not bool(request.get("penalty", false)) \
+			and str(block.get("assist_key", "")) != assist:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_INEVITABLE,
+			"the drawn pack lost the requested assist"))
+	if goal_frame >= frames.size() - 1:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_INEVITABLE,
+			"the goal is not drawn before the pack ends"))
+	return found
+
+
+static func player_at(frame: Dictionary, index: int) -> Vector2:
+	return GoalHighlight.player_at(frame, index)
 
 
 static func _shape_checks(frames: Array, goal_frame: int) -> Array:
@@ -62,13 +128,6 @@ static func _shape_checks(frames: Array, goal_frame: int) -> Array:
 
 
 static func _official_checks(pack: Dictionary, frames: Array) -> Array:
-	var version := int(pack.get("version", 0))
-	if version <= 1:
-		for frame in frames:
-			if (frame as Dictionary).has("r"):
-				return [clip_breach(MatchReportConstraints.ID_CLIP_OFFICIAL,
-					"a version 1 frame carries referee fields")]
-		return []
 	var margin: float = GoalHighlight.OFFICIAL_MARGIN
 	for frame in frames:
 		var r: Array = (frame as Dictionary).get("r", [])
