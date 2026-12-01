@@ -106,6 +106,27 @@ static func listing(kind: String, club_id: String, player_id: String, competitio
 	return true
 
 
+static func ffp(kind: String, club_id: String, points: int, date: String,
+		season_index: int = -1) -> bool:
+	if not MarketNews.available() or club_id == "" or not MarketNews.FFP_KINDS.has(kind):
+		return false
+	var season := season_index
+	if season < 0:
+		season = _season()
+	var key := "ffp|%s|%s|%s" % [club_id, str(season), kind]
+	if _seen(key):
+		return false
+	if not PLDatabase.execute(
+			"INSERT OR IGNORE INTO market_news (season_index, date, kind, deal_id, player_id, "
+			+ "from_club_id, to_club_id, club_id, war_id, points, dedupe_key) "
+			+ "VALUES (?, ?, ?, '', '', '', '', ?, '', ?, ?);",
+			[season, date, kind, club_id, points, key]):
+		return false
+	_event(date, kind, club_id, "", str(points))
+	prune(season)
+	return true
+
+
 static func prune(season_index: int) -> int:
 	if not MarketNews.available():
 		return 0

@@ -1,0 +1,35 @@
+# Match phase constraints
+
+The match phase machine's named invariants live in
+`data/match_phase_constraints.json`; the prose mirror is
+`data/match_phase_constraints.md`. This page is the short domain guide.
+
+A match moves through `play`, `restart`, `goal`, `half_time`, `et_break`,
+`shootout` and `full_time`. Only the listed transitions exist. A goal returns to
+a kickoff for the conceding side. The clock gates half-time, full-time, extra
+time and the shootout. Each restart carries the kind and team its cause
+requires. The score equals the goal events, and shootout kicks never touch it. A
+sent-off player never returns. The offside sub-state models position,
+involvement, deliberate play, restart exemption and one whistle per phase.
+
+`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are proved in
+the model, the engine oracle (`MatchPhaseOffside`) and the fuzz.
+
+## Checker
+
+```bash
+python tools/check_match_phase_constraints.py --check --print-summary
+python tools/check_match_phase_constraints.py --plants --print-summary
+python tools/check_match_phase_constraints.py --oracle scripts/sim/match_engine/match_phase_constraints.gd
+python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
+```
+
+Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the
+engine's commit points and enabled only in tests. Tier B is
+`tests/test_match_phase_fuzz.gd`. Tier C is `tools/formal/match_phase/`; the
+broken variants each break one fact.
+
+The domain cites `C-MATCH-09` for the send-off log and moves the substitution
+windows with `C-SUB-*`; it never restates them.
+
+Do not carry IDs in `.gd` comments; the registry is the machine view.

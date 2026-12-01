@@ -97,6 +97,9 @@ func _probe(name: String) -> void:
 	var season := _fresh("probe_" + name)
 	var deal_id := _sign(season)
 	assert_true(deal_id != "", "the probe deal was not created")
+	var season_at := MarketPlants.season_index(spec)
+	if season_at >= 0:
+		season.save.set_season(season_at, season.save.season_label())
 	var scope := MarketPlants.scope(spec)
 	var clean := MarketConstraints.scan(scope, deal_id)
 	assert_true(bool(clean.get("ok", false)),
@@ -201,10 +204,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 62, "the registry should hold 62 predicates")
-	assert_eq(int(counts["checked"]), 62, "62 predicates carry a tier")
+	assert_eq(int(counts["total"]), 70, "the registry should hold 70 predicates")
+	assert_eq(int(counts["checked"]), 70, "70 predicates carry a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 62, "every tiered predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 70, "every tiered predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -256,6 +259,16 @@ func test_ffp_plants() -> void:
 	_probe("ffp_headroom_short")
 	_probe("ffp_offbook_cost")
 	_probe("ffp_unknown_kind")
+
+
+func test_ffp_sanction_plants() -> void:
+	_probe("ffp_embargo_with_room")
+	_probe("ffp_stacked_rows")
+	_probe("ffp_row_wrong_points")
+	_probe("ffp_cup_row")
+	_probe("ffp_void_unstamped")
+	_probe("ffp_state_drift")
+	_probe("ffp_pending_without_breach")
 
 
 func test_deal_plants() -> void:

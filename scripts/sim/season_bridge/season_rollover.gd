@@ -13,6 +13,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var trace: Array = []
 	var settled := SeasonSettle.apply(season)
 	trace.append("settle")
+	var sanctioned := MarketFFPSanctions.settle(season.save, season.save.current_date())
+	trace.append("ffp_sanctions")
 	var archived := SeasonArchive.write(season, played_index)
 	trace.append("archive")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index, season.save.current_date())
@@ -53,8 +55,9 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("cup_pools")
 	var installed := _install_fixtures(season, index)
 	trace.append("fixtures")
-	MarketFFPSanctions.apply_all(season.save)
-	trace.append("ffp_sanctions")
+	var applied := MarketFFPSanctions.apply_all(season.save)
+	MarketFFPSanctions.sync_state(season.save, index, season.save.current_date())
+	trace.append("ffp_apply")
 	var lists := MarketLists.submit_all(start)
 	trace.append("lists")
 	season.record.standings.recompute()
@@ -97,6 +100,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"amortised": amortised,
 		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
 		"entries": entries, "pools": pools, "lists": lists,
+		"sanctions": sanctioned, "applied": applied,
 	}
 
 

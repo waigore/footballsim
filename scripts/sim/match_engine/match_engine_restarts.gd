@@ -1,7 +1,8 @@
 extends "res://scripts/sim/match_engine/match_engine_decider.gd"
 
 
-func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) -> void:
+func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
+		indirect: bool = false) -> void:
 	if phase == "goal":
 		return
 	if kind == "goal_kick":
@@ -19,6 +20,8 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) 
 	ball.spin = 0.0
 	ball.planned_goal = false
 	ball.pos = pos
+	offside_phase_team = -1
+	offside_active = false
 	for q in players:
 		q.offside_flag = false
 	var taker = null
@@ -49,8 +52,11 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) 
 			d = 3.6
 			stoppage_events += 1
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
-		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false}
+		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
+		"indirect": indirect}
 	restart_timer = d
+	MatchPhaseConstraints.audit("restart", self)
+	MatchPhaseOffside.audit(self, "restart", {"kind": kind})
 	if taker != null:
 		taker.target = pos + (pos - own_goal_pos(team)).normalized() * 0.9
 		taker.speed_scale = 1.0
@@ -169,6 +175,7 @@ func _execute_restart() -> void:
 		taker = _nearest_teammate_to(restart["pos"], team, true)
 	if taker == null:
 		phase = "play"
+		MatchPhaseConstraints.audit("play", self)
 		return
 	taker.pos = restart["pos"] - (restart["pos"] - own_goal_pos(team)).normalized() * 0.55
 	ball.pos = restart["pos"]
@@ -178,6 +185,7 @@ func _execute_restart() -> void:
 	phase = "play"
 	possession_team = team
 	possession_loose = false
+	MatchPhaseConstraints.audit("play", self)
 	match kind:
 		"kickoff":
 			var mate = _nearest_teammate_to(taker.pos + Vector2(-teams[team]["dir"] * 6.0, 0.0), team, false, taker.id)
@@ -188,7 +196,7 @@ func _execute_restart() -> void:
 		"throw_in":
 			var mate = _best_throw_target(team, taker)
 			if mate != null:
-				pass_ball(taker, mate.pos, true, mate)
+				pass_ball(taker, mate.pos, true, mate, "pass", false)
 			else:
 				_claim_ball(taker)
 		"goal_kick":
@@ -196,7 +204,7 @@ func _execute_restart() -> void:
 			if style > 0.58:
 				var mate = _best_short_outlet(team, taker)
 				if mate != null:
-					pass_ball(taker, mate.pos, false, mate)
+					pass_ball(taker, mate.pos, false, mate, "pass", false)
 				else:
 					_clear_long(taker, team)
 			else:
@@ -206,15 +214,18 @@ func _execute_restart() -> void:
 			var short: bool = manager != null and manager.tactics_for(team).corner_routine() == "short"
 			var near = _nearest_teammate_to(restart["pos"] + Vector2(-teams[team]["dir"] * 6.0, 0.0), team, false, taker.id)
 			if short and near != null:
-				pass_ball(taker, near.pos, false, near)
+				pass_ball(taker, near.pos, false, near, "pass", false)
 			else:
-				pass_ball(taker, target, true, null, "cross")
+				pass_ball(taker, target, true, null, "cross", false)
 			stats[team]["crosses"] = stats[team].get("crosses", 0) + 1
 		"free_kick":
 			var goal: Vector2 = target_goal_pos(team)
 			var d: float = taker.pos.distance_to(goal)
+			var indirect_fk: bool = bool(restart.get("indirect", false))
 			var direct: bool = manager == null or manager.tactics_for(team).free_kick_routine() == "direct"
 			var shoot_p: float = 0.45 if direct else 0.15
+			if indirect_fk:
+				shoot_p = 0.0
 			if d < 27.0 and opponent_goal_angle(taker) > 0.16 and rng.randf() < shoot_p:
 				shoot_ball(taker, rng.randf_range(-2.6, 2.6), rng.randf_range(0.4, 1.9), 1.0, "freekick")
 			elif d < 45.0 and absf(taker.pos.y - W * 0.5) > 12.0:
@@ -273,18 +284,18 @@ func _best_short_outlet(team: int, taker: Player):
 	return best
 
 
-func keeper_clear(p: Player, aim: Vector2) -> void:
+func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
 	var s: float = MatchKicking.scatter(p.gk)
 	var landing: Vector2 = aim
 	if s > 0.0:
 		landing = MatchKicking.landing(p.gk, p.pos, aim, rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
 	else:
 		landing = MatchKicking.aim_point(p.gk, p.pos, aim)
-	clear_ball(p, landing)
+	clear_ball(p, landing, mark_offside)
 
 func _clear_long(taker: Player, team: int) -> void:
 	var aim = Vector2(L * 0.5 + teams[team]["dir"] * 12.0, W * 0.5 + rng.randf_range(-16.0, 16.0))
-	keeper_clear(taker, aim)
+	keeper_clear(taker, aim, false)
 
 
 func _corner_aim(team: int) -> float:

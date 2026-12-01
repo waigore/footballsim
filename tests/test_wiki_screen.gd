@@ -489,3 +489,145 @@ class _TickYes extends InterestHold:
 	func tick(_d: float) -> bool:
 		return true
 
+
+func test_clear_pending_asks_once_and_needs_a_confirm() -> void:
+	var sheet := ConfirmSheet.new()
+	add_child(sheet)
+	var host := _ClearScreen.new()
+	add_child(host)
+	var flow := WikiFfpClear.new()
+	flow.bind(sheet, host)
+	flow.ask("", 2)
+	assert_false(flow.is_open(), "an empty club opened the confirm")
+	flow.ask("ENG-MUN1", 2)
+	assert_true(flow.is_open(), "the clear flow did not open a confirm")
+	assert_true(sheet.visible, "the confirm sheet is not showing")
+	assert_eq(flow.hit(sheet.rect_for("confirm").get_center()), "ffp_clear_yes",
+		"a confirm tap did not read yes")
+	assert_eq(flow.hit(sheet.rect_for("cancel").get_center()), "ffp_clear_no",
+		"a cancel tap did not read no")
+	assert_eq(flow.hit(Vector2(-1, -1)), "", "a miss still named a clear door")
+	flow.sync()
+	host.vp = Vector2(1280.0, 720.0)
+	flow.sync()
+	flow.cancel(host)
+	assert_false(flow.is_open(), "cancelling left the flow open")
+	assert_false(sheet.visible, "cancelling left the sheet showing")
+	assert_eq(host.refresh_count, 1, "cancel did not refresh the host")
+	flow.ask("ENG-MUN1", 2)
+	flow.answer(host)
+	assert_false(flow.is_open(), "answering left the flow open")
+	assert_eq(host.refresh_count, 2, "answer did not refresh the host")
+	flow.clear()
+	assert_eq(WikiFfpClear.new().hit(Vector2.ZERO), "", "an unbound flow named a door")
+	sheet.queue_free()
+	host.queue_free()
+
+
+func test_a_clear_door_opens_the_confirm_without_a_save() -> void:
+	var fake := _ClearScreen.new()
+	add_child(fake)
+	var sheet := ConfirmSheet.new()
+	add_child(sheet)
+	fake.ffp_clear = WikiFfpClear.new()
+	fake.ffp_clear.bind(sheet, fake)
+	fake.season = null
+	var input := WikiScreenInput.new(fake)
+	input.click("ffp_clear:")
+	assert_false(fake.ffp_clear.is_open(), "an empty clear door opened the confirm")
+	input.click("ffp_clear:ENG-MUN1")
+	assert_true(fake.ffp_clear.is_open(), "the clear door did not open the confirm")
+	assert_gte(fake.ffp_clear.season, 1, "the confirm asked for the wrong season")
+	assert_eq(input.button_at(sheet.rect_for("confirm").get_center()), "ffp_clear_yes",
+		"an open confirm did not own the press")
+	input.scroll_by(40.0)
+	assert_false(input.tap(Vector2(10, 10)), "an open confirm still answered a body tap")
+	assert_true(input.key(KEY_ESCAPE), "escape did not own the confirm")
+	assert_false(fake.ffp_clear.is_open(), "escape left the confirm open")
+	input.click("ffp_clear:ENG-MUN1")
+	assert_true(input.key(KEY_ENTER), "enter did not own the confirm")
+	assert_false(fake.ffp_clear.is_open(), "enter left the confirm open")
+	input.click("ffp_clear:ENG-MUN1")
+	input.click("ffp_clear_no")
+	assert_false(fake.ffp_clear.is_open(), "the no door left the confirm open")
+	fake.ffp_clear.clear()
+	sheet.queue_free()
+	fake.queue_free()
+
+
+func test_ffp_news_doors_and_headlines() -> void:
+	assert_eq(LeagueMarketView.news_door({"war_id": "W1"}), "war:W1",
+		"a war row did not keep its war door")
+	assert_eq(LeagueMarketView.news_door({"deal_id": "D1"}), "deal:D1",
+		"a deal row did not keep its deal door")
+	assert_eq(LeagueMarketView.news_door({"club_id": "ENG-MUN1"}), "club:ENG-MUN1",
+		"an FFP row did not open a club door")
+	assert_eq(LeagueMarketView.news_door({}), "", "an empty row still named a door")
+	assert_true(str(MarketNewsFeed.headline({
+		"kind": MarketNews.FFP_EMBARGO, "club_name": "United"})).contains("EMBARGO"),
+		"an embargo line lost its wording")
+	assert_true(str(MarketNewsFeed.headline({
+		"kind": MarketNews.FFP_LIFT, "club_name": "United"})).contains("CLEARS"),
+		"a lift line lost its wording")
+	assert_true(str(MarketNewsFeed.headline({
+		"kind": MarketNews.FFP_BOOK, "club_name": "United", "points": 6})).contains("BOOKED"),
+		"a book line lost its wording")
+	assert_true(str(MarketNewsFeed.headline({
+		"kind": MarketNews.FFP_CLEAR, "club_id": "ENG-MUN1", "points": 6})).contains("CLEARS"),
+		"a clear line lost its wording")
+	var news := LeagueNewsSheet.new()
+	var items: Array = news.layout(Vector2(1280, 720), {"feed": [{
+		"club_id": "ENG-MUN1", "kind": MarketNews.FFP_BOOK, "points": 6,
+		"headline": "UNITED BOOKED"}]})
+	assert_true(items.any(func(it): return str(it.get("id", "")).begins_with("club:")),
+		"the news sheet did not paint a club door")
+	var transfer := LeagueTransferSheet.new()
+	var transfer_items: Array = transfer.layout(Vector2(1280, 720), {
+		"windows": [], "any_open": true, "news": [{
+			"club_id": "ENG-MUN1", "kind": MarketNews.FFP_BOOK, "points": 6,
+			"headline": "UNITED BOOKED"}], "free_agents": [], "movers": []})
+	assert_true(transfer_items.any(func(it): return str(it.get("id", "")).begins_with("club:")),
+		"the transfer sheet did not paint a club door")
+
+
+class _ClearScreen:
+	extends Control
+	var ffp_clear: WikiFfpClear = null
+	var season = null
+	var interest := _NoInterest.new()
+	var sync = null
+	var state: Dictionary = {}
+	var body = null
+	var buttons: Array = []
+	var names := InterestNames.new()
+	var strip := WikiPageStrip.new()
+	var ui_scale := 1.0
+	var drag_from := Vector2(-10000, -10000)
+	var touch := false
+	var vp := Vector2(1200.0, 800.0)
+	var refresh_count := 0
+
+	func refresh() -> void:
+		refresh_count += 1
+
+	func design_vp() -> Vector2:
+		return vp
+
+	func back() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+	func push(_page: String, _id: String) -> void:
+		pass
+
+
+class _NoInterest:
+	extends RefCounted
+	func click(_id: String) -> bool:
+		return false
+	func is_open() -> bool:
+		return false
+	func close() -> void:
+		pass

@@ -57,6 +57,9 @@ var f_body: FontFile
 
 var chrome: WikiChromeView = null
 
+var ffp_clear: WikiFfpClear = null
+var confirm: ConfirmSheet = null
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	f_bold = UiTheme.bold()
@@ -79,6 +82,11 @@ func _ready() -> void:
 	menu_layer.hold = interest
 	menu_layer.screen = self
 	add_child(menu_layer)
+	confirm = ConfirmSheet.new()
+	confirm.name = "FfpConfirm"
+	add_child(confirm)
+	ffp_clear = WikiFfpClear.new()
+	ffp_clear.bind(confirm, self)
 
 
 func bind_season(target: LeagueSeason) -> void:
@@ -166,4 +174,6 @@ func _add(id: String, r: Rect2) -> void:
 func _process(d: float) -> void:
 	if sync != null:
 		sync.tick(d)
+	if ffp_clear != null and ffp_clear.is_open():
+		ffp_clear.sync()
 	refresh_chrome()

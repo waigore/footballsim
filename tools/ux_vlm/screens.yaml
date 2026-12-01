@@ -47,6 +47,9 @@ screens:
       - scripts/ui/app_shell_input.gd
       - scripts/ui/app_shell_paint.gd
       - scripts/ui/app_shell_nav.gd
+      # The one shared reading size and density floor for every non-match sheet
+      # (#803): a change here moves the type on this surface.
+      - scripts/ui/chrome_density.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-settings-1600.jpg
   - id: fixture-picker
     title: Fixture picker
@@ -156,18 +159,27 @@ screens:
       - scripts/ui/league_cup_doors.gd
       # Europe's hub, stage rail, league-phase table and draw ride it as well
       # (#437). The stage sheets map here like the cup sheets: one season door
-      # opens both competitions' readings.
+      # opens both competitions' readings. Boards and their peel modules share
+      # that same surface (#834).
       - scripts/ui/league_europe_sheet.gd
       - scripts/ui/league_europe_stage.gd
       - scripts/ui/league_europe_table.gd
       - scripts/ui/league_europe_view.gd
       - scripts/ui/league_europe_draw.gd
       - scripts/ui/league_europe_actions.gd
+      - scripts/ui/europe_stage_board.gd
+      - scripts/ui/europe_draw_board.gd
+      - scripts/ui/europe_chrome_parts.gd
+      - scripts/ui/europe_stage_table_view.gd
+      - scripts/ui/europe_stage_tie_view.gd
       # The market's transfer hub and its sheets ride the season surface too
       # (#730): one season door opens the transfer readings.
       - scripts/ui/league_transfer_sheet.gd
       - scripts/ui/league_market_view.gd
       - scripts/ui/league_market_doors.gd
+      # The one shared reading size and density floor for every non-match sheet
+      # (#803): a change here moves the type on this surface.
+      - scripts/ui/chrome_density.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
   - id: league-table
     title: League table
@@ -183,6 +195,9 @@ screens:
       # headers, group captions and the league chips.
       - scripts/ui/table_row.gd
       - scripts/ui/table_board.gd
+      # The one shared reading size and density floor for every non-match sheet
+      # (#803): a change here moves the type on this surface.
+      - scripts/ui/chrome_density.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
   - id: league-calendar
     title: League calendar
@@ -193,6 +208,9 @@ screens:
       - scripts/ui/league_calendar_board.gd
       - scripts/ui/league_month.gd
       - scripts/ui/league_plan_rows.gd
+      # The one shared reading size and density floor for every non-match sheet
+      # (#803): a change here moves the type on this surface.
+      - scripts/ui/chrome_density.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261128-desk-l-calendar-1600.png
   - id: encyclopedia
     title: Encyclopedia
@@ -224,6 +242,9 @@ screens:
       - scripts/ui/wiki_interest.gd
       - scripts/ui/league_clubs.gd
       - scripts/ui/league_book.gd
+      # The one shared reading size and density floor for every non-match sheet
+      # (#803): a change here moves the type on this surface.
+      - scripts/ui/chrome_density.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-81-after-encyclopedia.jpg
   - id: quit-confirm
     title: Quit confirm

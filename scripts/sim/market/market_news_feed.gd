@@ -121,7 +121,23 @@ static func headline(item: Dictionary) -> String:
 			return "%s ADDED BACK TO %s'S LIST" % [who.to_upper(), to.to_upper()]
 		MarketNews.RELEASED:
 			return "%s RELEASED BY %s" % [who.to_upper(), from.to_upper()]
+		MarketNews.FFP_EMBARGO:
+			return "%s UNDER FFP EMBARGO" % _club_upper(item)
+		MarketNews.FFP_LIFT:
+			return "%s CLEARS FFP EMBARGO" % _club_upper(item)
+		MarketNews.FFP_BOOK:
+			return "%s BOOKED −%d FOR NEXT SEASON" % [_club_upper(item),
+				int(item.get("points", 0))]
+		MarketNews.FFP_CLEAR:
+			return "GOD CLEARS %s'S −%d" % [_club_upper(item), int(item.get("points", 0))]
 	return "%s %s %s" % [who.to_upper(), str(item.get("kind", "")).to_upper(), from.to_upper()]
+
+
+static func _club_upper(item: Dictionary) -> String:
+	var name := str(item.get("club_name", ""))
+	if name == "":
+		name = club_name(str(item.get("club_id", "")))
+	return name.to_upper()
 
 
 static func club_name(club_id: String) -> String:
@@ -136,5 +152,7 @@ static func _enrich(item: Dictionary) -> Dictionary:
 		[str(item.get("player_id", ""))]).get("name", ""))
 	item["from_name"] = club_name(str(item.get("from_club_id", "")))
 	item["to_name"] = club_name(str(item.get("to_club_id", "")))
+	item["club_name"] = club_name(str(item.get("club_id", ""))) \
+		if str(item.get("club_id", "")) != "" else ""
 	item["headline"] = headline(item)
 	return item

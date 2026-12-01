@@ -105,8 +105,8 @@ func test_a_planted_breach_trips_its_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
-		if ConstraintPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -120,15 +120,15 @@ func test_the_corpus_matches_the_registry() -> void:
 		known.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
 		names.append(name)
-		for raw_id in ConstraintPlants.expected(spec):
+		for raw_id in TestPlants.expected(spec):
 			if not known.has(str(raw_id)):
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
-		if not KnockoutConstraints.SCOPES.has(ConstraintPlants.scope(spec)):
+		if not KnockoutConstraints.SCOPES.has(TestPlants.scope(spec)):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
@@ -163,16 +163,16 @@ func test_rollover_dispatches_the_knockout_domain() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := ConstraintPlants.plant(PLANT_PATH, name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 	_fresh("probe_" + name)
 	var clean := KnockoutConstraints.scan("knockout")
-	for raw_id in ConstraintPlants.expected(spec):
+	for raw_id in TestPlants.expected(spec):
 		assert_false(_ids(clean).has(str(raw_id)), "the clean save already reported %s" % raw_id)
-	ConstraintPlants.apply_sql(spec)
+	TestPlants.apply_sql(spec)
 	var after := KnockoutConstraints.scan("knockout")
-	for raw_id in ConstraintPlants.expected(spec):
-		if ConstraintPlants.miss(spec):
+	for raw_id in TestPlants.expected(spec):
+		if TestPlants.miss(spec):
 			assert_false(_ids(after).has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % raw_id)
 		else:

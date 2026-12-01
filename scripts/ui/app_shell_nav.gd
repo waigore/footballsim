@@ -12,22 +12,23 @@ func _init(host: Control) -> void:
 func relayout() -> void:
 	var vp: Vector2 = shell.design_vp()
 	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
-		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp)
+		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp, shell.has_season)
 	if shell.settings != null and shell.settings.is_open():
 		shell.settings.settle(vp)
 	if shell.confirm != null and shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.confirm.settle(vp)
 
 
-func open_menu(has_match_now: bool) -> void:
+func open_menu(has_match_now: bool, has_season_now: bool = false) -> void:
 	shell.has_match = has_match_now
+	shell.has_season = has_season_now
 	shell.screen = AppShell.SCREEN_MENU
 	shell.prev_screen = AppShell.SCREEN_NONE
 	shell.volume = Prefs.load_bgm(shell.prefs_path)
 	if shell.settings != null:
 		shell.settings.close()
 	if shell.menu != null:
-		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp())
+		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(), has_season_now)
 	if shell.music != null:
 		shell.music.set_volume(shell.volume)
 		shell.music.play_menu()
@@ -69,8 +70,21 @@ func open_quit_confirm() -> void:
 		return
 	shell.prev_screen = shell.screen
 	shell.screen = AppShell.SCREEN_CONFIRM
+	shell.state.confirm_action = "quit"
 	shell.visible = true
 	raise_confirm()
+	shell.queue_redraw()
+	shell.screen_changed.emit()
+
+
+func open_new_league_confirm() -> void:
+	if shell.screen == AppShell.SCREEN_CONFIRM:
+		return
+	shell.prev_screen = shell.screen
+	shell.screen = AppShell.SCREEN_CONFIRM
+	shell.state.confirm_action = "new_league"
+	shell.visible = true
+	raise_new_league_confirm()
 	shell.queue_redraw()
 	shell.screen_changed.emit()
 
@@ -90,6 +104,27 @@ func raise_confirm() -> void:
 	shell.confirm.move_to_front()
 
 
+func raise_new_league_confirm() -> void:
+	if shell.confirm == null:
+		return
+	shell.confirm.open(
+		"START A NEW SEASON?", "Your current season stays on disk.", "START", "CANCEL",
+		shell.design_vp(), shell.touch
+	)
+	shell.confirm.move_to_front()
+
+
+func on_confirmed() -> void:
+	if shell.screen != AppShell.SCREEN_CONFIRM:
+		return
+	if shell.state.confirm_action == "new_league":
+		shell.state.confirm_action = "quit"
+		close(true)
+		shell.new_league_requested.emit()
+		return
+	on_confirm_quit()
+
+
 func on_confirm_quit() -> void:
 	if shell.screen != AppShell.SCREEN_CONFIRM:
 		return
@@ -97,7 +132,7 @@ func on_confirm_quit() -> void:
 
 
 func back_to_menu() -> void:
-	open_menu(shell.has_match)
+	open_menu(shell.has_match, shell.has_season)
 
 
 func close(keep_music: bool = false) -> void:
@@ -129,7 +164,7 @@ func cancel_confirm() -> void:
 		shell.visible = true
 		show_settings()
 	elif shell.prev_screen == AppShell.SCREEN_MENU:
-		open_menu(shell.has_match)
+		open_menu(shell.has_match, shell.has_season)
 	else:
 		shell.screen = AppShell.SCREEN_NONE
 		shell.prev_screen = AppShell.SCREEN_NONE

@@ -18,6 +18,7 @@ func _second_half_over() -> void:
 			if manager != null:
 				manager.on_extra_time_break()
 			blackout()
+			MatchPhaseConstraints.audit("et_break", self)
 			return
 		_begin_shootout()
 		return
@@ -61,6 +62,7 @@ func _tick_extra_time_period() -> void:
 			if manager != null:
 				manager.on_extra_time_break()
 			blackout()
+			MatchPhaseConstraints.audit("et_break", self)
 		return
 	if half == 4 and clock >= ET_SECOND_END + float(added[3]):
 		if int(score[0]) == int(score[1]):

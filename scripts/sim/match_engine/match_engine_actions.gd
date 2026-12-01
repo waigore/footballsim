@@ -59,8 +59,10 @@ func _claim_ball(p) -> void:
 	if possession_team != p.team:
 		possession_team = p.team
 		possession_loose = false
-	for q in players:
-		q.offside_flag = false
+	if offside_phase_team >= 0 and p.team != offside_phase_team:
+		var phase_team: int = offside_phase_team
+		_clear_offside()
+		MatchPhaseOffside.audit(self, "claim", {"claimant": p.id, "phase_team": phase_team})
 	if p.mark_id >= 0:
 		p.mark_id = -1
 

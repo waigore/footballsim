@@ -71,7 +71,7 @@ func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	layer.transform = frame
 	screen.ui_scale = scale
 	screen.touch = touch
-	screen.queue_redraw()
+	screen.refresh()
 
 
 func open_wizard() -> void:
@@ -112,7 +112,7 @@ func _activate() -> void:
 	var scale := port.chrome_scale()
 	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
 	screen.visible = true
-	screen.queue_redraw()
+	screen.refresh()
 
 
 func _on_closed() -> void:
@@ -146,7 +146,7 @@ func cover_for_wiki(hidden: bool) -> void:
 		return
 	port.set_paused(true)
 	layer.visible = true
-	screen.queue_redraw()
+	screen.refresh()
 
 
 func detach_season() -> void:

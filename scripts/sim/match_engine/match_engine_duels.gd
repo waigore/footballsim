@@ -21,6 +21,9 @@ func _stats_shot(p, xg: float, kind: String) -> void:
 	stats[p.team]["shots"] += 1
 
 func _header(p) -> void:
+	if p.offside_flag:
+		_offside(p)
+		return
 	var goal: Vector2 = target_goal_pos(p.team)
 	var to_goal: Vector2 = goal - p.pos
 	var attacking = false
@@ -33,6 +36,7 @@ func _header(p) -> void:
 	ball.shot_team = -1
 	ball.assist_id = -1
 	ball.planned_goal = false
+	_mark_offside_at_kick(p)
 
 
 	if (p.team == possession_team or attacking) and to_goal.length() < 18.0 \

@@ -14,6 +14,19 @@ static func season_index(screen: Object) -> int:
 	return screen.season.save.season_index()
 
 
+static func news_door(row: Dictionary) -> String:
+	var war_id := str(row.get("war_id", ""))
+	if war_id != "":
+		return "war:" + war_id
+	var deal_id := str(row.get("deal_id", ""))
+	if deal_id != "":
+		return "deal:" + deal_id
+	var club_id := str(row.get("club_id", ""))
+	if club_id != "":
+		return "club:" + club_id
+	return ""
+
+
 static func hub(screen: Object) -> Dictionary:
 	var day := date(screen)
 	var index := season_index(screen)

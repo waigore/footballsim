@@ -15,6 +15,7 @@ func wire() -> void:
 		return
 	shell.start_requested.connect(on_start)
 	shell.resume_requested.connect(on_resume)
+	shell.season_resume_requested.connect(on_season_resume)
 	shell.new_league_requested.connect(on_new_league)
 	shell.load_league_requested.connect(on_load_league)
 	shell.screen_changed.connect(host.input.restack)
@@ -39,3 +40,9 @@ func on_load_league() -> void:
 func on_resume() -> void:
 	host.port.set_hud_visible(true)
 	host.port.set_paused(false)
+
+
+func on_season_resume() -> void:
+	if host.league == null or host.league.season == null:
+		return
+	host.league.show_season(host.league.season)
