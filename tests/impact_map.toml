@@ -2995,6 +2995,29 @@ domain = "wiki"
 match = "ui/components/**"
 domain = "ui_theme"
 
+# The pooled leaf text every card and briefing paints through. Its suite proves
+# the label shape, the baseline placement and that no surface copies the helpers
+# back; the surfaces that mount it ride their own domains.
+[domains.leaf_text]
+suites = [
+  "test_ui_leaf_text.gd",
+]
+
+# The leaf text reads its fonts straight from the theme, so the two domains
+# cross-run: a leaf edit proves the theme still resolves, and a theme edit
+# proves the leaf still lands on it.
+[[rules]]
+match = "scripts/ui/leaf_text.gd*"
+domain = "ui_theme"
+
+[[rules]]
+match = "scripts/ui/ui_theme.gd*"
+domain = "leaf_text"
+
+[[rules]]
+match = "tests/test_ui_leaf_text.gd*"
+domain = "leaf_text"
+
 # The painted confirm the quit and delete questions shared, retired for
 # ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still
 # expands to the shell it used to move; tier-1 never runs an empty selection.

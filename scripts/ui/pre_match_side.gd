@@ -39,30 +39,30 @@ func _build() -> void:
 	_accent.name = tag + "Accent"
 	_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_accent)
-	_abbr = _label(tag + "Abbr", 20, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_abbr = LeafText.label(tag + "Abbr", 20, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_abbr.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_abbr)
-	_name = _label(tag + "Name", 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_name = LeafText.label(tag + "Name", 11, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_name.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_name)
-	_strip = _label(tag + "Strip", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_strip = LeafText.label(tag + "Strip", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_strip.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_strip)
 	_pitch = PreMatchPitch.Pitch.new()
 	_pitch.name = tag + "Pitch"
 	_pitch.fonts = UiTheme.fonts()
 	add_child(_pitch)
-	_out_head = _label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_out_head = LeafText.label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_out_head.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_out_head)
 	for i in range(ROWS_MAX):
-		var left := _label("%sOut%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var right := _label("%sOutRight%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		var left := LeafText.label("%sOut%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var right := LeafText.label("%sOutRight%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
 		right.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 		add_child(left)
 		add_child(right)
 		_rows.append({"left": left, "right": right})
-	_more = _label(tag + "OutMore", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_more = LeafText.label(tag + "OutMore", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_more.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_more)
 	_quote = Panel.new()
@@ -74,11 +74,11 @@ func _build() -> void:
 		box.border_color = Color(0.96, 0.78, 0.30, 0.22)
 		_quote.add_theme_stylebox_override("panel", box)
 	add_child(_quote)
-	_quote_by = _label(tag + "QuoteBy", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_quote_by = LeafText.label(tag + "QuoteBy", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_quote_by.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_quote_by)
 	for i in range(QUOTE_LINES):
-		var line := _label("%sQuoteLine%d" % [tag, i], 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var line := LeafText.label("%sQuoteLine%d" % [tag, i], 11, HORIZONTAL_ALIGNMENT_LEFT, false)
 		line.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 		add_child(line)
 		_quote_lines.append(line)
@@ -93,7 +93,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_accent.size = Vector2(3.0, 16.0)
 	var abbr_text := str(team.get("abbr", ""))
 	_abbr.text = abbr_text
-	_place(
+	LeafText.place(
 		_abbr,
 		Vector2(pitch_rect.position.x + 10.0, pitch_rect.position.y - 6.0),
 		20,
@@ -106,7 +106,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 		+ 10.0
 	)
 	_name.text = str(team.get("name", "")).to_upper()
-	_place(
+	LeafText.place(
 		_name,
 		Vector2(name_x, pitch_rect.position.y - 7.0),
 		11,
@@ -115,7 +115,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_strip.text = PreMatchScreen.strip_line(
 		team, int(data.get(key + "_position", 0)), str(data.get(key + "_form", ""))
 	)
-	_place(
+	LeafText.place(
 		_strip, Vector2(pitch_rect.position.x, pitch_rect.position.y - 7.0), 10, pitch_rect.size.x
 	)
 	_pitch.position = pitch_rect.position
@@ -128,7 +128,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 	var absences: Array = data.get(key + "_absences", [])
 	_out_head.text = "OUT · %d" % absences.size()
-	_place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
+	LeafText.place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
 	var shown := mini(absences.size(), rows)
 	for i in range(ROWS_MAX):
 		var row: Dictionary = _rows[i]
@@ -153,12 +153,12 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		var competition := str(entry.get("competition", ""))
 		right.text = ("%s · %s" % [competition, label]) if competition != "" else label
 		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
-		_place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
-		_place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
+		LeafText.place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
+		LeafText.place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
 	_more.visible = true
 	if absences.size() > shown:
 		_more.text = "+%d MORE" % (absences.size() - shown)
-		_place(
+		LeafText.place(
 			_more,
 			Vector2(out_rect.position.x, out_rect.position.y + ROW * (shown + 1) + 6.0),
 			10,
@@ -166,7 +166,7 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		)
 	elif absences.is_empty():
 		_more.text = "NO ABSENCES"
-		_place(
+		LeafText.place(
 			_more,
 			Vector2(out_rect.position.x, out_rect.position.y + ROW + 6.0),
 			10,
@@ -181,7 +181,7 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 	_quote.size = quote_rect.size
 	var quote: Dictionary = data.get(key + "_quote", {})
 	_quote_by.text = str(quote.get("by", ""))
-	_place(
+	LeafText.place(
 		_quote_by,
 		Vector2(quote_rect.position.x + 10.0, quote_rect.position.y + 16.0),
 		10,
@@ -195,7 +195,7 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 		line.visible = i < lines.size()
 		if line.visible:
 			line.text = str(lines[i])
-			_place(
+			LeafText.place(
 				line,
 				Vector2(
 					quote_rect.position.x + 10.0, quote_rect.position.y + 30.0 + float(i) * 13.0
@@ -203,22 +203,3 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 				11,
 				maxf(quote_rect.size.x - 20.0, 0.0)
 			)
-
-
-func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
-
-
-func _label(node_name: String, px: int, align: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.horizontal_alignment = align
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label

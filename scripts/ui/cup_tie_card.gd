@@ -26,16 +26,16 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_home = _label("Home", NAME_SIZE, true)
-	_away = _label("Away", NAME_SIZE, true)
-	_home_score = _label("HomeScore", SCORE_SIZE, true)
-	_away_score = _label("AwayScore", SCORE_SIZE, true)
-	_to_play = _label("ToPlay", DETAIL_SIZE, true)
+	_home = LeafText.label("Home", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_away = LeafText.label("Away", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_home_score = LeafText.label("HomeScore", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_away_score = LeafText.label("AwayScore", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_to_play = LeafText.label("ToPlay", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_to_play.text = "TO PLAY"
 	_to_play.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	_detail = _label("Detail", DETAIL_SIZE, false)
+	_detail = LeafText.label("Detail", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_detail.add_theme_color_override("font_color", UiTheme.color(&"soft"))
-	_agg = _label("Agg", DETAIL_SIZE, false)
+	_agg = LeafText.label("Agg", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_agg.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	_agg.text = "AGG"
 	for node in [_home, _away, _home_score, _away_score, _to_play, _detail, _agg]:
@@ -94,40 +94,12 @@ func _style(played: bool) -> void:
 func settle() -> void:
 	var score_w: float = LeagueCupSheet.SCORE_W if not _to_play.visible else 0.0
 	var room: float = maxf(size.x - score_w - 34.0, 40.0)
-	_place(_home, Vector2(NAME_X, LINE_1), NAME_SIZE, room)
-	_place(_away, Vector2(NAME_X, LINE_2), NAME_SIZE, room)
-	_place_right(_to_play, Vector2(size.x - EDGE, size.y * 0.5 + 4.0), DETAIL_SIZE)
-	_place_right(_home_score, Vector2(size.x - EDGE, LINE_1), SCORE_SIZE)
-	_place_right(_away_score, Vector2(size.x - EDGE, LINE_2), SCORE_SIZE)
+	LeafText.place(_home, Vector2(NAME_X, LINE_1), NAME_SIZE, room)
+	LeafText.place(_away, Vector2(NAME_X, LINE_2), NAME_SIZE, room)
+	LeafText.place_right(_to_play, Vector2(size.x - EDGE, size.y * 0.5 + 4.0), DETAIL_SIZE)
+	LeafText.place_right(_home_score, Vector2(size.x - EDGE, LINE_1), SCORE_SIZE)
+	LeafText.place_right(_away_score, Vector2(size.x - EDGE, LINE_2), SCORE_SIZE)
 	if _detail.text != "":
-		_place_right(_detail, Vector2(size.x - score_w - 8.0, LINE_2), DETAIL_SIZE)
+		LeafText.place_right(_detail, Vector2(size.x - score_w - 8.0, LINE_2), DETAIL_SIZE)
 	if _agg.visible:
-		_place_right(_agg, Vector2(size.x - score_w - 8.0, LINE_1), DETAIL_SIZE)
-
-
-func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
-
-
-func _place_right(label: Label, end: Vector2, px: int) -> void:
-	var font: Font = label.get_theme_font("font")
-	var text_w := 0.0
-	if font != null:
-		text_w = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(maxf(end.x - float(text_w), 0.0), end.y - ascent)
-	label.size = Vector2(float(text_w) + 2.0, float(px) * 1.4)
-
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label
+		LeafText.place_right(_agg, Vector2(size.x - score_w - 8.0, LINE_1), DETAIL_SIZE)

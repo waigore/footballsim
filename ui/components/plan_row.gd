@@ -37,29 +37,29 @@ func _init() -> void:
 
 
 func _build() -> void:
-	_kick = _label("Kick", KICK_SIZE, true)
+	_kick = LeafText.label("Kick", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_kick)
-	_home = _label("Home", NAME_SIZE, true)
+	_home = LeafText.label("Home", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_home.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_home)
-	_between = _label("Between", KICK_SIZE, false)
+	_between = LeafText.label("Between", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_between.text = "v"
 	_between.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_between)
-	_away = _label("Away", NAME_SIZE, true)
+	_away = LeafText.label("Away", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_away.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_away)
-	_score = _label("Score", SCORE_SIZE, true)
+	_score = LeafText.label("Score", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_score.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_score)
-	_tag = _label("Tag", KICK_SIZE, true)
+	_tag = LeafText.label("Tag", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_tag.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_tag)
-	_home_head = _label("HomeHead", NAME_SIZE, true)
+	_home_head = LeafText.label("HomeHead", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_home_head.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_home_head)
-	_away_head = _label("AwayHead", NAME_SIZE, true)
+	_away_head = LeafText.label("AwayHead", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_away_head.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_away_head)
 
@@ -81,20 +81,20 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false) -> voi
 	var line_y: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
 	_kick.visible = str(fx.get("kickoff_time", "")) != ""
 	_kick.text = str(fx.get("kickoff_time", ""))
-	_place(_kick, Vector2(8.0, line_y), KICK_SIZE, 0.0)
+	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE, 0.0)
 	var x: float = 8.0
 	if _kick.visible:
 		x = 8.0 + InterestNames.width(med, _kick.text, KICK_SIZE) + 8.0
 	var room: float = maxf((size.x - 96.0 - x) * 0.46, 60.0)
 	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE, room)
-	_place(_home, Vector2(x, line_y), NAME_SIZE, room)
+	LeafText.place(_home, Vector2(x, line_y), NAME_SIZE, room)
 	x += InterestNames.width(bold, _home.text, NAME_SIZE) + 8.0
 	_between.visible = true
-	_place(_between, Vector2(x, line_y), KICK_SIZE, 0.0)
+	LeafText.place(_between, Vector2(x, line_y), KICK_SIZE, 0.0)
 	x += InterestNames.width(med, "v", KICK_SIZE) + 8.0
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
 		maxf(size.x - 96.0 - x, 60.0))
-	_place(_away, Vector2(x, line_y), NAME_SIZE, maxf(size.x - x, 0.0))
+	LeafText.place(_away, Vector2(x, line_y), NAME_SIZE, maxf(size.x - x, 0.0))
 	_away.visible = true
 	_score.visible = false
 	_tag.visible = int(fx.get("suggested", 0)) == 1
@@ -102,7 +102,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false) -> voi
 	if _tag.visible:
 		var tag_w: float = bold.get_string_size(_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			KICK_SIZE).x
-		_place(_tag, Vector2(size.x - 78.0 - tag_w, line_y - 2.0), KICK_SIZE, tag_w + 8.0)
+		LeafText.place(_tag, Vector2(size.x - 78.0 - tag_w, line_y - 2.0), KICK_SIZE, tag_w + 8.0)
 
 
 func show_result(fx: Dictionary, events: Array) -> void:
@@ -120,11 +120,11 @@ func show_result(fx: Dictionary, events: Array) -> void:
 		NAME_SIZE, float(places["away_w"]))
 	_home_head.visible = true
 	_away_head.visible = true
-	_place(_home_head, Vector2(float(places["home_x"]), 15.0), NAME_SIZE,
+	LeafText.place(_home_head, Vector2(float(places["home_x"]), 15.0), NAME_SIZE,
 		float(places["home_w"]))
-	_place(_away_head, Vector2(float(places["away_x"]), 15.0), NAME_SIZE,
+	LeafText.place(_away_head, Vector2(float(places["away_x"]), 15.0), NAME_SIZE,
 		float(places["away_w"]))
-	_place(_kick, Vector2(8.0, 15.0), KICK_SIZE, 0.0)
+	LeafText.place(_kick, Vector2(8.0, 15.0), KICK_SIZE, 0.0)
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false
@@ -134,7 +134,7 @@ func show_result(fx: Dictionary, events: Array) -> void:
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		SCORE_SIZE).x
-	_place(_score, Vector2(size.x - 12.0 - score_w, 16.0), SCORE_SIZE, score_w + 4.0)
+	LeafText.place(_score, Vector2(size.x - 12.0 - score_w, 16.0), SCORE_SIZE, score_w + 4.0)
 	_show_events(events, places)
 
 
@@ -179,18 +179,18 @@ func _add_event(event: Dictionary, at: Vector2, room: float) -> void:
 	var name_room: float = maxf(room - prefix - InterestNames.width(UiTheme.medium(), tail,
 		EVENT_SIZE), 18.0)
 	name = LeagueColumns.fit_name(name, UiTheme.medium(), EVENT_SIZE, name_room)
-	var minute_label := _label("Minute%d" % _events.size(), EVENT_SIZE, true)
+	var minute_label := LeafText.label("Minute%d" % _events.size(), EVENT_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	minute_label.text = minute
 	minute_label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(minute_label)
 	var minute_w: float = bold.get_string_size(minute + " ", HORIZONTAL_ALIGNMENT_LEFT, -1,
 		EVENT_SIZE).x
-	_place(minute_label, at + Vector2(ResultMark.BOX + 4.0, ResultMark.BOX - 1.0),
+	LeafText.place(minute_label, at + Vector2(ResultMark.BOX + 4.0, ResultMark.BOX - 1.0),
 		EVENT_SIZE, minute_w)
-	var text := _label("Event%d" % _events.size(), EVENT_SIZE, false)
+	var text := LeafText.label("Event%d" % _events.size(), EVENT_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	text.text = name + tail
 	add_child(text)
-	_place(text, at + Vector2(prefix, ResultMark.BOX - 1.0), EVENT_SIZE, name_room + 32.0)
+	LeafText.place(text, at + Vector2(prefix, ResultMark.BOX - 1.0), EVENT_SIZE, name_room + 32.0)
 	_events.append(mark)
 	_events.append(minute_label)
 	_events.append(text)
@@ -241,21 +241,3 @@ func _player(event: Dictionary) -> String:
 		raw = event.get("detail", null)
 		name = "" if raw == null else str(raw)
 	return name if name != "" else "Unknown"
-
-
-func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
-
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label
