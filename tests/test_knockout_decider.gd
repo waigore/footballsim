@@ -23,6 +23,7 @@ func test_a_straight_to_pens_round_takes_kicks_at_ninety() -> void:
 	eng.half = 2
 	eng.phase = "play"
 	eng.clock = 5401.0
+	eng.added[1] = 0.0
 	eng.tick()
 	assert_eq(eng.phase, "shootout", "a pens-only round did not take kicks at ninety")
 	assert_eq(eng.half, 2, "a pens-only round still played extra time")
@@ -35,6 +36,7 @@ func test_a_round_that_allows_extra_time_still_breaks_for_it() -> void:
 	eng.half = 2
 	eng.phase = "play"
 	eng.clock = 5401.0
+	eng.added[1] = 0.0
 	eng.tick()
 	assert_eq(eng.phase, "et_break", "an extra-time round skipped the break")
 

@@ -155,7 +155,7 @@ var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
 
-var added: Array = [0.0, 0.0, 0.0, 0.0]
+var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
 
 var requires_winner := false
@@ -179,6 +179,7 @@ var momentum: Array = [0.0, 0.0]
 var last_pass_time = 0.0
 var flash = 0.0
 var stoppage_events = 0
+var second_half_jitter := 0.0
 var injury_timer := 45.0
 var commentary_key = 0
 var verbose := false
@@ -195,6 +196,15 @@ var _sep_count := 0
 var _squad_rev := 0
 var _team_cache := [[], []]
 var _team_cache_rev := -1
+
+
+func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
+	var credited: bool = AddedTimeConstraints.catalog_has(cause)
+	if credited:
+		stoppage_events += 1
+	if AddedTimeConstraints.enabled:
+		AddedTimeConstraints.audit("credit",
+			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
 
 
 func _fill_attr_cache(p: Player) -> void:

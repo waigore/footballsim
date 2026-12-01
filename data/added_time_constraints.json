@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-ADDED-01",
+      "text": "Every stoppage credit comes from the post-2022 catalog (goal celebrations, injuries, cards, substitutions and significant restart delays); routine throw-ins, corners, free kicks, goal kicks and kick-offs never credit on their own.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-02",
+      "text": "A booked foul (card plus free kick or penalty) awards exactly one credit for that interruption.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-03",
+      "text": "Every injury that removes or replaces a player awards exactly one credit.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-04",
+      "text": "A goal awards one credit and the following kick-off awards none.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-05",
+      "text": "A substitution that delays play awards exactly one credit and does not double-count the same interruption's card or injury credit.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-06",
+      "text": "Each half's board uses that half's credit count with the published base, random band and cap; the tally resets at half-time.",
+      "tiers": ["A", "B", "C"],
+      "scope": "board",
+      "owner": "added-time"
+    }
+  ]
+}

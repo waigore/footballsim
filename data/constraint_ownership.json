@@ -12,7 +12,8 @@
     "interest",
     "knockout",
     "match-phase",
-    "handball"
+    "handball",
+    "added-time"
   ],
   "facts": [
     {
@@ -811,6 +812,36 @@
     {
       "id": "C-HANDBALL-03",
       "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-01",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-02",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-03",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-04",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-05",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-06",
+      "owner": "added-time",
       "cited_by": []
     }
   ]
