@@ -3,6 +3,7 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_match_report_690")
 var CACHE_DIR := TestScratch.dir("cache_match_report_690")
+const PLANT_PATH := "res://data/match_report_plants.json"
 const SEED := 6690
 const DATE := "2026-08-20"
 
@@ -445,18 +446,18 @@ func test_settling_a_finished_pyramid_writes_lawful_tie_reports() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := MatchReportPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
-	var scope := MatchReportPlants.scope(spec)
-	var expected := MatchReportPlants.expected(spec)
+	var scope := TestPlants.scope(spec, "report")
+	var expected := TestPlants.expected(spec)
 	var pre := _ids(MatchReportConstraints.scan(scope))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	MatchReportPlants.apply_sql(spec)
+	TestPlants.apply_sql(spec)
 	var after := _ids(MatchReportConstraints.scan(scope))
 	for raw_id in expected:
-		if MatchReportPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(after.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -534,19 +535,19 @@ func test_the_clip_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
 
 
 func _probe_clip(name: String) -> void:
-	var spec := MatchReportPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("clip_probe_" + name)
 	season.advance()
-	var scope := MatchReportPlants.scope(spec)
-	var expected := MatchReportPlants.expected(spec)
+	var scope := TestPlants.scope(spec, "report")
+	var expected := TestPlants.expected(spec)
 	var pre := _ids(MatchReportConstraints.scan(scope))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	MatchReportPlants.apply_sql(spec)
+	TestPlants.apply_sql(spec)
 	var after := _ids(MatchReportConstraints.scan(scope))
 	for raw_id in expected:
-		if MatchReportPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(after.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -562,8 +563,8 @@ func test_the_clip_plant_corpus_trips_each_named_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in MatchReportPlants.all():
-		if MatchReportPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -580,7 +581,7 @@ func test_the_corpus_matches_the_registry() -> void:
 			deferred.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in MatchReportPlants.all():
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
@@ -593,7 +594,7 @@ func test_the_corpus_matches_the_registry() -> void:
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
 			if deferred.has(str(raw_id)):
 				problems.append("%s: %s is deferred" % [name, str(raw_id)])
-		if not MatchReportConstraints.SCOPES.has(MatchReportPlants.scope(spec)):
+		if not MatchReportConstraints.SCOPES.has(TestPlants.scope(spec, "report")):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
