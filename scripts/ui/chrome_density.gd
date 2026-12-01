@@ -6,19 +6,34 @@ const BASE := 1.25
 
 const REF_H := 900.0
 
-
 const MAX := 1.6
 
-
-static func scale_for(points: Vector2) -> float:
-	return clampf(BASE * maxf(points.y, REF_H) / REF_H, BASE, MAX)
-
+const FLOOR := 1.0
 
 const MIN_READ := 10
 
+static var _scale := BASE
+static var _stretch := 1.0
+static var _density := 1.0
+
+
+static func scale_for(points: Vector2) -> float:
+	return clampf(BASE * points.y / REF_H, FLOOR, MAX)
+
+
+static func sync(scale: float, view: Viewport, density: float = -1.0) -> void:
+	_scale = maxf(scale, FLOOR)
+	_stretch = TypeDensity.window_stretch(view)
+	_density = density if density > 0.0 else maxf(DisplayServer.screen_get_scale(), 1.0)
+
+
+static func min_units() -> int:
+	var px_per_unit: float = maxf(_scale * _stretch, 0.001)
+	return maxi(MIN_READ, ceili(MIN_READ * maxf(_density, 1.0) / px_per_unit))
+
 
 static func read_size(size: int) -> int:
-	return maxi(size, MIN_READ)
+	return maxi(size, min_units())
 
 
 static func window_points() -> Vector2:
