@@ -4,8 +4,12 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_cup_ui_459")
 var CACHE_DIR := TestScratch.dir("cache_test_cup_ui_459")
 var PREFS := TestScratch.file("test_cup_ui_459.cfg")
+const SEED := 459
+const PRISTINE_CUPS := "_pristine_cups.sqlite"
+const PRISTINE_OFF := "_pristine_cups_off.sqlite"
 
 var game = null
+var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -13,6 +17,15 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var cups := LeagueSeason.create("_cup_ui_pristine", "generated", "fixture_days", SEED, ["PL"], true)
+	assert_not_null(cups, "the cups UI pristine was not created")
+	TestSeasonMint.snapshot(cups, SAVE_DIR, PRISTINE_CUPS)
+	cups.close()
+	var plain := LeagueSeason.create("_cup_ui_off", "generated", "fixture_days", SEED + 1, ["PL"])
+	assert_not_null(plain, "the cups-off UI pristine was not created")
+	TestSeasonMint.snapshot(plain, SAVE_DIR, PRISTINE_OFF)
+	plain.close()
+	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -29,6 +42,7 @@ func after_all() -> void:
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
 	LeagueSave.close()
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -64,16 +78,34 @@ func has_id(id: String) -> bool:
 
 func open_wizard() -> void:
 	game.menus.open_menu()
-	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match),
+			bool(game.menus.shell.has_season)):
 		if str(b["id"]) == "new_league":
 			press((b["rect"] as Rect2).get_center())
+			if game.menus.shell.screen == AppShell.SCREEN_CONFIRM:
+				press(game.menus.shell.confirm.rect_for("confirm").get_center())
 			return
 	assert_true(false, "the menu lost its NEW LEAGUE door")
 
 func create_season() -> void:
-	open_wizard()
-	press_id("create")
+	assert_true(open_ready, "the cups UI pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify("Cups Hub")
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_CUPS, previous)
+	assert_not_null(season, "could not restore cups hub: %s" % LeagueSave.last_error)
+	season.save.put_meta("name", "Cups Hub")
+	game.menus.league.show_season(season)
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
+
+
+func _open_cups_off(name: String) -> LeagueSeason:
+	assert_true(open_ready, "the cups-off UI pristine was never minted")
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify(name)
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_OFF, previous)
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	season.save.put_meta("name", name.strip_edges())
+	return season
 
 func open_cups() -> void:
 	screen().panel.open()
@@ -136,7 +168,7 @@ func test_every_country_off_creates_a_save_that_runs_no_cups() -> void:
 	assert_false(screen().panel.cups, "the drawer kept the CUPS row")
 
 func test_a_cups_off_save_opens_with_cups_off() -> void:
-	var plain := LeagueSeason.create("Cups Off", "generated", "fixture_days", 7788, ["PL"])
+	var plain := _open_cups_off("Cups Off")
 	assert_not_null(plain, "the cups-off season was not created")
 	var slug := plain.save.slug
 	plain.close()
@@ -259,7 +291,7 @@ func test_the_podium_reads_domestic_honours() -> void:
 	assert_eq(doors, 1, "the podium lost its table door")
 
 func test_a_cups_off_save_reads_no_honours() -> void:
-	var season := LeagueSeason.create("No Cups Podium", "generated", "fixture_days", 3311)
+	var season := _open_cups_off("No Cups Podium")
 	assert_not_null(season, "the season was not created")
 	var summary := season.summary()
 	assert_eq(LeaguePodiumSheet.cups_of(summary), [], "a cups-off season read domestic honours")
@@ -294,12 +326,13 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	var carabao := WikiCup.facts("EFLC", "PR", {})
 	assert_true(_fact(carabao, "EXTRA TIME") == "PENALTIES ONLY",
 		"the Carabao preliminary round claims extra time")
-	assert_eq(WikiCup.draw_note("EFLC", "PR"), "NORTH AND SOUTH POTS",
+	assert_eq(WikiCup.draw_note("EFLC", "PR"), "NORTH AND SOUTH POTS  ·  THE FIRST CLUB DRAWN HOSTS",
 		"the regional draw note is wrong")
-	assert_true(WikiCup.draw_note("FAC", "R1").contains("THE LOWER CLUB HOSTS"),
-		"the lower-club host note is missing")
-	assert_eq(WikiCup.draw_note("CS", "F"), "A NEUTRAL VENUE", "the Shield note is wrong")
-	assert_eq(WikiCup.draw_note("FAC", "QF"), "AN OPEN DRAW FROM THE SEASON SEED",
+	assert_true(WikiCup.draw_note("FAC", "R1").contains("THE FIRST CLUB DRAWN HOSTS"),
+		"the FA Cup first round does not read first-drawn home")
+	assert_eq(WikiCup.draw_note("CS", "F"), "WEMBLEY STADIUM  ·  NO HOME ADVANTAGE",
+		"the Shield note is wrong")
+	assert_eq(WikiCup.draw_note("FAC", "QF"), "THE FIRST CLUB DRAWN HOSTS",
 		"the open draw note is wrong")
 	assert_eq(WikiCup.subtitle("FAC", "", {}, true), "NOT DRAWN YET",
 		"an undrawn cup reads a stage")

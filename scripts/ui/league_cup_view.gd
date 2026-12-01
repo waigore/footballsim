@@ -107,6 +107,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 		return base
 	var rounds := LeagueCupState.bracket(competition_id)
 	var stage := LeagueCupState.stage(competition_id)
+	var interest := LeagueInterestMark.set_of(
+		season.record.interest.interests() if season != null and season.record != null else [])
 	var chosen := round_id
 	if chosen == "" or LeagueCup.round_index(competition_id, chosen) < 0:
 		chosen = stage
@@ -125,6 +127,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 			copy["index"] = i
 			copy["played_fixture"] = str(slots.get("played", ""))
 			copy["open_fixture"] = str(slots.get("open", ""))
+			copy["followed"] = interest.has(str(tie.get("home", ""))) \
+				or interest.has(str(tie.get("away", "")))
 			decorated.append(copy)
 		rail.append({
 			"id": rid, "name": stage_name(competition_id, rid), "date": str(row.get("date", "")),
@@ -146,6 +150,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["field"] = LeagueCupPools.field_line(season.save, competition_id)
 	base["inactive"] = false
 	base["draw"] = draw(season, competition_id, chosen)
+	base["interests"] = season.record.interest.interests() if season != null \
+		and season.record != null else []
 	return base
 
 

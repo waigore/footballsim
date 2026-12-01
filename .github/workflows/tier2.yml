@@ -131,14 +131,18 @@ jobs:
           path: .gd-tools/coverage-shards
           merge-multiple: false
 
+      - name: Prove the shard merge is path-aware
+        if: steps.project.outputs.ready == 'true'
+        run: python tools/merge_coverage_shards.py --self-test
+
       - name: Merge shard coverage and enforce 90%
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
           mkdir -p .gd-tools/coverage
-          cp "$(ls .gd-tools/coverage-shards/*/plan.json | head -n1)" .gd-tools/coverage/plan.json
-          gd-tools coverage merge .gd-tools/coverage-shards/*/coverage.json \
-            --output .gd-tools/coverage/coverage.json
+          python tools/merge_coverage_shards.py \
+            --shards .gd-tools/coverage-shards \
+            --output .gd-tools/coverage
           gd-tools coverage show --min 90
 
   # The census is its own reusable workflow: the fixed grid is sharded across
@@ -314,12 +318,196 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'geometry fuzz skipped (no project).'
 
-  # Tier C: the Alloy model and its broken variants (#592). The jar is pinned
-  # by URL and SHA-256; never the PR merge gate.
-  alloy:
-    name: alloy
+  # Tier B: the interest follow corpus (#638). A run proves a followed club's
+  # unplayed fixtures across every competition land on Watch, no manual Auto
+  # escapes the shortlist, and every install re-syncs before Continue. Never
+  # the PR merge gate.
+  interest-fuzz:
+    name: interest-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — interest fuzz no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run the interest Tier B fuzz
+        if: steps.project.outputs.ready == 'true'
+        run: gd-tools test --timeout 300 tests/test_interest_fuzz.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'interest fuzz skipped (no project).'
+
+  # Tier B: the knockout decider corpus (#702). A run proves a watched deciding
+  # leg records the engine's score, extra time, shootout and winner, a pens-only
+  # round takes kicks at ninety, and a short side takes no extra kick. Never the
+  # PR merge gate.
+  knockout-fuzz:
+    name: knockout-fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — knockout fuzz no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run the knockout Tier B fuzz
+        if: steps.project.outputs.ready == 'true'
+        run: gd-tools test --timeout 300 tests/test_knockout_fuzz.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'knockout fuzz skipped (no project).'
+
+  # Tier B: the match phase machine corpus (#830). A run proves legal phase
+  # transitions, goal kickoffs, clock gates, restart kinds and teams, the score
+  # and send-offs hold across generated sequences, and a planted breach is
+  # caught. Never the PR merge gate.
+  match-phase-fuzz:
+    name: match-phase-fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — match phase fuzz no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run the match phase Tier B fuzz
+        if: steps.project.outputs.ready == 'true'
+        run: gd-tools test --timeout 300 tests/test_match_phase_fuzz.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'match phase fuzz skipped (no project).'
+
+  # Tier C: an Alloy model and its broken variants, one job per domain
+  # (#592, #669). One job each keeps the ten-minute wall clock per model and
+  # stops one broken model from masking the rest. The jar is pinned by URL and
+  # SHA-256; never the PR merge gate.
+  alloy:
+    name: alloy (${{ matrix.domain }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - domain: market
+            checker: tools/check_market_constraints.py
+          - domain: lineup
+            checker: tools/check_lineup_constraints.py
+          - domain: season_geometry
+            checker: tools/check_season_geometry_constraints.py
+          - domain: availability
+            checker: tools/check_availability_constraints.py
+          - domain: rollover
+            checker: tools/check_rollover_constraints.py
+          - domain: substitutions
+            checker: tools/check_substitutions_constraints.py
+          - domain: fixtures
+            checker: tools/check_fixtures_constraints.py
+          - domain: match_report
+            checker: tools/check_match_report_constraints.py
+          - domain: interest
+            checker: tools/check_interest_constraints.py
+          - domain: knockout
+            checker: tools/check_knockout_constraints.py
+          - domain: match_phase
+            checker: tools/check_match_phase_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
@@ -347,115 +535,24 @@ jobs:
           echo "${ALLOY_SHA256}  ${RUNNER_TEMP}/alloy.jar" | sha256sum -c -
 
       - name: Drift gate
-        run: python tools/check_market_constraints.py --check --alloy tools/formal/market/model.als
+        run: python ${{ matrix.checker }} --check --alloy tools/formal/${{ matrix.domain }}/model.als
 
       - name: Prove the model and every broken variant
         run: |
           set -euo pipefail
           python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/market/model.als \
-            --broken-from data/market_plants.json \
-            --fail-file .gd-tools/alloy-ci.json 2>&1 | tee .gd-tools/alloy.log
-
-      - name: Drift gate (lineup)
-        run: python tools/check_lineup_constraints.py --check --alloy tools/formal/lineup/model.als
-
-      - name: Prove the lineup model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/lineup/model.als \
-            --broken-from data/lineup_plants.json \
-            --fail-file .gd-tools/alloy-lineup-ci.json 2>&1 | tee .gd-tools/alloy-lineup.log
-
-      - name: Drift gate (season geometry)
-        run: python tools/check_season_geometry_constraints.py --check --alloy tools/formal/season_geometry/model.als
-
-      - name: Prove the season-geometry model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/season_geometry/model.als \
-            --broken-from data/season_geometry_plants.json \
-            --fail-file .gd-tools/alloy-geometry-ci.json 2>&1 | tee .gd-tools/alloy-geometry.log
-
-      - name: Drift gate (availability)
-        run: python tools/check_availability_constraints.py --check --alloy tools/formal/availability/model.als
-
-      - name: Prove the availability model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/availability/model.als \
-            --broken-from data/availability_plants.json \
-            --fail-file .gd-tools/alloy-availability-ci.json 2>&1 | tee .gd-tools/alloy-availability.log
-
-      - name: Drift gate (rollover)
-        run: python tools/check_rollover_constraints.py --check --alloy tools/formal/rollover/model.als
-
-      - name: Prove the rollover model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/rollover/model.als \
-            --broken-from data/rollover_plants.json \
-            --fail-file .gd-tools/alloy-rollover-ci.json 2>&1 | tee .gd-tools/alloy-rollover.log
-
-      - name: Drift gate (substitutions)
-        run: python tools/check_substitutions_constraints.py --check --alloy tools/formal/substitutions/model.als
-
-      - name: Prove the substitutions model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/substitutions/model.als \
-            --broken-from data/substitutions_plants.json \
-            --fail-file .gd-tools/alloy-substitutions-ci.json 2>&1 | tee .gd-tools/alloy-substitutions.log
-
-      - name: Drift gate (fixtures)
-        run: python tools/check_fixtures_constraints.py --check --alloy tools/formal/fixtures/model.als
-
-      - name: Prove the fixtures model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/fixtures/model.als \
-            --broken-from data/fixtures_plants.json \
-            --fail-file .gd-tools/alloy-fixtures-ci.json 2>&1 | tee .gd-tools/alloy-fixtures.log
-
-      - name: Drift gate (match report)
-        run: python tools/check_match_report_constraints.py --check --alloy tools/formal/match_report/model.als
-
-      - name: Prove the match report model and every broken variant
-        run: |
-          set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
-            --model tools/formal/match_report/model.als \
-            --broken-from data/match_report_plants.json \
-            --fail-file .gd-tools/alloy-match-report-ci.json 2>&1 | tee .gd-tools/alloy-match-report.log
+            --model tools/formal/${{ matrix.domain }}/model.als \
+            --broken-from data/${{ matrix.domain }}_plants.json \
+            --fail-file .gd-tools/alloy-${{ matrix.domain }}-ci.json 2>&1 | tee .gd-tools/alloy-${{ matrix.domain }}.log
 
       - name: Upload Alloy report
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: alloy-failure
+          name: alloy-failure-${{ matrix.domain }}
           path: |
-            .gd-tools/alloy.log
-            .gd-tools/alloy-ci.json
-            .gd-tools/alloy-lineup.log
-            .gd-tools/alloy-lineup-ci.json
-            .gd-tools/alloy-geometry.log
-            .gd-tools/alloy-geometry-ci.json
-            .gd-tools/alloy-availability.log
-            .gd-tools/alloy-availability-ci.json
-            .gd-tools/alloy-rollover.log
-            .gd-tools/alloy-rollover-ci.json
-            .gd-tools/alloy-substitutions.log
-            .gd-tools/alloy-substitutions-ci.json
-            .gd-tools/alloy-fixtures.log
-            .gd-tools/alloy-fixtures-ci.json
-            .gd-tools/alloy-match-report.log
-            .gd-tools/alloy-match-report-ci.json
+            .gd-tools/alloy-${{ matrix.domain }}.log
+            .gd-tools/alloy-${{ matrix.domain }}-ci.json
           if-no-files-found: ignore
 
   # Full screen catalogue vs desktop baseline wiki URLs (≤10 min).
@@ -499,7 +596,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue, fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue, fuzz, match-phase-fuzz, alloy]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5

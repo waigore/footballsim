@@ -1,6 +1,9 @@
 module rollover_step_repeated
 
-open util/ordering[Step]
+// Broken variant: the trace is not injective, so one step can repeat another
+// step's position. The model must produce a counterexample for C-ROLL-02.
+
+open util/ordering[Step] as ord
 
 sig Step {}
 
@@ -12,8 +15,8 @@ fact trace_complete {
   all r: Run, s: Step | r.trace[s] >= 1 and r.trace[s] <= #Step
 }
 
-fact trace_ordered {
-  all r: Run, s, t: Step | ord/lt[s, t] implies r.trace[s] < r.trace[t]
+fact repeats {
+  some r: Run, disj s, t: Step | r.trace[s] = r.trace[t]
 }
 
 // C-ROLL-02

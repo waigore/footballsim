@@ -29,7 +29,7 @@ func to_dict() -> Dictionary:
 			"shot_xg": ball.shot_xg},
 		"players": ps, "stats": stats.duplicate(true), "events": events.duplicate(true),
 		"referee": {"pos": referee.pos, "vel": referee.vel, "whistle": referee.whistle,
-			"focus": referee.focus, "focus_t": referee.focus_t},
+			"focus": referee.focus, "focus_t": referee.focus_t, "facing": referee.facing},
 		"ev_seq": ev_seq, "sim_tick": sim_tick, "goal_timer": goal_timer,
 		"last_goal": last_goal.duplicate(true), "goal_sheet": goal_sheet.duplicate(true),
 		"report_log": report_log.duplicate(true),
@@ -45,12 +45,15 @@ func to_dict() -> Dictionary:
 		"bench_named": [teams[0]["bench_named"], teams[1]["bench_named"]],
 		"bench_rules": bench_rules.duplicate(true), "et_grant_done": et_grant_done,
 		"stoppage_seq": stoppage_seq, "manager": manager.to_dict(),
+		"offside_phase_team": offside_phase_team, "offside_phases": offside_phases,
+		"offside_whistles": offside_whistles, "offside_active": offside_active,
 	}
 
 func from_dict(d: Dictionary) -> void:
 	clock = d["clock"]
 	half = d["half"]
 	phase = d["phase"]
+	phase_audit = {}
 	restart = d["restart"].duplicate(true)
 	restart_timer = d["restart_timer"]
 	added = d["added"].duplicate()
@@ -87,6 +90,7 @@ func from_dict(d: Dictionary) -> void:
 		referee.whistle = r["whistle"]
 		referee.focus = r["focus"]
 		referee.focus_t = r["focus_t"]
+		referee.facing = r.get("facing", Vector2.RIGHT)
 	var old_trails := {}
 	for q in players:
 		old_trails[q.id] = q.trail
@@ -174,6 +178,10 @@ func from_dict(d: Dictionary) -> void:
 		teams[t]["window_limit"] = int(wlimit[t])
 		teams[t]["bench_named"] = int(named[t])
 	stoppage_seq = int(d.get("stoppage_seq", 0))
+	offside_phase_team = int(d.get("offside_phase_team", -1))
+	offside_phases = int(d.get("offside_phases", 0))
+	offside_whistles = int(d.get("offside_whistles", 0))
+	offside_active = bool(d.get("offside_active", false))
 	var md: Dictionary = d.get("manager", {})
 	if manager != null and not md.is_empty():
 		manager.from_dict(md)

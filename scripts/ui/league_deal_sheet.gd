@@ -6,9 +6,17 @@ const HEADER := LeagueExtra.HEADER
 const ROW_H := LeagueExtra.ROW_H
 const GAP := LeagueExtra.GAP
 
-var cache := {}
-
 var hints := DateHints.new()
+
+var board := MarketBoard.new()
+
+
+func settle(items: Array, vp: Vector2) -> void:
+	board.settle(items, vp)
+
+
+func body_board() -> Control:
+	return board
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
@@ -26,7 +34,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 30.0
 	items.append({"id": "", "kind": "note", "label": "%s · %s · %s" % [
-		MarketDealCopy.state(str(view.get("state", ""))),
+		_shown_state(str(view.get("state", "")), view),
 		MarketDealCopy.reason(str(view.get("reason", ""))) if str(view.get("reason", "")) != "" else "NO REFUSAL",
 		str(view.get("date", ""))], "rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 	y += 26.0
@@ -88,47 +96,6 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	LeagueExtra.header(c, vp, fonts, "DEAL", str(view.get("date", "")), 0.0, true,
 		bool(view.get("touch", false)))
 
-func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
-		_view: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "title":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 16.0), str(item["label"]),
-				16, UiChrome.C_GOLD, bold)
-		elif kind == "caption":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]), 10,
-				UiChrome.C_DIM, bold)
-		elif kind == "note":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]), 10,
-				UiChrome.C_SOFT, med)
-		elif kind == "button":
-			var disabled := bool(item.get("disabled", false))
-			UiChrome.button(c, cache, rect, str(item["label"]), bold,
-				bool(item.get("primary", false)) and not disabled)
-		elif kind == "term":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), str(item["label"]), 10, UiChrome.C_DIM, med)
-			UiChrome.text_r(c, rect.end.x, rect.position.y + rect.size.y * 0.5 + UiChrome.RISE,
-				str(item["value"]), 11, UiChrome.C_TEXT, bold)
-		elif kind == "check":
-			var row: Dictionary = item["row"]
-			var ink: Color = UiChrome.C_GOLD if bool(row.get("ok", false)) else UiChrome.C_DANGER
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), str(row.get("name", "")).to_upper(), 10, ink, bold)
-			UiChrome.text_r(c, rect.end.x, rect.position.y + rect.size.y * 0.5 + UiChrome.RISE,
-				str(row.get("code", "")) if not bool(row.get("ok", false)) else "OK", 10, ink, med)
-		elif kind == "step":
-			var row: Dictionary = item["row"]
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), "%s  %s" % [str(row.get("date", "")),
-					MarketDealCopy.state(str(row.get("state", "")))], 10, UiChrome.C_SOFT, med)
-			if str(row.get("reason", "")) != "":
-				UiChrome.text_r(c, rect.end.x, rect.position.y + rect.size.y * 0.5 + UiChrome.RISE,
-					MarketDealCopy.reason(str(row.get("reason", ""))), 9, UiChrome.C_DIM, med)
-
 # gd-tools: no cover end
 
 
@@ -136,3 +103,10 @@ class ViewCopy:
 	static func player(view: Dictionary) -> String:
 		var deal: Dictionary = view.get("deal", {})
 		return LeagueMarketView.player_name(str(deal.get("player_id", "")))
+
+
+static func _shown_state(state: String, view: Dictionary) -> String:
+	if state != MarketDealRecords.CLEARANCE_PENDING:
+		return MarketDealCopy.state(state)
+	var deal: Dictionary = view.get("deal", {})
+	return MarketDealCopy.clearance(str(deal.get("clears_on", "")))

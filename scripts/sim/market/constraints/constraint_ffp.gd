@@ -6,7 +6,8 @@ const DEAL_KINDS := ["fee", "agent", "solidarity", "training", "sell_on"]
 
 
 static func ids() -> Array:
-	return ["C-FFP-01", "C-FFP-02", "C-FFP-03"]
+	return ["C-FFP-01", "C-FFP-02", "C-FFP-03", "C-FFP-04", "C-FFP-05", "C-FFP-06",
+		"C-FFP-07", "C-FFP-08", "C-FFP-09", "C-FFP-10", "C-FFP-11"]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -17,6 +18,133 @@ static func check(ctx: Dictionary) -> Array:
 	out.append_array(_same_measure(ctx))
 	out.append_array(_projection(ctx))
 	out.append_array(_terms(ctx))
+	if ["world", "month"].has(str(ctx.get("scope", ""))):
+		out.append_array(_sanctions(ctx))
+	return out
+
+
+static func _sanctions(ctx: Dictionary) -> Array:
+	var out: Array = []
+	out.append_array(_embargo(ctx))
+	out.append_array(_rows())
+	out.append_array(_voided())
+	out.append_array(_state())
+	return out
+
+
+static func _embargo(ctx: Dictionary) -> Array:
+	var out: Array = []
+	var index := MarketFFPMeasure.season_index()
+	if MarketFFPMeasure.monitored(index):
+		return out
+	var held: Dictionary = ctx.get("headroom", {})
+	var flags: Dictionary = ctx.get("embargo", {})
+	for row in PLDatabase.rows("SELECT id FROM club WHERE stub = 0 ORDER BY id LIMIT 400;"):
+		var club_id := str(row.get("id", ""))
+		var room := MarketFFPMeasure.headroom(club_id)
+		if held.has(club_id):
+			room = int(held[club_id])
+		var embargoed := MarketFFPMeasure.embargoed(club_id)
+		if flags.has(club_id):
+			embargoed = bool(flags[club_id])
+		var over := room < 0
+		if embargoed != over:
+			out.append(ConstraintCommon.breach("C-FFP-04",
+				"%s embargoes %s its headroom" % [club_id, "against" if not over else "with"]))
+	return out
+
+
+static func _rows() -> Array:
+	var out: Array = []
+	var points := MarketFFPMeasure.deduction_points()
+	var index := MarketFFPMeasure.season_index()
+	for row in PLDatabase.rows(
+			"SELECT club_id, competition_id, season_index, points, applied, voided, reason "
+			+ "FROM season_penalty ORDER BY club_id, season_index LIMIT 4000;"):
+		var club_id := str(row.get("club_id", ""))
+		var competition_id := str(row.get("competition_id", ""))
+		var row_season := int(row.get("season_index", 0))
+		var applied := int(row.get("applied", 0)) != 0
+		var voided := int(row.get("voided", 0)) != 0
+		if int(row.get("points", 0)) != points:
+			out.append(ConstraintCommon.breach("C-FFP-05",
+				"%s's row is worth %d, not %d" % [club_id, int(row.get("points", 0)), points]))
+		if not MarketEligibility.is_domestic(competition_id):
+			out.append(ConstraintCommon.breach("C-FFP-09",
+				"%s's row lands in %s, not a domestic league" % [club_id, competition_id]))
+		if not voided and not MarketFFPMeasure.sanctioned(club_id, row_season - 1):
+			out.append(ConstraintCommon.breach("C-FFP-10",
+				"%s's season %d row has no settle breach behind it" % [club_id, row_season]))
+		if voided or applied:
+			continue
+		if row_season < 1:
+			out.append(ConstraintCommon.breach("C-FFP-06",
+				"%s has a pending row for season %d" % [club_id, row_season]))
+		if str(row.get("reason", "")) != MarketFFP.BREACH:
+			out.append(ConstraintCommon.breach("C-FFP-06",
+				"%s's pending row is not a breach" % club_id))
+		if row_season <= index:
+			out.append(ConstraintCommon.breach("C-FFP-07",
+				"%s's season %d row never applied" % [club_id, row_season]))
+		var league := MarketFFPSanctions.league_of(club_id)
+		if league != "" and league != competition_id:
+			out.append(ConstraintCommon.breach("C-FFP-09",
+				"%s's row names %s but it plays in %s" % [club_id, competition_id, league]))
+	out.append_array(_stacked())
+	return out
+
+
+static func _stacked() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT club_id, season_index, COUNT(*) AS n FROM season_penalty "
+			+ "WHERE applied = 0 AND voided = 0 GROUP BY club_id, season_index "
+			+ "HAVING COUNT(*) > 1 LIMIT 200;"):
+		out.append(ConstraintCommon.breach("C-FFP-05",
+			"%s holds %d pending rows for season %d" % [str(row.get("club_id", "")),
+				int(row.get("n", 0)), int(row.get("season_index", 0))]))
+	return out
+
+
+static func _voided() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT club_id, season_index, applied, voided_on, god FROM season_penalty "
+			+ "WHERE voided <> 0 ORDER BY club_id LIMIT 2000;"):
+		var club_id := str(row.get("club_id", ""))
+		if int(row.get("applied", 0)) != 0:
+			out.append(ConstraintCommon.breach("C-FFP-08",
+				"%s's voided row was also applied" % club_id))
+		if str(row.get("voided_on", "")) == "":
+			out.append(ConstraintCommon.breach("C-FFP-08",
+				"%s's voided row carries no void date" % club_id))
+		if str(row.get("god", "")) != "clear":
+			out.append(ConstraintCommon.breach("C-FFP-08",
+				"%s's voided row carries no god stamp" % club_id))
+	return out
+
+
+static func _state() -> Array:
+	var out: Array = []
+	var index := MarketFFPMeasure.season_index()
+	for row in PLDatabase.rows(
+			"SELECT c.id AS id, COALESCE(f.ffp_state, '') AS ffp_state FROM club c "
+			+ "LEFT JOIN club_finance f ON f.club_id = c.id WHERE c.stub = 0 "
+			+ "ORDER BY c.id LIMIT 400;"):
+		var club_id := str(row.get("id", ""))
+		var stored := str(row.get("ffp_state", ""))
+		if stored == "":
+			continue
+		var parts := stored.split(":", true, 1)
+		if parts.size() != 2 or not str(parts[0]).is_valid_int():
+			out.append(ConstraintCommon.breach("C-FFP-11",
+				"%s's stored FFP state '%s' is malformed" % [club_id, stored]))
+			continue
+		if int(parts[0]) != index:
+			continue
+		if str(parts[1]) != MarketFFPSanctions.derived_state(club_id, index):
+			out.append(ConstraintCommon.breach("C-FFP-11",
+				"%s stores '%s', not the live state" % [club_id, str(parts[1])]))
 	return out
 
 

@@ -1,11 +1,9 @@
 class_name MarketConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["deal", "world", "month", "rollback", "boot"]
-const META_KEY := "constraint_breaches"
-const CAP := 64
+const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit"]
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")
 const AMORT := preload("res://scripts/sim/market/constraints/constraint_amort.gd")
@@ -13,6 +11,7 @@ const FFP := preload("res://scripts/sim/market/constraints/constraint_ffp.gd")
 const DEAL := preload("res://scripts/sim/market/constraints/constraint_deal.gd")
 const REG := preload("res://scripts/sim/market/constraints/constraint_reg.gd")
 const CUP_TIED := preload("res://scripts/sim/market/constraints/constraint_cup_tied.gd")
+const LISTING := preload("res://scripts/sim/market/constraints/constraint_listing.gd")
 const FORCE := preload("res://scripts/sim/market/constraints/constraint_force.gd")
 const CASH := preload("res://scripts/sim/market/constraints/constraint_cash.gd")
 const LOAN := preload("res://scripts/sim/market/constraints/constraint_loan.gd")
@@ -20,13 +19,18 @@ const BOOT := preload("res://scripts/sim/market/constraints/constraint_boot.gd")
 const WAGE := preload("res://scripts/sim/market/constraints/constraint_wage.gd")
 const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrears.gd")
 const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd")
+const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.gd")
+const CLEARANCE := preload("res://scripts/sim/market/constraints/constraint_clearance.gd")
 
 const FAMILIES := {
-	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, CASH, LOAN],
-	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, FORCE, LOAN, WAGE, ARREARS, PRIZE],
+	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT,
+		CLEARANCE],
+	"world": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, LOAN, WAGE, ARREARS,
+		PRIZE, PERMIT, CLEARANCE],
 	"month": [WAGE, ARREARS, PRIZE],
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
+	"permit": [PERMIT],
 }
 
 static var assert_on_breach := true
@@ -86,28 +90,10 @@ static func breach(id: String, detail: String, deal_id: String = "") -> Dictiona
 	return {"id": id, "detail": detail, "deal_id": deal_id}
 
 
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	if not _counts.is_empty():
-		return _counts
-	var text := FileAccess.get_file_as_string("res://data/market_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	_counts = out
-	return out
+	if _counts.is_empty():
+		_counts = ConstraintRegistry.counts("market")
+	return _counts
 
 
 static func checked_ids() -> Array:
@@ -145,6 +131,8 @@ static func context(scope: String, deal_id: String = "") -> Dictionary:
 	var ctx := {"scope": scope, "deal_id": deal_id if scope == "deal" else ""}
 	if scope == "deal" and deal_id != "":
 		ctx["bundle"] = bundle(deal_id)
+	if scope == "world" and LeagueSave.current != null:
+		ctx["submitted"] = str(LeagueSave.current.meta.get("lists_submitted", "")) == "1"
 	return ctx
 
 
@@ -164,6 +152,10 @@ static func bundle(deal_id: String) -> Dictionary:
 		return {}
 	return {
 		"deal": deal,
+		"pending": not PLDatabase.row(
+			"SELECT player_id FROM player_registration WHERE club_id = ? AND player_id = ? "
+			+ "AND state = 'pending';", [str(deal.get("to_club_id", "")),
+				str(deal.get("player_id", ""))]).is_empty(),
 		"ledger": PLDatabase.rows(
 			"SELECT kind, amount, date, club_id FROM club_ledger WHERE deal_id = ?;", [deal_id]),
 		"schedule": PLDatabase.rows(
@@ -185,11 +177,7 @@ static func _finish(scope: String, found: Array) -> Dictionary:
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "market constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
+	return ConstraintRegistry.report(scope, unique, counts)
 
 
 static func _unique(found: Array) -> Array:

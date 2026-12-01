@@ -6,6 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_italian_pyramid")
 const SEED := 7311
 const ITALIAN := ["SA", "SB"]
 const PRISTINE := "_pristine.sqlite"
+const EARLY := "_early.sqlite"
 
 var season: LeagueSeason = null
 var slug := ""
@@ -19,9 +20,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = _finished("Italian Pair", SEED, ITALIAN)
+	season = LeagueSeason.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
 	assert_not_null(season, "the Italian pair season was not created")
 	slug = season.save.slug
+	_snapshot_as(EARLY)
+	_mark_finished(season)
 	expected_bracket = LeaguePlayoffs.build(season, "SB")
 	expected_playout = LeagueSerieB.playout(season, "SB", season.save.rules_for("SB"))
 	_snapshot_as(PRISTINE)
@@ -44,22 +47,18 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
-	if built == null:
-		return null
-	_mark_finished(built)
-	return built
-
-
 func _mark_finished(built: LeagueSeason) -> void:
 	var scored := {}
 	for i in range(20):
 		scored[i] = 40 - i * 2
+	var tables := {}
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
 			"SELECT id, home_club_id, away_club_id, competition_id FROM league_fixture;"):
 		var comp := str(row["competition_id"])
-		var table: Array = built.record.standings.table(comp)
+		if not tables.has(comp):
+			tables[comp] = built.record.standings.table(comp)
+		var table: Array = tables[comp]
 		var home_place := _place(table, str(row["home_club_id"]), scored)
 		var away_place := _place(table, str(row["away_club_id"]), scored)
 		var hg := 2 if home_place < away_place else 0
@@ -69,6 +68,7 @@ func _mark_finished(built: LeagueSeason) -> void:
 	built.record.standings.recompute()
 	if built.record.fixtures.unplayed() == 0:
 		built.save.set_status("complete")
+	PLDatabase.transaction("COMMIT;")
 
 
 func _place(table: Array, club_id: String, scored: Dictionary) -> int:
@@ -452,11 +452,10 @@ func test_the_italian_readings_refuse_what_they_cannot_settle() -> void:
 	assert_true(LeagueSerieB.playout(open, "SB", deep).is_empty(),
 		"a play-out fell off the bottom of the table")
 	open.close()
-	var early := LeagueSeason.create("Early", "generated", "fixture_days", 3, ["SA", "SB"])
-	assert_not_null(early, "the early season was not created")
+	var early := _restore(EARLY)
+	assert_not_null(early, "the early Italian pair was not restored")
 	assert_true(LeagueSerieB.playout(early, "SB", plain).is_empty(),
 		"an unfinished season played a play-out")
-	early.close()
 	_fresh().close()
 
 

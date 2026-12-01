@@ -21,6 +21,9 @@ func _stats_shot(p, xg: float, kind: String) -> void:
 	stats[p.team]["shots"] += 1
 
 func _header(p) -> void:
+	if p.offside_flag:
+		_offside(p)
+		return
 	var goal: Vector2 = target_goal_pos(p.team)
 	var to_goal: Vector2 = goal - p.pos
 	var attacking = false
@@ -33,6 +36,7 @@ func _header(p) -> void:
 	ball.shot_team = -1
 	ball.assist_id = -1
 	ball.planned_goal = false
+	_mark_offside_at_kick(p)
 
 
 	if (p.team == possession_team or attacking) and to_goal.length() < 18.0 \
@@ -86,7 +90,8 @@ func _attempt_tackle(d, carrier) -> void:
 	var align: float = clampf(d.facing.dot(rel.normalized()) if rel.length() > 0.01 else 0.0, -1.0, 1.0)
 	var speed_adv: float = clampf((carrier.vel.length() - d.vel.length()) / 8.0, -1.0, 1.0)
 	var chance: float = 0.10 + def * 0.50 - dri * 0.30 + (1.0 - dist / 1.9) * 0.22 + align * 0.10 - maxf(0.0, speed_adv) * 0.14
-	chance += 0.020 if d.team == home_team else -0.015
+	if not neutral_venue:
+		chance += 0.020 if d.team == home_team else -0.015
 
 
 	chance += MatchContact.tackle_bonus(style_of(d.team))

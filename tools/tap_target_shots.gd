@@ -120,7 +120,7 @@ func _print_picker(label: String) -> void:
 		var id := str(b["id"])
 		if id.begins_with("league:") or id.begins_with("win:"):
 			heights.append("%s=%.1f" % [id, (b["rect"] as Rect2).size.y])
-	var band: Rect2 = LeagueChrome.picker_chips_band(vp, true)
+	var band: Rect2 = LeagueChromePicker.picker_chips_band(vp, true)
 	print("PICKER %s vp=%s chips=%s band=%s" % [label, str(vp),
 		" ".join(PackedStringArray(heights)), str(band)])
 

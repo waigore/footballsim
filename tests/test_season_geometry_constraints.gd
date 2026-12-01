@@ -3,6 +3,7 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_geometry_672")
 var CACHE_DIR := TestScratch.dir("cache_geometry_672")
+const PLANT_PATH := "res://data/season_geometry_plants.json"
 const SEED := 6672
 const COMPS := ["PL", "CH"]
 
@@ -65,12 +66,12 @@ func _pl_club() -> String:
 		"id", ""))
 
 
-func test_the_clean_registry_reads_five_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
+	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 5,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 6,
 		"every tiered predicate needs a check")
 
 
@@ -80,7 +81,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 5, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 6, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -138,19 +139,19 @@ func test_a_cup_double_entry_is_reported() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := SeasonGeometryPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
-	var scope := SeasonGeometryPlants.scope(spec)
-	var expected := SeasonGeometryPlants.expected(spec)
+	var scope := TestPlants.scope(spec, "league")
+	var expected := TestPlants.expected(spec)
 	var pre := _ids(SeasonGeometryConstraints.scan(scope))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	SeasonGeometryPlants.apply_sql(spec, "")
+	TestPlants.apply_sql(spec)
 	PLRepository.shared().invalidate()
 	var after := _ids(SeasonGeometryConstraints.scan(scope))
 	for raw_id in expected:
-		if SeasonGeometryPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(after.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -160,14 +161,14 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["league_member_moved", "second_european_entry", "club_out_of_pyramid",
-			"pyramid_unbalanced", "cup_double_entry"]:
+			"pyramid_unbalanced", "cup_double_entry", "fac_early_round_lower"]:
 		_probe(name)
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in SeasonGeometryPlants.all():
-		if SeasonGeometryPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -184,7 +185,7 @@ func test_the_corpus_matches_the_registry() -> void:
 			deferred.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in SeasonGeometryPlants.all():
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
@@ -197,7 +198,7 @@ func test_the_corpus_matches_the_registry() -> void:
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
 			if deferred.has(str(raw_id)):
 				problems.append("%s: %s is deferred" % [name, str(raw_id)])
-		if not SeasonGeometryConstraints.SCOPES.has(SeasonGeometryPlants.scope(spec)):
+		if not SeasonGeometryConstraints.SCOPES.has(TestPlants.scope(spec, "league")):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
@@ -240,6 +241,24 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	SeasonGeometryConstraints.clear()
 	assert_eq(SeasonGeometryConstraints.breaches().size(), 0, "the log did not clear")
 	assert_eq(SeasonGeometryConstraints.deferred().size(), 0, "the domain defers nothing")
+
+
+func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
+	var season := _fresh("shared_breach")
+	ConstraintOracles.clear()
+	SeasonGeometryConstraints._record([{"id": "C-GEOM-98", "detail": "x"}])
+	var parsed: Variant = JSON.parse_string(str(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = ?;",
+		[ConstraintBreaches.META_KEY]).get("value", "{}")))
+	assert_true(parsed is Dictionary, "the shared breach log is not an object")
+	assert_true((parsed as Dictionary).has("season-geometry:C-GEOM-98"),
+		"the breach was not named under season-geometry:")
+	assert_eq(ConstraintOracles.breaches_for("season-geometry").size(), 1,
+		"the seam does not read the geometry breach")
+	assert_true(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		["season_geometry_constraint_breaches"]).is_empty(),
+		"the domain still writes its own breach key")
+	ConstraintOracles.clear()
 
 
 func test_a_settled_multi_tier_season_keeps_the_membership_invariants() -> void:

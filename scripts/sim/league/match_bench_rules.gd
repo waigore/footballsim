@@ -11,17 +11,24 @@ const DEFAULT := {
 }
 
 
-static func for_fixture(competition_id: String, round_id: String, leg: int = 1) -> Dictionary:
+static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
+		aggregate_level: bool = true) -> Dictionary:
 	var out: Dictionary = DEFAULT.duplicate(true)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
 		_merge(out, bench)
 	var round := LeagueCup.round_rule(competition_id, round_id)
+	if round.is_empty() and LeagueUefa.is_continental(competition_id):
+		round = LeagueUefa.round_rule(competition_id, round_id)
 	var round_bench: Variant = round.get("bench", {})
 	if round_bench is Dictionary:
 		_merge(out, round_bench)
-	out["extra_time"] = _plays_extra_time(round, leg)
+	var decider := _decider(competition_id, round_id, round, leg, aggregate_level)
+	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id)
+	out["venue"] = str(round.get("venue", ""))
+	out["decider"] = decider
+	out["extra_time"] = decider == "extra_time"
 	return out
 
 
@@ -30,14 +37,35 @@ static func _merge(into: Dictionary, from: Dictionary) -> void:
 		into[key] = from[key]
 
 
+static func _decider(competition_id: String, round_id: String, round: Dictionary,
+		leg: int, aggregate_level: bool) -> String:
+	if round.is_empty():
+		return ""
+	if LeagueUefa.is_continental(competition_id) and round_id == LeagueUefa.LEAGUE_STAGE:
+		return ""
+	var cup := LeagueCup.is_cup(competition_id)
+	var continental := LeagueUefa.is_continental(competition_id)
+	if not cup and not continental:
+		return ""
+	if not _decides(round, leg):
+		return ""
+	if not aggregate_level:
+		return ""
+	return "extra_time" if _plays_extra_time(round, leg) else "pens"
+
+
+static func _decides(round: Dictionary, leg: int) -> bool:
+	var legs := maxi(int(round.get("legs", 1)), 1)
+	return int(leg) >= legs
+
+
 static func _plays_extra_time(round: Dictionary, leg: int) -> bool:
 	if round.is_empty():
 		return false
 	var raw_legs := int(round.get("legs", 1))
 	if raw_legs <= 0:
 		return false
-	var legs := maxi(raw_legs, 1)
-	if int(leg) < legs:
+	if not _decides(round, leg):
 		return false
 	if round.has("extra_time"):
 		return bool(round.get("extra_time"))

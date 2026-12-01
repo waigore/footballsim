@@ -3,6 +3,7 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_availability_670")
 var CACHE_DIR := TestScratch.dir("cache_availability_670")
+const PLANT_PATH := "res://data/availability_plants.json"
 const SEED := 6670
 const COMP := "PL"
 const COMPETITIONS := ["PL", "CH", "BL"]
@@ -89,12 +90,12 @@ func _absence_rows(club: String) -> Array:
 		+ "FROM league_absence WHERE club_id = ? ORDER BY player_id, competition_id;", [club])
 
 
-func test_the_clean_registry_reads_seven_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_eleven_predicates_with_no_deferral() -> void:
 	var counts := AvailabilityConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
-	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(AvailabilityConstraints.checked_ids().size(), 7,
+	assert_eq(AvailabilityConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -105,7 +106,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := AvailabilityConstraints.scan(str(scope), club)
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 7, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 11, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -359,25 +360,144 @@ func test_a_league_yellow_never_bars_a_cup_xi() -> void:
 		"the league-only yellow ban breached the scan")
 
 
+func _foreign_club(competition_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY name LIMIT 1;",
+		[competition_id]).get("id", ""))
+
+
+func _uefa_entry() -> Array:
+	for competition_id in ["UCL", "UEL", "UECL"]:
+		var row := PLDatabase.row(
+			"SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id "
+			+ "WHERE m.competition_id = ? AND m.member_kind = 'club' "
+			+ "AND c.competition_id = 'PL' ORDER BY m.member_id LIMIT 1;", [str(competition_id)])
+		if not row.is_empty():
+			return [str(row["member_id"]), str(competition_id)]
+	return []
+
+
+func test_a_relegated_ban_rescopes_to_the_new_league() -> void:
+	var season := _fresh("rescope_relegated")
+	var club := _foreign_club("CH")
+	var player := _bench_player(club)
+	assert_true(club != "" and player != "", "the save has no Championship club or bench player")
+	SeasonAvailability.suspend(player, club, 2, "red", "2026-08-15", "PL")
+	PLRepository.shared().invalidate()
+	assert_gte(BanScope.rescope_league(club), 1, "the relegated ban was not re-scoped")
+	var row := PLDatabase.row(
+		"SELECT competition_id, matches_left FROM league_absence WHERE player_id = ? "
+		+ "AND kind = 'suspension';", [player])
+	assert_eq(str(row.get("competition_id", "")), "CH", "the ban did not move to the Championship")
+	assert_eq(int(row.get("matches_left", 0)), 2, "the re-scope reset the count")
+	assert_true(SeasonAvailability.unavailable(club, "CH").has(player),
+		"the Championship pitch still fields the banned player")
+	assert_false(SeasonAvailability.unavailable(club, "PL").has(player),
+		"the ban still empties a Premier League XI")
+	var status := WikiAbsence.status_of(club, player)
+	assert_true(status.contains("CHAMPIONSHIP"), "the STATUS line does not name the Championship")
+	assert_false(status.contains("BACK AFTER SEASON"), "the STATUS promised a season, not games")
+	var report := AvailabilityConstraints.scan("rehome")
+	assert_true(bool(report.get("ok", false)),
+		"the re-scope breached the rehome scope: %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
+	var season := _fresh("rescope_abroad_red")
+	var club := _club()
+	var player := _bench_player(club)
+	var abroad := _foreign_club("LL")
+	assert_true(player != "" and abroad != "", "the save needs a bench player and a La Liga club")
+	SeasonAvailability.suspend(player, club, 2, "red", "2026-08-15", "PL")
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [abroad, player])
+	assert_gte(BanScope.rehome_player(player, abroad), 1, "the red ban was not re-homed")
+	var row := PLDatabase.row(
+		"SELECT competition_id, matches_left FROM league_absence WHERE player_id = ? "
+		+ "AND kind = 'suspension';", [player])
+	assert_eq(str(row.get("competition_id", "")), "LL", "a red ban did not cross into La Liga")
+	assert_eq(int(row.get("matches_left", 0)), 2, "the cross-association move reset the count")
+	assert_true(SeasonAvailability.unavailable(abroad, "LL").has(player),
+		"La Liga does not enforce the moved ban")
+
+
+func test_an_accumulation_ban_sold_abroad_voids() -> void:
+	var season := _fresh("rescope_abroad_yellow")
+	var club := _club()
+	var player := _bench_player(club)
+	var abroad := _foreign_club("LL")
+	assert_true(player != "" and abroad != "", "the save needs a bench player and a La Liga club")
+	SeasonAvailability.suspend(player, club, 2, "yellow", "2026-08-15", "PL")
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [abroad, player])
+	BanScope.rehome_player(player, abroad)
+	var row := PLDatabase.row(
+		"SELECT 1 AS n FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player])
+	assert_true(row.is_empty(), "a cross-association move did not void the accumulation ban")
+
+
+func test_a_uefa_ban_lapses_when_the_club_does_not_qualify() -> void:
+	var season := _fresh("rescope_uefa_lapse")
+	var entry := _uefa_entry()
+	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
+	var club := str(entry[0])
+	var competition_id := str(entry[1])
+	var player := _bench_player(club)
+	assert_true(player != "", "the European club has no bench player")
+	SeasonAvailability.suspend(player, club, 1, "red", "2026-08-15", competition_id)
+	assert_true(SeasonAvailability.unavailable(club, competition_id).has(player),
+		"the UEFA ban did not land")
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
+		+ "AND competition_id IN ('UCL', 'UEL', 'UECL');", [club])
+	BanScope.boundary()
+	var row := PLDatabase.row(
+		"SELECT 1 AS n FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player])
+	assert_true(row.is_empty(), "a UEFA ban on a club that did not qualify survived the boundary")
+
+
+func test_a_uefa_ban_follows_the_club_into_another_european_pool() -> void:
+	var season := _fresh("rescope_uefa_pool")
+	var entry := _uefa_entry()
+	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
+	var club := str(entry[0])
+	var competition_id := str(entry[1])
+	var player := _bench_player(club)
+	SeasonAvailability.suspend(player, club, 1, "red", "2026-08-15", competition_id)
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
+		+ "AND competition_id = ?;", [club, competition_id])
+	PLDatabase.execute(
+		"INSERT OR IGNORE INTO competition_member (competition_id, member_kind, member_id, role) "
+		+ "VALUES ('UEL', 'club', ?, 'LP');", [club])
+	BanScope.boundary()
+	var row := PLDatabase.row(
+		"SELECT competition_id FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player])
+	assert_false(row.is_empty(), "the pool ban vanished")
+	assert_eq(str(row.get("competition_id", "")), "UEL",
+		"the ban did not follow the club into the Europa League pool")
+
+
 func _probe(name: String) -> void:
-	var spec := AvailabilityPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
 	var club := _club()
-	var overrides := AvailabilityPlants.overrides(spec)
+	var overrides := TestPlants.overrides(spec)
 	if bool(overrides.get("boundary", false)):
 		SeasonArchive.clear_live(season)
 		PLRepository.shared().invalidate()
-	var scope := AvailabilityPlants.scope(spec)
-	var expected := AvailabilityPlants.expected(spec)
+	var scope := TestPlants.scope(spec, "ban")
+	var expected := TestPlants.expected(spec)
 	var pre := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	AvailabilityPlants.apply_sql(spec, club)
+	TestPlants.apply_sql(spec, {"club": club})
 	PLRepository.shared().invalidate()
 	var after := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
-		if AvailabilityPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(after.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -388,14 +508,15 @@ func _probe(name: String) -> void:
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
 			"settle_zero_ban", "boundary_injury_survives", "yellow_ban_outside_league",
-			"league_without_length"]:
+			"league_without_length", "ban_stranded", "accumulation_crosses_association",
+			"ban_duplicated_family", "ban_printed_not_served"]:
 		_probe(name)
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in AvailabilityPlants.all():
-		if AvailabilityPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -412,7 +533,7 @@ func test_the_corpus_matches_the_registry() -> void:
 			deferred.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in AvailabilityPlants.all():
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
@@ -425,7 +546,7 @@ func test_the_corpus_matches_the_registry() -> void:
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
 			if deferred.has(str(raw_id)):
 				problems.append("%s: %s is deferred" % [name, str(raw_id)])
-		if not AvailabilityConstraints.SCOPES.has(AvailabilityPlants.scope(spec)):
+		if not AvailabilityConstraints.SCOPES.has(TestPlants.scope(spec, "ban")):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
@@ -510,12 +631,13 @@ func test_stale_and_orphan_rows_are_reported() -> void:
 func test_the_plant_loader_reads_a_string_statement() -> void:
 	var season := _fresh("loader")
 	var club := _club()
-	AvailabilityPlants.apply_sql(
-		{"sql": ["UPDATE player SET club_id = club_id WHERE club_id = ?;"]}, club)
-	assert_eq(AvailabilityPlants.scope({}), "ban", "the default scope moved")
-	assert_eq(AvailabilityPlants.overrides({}), {}, "a missing overrides block is not empty")
-	assert_false(AvailabilityPlants.miss({}), "a missing plant is a control")
-	assert_eq(AvailabilityPlants.expected({}), [], "a missing plant has expected ids")
+	TestPlants.apply_sql(
+		{"sql": ["UPDATE player SET club_id = club_id WHERE club_id = ?;"]}, [club])
+	assert_eq(TestPlants.scope({"scope": "ban"}), "ban", "an explicit scope was ignored")
+	assert_eq(TestPlants.scope({}, "ban"), "ban", "the supplied scope fallback was dropped")
+	assert_eq(TestPlants.overrides({}), {}, "a missing overrides block is not empty")
+	assert_false(TestPlants.miss({}), "a missing plant is a control")
+	assert_eq(TestPlants.expected({}), [], "a missing plant has expected ids")
 
 
 func test_the_breach_log_dedupes_caps_and_clears() -> void:
@@ -538,3 +660,164 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	assert_eq(AvailabilityConstraints.breaches().size(), 0, "the log did not clear")
 	assert_eq(int(AvailabilityConstraints.registry_counts()["deferred"]), 0,
 		"the domain defers nothing")
+
+
+func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
+	var season := _fresh("shared_breach")
+	ConstraintOracles.clear()
+	AvailabilityConstraints._record([{"id": "C-AVAIL-98", "detail": "x"}])
+	var raw := str(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		[ConstraintBreaches.META_KEY]).get("value", "{}"))
+	var parsed: Variant = JSON.parse_string(raw)
+	assert_true(parsed is Dictionary, "the shared breach log is not an object")
+	assert_true((parsed as Dictionary).has("availability:C-AVAIL-98"),
+		"the breach was not named under availability:")
+	assert_eq(ConstraintOracles.breaches_for("availability").size(), 1,
+		"the seam does not read the availability breach")
+	assert_true(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
+		["availability_constraint_breaches"]).is_empty(),
+		"the domain still writes its own breach key")
+	ConstraintOracles.clear()
+
+
+func _insert_ban(player_id: String, competition_id: String, club: String, grade: String,
+		matches: int) -> void:
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, "
+		+ "days_left, matches_left, started_on, due_on, rate) "
+		+ "VALUES (?, ?, ?, 'suspension', ?, 0, ?, '2026-08-15', '', 1.0);",
+		[player_id, competition_id, club, grade, matches])
+	PLRepository.shared().invalidate()
+
+
+func test_the_scope_classifies_each_kind_of_competition() -> void:
+	var season := _fresh("scope_kinds")
+	assert_eq(BanScope.kind_of(""), BanScope.KIND_NONE, "an empty competition has a kind")
+	assert_eq(BanScope.kind_of("NOPE"), BanScope.KIND_NONE, "an unknown competition has a kind")
+	assert_eq(BanScope.kind_of("PL"), BanScope.KIND_LEAGUE, "the league is not a league")
+	assert_eq(BanScope.kind_of("FAC"), BanScope.KIND_CUP, "the FA Cup is not a cup")
+	assert_eq(BanScope.kind_of("UCL"), BanScope.KIND_UEFA, "the Champions League is not UEFA")
+	assert_eq(BanScope.country_of(""), "", "an empty competition names a country")
+	assert_eq(BanScope.country_of("PL"), "England", "the Premier League names no country")
+
+
+func test_the_scope_names_a_clubs_league_and_country() -> void:
+	var season := _fresh("scope_club")
+	var club := _club()
+	var league := SeasonAvailability.league_of(club)
+	assert_eq(BanScope.club_league(""), "", "an empty club names a league")
+	assert_eq(BanScope.club_league("NOPE"), "", "an unknown club names a league")
+	assert_eq(BanScope.club_league(club), league, "the club's league is wrong")
+	assert_eq(BanScope.country_of_club(""), "", "an empty club names a country")
+	assert_eq(BanScope.country_of_club(club), "England", "the Premier League club's country is wrong")
+
+
+func test_the_scope_reads_entry_fixtures_and_dates() -> void:
+	var season := _fresh("scope_entries")
+	var club := _club()
+	var league := SeasonAvailability.league_of(club)
+	assert_false(BanScope.entered("", league), "an empty club entered a competition")
+	assert_false(BanScope.entered(club, ""), "a club entered no competition")
+	assert_true(BanScope.entered(club, league), "the club did not enter its own league")
+	assert_false(BanScope.entered(club, "NOPE"), "the club entered an unknown competition")
+	assert_false(BanScope.entered(club, "CH"), "the Premier League club entered the Championship")
+	assert_gte(BanScope.remaining(club, league), 1, "the league club has no fixture left")
+	assert_eq(BanScope.remaining("", league), 0, "an empty club has fixtures left")
+	assert_eq(BanScope.next_kickoff("", league), "", "an empty club has a next kickoff")
+	assert_true(BanScope.next_kickoff(club, league) != "", "the club has no next kickoff")
+	assert_true(BanScope.entered_of_kind("", BanScope.KIND_CUP).is_empty(),
+		"an empty club entered a cup")
+	var cups := BanScope.entered_of_kind(club, BanScope.KIND_LEAGUE)
+	assert_true(cups.has(league), "the league is not in the club's leagues")
+	assert_eq(BanScope.replacement("", BanScope.KIND_LEAGUE), "",
+		"an empty club replaced its league")
+
+
+func test_the_scope_availability_guard_fails_closed() -> void:
+	if not PLDatabase.get_db() == null:
+		assert_true(BanScope.available(), "the open save has no absence table")
+	assert_eq(BanScope.rehome_player("", ""), 0, "an empty rehome moved rows")
+	assert_eq(BanScope.rehome_player("NOPE", "NOPE"), 0, "an unknown rehome moved rows")
+	assert_eq(BanScope.rescope_league(""), 0, "an empty league re-scope moved rows")
+	assert_true(BanScope.boundary().has("lapsed"), "the boundary has no counters")
+	assert_eq(BanScope.kind_available(_club(), BanScope.KIND_NONE), false,
+		"an unknown kind is available")
+	BanScope.rescope_player("")
+	BanScope.rescope_player("NOPE")
+
+
+func test_a_ban_into_a_family_with_an_existing_row_keeps_the_longer_count() -> void:
+	var season := _fresh("merge_family")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	_insert_ban(player, "CH", club, "red", 1)
+	_insert_ban(player, "L1", club, "red", 3)
+	BanScope.rescope_league(club)
+	var rows := PLDatabase.rows(
+		"SELECT competition_id, matches_left FROM league_absence WHERE player_id = ? "
+		+ "AND kind = 'suspension';", [player])
+	assert_eq(rows.size(), 1, "the re-scope left a duplicate family row")
+	assert_eq(str((rows[0] as Dictionary).get("competition_id", "")),
+		SeasonAvailability.league_of(club), "the merged ban is in the wrong league")
+	assert_eq(int((rows[0] as Dictionary).get("matches_left", 0)), 3,
+		"the merge dropped the longer count")
+
+
+func test_a_cup_ban_rescopes_to_the_countrys_cup() -> void:
+	var season := _fresh("cup_rescope")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	_insert_ban(player, "FAC", club, "red", 2)
+	BanScope.rescope_player(player)
+	var row := PLDatabase.row(
+		"SELECT competition_id FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player])
+	assert_eq(str(row.get("competition_id", "")), "FAC",
+		"a cup ban on a cup entrant moved away")
+
+
+func test_a_boundary_ban_without_a_competition_lapses() -> void:
+	var season := _fresh("lapse_unknown")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	_insert_ban(player, "ZZ", club, "red", 2)
+	var out := BanScope.boundary()
+	assert_gte(int(out["lapsed"]), 1, "an unknown-competition ban did not lapse")
+	assert_true(PLDatabase.row(
+		"SELECT 1 AS n FROM league_absence WHERE player_id = ?;", [player]).is_empty(),
+		"the lapsed ban survived")
+
+
+func test_a_league_ban_below_its_league_lapses_at_the_boundary() -> void:
+	var season := _fresh("lapse_none")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	PLDatabase.execute("UPDATE club SET competition_id = 'NL' WHERE id = ?;", [club])
+	_insert_ban(player, "PL", club, "red", 2)
+	BanScope.boundary()
+	var row := PLDatabase.row(
+		"SELECT competition_id FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player])
+	assert_false(row.is_empty(), "the league ban vanished instead of re-scoping")
+	assert_eq(str(row.get("competition_id", "")), "NL", "the ban did not follow the club down")
+
+
+func test_rescoping_a_served_row_is_a_no_op() -> void:
+	var season := _fresh("noop")
+	var club := _club()
+	var player := _bench_player(club)
+	BanScope._move("NOPE", "PL", "CH")
+	BanScope._move("", "PL", "CH")
+	BanScope._delete("", "")
+	_insert_ban(player, "PL", club, "red", 2)
+	BanScope._move(player, "PL", "PL")
+	assert_eq(int(PLDatabase.row(
+		"SELECT matches_left FROM league_absence WHERE player_id = ?;", [player])
+		.get("matches_left", 0)), 2, "a same-competition move touched the row")
+	assert_false(BanScope._voided({"grade": "red"}, club), "a red ban was voided")
+	assert_false(BanScope._voided({"grade": "yellow", "competition_id": "PL"}, ""),
+		"a blank club voided a yellow ban")

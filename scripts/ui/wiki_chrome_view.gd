@@ -1,0 +1,122 @@
+class_name WikiChromeView
+extends Control
+
+
+var _fills: WikiNodePool
+var _panels: WikiNodePool
+var _labels: WikiNodePool
+var _f := 0
+var _p := 0
+var _l := 0
+var _strip: WikiStripRow = null
+
+
+func _init() -> void:
+	_fills = WikiNodePool.new(self, "", WikiNodePool.Kind.RECT)
+	_panels = WikiNodePool.new(self, "", WikiNodePool.Kind.PANEL)
+	_labels = WikiNodePool.new(self, "", WikiNodePool.Kind.LABEL)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.theme()
+	_fills.take(0)
+	_strip = WikiStripRow.new()
+	_strip.name = "Strip"
+	add_child(_strip)
+
+
+func begin() -> void:
+	_f = 0
+	_p = 0
+	_l = 0
+	_strip.visible = false
+
+
+func end() -> void:
+	_fills.hide_from(_f)
+	_panels.hide_from(_p)
+	_labels.hide_from(_l)
+
+
+func fill(rect: Rect2, colour: Color) -> void:
+	var node := _fills.take(_f) as ColorRect
+	_f += 1
+	node.color = colour
+	node.position = rect.position
+	node.size = rect.size
+	node.visible = true
+
+
+func panel(rect: Rect2, colour: Color, radius: int = 0, border: Color = Color(0, 0, 0, 0),
+		bw: int = 0) -> Panel:
+	var node := _panels.take(_p) as Panel
+	_p += 1
+	node.position = rect.position
+	node.size = rect.size
+	WikiText.style_panel(node, colour, radius, border, bw)
+	node.visible = true
+	return node
+
+
+func label(baseline: Vector2, text: String, size: int, bold: bool, colour: Color) -> void:
+	var node := _labels.take(_l) as Label
+	_l += 1
+	node.text = text
+	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.place(node, baseline)
+	node.visible = true
+
+
+func text_right(right_x: float, baseline_y: float, text: String, size: int, bold: bool,
+		colour: Color) -> void:
+	var node := _labels.take(_l) as Label
+	_l += 1
+	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.right(node, text, right_x, baseline_y)
+	node.visible = true
+
+
+func text_center(cx: float, baseline_y: float, text: String, size: int, bold: bool,
+		colour: Color) -> void:
+	var node := _labels.take(_l) as Label
+	_l += 1
+	WikiText.style(node, ChromeDensity.read_size(size), bold, colour)
+	WikiText.center(node, text, cx, baseline_y)
+	node.visible = true
+
+
+func line(a: Vector2, b: Vector2, colour: Color, width: float) -> void:
+	var span := b - a
+	var length := span.length()
+	var node := _fills.take(_f) as ColorRect
+	_f += 1
+	node.color = colour
+	node.size = Vector2(maxf(length, 1.0), width)
+	node.pivot_offset = node.size * 0.5
+	node.position = (a + b) * 0.5 - node.size * 0.5
+	node.rotation = span.angle()
+	node.visible = true
+
+
+func button(rect: Rect2, text: String, size: int, hover: bool, primary: bool) -> void:
+	var base: Color = UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light")
+	var node := _panels.take(_p) as Panel
+	_p += 1
+	node.position = rect.position
+	node.size = rect.size
+	WikiText.style_panel(node, base.lightened(0.06) if hover else base, 7)
+	node.visible = true
+	var ink: Color = UiTheme.color(&"ink") if primary else (
+		UiTheme.color(&"text") if hover else UiTheme.color(&"dim"))
+	text_center(rect.get_center().x, rect.position.y + rect.size.y * 0.5 + float(size) * 0.36,
+		text, size, true, ink)
+
+
+func strip(origin: Vector2, rects: Array, chips: Array, short: bool, scroll: float,
+		view_w: float, followed: Dictionary, mouse: Vector2) -> void:
+	_strip.visible = true
+	_strip.position = origin
+	_strip.settle(rects, chips, short, scroll, view_w, followed, mouse)
+	move_child(_strip, mini(1, get_child_count() - 1))

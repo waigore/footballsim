@@ -8,7 +8,10 @@
     "substitutions",
     "fixtures",
     "market",
-    "match-report"
+    "match-report",
+    "interest",
+    "knockout",
+    "match-phase"
   ],
   "facts": [
     {
@@ -53,6 +56,26 @@
     },
     {
       "id": "C-AVAIL-07",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-08",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-09",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-10",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-11",
       "owner": "availability",
       "cited_by": []
     },
@@ -189,6 +212,41 @@
       ]
     },
     {
+      "id": "C-ELIG-10",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-11",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-12",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-13",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-14",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-15",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-16",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-MONEY-01",
       "owner": "market",
       "cited_by": []
@@ -240,6 +298,46 @@
     },
     {
       "id": "C-FFP-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-05",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-06",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-07",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-08",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-09",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-10",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-FFP-11",
       "owner": "market",
       "cited_by": []
     },
@@ -309,12 +407,52 @@
       "cited_by": []
     },
     {
+      "id": "C-OBLIG-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-OBLIG-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-OBLIG-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-LOAN-01",
       "owner": "market",
       "cited_by": []
     },
     {
       "id": "C-LOAN-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-LOAN-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-LOAN-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-LOAN-05",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-LOAN-06",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-LOAN-07",
       "owner": "market",
       "cited_by": []
     },
@@ -364,12 +502,37 @@
       "cited_by": []
     },
     {
+      "id": "C-PERMIT-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PERMIT-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PERMIT-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PERMIT-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-GEOM-04",
       "owner": "season-geometry",
       "cited_by": []
     },
     {
       "id": "C-GEOM-05",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-06",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -416,11 +579,208 @@
     {
       "id": "C-MATCH-09",
       "owner": "match-report",
-      "cited_by": []
+      "cited_by": [
+        "match-phase"
+      ]
     },
     {
       "id": "C-MATCH-10",
       "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-11",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-12",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-13",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-14",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-15",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-16",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-17",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-18",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-19",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-20",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-21",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-22",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-23",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-24",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-01",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-02",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-03",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-01",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-02",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-03",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-04",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-05",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-06",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-KO-07",
+      "owner": "knockout",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLEAR-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-01",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-02",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-03",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-04",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-05",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-06",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-07",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-08",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-09",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-10",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-11",
+      "owner": "match-phase",
       "cited_by": []
     }
   ]

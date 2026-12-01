@@ -15,17 +15,16 @@ Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
 `--inject <reason>`, `--json`, `--keep`. A run exits `1` on a failed invariant,
 injection or isolation drift. `--keep` keeps the scratch save.
 
-The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`. One
-seed drives the corpus; a breach prints seed, step and replay command. `--bench`
-exits `1` above 120 s.
+The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`,
+`--lite`. One seed drives the corpus; a breach prints seed/step/replay.
+`--lite` shortens the plan; `--bench` fails above 120 s.
 
 ## Plants
 
 `constraints --plant` and `fuzz --plant` read `data/market_plants.json`, the one
-corpus of known-defect plants: name, expected `C-*`, scope, SQL, typed overrides
-and an optional Alloy `broken` map. An unknown name fails closed;
-`tools/check_market_constraints.py --check` fails when a plant id, name, scope
-or map drifts.
+known-defect corpus: name, expected `C-*`, scope, SQL, typed overrides and an
+optional Alloy `broken` map. An unknown name fails closed; `--check` fails when a
+plant id, name, scope or map drifts.
 
 ## Verbs
 
@@ -41,9 +40,9 @@ or map drifts.
 | `ai` | a world season of AI deals | volume, spread, mode equivalence |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
 | `clauses` | clause, sell-on, agent, solidarity | money beyond the fee |
-| `clearance` | a cross-association move | pending, failure, the window close |
+| `clearance` | a cross-association move | pending freeze, failure, a clear after the window shuts |
 | `register` | lists and permits | slots, homegrown, non-EU, U21, permit, freeze |
-| `ffp` | the rolling three-year measure | measure, commit cost, embargo, deduction |
+| `ffp` | the rolling measure | measure, commit cost, embargo, book, apply |
 | `youth` | ageing, retirement and intake for N seasons | intake shape, exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' lines, history |

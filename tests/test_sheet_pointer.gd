@@ -23,6 +23,17 @@ class FakeSheet extends RefCounted:
 		keys.append(code)
 		return true
 
+class ShiftSheet extends RefCounted:
+	var mouse := Vector2(-1000, -1000)
+	var holding := false
+	var touch := true
+	var keys: Array = []
+
+	func key(code: int, shift := false) -> bool:
+		keys.append([code, shift])
+		return true
+
+
 class TapSheet extends FakeSheet:
 	var taps: Array = []
 
@@ -133,6 +144,26 @@ func test_keys_reach_the_sheet_and_repeats_do_not() -> void:
 	echo.echo = true
 	assert_false(pointer.handle(echo, Vector2.ZERO), "a key repeat was taken")
 	assert_eq(sheet.keys.size(), 1, "a key repeat reached the sheet")
+
+func test_shift_reaches_a_sheet_that_takes_it_and_is_dropped_for_one_that_does_not() -> void:
+	var shiftable := ShiftSheet.new()
+	var pointer := SheetPointer.new(shiftable)
+	var key := InputEventKey.new()
+	key.keycode = KEY_1
+	key.shift_pressed = true
+	key.pressed = true
+	assert_true(pointer.handle(key, Vector2.ZERO), "a shifted key was not taken")
+	assert_eq(shiftable.keys.size(), 1, "the shifted key never reached the sheet")
+	assert_eq(int((shiftable.keys[0] as Array)[0]), KEY_1, "the sheet saw another key")
+	assert_true(bool((shiftable.keys[0] as Array)[1]), "the sheet lost the shift")
+	key.shift_pressed = false
+	pointer.handle(key, Vector2.ZERO)
+	assert_false(bool((shiftable.keys[1] as Array)[1]), "a bare key arrived shifted")
+	var plain := FakeSheet.new()
+	SheetPointer.key_press(plain, KEY_1, true)
+	assert_eq(plain.keys.size(), 1, "a plain sheet lost a shifted key")
+	assert_eq(int(plain.keys[0]), KEY_1, "a plain sheet saw another key")
+	assert_false(SheetPointer.key_press(null, KEY_1, true), "a missing sheet took a key")
 
 func test_hover_never_scrolls_or_clicks() -> void:
 	var sheet := FakeSheet.new()

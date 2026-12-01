@@ -6,8 +6,8 @@ static func trained(player_id: String, club_id: String) -> bool:
 	var player := PLDatabase.row("SELECT nationality FROM player WHERE id = ?;", [player_id])
 	if player.is_empty():
 		return false
-	var nations: Variant = SquadList.NATIONS.get(SquadList.association(club_id), [])
-	return (nations as Array).has(str(player.get("nationality", "")))
+	return MarketEligibility.is_association_trained(str(player.get("nationality", "")),
+		SquadList.association(club_id))
 
 
 static func exempt(player_id: String, competition_id: String = "") -> bool:
@@ -54,6 +54,9 @@ static func verdict(club_id: String, competition_id: String, player_id: String) 
 		return pass_with("u21")
 	if slots_used(club_id, competition_id, player_id) >= SquadList.slots():
 		return fail(SquadList.FULL, "the UEFA list is full")
+	if SubsequentRegistration.blocked(club_id, competition_id, player_id):
+		return fail(SubsequentRegistration.CAP_CODE,
+			"the subsequent list has taken its three names")
 	return pass_with("")
 
 

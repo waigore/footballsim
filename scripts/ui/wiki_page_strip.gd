@@ -126,24 +126,6 @@ static func label_for(font: Font, chip: Dictionary, width: float, short: bool) -
 	return WikiChrome.fit(font, text, SIZE, width - PAD + 4.0)
 
 
-static func paint(c: CanvasItem, font: Font, origin: Vector2, rects: Array, chips: Array,
-		followed: Dictionary, mouse: Vector2, short: bool, scroll: float = 0.0,
-		view_w: float = -1.0) -> void:
-	for i in range(mini(rects.size(), chips.size())):
-		var local: Rect2 = rects[i]
-		var left := local.position.x - scroll
-		if view_w >= 0.0 and (left + local.size.x <= 0.0 or left >= view_w):
-			continue
-		var rect := Rect2(origin.x + left, origin.y + local.position.y, local.size.x, local.size.y)
-		var chip: Dictionary = chips[i]
-		var accent := Color(str(chip["accent"])) if str(chip.get("accent", "")) != "" \
-			else Color(0.35, 0.45, 0.5)
-		var inside := view_w < 0.0 or (left >= 0.0 and left + local.size.x <= view_w)
-		WikiChrome.chip(c, font, rect, label_for(font, chip, rect.size.x, short), accent,
-			followed.has(str((chip.get("target", {}) as Dictionary).get("id", ""))),
-			inside and rect.has_point(mouse))
-
-
 static func doors(origin: Vector2, rects: Array, chips: Array, scroll: float = 0.0,
 		view_w: float = -1.0) -> Array:
 	var out: Array = []

@@ -59,6 +59,22 @@ func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 		% suites.size() + "domain so tier 1 fits five minutes")
 
 
+func test_goal_clip_edits_stay_off_the_league_domain() -> void:
+	var pack := _lines(_selection("scripts/sim/goal/goal_highlight.gd"))
+	assert_true(pack.has("tests/test_goal_highlights.gd"),
+		"a goal-pack edit lost the highlights suite: %s" % JSON.stringify(pack))
+	assert_true(pack.has("tests/test_match_report_constraints.gd"),
+		"a goal-pack edit lost the report constraint suite: %s" % JSON.stringify(pack))
+	assert_true(pack.size() <= 4,
+		"a goal-pack edit expanded to %d suites; clip paths must stay on goal_clips "
+		% pack.size() + "so tier 1 fits five minutes")
+	assert_false(pack.has("tests/test_league_season.gd"),
+		"a goal-pack edit rode the season engine: %s" % JSON.stringify(pack))
+	var store := _lines(_selection("scripts/data/league_clips.gd"))
+	assert_eq(store, pack,
+		"the clip store left goal_clips: %s" % JSON.stringify(store))
+
+
 func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_body.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
@@ -66,3 +82,53 @@ func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	assert_true(suites.size() <= 20,
 		"a hub body edit expanded to %d suites; plan Controls must stay on league_ui "
 		% suites.size() + "so tier 1 fits five minutes")
+
+
+func test_stats_controls_stay_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/stats_board.gd"))
+	assert_true(suites.has("tests/test_ui_stats_board.gd"),
+		"a stats board edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a stats board edit expanded to %d suites; the stats Controls must stay on stats_ui "
+		% suites.size() + "so tier 1 fits five minutes")
+
+
+func test_calendar_controls_stay_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_calendar_board.gd"))
+	assert_true(suites.has("tests/test_ui_calendar_board.gd"),
+		"a calendar board edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 7,
+		"a calendar board edit expanded to %d suites; the calendar Controls must stay on "
+		% suites.size() + "calendar_ui so tier 1 fits five minutes")
+
+
+func test_system_controls_stay_off_the_league_catch_all() -> void:
+	var board := _lines(_selection("scripts/ui/system_board.gd"))
+	assert_true(board.has("tests/test_ui_system_board.gd"),
+		"a system board edit lost its own suite: %s" % JSON.stringify(board))
+	var sheet := _lines(_selection("scripts/ui/league_system.gd"))
+	assert_true(sheet.has("tests/test_ui_system_board.gd"),
+		"a system sheet edit lost the board suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.has("tests/test_league_system.gd"),
+		"a system sheet edit lost the system suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.size() <= 8,
+		"a system sheet edit expanded to %d suites; the system Controls must stay on "
+		% sheet.size() + "system_ui so tier 1 fits five minutes")
+	assert_false(sheet.has("tests/test_league_season.gd"),
+		"a system sheet edit rode the season engine: %s" % JSON.stringify(sheet))
+
+
+func test_interest_controls_stay_off_the_league_catch_all() -> void:
+	var board := _lines(_selection("scripts/ui/interest_board.gd"))
+	assert_true(board.has("tests/test_ui_interest_board.gd"),
+		"an interest board edit lost its own suite: %s" % JSON.stringify(board))
+	var sheet := _lines(_selection("scripts/ui/league_interest_sheet.gd"))
+	assert_true(sheet.has("tests/test_ui_interest_board.gd"),
+		"a shortlist sheet edit lost the board suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.has("tests/test_league_text_fields.gd"),
+		"a shortlist sheet edit lost the search suite: %s" % JSON.stringify(sheet))
+	assert_true(sheet.size() <= 12,
+		"a shortlist sheet edit expanded to %d suites; the interest Controls must stay on "
+		% sheet.size() + "interest_ui so tier 1 fits five minutes")
+	assert_false(sheet.has("tests/test_league_season.gd"),
+		"a shortlist sheet edit rode the season engine: %s" % JSON.stringify(sheet))

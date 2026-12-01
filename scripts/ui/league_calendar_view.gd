@@ -67,11 +67,13 @@ static func month_door_rects(vp: Vector2, touch: bool) -> Array:
 	return [Rect2(vp.x - 24.0 - 132.0, HEADER + 8.0, 28.0, 24.0),
 		Rect2(vp.x - 24.0 - 28.0, HEADER + 8.0, 28.0, 24.0)]
 
-var cache := {}
-
 var hints := DateHints.new()
 
 var names := InterestNames.new()
+
+var board := LeagueCalendarBoard.new()
+
+var strip := board.results
 
 
 static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dictionary:
@@ -137,12 +139,14 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 				y += 18.0
 		var h: float = maxf(22.0, LeagueBlock.height(fx, true))
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
-			"fixture": fx, "rect": Rect2(24.0, y, vp.x - 48.0, h)})
+			"fixture": fx, "played": str(fx.get("status", "")) == "played",
+			"rect": Rect2(24.0, y, vp.x - 48.0, h)})
 		y += h + 2.0
 	var doors := month_door_rects(vp, touch)
 	items.append({"id": "month:-1", "kind": "chip", "label": "<", "pinned": true, "rect": doors[0]})
 	items.append({"id": "month:1", "kind": "chip", "label": ">", "pinned": true, "rect": doors[1]})
 	items.append(LeagueExtra.back_item(touch))
+	settle(items)
 	return items
 
 
@@ -153,17 +157,16 @@ static func _has_many_comps(view: Dictionary) -> bool:
 	return seen.size() > 1
 
 
-static func _cup_only(by_league: Dictionary) -> bool:
-	if by_league.is_empty():
-		return false
-	for cid in by_league:
-		if not LeagueCup.is_cup(str(cid)):
-			return false
-	return true
+func settle(items: Array, _vp: Vector2 = Vector2.ZERO) -> void:
+	names.clear()
+	board.settle(items)
+	for zone in strip.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 
-func _paint_band(c: CanvasItem, body: Callable) -> void:
-	body.call(c)
+func calendar_layer() -> Control:
+	return board
+
 
 # gd-tools: no cover start
 
@@ -178,114 +181,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		var rect: Rect2 = legend["rect"]
 		UiChrome.text(c, Vector2(rect.position.x, rect.end.y), str(legend["text"]),
 			LEGEND_SIZE, UiChrome.C_DIM, fonts["bold"])
-
-func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	_paint_band(c, _draw_body.bind(vp, fonts, items, view))
-
-func _draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var labels := ["S", "M", "T", "W", "T", "F", "S"]
-	var rows_y: float = grid_top(bool(view.get("touch", false)), has_filters(view)) - 8.0
-	for i in range(7):
-		var cw := (vp.x - 48.0) / 7.0
-		UiChrome.text_c(c, 24.0 + cw * float(i) + cw * 0.5, rows_y, labels[i], 10, UiChrome.C_DIM, med)
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "cell":
-			_draw_cell(c, rect, item, fonts)
-		elif kind == "cal_chip":
-			var on := bool(item.get("selected", false))
-			UiChrome.panel(c, cache, rect, UiChrome.C_GOLD.darkened(0.1) if on else UiChrome.C_PANEL,
-				4, UiChrome.C_GOLD if on else UiChrome.C_BORDER, 1)
-			UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-				str(item.get("label", "")), 9,
-				Color(0.06, 0.06, 0.05) if on else UiChrome.C_SOFT, bold)
-		elif kind == "league_head":
-			var head_comp := str(item.get("competition", ""))
-			var stage := str(item.get("stage", ""))
-			var name: String = PLRepository.shared().competition_name(head_comp)
-			var head_line := "%s  ·  GW %d" % [name, int(item.get("matchday", 1))]
-			if LeagueCup.is_cup(head_comp):
-				head_line = "%s  ·  %s" % [name, LeagueCupView.stage_name(head_comp, stage)]
-			if LeagueUefa.is_continental(head_comp):
-				head_line = "UEFA NIGHT  ·  " + name
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-				head_line, 9, UiChrome.C_GOLD, bold)
-		elif kind == "fixture":
-
-
-			var fx: Dictionary = item["fixture"]
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 4)
-			var home_id := str(fx.get("home_club_id", ""))
-			var away_id := str(fx.get("away_club_id", ""))
-			var home_ink := LeagueInterestMark.ink(interest, home_id)
-			var away_ink := LeagueInterestMark.ink(interest, away_id)
-			if str(fx.get("status", "")) == "played":
-				LeagueBlock.paint(c, rect, fx, fonts, names, home_ink, away_ink, true)
-				continue
-			var fy := rect.position.y + 15.0
-			var fx_x := rect.position.x + 8.0
-			var kick := str(fx.get("kickoff_time", ""))
-			UiChrome.text(c, Vector2(fx_x, fy), kick, 10, UiChrome.C_DIM, med)
-			fx_x += InterestNames.width(med, kick, 10) + 8.0
-			var room := maxf((rect.end.x - 60.0 - fx_x) * 0.46, 50.0)
-			var home_name: String = LeagueColumns.fit_name(str(fx.get("home_name", "")), med,
-				11, room)
-			fx_x += InterestNames.run(c, names, home_id, home_name, Vector2(fx_x, fy),
-				11, home_ink, med) + 5.0
-			UiChrome.text(c, Vector2(fx_x, fy), "v", 10, UiChrome.C_DIM, med)
-			fx_x += InterestNames.width(med, "v", 10) + 6.0
-			var away_name: String = LeagueColumns.fit_name(str(fx.get("away_name", "")), med,
-				11, maxf(rect.end.x - 60.0 - fx_x, 50.0))
-			InterestNames.run(c, names, away_id, away_name, Vector2(fx_x, fy), 11,
-				away_ink, med)
-			UiChrome.text_r(c, rect.end.x - 8.0, rect.position.y + 15.0, "OPEN", 10,
-				UiChrome.C_GOLD, bold)
-
-func _draw_cell(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary) -> void:
-	var info: Dictionary = item["info"]
-	var has := int(info.get("n", 0)) > 0
-	var selected := bool(item["selected"])
-	var fill: Color = UiChrome.C_PANEL_LIGHT if has else UiChrome.C_PANEL
-	if selected:
-		fill = UiChrome.C_GOLD.darkened(0.25)
-	UiChrome.panel(c, cache, rect, fill, 4, UiChrome.C_BORDER, 1)
-
-
-	var ink: Color = Color(0.06, 0.06, 0.05) if selected else (UiChrome.C_TEXT if has else UiChrome.C_DIM)
-	UiChrome.text(c, Vector2(rect.position.x + 4.0, rect.position.y + 12.0), "%d" % int(item["day"]), 10,
-		ink, fonts["med"])
-	if has:
-		var done := int(info.get("played", 0))
-		var total := int(info.get("n", 0))
-		var count_ink: Color = ink if selected else (UiChrome.C_LIVE if done == total else UiChrome.C_GOLD)
-		UiChrome.text_r(c, rect.end.x - 3.0, rect.end.y - 4.0, "%d/%d" % [done, total], 10,
-			count_ink, fonts["bold"])
-
-
-		var by_league: Dictionary = info.get("by_league", {})
-		if by_league.size() > 1 or _cup_only(by_league):
-			if _cup_only(by_league):
-				var count := 0
-				for cid in by_league:
-					count += int((by_league[cid] as Dictionary).get("n", 0))
-				UiChrome.text(c, Vector2(rect.position.x + 4.0, rect.end.y - 4.0),
-					"CUP %d" % count, 7, ink if selected else UiChrome.C_GOLD, fonts["med"])
-			var mx := rect.position.x + 4.0
-			for cid in by_league:
-				if _cup_only(by_league):
-					continue
-				var short: String = PLRepository.shared().competition_name(str(cid)).substr(0, 1)
-				UiChrome.text(c, Vector2(mx, rect.end.y - 4.0),
-					"%s%d" % [short, int((by_league[cid] as Dictionary).get("n", 0))], 7,
-					ink if selected else UiChrome.C_SOFT, fonts["med"])
-				mx += 12.0
-
 
 # gd-tools: no cover end

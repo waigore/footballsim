@@ -47,6 +47,12 @@ static func scope(spec: Dictionary, fallback: String = "world") -> String:
 	return str(spec.get("scope", fallback))
 
 
+static func season_index(spec: Dictionary) -> int:
+	if spec.has("season"):
+		return int(spec.get("season", -1))
+	return -1
+
+
 static func sql(spec: Dictionary) -> Array:
 	var out: Array = []
 	for statement in spec.get("sql", []):
@@ -126,7 +132,37 @@ static func _value(raw, deal_id: String) -> Variant:
 			for name in raw.get("names", []):
 				kinds.append(str(name))
 			return kinds
+		"embargo_force":
+			var flags := {}
+			var forced := _club(str(raw.get("club", "buyer")), deal_id)
+			if forced == "":
+				forced = _rich_club()
+			flags[forced] = bool(raw.get("on", true))
+			return flags
+		"state_flip":
+			_flip_state()
+			return {}
 	return raw
+
+
+static func _rich_club() -> String:
+	return str(PLDatabase.row(
+		"SELECT c.id AS id FROM club c JOIN club_finance f ON f.club_id = c.id "
+		+ "WHERE c.stub = 0 ORDER BY f.cash DESC, c.id LIMIT 1;").get("id", ""))
+
+
+static func _flip_state() -> void:
+	var season := int(str(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'season_index';").get("value", "0")))
+	var club_id := str(PLDatabase.row(
+		"SELECT c.id AS id FROM club c JOIN club_finance f ON f.club_id = c.id "
+		+ "WHERE c.stub = 0 ORDER BY c.id LIMIT 1;").get("id", ""))
+	if club_id == "":
+		return
+	var derived := MarketFFPSanctions.derived_state(club_id, season)
+	var flipped := "breach" if derived != "breach" else "compliant"
+	PLDatabase.execute("UPDATE club_finance SET ffp_state = ? WHERE club_id = ?;",
+		["%d:%s" % [season, flipped], club_id])
 
 
 static func _club(reference: String, deal_id: String) -> String:

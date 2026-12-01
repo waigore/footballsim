@@ -124,11 +124,6 @@ static func resolve_clearance(deal_id: String, date: String, mode: Dictionary = 
 			var waiting := answer(deal_id)
 			waiting["ok"] = false
 			return waiting
-		if not _window_open_for(deal, date):
-			MarketDealRecords.set_state(deal_id, MarketDealRecords.FAILED, date,
-				MarketDealRules.WINDOW_CLOSED)
-			_close_pending_registration(deal)
-			return answer(deal_id)
 		passed = MarketSeed.unit(_seed(), deal_id, 5) \
 			>= MarketRules.number("deal", "clearance_fail_share", 0.08)
 	if not passed:
@@ -142,7 +137,8 @@ static func resolve_clearance(deal_id: String, date: String, mode: Dictionary = 
 		var cleared := answer(deal_id)
 		cleared["ok"] = true
 		return cleared
-	return seal(deal_id, date, {"allow_all_list": bool(mode.get("allow_all_list", false))})
+	return seal(deal_id, date, {"allow_all_list": bool(mode.get("allow_all_list", false)),
+		"cleared": true})
 
 
 static func block(deal_id: String, date: String, note: String = "") -> Dictionary:
@@ -162,7 +158,13 @@ static func force(deal_id: String, date: String) -> Dictionary:
 	var deal := MarketDealRecords.load(deal_id)
 	if deal.is_empty():
 		return {"ok": false, "reason": "no_deal"}
+	if str(deal.get("state", "")) == MarketDealRecords.SIGNED:
+		return answer(deal_id)
 	MarketDealRecords.update(deal_id, {"god": "force"})
+	if str(deal.get("state", "")) == MarketDealRecords.CLEARANCE_PENDING:
+		MarketDealRecords.update(deal_id, {"clears_on": ""})
+		MarketDealRecords.set_state(deal_id, MarketDealRecords.AGREED, date, "cleared")
+		return seal(deal_id, date, {"force": true, "cleared": true})
 	var agreed := agree(deal_id, date, {"force": true})
 	if not bool(agreed.get("ok", false)):
 		return agreed
@@ -246,17 +248,6 @@ static func _close_pending_registration(deal: Dictionary) -> void:
 	PLDatabase.execute(
 		"DELETE FROM player_registration WHERE club_id = ? AND state = 'pending' "
 		+ "AND player_id = ?;", [buyer, player_id])
-
-
-static func _window_open_for(deal: Dictionary, date: String) -> bool:
-	var buyer := MarketDealRules.club_row(str(deal.get("to_club_id", "")))
-	if buyer.is_empty():
-		return false
-	var kind: String = MarketWindows.FREE_AGENT if MarketDealRules.is_free_agent(deal) \
-		else MarketWindows.FEE
-	var seller := MarketDealRules.club_row(str(deal.get("from_club_id", "")))
-	return bool(MarketWindows.allows(kind, date, MarketWindows.country_of_club(buyer),
-		MarketWindows.country_of_club(seller)).get("ok", false))
 
 
 static func _seed() -> int:

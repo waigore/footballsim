@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-INT-01",
+      "text": "One interest shortlist covers every competition: leagues, domestic cups and supercups, and UEFA all read the same club set.",
+      "tiers": ["A"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-02",
+      "text": "Every unplayed fixture that involves a followed club is Watch.",
+      "tiers": ["A", "B", "C"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-03",
+      "text": "After any mid-season pending-fixture install, interest has re-synced before Continue can auto-sim.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    }
+  ]
+}

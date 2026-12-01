@@ -1,17 +1,19 @@
 class_name SeasonGeometryConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
 const SCOPES := ["league", "europe", "pyramid", "cup"]
-const META_KEY := "season_geometry_constraint_breaches"
-const CAP := 64
+const DOMAIN := "season-geometry"
 
 const ID_MEMBERSHIP := "C-GEOM-01"
 const ID_EUROPE := "C-GEOM-02"
 const ID_DEEPEST := "C-GEOM-03"
 const ID_BALANCE := "C-GEOM-04"
 const ID_CUP := "C-GEOM-05"
+const ID_HOST := "C-GEOM-06"
+
+const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -127,7 +129,66 @@ static func _cup_breaches() -> Array:
 		for club in seen.keys():
 			if PLDatabase.row("SELECT 1 AS n FROM club WHERE id = ?;", [str(club)]).is_empty():
 				found.append(breach(ID_CUP, "%s enters %s but is not a club" % [str(club), cid]))
+	found.append_array(_host_breaches())
 	return found
+
+
+static func _host_breaches() -> Array:
+	var found: Array = []
+	for rid in FAC_EARLY:
+		var rule := LeagueCup.round_rule("FAC", rid)
+		if rule.is_empty():
+			continue
+		var host := str(rule.get("host", "draw"))
+		if host != "draw":
+			found.append(breach(ID_HOST,
+				"FA Cup %s is marked %s, but its early rounds keep the first club drawn at home"
+				% [rid, host]))
+	for row in PLRepository.shared().cups():
+		var cid := str(row.get("id", ""))
+		var pair := _tier_pair(cid)
+		if pair.is_empty():
+			continue
+		for entry in LeagueCup.rounds(cid):
+			var rnd: Dictionary = entry
+			var rid := str(rnd.get("id", ""))
+			var host := str(rnd.get("host", "draw"))
+			var probes := [[pair[0], pair[1]], [pair[1], pair[0]]]
+			for probe in probes:
+				var first := str((probe as Array)[0])
+				var second := str((probe as Array)[1])
+				var order := LeagueCup.host_order(cid, rid, first, second)
+				var want := _host_home(host, first, second)
+				if str(order[0]) != want:
+					found.append(breach(ID_HOST,
+						"%s %s hosts %s under its %s rule" % [cid, rid, str(order[0]), host]))
+	return found
+
+
+static func _host_home(host: String, first: String, second: String) -> String:
+	if host != "lower":
+		return first
+	var tier_first := LeagueCup.tier_of(first)
+	var tier_second := LeagueCup.tier_of(second)
+	if tier_first == tier_second:
+		return first
+	return first if tier_first > tier_second else second
+
+
+static func _tier_pair(competition_id: String) -> Array:
+	var picks: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY member_id;", [competition_id]):
+		var club := str(row.get("member_id", ""))
+		if club == "" or picks.has(club):
+			continue
+		if picks.is_empty():
+			picks.append(club)
+			continue
+		if LeagueCup.tier_of(club) != LeagueCup.tier_of(str(picks[0])):
+			return [str(picks[0]), club]
+	return []
 
 
 static func _cup_rounds(competition_id: String) -> Dictionary:
@@ -169,85 +230,25 @@ static func clubs_in(competition_id: String) -> int:
 		[competition_id]).get("n", 0))
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var text := FileAccess.get_file_as_string("res://data/season_geometry_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	return out
+	return ConstraintRegistry.counts("season_geometry")
 
 
 static func checked_ids() -> Array:
-	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP]
+	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST]
 
 
 static func breaches() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
-	if row.is_empty():
-		return []
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "[]")))
-	return parsed if parsed is Array else []
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [META_KEY])
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "season geometry constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
-
-
-static func _unique(found: Array) -> Array:
-	var out: Array = []
-	var seen := {}
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(item)
-	return out
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _record(found: Array) -> void:
-	var kept := breaches()
-	var known := {}
-	for item in kept:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		kept.append({"id": str(item.get("id", "")), "detail": str(item.get("detail", ""))})
-	while kept.size() > CAP:
-		kept.pop_front()
-	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
-		[META_KEY, JSON.stringify(kept)])
+	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)

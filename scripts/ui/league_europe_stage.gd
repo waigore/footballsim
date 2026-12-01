@@ -16,6 +16,7 @@ const ROW_TOUCH_H := 26.0
 var cache := {}
 var hints := DateHints.new()
 var names := InterestNames.new()
+var board := EuropeStageBoard.new()
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
@@ -43,6 +44,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	else:
 		items.append_array(_rounds(vp, view, view.get("qualifying", []), "QUALIFYING", y, touch))
 	items.append(LeagueExtra.back_item(touch))
+	board.view = view
+	board.names = names
+	names.clear()
+	board.size = vp
+	board.settle(items)
 	return items
 
 
@@ -205,110 +211,8 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var caption := str(view.get("stage", ""))
 	LeagueExtra.header(c, vp, fonts, "EUROPE · " + comp, caption, 0.0, true, touch)
 
-func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item.get("kind", ""))
-		if LeagueEuropeTable.KINDS.has(kind):
-			LeagueEuropeTable.paint(c, rect, item, fonts, names)
-			continue
-		match kind:
-			"chip":
-				var on := bool(item.get("selected", false))
-				UiChrome.panel(c, cache, rect, UiChrome.C_GOLD.darkened(0.1) if on else UiChrome.C_PANEL,
-					5, UiChrome.C_GOLD if on else UiChrome.C_BORDER, 1)
-				UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-					str(item.get("label", "")), 10,
-					Color(0.06, 0.06, 0.05) if on else UiChrome.C_SOFT, bold)
-			"tab":
-				_tab(c, rect, item, bold)
-			"eu_col":
-				_col(c, rect, item["round"], bold, med)
-			"eu_tie":
-				_tie(c, rect, item["tie"], fonts, view)
-			"eu_name":
-				pass
-			"eu_group":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-					str(item.get("label", "")), 10, UiChrome.C_GOLD, bold)
-			"eu_entrant":
-				_entrant(c, rect, item["row"], fonts)
-			"note":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-					str(item.get("label", "")), 12, UiChrome.C_SOFT, med)
-
-
-func _tab(c: CanvasItem, rect: Rect2, item: Dictionary, bold: Font) -> void:
-	var on := bool(item.get("selected", false))
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT if on else UiChrome.C_PANEL, 5,
-		UiChrome.C_GOLD if on else UiChrome.C_BORDER, 1)
-	UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-		str(item.get("label", "")), 10 if on else 9,
-		UiChrome.C_TEXT if on else UiChrome.C_DIM, bold)
-
-
-func _col(c: CanvasItem, rect: Rect2, round: Dictionary, bold: Font, med: Font) -> void:
-	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-		str(round.get("title", "")), 10, UiChrome.C_GOLD, bold)
-	var date := FixtureCalendar.day_label(str(round.get("date", "")))
-	if date != "":
-		UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 22.0), date, 8,
-			UiChrome.C_DIM, med)
-
-
-func _entrant(c: CanvasItem, rect: Rect2, row: Dictionary, fonts: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var line: float = rect.position.y + rect.size.y * 0.5 + 4.0
-	var tail := "P%d · %s" % [int(row.get("band", 3)), str(row.get("source", ""))]
-	var tail_w: float = UiChrome.text_width(med, tail, 9)
-	var room: float = maxf(rect.size.x - tail_w - 120.0, 120.0)
-	var name: String = LeagueColumns.fit_name(str(row.get("name", "")), bold, 11, room)
-	UiChrome.text(c, Vector2(rect.position.x, line), name, 11, UiChrome.C_TEXT, bold)
-	UiChrome.text(c, Vector2(rect.position.x + room + 8.0, line),
-		str(row.get("association", "")), 9, UiChrome.C_DIM, med)
-	var ink: Color = UiChrome.C_GOLD if str(row.get("kind", "")) == "cup" else UiChrome.C_SOFT
-	UiChrome.text_r(c, rect.end.x, line, tail, 9, ink, med)
-
-
-func _tie(c: CanvasItem, rect: Rect2, tie: Dictionary, fonts: Dictionary, view: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var touch := bool(view.get("touch", false))
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_BORDER, 1)
-	var line: float = rect.position.y + (18.0 if touch else 16.0)
-	var step: float = 20.0 if touch else 16.0
-	for side in ["home", "away"]:
-		var club := str(tie.get(side, ""))
-		var name := str(tie.get(side + "_name", club))
-		var winner := str(tie.get("winner", "")) == club and club != ""
-		var ink: Color = UiChrome.C_GOLD if winner else UiChrome.C_TEXT
-		var sized: String = LeagueColumns.fit_name(name, bold, 11, rect.size.x - 80.0)
-		UiChrome.text(c, Vector2(rect.position.x + 8.0, line), sized, 11, ink, bold)
-		line += step
-	var bottom := rect.end.y - 8.0
-	var legs := _legs(tie)
-	var agg := str(tie.get("agg", "—"))
-	var status := _status(tie)
-	UiChrome.text(c, Vector2(rect.position.x + 8.0, bottom),
-		(("AGG " + agg + "  ·  " + legs) if legs != "" else "AGG " + agg), 8,
-		UiChrome.C_SOFT, med)
-	var badge := LeagueEuropeTies.drop_label(tie.get("drop", {}))
-	var badge_ink := UiChrome.C_DANGER
-	if badge == "":
-		badge = LeagueEuropeTies.arrival_label(tie.get("arrival", {}))
-		badge_ink = Color(0.55, 0.72, 0.92)
-	if badge != "":
-		UiChrome.text_r(c, rect.end.x - 8.0, bottom, badge, 8, badge_ink, bold)
-	else:
-		UiChrome.text_r(c, rect.end.x - 8.0, bottom, status, 8,
-			UiChrome.C_GOLD if status == "▶" else UiChrome.C_DIM, bold)
-
+func stage_layer() -> Control:
+	return board
 
 static func _legs(tie: Dictionary) -> String:
 	var parts: Array = []

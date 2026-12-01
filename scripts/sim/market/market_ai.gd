@@ -56,6 +56,9 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 	var want: Dictionary = wants[0]
 	var group := str(want.get("group", ""))
 	var severity_value := float(want.get("severity", 0.0))
+	var competition_id := str(buyer.get("competition_id", ""))
+	if MarketRepair.over(club_id, competition_id):
+		MarketRepair.repair(club_id, competition_id, day)
 	var budget := MarketNeeds.budget(club_id)
 	if budget <= 0:
 		return {}
@@ -67,9 +70,23 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 	return _deal(save, day, club_id, pick, severity_value, budget, seed_value)
 
 
+static func _accept_shed_offer(club_id: String, _day: String) -> void:
+	for player_id in MarketRepairMarks.shed_marked(club_id):
+		var at := str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+			[str(player_id)]).get("club_id", ""))
+		if at != club_id:
+			MarketRepairMarks.unmark_available(str(player_id))
+
+
 static func _pick_candidate(save: LeagueSave, day: String, club_id: String, group: String,
 		ceiling_ovr: int, budget: int, median: int, seed_value: int) -> Dictionary:
-	for player_id in MarketShortlist.candidates(save, day, club_id, group, ceiling_ovr):
+	var wanted := MarketShortlist.candidates(save, day, club_id, group, ceiling_ovr)
+	var marks := _marked_everywhere()
+	wanted.sort_custom(func(a, b):
+		var mark_a := 0 if marks.has(str(a)) else 1
+		var mark_b := 0 if marks.has(str(b)) else 1
+		return mark_a < mark_b)
+	for player_id in wanted:
 		var player := PLRepository.shared().player(str(player_id))
 		if player.is_empty():
 			continue
@@ -83,8 +100,19 @@ static func _pick_candidate(save: LeagueSave, day: String, club_id: String, grou
 		return {
 			"player": player, "player_id": str(player_id), "seller": seller,
 			"contract": contract, "value": worth,
+			"willing": marks.has(str(player_id)),
 		}
 	return {}
+
+
+static func _marked_everywhere() -> Dictionary:
+	var out := {}
+	if PLDatabase.row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_shed';").is_empty():
+		return out
+	for row in PLDatabase.rows("SELECT player_id FROM market_shed;"):
+		out[str(row.get("player_id", ""))] = true
+	return out
 
 
 static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictionary,
@@ -100,6 +128,9 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var rank := MarketNeeds.rank_of(seller, group, int(player.get("ovr", 0)))
 	var ask_mult := MarketNeeds.seller_mult(seller_depth, required, rank)
 	var bid_mult := 0.94 + 0.16 * _unit(seed_value, day, player_id, 2)
+	var willing := bool(pick.get("willing", false))
+	if willing:
+		ask_mult = minf(ask_mult, bid_mult)
 	if ask_mult > bid_mult + 0.12:
 		return {}
 	var ceiling := MarketNeeds.need_ceiling(severity_value)
@@ -117,7 +148,7 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	if wage < MarketRules.count("deal", "wage_min", 1):
 		return {}
 	if current_wage > 0 and wage < current_wage:
-		if not MarketAttribution.clause_met(player_id, fee):
+		if not MarketAttribution.clause_met(player_id, fee) and not willing:
 			return {}
 	var terms := {
 		"kind": MarketDeals.PERMANENT, "fee": fee, "wage": wage,

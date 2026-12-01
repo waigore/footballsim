@@ -3,12 +3,17 @@ extends RefCounted
 
 
 static func run() -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for sql in LeagueSaveSchema.TABLES:
 		PLDatabase.execute(sql)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
 		LeagueSaveSchema.add_column(table, "competition_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_fixture", "extra_time", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_fixture", "pens_home", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
 	var hint_rows := LeagueSaveSchema.hint()
 	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -27,6 +32,7 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
+	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
 	PLDatabase.execute(
 		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '';")
 	LeagueSaveSchema.add_column("player_registration", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
@@ -36,11 +42,28 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("deal", "war_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("market_news", "war_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club_finance", "in_arrears")
+	LeagueSaveSchema.add_column("club_finance", "ffp_state", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("season_penalty", "voided")
+	LeagueSaveSchema.add_column("season_penalty", "voided_on", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("season_penalty", "god", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("market_news", "points")
+	PLDatabase.execute(
+		"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
+		+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "
+		+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '');")
+	PLDatabase.execute(
+		"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+		+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
+		+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');")
+	PLDatabase.transaction("COMMIT;")
 
 
 static func ensure(save: LeagueSave) -> void:
 	if not save.ensure_open():
 		return
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for sql in LeagueSaveSchema.TABLES:
+		PLDatabase.execute(sql)
 	for column in LeagueSaveSchema.SIDE_COLUMNS:
 		LeagueSaveSchema.add_column("league_table", column)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -53,12 +76,18 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("goal_highlight", "penalty")
 	LeagueSaveSchema.add_column("league_fixture", "stage", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "leg", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_fixture", "extra_time", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("league_fixture", "pens_home", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "pens_away", "INTEGER NOT NULL DEFAULT -1")
+	LeagueSaveSchema.add_column("league_fixture", "tie_winner", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
 	for cid in save.actives:
 		PLDatabase.execute(
 			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?) "
 			+ "ON CONFLICT(competition_id) DO UPDATE SET active = 1;",
 			[str(cid), save.actives.find(cid)])
+	PLDatabase.transaction("COMMIT;")
 
 
 static func create_two_table_index() -> void:

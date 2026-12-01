@@ -97,12 +97,21 @@ func _probe(name: String) -> void:
 	var season := _fresh("probe_" + name)
 	var deal_id := _sign(season)
 	assert_true(deal_id != "", "the probe deal was not created")
+	var season_at := MarketPlants.season_index(spec)
+	if season_at >= 0:
+		season.save.set_season(season_at, season.save.season_label())
 	var scope := MarketPlants.scope(spec)
-	var clean := MarketConstraints.scan(scope, deal_id)
+	var clean := MarketConstraints.scan(scope, deal_id) if scope != "rollback" \
+		else {"ok": true, "breaches": []}
+	if scope == "rollback":
+		MarketConstraints.arm_rollback()
+		clean = MarketConstraints.after_rollback()
+		MarketConstraints.arm_rollback()
 	assert_true(bool(clean.get("ok", false)),
 		"the clean save reported %s before the plant" % str(_ids(clean)))
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
+	var after := MarketConstraints.after_rollback() if scope == "rollback" \
+		else MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
 	var found := _ids(after)
 	var expected := MarketPlants.expected(spec)
 	for raw_id in expected:
@@ -118,10 +127,14 @@ func test_the_corpus_matches_the_registry() -> void:
 		FileAccess.get_file_as_string("res://data/market_constraints.json"))
 	var known: Array = []
 	var deferred: Array = []
+	var model_ahead: Array = []
 	for entry in registry.get("predicates", []):
 		known.append(str(entry.get("id", "")))
-		if (entry.get("tiers", []) as Array).is_empty():
+		var tiers: Array = entry.get("tiers", [])
+		if tiers.is_empty():
 			deferred.append(str(entry.get("id", "")))
+		elif tiers.has("C") and not tiers.has("A") and entry.get("deferred") is Dictionary:
+			model_ahead.append(str(entry.get("id", "")))
 	var names: Array = []
 	var problems: Array = []
 	for spec in doc.get("plants", []):
@@ -145,6 +158,8 @@ func test_the_corpus_matches_the_registry() -> void:
 	for spec in doc.get("plants", []):
 		var owned := _scope_ids(MarketPlants.scope(spec))
 		for raw_id in spec.get("expected", []):
+			if model_ahead.has(str(raw_id)):
+				continue
 			if not owned.has(str(raw_id)):
 				unreachable.append("%s: %s at scope %s" % [str(spec.get("name", "")),
 					str(raw_id), MarketPlants.scope(spec)])
@@ -201,10 +216,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 39, "the registry should hold 39 predicates")
-	assert_eq(int(counts["checked"]), 39, "39 predicates carry a tier")
-	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 39, "every tiered predicate needs a family")
+	assert_eq(int(counts["total"]), 70, "the registry should hold 70 predicates")
+	assert_eq(int(counts["checked"]), 70, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
+	assert_eq(MarketConstraints.checked_ids().size(), 70, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -258,6 +273,16 @@ func test_ffp_plants() -> void:
 	_probe("ffp_unknown_kind")
 
 
+func test_ffp_sanction_plants() -> void:
+	_probe("ffp_embargo_with_room")
+	_probe("ffp_stacked_rows")
+	_probe("ffp_row_wrong_points")
+	_probe("ffp_cup_row")
+	_probe("ffp_void_unstamped")
+	_probe("ffp_state_drift")
+	_probe("ffp_pending_without_breach")
+
+
 func test_deal_plants() -> void:
 	_probe("deal_order_swapped")
 	_probe("deal_event_missing")
@@ -269,10 +294,23 @@ func test_registration_and_eligibility_plants() -> void:
 	_probe("elig_ineligible")
 
 
+func test_permit_plants() -> void:
+	_probe("permit_voided")
+	_probe("permit_seed_blank")
+	_probe("permit_slot_shed")
+
+
 func test_force_plants() -> void:
 	_probe("force_window_skip")
 	_probe("force_reason_swapped")
 	_probe("force_list_refused")
+
+
+func test_clearance_plants() -> void:
+	_probe("clearance_pending_cash")
+	_probe("clearance_late_window")
+	_probe("clearance_refused_cash")
+	_probe("clearance_force_refused")
 
 
 func test_cash_bootstrap_and_wage_plants() -> void:
@@ -534,8 +572,20 @@ func test_the_wage_budget_is_recomputed_from_revenue() -> void:
 
 func test_loan_plants() -> void:
 	_probe("oblig_conversion_unsigned")
+	_probe("option_auto_convert")
+	_probe("obligation_no_trigger")
+	_probe("option_conversion_free")
 	_probe("loan_fee_posted")
 	_probe("loan_convert_slices")
+
+
+func test_listing_plants() -> void:
+	_probe("listing_over_reads_registered")
+	_probe("listing_stale_provisional")
+	_probe("listing_keep_only_one_keeper")
+	_probe("listing_unlisted_with_room")
+	_probe("listing_release_too_deep")
+	_probe("listing_signed_reason")
 
 
 func test_world_scan_writes_nothing() -> void:

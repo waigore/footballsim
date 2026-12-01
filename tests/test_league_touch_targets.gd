@@ -144,7 +144,7 @@ func test_a_touch_full_table_still_pans_to_its_last_column() -> void:
 	assert_gt(body.max_hscroll(), 0.0, "the touch full table does not offer a sideways pan")
 	body.pan_by(Vector2(1.0e7, 0.0))
 	var last: Dictionary = {}
-	for item in body.button_rects():
+	for item in body.doors():
 		if str(item["id"]) == "tbl:sort:away_ga":
 			last = item
 	assert_false(last.is_empty(), "the away goals column has no door")

@@ -109,13 +109,13 @@ func _ready() -> void:
 func _sync_overlay_scale() -> void:
 	view.sync_overlays(hud_layer, dev)
 
-func new_match(seed: int) -> void:
+func new_match(seed: int, sides: Dictionary = {}) -> void:
 	if replay != null:
 		replay.finish(false)
 		replay = null
 	if engine != null and engine.event_fired.is_connected(_on_engine_event):
 		engine.event_fired.disconnect(_on_engine_event)
-	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render, match_rules)
+	engine = MatchEngine.new(seed, home_id, away_id, CommentaryRender.render, match_rules, sides)
 	engine.verbose = false
 	engine.event_fired.connect(_on_engine_event)
 	engine.ball_kicked.connect(audio.ball_kicked)

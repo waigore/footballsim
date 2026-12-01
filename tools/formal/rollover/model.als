@@ -1,6 +1,6 @@
 module rollover
 
-open util/ordering[Step]
+open util/ordering[Step] as ord
 
 // The season bump moves index and label together by one. A run's trace maps
 // every declared step to a position so that each step is visited exactly once

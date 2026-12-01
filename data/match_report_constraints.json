@@ -62,6 +62,104 @@
       "tiers": ["A", "B", "C"],
       "scope": "report",
       "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-11",
+      "text": "A played fixture carries one goal clip per goal event on its report.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-12",
+      "text": "A played fixture's clip count equals its saved score, home goals plus away goals.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-13",
+      "text": "The clips list in minute order and the running score on the last clip is the saved score.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-14",
+      "text": "A played fixture's goal-event count equals its saved score on each side.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-15",
+      "text": "Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-16",
+      "text": "The tie winner still matches the score, extra time and penalties rule; the report never changes it.",
+      "tiers": ["A", "B"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-17",
+      "text": "A pack's goal frame credits the report's scorer: the frame the engine block names shows the goal (g = 1) and the block's scorer key equals the report scorer.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-18",
+      "text": "A pack's engine block equals the report row: same scorer, same assist when tagged, no assist on a penalty row, the assist is never the scorer, and the block's minute equals the row's.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-19",
+      "text": "A pack's last frame carries score_after, and every frame before the goal frame carries the score before it.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-20",
+      "text": "Every version 2 frame carries the referee's position and facing. On-pitch means 3 <= x <= L-3 and 3 <= y <= W-3, the bounds the engine clamps to. A version 1 frame carries no referee field.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-21",
+      "text": "The goal frame's clock reads the report's minute: ceil(clock / 60) equals the report minute.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-22",
+      "text": "The same seed, XI and report row rebuild a byte-identical pack after GoalHighlight.pack; a changed seed changes it.",
+      "tiers": ["B"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-23",
+      "text": "The auto draw path builds packs through the director, and no goal_vignette module exists in the tree.",
+      "tiers": ["A"],
+      "scope": "clips",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-24",
+      "text": "A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame.",
+      "tiers": ["A", "B"],
+      "scope": "clips",
+      "owner": "match-report"
     }
   ]
 }

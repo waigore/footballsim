@@ -16,15 +16,28 @@ func after_all() -> void:
 		game.queue_free()
 
 
-func test_the_scale_has_a_comfortable_floor() -> void:
+func test_a_short_window_sits_above_the_layout_floor() -> void:
+	var fullscreen := ChromeDensity.scale_for(Vector2(1512, 824))
+	assert_lt(fullscreen, ChromeDensity.BASE, "a short retina window kept the reference scale")
+	assert_gte(fullscreen, ChromeDensity.FLOOR, "a short window fell under the layout floor")
+	assert_almost_eq(ChromeDensity.scale_for(Vector2(640, 360)), ChromeDensity.FLOOR, 0.001,
+		"a tiny window did not stop at the layout floor")
 
+func test_a_taller_window_than_the_reference_reads_larger() -> void:
+	var small := ChromeDensity.scale_for(Vector2(800, 450))
+	var full := ChromeDensity.scale_for(Vector2(1512, 824))
+	assert_gt(full, small, "two desktop windows of different point height shared one scale")
 
-	assert_almost_eq(ChromeDensity.scale_for(Vector2(1280, 720)), ChromeDensity.BASE, 0.001,
-		"a short window dropped below the reading base")
-	assert_almost_eq(ChromeDensity.scale_for(Vector2(1512, 824)), ChromeDensity.BASE, 0.001,
-		"a 14-inch fullscreen dropped below the reading base")
-	assert_gte(ChromeDensity.scale_for(Vector2(640, 360)), ChromeDensity.BASE,
-		"a tiny window shrank the chrome")
+func test_a_caption_lifts_to_the_reading_floor_in_density_points() -> void:
+	ChromeDensity.sync(2.19, null, 2.625)
+	var units := ChromeDensity.read_size(ChromeDensity.MIN_READ)
+	assert_gte(float(units) * 2.19 / 2.625, float(ChromeDensity.MIN_READ),
+		"a phone caption still paints under the reading floor")
+	ChromeDensity.sync(1.0, null, 2.0)
+	assert_eq(ChromeDensity.read_size(1), 20, "a retina desktop caption kept its hairline size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(ChromeDensity.read_size(1), ChromeDensity.MIN_READ,
+		"a stock desktop caption was lifted off the design floor")
 
 func test_the_scale_is_one_design_unit_per_reading_point() -> void:
 	var s := ChromeDensity.scale_for(REF)
@@ -52,7 +65,7 @@ func test_the_scale_is_monotonic_and_capped() -> void:
 		"a huge window should clamp at the cap")
 
 func test_the_scale_clamps_a_zero_window() -> void:
-	assert_almost_eq(ChromeDensity.scale_for(Vector2.ZERO), ChromeDensity.BASE, 0.001,
+	assert_almost_eq(ChromeDensity.scale_for(Vector2.ZERO), ChromeDensity.FLOOR, 0.001,
 		"a zero window should floor, not divide")
 
 

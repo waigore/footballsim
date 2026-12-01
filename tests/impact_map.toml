@@ -137,6 +137,12 @@ suites = [
   "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
+  # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
+  "test_ui_cups.gd",
+  "test_ui_cup_rounds.gd",
+  # The report and calendar result lines as Control cards (#514).
+  "test_ui_result_lines.gd",
+
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
@@ -162,6 +168,134 @@ suites = [
   "test_ui_picker.gd",
 ]
 
+# The cup screens' Control trees (#514): the cups list, the rounds list, the
+# bracket and the widgets they pool. A narrow domain of its own, so a cup edit
+# does not ride the whole 42-suite league domain and blow the tier-1 budget.
+[domains.cup_ui]
+suites = [
+  "test_league_cups.gd",
+  "test_league_cup_ui.gd",
+  "test_ui_cups.gd",
+  "test_ui_cup_rounds.gd",
+  "test_cup_season.gd",
+  "test_cup_settle.gd",
+  "test_league_doors.gd",
+  "test_league_panel_ui.gd",
+]
+
+# FA Cup first-ball home + named neutrals (#843): hosting rules, venue stamp,
+# neutral engine edge and the HUD/encyclopedia notes. Keeps tier 1 inside five
+# minutes while covering the engine and HUD lines the cup_ui domain alone misses.
+[domains.cup_hosting]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_decider.gd",
+  "test_extra_time.gd",
+  "test_league_cups.gd",
+  "test_impact_map.gd",
+  "test_league_cup_ui.gd",
+  "test_engine_rules.gd",
+  "test_hud_chrome.gd",
+  "test_pre_match.gd",
+]
+
+# The League's stats screen as a Control tree (#514): the sheet, its board and
+# the suites that mount or click through it. Narrow so a stats edit does not
+# ride the whole 40-suite league domain and blow the tier-1 budget.
+[domains.stats_ui]
+suites = [
+  "test_ui_stats_board.gd",
+  "test_league_sheets.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+]
+
+# The League table as a Control tree (#514): the board, its rows and headers,
+# the table view, head and side-table geometry, and the suites that mount or
+# sort it. Narrow so a table edit stays inside the tier-1 budget instead of
+# riding the whole 43-suite league catch-all.
+[domains.table_ui]
+suites = [
+  "test_ui_table_board.gd",
+  "test_league_table_chrome.gd",
+  "test_league_table_order.gd",
+  "test_league_touch_targets.gd",
+  "test_form_guide.gd",
+  "test_league_interest.gd",
+  "test_league_sheets.gd",
+]
+
+# The season calendar as a Control tree (#514): the board that pools its day
+# grid, chips and league heads, plus the suites that mount the calendar or read
+# the result cards it settles. Narrow for the same tier-1 reason as stats_ui.
+[domains.calendar_ui]
+suites = [
+  "test_ui_calendar_board.gd",
+  "test_league_sheets.gd",
+  "test_ui_result_lines.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+]
+
+# The Teams of Interest sheet as a Control tree (#514): the board, its field,
+# result and shortlist rows, and the suites that mount, type into or click
+# through it. Narrow so a shortlist edit does not ride the 42-suite league
+# domain into tier 1.
+[domains.interest_ui]
+suites = [
+  "test_ui_interest_board.gd",
+  "test_league_sheets.gd",
+  "test_league_text_fields.gd",
+  "test_league_panel_ui.gd",
+  "test_league_doors.gd",
+  "test_league_nav_stack.gd",
+  "test_multi_ui.gd",
+  "test_ux_parity.gd",
+  "test_league_ui.gd",
+]
+
+# The System sheet as a Control tree (#514): its board, the action rows, the
+# naming field and its doors. Narrow so a system edit stays inside tier 1
+# rather than riding the whole league domain.
+[domains.system_ui]
+suites = [
+  "test_ui_system_board.gd",
+  "test_league_system.gd",
+  "test_league_text_fields.gd",
+  "test_league_nav_stack.gd",
+  "test_league_ui.gd",
+]
+
+# The match report as a Control tree (#817): the scoreline header, the event
+# cards, the roundup rows, the transfer-news doors and the play doors. Narrow
+# so a report edit stays inside tier 1 rather than riding the whole league
+# domain, and still covers the result lines the calendar shares.
+[domains.report_ui]
+suites = [
+  "test_ui_report_board.gd",
+  "test_ui_result_lines.gd",
+  "test_league_sheets.gd",
+  "test_multi_league.gd",
+  "test_market_news.gd",
+  "test_league_ui.gd",
+]
+
+# The New League wizard and Load sheet as Control trees (#817): the name field
+# and caret, league/country choices, the cups switch, save rows and delete
+# doors. Narrow so a start-sheet edit stays inside tier 1.
+[domains.start_ui]
+suites = [
+  "test_ui_start_board.gd",
+  "test_league_sheets.gd",
+  "test_league_doors.gd",
+  "test_league_cup_ui.gd",
+  "test_league_europe_ui.gd",
+  "test_league_text_fields.gd",
+  "test_league_ui.gd",
+]
+
 # The shared Theme (visual source of truth) and the chrome modules that read it.
 # A palette or font change moves every non-match surface and the broadcast ink.
 [domains.ui_theme]
@@ -185,10 +319,14 @@ suites = [
   "test_ui_settings_screen.gd",
   # The menu Control tree and its door widget (#514).
   "test_ui_menu_screen.gd",
+  # The shell's moving backdrop as a Control tree (#514).
+  "test_ui_shell_backdrop.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
   "test_ux_parity.gd",
+  # The season-waiting menu: RESUME SEASON, its keys and the New League confirm (#805).
+  "test_menu_season.gd",
 ]
 
 # Shared engine spine: laws + finishing + restart + managers when a core file moves.
@@ -215,12 +353,14 @@ suites = [
   "test_finishing.gd",
   "test_restart_judgement.gd",
   "test_tactics.gd",
+  "test_match_ai_shapes.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
   "test_match_contact.gd",
   "test_kicking.gd",
+  "test_match_phase_constraints.gd",
 ]
 
 [domains.teams]
@@ -276,6 +416,16 @@ suites = [
   "test_league_save.gd",
 ]
 
+# Transfer desk copy: writers, feed, digest and war headlines. Own domain so a
+# news peel runs the news and war suites instead of the thin deals set alone.
+[domains.market_news]
+suites = [
+  "test_market_news.gd",
+  "test_market_wars.gd",
+  "test_market_deals.gd",
+  "test_squad_quota.gd",
+]
+
 # Loans (#445), clauses and attribution (#446) and clearance (#447): three
 # levels on the L5 deal engine. They share the money and history modules, so a
 # change in any rides this domain.
@@ -301,6 +451,17 @@ suites = [
 
 # Bidding wars (#613): the war records and lifecycle, the bidder/seller matrix,
 # the AI join path and the transfer surfaces that read them.
+# International clearance (#768): the pending freeze, the late clear, the refuse
+# and force-from-pending. Its own domain so a clearance edit stays on the small
+# deal suites instead of the whole market surface.
+[domains.market_clearance]
+suites = [
+  "test_market_clearance.gd",
+  "test_market_deals.gd",
+  "test_market_constraints.gd",
+  "test_market_fuzz.gd",
+]
+
 [domains.market_wars]
 suites = [
   "test_market_wars.gd",
@@ -390,15 +551,39 @@ suites = [
 ]
 
 # The seam (#676): the shared registry checker, the ownership map, the oracle
-# dispatch and the named breach record. One small set so a seam edit runs every
-# domain oracle it can move.
+# dispatch and the named breach record. Every family oracle suite, and only
+# those, so a seam or registry-helper edit stays inside the tier-1 budget.
 [domains.constraints_seam]
 suites = [
-  "test_rollover_constraints.gd",
-  "test_substitutions_constraints.gd",
+  "test_constraint_registry.gd",
+  "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_interest_constraints.gd",
+  "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
+  "test_match_report_constraints.gd",
+  "test_rollover_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_substitutions_constraints.gd",
+]
+
+# Shared named-plant corpus loader (#676): every constraint suite that reads
+# TestPlants. Mapped narrowly so editing it does not trip tests/support/**
+# full=true past the tier-1 5 min budget.
+[domains.constraint_plants]
+suites = [
+  "test_availability_constraints.gd",
+  "test_fixtures_constraints.gd",
+  "test_interest_constraints.gd",
+  "test_knockout_constraints.gd",
+  "test_lineup_constraints.gd",
+  "test_match_report_constraints.gd",
+  "test_rollover_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_substitutions_constraints.gd",
 ]
 
 # The rollover domain (#673): the season bump, the step trace and the plugin
@@ -427,7 +612,6 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -436,7 +620,6 @@ suites = [
 [domains.availability_constraints]
 suites = [
   "test_availability_constraints.gd",
-  "test_availability_fuzz.gd",
   "test_season_availability.gd",
 ]
 
@@ -454,8 +637,14 @@ suites = [
 [domains.match_report_constraints]
 suites = [
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
   "test_league_rules.gd",
+  # Standings skip TIE-stage legs; the table-order suite pins that filter.
+  "test_league_table_order.gd",
+  # Schema/migrate add the tie-leg columns; the save suite opens a fresh DB.
+  "test_league_save.gd",
+  # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
+  "test_fixture_calendar.gd",
+  "test_fixtures_constraints.gd",
 ]
 
 # The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
@@ -463,6 +652,96 @@ suites = [
 [domains.match_report_fuzz]
 suites = [
   "test_match_report_fuzz.gd",
+]
+
+# Per-goal clip packs (#781): the pack, the vignette, the store and the replay
+# viewer. Kept off the league domain so a clip edit stays inside five minutes.
+[domains.goal_clips]
+suites = [
+  "test_goal_highlights.gd",
+  "test_match_report_constraints.gd",
+  "test_match_phase_constraints.gd",
+]
+
+# The interest domain (#638): one shortlist across leagues, cups and UEFA, the
+# install re-sync and the FOLLOWED marks on the cup and Europe surfaces.
+[domains.interest_constraints]
+suites = [
+  "test_interest_constraints.gd",
+  "test_league_interest.gd",
+]
+
+# The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
+# flag covers every competition and no manual Auto escapes it. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.interest_fuzz]
+suites = [
+  "test_interest_fuzz.gd",
+]
+
+# The knockout domain (#702): the watched decider's engine, its tie and fixture
+# rows, and the one shootout law shared with the auto path.
+[domains.knockout_constraints]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_decider.gd",
+  "test_extra_time.gd",
+  "test_match_phase_constraints.gd",
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_impact_map.gd",
+]
+
+# The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
+# level tie in a pens-only round. Its own domain so a fuzz edit never enters the
+# merge gate.
+[domains.knockout_fuzz]
+suites = [
+  "test_knockout_fuzz.gd",
+]
+
+# The match-phase domain (#827–#829): the phase machine oracle, the engine
+# commit hooks that dispatch it, and the laws suites that drive a period end.
+# Its own domain so a phase edit never drags the whole season group into tier 1.
+[domains.match_phase_constraints]
+suites = [
+  "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+]
+
+# The match-phase Tier B fuzz (#830): seeded legal and near-legal sequences
+# prove the transitions, gates, restarts, score and send-offs. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.match_phase_fuzz]
+suites = [
+  "test_match_phase_fuzz.gd",
+]
+
+# Impact-map edits only: the map suite itself. Production paths named in the
+# map still expand through their own domain rules.
+[domains.impact_map]
+suites = [
+  "test_impact_map.gd",
+]
+
+# Thin cores so a squad-list repair PR stays inside the tier-1 5 min job.
+[domains.market_ffp_core]
+suites = [
+  "test_market_ffp.gd",
+]
+
+[domains.market_ai_core]
+suites = [
+  "test_market_ai.gd",
+]
+
+[domains.market_registration_core]
+suites = [
+  "test_market_registration.gd",
+  "test_market_move.gd",
+  "test_squad_list.gd",
 ]
 
 # The seeded property fuzz (#591): determinism, mode parity, the plant and its
@@ -537,7 +816,8 @@ suites = [
 ]
 
 # Financial fair play (#449): the rolling three-year measure, the embargo and
-# the points deduction at the next table start.
+# the points deduction at the next table start. Sanctions UI + settle book
+# (#775) add the clear-confirm suite, the news door and the rollover step.
 [domains.market_ffp]
 suites = [
   "test_market_ffp.gd",
@@ -546,9 +826,12 @@ suites = [
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",
+  "test_market_news.gd",
   "test_league_save.gd",
   "test_league_table_order.gd",
   "test_strongest_xi.gd",
+  "test_wiki_screen.gd",
+  "test_season_rollover.gd",
 ]
 
 # Player encyclopedia page only: attributes, contracts, TRANSFER. Kept off the
@@ -667,6 +950,8 @@ suites = [
 suites = [
   "test_league_europe.gd",
   "test_league_europe_ui.gd",
+  "test_ui_europe_hub.gd",
+  "test_ui_europe_boards.gd",
 ]
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
@@ -744,6 +1029,8 @@ suites = [
   # The Simplified / Full attribute sheet and the shared view preference (#411).
   "test_attr_view.gd",
   "test_fc_ratings.gd",
+  # The encyclopedia Control row, strip and chrome widgets (#514).
+  "test_ui_wiki_body.gd",
   "test_hud_layout.gd",
   "test_hud_chrome.gd",
   "test_touch_flow.gd",
@@ -765,6 +1052,18 @@ suites = [
   "test_date_labels.gd",
   "test_wiki_render.gd",
   "test_ux_parity.gd",
+]
+
+# Teams of Interest: the long-press menu, its Control card and the HUD/picker/
+# league/wiki entry points. Its own domain so an overlay edit does not pull the
+# 41-suite league group into tier 1 (#514).
+[domains.interest]
+suites = [
+  "test_interest_long_press.gd",
+  "test_league_interest.gd",
+  "test_ui_overlay_widgets.gd",
+  "test_ux_parity.gd",
+  "test_wiki_render.gd",
 ]
 
 # Lightest suite for tooling / project / addons / map edits.
@@ -803,6 +1102,255 @@ suites = [
   "test_season_rollover.gd",
   "test_uefa_season.gd",
 ]
+
+# The cup-tied filter itself is a small eligibility path: the filter suites plus
+# the list and market checks that read it, not every cup and UEFA season drive.
+[domains.cup_tied_core]
+suites = [
+  "test_cup_tied.gd",
+  "test_cup_tied_fuzz.gd",
+  "test_market_move.gd",
+  "test_market_constraints.gd",
+  "test_squad_list.gd",
+]
+
+# Family oracle shells (#861): first so a registry-helper extract beats every
+# domain wildcard and stays on the lean constraints_seam suite set.
+[[rules]]
+match = "scripts/sim/league/availability_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/geometry_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/interest_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/match_report_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/rollover_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/market/market_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_constraint_registry.gd*"
+domain = "constraints_seam"
+
+# FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
+# engine home-edge edits off the league / wiki / match_engine / market_ffp
+# catch-alls so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/match_venue.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/cup_tie_card.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_banners_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_commentary.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_top_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/knockout_hosting.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "cup_hosting"
+
+# FFP sanctions surfaces (#775): ahead of market_ui / goal_clips / wiki /
+# squad_quota / youth_intake so a sanctions edit stays on market_ffp inside
+# the tier-1 five-minute budget.
+[[rules]]
+match = "scripts/ui/wiki_ffp_clear.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "market_ffp"
+
+# The shared scroll body, its door Controls and the market/cup-draw bodies as
+# Control trees (#817). One narrow domain so a body or row-widget edit runs the
+# four suites that mount them instead of the sim-heavy market catch-all.
+[domains.body_ui]
+suites = [
+  "test_ui_body_board.gd",
+  "test_market_ui.gd",
+  "test_league_sheets.gd",
+  "test_league_cup_ui.gd",
+  "test_league_touch_targets.gd",
+  "test_league_table_chrome.gd",
+  "test_league_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_body.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/market_board.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/sheet_row.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/cup_draw_board.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/league_deal_sheet.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/wiki_team_finance.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news_*.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "market_ffp"
 
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
@@ -845,9 +1393,47 @@ domain = "save"
 match = "scripts/ui/league_panel*.gd*"
 domain = "market_ui"
 
+# The report body as a Control tree (#817): the scoreline header, the event
+# cards, the roundup rows, the transfer-news doors and the play doors. Ahead of
+# the report-sheet rule so a board edit stays on the report suites.
+[[rules]]
+match = "scripts/ui/report_board.gd*"
+domain = "report_ui"
+
+# The New League wizard and Load sheet as Control trees (#817): the name field,
+# league/country choices, the cups switch, save rows and delete doors. Ahead of
+# the broad league_* rule so a start-sheet edit stays on the start suites.
+[[rules]]
+match = "scripts/ui/start_board.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_wizard_actions.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "tests/test_ui_start_board.gd*"
+domain = "start_ui"
+
+# The pinned-door strip as a Control tree (#817): the bar's ground and the
+# pinned doors' fill, chip and button grammar. Rides the league domain.
+[[rules]]
+match = "scripts/ui/pinned_strip.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_pinned.gd*"
+domain = "league_ui"
+
+# Report play doors / loading (#780): ahead of league_ui so a clip-label edit
+# stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "market_ui"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_report_actions.gd*"
@@ -871,13 +1457,21 @@ domain = "market_ui"
 match = "scripts/ui/league_screen_pages.gd*"
 domain = "league_ui"
 
+# Clip loading flag on the hub screen (#780). Ahead of league_screen*.gd* so a
+# loading-state edit stays on goal_clips, not market_ui.
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "goal_clips"
+
 [[rules]]
 match = "scripts/ui/league_screen*.gd*"
 domain = "market_ui"
 
+# View builder is screen wiring (#514). Ahead of any later market_ui hit so a
+# pose edit stays on league_ui with pages, not the market surface set.
 [[rules]]
 match = "scripts/ui/league_view.gd*"
-domain = "market_ui"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/wiki_history.gd*"
@@ -887,9 +1481,11 @@ domain = "market_ui"
 match = "scripts/ui/wiki_player.gd*"
 domain = "market_ui"
 
+# Contract repair doors (UNLIST / RELEASE) ride squad_quota with the list
+# repair module, not the broader market_ui hub set.
 [[rules]]
 match = "scripts/ui/wiki_player_contract.gd*"
-domain = "market_ui"
+domain = "squad_quota"
 
 [[rules]]
 match = "scripts/ui/wiki_player_deals.gd*"
@@ -913,9 +1509,10 @@ domain = "market_arrears"
 match = "scripts/ui/wiki_team.gd*"
 domain = "market_registration"
 
+# Roster list block notes (SHORT / OVER / BLOCKED BY) ride squad_quota.
 [[rules]]
 match = "scripts/ui/wiki_team_roster.gd*"
-domain = "market_registration"
+domain = "squad_quota"
 
 # ----------------------------------------------------------------- sim ---
 
@@ -956,6 +1553,10 @@ match = "scripts/sim/match_engine/match_engine_actions.gd*"
 domain = "finishing"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "finishing"
+
+[[rules]]
 match = "scripts/sim/shared/match_contact.gd*"
 domain = "match_engine"
 
@@ -977,9 +1578,11 @@ domain = "match_engine"
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
 domain = "match_engine"
 
+# Directed clip runs mute manager/goal hooks (#780). Ahead of match_laws so a
+# directed-mode edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_rules.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
@@ -990,23 +1593,34 @@ match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "match_laws"
 
 [[rules]]
+match = "scripts/sim/shared/shootout_law.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
 match = "scripts/sim/shared/match_stats.gd*"
 domain = "match_stats"
 
+# Directed clip clock and side seeding (#780). Ahead of match_laws so a
+# directed-mode edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
-# Snapshot serialize peeled off the clock: same laws suites still cover it.
+# Referee facing on the clip pack snapshot (#780). Ahead of match_laws.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
-domain = "match_laws"
+domain = "goal_clips"
 
-# Extra time and shootouts: the decider lane rides the clock it extends, and
-# its own lines ride with it.
+# Extra time and shootouts: the shootout lane and the decider that opens it ride
+# the clock they extend. The watched decider (#702) owns the engine lane so a
+# change here runs the knockout oracle and its parity suites.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_shootout.gd*"
+domain = "knockout_constraints"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_decider.gd*"
-domain = "match_laws"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/commentary/commentary_extra_time.gd*"
@@ -1016,29 +1630,41 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
 
+# Restart lane peeled from match_engine.gd: run the match_engine suites that
+# call _start_restart / _execute_restart so patch coverage holds.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_restarts.gd*"
+domain = "match_engine"
+
+# Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
+# edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/shared/match_restarts.gd*"
 domain = "match_engine"
 
+# Directed flag and squad_sides (#780). Ahead of match_engine so a directed-mode
+# edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
+# Clip XI override via squad_sides (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_squad.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_pitch.gd*"
 domain = "match_engine"
 
+# Official margin shared with clip constraint packs (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_presentation.gd*"
-domain = "match_engine"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match/match_ai.gd*"
@@ -1047,6 +1673,24 @@ domain = "match_engine"
 # Off-ball shape, press and marks: still the brain's suite (tactics + laws).
 [[rules]]
 match = "scripts/sim/match/match_ai_shapes.gd*"
+domain = "match_engine"
+
+# One phase per module: attacking runs, defensive block and marks, the press,
+# and the keeper's line. All read by the shape pass the tactics suite pins.
+[[rules]]
+match = "scripts/sim/match/match_ai_attack.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_defence.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_pressing.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_keeper.gd*"
 domain = "match_engine"
 
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
@@ -1084,6 +1728,78 @@ domain = "europe"
 
 [[rules]]
 match = "scripts/ui/league_europe*.gd*"
+domain = "europe"
+
+# The Europe hub's Control body and its card/caption widgets (#514). Ahead of
+# the ui/components/** theme rule so a widget edit runs the Europe suites that
+# mount it rather than only the theme suite.
+[[rules]]
+match = "ui/components/europe_card.gd*"
+domain = "europe"
+
+[[rules]]
+match = "ui/components/section_caption.gd*"
+domain = "europe"
+
+[[rules]]
+match = "ui/components/accent_chip.gd*"
+domain = "europe"
+
+[[rules]]
+match = "tests/test_ui_europe_hub.gd*"
+domain = "europe"
+
+# The Europe stage and draw bodies as Control trees (#817): the tie columns,
+# the pots, the draw rows, the tabs and the entrant rows. Ahead of league_* so
+# a board edit stays on the Europe suites.
+[[rules]]
+match = "scripts/ui/europe_stage_board.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_draw_board.gd*"
+domain = "europe"
+
+# The labelled chrome the Europe stage and draw boards borrow (#825): the
+# pooled pills, columns, ties, entrants, table rows, pots and draw rows.
+[[rules]]
+match = "scripts/ui/europe_chrome_parts.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_tie_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_table_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/league_europe_stage.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/league_europe_draw.gd*"
+domain = "europe"
+
+[[rules]]
+match = "tests/test_ui_europe_boards.gd*"
+domain = "europe"
+
+# The Europe league-phase table that now feeds the stage board (#817) and the
+# shared field-focus caret map. Ahead of league_* so an edit stays narrow.
+[[rules]]
+match = "scripts/ui/league_europe_table.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/league_field_focus.gd*"
+domain = "league_ui"
+
+# UEFA league-phase fixture write (#638 interest re-sync on install). Ahead of
+# the league_* catch-all so a phase-table edit stays on the Europe suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_league_phase.gd*"
 domain = "europe"
 
 # UEFA knockout draws (same-association guard): ahead of the league_*
@@ -1147,11 +1863,11 @@ domain = "cup_settle"
 # edits on the season/cup/Europe suites instead of the whole league UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/data/league_report.gd*"
-domain = "season_sim"
+domain = "knockout_constraints"
 
 # Prize by competition (#597): settle module, call-site hooks and purse
 # redirect. Before the league_* / season_settle / market catch-alls so a prize
@@ -1178,7 +1894,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "market_prize"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -1194,13 +1910,21 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "market_prize"
+domain = "match_report_constraints"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
-# The cup-tie installer (#675): before the league_* catch-all.
+# The cup-tie installer (#675 / #638 interest re-sync): before the league_*
+# catch-all. Interest owns the install re-sync; fixtures still scan in-process.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
-domain = "fixtures_constraints"
+domain = "knockout_constraints"
+
+# The shared cup helpers (host order, neutrality, venues) read by the draw, the
+# installer and the oracle: keep a helper edit on the knockout domain (seven
+# suites) instead of the whole league group.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "knockout_constraints"
 
 # Season availability and the pre-match briefing (#155–#157): the absence model,
 # its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
@@ -1209,6 +1933,33 @@ domain = "fixtures_constraints"
 [[rules]]
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
+
+# Play-off / play-out writers that stamp home_extra/away_extra for TieReports
+# (#694). Ahead of league_* so those edits stay on the match-report domain
+# instead of the full league group.
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_segunda.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_serie_b.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_shootout.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "cup_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -1219,6 +1970,14 @@ domain = "league"
 [[rules]]
 match = "scripts/sim/league/season_availability.gd*"
 domain = "pre_match"
+
+# The boundary's ban re-scope (#721): `SeasonArchive.settle_bans`. Before
+# season_*.gd* so this edit runs the availability suites instead of the whole
+# 42-suite season group (the slow rollover suite must stay off the 5-minute
+# tier-1 job).
+[[rules]]
+match = "scripts/sim/league/season_archive.gd*"
+domain = "availability_constraints"
 
 [[rules]]
 match = "scripts/sim/league/season_*.gd*"
@@ -1283,13 +2042,15 @@ domain = "market_arrears"
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
 
+# Save schema and migrate stay on the small save domain so a market table bump
+# (shed / event) does not pull the knockout suite set past the tier-1 budget.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
-domain = "save_layer"
+domain = "save"
 
 [[rules]]
 match = "scripts/data/league_save_migrate.gd*"
-domain = "save_layer"
+domain = "save"
 
 [[rules]]
 match = "tests/test_league_save.gd*"
@@ -1322,12 +2083,18 @@ match = "tests/test_squad_list.gd*"
 domain = "squad_list"
 
 # Registration (#448): the list/permit model and the club page's reading.
+# Measure/eligibility edits on a squad-list PR stay on the thin core so the
+# hub wiki suites do not push the job past five minutes.
 [[rules]]
-match = "scripts/sim/market/market_registration*.gd*"
-domain = "market_registration"
+match = "scripts/sim/market/market_registration.gd*"
+domain = "market_registration_core"
 
 [[rules]]
 match = "scripts/sim/market/market_eligibility.gd*"
+domain = "market_registration_core"
+
+[[rules]]
+match = "scripts/sim/market/market_registration*.gd*"
 domain = "market_registration"
 
 [[rules]]
@@ -1355,6 +2122,10 @@ match = "tools/market_sim/move.gd*"
 domain = "market"
 
 # Financial fair play (#449): the measure and the sanctions.
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "market_ffp_core"
+
 [[rules]]
 match = "scripts/sim/market/market_ffp*.gd*"
 domain = "market_ffp"
@@ -1387,6 +2158,10 @@ domain = "market"
 [[rules]]
 match = "tools/market_sim/plants.gd*"
 domain = "market_constraints"
+
+[[rules]]
+match = "tools/market_sim/clearance.gd*"
+domain = "market_clearance"
 
 # The constraint oracle and the Tier B fuzz (#587, #591): ahead of the
 # tools/market_sim/*.gd* catch-all so an oracle or fuzz edit runs its own suite
@@ -1440,7 +2215,7 @@ domain = "market_levels"
 
 [[rules]]
 match = "tests/test_market_clearance.gd*"
-domain = "market_levels"
+domain = "market_clearance"
 
 # The money and the clock hooks the new levels ride: the ledger kinds, the
 # amortisation the FFP line reads and the per-day tick that reviews loans. They
@@ -1513,6 +2288,18 @@ domain = "market_constraints"
 match = "scripts/sim/market/market_constraints.gd*"
 domain = "market_constraints"
 
+# Clearance oracle (#768): ahead of constraints/** so the new family rides the
+# clearance domain, not only the constraint suite.
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_clearance.gd*"
+domain = "market_clearance"
+
+# Listing plants (#677): ahead of constraints/** so a listing edit rides
+# squad_quota rather than only the oracle suite.
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_listing.gd*"
+domain = "squad_quota"
+
 [[rules]]
 match = "scripts/sim/market/constraints/**"
 domain = "market_constraints"
@@ -1530,7 +2317,7 @@ domain = "market_fuzz"
 # rides the narrow AI domain, not market_levels or the whole league group.
 [[rules]]
 match = "scripts/sim/market/market_ai.gd*"
-domain = "market_ai"
+domain = "market_ai_core"
 
 [[rules]]
 match = "scripts/sim/market/market_needs.gd*"
@@ -1574,6 +2361,14 @@ match = "scripts/sim/market/market_lists.gd*"
 domain = "squad_quota"
 
 [[rules]]
+match = "scripts/sim/market/market_repair.gd*"
+domain = "squad_quota"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_*.gd*"
+domain = "squad_quota"
+
+[[rules]]
 match = "scripts/sim/market/market_registration.gd*"
 domain = "squad_quota"
 
@@ -1610,7 +2405,15 @@ domain = "youth_intake"
 
 [[rules]]
 match = "scripts/sim/market/market_news.gd*"
-domain = "market_deals"
+domain = "market_news"
+
+[[rules]]
+match = "scripts/sim/market/market_news_*.gd*"
+domain = "market_news"
+
+[[rules]]
+match = "tests/test_market_news.gd*"
+domain = "market_news"
 
 [[rules]]
 match = "scripts/sim/market/season_ageing.gd*"
@@ -1620,7 +2423,7 @@ domain = "market_deals"
 # catch-all so the eligibility suites run instead of every league screen.
 [[rules]]
 match = "scripts/sim/market/cup_tied.gd*"
-domain = "season_sim"
+domain = "cup_tied_core"
 
 # Prize by competition (#597): domain body. Rules sit ahead of the league_*
 # catch-all (see above) so prize edits stay on these suites.
@@ -1630,9 +2433,56 @@ suites = [
   "test_market_finance.gd",
 ]
 
+# The labour permit (#713): the one nationality table, the non-EU test, the
+# permit bar and the copy an inspector and a player page read. Its own domain
+# so a nationality or permit edit runs the permit, registration and UI suites.
+[domains.market_permit]
+suites = [
+  "test_market_permit.gd",
+  "test_market_permit_ui.gd",
+  "test_market_registration.gd",
+  "test_market_deals.gd",
+  "test_market_constraints.gd",
+  "test_squad_list.gd",
+  "test_market_ui.gd",
+  "test_wiki_model.gd",
+]
+
+# The labour permit (#713): the nationality table, its reader, the permit test
+# and the copy. Ahead of the broad sim/market rule so an edit stays narrow.
+[[rules]]
+match = "data/nationalities.json"
+domain = "market_permit"
+
+[[rules]]
+match = "scripts/data/market_nationalities.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tests/test_market_permit.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tests/test_market_permit_ui.gd*"
+domain = "market_permit"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "market_permit"
+
+[[rules]]
+match = "tools/formal/market/**"
+domain = "market_constraints"
+
 # The market's season modules (#440): settle, rollover, ageing, the archives,
 # the date shifts and the tick that hangs off the clock. Contracts (#441) ride
 # here too: the bootstrap envelope, expiry and options run on the same clock.
+# The UEFA subsequent List A window (#745) is a list act over the squad list and
+# its cap; keep it on the squad_list domain rather than the whole league group.
+[[rules]]
+match = "scripts/sim/market/subsequent_registration.gd*"
+domain = "squad_list"
+
 [[rules]]
 match = "scripts/sim/market/**"
 domain = "league"
@@ -1688,11 +2538,34 @@ domain = "match_report_constraints"
 # Competition bench budgets feed match setup: the laws suite pins the grants.
 [[rules]]
 match = "scripts/sim/league/match_bench_rules.gd*"
-domain = "match_laws"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
 domain = "squad_list"
+
+# Named-plant loaders (#676): moved under tests/support/plants.gd. Match these
+# before the domain *_*.gd* wildcards so a loader delete stays on the
+# constraint_plants set instead of each domain's fuzz companions.
+[[rules]]
+match = "scripts/sim/league/availability_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/geometry_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/lineup_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/match_report_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/constraint_plants.gd*"
+domain = "constraint_plants"
 
 # The lineup constraint domain (#671): the XI oracle, its plant loader and the
 # registry. Before the league_* catch-all so a lineup edit runs its own small
@@ -1731,6 +2604,12 @@ domain = "lineup_constraints"
 [[rules]]
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
+
+# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
+# clip_draw registration stays on match_report suites, not knockout.
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
@@ -1866,6 +2745,10 @@ match = "scripts/sim/league/availability_*.gd*"
 domain = "availability_constraints"
 
 [[rules]]
+match = "scripts/sim/shared/ban_scope*.gd*"
+domain = "availability_constraints"
+
+[[rules]]
 match = "tests/test_availability_constraints.gd*"
 domain = "availability_constraints"
 
@@ -1899,6 +2782,13 @@ domain = "availability_constraints"
 match = "scripts/sim/league/match_report_*.gd*"
 domain = "match_report_constraints"
 
+# A tie's synthetic report (#694): the writer that gives every played
+# play-off / play-out / relegation leg a full AUTO report. Rides the report
+# oracle suite because that is what proves the rows lawful.
+[[rules]]
+match = "scripts/sim/league/tie_reports.gd*"
+domain = "match_report_constraints"
+
 [[rules]]
 match = "tests/test_match_report_constraints.gd*"
 domain = "match_report_constraints"
@@ -1927,44 +2817,174 @@ domain = "match_report_constraints"
 match = "tools/formal/match_report/**"
 domain = "match_report_constraints"
 
-# Per-goal report clips: the pack generator, the store and the viewer that
-# plays one back. They all belong to the season theme.
+# The interest domain (#638): the oracle, its plants and the registry. Before
+# the league_* catch-all so a follow edit runs its own small suites instead of
+# the whole season group.
+[[rules]]
+match = "scripts/sim/league/interest_*.gd*"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tests/test_interest_constraints.gd*"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tests/test_interest_fuzz.gd*"
+domain = "interest_fuzz"
+
+[[rules]]
+match = "data/interest_constraints.json"
+domain = "interest_constraints"
+
+[[rules]]
+match = "data/interest_constraints.md"
+domain = "interest_constraints"
+
+[[rules]]
+match = "data/interest_plants.json"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tools/check_interest_constraints.py"
+domain = "interest_constraints"
+
+[[rules]]
+match = "tools/formal/interest/**"
+domain = "interest_constraints"
+
+# The knockout domain (#702): the oracle, its plants, the registry and the
+# one shootout law. Before the league_* catch-all so a decider edit runs its own
+# small suites instead of the whole season group.
+[[rules]]
+match = "scripts/sim/league/knockout_*.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_constraints.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_decider.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tests/test_knockout_fuzz.gd*"
+domain = "knockout_fuzz"
+
+[[rules]]
+match = "data/knockout_constraints.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_constraints.md"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "data/knockout_plants.json"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/check_knockout_constraints.py"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "tools/formal/knockout/**"
+domain = "knockout_constraints"
+
+# The match-phase domain (#827–#830): the phase oracle, its plants, registry,
+# model and the engine commit hooks. Before the broad sim catch-alls so a phase
+# edit runs its own small suites instead of the whole engine or season group.
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_offside.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_phase_fuzz.gd*"
+domain = "match_phase_fuzz"
+
+[[rules]]
+match = "data/match_phase_constraints.json"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "data/match_phase_constraints.md"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "data/match_phase_plants.json"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "docs/match-phase-constraints.md"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tools/check_match_phase_constraints.py"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tools/formal/match_phase/**"
+domain = "match_phase_constraints"
+
+# The interest store (#638): the shortlist the follow promise reads. Before the
+# scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
+[[rules]]
+match = "scripts/data/league_interest.gd*"
+domain = "interest_constraints"
+
+# Install site that re-syncs interest (#638). Ahead of the match-report
+# league_fixtures rule so a note_install+resync edit stays on interest suites.
+[[rules]]
+match = "scripts/data/league_fixtures.gd*"
+domain = "interest_constraints"
+
+# Per-goal report clips (#781): pack, vignette, store and replay — goal_clips
+# so a clip edit never pulls the whole league domain past five minutes.
 [[rules]]
 match = "scripts/sim/goal/goal_highlight.gd*"
-domain = "league"
+domain = "goal_clips"
 
-# The AUTO clip's physics vignette: the same season theme as the pack it feeds.
+# The removed vignette sources (#782): mapped so deleting them stays in scope.
 [[rules]]
-match = "scripts/sim/goal/goal_vignette.gd*"
-domain = "league"
+match = "scripts/sim/goal/goal_vignette*.gd*"
+domain = "goal_clips"
 
+# The AUTO clip's engine director and its cast/drive peels (#780): same packs.
 [[rules]]
-match = "scripts/sim/goal/goal_vignette_ai.gd*"
-domain = "league"
-
-[[rules]]
-match = "scripts/sim/goal/goal_vignette_cast.gd*"
-domain = "league"
+match = "scripts/sim/goal/goal_clip_*.gd*"
+domain = "goal_clips"
 
 [[rules]]
-match = "scripts/sim/goal/goal_vignette_flight.gd*"
-domain = "league"
-
-[[rules]]
-match = "scripts/sim/goal/goal_vignette_penalty.gd*"
-domain = "league"
+match = "scripts/data/league_clips.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/league/league_highlights.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/view/goal_replay.gd*"
-domain = "league"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/view/highlight_director.gd*"
-domain = "league"
+domain = "goal_clips"
+
+[[rules]]
+match = "tests/test_goal_highlights.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
@@ -2012,12 +3032,12 @@ domain = "pitch_queries"
 match = "scripts/data/league_save*.gd*"
 domain = "save"
 
-# The FFP deduction reads the table at recompute (#449). Nailed to the FFp
-# domain with the rollover and table-order suites, before the broad league rule,
-# so this one hook does not pull the whole league domain past the 5 min cap.
+# Standings skip TIE-stage legs (#694). Match-report owns the file so a
+# tie-filter edit stays inside the report domain (table-order suite included
+# there); FFP edits still hit market_ffp through market_ffp.gd.
 [[rules]]
 match = "scripts/data/league_standings.gd*"
-domain = "market_ffp"
+domain = "match_report_constraints"
 
 # Rules templates/store/facade (#578): ahead of the broad league_* rule so a
 # rules-only edit does not pull the whole season domain past five minutes.
@@ -2029,10 +3049,16 @@ domain = "league_rules"
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
 
-# The fixture writer (#675): before the data league_* catch-all.
+# Fixture queries hide TIE-stage legs (#694): on the match-report domain so a
+# tie-filter edit does not pull league_season via fixtures_constraints.
 [[rules]]
 match = "scripts/data/league_fixtures.gd*"
-domain = "fixtures_constraints"
+domain = "match_report_constraints"
+
+# Clip pack store (#781): ahead of league_* so a clips edit stays on goal_clips.
+[[rules]]
+match = "scripts/data/league_clips.gd*"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/data/league_*.gd*"
@@ -2107,6 +3133,12 @@ domain = "shell"
 match = "scripts/ui/app_shell_paint.gd*"
 domain = "shell"
 
+# The shell's moving backdrop as a Control tree (#514), replacing the painted
+# app_shell_paint path.
+[[rules]]
+match = "scripts/ui/app_shell_backdrop.gd*"
+domain = "shell"
+
 [[rules]]
 match = "scripts/ui/app_shell_nav.gd*"
 domain = "shell"
@@ -2124,6 +3156,10 @@ match = "scripts/ui/menu_layout.gd*"
 domain = "shell"
 
 [[rules]]
+match = "tests/test_menu_season.gd*"
+domain = "shell"
+
+[[rules]]
 match = "scripts/ui/menu_stills.gd*"
 domain = "shell"
 
@@ -2135,6 +3171,8 @@ domain = "shell"
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
 
+
+
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
 # so a row edit runs league_ui, not only the theme suite.
 [[rules]]
@@ -2145,9 +3183,43 @@ domain = "league_ui"
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
 
+# Encyclopedia row, strip and chrome widgets (#514): their own suite and the
+# wiki suites that mount them, ahead of ui/components/** so a widget edit does
+# not only run the theme suite.
+[[rules]]
+match = "ui/components/wiki_*.gd*"
+domain = "wiki"
+
+[[rules]]
+match = "tests/test_ui_wiki_body.gd*"
+domain = "wiki"
+
 [[rules]]
 match = "ui/components/**"
 domain = "ui_theme"
+
+# The pooled leaf text every card and briefing paints through. Its suite proves
+# the label shape, the baseline placement and that no surface copies the helpers
+# back; the surfaces that mount it ride their own domains.
+[domains.leaf_text]
+suites = [
+  "test_ui_leaf_text.gd",
+]
+
+# The leaf text reads its fonts straight from the theme, so the two domains
+# cross-run: a leaf edit proves the theme still resolves, and a theme edit
+# proves the leaf still lands on it.
+[[rules]]
+match = "scripts/ui/leaf_text.gd*"
+domain = "ui_theme"
+
+[[rules]]
+match = "scripts/ui/ui_theme.gd*"
+domain = "leaf_text"
+
+[[rules]]
+match = "tests/test_ui_leaf_text.gd*"
+domain = "leaf_text"
 
 # The painted confirm the quit and delete questions shared, retired for
 # ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still
@@ -2293,41 +3365,60 @@ domain = "league_ui"
 match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "league_ui"
 
+# Report clip_loading pose (#780). Ahead of league_ui so a loading-state edit
+# stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_report_view.gd*"
-domain = "league_ui"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_podium_view.gd*"
 domain = "league_ui"
 
-# The host's match-launch and result-hold collaborators (#513). They read and
-# drive the scene and the hub, not the league engine, so they stay on the hub's
-# thin wiring domain instead of the broad league rule below.
+# The page book only wires a pose to a sheet's layout/paint; a book edit runs
+# the UI suites that mount those pages, not the whole league sim domain.
+[[rules]]
+match = "scripts/ui/league_book.gd*"
+domain = "league_ui"
+
+# Domestic cups list sheet (#514). Ahead of the broad league_* rule so a cups
+# layout edit runs the UI suites that mount it, not the whole season domain.
+[[rules]]
+match = "scripts/ui/league_cups_sheet.gd*"
+domain = "league_ui"
+
+# Cup hub / bracket / draw / doors (#638 FOLLOWED marks). Ahead of the season
+# catch-all so a FOLLOWED chip edit runs the interest suites, not 42 season ones.
+[[rules]]
+match = "scripts/ui/league_cup_*.gd*"
+domain = "interest_constraints"
+
+# The season podium's Control body and its view model (#514). Ahead of the
+# broad league_* rule so a body edit runs the UI suites that mount it.
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_podium_model.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "tests/test_ui_podium_body.gd*"
+domain = "league_ui"
+
+# Engine-directed report clip build (#780). Ahead of the league catch-all so a
+# director-wait edit stays on goal_clips inside five minutes.
 [[rules]]
 match = "scripts/ui/league_watch.gd*"
-domain = "league_ui"
+domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
 domain = "league_ui"
 
-# The market's own sheets (#453): the transfer hub, deal inspector and news
-# feed ride the deal domain; the season doors they add to stay on league_ui.
-[[rules]]
-match = "scripts/ui/league_transfer_sheet.gd*"
-domain = "market_deals"
-
 [[rules]]
 match = "scripts/ui/league_market_view.gd*"
-domain = "market_deals"
-
-[[rules]]
-match = "scripts/ui/league_deal_sheet.gd*"
-domain = "market_deals"
-
-[[rules]]
-match = "scripts/ui/league_news_sheet.gd*"
 domain = "market_deals"
 
 [[rules]]
@@ -2346,6 +3437,12 @@ domain = "league_ui"
 match = "scripts/ui/league_panel*.gd*"
 domain = "league_ui"
 
+# The report body as a Control tree (#817). Ahead of the report-sheet rule so a
+# board edit stays on the report suites.
+[[rules]]
+match = "scripts/ui/report_board.gd*"
+domain = "report_ui"
+
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
 domain = "league_ui"
@@ -2362,6 +3459,19 @@ domain = "league_ui"
 match = "scripts/ui/league_report_filters.gd*"
 domain = "league_ui"
 
+# The result-block geometry (row heights, columns) the calendar, the plan rows
+# and the report read (#514). Geometry only: the suites that mount those rows
+# cover it, not the season engine.
+[[rules]]
+match = "scripts/ui/league_block.gd*"
+domain = "league_ui"
+
+# Painted event-line chrome removed in favour of ResultEventLine Controls
+# (#514). Keep the deletion on league_ui, not the season catch-all.
+[[rules]]
+match = "scripts/ui/league_marks.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "league_ui"
@@ -2372,15 +3482,22 @@ domain = "league_ui"
 match = "scripts/ui/league_overlay.gd*"
 domain = "league_ui"
 
-# Hub body, extra drawer, plan rows/sheet and sheet geometry (#514). Same
-# budget guard as league_overlay: keep them on league_ui, not the catch-all.
-[[rules]]
-match = "scripts/ui/league_body.gd*"
-domain = "league_ui"
-
 [[rules]]
 match = "scripts/ui/league_extra.gd*"
 domain = "league_ui"
+
+# The league chrome sink (#817): every sheet's draw_*_chrome emits pooled child
+# Controls through it instead of painting the screen. Ahead of the broad
+# league_chrome*.gd* picker rule so a chrome-view edit rides the league suites.
+[[rules]]
+match = "scripts/ui/league_chrome_view.gd*"
+domain = "league_ui"
+
+# Today's Fixtures FOLLOWED chip (#638). Ahead of the plan_* league_ui rule so
+# the interest mark stays on the interest suites.
+[[rules]]
+match = "scripts/ui/league_plan_sheet.gd*"
+domain = "interest_constraints"
 
 [[rules]]
 match = "scripts/ui/league_plan_*.gd*"
@@ -2390,18 +3507,167 @@ domain = "league_ui"
 match = "scripts/ui/league_sheet.gd*"
 domain = "league_ui"
 
+# Picker key legend / chip map lives on LeagueChrome(+Picker); keep it on the
+# picker domain so a key-binding edit does not pull the 40-suite league catch-all.
+[[rules]]
+match = "scripts/ui/league_chrome*.gd*"
+domain = "picker"
+
+# The cup screens and their pooled widgets (#514), ahead of the broad league
+# rule so their Control-tree edits stay inside tier 1.
+[[rules]]
+match = "scripts/ui/league_cup*.gd*"
+domain = "cup_ui"
+
+# FOLLOWED label on the cup-tie Control card (#638). Ahead of cup_* so the chip
+# edit stays on the interest suites.
+[[rules]]
+match = "scripts/ui/cup_tie_card.gd*"
+domain = "interest_constraints"
+
+[[rules]]
+match = "scripts/ui/cup_*.gd*"
+domain = "cup_ui"
+
+[[rules]]
+match = "scripts/ui/chip_pill.gd*"
+domain = "cup_ui"
+
+# The table screen as a Control tree (#514): the board, its rows and headers,
+# the table view/head/side-table geometry, and the paint file it replaced.
+# Ahead of the broad league rule so a table edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/table_*.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_table_*.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_side_table.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "scripts/ui/league_form_columns.gd*"
+domain = "table_ui"
+
+[[rules]]
+match = "tests/test_ui_table_board.gd*"
+domain = "table_ui"
+
+# The stats screen and the board it pools (#514), ahead of the broad league
+# rule so a stats edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_stats_sheet.gd*"
+domain = "stats_ui"
+
+[[rules]]
+match = "scripts/ui/stats_board.gd*"
+domain = "stats_ui"
+
+# The calendar screen and the board it pools (#514), ahead of the broad league
+# rule so a calendar edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "calendar_ui"
+
+[[rules]]
+match = "scripts/ui/league_calendar_board.gd*"
+domain = "calendar_ui"
+
+# The System sheet and the board it pools (#514), ahead of the broad league
+# rule so a system edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_system.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "scripts/ui/system_board.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "tests/test_ui_system_board.gd*"
+domain = "system_ui"
+
+[[rules]]
+match = "tools/league_system_shots.gd*"
+domain = "system_ui"
+
+# The Teams of Interest sheet and the board it pools (#514), ahead of the broad
+# league rule so a shortlist edit stays inside tier 1.
+[[rules]]
+match = "scripts/ui/league_interest_sheet.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "scripts/ui/interest_board.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "tests/test_ui_interest_board.gd*"
+domain = "interest_ui"
+
+[[rules]]
+match = "tools/interest_board_shots.gd*"
+domain = "interest_ui"
+
+# The report body as a Control tree (#817). Ahead of the report-sheet rule so a
+# board edit stays on the report suites.
+[[rules]]
+match = "scripts/ui/report_board.gd*"
+domain = "report_ui"
+
+[[rules]]
+match = "tests/test_ui_report_board.gd*"
+domain = "report_ui"
+
+[[rules]]
+match = "tests/test_ui_league_chrome_view.gd*"
+domain = "league_ui"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "league_ui"
+
+# The result-line cards and lines the match report and the calendar settle
+# (#514). They ride the hub's thin domain with the report sheet above them.
+[[rules]]
+match = "scripts/ui/result_*.gd*"
+domain = "league_ui"
+
+# Report play-door loading gate (#780). Ahead of league_* so a door edit stays
+# on goal_clips inside five minutes.
+[[rules]]
+match = "scripts/ui/league_goal_doors.gd*"
+domain = "goal_clips"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
 
 # Teams of Interest: the shared long-press menu and the HUD/picker entry points.
+# Their own narrow domain so an overlay edit runs the long-press, interest and
+# parity suites, not the 41-suite league group (#514).
 [[rules]]
 match = "scripts/ui/interest_*.gd*"
-domain = "league"
+domain = "interest"
+
+[[rules]]
+match = "ui/components/interest_card.gd*"
+domain = "interest"
 
 [[rules]]
 match = "scripts/ui/date_*.gd*"
 domain = "dates"
+
+[[rules]]
+match = "ui/components/date_tooltip.gd*"
+domain = "dates"
+
+[[rules]]
+match = "tests/test_ui_overlay_widgets.gd*"
+domain = "interest"
 
 [[rules]]
 match = "scripts/view/actor_layer.gd*"
@@ -2488,7 +3754,13 @@ domain = "poisson"
 # its consumer suites inside the tier-1 5 min budget.
 [[rules]]
 match = "tests/support/season_mint.gd*"
-domain = "season_mint"
+domain = "knockout_constraints"
+
+# Named-plant corpus loader: before the support/** catch-all so a loader edit
+# stays on the constraint suites that call TestPlants.
+[[rules]]
+match = "tests/support/plants.gd*"
+domain = "constraint_plants"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
@@ -2503,9 +3775,11 @@ full = true
 match = "playtests/census/**"
 domain = "poisson"
 
+# Map edits re-run the map suite only. Theme domains already expand from the
+# production paths the map names; pulling league_ui here blew the 5 min budget.
 [[rules]]
 match = "tests/impact_map.toml"
-domain = "misc"
+domain = "impact_map"
 
 # The pitch-query suite pins the shared-path reads; editing it re-runs itself
 # with the laws it stands beside.

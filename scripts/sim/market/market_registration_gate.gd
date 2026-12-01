@@ -38,30 +38,34 @@ static func permit(player_id: String, club_id: String) -> Dictionary:
 	var player := MarketRegistration.player_of(player_id)
 	if player.is_empty():
 		return {"ok": false, "state": MarketRegistration.INELIGIBLE,
-			"reason": MarketRegistration.PERMIT}
+			"reason": MarketRegistration.PERMIT, "ovr": 0, "floor": 0}
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	var association := MarketEligibility.association_of_club(club)
 	var nationality := str(player.get("nationality", ""))
+	var ovr := int(player.get("ovr", 0))
+	var floor := MarketEligibility.permit_threshold(association)
 	if association == "" or not MarketEligibility.is_non_eu(nationality, association):
-		return {"ok": true, "state": MarketRegistration.OK, "reason": ""}
-	var threshold := MarketEligibility.permit_threshold(association)
-	if threshold <= 0 or int(player.get("ovr", 0)) >= threshold:
-		return {"ok": true, "state": MarketRegistration.OK, "reason": ""}
+		return {"ok": true, "state": MarketRegistration.OK, "reason": "", "ovr": ovr,
+			"floor": floor}
+	if floor <= 0 or ovr >= floor:
+		return {"ok": true, "state": MarketRegistration.OK, "reason": "", "ovr": ovr,
+			"floor": floor}
 	return {"ok": false, "state": MarketRegistration.INELIGIBLE,
-		"reason": MarketRegistration.PERMIT}
+		"reason": MarketRegistration.PERMIT, "ovr": ovr, "floor": floor}
 
 
 static func register(player_id: String, club_id: String, competition_id: String,
 		kind: String = "permanent", deal_id: String = "", season_index: int = 0,
-		date: String = "", free_agent: bool = false, exempt: bool = false) -> Dictionary:
+		date: String = "", free_agent: bool = false, exempt: bool = false,
+		in_window: bool = false) -> Dictionary:
 	if not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	if club.is_empty():
 		return {"ok": false, "code": "no_club"}
-	if date != "" and not free_agent:
+	if date != "" and not free_agent and not in_window:
 		var country := MarketEligibility.association_of_club(club)
 		if MarketWindows.open_window(date, country).is_empty():
 			return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}

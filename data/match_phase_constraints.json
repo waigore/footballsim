@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-PHASE-01",
+      "text": "Every phase transition is legal and only the listed transitions exist.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-02",
+      "text": "A goal scores once and returns to a kickoff for the conceding side.",
+      "tiers": ["A", "B", "C"],
+      "scope": "goal"
+    },
+    {
+      "id": "C-PHASE-03",
+      "text": "Half-time, full-time, extra time and shootout gates follow the clock and the tie state.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-04",
+      "text": "Each restart has the correct kind and team for the event that caused it.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-05",
+      "text": "The score equals the goal events; shootout kicks never change the score.",
+      "tiers": ["A", "B", "C"],
+      "scope": "full_time"
+    },
+    {
+      "id": "C-PHASE-06",
+      "text": "A sent-off player never returns.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick",
+      "cites": ["C-MATCH-09"]
+    },
+    {
+      "id": "C-PHASE-07",
+      "text": "Offside position at a teammate's kick: in the opponents' half and nearer the goal line than the ball and the second-last opponent.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-08",
+      "text": "Offside position alone is not an offence: only defined involvement is.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-09",
+      "text": "Deliberate play resets the offside phase; a deflection or a save does not.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-10",
+      "text": "A direct goal kick, throw-in or corner does not create an offside offence.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-11",
+      "text": "One whistle per phase: one player count, one team count, one restart, flags cleared.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    }
+  ]
+}

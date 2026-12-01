@@ -9,6 +9,7 @@ const POT_LINE := 14.0
 
 var cache := {}
 var hints := DateHints.new()
+var board := EuropeDrawBoard.new()
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
@@ -46,7 +47,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "europe:draw:skip", "kind": "button", "primary": true,
 			"label": "SKIP THE DRAW", "pinned": true,
 			"rect": Rect2(24.0, door_y, 200.0, UiChrome.tap_h(40.0, touch))})
+	board.size = vp
+	board.settle(items)
 	return items
+
+
+func draw_layer() -> Control:
+	return board
 
 
 func _pots(pots: Array, x: float, y: float, rail: float, touch: bool) -> Array:
@@ -81,74 +88,15 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var title := str(view.get("title", "DRAW"))
 	var caption := "%s · %s" % [str(view.get("short", "")), str(view.get("stage", ""))]
 	LeagueExtra.header(c, vp, fonts, title, caption, 0.0, true, touch)
-
-
-func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		view: Dictionary) -> void:
-	hints.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
 	var fixtures: Array = view.get("fixtures", [])
 	var revealed := int(view.get("revealed", 0))
 	var done := bool(view.get("done", false))
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item.get("kind", "")):
-			"draw_pot":
-				_pot(c, rect, item, fonts)
-			"draw_row":
-				_row(c, rect, item["fixture"], fonts)
-			"button":
-				UiChrome.button(c, cache, rect, str(item.get("label", "")), bold,
-					bool(item.get("primary", false)))
-			"note":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-					str(item.get("label", "")), 11, UiChrome.C_SOFT, med)
 	if done:
-		var door_h: float = UiChrome.tap_h(40.0, bool(view.get("touch", false)))
+		var door_h: float = UiChrome.tap_h(40.0, touch)
 		UiChrome.text(c, Vector2(236.0, vp.y - door_h + 16.0),
 			"DRAW SETTLED  ·  " + FixtureCalendar.day_label(str(view.get("date", ""))),
-			10, UiChrome.C_DIM, bold)
-	if not done and not fixtures.is_empty():
+			10, UiChrome.C_DIM, fonts["bold"])
+	elif not fixtures.is_empty():
 		var shown := mini(revealed, fixtures.size())
 		UiChrome.text_r(c, vp.x - 24.0, HEADER + 24.0,
-			"REVEALING %d / %d" % [shown, fixtures.size()], 9, UiChrome.C_GOLD, bold)
-
-
-func _pot(c: CanvasItem, rect: Rect2, item: Dictionary, fonts: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var index := int(item.get("index", 0))
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_BORDER, 1)
-	UiChrome.text(c, Vector2(rect.position.x + 8.0, rect.position.y + 15.0),
-		"POT %d" % (index + 1), 9, UiChrome.C_GOLD, bold)
-	var pot: Array = item.get("pot", [])
-	var line := rect.position.y + 32.0
-	for club in pot:
-		var row: Dictionary = club
-		var room: float = rect.size.x - 44.0
-		var name: String = LeagueColumns.fit_name(str(row.get("name", "")), med, 9, room)
-		UiChrome.text(c, Vector2(rect.position.x + 8.0, line), name, 9, UiChrome.C_SOFT, med)
-		UiChrome.text_r(c, rect.end.x - 8.0, line, str(row.get("country", "")), 8,
-			UiChrome.C_DIM, bold)
-		line += POT_LINE
-
-
-func _row(c: CanvasItem, rect: Rect2, fixture: Dictionary, fonts: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 4)
-	var y := rect.position.y + rect.size.y * 0.5 + 4.0
-	var home: String = LeagueColumns.fit_name(str(fixture.get("home_name", "")), bold, 11,
-		rect.size.x * 0.42)
-	UiChrome.text(c, Vector2(rect.position.x + 8.0, y), home, 11, UiChrome.C_TEXT, bold)
-	UiChrome.text_c(c, rect.position.x + rect.size.x * 0.5, y, "v", 9, UiChrome.C_DIM, med)
-	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, 11,
-		rect.size.x * 0.42)
-	UiChrome.text(c, Vector2(rect.position.x + rect.size.x * 0.52, y), away, 11,
-		UiChrome.C_TEXT, bold)
-	if int(fixture.get("matchday", 0)) > 0:
-		UiChrome.text_r(c, rect.end.x - 8.0, y, "MD %d" % int(fixture.get("matchday", 0)), 8,
-			UiChrome.C_DIM, bold)
-
-# gd-tools: no cover end
+			"REVEALING %d / %d" % [shown, fixtures.size()], 9, UiChrome.C_GOLD, fonts["bold"])

@@ -103,10 +103,18 @@ static func draw_note(competition_id: String, stage: String = "") -> String:
 	var parts: Array = []
 	if bool(rule.get("regional", false)):
 		parts.append("NORTH AND SOUTH POTS")
-	if str(rule.get("host", "draw")) == "lower":
-		parts.append("THE LOWER CLUB HOSTS")
-	elif str(rule.get("host", "draw")) == "neutral":
-		parts.append("A NEUTRAL VENUE")
+	match str(rule.get("host", "draw")):
+		"lower":
+			parts.append("THE LOWER CLUB HOSTS")
+		"neutral":
+			var venue := str(rule.get("venue", ""))
+			if venue != "":
+				parts.append("%s  ·  NO HOME ADVANTAGE" % venue.to_upper())
+			else:
+				parts.append("A NEUTRAL VENUE")
+		"draw":
+			if stage != "":
+				parts.append("THE FIRST CLUB DRAWN HOSTS")
 	return "  ·  ".join(PackedStringArray(parts)) if not parts.is_empty() \
 		else "AN OPEN DRAW FROM THE SEASON SEED"
 

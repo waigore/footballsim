@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_actions.gd"
+extends "res://scripts/sim/match_engine/match_engine_kicks.gd"
 
 
 const SMOTHER_RADIUS := 2.1
@@ -75,7 +75,10 @@ func _move_players(dt: float) -> void:
 
 		var intensity := clampf(vl / maxf(1.0, p.spd_max), 0.0, 1.0)
 		var per_sec := 0.00055 + intensity * intensity * 0.0026
-		var drain: float = per_sec * dt * p.drain_phy * (0.96 if p.team == home_team else 1.02)
+		var venue_drain: float = 1.0
+		if not neutral_venue:
+			venue_drain = 0.96 if p.team == home_team else 1.02
+		var drain: float = per_sec * dt * p.drain_phy * venue_drain
 		p.stamina = maxf(0.25, p.stamina - drain)
 
 		p.pos.x = clampf(p.pos.x, -3.0, L + 3.0)
@@ -216,6 +219,7 @@ func _ball_interactions(dt: float) -> void:
 				if rng.randf() < HANDBALL_P:
 					_award_handball(q)
 					break
+				var phase: Dictionary = offside_keep_snapshot()
 				var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
 				if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
 					defl = Vector2(teams[q.team]["dir"], rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
@@ -229,6 +233,8 @@ func _ball_interactions(dt: float) -> void:
 				q.cooldown = 0.5
 				_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 				_flash(0.35)
+				if not phase.is_empty():
+					MatchPhaseOffside.audit(self, "keep", phase)
 				break
 
 	if ball.owner_id < 0 and ball.loose_t > 1.2:
@@ -267,6 +273,65 @@ func _ball_interactions(dt: float) -> void:
 
 func _after_owner_checks() -> void:
 	pass
+
+
+func _check_offside_involvement() -> void:
+	if phase != "play" or not offside_active:
+		return
+	var t := offside_phase_team
+	var flagged: Array = []
+	for p in players:
+		if p.offside_flag and p.team == t and not p.sent_off:
+			flagged.append(p)
+	if flagged.is_empty():
+		offside_active = false
+		return
+	var carrier = by_id.get(ball.owner_id, null)
+	var keeper = _gk_of(1 - t)
+	var sight_live: bool = keeper != null and not keeper.sent_off and is_attacking_third(t, ball.pos)
+	for p in flagged:
+		if _offside_challenges(p, carrier):
+			_offside(p, "challenge")
+			return
+		if _offside_blocks_sight(p, keeper, sight_live):
+			_offside(p, "sight")
+			return
+		if _offside_blocks_run(p, t):
+			_offside(p, "run")
+			return
+
+
+func _offside_challenges(p: Player, carrier: Player) -> bool:
+	if carrier == null or carrier.team == p.team or carrier.sent_off:
+		return false
+	if p.pos.distance_to(carrier.pos) > 1.9:
+		return false
+	return _closing_speed(p, carrier) >= 0.5
+
+
+func _offside_blocks_sight(p: Player, keeper: Player, sight_live: bool) -> bool:
+	if not sight_live:
+		return false
+	if ball.pos.distance_to(keeper.pos) < 0.5:
+		return false
+	if not _on_segment(p.pos, ball.pos, keeper.pos):
+		return false
+	return _segment_distance(p.pos, ball.pos, keeper.pos) <= 1.0
+
+
+func _offside_blocks_run(p: Player, t: int) -> bool:
+	for q in players:
+		if q.team == t or q.sent_off:
+			continue
+		if q.pos.distance_to(p.pos) > 1.0:
+			continue
+		if q.target.distance_to(ball.pos) > q.pos.distance_to(ball.pos):
+			continue
+		if not _on_segment(q.pos, p.pos, ball.pos):
+			continue
+		if _segment_distance(q.pos, p.pos, ball.pos) <= 1.0:
+			return true
+	return false
 
 
 func _smother_carrier() -> void:

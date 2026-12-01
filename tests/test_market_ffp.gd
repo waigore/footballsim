@@ -8,6 +8,7 @@ const DATE := "2026-08-20"
 
 var opened: Array = []
 var shared: LeagueSeason = null
+var open_ready := false
 
 
 func before_all() -> void:
@@ -16,6 +17,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_ffp_pristine", "generated", "fixture_days", SEED, ["PL"], false)
+	assert_not_null(built, "the FFP pristine was not created")
+	TestMarketFixture.fund_wage_room(built)
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
 
 
 func after_all() -> void:
@@ -23,6 +30,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	shared = null
+	open_ready = false
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -36,9 +44,9 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
-	TestMarketFixture.fund_wage_room(season)
+	assert_true(open_ready, "the FFP pristine was never minted")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	shared = null
 	return season
@@ -240,7 +248,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 	season.save.set_season(0, "2026-27")
 
 
-func test_the_month_tick_embargoes_and_books() -> void:
+func test_the_month_tick_embargoes_but_never_books() -> void:
 	var season := _fresh("FFP Tick")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
@@ -249,9 +257,8 @@ func test_the_month_tick_embargoes_and_books() -> void:
 	season.save.set_season(1, "2027-28")
 	var out := MarketFFPSanctions.tick(season.save, DATE)
 	assert_gte(int(out.get("embargoed", 0)), 1, "the month tick found no embargoed club")
-	assert_gte(int(out.get("booked", 0)), 1, "the month tick booked no deduction")
 	var pending := MarketFFPSanctions.pending(club_id, competition_id, 2)
-	assert_false(pending.is_empty(), "the tick did not book a next-season deduction")
+	assert_true(pending.is_empty(), "the month tick booked a deduction")
 	season.save.set_season(0, "2026-27")
 
 
@@ -329,7 +336,7 @@ func test_every_ledger_kind_has_exactly_one_ffp_term() -> void:
 		assert_false(seen.has(str(kind)), "%s is counted twice" % str(kind))
 		seen[str(kind)] = name
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
-	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 3, "the cost kinds moved")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 4, "the cost kinds moved")
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
 	assert_eq(str(MarketFFPMeasure.term("mystery")), "", "an unknown kind was given a term")
 
@@ -378,3 +385,196 @@ func _kv_value(page: Dictionary, label: String) -> String:
 			if str((item as Array)[0]) == label:
 				return str((item as Array)[1])
 	return ""
+
+
+func _door_ids(page: Dictionary) -> Array:
+	var out: Array = []
+	for block in page.get("blocks", []):
+		if str((block as Dictionary).get("k", "")) != "door":
+			continue
+		for item in (block as Dictionary).get("items", []):
+			out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+func _news_kinds(club_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT kind FROM market_news WHERE club_id = ? ORDER BY id;", [club_id]):
+		out.append(str(row.get("kind", "")))
+	return out
+
+
+func _settle(save: LeagueSave, date: String) -> Dictionary:
+	return MarketFFPSanctions.settle(save, date)
+
+
+func test_the_settle_books_six_points_for_the_next_season_and_announces_it() -> void:
+	var season := _fresh("FFP Settle Book")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	var out := _settle(season.save, DATE)
+	assert_gte(int(out.get("booked", 0)), 1, "the settle booked no deduction")
+	var pending := MarketFFPSanctions.pending(club_id, competition_id, 2)
+	assert_false(pending.is_empty(), "the settle left no next-season row")
+	assert_eq(int(pending.get("points", 0)), MarketFFPMeasure.deduction_points(),
+		"the settle booked the wrong points")
+	assert_true(_news_kinds(club_id).has(MarketNews.FFP_BOOK), "the settle wrote no book news")
+	season.save.set_season(0, "2026-27")
+
+
+func test_a_club_that_recovers_before_settle_leaves_no_row() -> void:
+	var season := _fresh("FFP Settle Recover")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	MarketFFPSanctions.book_breach(club_id, competition_id, DATE, 1)
+	assert_false(MarketFFPSanctions.pending(club_id, competition_id, 2).is_empty(),
+		"a month tick left no row to void")
+	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
+	var out := _settle(season.save, DATE)
+	assert_gte(int(out.get("voided", 0)), 1, "the settle voided no row")
+	assert_true(MarketFFPSanctions.pending(club_id, competition_id, 2).is_empty(),
+		"a recovered club still carries a pending row")
+	season.save.set_season(0, "2026-27")
+
+
+func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
+	var season := _fresh("FFP Settle Move")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	_settle(season.save, DATE)
+	assert_eq(str(MarketFFPSanctions.pending_for(club_id, 2).get("competition_id", "")),
+		competition_id, "the settle did not book against the club's league")
+	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [club_id])
+	season.save.set_season(2, "2028-29")
+	MarketFFPSanctions.apply_all(season.save)
+	var row := PLDatabase.row(
+		"SELECT competition_id, applied FROM season_penalty WHERE club_id = ? AND season_index = 2;",
+		[club_id])
+	assert_eq(str(row.get("competition_id", "")), "CH",
+		"the applied row did not follow the club into its new league")
+	assert_eq(int(row.get("applied", 0)), 1, "the moved row did not apply")
+	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;", [club_id])
+	season.save.set_season(0, "2026-27")
+
+
+func test_clear_pending_voids_the_row_once_and_never_lifts_the_embargo() -> void:
+	var season := _fresh("FFP Clear")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	_settle(season.save, DATE)
+	assert_false(MarketFFPSanctions.pending(club_id, competition_id, 2).is_empty(),
+		"the settle left no row to clear")
+	var before := _news_kinds(club_id)
+	var out := MarketFFPSanctions.clear_pending(club_id, 2, DATE)
+	assert_true(bool(out.get("ok", false)), "CLEAR PENDING refused a live row")
+	var row := PLDatabase.row(
+		"SELECT voided, voided_on, god FROM season_penalty WHERE club_id = ? AND season_index = 2;",
+		[club_id])
+	assert_eq(int(row.get("voided", 0)), 1, "the row was not voided")
+	assert_eq(str(row.get("voided_on", "")), DATE, "the row carries no void date")
+	assert_eq(str(row.get("god", "")), "clear", "the row carries no god stamp")
+	assert_true(MarketFFPSanctions.pending(club_id, competition_id, 2).is_empty(),
+		"a voided row still reads pending")
+	assert_true(MarketFFPMeasure.embargoed(club_id), "clearing a row lifted the live embargo")
+	assert_eq(_news_kinds(club_id).count(MarketNews.FFP_CLEAR), 1,
+		"clearing wrote %d news rows" % _news_kinds(club_id).count(MarketNews.FFP_CLEAR))
+	assert_true(_news_kinds(club_id).size() == before.size() + 1,
+		"clearing wrote more than one news row")
+	season.save.set_season(0, "2026-27")
+
+
+func test_a_voided_row_does_not_block_the_next_seasons_booking() -> void:
+	var season := _fresh("FFP Clear Rebook")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	_settle(season.save, DATE)
+	MarketFFPSanctions.clear_pending(club_id, 2, DATE)
+	season.save.set_season(2, "2027-28")
+	_breach(club_id, 2)
+	_settle(season.save, DATE)
+	var row := MarketFFPSanctions.pending(club_id, competition_id, 3)
+	assert_false(row.is_empty(), "a cleared row blocked the next season's booking")
+	assert_eq(int(row.get("points", 0)), MarketFFPMeasure.deduction_points(),
+		"the rebooked row carries the wrong points")
+	season.save.set_season(0, "2026-27")
+
+
+func test_the_settle_writes_one_row_per_breach_and_none_for_a_compliant_club() -> void:
+	var season := _fresh("FFP Settle Idempotent")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	_settle(season.save, DATE)
+	var first := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM season_penalty WHERE club_id = ? AND season_index = 2;",
+		[club_id]).get("n", 0))
+	_settle(season.save, DATE)
+	var second := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM season_penalty WHERE club_id = ? AND season_index = 2;",
+		[club_id]).get("n", 0))
+	assert_eq(first, 1, "the settle stacked %d rows" % first)
+	assert_eq(second, 1, "a second settle stacked another row")
+	assert_eq(_news_kinds(club_id).count(MarketNews.FFP_BOOK), 1,
+		"a second settle wrote a second book news row")
+	season.save.set_season(0, "2026-27")
+
+
+func test_the_team_page_reads_the_live_embargo_and_pending_and_offers_clear() -> void:
+	var season := _fresh("FFP Team Page")
+	var club_id := _club()
+	var competition_id := _competition(club_id)
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	var live := WikiModel.page(WikiModel.TEAM, club_id)
+	assert_eq(_kv_value(live, "EMBARGO"), "HEADROOM " + MarketCurrency.format(
+		MarketFinance.ffp_headroom(club_id)), "the team page shows no live embargo")
+	_settle(season.save, DATE)
+	var booked := WikiModel.page(WikiModel.TEAM, club_id)
+	assert_eq(_kv_value(booked, "PENDING −%d" % MarketFFPMeasure.deduction_points()),
+		"NEXT SEASON", "the team page shows no pending deduction")
+	assert_true(_door_ids(booked).has("ffp_clear:" + club_id),
+		"the team page offers no CLEAR PENDING door")
+	MarketFFPSanctions.clear_pending(club_id, 2, DATE)
+	var cleared := WikiModel.page(WikiModel.TEAM, club_id)
+	assert_eq(_kv_value(cleared, "PENDING −%d" % MarketFFPMeasure.deduction_points()), "",
+		"a cleared row still reads PENDING")
+	assert_false(_door_ids(cleared).has("ffp_clear:" + club_id),
+		"a cleared club still offers CLEAR PENDING")
+	assert_eq(_kv_value(cleared, "EMBARGO"), "HEADROOM " + MarketCurrency.format(
+		MarketFinance.ffp_headroom(club_id)), "clearing a row lifted the live embargo line")
+	assert_eq(str(MarketFFPSanctions.league_of(club_id)), competition_id,
+		"the club lost its league")
+	season.save.set_season(0, "2026-27")
+
+
+func test_the_state_change_writes_exactly_one_news_row() -> void:
+	var season := _fresh("FFP State News")
+	var club_id := _club()
+	season.save.set_season(1, "2027-28")
+	_breach(club_id, 1)
+	var first := MarketFFPSanctions.tick(season.save, DATE)
+	assert_gte(int(first.get("announced", 0)), 1, "the breach wrote no embargo news")
+	assert_eq(_news_kinds(club_id).count(MarketNews.FFP_EMBARGO), 1,
+		"the breach wrote %d embargo rows" % _news_kinds(club_id).count(MarketNews.FFP_EMBARGO))
+	MarketFFPSanctions.tick(season.save, DATE)
+	assert_eq(_news_kinds(club_id).count(MarketNews.FFP_EMBARGO), 1,
+		"a held breach wrote a second embargo row")
+	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
+	MarketFFPSanctions.tick(season.save, DATE)
+	assert_eq(_news_kinds(club_id).count(MarketNews.FFP_LIFT), 1,
+		"a recovery wrote no lift row")
+	assert_eq(str(MarketFFPSanctions.stored_state(club_id)).split(":", true, 1)[1],
+		MarketFFP.COMPLIANT, "the stored state did not follow the recovery")
+	season.save.set_season(0, "2026-27")

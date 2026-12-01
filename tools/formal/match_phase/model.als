@@ -1,0 +1,331 @@
+module match_phase
+
+abstract sig Bool {}
+one sig Yes extends Bool {}
+one sig No extends Bool {}
+
+sig Team {}
+
+abstract sig Phase {}
+one sig Play, RestartP, GoalP, HalfT, ETBreak, ShootoutP, FullTime extends Phase {}
+
+abstract sig RestartKind {}
+one sig Kickoff, ThrowIn, Corner, GoalKick, FreeKick, Penalty extends RestartKind {}
+
+abstract sig Cause {}
+one sig GoalCause, BallOut, Foul, PeriodStart extends Cause {}
+
+// One period of the clock: regulation's two, then extra time's two. The index
+// lets half-time, the extra-time break and the shootout gate name the half
+// they close or open.
+enum HalfIndex { First, Second, FirstET, SecondET }
+
+sig Half {
+  index: one HalfIndex,
+  inExtraTime: one Bool
+}
+
+sig Transition {
+  from: one Phase,
+  to: one Phase
+}
+
+sig Gate {
+  from: one Phase,
+  to: one Phase,
+  level: one Bool,
+  allowed: one Bool,
+  requiresWinner: one Bool,
+  closes: lone Half
+}
+
+// The match log. Every goal, restart, shootout kick and sending-off is one row
+// of one chain, so "the event after a goal" has exactly one answer.
+abstract sig Event {
+  next: lone Event,
+  half: one Half,
+  team: one Team
+}
+
+sig Goal extends Event {
+  concededBy: one Team,
+  kickoffTeam: one Team,
+  points: one Int
+}
+
+sig Restart extends Event {
+  cause: one Cause,
+  kind: one RestartKind,
+  entitled: one Team
+}
+
+sig Kick extends Event {
+  countsForScore: one Bool
+}
+
+sig SentOff extends Event {
+  returned: one Bool
+}
+
+sig Score {
+  home: one Int,
+  away: one Int,
+  goalsHome: one Int,
+  goalsAway: one Int
+}
+
+// Who has the ball: the side, whether it is loose, and the logged event that
+// gave it away or won it. A row with no `origin` is possession the match opened
+// with.
+sig Possession {
+  owner: one Team,
+  loose: one Bool,
+  origin: lone Event
+}
+
+sig Offside {
+  inOppHalf: one Bool,
+  nearerThanBall: one Bool,
+  nearerThanSecondLast: one Bool,
+  position: one Bool,
+  involved: one Bool,
+  offence: one Bool,
+  deliberatePlay: one Bool,
+  deflected: one Bool,
+  saved: one Bool,
+  restartKind: one RestartKind,
+  whistles: one Int
+}
+
+fact populated {
+  some Half
+  some Possession
+  some Event
+}
+
+fact legalTransitions {
+  all t: Transition |
+    (t.from = Play implies
+      t.to in RestartP + GoalP + HalfT + ETBreak + ShootoutP + FullTime) and
+    (t.from = RestartP implies
+      t.to in Play + RestartP + HalfT + ETBreak + ShootoutP + FullTime) and
+    (t.from = GoalP implies t.to = RestartP) and
+    (t.from = HalfT implies t.to = RestartP) and
+    (t.from = ETBreak implies t.to = RestartP) and
+    (t.from = ShootoutP implies t.to = FullTime)
+}
+
+fact halfIndex {
+  all h: Half | (h.inExtraTime = Yes) iff (h.index in FirstET + SecondET)
+  all a, b: Half | a.index = b.index implies a = b
+}
+
+fact halfGates {
+  all g: Gate |
+    (g.to = HalfT implies (some g.closes and g.closes.index = First)) and
+    (g.to = ETBreak implies (some g.closes and g.closes.index in Second + FirstET)) and
+    (g.to = ShootoutP implies (some g.closes and g.closes.index in Second + SecondET))
+}
+
+fact shootoutHalf {
+  all k: Kick | k.half.index in Second + SecondET
+}
+
+fact eventChain {
+  some Event
+  one Event - Event.next
+  no e: Event | e in e.^next
+  all e: Event | lone e.~next
+  let head = Event - Event.next | Event = head.*next
+}
+
+fact goalThenKickoff {
+  all g: Goal |
+    some g.next and
+    (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy)
+}
+
+fact goalScoresOnce {
+  all g: Goal |
+    g.team != g.concededBy and g.kickoffTeam = g.concededBy and g.points = 1
+}
+
+fact clockGates {
+  all g: Gate |
+    (g.to = ETBreak implies
+      (g.level = Yes and g.allowed = Yes and g.requiresWinner = Yes)) and
+    (g.to = ShootoutP implies (g.level = Yes and g.requiresWinner = Yes)) and
+    (g.to = HalfT implies g.from = Play)
+}
+
+fact restartCause {
+  all r: Restart |
+    (r.cause = GoalCause implies r.kind = Kickoff) and
+    (r.cause = BallOut implies r.kind in ThrowIn + Corner + GoalKick) and
+    (r.cause = Foul implies r.kind in FreeKick + Penalty) and
+    (r.cause = PeriodStart implies r.kind = Kickoff) and
+    r.team = r.entitled
+}
+
+fact scoreFromGoals {
+  all s: Score | s.home = s.goalsHome and s.away = s.goalsAway
+}
+
+fact scoreFromEvents {
+  all s: Score | plus[s.home, s.away] = #Goal
+}
+
+fact shootoutKicksDoNotScore {
+  all k: Kick | k.countsForScore = No
+}
+
+fact sentOffStaysOff {
+  all s: SentOff | s.returned = No
+}
+
+fact possessionFollowsEvent {
+  all p: Possession | some p.origin implies
+    ((p.origin in Goal) implies
+      (some g: Goal | g = p.origin and p.owner = g.concededBy)) and
+    ((p.origin in Restart) implies
+      (some r: Restart | r = p.origin and p.owner = r.team)) and
+    (not (p.origin in Goal + Restart) implies p.owner = p.origin.team)
+}
+
+fact looseKeepsSide {
+  all p: Possession | p.loose = Yes implies
+    (some p.origin and p.owner = p.origin.team)
+}
+
+fact offsidePosition {
+  all o: Offside |
+    o.position = Yes implies
+      (o.inOppHalf = Yes and o.nearerThanBall = Yes and o.nearerThanSecondLast = Yes)
+}
+
+fact offsideInvolvement {
+  all o: Offside |
+    o.offence = Yes implies (o.position = Yes and o.involved = Yes)
+}
+
+fact offsideReset {
+  all o: Offside |
+    (o.deliberatePlay = Yes implies o.offence = No) and
+    ((o.deflected = Yes or o.saved = Yes) implies o.position = Yes)
+}
+
+fact offsideRestartExempt {
+  all o: Offside |
+    (o.restartKind = GoalKick or o.restartKind = ThrowIn or o.restartKind = Corner)
+    implies o.offence = No
+}
+
+fact oneWhistle {
+  all o: Offside | o.whistles = 1
+}
+
+// C-PHASE-01
+assert C_PHASE_01 {
+  all t: Transition |
+    (t.from = Play implies
+      t.to in RestartP + GoalP + HalfT + ETBreak + ShootoutP + FullTime) and
+    (t.from = RestartP implies
+      t.to in Play + RestartP + HalfT + ETBreak + ShootoutP + FullTime) and
+    (t.from = GoalP implies t.to = RestartP) and
+    (t.from = HalfT implies t.to = RestartP) and
+    (t.from = ETBreak implies t.to = RestartP) and
+    (t.from = ShootoutP implies t.to = FullTime)
+}
+
+// C-PHASE-02
+assert C_PHASE_02 {
+  all g: Goal |
+    g.team != g.concededBy and g.kickoffTeam = g.concededBy and g.points = 1 and
+    (some g.next and
+      (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy))
+}
+
+// C-PHASE-03
+assert C_PHASE_03 {
+  all g: Gate |
+    (g.to = ETBreak implies
+      (g.level = Yes and g.allowed = Yes and g.requiresWinner = Yes and
+        some g.closes and g.closes.index in Second + FirstET)) and
+    (g.to = ShootoutP implies
+      (g.level = Yes and g.requiresWinner = Yes and
+        some g.closes and g.closes.index in Second + SecondET)) and
+    (g.to = HalfT implies
+      (g.from = Play and some g.closes and g.closes.index = First)) and
+    (all k: Kick | k.half.index in Second + SecondET)
+}
+
+// C-PHASE-04
+assert C_PHASE_04 {
+  all r: Restart |
+    (r.cause = GoalCause implies r.kind = Kickoff) and
+    (r.cause = BallOut implies r.kind in ThrowIn + Corner + GoalKick) and
+    (r.cause = Foul implies r.kind in FreeKick + Penalty) and
+    (r.cause = PeriodStart implies r.kind = Kickoff) and
+    r.team = r.entitled
+  all p: Possession | some p.origin and p.origin in Restart
+    implies (some r: Restart | r = p.origin and p.owner = r.team)
+}
+
+// C-PHASE-05
+assert C_PHASE_05 {
+  (all s: Score |
+    s.home = s.goalsHome and s.away = s.goalsAway and
+    plus[s.home, s.away] = #Goal) and
+  (all k: Kick | k.countsForScore = No)
+}
+
+// C-PHASE-06
+assert C_PHASE_06 { all s: SentOff | s.returned = No }
+
+// C-PHASE-07
+assert C_PHASE_07 {
+  all o: Offside |
+    o.position = Yes implies
+      (o.inOppHalf = Yes and o.nearerThanBall = Yes and o.nearerThanSecondLast = Yes)
+}
+
+// C-PHASE-08
+assert C_PHASE_08 {
+  all o: Offside | o.offence = Yes implies (o.position = Yes and o.involved = Yes)
+}
+
+// C-PHASE-09
+assert C_PHASE_09 {
+  all o: Offside |
+    (o.deliberatePlay = Yes implies o.offence = No) and
+    ((o.deflected = Yes or o.saved = Yes) implies o.position = Yes)
+}
+
+// C-PHASE-10
+assert C_PHASE_10 {
+  all o: Offside |
+    (o.restartKind = GoalKick or o.restartKind = ThrowIn or o.restartKind = Corner)
+    implies o.offence = No
+}
+
+// C-PHASE-11
+assert C_PHASE_11 { all o: Offside | o.whistles = 1 }
+
+check C_PHASE_01 for 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_02 for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_03 for 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_04 for 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_05 for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_06 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_07 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_08 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_09 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_10 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_11 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+
+run sanity {
+  some Offside
+  some p: Possession | some p.origin
+  some g: Goal | some g.next
+  some h: Half | h.inExtraTime = No
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 3 Team, 8 Int

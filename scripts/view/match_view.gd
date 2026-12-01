@@ -48,6 +48,7 @@ func sync_overlays(hud_layer: CanvasLayer, dev: DevCapture) -> void:
 	game.hud_scale = float(scales["hud"])
 	game.touch = bool(scales["touch"])
 	game.chrome_scale = float(scales["chrome"])
+	ChromeDensity.sync(game.chrome_scale, game.get_viewport())
 	game.token_scale = float(scales["token"])
 	game.actors.token_scale = game.token_scale
 	game.hud.ui_scale = game.hud_scale

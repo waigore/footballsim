@@ -69,7 +69,8 @@ func recompute() -> void:
 			acc[key] = zero
 	for fx in PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, home_goals, away_goals, competition_id, stage "
-		+ "FROM league_fixture WHERE status = 'played';"
+		+ "FROM league_fixture WHERE status = 'played' AND stage <> ?;",
+		[TieReports.STAGE],
 	):
 		var comp := str(fx.get("competition_id", ""))
 		if LeagueUefa.is_continental(comp) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
@@ -80,6 +81,7 @@ func recompute() -> void:
 			int(fx["home_goals"]), int(fx["away_goals"]), rules, "home")
 		_tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
 			int(fx["away_goals"]), int(fx["home_goals"]), rules, "away")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
 	var season_index := save.season_index()
 	for cid in comps:
@@ -102,6 +104,7 @@ func recompute() -> void:
 		bindings.append(str(parts[0]))
 		bindings.append(str(parts[1]) if parts.size() > 1 else "")
 		PLDatabase.execute(sql, bindings)
+	PLDatabase.transaction("COMMIT;")
 	_apply_penalties(season_index)
 
 

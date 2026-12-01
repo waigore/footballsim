@@ -81,28 +81,3 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 	if col > 0:
 		y += step
 	return y
-
-
-# gd-tools: no cover start
-
-static func draw(c: CanvasItem, cache: Dictionary, names: InterestNames, rect: Rect2,
-		item: Dictionary, fonts: Dictionary, interest: Dictionary) -> void:
-	var fx := block_fixture(item["report"])
-	var bold: Font = fonts["bold"]
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
-	var base: float = rect.position.y + rect.size.y * 0.5 + 4.0
-	var place := cells(rect, fx, bold)
-	var home_id := str(fx.get("home_club_id", ""))
-	var away_id := str(fx.get("away_club_id", ""))
-	InterestNames.run(c, names, home_id, str(place["home"]["text"]),
-		Vector2(float(place["home"]["x"]), base), 12,
-		LeagueInterestMark.ink(interest, home_id), bold)
-	UiChrome.text_c(c, float(place["score"]["x"]), base, str(place["score"]["text"]), 12,
-		UiChrome.C_TEXT, bold)
-	var away_text := str(place["away"]["text"])
-	var away_w: float = UiChrome.text_width(bold, away_text, 12)
-	InterestNames.run(c, names, away_id, away_text,
-		Vector2(float(place["away"]["right"]) - away_w, base), 12,
-		LeagueInterestMark.ink(interest, away_id), bold)
-
-# gd-tools: no cover end

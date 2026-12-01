@@ -23,6 +23,7 @@ const REF_TRAIL := 12.0
 const REF_SIDE := 6.5
 const REF_JOG := 7.6
 const REF_SPRINT := 8.8
+const OFFICIAL_MARGIN := 3.0
 
 
 const HANDBALL_P := 0.055
@@ -81,7 +82,7 @@ class Player:
 	var stats := {
 		"passes": 0, "passes_ok": 0, "shots": 0, "on_target": 0, "goals": 0,
 		"assists": 0, "tackles": 0, "interceptions": 0, "fouls": 0, "saves": 0,
-		"touches": 0, "distance": 0.0, "rating": 6.0,
+		"touches": 0, "distance": 0.0, "rating": 6.0, "offsides": 0,
 	}
 	var involvements := []
 	var trail := []
@@ -129,7 +130,11 @@ class Official:
 var rng = RandomNumberGenerator.new()
 var home_team := 0
 var home_advantage := 0.05
+var neutral_venue := false
+var venue_name := ""
 var seed_value = 4242
+var squad_sides: Dictionary = {}
+var directed := false
 
 var teams: Array = []
 var players: Array = []
@@ -146,6 +151,7 @@ var stoppage_seq := 0
 var clock = 0.0
 var half = 1
 var phase = "play"
+var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
 
@@ -206,6 +212,18 @@ func _gk_of(t: int):
 		if p.team == t and p.is_gk and not p.sent_off:
 			return p
 	return null
+
+
+func venue() -> String:
+	if neutral_venue and venue_name != "":
+		return venue_name
+	return str(teams[0]["data"].get("stadium", ""))
+
+
+func venue_city() -> String:
+	if neutral_venue:
+		return ""
+	return str(teams[0]["data"].get("city", ""))
 
 
 func _last_kicker_name(not_team: int) -> String:

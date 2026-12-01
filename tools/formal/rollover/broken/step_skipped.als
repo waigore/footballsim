@@ -1,6 +1,6 @@
 module rollover_step_skipped
 
-open util/ordering[Step]
+open util/ordering[Step] as ord
 
 sig Step {}
 

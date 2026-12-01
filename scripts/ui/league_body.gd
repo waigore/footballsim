@@ -16,7 +16,10 @@ var content_height := 0.0
 
 var content_width := 0.0
 
-var painter: Callable = Callable()
+var door_layer: Control = null
+
+var _doors: Array = []
+var _pinned_doors: Array = []
 
 
 var frozen := false
@@ -36,9 +39,34 @@ var cue_font: Font = null
 
 const CUE_H := 30.0
 
+var _cue_root: Control = null
+var _cue_fade: Array = []
+var _cue_rule: ColorRect = null
+var _cue_label: Label = null
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	_ensure_doors()
+	_cue_root = Control.new()
+	_cue_root.name = "ScrollCue"
+	_cue_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cue_root)
+	for i in range(5):
+		var band := ColorRect.new()
+		band.name = "Fade%d" % i
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cue_root.add_child(band)
+		_cue_fade.append(band)
+	_cue_rule = ColorRect.new()
+	_cue_rule.name = "Rule"
+	_cue_rule.color = Color(UiTheme.color(&"gold"), 0.85)
+	_cue_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cue_root.add_child(_cue_rule)
+	_cue_label = WikiText.label(_cue_root, "Label", ChromeDensity.read_size(10), true,
+		UiTheme.color(&"gold"))
+	_cue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cue_root.visible = false
 
 
 func _process(_delta: float) -> void:
@@ -63,7 +91,7 @@ func scroll_to(at: float) -> void:
 		return
 	scroll = clamped
 	_sync_layer()
-	queue_redraw()
+	layout_cue()
 
 func hscroll_to(at: float) -> void:
 	var clamped := clampf(at, 0.0, max_hscroll())
@@ -71,7 +99,7 @@ func hscroll_to(at: float) -> void:
 		return
 	hscroll = clamped
 	_sync_layer()
-	queue_redraw()
+	layout_cue()
 
 
 func pan_by(delta: Vector2) -> void:
@@ -106,7 +134,8 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	scroll_to(scroll)
 	hscroll_to(hscroll)
 	_sync_layer()
-	queue_redraw()
+	layout_cue()
+	_settle_doors()
 	return content
 
 
@@ -129,36 +158,95 @@ func attach_layer(layer: Control) -> void:
 
 
 func _sync_layer() -> void:
+	if door_layer != null:
+		door_layer.position = Vector2(-hscroll, -TOP - scroll)
 	if content_layer == null:
 		return
 	content_layer.position = Vector2(-hscroll, -TOP - scroll)
 
 
-func button_rects() -> Array:
-	var out: Array = []
+func _ensure_doors() -> void:
+	if door_layer != null:
+		return
+	door_layer = Control.new()
+	door_layer.name = "Doors"
+	door_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(door_layer)
+
+
+func _settle_doors() -> void:
+	_ensure_doors()
+	var used := 0
 	for item in content:
-		var copy: Dictionary = item.duplicate()
-		var r: Rect2 = item["rect"]
-		copy["rect"] = Rect2(r.position.x - hscroll, r.position.y - scroll, r.size.x, r.size.y)
-		out.append(copy)
-	out.append_array(pinned)
+		var rect: Rect2 = item["rect"]
+		_door_at(_door(used), Rect2(rect.position, rect.size), item)
+		used += 1
+	_hide_from(_doors, used)
+	used = 0
+	for item in pinned:
+		var rect: Rect2 = item["rect"]
+		var pin: Dictionary = item.duplicate()
+		pin["pinned"] = true
+		_door_at(_pinned_door(used), Rect2(rect.position - position, rect.size), pin)
+		used += 1
+	_hide_from(_pinned_doors, used)
+	_sync_layer()
+
+
+func _door_at(door: Control, rect: Rect2, item: Dictionary) -> void:
+	door.position = rect.position
+	door.size = rect.size
+	door.visible = true
+	door.set_meta(&"door", item)
+
+
+func doors() -> Array:
+	if door_layer == null:
+		return []
+	var out: Array = []
+	for door in _doors:
+		var node := door as Control
+		if not node.visible:
+			continue
+		out.append(_door_entry(node,
+			Rect2(node.position + door_layer.position + position, node.size)))
+	for door in _pinned_doors:
+		var node := door as Control
+		if not node.visible:
+			continue
+		out.append(_door_entry(node, Rect2(node.position + position, node.size)))
 	return out
+
+
+static func _door_entry(node: Control, rect: Rect2) -> Dictionary:
+	var entry: Dictionary = (node.get_meta(&"door") as Dictionary).duplicate()
+	entry["rect"] = rect
+	return entry
 
 
 func hit(p: Vector2) -> String:
 	if frozen:
 		return ""
-	for i in range(pinned.size() - 1, -1, -1):
-		if (pinned[i]["rect"] as Rect2).has_point(p):
-			return str(pinned[i]["id"])
-	var inside := Rect2(position, size).has_point(p)
-	if not inside:
+	var at := p - position
+	for i in range(_pinned_doors.size() - 1, -1, -1):
+		var door := _pinned_doors[i] as Control
+		if not door.visible or not Rect2(door.position, door.size).has_point(at):
+			continue
+		var found := str((door.get_meta(&"door") as Dictionary).get("id", ""))
+		if found != "":
+			return found
+	if not Rect2(Vector2.ZERO, size).has_point(at):
 		return ""
-	var items := button_rects()
-	for i in range(items.size() - 1, -1, -1):
-		var item: Dictionary = items[i]
-		if str(item["id"]) != "" and (item["rect"] as Rect2).has_point(p):
-			return str(item["id"])
+	if door_layer == null:
+		return ""
+	var layer_at := at - door_layer.position
+	for i in range(_doors.size() - 1, -1, -1):
+		var door := _doors[i] as Control
+		if not door.visible or not Rect2(door.position, door.size).has_point(layer_at):
+			continue
+		var found := str((door.get_meta(&"door") as Dictionary).get("id", ""))
+		if found != "":
+			return found
 	return ""
 
 func more_below() -> bool:
@@ -167,29 +255,51 @@ func more_below() -> bool:
 # gd-tools: no cover start
 
 
-func _draw() -> void:
-	if painter.is_valid():
-		draw_set_transform(Vector2(-hscroll, -position.y - scroll))
-		painter.call(self)
-		draw_set_transform(Vector2.ZERO)
-	if not more_below():
+func layout_cue() -> void:
+	if _cue_root == null:
 		return
-	_draw_cue()
-
-
-func _draw_cue() -> void:
+	var shown := more_below()
+	_cue_root.visible = shown
+	if not shown:
+		return
+	_cue_root.move_to_front()
 	var h := CUE_H
 	var top := size.y - h
-	for i in range(5):
+	for i in range(_cue_fade.size()):
 		var t := float(i) / 5.0
-		draw_rect(Rect2(0.0, top + float(i) * h / 5.0, size.x, h / 5.0 + 1.0),
-			Color(0.012, 0.020, 0.026, 0.94 * t))
-	var font: Font = cue_font if cue_font != null else UiChrome.fonts()["bold"]
+		var band := _cue_fade[i] as ColorRect
+		band.position = Vector2(0.0, top + float(i) * h / 5.0)
+		band.size = Vector2(size.x, h / 5.0 + 1.0)
+		band.color = Color(UiTheme.color(&"bg"), 0.94 * t)
 	var rule_w := 22.0
-	var cx := size.x * 0.5
-	draw_rect(Rect2(cx - rule_w * 0.5, size.y - 4.0, rule_w, 2.0), Color(0.96, 0.78, 0.30, 0.85))
-	var label := "MORE BELOW"
-	var at := Vector2(cx - UiChrome.text_width(font, label, 10) * 0.5, size.y - 8.0)
-	UiChrome.text(self, at, label, 10, UiChrome.C_GOLD, font)
+	_cue_rule.position = Vector2(size.x * 0.5 - rule_w * 0.5, size.y - 4.0)
+	_cue_rule.size = Vector2(rule_w, 2.0)
+	WikiText.fill(_cue_label, "MORE BELOW", Vector2(0.0, size.y - 8.0), size.x)
 
 # gd-tools: no cover end
+
+
+func _door(index: int) -> Control:
+	while _doors.size() <= index:
+		var door := Control.new()
+		door.name = "Door%d" % _doors.size()
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ensure_doors()
+		door_layer.add_child(door)
+		_doors.append(door)
+	return _doors[index] as Control
+
+
+func _pinned_door(index: int) -> Control:
+	while _pinned_doors.size() <= index:
+		var door := Control.new()
+		door.name = "PinnedDoor%d" % _pinned_doors.size()
+		door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(door)
+		_pinned_doors.append(door)
+	return _pinned_doors[index] as Control
+
+
+func _hide_from(pool: Array, used: int) -> void:
+	for i in range(used, pool.size()):
+		(pool[i] as Control).visible = false

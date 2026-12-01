@@ -247,20 +247,125 @@ func test_a_season_end_trigger_converts_and_return_writes_history() -> void:
 	assert_eq(str(spell.get("to_date", "")), "2027-05-31", "the return wrote no history")
 
 
-func test_a_loan_returns_after_the_loanee_s_last_fixture() -> void:
-	var season := _fresh("Loan Fixtures")
+func test_a_loan_returns_on_its_end_date_while_fixtures_remain() -> void:
+	var season := _fresh("Loan End Date")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {"end_date": "2027-01-31"})
+	assert_true(bool(out.get("ok", false)), "the winter loan did not seal")
+	var early := MarketLoans.review(season.save, "2027-01-30")
+	assert_eq(int(early.get("returned", 0)), 0, "the loan returned before its end date")
+	assert_eq(_player_club(player), loanee, "the loanee lost him before the end date")
+	var on_day := MarketLoans.review(season.save, "2027-01-31")
+	assert_eq(int(on_day.get("returned", 0)), 1, "the loan did not return on its end date")
+	assert_eq(_player_club(player), parent, "the end date did not bring him home")
+
+
+func test_a_loan_end_past_the_season_returns_at_the_season_end() -> void:
+	var season := _fresh("Loan Season End")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {"end_date": "2027-07-01"})
+	assert_true(bool(out.get("ok", false)), "the long loan did not seal")
+	var stop := MarketLoanObligations.season_end(season.save)
+	assert_true(stop != "", "the season has no end date")
+	var before := MarketLoans.review(season.save, FixtureCalendar.add_days(stop, -1))
+	assert_eq(int(before.get("returned", 0)), 0, "the loan returned before the season end")
+	var on_stop := MarketLoans.review(season.save, stop)
+	assert_eq(int(on_stop.get("returned", 0)), 1, "the loan stayed past the season end")
+	assert_eq(_player_club(player), parent, "the season-end backstop did not bring him home")
+
+
+func test_a_same_day_season_end_buy_out_converts_instead_of_returning() -> void:
+	var season := _fresh("Loan Same Day")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {
+		"end_date": "2027-07-01", "option_kind": "obligation", "buy_fee": 2_000_000,
+		"trigger_kind": "season_end", "trigger_value": ""})
+	assert_true(bool(out.get("ok", false)), "the season-end obligation loan did not seal")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
+	var stop := MarketLoanObligations.season_end(season.save)
+	var reviewed := MarketLoans.review(season.save, stop)
+	assert_eq(int(reviewed.get("converted", 0)), 1, "the season-end buy-out did not fire")
+	assert_eq(int(reviewed.get("returned", 0)), 0, "the loan returned instead of converting")
+	var loan := MarketLoanRecords.load(str(out.get("loan", "")))
+	assert_eq(str(loan.get("status", "")), MarketLoanRecords.CONVERTED,
+		"the same-day buy-out did not sign")
+	assert_eq(_player_club(player), loanee, "the conversion did not keep him at the loanee")
+
+
+func test_god_can_recall_on_a_closed_window() -> void:
+	var season := _fresh("Loan Recall")
 	var parent := _club_in("PL", 0)
 	var loanee := _club_in("PL", 1)
 	var player := _player_at(parent)
 	var out := _loan(season, parent, loanee, player)
-	assert_true(bool(out.get("ok", false)), "the loan did not seal")
-	var last := str(PLDatabase.row(
-		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE home_club_id = ? OR away_club_id = ?;",
-		[loanee, loanee]).get("d", ""))
-	assert_true(last != "", "the loanee has no fixture")
-	var reviewed := MarketLoans.review(season.save, last)
-	assert_eq(int(reviewed.get("returned", 0)), 1, "the loan did not return after the last fixture")
-	assert_eq(_player_club(player), parent, "the loanee kept him past his last fixture")
+	assert_true(bool(out.get("ok", false)), "the recall loan did not seal")
+	var recalled := MarketLoans.recall(str(out.get("loan", "")), CLOSED)
+	assert_eq(str(recalled.get("state", "")), MarketLoanRecords.RETURNED,
+		"the god recall did not return the loan")
+	assert_eq(_player_club(player), parent, "the recalled player is still at the loanee")
+	var loan := MarketLoanRecords.load(str(out.get("loan", "")))
+	assert_eq(str(loan.get("return_reason", "")), "god_recall", "the recall left no god reason")
+
+
+func test_a_recall_through_a_compulsory_buy_is_refused() -> void:
+	var season := _fresh("Loan Recall Obligation")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {
+		"option_kind": "obligation", "buy_fee": 2_000_000,
+		"trigger_kind": "appearances_n", "trigger_value": "10"})
+	assert_true(bool(out.get("ok", false)), "the obligation loan did not seal")
+	var refused := MarketLoans.recall(str(out.get("loan", "")), DATE)
+	assert_false(bool(refused.get("ok", true)), "the recall cut through the obligation")
+	assert_eq(str(refused.get("reason", "")), "recall_obligation", "the recall named another reason")
+	assert_eq(str(MarketLoanRecords.load(str(out.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.ACTIVE, "the refused recall changed the loan")
+
+
+func test_a_parent_sale_while_loaned_is_refused() -> void:
+	var season := _fresh("Loan Parent Sale")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player)
+	assert_true(bool(out.get("ok", false)), "the sale loan did not seal")
+	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var third := _club_in("PL", 2)
+	var terms := {"fee": 1_000_000, "wage": maxi(wage, 5000), "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var opened := MarketDeals.propose(season.save, parent, third, player, terms, DATE)
+	var agreed := MarketDeals.agree(str(opened.get("deal", "")), DATE, {})
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.NOT_AT_CLUB,
+		"the parent sold a player who is out on loan")
+
+
+func test_a_returned_loan_reopens_its_cap_slots() -> void:
+	var season := _fresh("Loan Caps Reopen")
+	var parent := _club_in("PL", 0)
+	var squad := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 7;", [parent])
+	assert_gte(squad.size(), 7, "the parent has too few players for the reopen test")
+	var lent: Array = []
+	for i in range(6):
+		var out := _loan(season, parent, _club_in("PL", i + 1), str(squad[i]["id"]))
+		assert_true(bool(out.get("ok", false)), "loan %d did not seal" % i)
+		lent.append(str(out.get("loan", "")))
+	assert_eq(MarketLoans.return_loan(str(lent[0]), DATE).get("state", ""),
+		MarketLoanRecords.RETURNED, "the first loan did not return")
+	var seventh := MarketLoans.propose(season.save, parent, _club_in("PL", 7),
+		str(squad[6]["id"]), _terms(str(squad[6]["id"])), DATE)
+	var sealed := MarketLoans.seal(str(seventh.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)),
+		"a returned loan kept the parent's out slot: %s" % str(sealed.get("reason", "")))
 
 
 func test_an_obligation_with_negative_cash_still_commits() -> void:
@@ -278,6 +383,119 @@ func test_an_obligation_with_negative_cash_still_commits() -> void:
 	assert_eq(fired, 1, "the obligation did not fire with the loanee in debt")
 	assert_eq(_player_club(player), loanee, "the debt blocked the obligation")
 	assert_lt(MarketFinance.cash(loanee), 0, "the deal did not let the cash go negative")
+
+
+func test_an_option_never_auto_fires_from_a_trigger() -> void:
+	var season := _fresh("Loan Option Auto")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {
+		"option_kind": "option", "buy_fee": 1_000_000,
+		"trigger_kind": "appearances_n", "trigger_value": "1"})
+	assert_true(bool(out.get("ok", false)), "the option loan did not seal")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals) VALUES (?, 'PL', ?, 0, 5, 0);", [player, loanee])
+	assert_eq(MarketLoans.fire_obligations(season.save, "2026-10-01"), 0,
+		"an option auto-fired from its trigger")
+	assert_eq(str(MarketLoanRecords.load(str(out.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.ACTIVE, "the option left the active list")
+
+
+func test_an_obligation_needs_a_trigger() -> void:
+	var season := _fresh("Loan Obligation Trigger")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var refused := MarketLoanRules.validate(season.save, parent, loanee, player,
+		_terms(player, {"option_kind": "obligation", "buy_fee": 1_000_000,
+			"trigger_kind": ""}), DATE)
+	assert_eq(str(refused.get("code", "")), MarketLoanRules.BUY_TERMS,
+		"an obligation without a trigger was allowed")
+
+
+func test_a_trigger_on_a_none_loan_never_converts() -> void:
+	var season := _fresh("Loan None Trigger")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {
+		"buy_fee": 1_000_000, "trigger_kind": "season_end", "trigger_value": ""})
+	assert_true(bool(out.get("ok", false)), "the plain loan with a trigger did not seal")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE status <> 'played';")
+	assert_eq(MarketLoans.fire_obligations(season.save, "2027-05-24"), 0,
+		"a loan with no buy path auto-converted")
+	assert_eq(str(MarketLoanRecords.load(str(out.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.ACTIVE, "the plain loan left the active list")
+
+
+func test_god_exercises_an_option_through_the_permanent_path() -> void:
+	var season := _fresh("Loan Option")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [loanee])
+	MarketSandbox.fund_wage_room()
+	var out := _loan(season, parent, loanee, player, {
+		"option_kind": "option", "buy_fee": 2_000_000, "trigger_kind": ""})
+	assert_true(bool(out.get("ok", false)), "the option loan did not seal")
+	var before := MarketFinance.cash(loanee)
+	var exercised := MarketLoans.exercise_option(str(out.get("loan", "")), DATE)
+	assert_eq(str(exercised.get("state", "")), MarketLoanRecords.CONVERTED,
+		"god could not exercise the option")
+	assert_eq(_player_club(player), loanee, "the option move did not land")
+	var deal := MarketDealRecords.load(str(exercised.get("deal", "")))
+	assert_eq(str(deal.get("kind", "")), "loan_option", "the option is not a loan_option deal")
+	assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED, "the option deal did not sign")
+	assert_eq(MarketFinance.cash(loanee), before - 2_000_000,
+		"the option did not pay the buy fee")
+
+
+func test_an_option_pays_under_normal_cash_rules() -> void:
+	var season := _fresh("Loan Option Poor")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	var out := _loan(season, parent, loanee, player, {
+		"option_kind": "option", "buy_fee": 2_000_000, "trigger_kind": ""})
+	assert_true(bool(out.get("ok", false)), "the option loan did not seal")
+	PLDatabase.execute("UPDATE club_finance SET cash = 0 WHERE club_id = ?;", [loanee])
+	var exercised := MarketLoans.exercise_option(str(out.get("loan", "")), DATE)
+	assert_false(str(exercised.get("state", "")) == MarketLoanRecords.CONVERTED,
+		"an option converted with no cash to pay the fee")
+	assert_eq(str(exercised.get("reason", "")), MarketDealRules.NO_CASH,
+		"the refused option named another reason")
+	assert_eq(str(MarketLoanRecords.load(str(out.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.ACTIVE, "a refused option left the active list")
+
+
+func test_the_market_ai_exercises_an_option_only_by_need() -> void:
+	var season := _fresh("Loan Ai Option")
+	var parent := _club_in("PL", 0)
+	var loanee := _club_in("PL", 1)
+	var player := _player_at(parent)
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [loanee])
+	MarketSandbox.fund_wage_room()
+	var group := MarketNeeds.group_of(str(PLDatabase.row(
+		"SELECT pos FROM player WHERE id = ?;", [player]).get("pos", "")))
+	var need := int(MarketNeeds.required().get(group, 0))
+	var squad := PLDatabase.rows("SELECT id FROM player WHERE club_id = ? AND id <> ? "
+		+ "ORDER BY ovr DESC;", [loanee, player])
+	var keep := maxi(need - 1, 0)
+	for i in range(keep, squad.size()):
+		var moved := str((squad[i] as Dictionary).get("id", ""))
+		PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [moved])
+	MarketNeeds.invalidate()
+	var out := _loan(season, parent, loanee, player, {
+		"option_kind": "option", "buy_fee": 2_000_000, "trigger_kind": ""})
+	assert_true(bool(out.get("ok", false)), "the AI option loan did not seal")
+	assert_true(MarketLoanObligations.need_positive(MarketLoanRecords.load(
+		str(out.get("loan", "")))), "the loanee reads no need for the group")
+	var exercised := MarketLoanObligations.exercise_options(season.save, DATE)
+	assert_eq(exercised, 1, "the AI did not exercise the option it needs")
+	assert_eq(str(MarketLoanRecords.load(str(out.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.CONVERTED, "the AI option did not convert")
 
 
 func test_the_isolation_holds_without_the_ai_or_news_module() -> void:
@@ -404,8 +622,10 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 	assert_false(MarketLoanRegister.apply({
 		"player_id": "", "loanee_club_id": "", "parent_club_id": "", "id": "",
 		"season_index": 0}), "an empty loan registration still applied")
-	assert_false(MarketLoanObligations.last_fixture_passed("", DATE),
-		"an empty loanee still passed its last fixture")
+	assert_eq(str(MarketLoans.recall("", DATE).get("reason", "")), "no_loan",
+		"an empty loan recalled")
+	assert_true(MarketLoanObligations.season_end(null) == "",
+		"a null save still held a season end")
 	assert_true(MarketLoanObligations.linked_payload(null).is_empty(),
 		"a null save still held a linked payload")
 	assert_false(MarketLoanObligations.season_over(null, DATE),
@@ -435,6 +655,9 @@ func test_position_and_promotion_triggers_share_one_season() -> void:
 		"option_kind": "obligation", "buy_fee": 1_000_000,
 		"trigger_kind": "league_position", "trigger_value": "99"})
 	assert_true(bool(position.get("ok", false)), "the position loan did not seal")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id = 'PL' AND status <> 'played';")
+	season.record.standings.recompute()
 	assert_eq(MarketLoans.fire_obligations(season.save, "2026-10-01"), 1,
 		"the league-position trigger did not fire inside the top 99")
 	assert_eq(_player_club(position_player), loanee, "the position move did not land")

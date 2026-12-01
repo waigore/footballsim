@@ -46,6 +46,18 @@ static func breaches_for(domain: String) -> Array:
 	return out
 
 
+static func unique(found: Array) -> Array:
+	var out: Array = []
+	var seen := {}
+	for item in found:
+		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		out.append(item)
+	return out
+
+
 static func clear() -> void:
 	if PLDatabase.get_db() == null:
 		return

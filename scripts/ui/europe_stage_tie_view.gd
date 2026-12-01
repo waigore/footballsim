@@ -1,0 +1,52 @@
+class_name EuropeStageTieView
+extends RefCounted
+
+
+static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
+		names: InterestNames) -> void:
+	WikiText.style_panel(panel, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"), 1)
+	var tie: Dictionary = item["tie"]
+	var touch := bool(view.get("touch", false))
+	var line := 18.0 if touch else 16.0
+	var step := 20.0 if touch else 16.0
+	for i in range(2):
+		var side := "home" if i == 0 else "away"
+		var club := str(tie.get(side, ""))
+		var club_name := str(tie.get(side + "_name", club))
+		var winner := str(tie.get("winner", "")) == club and club != ""
+		var label := panel.get_node("Side%d" % i) as Label
+		label.add_theme_color_override("font_color",
+			UiTheme.color(&"gold") if winner else UiTheme.color(&"text"))
+		WikiText.fill(label, LeagueColumns.fit_name(club_name, UiTheme.bold(),
+			EuropeChromeParts.TIE_NAME_SIZE, rect.size.x - 80.0), Vector2(8.0, line),
+			maxf(rect.size.x - 80.0, 0.0))
+		line += step
+		if names != null and club != "":
+			names.add(Rect2(rect.position.x + 8.0, rect.position.y + line - step - 11.0,
+				maxf(rect.size.x - 80.0, 0.0), 13.0), club)
+	var bottom := rect.size.y - 8.0
+	var tail := panel.get_node("Tail") as Label
+	var followed := not bool(tie.get("played", false)) and bool(tie.get("followed", false))
+	var badge_text := LeagueEuropeTies.drop_label(tie.get("drop", {}))
+	var badge_ink := UiTheme.color(&"danger")
+	if badge_text == "":
+		badge_text = LeagueEuropeTies.arrival_label(tie.get("arrival", {}))
+		badge_ink = UiTheme.color(&"uecl")
+	if followed:
+		tail.add_theme_color_override("font_color", UiTheme.color(&"ink"))
+		WikiText.right(tail, "FOLLOWED", rect.size.x - 8.0, bottom)
+	elif badge_text != "":
+		tail.add_theme_color_override("font_color", badge_ink)
+		WikiText.right(tail, badge_text, rect.size.x - 8.0, bottom)
+	else:
+		var status := LeagueEuropeStage._status(tie)
+		tail.add_theme_color_override("font_color",
+			UiTheme.color(&"gold") if status == "▶" else UiTheme.color(&"dim"))
+		WikiText.right(tail, status, rect.size.x - 8.0, bottom)
+	var agg := panel.get_node("Agg") as Label
+	agg.visible = not followed
+	if agg.visible:
+		var legs := LeagueEuropeStage._legs(tie)
+		var total := str(tie.get("agg", "—"))
+		WikiText.fill(agg, ("AGG " + total + "  ·  " + legs) if legs != "" else "AGG " + total,
+			Vector2(8.0, bottom), maxf(rect.size.x - 90.0, 0.0))

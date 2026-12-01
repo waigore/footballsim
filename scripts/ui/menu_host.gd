@@ -66,6 +66,10 @@ func league_active() -> bool:
 func league_holding() -> bool:
 	return league != null and league.is_holding()
 
+
+func season_waiting() -> bool:
+	return league != null and league.season != null
+
 func open_league_menu() -> void:
 	if league != null:
 		league.open_wizard()
@@ -83,7 +87,7 @@ func open_menu() -> void:
 	if input != null:
 		input.hide_chrome()
 	if shell != null:
-		shell.nav.open_menu(match_port.match_started())
+		shell.nav.open_menu(match_port.match_started(), season_waiting())
 
 func open_settings() -> void:
 	var wiki = port.wiki()

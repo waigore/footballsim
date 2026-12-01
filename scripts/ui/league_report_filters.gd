@@ -86,4 +86,4 @@ static func _comp_label(competition_id: String, width: float) -> String:
 	var row := PLRepository.shared().competition(competition_id)
 	if row.is_empty():
 		return competition_id.substr(0, 6)
-	return LeagueChrome.competition_chip_label(row, width)
+	return LeagueChromePicker.competition_chip_label(row, width)

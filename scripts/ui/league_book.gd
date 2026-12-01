@@ -2,9 +2,6 @@ class_name LeagueBook
 extends RefCounted
 
 
-var cache := {}
-
-
 var hints := DateHints.new()
 
 
@@ -24,14 +21,19 @@ func _init() -> void:
 
 	report_sheet.hints = hints
 	report_sheet.names = names
+	report_sheet.board.hints = hints
+	report_sheet.board.names = names
 	calendar.hints = hints
 	calendar.names = names
-	calendar.cache = cache
 	podium.hints = hints
 
 
 func table_layout(vp: Vector2, view: Dictionary) -> Array:
-	return table.layout(vp, view)
+	var items: Array = table.layout(vp, view)
+	names.clear()
+	for zone in table.board.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
+	return items
 
 
 func calendar_layout(vp: Vector2, view: Dictionary) -> Array:
@@ -41,8 +43,23 @@ func calendar_layout(vp: Vector2, view: Dictionary) -> Array:
 func report_layout(vp: Vector2, view: Dictionary) -> Array:
 	return report_sheet.layout(vp, view)
 
+
+func calendar_layer() -> Control:
+	return calendar.calendar_layer()
+
+
+func report_layer() -> Control:
+	return report_sheet.report_layer()
+
+func table_layer() -> Control:
+	return table.board
+
 func podium_layout(vp: Vector2, view: Dictionary) -> Array:
 	return podium.layout(vp, view)
+
+
+func podium_layer() -> Control:
+	return podium.body
 
 
 func frame_height(view: Dictionary) -> float:
@@ -58,31 +75,18 @@ func draw_table_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dict
 		hints: DateHints) -> void:
 	table.draw_chrome(c, vp, fonts, view, hints)
 
-func draw_table_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	table.draw_body(c, vp, fonts, items, view, names)
-
 
 func draw_calendar_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	calendar.draw_chrome(c, vp, fonts, view, hints)
 
-func draw_calendar_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	calendar.draw_body(c, vp, fonts, items, view)
-
-
 func draw_report_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	report_sheet.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_report_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	report_sheet.draw_body(c, vp, fonts, items, view)
 
 
 func draw_podium_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	podium.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_podium_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	podium.draw_body(c, vp, fonts, items, view)
 
 # gd-tools: no cover end

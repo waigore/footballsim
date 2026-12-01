@@ -50,6 +50,34 @@
       "tiers": ["A", "B", "C"],
       "scope": "yellow",
       "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-08",
+      "text": "No stranded ban: every pending suspension row names a competition the player's club plays, or is due to lapse at the next boundary; no row survives a boundary that no fixture can serve.",
+      "tiers": ["A", "B", "C"],
+      "scope": "rehome",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-09",
+      "text": "A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count.",
+      "tiers": ["A", "B", "C"],
+      "scope": "rehome",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-10",
+      "text": "Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture.",
+      "tiers": ["A", "B", "C"],
+      "scope": "rehome",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-11",
+      "text": "An accumulation ban stays in its association; a red or second-yellow ban may cross one.",
+      "tiers": ["A", "B", "C"],
+      "scope": "rehome",
+      "owner": "availability"
     }
   ]
 }

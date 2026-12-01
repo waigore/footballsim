@@ -1,7 +1,8 @@
 # Constraint registries
 
 One schema, one checker, one owner per shared fact (#676). The market stack is
-the template; the six season domains reuse it.
+the template; the six season domains reuse it, interest adds the follow
+rule, and knockout adds the watched decider.
 
 ## Files
 
@@ -15,6 +16,7 @@ the template; the six season domains reuse it.
 | `tools/check_<domain>_constraints.py` | Thin CLIs |
 | `tools/check_constraints_all.py` | Cross-domain pass |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
+| `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 
 ## Registry shape
 
@@ -31,6 +33,8 @@ the template; the six season domains reuse it.
 - `cites` names a fact another domain owns. It resolves against the ownership
   map, never against another registry, so a domain never blocks a sibling.
 - Empty `tiers` needs `deferred.unblocked_by`.
+- Tier `C` without `A` needs the same deferred block (model-ahead gap).
+- Every live tier-C id needs a non-miss plant with `alloy.broken`.
 
 ## Citations
 

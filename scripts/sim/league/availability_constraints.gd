@@ -1,12 +1,11 @@
 class_name AvailabilityConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow"]
-const WORLD_SCOPES := ["settle", "boundary", "yellow"]
-const META_KEY := "availability_constraint_breaches"
-const CAP := 64
+const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow", "rehome"]
+const WORLD_SCOPES := ["settle", "boundary", "yellow", "rehome"]
+const DOMAIN := "availability"
 
 const KIND_INJURY := "injury"
 const KIND_SUSPENSION := "suspension"
@@ -18,6 +17,10 @@ const ID_SETTLE := "C-AVAIL-04"
 const ID_BOUNDARY := "C-AVAIL-05"
 const ID_LEAGUE_ONLY := "C-AVAIL-06"
 const ID_LEAGUE_LENGTH := "C-AVAIL-07"
+const ID_NO_STRANDED := "C-AVAIL-08"
+const ID_SERVED_ONCE := "C-AVAIL-09"
+const ID_PRINT_PITCH := "C-AVAIL-10"
+const ID_ASSOCIATION := "C-AVAIL-11"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -70,77 +73,26 @@ static func breach(id: String, detail: String) -> Dictionary:
 
 
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var text := FileAccess.get_file_as_string("res://data/availability_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	return out
+	return ConstraintRegistry.counts("availability")
 
 
 static func checked_ids() -> Array:
 	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
-		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH]
+		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH, ID_NO_STRANDED, ID_SERVED_ONCE, ID_PRINT_PITCH,
+		ID_ASSOCIATION]
 
 
 static func breaches() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
-	if row.is_empty():
-		return []
-	var parsed: Variant = JSON.parse_string(str(row.get("value", "[]")))
-	return parsed if parsed is Array else []
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [META_KEY])
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "availability constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
-
-
-static func _unique(found: Array) -> Array:
-	var out: Array = []
-	var seen := {}
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(item)
-	return out
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _record(found: Array) -> void:
-	var kept := breaches()
-	var known := {}
-	for item in kept:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		kept.append({"id": str(item.get("id", "")), "detail": str(item.get("detail", ""))})
-	while kept.size() > CAP:
-		kept.pop_front()
-	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
-		[META_KEY, JSON.stringify(kept)])
+	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)
