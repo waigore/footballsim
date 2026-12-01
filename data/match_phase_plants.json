@@ -3,181 +3,111 @@
   "plants": [
     {
       "name": "illegal_phase_transition",
-      "expected": [
-        "C-PHASE-01"
-      ],
+      "expected": ["C-PHASE-01"],
       "scope": "tick",
-      "alloy": {
-        "broken": "illegal_transition"
-      }
+      "alloy": {"broken": "illegal_transition"}
     },
     {
       "name": "goal_wrong_kickoff",
-      "expected": [
-        "C-PHASE-02"
-      ],
+      "expected": ["C-PHASE-02"],
       "scope": "tick",
-      "alloy": {
-        "broken": "goal_wrong_kickoff"
-      }
+      "alloy": {"broken": "goal_wrong_kickoff"}
     },
     {
       "name": "open_period_gate",
-      "expected": [
-        "C-PHASE-03"
-      ],
+      "expected": ["C-PHASE-03"],
       "scope": "tick",
-      "alloy": {
-        "broken": "open_gate"
-      }
+      "alloy": {"broken": "open_gate"}
     },
     {
       "name": "restart_wrong_cause",
-      "expected": [
-        "C-PHASE-04"
-      ],
+      "expected": ["C-PHASE-04"],
       "scope": "tick",
-      "alloy": {
-        "broken": "restart_cause"
-      }
+      "alloy": {"broken": "restart_cause"}
     },
     {
       "name": "score_drift",
-      "expected": [
-        "C-PHASE-05"
-      ],
+      "expected": ["C-PHASE-05"],
       "scope": "tick",
-      "alloy": {
-        "broken": "score_drift"
-      }
+      "alloy": {"broken": "score_drift"}
     },
     {
       "name": "sendoff_returns",
-      "expected": [
-        "C-PHASE-06"
-      ],
+      "expected": ["C-PHASE-06"],
       "scope": "tick",
-      "alloy": {
-        "broken": "sendoff_return"
-      }
+      "alloy": {"broken": "sendoff_return"}
     },
     {
       "name": "offside_misplaced",
-      "expected": [
-        "C-PHASE-07"
-      ],
+      "expected": ["C-PHASE-07"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_position"
-      }
+      "alloy": {"broken": "offside_position"}
     },
     {
       "name": "offside_position_only",
-      "expected": [
-        "C-PHASE-08"
-      ],
+      "expected": ["C-PHASE-08"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_involvement"
-      }
+      "alloy": {"broken": "offside_involvement"}
     },
     {
       "name": "offside_reset_missed",
-      "expected": [
-        "C-PHASE-09"
-      ],
+      "expected": ["C-PHASE-09"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_reset"
-      }
+      "alloy": {"broken": "offside_reset"}
     },
     {
       "name": "offside_from_restart",
-      "expected": [
-        "C-PHASE-10"
-      ],
+      "expected": ["C-PHASE-10"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_restart"
-      }
+      "alloy": {"broken": "offside_restart"}
     },
     {
       "name": "two_whistles",
-      "expected": [
-        "C-PHASE-11"
-      ],
+      "expected": ["C-PHASE-11"],
       "scope": "tick",
-      "alloy": {
-        "broken": "two_whistles"
-      }
+      "alloy": {"broken": "two_whistles"}
     },
     {
       "name": "goal_before_its_kickoff",
-      "expected": [
-        "C-PHASE-02"
-      ],
+      "expected": ["C-PHASE-02"],
       "scope": "goal",
-      "alloy": {
-        "broken": "kickoff_not_next"
-      }
+      "alloy": {"broken": "kickoff_not_next"}
     },
     {
       "name": "half_gate_closes_wrong_half",
-      "expected": [
-        "C-PHASE-03"
-      ],
+      "expected": ["C-PHASE-03"],
       "scope": "half_time",
-      "alloy": {
-        "broken": "half_gate"
-      }
+      "alloy": {"broken": "half_gate"}
     },
     {
       "name": "possession_kept_after_restart",
-      "expected": [
-        "C-PHASE-04"
-      ],
+      "expected": ["C-PHASE-04"],
       "scope": "restart",
-      "alloy": {
-        "broken": "possession_wrong_side"
-      }
-    },
-    {
-      "name": "control_noop",
-      "expected": [
-        "C-PHASE-01"
-      ],
-      "scope": "tick",
-      "miss": true
+      "alloy": {"broken": "possession_wrong_side"}
     },
     {
       "name": "offside_whistle_no_involvement",
-      "expected": [
-        "C-PHASE-08"
-      ],
+      "expected": ["C-PHASE-08"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_involvement"
-      }
+      "alloy": {"broken": "offside_involvement"}
     },
     {
       "name": "offside_block_reset",
-      "expected": [
-        "C-PHASE-09"
-      ],
+      "expected": ["C-PHASE-09"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_reset"
-      }
+      "alloy": {"broken": "offside_reset"}
     },
     {
       "name": "offside_direct_restart",
-      "expected": [
-        "C-PHASE-10"
-      ],
+      "expected": ["C-PHASE-10"],
       "scope": "tick",
-      "alloy": {
-        "broken": "offside_restart"
-      }
+      "alloy": {"broken": "offside_restart"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-PHASE-01"],
+      "scope": "tick",
+      "miss": true
     }
   ]
 }
