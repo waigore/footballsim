@@ -5,12 +5,6 @@ extends RefCounted
 static func setup(screen: LeagueScreen) -> void:
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var backdrop := ColorRect.new()
-	backdrop.name = "Backdrop"
-	backdrop.color = Color(UiTheme.color(&"bg"), 0.94)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	screen.add_child(backdrop)
 	var now := Time.get_date_dict_from_system()
 	screen.state.month = str(now["year"]) + "-" + "%02d" % int(now["month"])
 	screen.body = LeagueBody.new()

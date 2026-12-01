@@ -206,6 +206,7 @@ static func _layer(owned: RefCounted, pose: Array) -> Control:
 func paint(vp: Vector2) -> void:
 	if vp.x <= 1.0 or vp.y <= 1.0:
 		return
+	screen.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
 	var pose: Array = LeagueView.pose(screen.mode)
 	if pose.is_empty():
 		return
