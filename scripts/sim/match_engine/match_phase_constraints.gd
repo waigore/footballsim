@@ -70,7 +70,7 @@ static func _legal(from: String, to: String) -> bool:
 		"restart":
 			return to in ["play", "restart", "half_time", "et_break", "shootout", "full_time"]
 		"goal", "half_time", "et_break":
-			return to == "restart"
+			return to == "restart" or to in ["half_time", "full_time", "et_break"]
 		"shootout":
 			return to == "full_time"
 		"full_time":

@@ -37,6 +37,7 @@ func _begin_extra_time() -> void:
 	_grant_extra_time_bench()
 	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
 	stoppage_events = 0
+	_reset_period_tracking()
 	for p in players:
 		p.stamina = minf(1.0, p.stamina + 0.03)
 	half = 3
@@ -48,6 +49,7 @@ func _begin_extra_time_second() -> void:
 	added[3] = 15.0 + rng.randf_range(0.0, 35.0)
 	stoppage_events = 0
 	injury_timer = 30.0
+	_reset_period_tracking()
 	half = 4
 	phase = "restart"
 	setup_kickoff(1 - kickoff_team, true)
@@ -56,19 +58,33 @@ func _begin_extra_time_second() -> void:
 func _tick_extra_time_period() -> void:
 	if half == 3:
 		if clock >= ET_FIRST_END + float(added[2]):
-			phase = "et_break"
-			half_break_timer = 3.0
-			_emit("extra_time_break", _narrate("extra_time_break", {}, 0), -1, null)
-			if manager != null:
-				manager.on_extra_time_break()
-			blackout()
-			MatchPhaseConstraints.audit("et_break", self)
+			if _period_holds_open():
+				_arm_period_extension()
+				return
+			_close_first_extra_time()
 		return
 	if half == 4 and clock >= ET_SECOND_END + float(added[3]):
-		if int(score[0]) == int(score[1]):
-			_begin_shootout()
-		else:
-			_end_match()
+		if _period_holds_open():
+			_arm_period_extension()
+			return
+		_close_second_extra_time()
+
+
+func _close_first_extra_time() -> void:
+	phase = "et_break"
+	half_break_timer = 3.0
+	_emit("extra_time_break", _narrate("extra_time_break", {}, 0), -1, null)
+	if manager != null:
+		manager.on_extra_time_break()
+	blackout()
+	MatchPhaseConstraints.audit("et_break", self)
+
+
+func _close_second_extra_time() -> void:
+	if int(score[0]) == int(score[1]):
+		_begin_shootout()
+	else:
+		_end_match()
 
 
 func _full_time_text() -> String:

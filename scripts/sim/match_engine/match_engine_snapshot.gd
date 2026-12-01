@@ -47,6 +47,16 @@ func to_dict() -> Dictionary:
 		"stoppage_seq": stoppage_seq, "manager": manager.to_dict(),
 		"offside_phase_team": offside_phase_team, "offside_phases": offside_phases,
 		"offside_whistles": offside_whistles, "offside_active": offside_active,
+		"period": {
+			"awarded": penalty_awarded_period, "taken": penalty_taken_period,
+			"extension": period_extension, "extension_added": period_extension_added,
+			"end_kick": end_of_period_kick, "completion": period_completion,
+			"take_clock": period_penalty_take_clock, "team": period_penalty_team,
+			"taker_id": period_penalty_taker_id, "goal_by_taker": period_goal_by_taker,
+			"kickoff_after": kickoff_after_period_goal, "second_touch": taker_second_touch,
+			"live": penalty_live, "live_taker_id": penalty_live_taker_id,
+			"live_team": penalty_live_team,
+		},
 	}
 
 func from_dict(d: Dictionary) -> void:
@@ -182,6 +192,23 @@ func from_dict(d: Dictionary) -> void:
 	offside_phases = int(d.get("offside_phases", 0))
 	offside_whistles = int(d.get("offside_whistles", 0))
 	offside_active = bool(d.get("offside_active", false))
+	var pd: Dictionary = d.get("period", {})
+	if not pd.is_empty():
+		penalty_awarded_period = bool(pd.get("awarded", false))
+		penalty_taken_period = bool(pd.get("taken", false))
+		period_extension = bool(pd.get("extension", false))
+		period_extension_added = float(pd.get("extension_added", 0.0))
+		end_of_period_kick = bool(pd.get("end_kick", false))
+		period_completion = str(pd.get("completion", ""))
+		period_penalty_take_clock = float(pd.get("take_clock", -1.0))
+		period_penalty_team = int(pd.get("team", -1))
+		period_penalty_taker_id = int(pd.get("taker_id", -1))
+		period_goal_by_taker = bool(pd.get("goal_by_taker", false))
+		kickoff_after_period_goal = bool(pd.get("kickoff_after", false))
+		taker_second_touch = bool(pd.get("second_touch", false))
+		penalty_live = bool(pd.get("live", false))
+		penalty_live_taker_id = int(pd.get("live_taker_id", -1))
+		penalty_live_team = int(pd.get("live_team", -1))
 	var md: Dictionary = d.get("manager", {})
 	if manager != null and not md.is_empty():
 		manager.from_dict(md)
