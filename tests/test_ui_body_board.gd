@@ -1,0 +1,198 @@
+extends GdToolsTest
+
+
+const DATE := "2026-08-20"
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+
+
+func _war_view() -> Dictionary:
+	return {
+		"empty": false, "war_id": "war:body:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_name": "Body Player", "closes_on": "2026-08-31", "opens_on": DATE,
+		"can_act": true, "touch": false,
+		"bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 7_000_000},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"fee": 5_000_000},
+		],
+		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
+			{"date": DATE, "kind": "raise", "detail": "up"}],
+	}
+
+
+func _market_row_kinds(items: Array) -> Dictionary:
+	var kinds := {}
+	for item in items:
+		kinds[str(item.get("kind", ""))] = true
+	return kinds
+
+
+func test_the_market_sheets_render_their_bodies_as_controls() -> void:
+	for sheet in [LeagueTransferSheet.new(), LeagueDealSheet.new(), LeagueWarSheet.new(),
+			LeagueNewsSheet.new(), LeagueCupDrawSheet.new()]:
+		assert_false(sheet.has_method("draw_body"), "%s still paints a body" % sheet)
+		assert_true(sheet.has_method("body_board"), "%s lost its Control board" % sheet)
+		assert_true(sheet.body_board() is Control, "%s did not hand back a Control tree" % sheet)
+
+
+func test_the_war_body_settles_its_rows_into_controls() -> void:
+	var view := _war_view()
+	var vp := Vector2(1280, 800)
+	var sheet := LeagueWarSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var kinds := _market_row_kinds(items)
+	assert_true(kinds.has("bid"), "the war layout lost its bid rows")
+	assert_true(kinds.has("step"), "the war layout lost its timeline rows")
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var rows := 0
+	var bidder := false
+	for child in board.get_children():
+		if not (child is SheetRow) or not (child as Control).visible:
+			continue
+		rows += 1
+		var left := (child as Control).get_node("Left") as Label
+		if left != null and left.visible and left.text == "Buyer A":
+			bidder = true
+	assert_gte(rows, 4, "the war body pooled no bid or timeline rows")
+	assert_true(bidder, "the war body lost the name of its first bidder")
+	board.queue_free()
+
+
+func test_the_transfer_body_pools_windows_rows_and_doors() -> void:
+	var view := {
+		"date": DATE, "touch": false, "clubs": [], "windows": [
+			{"country": "England", "name": "England", "open": true, "closes_on": "2026-08-31",
+				"opens_on": DATE},
+		],
+		"wars": [], "recent_wars": [], "loans": [], "news": [], "free_agents": [], "movers": [],
+	}
+	var vp := Vector2(1280, 800)
+	var sheet := LeagueTransferSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var rows := 0
+	var open_line := ""
+	for child in board.get_children():
+		if child is SheetRow and (child as Control).visible:
+			rows += 1
+			var right := (child as Control).get_node("Right") as Label
+			if right != null and right.visible and right.text.begins_with("OPEN"):
+				open_line = right.text
+	assert_gte(rows, 1, "the transfer body pooled no window row")
+	assert_true(open_line != "", "an open window lost its closing line")
+	board.queue_free()
+
+
+func test_the_cup_draw_body_pools_pots_and_pairs() -> void:
+	var view := {
+		"name": "FA CUP", "date": DATE, "touch": false, "regional": false, "shown": 2,
+		"round_name": "First round", "pairs": [
+			{"pot": "NORTH", "home_name": "Arsenal", "away_name": "Chelsea"},
+			{"pot": "SOUTH", "home_name": "Everton", "away_name": "Fulham"},
+		],
+	}
+	var vp := Vector2(1280, 800)
+	var sheet := LeagueCupDrawSheet.new()
+	var items: Array = sheet.draw_layout(vp, view)
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var pairs := 0
+	var settled := false
+	for child in board.get_children():
+		if child is SheetRow and (child as Control).visible:
+			pairs += 1
+		if child is Label and (child as Label).visible and \
+				(child as Label).text.contains("SETTLED"):
+			settled = true
+	assert_eq(pairs, 2, "the cup draw body did not pool both pairs")
+	assert_true(settled, "a settled draw lost its footer line")
+	board.queue_free()
+
+
+func test_the_hub_shows_its_hint_and_empty_state_without_painting() -> void:
+	var sheet := LeagueSheet.new()
+	assert_false(sheet.has_method("draw_hub_body"), "the hub body still paints")
+	var items: Array = sheet.hub_layout(DESKTOP, {
+		"plan": [], "can_suggest": false, "touch": false, "date": DATE,
+	})
+	var kinds := _market_row_kinds(items)
+	assert_true(kinds.has("empty"), "an empty day lost its no-fixtures note")
+	var strip := sheet.strip
+	add_child(strip)
+	strip.settle(items)
+	var shown := ""
+	for child in strip.get_children():
+		if child is Label and (child as Label).visible and \
+				(child as Label).text.contains("CONTINUE moves the clock"):
+			shown = (child as Label).text
+	assert_true(shown != "", "the empty day drew no note")
+	strip.queue_free()
+
+
+func _wizard_body(items: Array, vp: Vector2) -> LeagueBody:
+	var body := LeagueBody.new()
+	body.position = Vector2(0.0, LeagueChrome.HEADER)
+	body.size = Vector2(vp.x, vp.y - LeagueChrome.HEADER)
+	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	return body
+
+
+func test_the_body_answers_doors_from_node_geometry() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := _wizard_body(items, vp)
+	var doors: Array = body.doors()
+	assert_gte(doors.size(), 4, "the wizard body registered no doors")
+	for door in doors:
+		var id := str(door["id"])
+		var rect: Rect2 = door["rect"]
+		var center := rect.get_center()
+		var at := center
+		if not bool(door.get("pinned", false)):
+			body.scroll_to(clampf(center.y - body.position.y - body.size.y * 0.5,
+				0.0, body.max_scroll()))
+			at = Vector2(center.x, center.y - body.scroll)
+		assert_eq(body.hit(at), id,
+			"%s%s cannot be reached at %s" % ["pinned " if bool(door.get("pinned", false)) else "",
+				id, at])
+	body.free()
+
+
+func test_a_frozen_body_answers_no_door() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := _wizard_body(items, vp)
+	var doors: Array = body.doors()
+	assert_gte(doors.size(), 1, "the wizard body registered no doors")
+	var first: Dictionary = doors[0]
+	var id := str(first["id"])
+	var rect: Rect2 = first["rect"]
+	body.frozen = true
+	assert_eq(body.hit(rect.get_center()), "", "a frozen body still answered %s" % id)
+	body.frozen = false
+	body.scroll_to(0.0)
+	assert_eq(body.hit(Vector2(rect.get_center().x, rect.get_center().y - body.scroll)), id,
+		"an unfrozen body lost %s" % id)
+	body.free()
+
+
+func test_a_sheet_row_places_its_two_leaves() -> void:
+	var row := SheetRow.new()
+	add_child(row)
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "7.0M", {"body": true})
+	assert_eq((row.get_node("Left") as Label).text, "Buyer A", "the row lost its left leaf")
+	assert_eq((row.get_node("Right") as Label).text, "7.0M", "the row lost its right leaf")
+	assert_true((row.get_node("Right") as Label).visible, "the right leaf was hidden")
+	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "", {"body": false})
+	assert_false((row.get_node("Right") as Label).visible, "an empty right leaf stayed visible")
+	row.queue_free()

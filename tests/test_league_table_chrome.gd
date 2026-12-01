@@ -161,7 +161,7 @@ func test_the_full_table_pans_sideways_on_a_portrait_phone() -> void:
 	body.pan_by(Vector2(1000.0, 0.0))
 	assert_almost_eq(body.hscroll, body.max_hscroll(), 0.5, "the pan did not reach the last column")
 	var last: Dictionary = {}
-	for item in body.button_rects():
+	for item in body.doors():
 		if str(item["id"]) == "tbl:sort:away_ga":
 			last = item
 	assert_false(last.is_empty(), "the away goals column has no door")

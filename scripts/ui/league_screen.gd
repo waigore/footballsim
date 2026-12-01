@@ -63,7 +63,7 @@ var delete := LeagueDelete.new()
 
 var buttons: Array:
 	get:
-		return body.button_rects() if body != null else []
+		return body.doors() if body != null else []
 var body: LeagueBody = null
 
 
