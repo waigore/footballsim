@@ -10,13 +10,18 @@ static func fit(font: Font, s: String, size: int, room: float) -> String:
 	return WikiChrome.fit(font, s, size, room)
 
 
-static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Color) -> Label:
+static func new_label(px: int, bold: bool, ink: Color) -> Label:
 	var out := Label.new()
-	out.name = node_name
 	out.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	out.clip_text = true
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	style(out, px, bold, ink)
+	return out
+
+
+static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Color) -> Label:
+	var out := new_label(px, bold, ink)
+	out.name = node_name
 	parent.add_child(out)
 	return out
 
