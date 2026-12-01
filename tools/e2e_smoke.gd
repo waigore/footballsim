@@ -11,10 +11,11 @@ extends SceneTree
 const HOME := "ENG-MUN1"
 const AWAY := "ENG-MCI1"
 const SEED := 1000
-## CI gives the e2e-smoke job 4 minutes; the engine must never sit until then.
-## A local M-series desktop finishes the match in ~100 s, so 210 s leaves the
-## failure message room to print before the job timeout.
-const WALL_BUDGET_SEC := 210.0
+## CI gives the e2e-smoke job 4 minutes for the import and both legs; this leg
+## gets 130 s of it (≈76 s on CI) and the all-league leg 120 s, so a blown
+## derby fails here with a printed reason well before the job timeout cuts it.
+## A local M-series desktop finishes the match in ~100 s.
+const WALL_BUDGET_SEC := 130.0
 ## Checking the wall clock every simulated half-minute keeps the tick loop hot.
 const WALL_CHECK_EVERY := 1800
 
