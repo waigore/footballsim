@@ -17,6 +17,10 @@ licensed one.
 ## Extra time only where the real competition plays it: the Carabao rounds 1-4
 ## and both one-match supercups go straight to penalties.
 
+## Hosting follows the real draws: the FA Cup's first five proper rounds keep
+## the club drawn first at home whatever the tiers, the quarter-final draws the
+## same way, and only the semis and final go neutral. The other cups keep their
+## own lower-tier hosting until their own law says otherwise.
 FA_CUP = {
     "id": "FAC", "name": "FA Cup", "short_name": "FA CUP", "country": "England",
     "prefix": "FAC-", "kind": "cup",
@@ -26,11 +30,11 @@ FA_CUP = {
         "season_start": "2026-11-07", "season_end": "2027-05-22",
         "entrants": {"R1": 80, "R3": 44},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-11-07", "ties": 40, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-12-05", "ties": 20, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "Third round", "date": "2027-01-09", "ties": 32, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R4", "name": "Fourth round", "date": "2027-02-13", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R5", "name": "Fifth round", "date": "2027-03-06", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R1", "name": "First round", "date": "2026-11-07", "ties": 40, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-12-05", "ties": 20, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R3", "name": "Third round", "date": "2027-01-09", "ties": 32, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R4", "name": "Fourth round", "date": "2027-02-13", "ties": 16, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R5", "name": "Fifth round", "date": "2027-03-06", "ties": 8, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2027-04-03", "ties": 4, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
             {"id": "SF", "name": "Semi-finals", "date": "2027-04-24", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
             {"id": "F", "name": "Final", "date": "2027-05-22", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},

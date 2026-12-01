@@ -155,6 +155,26 @@ func test_the_first_round_pairs_all_seventy_after_the_preliminary() -> void:
 		+ "SELECT away_club_id FROM cup_tie WHERE competition_id = 'EFLC' AND round_id = 'R1');")
 	assert_eq(int(clubs["n"]), 70, "the first round did not pair seventy clubs")
 
+func test_the_fa_cup_early_rounds_keep_the_first_club_drawn_home() -> void:
+	var top := _club_in("PL")
+	var low := _club_in("NL")
+	assert_true(top != "" and low != "", "the seed lost a club in a known tier")
+	for rid in ["R1", "R2", "R3", "R4", "R5", "QF"]:
+		assert_eq(str(LeagueCup.round_rule("FAC", rid).get("host", "")), "draw",
+			"FA Cup %s does not hand the tie to the first club drawn" % rid)
+		assert_eq(LeagueCup.host_order("FAC", rid, top, low), [top, low],
+			"FA Cup %s swapped a drawn tie for the lower club" % rid)
+		assert_eq(LeagueCup.host_order("FAC", rid, low, top), [low, top],
+			"FA Cup %s moved the first club drawn away" % rid)
+	assert_eq(LeagueCup.host_order("EFLC", "R3", top, low), [low, top],
+		"the Carabao third round stopped handing the tie to the lower club")
+
+
+func _club_in(competition_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id LIMIT 1;",
+		[competition_id]).get("id", ""))
+
 func test_the_draw_is_deterministic() -> void:
 	var first := _fa_pairs(season)
 	var other := LeagueSeason.create("Cup Season Other", "generated", "fixture_days", SEED, ["PL"], true)

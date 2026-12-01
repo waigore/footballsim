@@ -66,12 +66,12 @@ func _pl_club() -> String:
 		"id", ""))
 
 
-func test_the_clean_registry_reads_five_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
+	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 5,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 6,
 		"every tiered predicate needs a check")
 
 
@@ -81,7 +81,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 5, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 6, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -161,7 +161,7 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["league_member_moved", "second_european_entry", "club_out_of_pyramid",
-			"pyramid_unbalanced", "cup_double_entry"]:
+			"pyramid_unbalanced", "cup_double_entry", "fac_early_round_lower"]:
 		_probe(name)
 
 

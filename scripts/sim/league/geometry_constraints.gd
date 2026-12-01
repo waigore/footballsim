@@ -12,6 +12,9 @@ const ID_EUROPE := "C-GEOM-02"
 const ID_DEEPEST := "C-GEOM-03"
 const ID_BALANCE := "C-GEOM-04"
 const ID_CUP := "C-GEOM-05"
+const ID_HOST := "C-GEOM-06"
+
+const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -127,7 +130,66 @@ static func _cup_breaches() -> Array:
 		for club in seen.keys():
 			if PLDatabase.row("SELECT 1 AS n FROM club WHERE id = ?;", [str(club)]).is_empty():
 				found.append(breach(ID_CUP, "%s enters %s but is not a club" % [str(club), cid]))
+	found.append_array(_host_breaches())
 	return found
+
+
+static func _host_breaches() -> Array:
+	var found: Array = []
+	for rid in FAC_EARLY:
+		var rule := LeagueCup.round_rule("FAC", rid)
+		if rule.is_empty():
+			continue
+		var host := str(rule.get("host", "draw"))
+		if host != "draw":
+			found.append(breach(ID_HOST,
+				"FA Cup %s is marked %s, but its early rounds keep the first club drawn at home"
+				% [rid, host]))
+	for row in PLRepository.shared().cups():
+		var cid := str(row.get("id", ""))
+		var pair := _tier_pair(cid)
+		if pair.is_empty():
+			continue
+		for entry in LeagueCup.rounds(cid):
+			var rnd: Dictionary = entry
+			var rid := str(rnd.get("id", ""))
+			var host := str(rnd.get("host", "draw"))
+			var probes := [[pair[0], pair[1]], [pair[1], pair[0]]]
+			for probe in probes:
+				var first := str((probe as Array)[0])
+				var second := str((probe as Array)[1])
+				var order := LeagueCup.host_order(cid, rid, first, second)
+				var want := _host_home(host, first, second)
+				if str(order[0]) != want:
+					found.append(breach(ID_HOST,
+						"%s %s hosts %s under its %s rule" % [cid, rid, str(order[0]), host]))
+	return found
+
+
+static func _host_home(host: String, first: String, second: String) -> String:
+	if host != "lower":
+		return first
+	var tier_first := LeagueCup.tier_of(first)
+	var tier_second := LeagueCup.tier_of(second)
+	if tier_first == tier_second:
+		return first
+	return first if tier_first > tier_second else second
+
+
+static func _tier_pair(competition_id: String) -> Array:
+	var picks: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY member_id;", [competition_id]):
+		var club := str(row.get("member_id", ""))
+		if club == "" or picks.has(club):
+			continue
+		if picks.is_empty():
+			picks.append(club)
+			continue
+		if LeagueCup.tier_of(club) != LeagueCup.tier_of(str(picks[0])):
+			return [str(picks[0]), club]
+	return []
 
 
 static func _cup_rounds(competition_id: String) -> Dictionary:
@@ -195,7 +257,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP]
+	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST]
 
 
 static func breaches() -> Array:
