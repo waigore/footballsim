@@ -14,7 +14,7 @@ what the player watched instead of drawing the decider again.
 | C-KO-01 | A decided tie's aggregate is the sum of its played leg scores: the engine's watched result is the only one recorded, and no decider goal is drawn a second time. | A, B, C |
 | C-KO-02 | A watched deciding leg plays extra time only when its round's rule allows it, takes kicks at ninety only in a round without extra time, never does either in a first leg, and only when the aggregate before it is level. | A, B |
 | C-KO-03 | A deciding leg's fixture row and its tie row name the same 120-minute score, extra-time flag, shootout score and winner. | A |
-| C-KO-04 | Shootout takers are the players on the pitch at the final whistle, best first with the keeper last, each takes once before any repeat, a short side takes no extra kick, and the auto path names takers from the club's own XI with the same per-taker chance. | B, C |
+| C-KO-04 | Shootout takers are the players on the pitch at the final whistle, best first with the keeper last, each takes once before any repeat, a short side takes no extra kick, and the auto path names takers from the club's own XI with the same per-taker chance. | B, C (A deferred #848) |
 
 ## Checker
 

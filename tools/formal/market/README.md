@@ -70,6 +70,32 @@ counterexample fails the job.
 | `broken/ffp_stacked_rows.als` | C-FFP-05 |
 | `broken/ffp_void_applied.als` | C-FFP-08 |
 | `broken/ffp_state_drift.als` | C-FFP-11 |
+| `broken/mystery_kind.als` | C-MONEY-01 |
+| `broken/rollback_drift.als` | C-MONEY-03 |
+| `broken/amort_after_disposal.als` | C-AMORT-03 |
+| `broken/ffp_season_zero_pending.als` | C-FFP-06 |
+| `broken/ffp_applied_voided.als` | C-FFP-07 |
+| `broken/ffp_cup_league.als` | C-FFP-09 |
+| `broken/ffp_pending_room.als` | C-FFP-10 |
+| `broken/deal_signed_no_event.als` | C-DEAL-02 |
+| `broken/force_closed_window.als` | C-FORCE-01 |
+| `broken/force_window_reason.als` | C-FORCE-02 |
+| `broken/force_list_eligible.als` | C-FORCE-03 |
+| `broken/oblig_unsigned.als` | C-OBLIG-01 |
+| `broken/loan_slice_mismatch.als` | C-LOAN-02 |
+| `broken/wage_override_silent.als` | C-WAGE-02 |
+| `broken/wage_annual_drift.als` | C-WAGE-03 |
+| `broken/arrears_gate_skip.als` | C-ARREARS-02 |
+| `broken/prize_missing_line.als` | C-PRIZE-01 |
+| `broken/clearance_late_open.als` | C-CLEAR-02 |
+| `broken/clearance_force_refuse.als` | C-CLEAR-04 |
+| `broken/permit_floor_mismatch.als` | C-PERMIT-01 |
+| `broken/elig_league_appearance.als` | C-ELIG-02 |
+| `broken/elig_third_club.als` | C-ELIG-04 |
+| `broken/elig_efl_semi.als` | C-ELIG-05 |
+| `broken/elig_pool_two_clubs.als` | C-ELIG-06 |
+| `broken/elig_pool_after_group.als` | C-ELIG-08 |
+| `broken/elig_uefa_season.als` | C-ELIG-09 |
 
 ## Run
 

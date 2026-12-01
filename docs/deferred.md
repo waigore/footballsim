@@ -36,8 +36,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; GDScript tick, budget `playtests/census/census_lib.gd` |
 
-All 11 registries report 0 deferred predicates. UX Cups still marks the draw
-reveal Ahead (wiki pass — `tests/test_league_cup_ui.gd` ships the ceremony).
+Model-ahead (C, A deferred): takers `C-KO-04` (#848), cup-tied `C-ELIG-08`/`09`
+(#851). UX Cups draw reveal still Ahead (`tests/test_league_cup_ui.gd`).
 
 ## Next pick
 

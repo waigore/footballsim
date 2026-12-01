@@ -5,7 +5,7 @@ extends RefCounted
 static func ids() -> Array:
 	return [
 		"C-ELIG-02", "C-ELIG-03", "C-ELIG-04", "C-ELIG-05", "C-ELIG-06",
-		"C-ELIG-07", "C-ELIG-08", "C-ELIG-09",
+		"C-ELIG-07",
 	]
 
 
