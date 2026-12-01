@@ -48,20 +48,22 @@ func hit(p: Vector2) -> String:
 	return ""
 
 
-func answer(screen: WikiScreen) -> void:
+func answer(screen: Control) -> void:
 	var club := club_id
 	var target := season
 	clear()
-	if club != "" and screen != null and screen.season != null and screen.season.save != null:
-		MarketFFPSanctions.clear_pending(club, target, screen.season.save.current_date())
+	if club != "" and screen != null:
+		var season_obj = screen.get("season")
+		if season_obj != null and season_obj.save != null:
+			MarketFFPSanctions.clear_pending(club, target, season_obj.save.current_date())
 	if screen != null:
-		screen.refresh()
+		screen.call("refresh")
 
 
-func cancel(screen: WikiScreen) -> void:
+func cancel(screen: Control) -> void:
 	clear()
 	if screen != null:
-		screen.refresh()
+		screen.call("refresh")
 
 
 func sync() -> void:
