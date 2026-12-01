@@ -1450,6 +1450,10 @@ match = "scripts/sim/match_engine/match_phase_offside.gd*"
 domain = "constraints_seam"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_end.gd*"
+domain = "constraints_seam"
+
+[[rules]]
 match = "scripts/sim/match_engine/handball_constraints.gd*"
 domain = "constraints_seam"
 
@@ -3255,6 +3259,10 @@ domain = "match_phase_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_end.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
