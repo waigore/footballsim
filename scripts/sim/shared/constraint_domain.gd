@@ -3,7 +3,6 @@ extends RefCounted
 
 
 const CAP := ConstraintBreaches.CAP
-const DEFERRED := []
 
 
 static func breach(id: String, detail: String) -> Dictionary:
@@ -11,7 +10,7 @@ static func breach(id: String, detail: String) -> Dictionary:
 
 
 static func deferred() -> Array:
-	return DEFERRED.duplicate()
+	return []
 
 
 static func finish(domain: String, scope: String, found: Array,
