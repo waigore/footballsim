@@ -96,6 +96,29 @@ func test_a_watched_pens_only_final_records_the_engine_result() -> void:
 		"the watched decider left the oracle red: %s" % JSON.stringify(report.get("breaches")))
 
 
+func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
+	var season := _fresh("fuzz_neutral_edge")
+	var fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
+		+ "AND status <> 'played' LIMIT 1;")
+	assert_false(fx.is_empty(), "the Shield final is missing")
+	assert_eq(str(fx.get("venue", "")), "Wembley Stadium", "the Shield lost its venue")
+	var watch := season.start_watch(str(fx["id"]))
+	assert_false(watch.is_empty(), "the watched final did not open")
+	var rules := MatchBenchRules.for_fixture("CS", "F")
+	assert_true(bool(rules.get("neutral", false)), "the Shield final is not flagged neutral")
+	assert_eq(str(rules.get("venue", "")), "Wembley Stadium", "the bench rules lost the venue")
+	var engine := MatchEngine.new(SEED + 90, str(watch["home"]), str(watch["away"]),
+		Callable(), rules)
+	assert_almost_eq(engine.home_advantage, 0.0, 0.0001,
+		"a neutral final still gave the home side a 5% edge")
+	assert_true(engine.neutral_venue, "the engine did not mark the venue neutral")
+	assert_eq(engine.venue(), "Wembley Stadium", "the engine did not carry the neutral venue")
+	var edge := MatchEngine.new(SEED + 90, str(watch["home"]), str(watch["away"]))
+	assert_almost_eq(edge.home_advantage, 0.05, 0.0001,
+		"a friendly still lost its home advantage")
+
+
 func test_a_watched_extra_time_final_records_the_engine_result() -> void:
 	var season := _fresh("fuzz_watched_et")
 	var fx := PLDatabase.row(

@@ -60,13 +60,13 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_clean_registry_reads_four_predicates() -> void:
+func test_the_clean_registry_reads_seven_predicates() -> void:
 	var counts := KnockoutConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 4, "the registry should hold four predicates")
-	assert_eq(int(counts["checked"]), 4, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(KnockoutConstraints.checked_ids().size(), 4,
-		"the oracle checks four predicates, the takers law included")
+	assert_eq(KnockoutConstraints.checked_ids().size(), 7,
+		"the oracle checks seven predicates, the takers law included")
 
 
 func test_a_cups_and_uefa_save_is_green() -> void:
@@ -75,7 +75,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
 		"a real season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 4, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 7, "the clean scan did not run every predicate")
 
 
 func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
@@ -99,7 +99,8 @@ func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
 
 
 func test_a_planted_breach_trips_its_predicate() -> void:
-	for name in ["redrawn_decider", "decider_on_first_leg", "reading_disagrees"]:
+	for name in ["redrawn_decider", "decider_on_first_leg", "reading_disagrees",
+			"early_fa_cup_forced_lower", "neutral_tie_without_venue"]:
 		_probe(name)
 	for name in ["repeat_taker", "keeper_first", "short_side_extra"]:
 		_probe_takers(name)

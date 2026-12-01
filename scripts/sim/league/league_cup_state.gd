@@ -86,6 +86,7 @@ static func bracket(competition_id: String) -> Array:
 				"pens_home": int(tie["pens_home"]),
 				"pens_away": int(tie["pens_away"]),
 				"extra_time": int(tie["extra_time"]) == 1,
+				"venue": str(tie.get("venue", "")),
 				"played": str(tie["winner_club_id"]) != "",
 			})
 		out.append({
