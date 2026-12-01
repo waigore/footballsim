@@ -67,7 +67,7 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
-	var save := LeagueSave.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
+	var save := LeagueSaveBoot.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
 		ctx["wanted"], "building")
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \

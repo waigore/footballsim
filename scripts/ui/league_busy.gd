@@ -42,6 +42,7 @@ static func release(screen: Object) -> void:
 	screen.set("busy_done", 0)
 	screen.set("busy_total", 0)
 	screen.set("busy_painted", 0)
+	clear_wizard(screen)
 	if was != "":
 		screen.refresh()
 
@@ -71,6 +72,20 @@ static func mark(screen: Object, items: Array) -> void:
 			continue
 		item["label"] = text
 		item["disabled"] = true
+	if door == CREATE:
+		var state = screen.get("state")
+		if state != null and state.get("wizard") != null:
+			var wizard: Dictionary = state.get("wizard")
+			wizard["busy"] = CREATE
+			wizard["busy_count"] = maxi(count, 0)
+
+
+static func clear_wizard(screen: Object) -> void:
+	var state = screen.get("state") if screen != null else null
+	if state != null and state.get("wizard") != null:
+		var wizard: Dictionary = state.get("wizard")
+		wizard["busy"] = ""
+		wizard["busy_count"] = 0
 
 static func next(screen: Object, id: String, work: Callable) -> bool:
 	if not claim(screen, id):

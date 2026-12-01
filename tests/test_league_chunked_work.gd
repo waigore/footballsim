@@ -81,7 +81,7 @@ func test_a_stepped_advance_matches_a_synchronous_one() -> void:
 	_close()
 	var stepped := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
 	assert_not_null(stepped, "the stepped season was not created")
-	var job := stepped.begin_advance()
+	var job := LeagueSeasonAdvance.begin(stepped)
 	assert_not_null(job, "the stepped advance returned no job")
 	var guard := 0
 	while job.total <= 2 and not job.finished() and guard < 10:
@@ -112,7 +112,7 @@ func test_an_interrupted_advance_resumes_the_same_day() -> void:
 	var part := LeagueSeason.create("Resume Part", "generated", "fixture_days", SEED + 2)
 	assert_not_null(part, "the part season was not created")
 	var slug := str(part.save.slug)
-	var job := part.begin_advance()
+	var job := LeagueSeasonAdvance.begin(part)
 	job.step(1)
 	assert_false(job.finished(), "a one-frame budget finished the whole day")
 	_close()

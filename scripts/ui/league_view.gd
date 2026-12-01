@@ -69,8 +69,6 @@ static func build(screen) -> Dictionary:
 		wiz["touch"] = bool(screen.touch)
 		wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
 		wiz["cups_on"] = LeagueWizardActions.cups_on(screen)
-		wiz["busy"] = str(screen.busy_door) if bool(screen.busy) else ""
-		wiz["busy_count"] = int(screen.busy_done)
 		return wiz
 	var season = screen.season
 	var rules: Dictionary = season.rules if season != null else LeagueRules.defaults()

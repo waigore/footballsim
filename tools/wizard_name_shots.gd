@@ -38,7 +38,6 @@ func _initialize() -> void:
 	screen.focus.blur()
 	await _refresh()
 	screen.click("create")
-	LeagueBusy.run_to_end(screen)
 	await _frames(4)
 	var season: LeagueSeason = LeagueSeason.active
 	if season != null:

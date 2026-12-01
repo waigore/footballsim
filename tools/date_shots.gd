@@ -38,7 +38,6 @@ func _initialize() -> void:
 	league.close()
 	league.show_season(season)
 	league.screen.click("continue")
-	LeagueBusy.run_to_end(league.screen)
 	await _hover_shot("issue99_roundup_hover", league.screen, true)
 	if league.screen.mode == LeagueScreen.MODE_REPORT:
 		var first := ""

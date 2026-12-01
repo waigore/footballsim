@@ -9,7 +9,7 @@ static func continue_day(screen) -> LeagueBusyJob:
 	if screen.season == null or screen.season.finishing:
 		screen.refresh()
 		return null
-	var job: LeagueBusyJob = screen.season.begin_advance()
+	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(screen.season)
 	if job == null:
 		screen.refresh()
 		return null

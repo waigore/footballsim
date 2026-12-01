@@ -69,7 +69,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			"complete": false}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
-	var next: String = season.next_advance_date(date)
+	var next := next_date(season, date)
 	if next == "":
 		season.save.set_status("complete")
 		SeasonSettle.apply(season)
@@ -82,3 +82,12 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 		"pending": [], "complete": false}
 	season.last_advance = ctx["result"]
 	return {"ok": true, "result": ctx["result"]}
+
+
+static func next_date(season: LeagueSeason, date: String) -> String:
+	if str(season.rules.get("advance_mode", "fixture_days")) == "every_day":
+		var d := FixtureCalendar.add_days(date, 1)
+		if d > str(season.rules.get("season_end", d)) and season.record.fixtures.unplayed() == 0:
+			return ""
+		return d
+	return season.record.fixtures.next_date(date)
