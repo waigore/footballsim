@@ -3337,6 +3337,13 @@ domain = "match_report_constraints"
 match = "scripts/data/league_clips.gd*"
 domain = "goal_clips"
 
+# The seven-player floor (#856): the form guide and the position race read the
+# ledger, and a void writes no row. Ahead of league_* so a void-filter edit
+# stays on the form/position suites instead of the whole season group.
+[[rules]]
+match = "scripts/data/league_form_guide.gd*"
+domain = "position_race"
+
 [[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
@@ -3717,6 +3724,13 @@ domain = "market_deals"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
+domain = "league_ui"
+
+# The seven-player floor (#856): the season doors open the report, not a match,
+# when the watched start gates a short side. Ahead of league_* so a gate edit
+# stays on the visible doors suites instead of the whole season group.
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
 domain = "league_ui"
 
 [[rules]]
