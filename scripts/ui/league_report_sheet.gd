@@ -23,13 +23,13 @@ const CLIP_H := 40.0
 const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
-var cache := {}
-
 var hints := DateHints.new()
 
 var names := InterestNames.new()
 
-var strip := ResultEventList.new()
+var board := ReportBoard.new()
+
+var strip := board.strip
 
 
 static func columns(vp: Vector2) -> Dictionary:
@@ -48,7 +48,7 @@ static func compact_cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dicti
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 
-
+	board.view = view
 	var touch := bool(view.get("touch", false))
 	var roundup: Array = view.get("roundup", [])
 	var flags := LeagueReportFilters.flags(view, roundup)
@@ -59,11 +59,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var y := HEADER + 70.0
 	var chips := LeagueReportFilters.chips(vp, flags, touch, HEADER)
 	if not chips.is_empty():
-		var strip: float = LeagueReportFilters.strip_height(touch)
+		var strip_h: float = LeagueReportFilters.strip_height(touch)
 		items.append({"id": "", "kind": "band", "pinned": true,
-			"rect": Rect2(0.0, HEADER, vp.x, strip)})
+			"rect": Rect2(0.0, HEADER, vp.x, strip_h)})
 		items.append_array(chips)
-		y = HEADER + strip + 14.0
+		y = HEADER + strip_h + 14.0
 	var rows := LeagueReportFilters.shown(roundup, flags)
 	y = LeagueReportCompact.append_rows(items, rows, flags, vp, touch, y)
 	if rows.is_empty() and not roundup.is_empty():
@@ -84,6 +84,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 				items.append({"id": door, "kind": "news",
 					"news": item, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 				y += row_h + 4.0
+		board.settle(items, vp)
 		return items
 	var report := {"fixture": view.get("fixture", {}), "events": view.get("events", [])}
 	var clips := {}
@@ -116,10 +117,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 				"loading": bool(view.get("clip_loading", false)),
 				"rect": Rect2(line.end.x - PLAY_W, line.position.y + 1.0, PLAY_W, PLAY_H)})
 		cursors[side] = float(cursors[side]) + h + 1.0
-	var body := view.get("fixture", {})
-	strip.settle(items, body if body is Dictionary else {}, [float(places["w"]),
-		float(places["w"])])
+	board.settle(items, vp)
 	return items
+
+
+func report_layer() -> Control:
+	return board
 
 
 # gd-tools: no cover start
@@ -139,70 +142,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 			bool(view.get("touch", false))).size.x + 12.0
 	LeagueExtra.header(c, vp, fonts, kicker, caption, right, true,
 		bool(view.get("touch", false)))
-
-func draw_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var roundup: Array = view.get("roundup", [])
-	var fx: Dictionary = view.get("fixture", {})
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	if roundup.is_empty():
-
-
-		var head_y := HEADER + 34.0
-		var home_id := str(fx.get("home_club_id", ""))
-		var away_id := str(fx.get("away_club_id", ""))
-		var hx := 24.0
-		hx += InterestNames.run(c, names, home_id, str(fx.get("home_name", "")),
-			Vector2(hx, head_y), 22, LeagueInterestMark.ink(interest, home_id), bold) + 10.0
-		var score := "%d – %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
-		if int(fx.get("pens_home", -1)) >= 0:
-			score += "  (%d–%d PENS)" % [int(fx.get("pens_home", 0)), int(fx.get("pens_away", 0))]
-		UiChrome.text(c, Vector2(hx, head_y), score, 22, UiChrome.C_TEXT, bold)
-		hx += InterestNames.width(bold, score, 22) + 10.0
-		InterestNames.run(c, names, away_id, str(fx.get("away_name", "")),
-			Vector2(hx, head_y), 22, LeagueInterestMark.ink(interest, away_id), bold)
-		var date := str(view.get("day", ""))
-		var label := FixtureCalendar.day_label(date)
-		UiChrome.text(c, Vector2(24.0, HEADER + 54.0), label, 10, UiChrome.C_DIM, med)
-		if date != "":
-			hints.add(DateHints.strip(med, label, Vector2(24.0, HEADER + 54.0), 10), date)
-
-
-		var places := columns(vp)
-		for pair in [["home_x", "home_club_id", "home_name"],
-				["away_x", "away_club_id", "away_name"]]:
-			var x := float(places[pair[0]])
-			var club_id := str(fx.get(pair[1], ""))
-			var caption: String = LeagueColumns.fit_name(str(fx.get(pair[2], "")), bold, 10,
-				float(places["w"]))
-			InterestNames.run(c, names, club_id, caption, Vector2(x, CAPTION_Y), 10,
-				LeagueInterestMark.ink(interest, club_id), bold)
-	for zone in strip.name_zones():
-		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "play":
-			_draw_play(c, rect, bold, bool(item.get("loading", false)))
-		elif kind == "league_head":
-			LeagueExtra.draw_league_head(c, rect, str(item.get("competition", "")),
-				int(item.get("matchday", 1)), fonts)
-		elif kind == "result":
-			LeagueReportCompact.draw(c, cache, names, rect, item, fonts, interest)
-		elif kind == "news":
-			var news: Dictionary = item["news"]
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5)
-			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), str(news.get("headline", "")), 10, UiChrome.C_GOLD, bold)
-
-
-func _draw_play(c: CanvasItem, rect: Rect2, bold: Font, loading: bool = false) -> void:
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, Color(0.96, 0.78, 0.30, 0.55), 1)
-	var mid: float = rect.position.y + rect.size.y * 0.5 + UiChrome.RISE
-	var label := "◌ LOADING" if loading else "▶ PLAY"
-	UiChrome.text_c(c, rect.get_center().x, mid, label, 10, UiChrome.C_GOLD, bold)
 
 # gd-tools: no cover end

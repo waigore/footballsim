@@ -1469,37 +1469,30 @@ func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
 	assert_gt(float(door.get("bar", 0.0)), 0.0, "the pinned door carries no bar to paint")
 	var body := _body(vp)
 	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
-	var layer := _PinnedProbe.new()
-	layer.body = body
-	layer.fonts = UiChrome.fonts()
-	layer.size = vp
-	add_child(layer)
+	var strip := PinnedStrip.new()
+	strip.size = vp
+	add_child(strip)
+	strip.settle(body.pinned, vp)
 	await get_tree().process_frame
-	assert_true(layer.painted, "the pinned layer never reached its paint")
+	assert_true(strip._ground.visible, "the pinned layer drew no ground under the door")
+	assert_almost_eq(strip._ground.position.y, vp.y - LeagueStartSheet.bar_of(items), 0.5,
+		"the pinned ground left the bar it belongs to")
 
 	var plain := door.duplicate()
 	plain.erase("bar")
-	var probe := _PinnedProbe.new()
-	probe.fonts = UiChrome.fonts()
+	var probe := PinnedStrip.new()
 	probe.size = vp
-	probe.body = _body(vp)
-	probe.body.pinned = [plain]
 	add_child(probe)
+	probe.settle([plain], vp)
 	await get_tree().process_frame
-	assert_true(probe.painted, "a pinned door with no bar did not paint")
-	layer.queue_free()
+	assert_false(probe._ground.visible, "a pinned door with no bar drew a ground")
+	var shown := 0
+	for node in probe._doors:
+		if (node as Control).visible:
+			shown += 1
+	assert_gte(shown, 1, "a pinned door with no bar did not draw")
+	strip.queue_free()
 	probe.queue_free()
-
-
-class _PinnedProbe extends Control:
-	var body: LeagueBody = null
-	var fonts: Dictionary = {}
-	var painted := false
-
-	func _draw() -> void:
-		for item in body.pinned:
-			LeagueChrome.pinned_door(self, {}, item, fonts, size)
-		painted = true
 
 
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:

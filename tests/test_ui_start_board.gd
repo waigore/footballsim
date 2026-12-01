@@ -1,0 +1,110 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+const VIEWPORTS := [DESKTOP, PHONE]
+
+var sheet := LeagueStartSheet.new()
+
+
+func before_all() -> void:
+	add_child(sheet.wizard_board)
+	add_child(sheet.load_board)
+
+
+func after_all() -> void:
+	if is_instance_valid(sheet.wizard_board):
+		sheet.wizard_board.queue_free()
+	if is_instance_valid(sheet.load_board):
+		sheet.load_board.queue_free()
+
+
+func _wizard_view(extra: Dictionary = {}) -> Dictionary:
+	var view := {"name": "Save", "competitions": ["PL"], "calendar_mode": "generated",
+		"advance_mode": "fixture_days", "error": "", "touch": false, "focus": ""}
+	view.merge(extra, true)
+	return view
+
+
+func _shown(pool: Array) -> Array:
+	var out: Array = []
+	for node in pool:
+		if (node as Control).visible:
+			out.append(node)
+	return out
+
+
+func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
+	for vp in VIEWPORTS:
+		var items: Array = sheet.wizard_layout(vp, _wizard_view())
+		var choices: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "choice":
+				choices.append(item)
+		var shown := _shown(sheet.wizard_board._choices)
+		assert_eq(shown.size(), choices.size(), "a choice lost its Control at %s" % vp)
+		for i in range(choices.size()):
+			var rect: Rect2 = (choices[i] as Dictionary)["rect"]
+			var panel := shown[i] as Control
+			assert_eq(panel.position, rect.position, "choice %d left its rect at %s" % [i, vp])
+			assert_eq(panel.size, rect.size, "choice %d lost its size at %s" % [i, vp])
+
+
+func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view({"name": "Derby"}))
+	var field := _shown(sheet.wizard_board._fields)[0] as Panel
+	assert_eq((field.get_node("Value") as Label).text, "Derby", "the field lost its value")
+	assert_false((field.get_node("Caret") as ColorRect).visible,
+		"a resting field drew a caret")
+	sheet.wizard_layout(DESKTOP, _wizard_view({"name": "Derby", "focus": LeagueFieldFocus.WIZARD}))
+	assert_true((field.get_node("Caret") as ColorRect).visible, "a focused field drew no caret")
+
+
+func test_a_domestic_cups_switch_lands_as_a_control() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var switches := _shown(sheet.wizard_board._switches)
+	assert_eq(switches.size(), 1, "the England cups switch has no Control")
+	assert_true((switches[0] as Control).has_node("Track"), "the switch lost its track")
+	assert_true((switches[0] as Control).has_node("Dot"), "the switch lost its knob")
+
+
+func test_the_wizard_states_its_fixtures_and_advance_captions() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var labels: Array = []
+	for node in _shown(sheet.wizard_board._inline):
+		labels.append((node as Label).text)
+	assert_true(labels.has("FIXTURES"), "the fixture-mode caption went missing")
+	assert_true(labels.has("ADVANCE"), "the advance caption went missing")
+
+
+func test_every_save_row_lands_on_its_layout_rect() -> void:
+	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"},
+		{"slug": "b", "name": "Second", "status": "complete", "current_date": "",
+			"competitions": "PL,CH", "uefa": "on"}]
+	for vp in VIEWPORTS:
+		sheet.load_layout(vp, {"saves": saves, "touch": vp == PHONE})
+		var rows := _shown(sheet.load_board._save_rows)
+		assert_eq(rows.size(), saves.size(), "a save row lost its Control at %s" % vp)
+		var deletes := _shown(sheet.load_board._deletes)
+		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
+
+
+func test_an_empty_load_sheet_names_the_menu() -> void:
+	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
+	var labels: Array = []
+	for node in _shown(sheet.load_board._inline):
+		labels.append((node as Label).text)
+	var found := false
+	for text in labels:
+		if str(text).begins_with("No saves yet"):
+			found = true
+	assert_true(found, "the empty Load sheet lost its hint")
+
+
+func test_the_layer_follows_the_last_layout() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	assert_is(sheet.start_layer(), sheet.wizard_board, "the wizard did not publish its board")
+	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
+	assert_is(sheet.start_layer(), sheet.load_board, "the load sheet did not publish its board")
