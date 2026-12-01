@@ -22,7 +22,7 @@ var states: Array = []
 var escalations := 0
 
 
-func _init(engine, attacking_team: int, assist, score, lead: float) -> void:
+func _init(engine: MatchEngine, attacking_team: int, assist: Variant, score: Variant, lead: float) -> void:
 	e = engine
 	team = attacking_team
 	assister = assist
@@ -63,7 +63,7 @@ func state_now() -> String:
 	return "build"
 
 
-func decide(p) -> bool:
+func decide(p: Variant) -> bool:
 	if p == null or p.team != team:
 		return false
 	var carrier = e.ball_owner()
@@ -81,7 +81,7 @@ func decide(p) -> bool:
 	return _as_helper(p)
 
 
-func _as_striker(p) -> bool:
+func _as_striker(p: Variant) -> bool:
 	var reach := FINISH_REACH_LATE if late() else FINISH_REACH
 	if delivered and (_goal_dist(p.pos) <= reach or late()):
 		var z: float = 0.7 if _goal_dist(p.pos) > 12.0 else 0.45
@@ -99,7 +99,7 @@ func _as_striker(p) -> bool:
 	return true
 
 
-func _as_assister(p) -> bool:
+func _as_assister(p: Variant) -> bool:
 	if delivered:
 		_drive(p)
 		return true
@@ -114,7 +114,7 @@ func _as_assister(p) -> bool:
 	return true
 
 
-func _as_helper(p) -> bool:
+func _as_helper(p: Variant) -> bool:
 	var target = striker if delivered else (assister if assister != null else striker)
 	if target != null and target.id != p.id:
 		e.pass_ball(p, target.pos + target.vel * 0.25, false, target, "pass", false)
@@ -123,7 +123,7 @@ func _as_helper(p) -> bool:
 	return true
 
 
-func _drive(p) -> void:
+func _drive(p: Variant) -> void:
 	var goal: Vector2 = e.target_goal_pos(team)
 	var dirv: Vector2 = (goal - p.pos).normalized()
 	p.target = p.pos + dirv * 8.0
