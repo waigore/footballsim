@@ -4,6 +4,7 @@ extends Control
 
 signal start_requested
 signal resume_requested
+signal resume_season_requested
 signal new_league_requested
 signal load_league_requested
 
@@ -20,6 +21,9 @@ const SCREEN_MENU := "menu"
 const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
 const SCREEN_NONE := ""
+
+const CONFIRM_QUIT := "quit"
+const CONFIRM_NEW_LEAGUE := "new_league"
 
 var state := ShellUiState.new()
 var bus: UiBus = null
@@ -40,11 +44,19 @@ var prev_screen: String:
 	set(value):
 		state.prev_screen = value
 
+var confirm_kind: String = CONFIRM_QUIT
+
 var has_match: bool:
 	get:
 		return state.has_match
 	set(value):
 		state.set_has_match(value)
+
+var has_season: bool:
+	get:
+		return state.has_season
+	set(value):
+		state.set_has_season(value)
 
 var volume: float:
 	get:
@@ -113,7 +125,7 @@ func _ready() -> void:
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
 	nav = AppShellNav.new(self)
-	confirm.confirmed.connect(nav.on_confirm_quit)
+	confirm.confirmed.connect(nav.on_confirm)
 	confirm.cancelled.connect(nav.cancel_confirm)
 	state.changed.connect(_on_state_changed)
 	visible = false

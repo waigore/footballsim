@@ -196,18 +196,22 @@ func test_the_shell_state_bag_announces_its_own_changes() -> void:
 	state.open("menu")
 	state.open("menu")
 	state.set_has_match(true)
+	state.set_has_season(true)
 	state.set_hud(false)
 	state.set_mode(Prefs.next_mode(Prefs.DEFAULT_MODE))
-	assert_eq(scopes, ["screen", "session", "hud", "mode"], "the shell bag announced the wrong scopes")
+	assert_eq(scopes, ["screen", "session", "session", "hud", "mode"],
+		"the shell bag announced the wrong scopes")
 
 
 func test_the_shell_forwarders_read_and_write_the_bag() -> void:
 	var shell := AppShell.new()
 	add_child(shell)
 	shell.has_match = true
+	shell.has_season = true
 	shell.hud_visible = false
 	shell.prefs_path = "user://held.cfg"
 	assert_eq(shell.state.has_match, true, "has_match missed the bag")
+	assert_eq(shell.state.has_season, true, "has_season missed the bag")
 	assert_eq(shell.state.hud_visible, false, "hud_visible missed the bag")
 	assert_eq(shell.state.prefs_path, "user://held.cfg", "prefs_path missed the bag")
 	shell.queue_free()

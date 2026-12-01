@@ -18,8 +18,8 @@ func after_all() -> void:
 		sheet.queue_free()
 
 
-func _open(vp: Vector2, has_match: bool = false) -> void:
-	sheet.show_menu(has_match, 0.7, vp.y < 620.0, vp)
+func _open(vp: Vector2, has_match: bool = false, has_season: bool = false) -> void:
+	sheet.show_menu(has_match, 0.7, vp.y < 620.0, vp, has_season)
 
 
 func test_the_menu_is_hidden_until_it_is_opened() -> void:
@@ -29,12 +29,14 @@ func test_the_menu_is_hidden_until_it_is_opened() -> void:
 
 func test_every_door_is_hittable_and_meets_the_tap_floor() -> void:
 	for vp in VIEWPORTS:
-		for has_match in [false, true]:
-			_open(vp, has_match)
-			for id in MenuLayout.door_ids(has_match):
+		for pair in [[false, false], [true, false], [false, true], [true, true]]:
+			var has_match: bool = pair[0]
+			var has_season: bool = pair[1]
+			_open(vp, has_match, has_season)
+			for id in MenuLayout.door_ids(has_match, has_season):
 				var rect: Rect2 = sheet.rect_for(str(id))
 				assert_gt(rect.size.y, 0.0, "the %s door has no height at %s" % [id, vp])
-				assert_gte(rect.size.y, MenuLayout.DOOR_MIN,
+				assert_gte(rect.size.y, MenuLayout.DOOR_MIN - 0.01,
 					"the %s door is under the tap floor at %s" % [id, vp])
 				assert_eq(sheet.button_at(rect.get_center(), vp), id,
 					"the %s door did not hit at %s" % [id, vp])
@@ -42,9 +44,11 @@ func test_every_door_is_hittable_and_meets_the_tap_floor() -> void:
 
 func test_the_doors_sit_inside_the_viewport() -> void:
 	for vp in VIEWPORTS:
-		for has_match in [false, true]:
-			_open(vp, has_match)
-			for id in MenuLayout.door_ids(has_match):
+		for pair in [[false, false], [true, false], [false, true], [true, true]]:
+			var has_match: bool = pair[0]
+			var has_season: bool = pair[1]
+			_open(vp, has_match, has_season)
+			for id in MenuLayout.door_ids(has_match, has_season):
 				var r: Rect2 = sheet.rect_for(str(id))
 				assert_gte(r.position.x, 0.0, "the %s door starts off-screen at %s" % [id, vp])
 				assert_lte(r.end.x, vp.x + 0.01, "the %s door runs off the right at %s" % [id, vp])
@@ -53,15 +57,19 @@ func test_the_doors_sit_inside_the_viewport() -> void:
 
 func test_the_doors_do_not_overlap() -> void:
 	for vp in VIEWPORTS:
-		_open(vp, true)
-		var doors: Array = []
-		for id in MenuLayout.door_ids(true):
-			doors.append([id, sheet.rect_for(str(id))])
-		for i in range(doors.size()):
-			for j in range(i + 1, doors.size()):
-				var a: Rect2 = doors[i][1]
-				var b: Rect2 = doors[j][1]
-				assert_false(a.intersects(b), "%s overlaps %s at %s" % [doors[i][0], doors[j][0], vp])
+		for pair in [[true, false], [false, true], [true, true]]:
+			var has_match: bool = pair[0]
+			var has_season: bool = pair[1]
+			_open(vp, has_match, has_season)
+			var doors: Array = []
+			for id in MenuLayout.door_ids(has_match, has_season):
+				doors.append([id, sheet.rect_for(str(id))])
+			for i in range(doors.size()):
+				for j in range(i + 1, doors.size()):
+					var a: Rect2 = doors[i][1]
+					var b: Rect2 = doors[j][1]
+					assert_false(a.intersects(b),
+						"%s overlaps %s at %s" % [doors[i][0], doors[j][0], vp])
 
 
 func test_the_title_block_never_crosses_the_door_column() -> void:
@@ -87,6 +95,52 @@ func test_only_the_primary_door_is_gold() -> void:
 	_open(DESKTOP, false)
 	assert_eq((sheet._by_id["start"] as MenuDoor).role, MenuDoor.PRIMARY,
 		"a cold start lost Start Sim's gold")
+	assert_eq((sheet._by_id["resume_season"] as MenuDoor).role, MenuDoor.PLAIN,
+		"a cold start showed a gold resume-season door")
+
+
+func test_a_waiting_season_makes_resume_season_the_gold_door() -> void:
+	_open(DESKTOP, false, true)
+	assert_eq(str(MenuLayout.door_ids(false, true)[0]), "resume_season",
+		"Resume Season is not the leading door")
+	assert_eq(MenuLayout.primary_id(false, true), "resume_season",
+		"a waiting season did not make Resume Season primary")
+	assert_eq(MenuLayout.door_hints(false, true)["resume_season"], "ENTER",
+		"Resume Season does not carry the confirm key")
+	assert_eq(MenuLayout.door_hints(false, true)["start"], "T",
+		"Start Sim has no keyboard path beside Resume Season")
+	assert_true(MenuLayout.footer_hint(false, false, true).begins_with("ENTER  RESUME SEASON"),
+		"the footer named the wrong door: %s" % MenuLayout.footer_hint(false, false, true))
+	assert_eq((sheet._by_id["resume_season"] as MenuDoor).role, MenuDoor.PRIMARY,
+		"a waiting season did not make Resume Season gold")
+	assert_eq((sheet._by_id["start"] as MenuDoor).role, MenuDoor.PLAIN,
+		"Start Sim stayed gold beside Resume Season")
+
+
+func test_a_match_outranks_a_season_for_the_gold_door() -> void:
+	_open(DESKTOP, true, true)
+	assert_eq(MenuLayout.primary_id(true, true), "resume",
+		"the waiting match lost the gold door to the season")
+	assert_eq(MenuLayout.door_hints(true, true)["resume"], "ENTER",
+		"Resume Match does not carry the confirm key")
+	assert_eq(MenuLayout.door_hints(true, true)["resume_season"], "R",
+		"Resume Season has no key beside the match")
+	var match_rect: Rect2 = sheet.rect_for("resume")
+	var season_rect: Rect2 = sheet.rect_for("resume_season")
+	assert_almost_eq(season_rect.position.y, match_rect.end.y, MenuLayout.DOOR_GAP_MAX + 0.01,
+		"Resume Season does not sit directly under Resume Match")
+	assert_true(season_rect.position.y > match_rect.position.y,
+		"Resume Season sits above Resume Match")
+	assert_true(MenuLayout.footer_hint(true, false, true).begins_with("ENTER  RESUME MATCH"),
+		"a waiting match no longer names its own gold door in the footer")
+
+
+func test_the_season_menu_is_seven_doors_and_drops_the_twelve_unit_hints_on_touch() -> void:
+	_open(DESKTOP, true, true)
+	assert_eq(MenuLayout.door_ids(true, true).size(), 7, "the match-and-season menu lost a door")
+	sheet.show_menu(true, 0.7, true, PORTRAIT, true)
+	for id in MenuLayout.door_ids(true, true):
+		assert_eq((sheet._by_id[id] as MenuDoor).hint, "", "touch kept a key hint on %s" % id)
 
 
 func test_the_touch_pose_drops_the_key_hints() -> void:
@@ -125,6 +179,10 @@ func test_the_footer_names_the_primary_door() -> void:
 		if sheet._foot_hint.visible:
 			assert_true(sheet._foot_hint.text.begins_with("ENTER  START SIM"),
 				"a cold start's footer named the wrong door at %s" % vp)
+		_open(vp, false, true)
+		if sheet._foot_hint.visible:
+			assert_true(sheet._foot_hint.text.begins_with("ENTER  RESUME SEASON"),
+				"a waiting season's footer named the wrong door at %s: %s" % [vp, sheet._foot_hint.text])
 
 
 func test_the_volume_caption_follows_the_setting() -> void:

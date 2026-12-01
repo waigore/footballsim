@@ -232,6 +232,70 @@ func test_main_menu_returns_to_the_menu_and_keeps_the_session() -> void:
 	LeagueSystemActions.unload(screen())
 	assert_null(LeagueSeason.active, "the unload kept the season")
 
+
+func test_main_menu_offers_resume_season_over_a_loaded_session() -> void:
+	var season := _season("Season Door")
+	_system(season)
+	press_id("sys:menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "Main Menu did not land on the menu")
+	assert_true(game.menus.shell.has_season, "the menu did not know a season waits")
+	var menu: MenuScreen = game.menus.shell.menu
+	assert_gt(menu.rect_for("resume_season").size.x, 0.0, "the season-waiting menu has no resume door")
+	assert_eq(MenuLayout.primary_id(bool(game.menus.shell.has_match),
+		bool(game.menus.shell.has_season)), "resume_season",
+		"a waiting season is not the gold door")
+	assert_true(game.menus.shell.key(KEY_ENTER), "Enter was not taken by the season-waiting menu")
+	assert_true(game.menus.league_active(), "Enter did not reopen the season")
+	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Resume Season did not reopen Today's Fixtures")
+	assert_not_null(LeagueSeason.active, "Resume Season dropped the session")
+	assert_eq(LeagueSave.current.slug, season.save.slug, "Resume Season rebound a different save")
+	_leave()
+
+
+func test_resume_season_reopens_the_podium_when_the_season_is_complete() -> void:
+	var season := _season("Done Season")
+	TestSeasonMint.mark_finished(season)
+	game.menus.league.show_season(season, false)
+	assert_eq(screen().mode, LeagueScreen.MODE_PODIUM, "a finished season did not open its podium")
+	press_id("menu")
+	assert_false(game.menus.league_active(), "the podium's Main Menu did not leave the season")
+	assert_true(game.menus.shell.has_season, "the menu forgot the finished season")
+	assert_true(game.menus.shell.key(KEY_ENTER), "Enter did not resume the finished season")
+	assert_eq(screen().mode, LeagueScreen.MODE_PODIUM, "Resume Season reopened the wrong page")
+	_leave()
+
+
+func test_new_league_over_a_live_season_asks_once_then_opens_the_wizard() -> void:
+	var season := _season("Before New")
+	_system(season)
+	press_id("sys:menu")
+	assert_true(game.menus.shell.has_season, "the menu did not know a season waits")
+	assert_true(game.menus.shell.key(KEY_N), "N was not taken by the season-waiting menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "New League skipped its confirm")
+	assert_false(game.menus.league_active(), "the confirm left the wizard open behind it")
+	assert_not_null(LeagueSeason.active, "the confirm dropped the season before the answer")
+	var cancel: Vector2 = game.menus.shell.confirm.rect_for("cancel").get_center()
+	_click(cancel)
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "CANCEL did not return to the menu")
+	assert_true(game.menus.shell.has_season, "CANCEL forgot the waiting season")
+	assert_not_null(LeagueSeason.active, "CANCEL dropped the season")
+	assert_true(game.menus.shell.key(KEY_N), "N did not raise the confirm again")
+	_click(game.menus.shell.confirm.rect_for("confirm").get_center())
+	assert_true(game.menus.league_active(), "confirming New League did not open the wizard")
+	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the confirm did not land on the wizard")
+	LeagueSystemActions.unload(screen())
+
+
+func test_new_league_on_a_cold_start_skips_the_confirm() -> void:
+	game.menus.open_menu()
+	assert_false(game.menus.shell.has_season, "a cold start claims a waiting season")
+	assert_true(game.menus.shell.key(KEY_N), "N was not taken on a cold-start menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_NONE, "a cold start raised a New League confirm")
+	assert_true(game.menus.league_active(), "New League did not open the wizard")
+	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "a cold start's New League did not open the wizard")
+	LeagueSystemActions.unload(screen())
+	game.menus.open_menu()
+
 func test_quit_asks_the_shell_to_confirm() -> void:
 	var season := _season("Quitting")
 	_system(season)

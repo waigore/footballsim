@@ -83,7 +83,17 @@ func open_menu() -> void:
 	if input != null:
 		input.hide_chrome()
 	if shell != null:
-		shell.nav.open_menu(match_port.match_started())
+		shell.nav.open_menu(match_port.match_started(), league_holding_season())
+
+
+func league_holding_season() -> bool:
+	return league != null and league.season != null
+
+
+func resume_season() -> void:
+	if league == null or league.season == null:
+		return
+	league.show_season(league.season)
 
 func open_settings() -> void:
 	var wiki = port.wiki()

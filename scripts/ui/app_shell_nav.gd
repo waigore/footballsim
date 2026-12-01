@@ -12,22 +12,24 @@ func _init(host: Control) -> void:
 func relayout() -> void:
 	var vp: Vector2 = shell.design_vp()
 	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
-		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp)
+		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp, shell.has_season)
 	if shell.settings != null and shell.settings.is_open():
 		shell.settings.settle(vp)
 	if shell.confirm != null and shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.confirm.settle(vp)
 
 
-func open_menu(has_match_now: bool) -> void:
+func open_menu(has_match_now: bool, has_season_now: bool = false) -> void:
 	shell.has_match = has_match_now
+	shell.has_season = has_season_now
 	shell.screen = AppShell.SCREEN_MENU
 	shell.prev_screen = AppShell.SCREEN_NONE
 	shell.volume = Prefs.load_bgm(shell.prefs_path)
 	if shell.settings != null:
 		shell.settings.close()
 	if shell.menu != null:
-		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp())
+		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(),
+			has_season_now)
 	if shell.music != null:
 		shell.music.set_volume(shell.volume)
 		shell.music.play_menu()
@@ -68,6 +70,19 @@ func open_quit_confirm() -> void:
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return
 	shell.prev_screen = shell.screen
+	shell.confirm_kind = AppShell.CONFIRM_QUIT
+	shell.screen = AppShell.SCREEN_CONFIRM
+	shell.visible = true
+	raise_confirm()
+	shell.queue_redraw()
+	shell.screen_changed.emit()
+
+
+func open_new_league_confirm() -> void:
+	if shell.screen == AppShell.SCREEN_CONFIRM:
+		return
+	shell.prev_screen = shell.screen
+	shell.confirm_kind = AppShell.CONFIRM_NEW_LEAGUE
 	shell.screen = AppShell.SCREEN_CONFIRM
 	shell.visible = true
 	raise_confirm()
@@ -76,6 +91,8 @@ func open_quit_confirm() -> void:
 
 
 func confirm_body() -> String:
+	if shell.confirm_kind == AppShell.CONFIRM_NEW_LEAGUE:
+		return "The season you are playing stays on disk. A new season starts fresh."
 	if shell.prev_screen == AppShell.SCREEN_NONE:
 		return "The match in progress will end and the game will close."
 	return "The game will close."
@@ -84,20 +101,30 @@ func confirm_body() -> String:
 func raise_confirm() -> void:
 	if shell.confirm == null:
 		return
-	shell.confirm.open(
-		"QUIT FOOTBALL SIM?", confirm_body(), "QUIT", "CANCEL", shell.design_vp(), shell.touch
-	)
+	if shell.confirm_kind == AppShell.CONFIRM_NEW_LEAGUE:
+		shell.confirm.open(
+			"START A NEW SEASON?", confirm_body(), "NEW SEASON", "CANCEL",
+			shell.design_vp(), shell.touch)
+	else:
+		shell.confirm.open(
+			"QUIT FOOTBALL SIM?", confirm_body(), "QUIT", "CANCEL", shell.design_vp(), shell.touch)
 	shell.confirm.move_to_front()
 
 
-func on_confirm_quit() -> void:
+func on_confirm() -> void:
 	if shell.screen != AppShell.SCREEN_CONFIRM:
+		return
+	var kind: String = shell.confirm_kind
+	shell.confirm_kind = ""
+	if kind == AppShell.CONFIRM_NEW_LEAGUE:
+		close(true)
+		shell.new_league_requested.emit()
 		return
 	shell.get_tree().quit()
 
 
 func back_to_menu() -> void:
-	open_menu(shell.has_match)
+	open_menu(shell.has_match, shell.has_season)
 
 
 func close(keep_music: bool = false) -> void:
@@ -118,6 +145,7 @@ func close(keep_music: bool = false) -> void:
 func cancel_confirm() -> void:
 	if shell.screen != AppShell.SCREEN_CONFIRM:
 		return
+	shell.confirm_kind = ""
 	shell.prev_screen = (
 		AppShell.SCREEN_NONE if shell.prev_screen == AppShell.SCREEN_CONFIRM else shell.prev_screen
 	)
@@ -129,7 +157,7 @@ func cancel_confirm() -> void:
 		shell.visible = true
 		show_settings()
 	elif shell.prev_screen == AppShell.SCREEN_MENU:
-		open_menu(shell.has_match)
+		open_menu(shell.has_match, shell.has_season)
 	else:
 		shell.screen = AppShell.SCREEN_NONE
 		shell.prev_screen = AppShell.SCREEN_NONE

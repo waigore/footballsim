@@ -20,10 +20,16 @@ const TAGLINE_FOOT := RULE_DROP + 3.0
 const SIZES := [96, 72, 64, 56, 48, 40, 32]
 
 
-static func door_ids(has_match_now: bool) -> Array:
+const ALL_DOOR_IDS := ["resume", "resume_season", "start", "new_league", "load_league",
+	"settings", "quit"]
+
+
+static func door_ids(has_match_now: bool, has_season_now: bool = false) -> Array:
 	var ids: Array = []
 	if has_match_now:
 		ids.append("resume")
+	if has_season_now:
+		ids.append("resume_season")
 	ids.append("start")
 	ids.append("new_league")
 	ids.append("load_league")
@@ -32,21 +38,35 @@ static func door_ids(has_match_now: bool) -> Array:
 	return ids
 
 
-static func primary_id(has_match_now: bool) -> String:
+static func primary_id(has_match_now: bool, has_season_now: bool = false) -> String:
 	if has_match_now:
 		return "resume"
+	if has_season_now:
+		return "resume_season"
 	return "start"
 
 
-static func door_hints(has_match_now: bool) -> Dictionary:
+static func door_hints(has_match_now: bool, has_season_now: bool = false) -> Dictionary:
+	var hints := {"new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
 	if has_match_now:
-		return {"resume": "ENTER", "start": "T", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
-	return {"start": "ENTER", "resume": "", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
+		hints["resume"] = "ENTER"
+		hints["start"] = "T"
+		if has_season_now:
+			hints["resume_season"] = "R"
+		return hints
+	if has_season_now:
+		hints["resume_season"] = "ENTER"
+		hints["start"] = "T"
+		return hints
+	hints["start"] = "ENTER"
+	return hints
 
 
 static func door_label(id: String) -> String:
 	if id == "resume":
 		return "RESUME MATCH"
+	if id == "resume_season":
+		return "RESUME SEASON"
 	if id == "new_league":
 		return "NEW LEAGUE"
 	if id == "load_league":
@@ -58,16 +78,17 @@ static func door_label(id: String) -> String:
 	return "START SIM"
 
 
-static func footer_hint(has_match_now: bool, touch_now: bool) -> String:
+static func footer_hint(has_match_now: bool, touch_now: bool, has_season_now: bool = false) -> String:
 	if touch_now:
 		return "TAP A DOOR TO BEGIN"
-	return "ENTER  %s     ESC  QUIT" % door_label(primary_id(has_match_now))
+	return "ENTER  %s     ESC  QUIT" % door_label(primary_id(has_match_now, has_season_now))
 
 
-static func layout(vp: Vector2, has_match_now: bool, font: Font = null) -> Dictionary:
+static func layout(vp: Vector2, has_match_now: bool, font: Font = null,
+		has_season_now: bool = false) -> Dictionary:
 	var compact: bool = vp.y < 620.0
 	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
-	var ids := door_ids(has_match_now)
+	var ids := door_ids(has_match_now, has_season_now)
 	var n: float = float(ids.size())
 	var w: float = minf(340.0, vp.x - 2.0 * mx)
 	var bottom_pad: float = 18.0 if compact else 60.0
@@ -78,6 +99,9 @@ static func layout(vp: Vector2, has_match_now: bool, font: Font = null) -> Dicti
 
 	var gap: float = clampf((avail - DOOR_MIN * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
 	var h: float = clampf((avail - gap * (n - 1.0)) / n, DOOR_MIN, DOOR_MAX)
+	if h * n + gap * (n - 1.0) > avail:
+		gap = 0.0
+		h = maxf(avail / n, 0.0)
 	var doors: Array = []
 	for i in range(ids.size()):
 		doors.append({"id": ids[i], "rect": Rect2(mx, top + float(i) * (h + gap), w, h)})
@@ -105,5 +129,5 @@ static func title_pose(vp: Vector2, doors_top: float, compact: bool,
 	return {"size": 0, "y": natural_y, "tagline": false}
 
 
-static func door_rects(vp: Vector2, has_match_now: bool) -> Array:
-	return layout(vp, has_match_now)["doors"]
+static func door_rects(vp: Vector2, has_match_now: bool, has_season_now: bool = false) -> Array:
+	return layout(vp, has_match_now, null, has_season_now)["doors"]

@@ -62,12 +62,14 @@ func _control_ids(vp: Vector2, touch: bool) -> Array:
 
 
 func test_menu_door_intents_match_across_viewports() -> void:
-	for has_match in [false, true]:
-		var desk: Array = MenuLayout.door_ids(has_match)
+	for pair in [[false, false], [true, false], [false, true], [true, true]]:
+		var has_match: bool = pair[0]
+		var has_season: bool = pair[1]
+		var desk: Array = MenuLayout.door_ids(has_match, has_season)
 		for vp in [PHONE, PHONE_PORTRAIT, TABLET]:
-			var doors: Array = _ids_from_doors(MenuLayout.door_rects(vp, has_match))
-			assert_eq(doors, desk, "menu door set drifted at %s (match=%s)" % [vp, has_match])
-			for b in MenuLayout.door_rects(vp, has_match):
+			var doors: Array = _ids_from_doors(MenuLayout.door_rects(vp, has_match, has_season))
+			assert_eq(doors, desk, "menu door set drifted at %s (match=%s season=%s)" % [vp, has_match, has_season])
+			for b in MenuLayout.door_rects(vp, has_match, has_season):
 				var r: Rect2 = b["rect"]
 				assert_gte(r.size.y, MenuLayout.DOOR_MIN, "menu door too short at %s" % vp)
 				assert_gte(r.size.x, 44.0, "menu door too narrow at %s" % vp)

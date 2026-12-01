@@ -78,9 +78,12 @@ func has_id(id: String) -> bool:
 
 func open_wizard() -> void:
 	game.menus.open_menu()
-	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(),
+			bool(game.menus.shell.has_match), bool(game.menus.shell.has_season)):
 		if str(b["id"]) == "new_league":
 			press((b["rect"] as Rect2).get_center())
+			if game.menus.shell.screen == AppShell.SCREEN_CONFIRM:
+				press(game.menus.shell.confirm.rect_for("confirm").get_center())
 			return
 	assert_true(false, "the menu lost its NEW LEAGUE door")
 

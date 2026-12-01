@@ -38,9 +38,15 @@ func menu_click(p: Vector2) -> bool:
 	elif id == "resume":
 		shell.nav.close(false)
 		shell.resume_requested.emit()
+	elif id == "resume_season":
+		shell.nav.close(false)
+		shell.resume_season_requested.emit()
 	elif id == "new_league":
-		shell.nav.close(true)
-		shell.new_league_requested.emit()
+		if shell.has_season:
+			shell.nav.open_new_league_confirm()
+		else:
+			shell.nav.close(true)
+			shell.new_league_requested.emit()
 	elif id == "load_league":
 		shell.nav.close(true)
 		shell.load_league_requested.emit()
@@ -97,17 +103,22 @@ func key(code: int) -> bool:
 func menu_key(code: int) -> bool:
 	var want := ""
 	if code == KEY_ENTER or code == KEY_KP_ENTER:
-		want = MenuLayout.primary_id(shell.has_match)
+		want = MenuLayout.primary_id(shell.has_match, shell.has_season)
 	elif code == KEY_T:
 		want = "start"
+	elif code == KEY_R and shell.has_season and shell.has_match:
+		want = "resume_season"
 	if want != "":
 		var r: Rect2 = shell.menu.rect_for(want) if shell.menu != null else Rect2()
 		if r.size.x > 0.0:
 			return menu_click(r.get_center())
 		return false
 	if code == KEY_N:
-		shell.nav.close(true)
-		shell.new_league_requested.emit()
+		if shell.has_season:
+			shell.nav.open_new_league_confirm()
+		else:
+			shell.nav.close(true)
+			shell.new_league_requested.emit()
 	elif code == KEY_L:
 		shell.nav.close(true)
 		shell.load_league_requested.emit()
