@@ -122,6 +122,70 @@ func test_a_keeper_handling_in_his_own_area_is_not_a_handball() -> void:
 	assert_eq(int(eng.stats[0]["handballs"]), 0, "a keeper's own-area handling was counted")
 
 
+func test_a_last_man_foul_outside_the_box_is_a_straight_red() -> void:
+	var eng := MatchEngine.new(144)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	var victim = _outfield(eng, 1)
+	var dir: int = eng.teams[1]["dir"]
+	victim.pos = Vector2(eng.L * 0.80 if dir == 1 else eng.L * 0.20, eng.W * 0.5)
+	fouler.pos = victim.pos - Vector2(float(dir) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		p.pos = victim.pos - Vector2(float(dir) * 8.0, 0.0) if not p.is_gk \
+			else victim.pos + Vector2(float(dir) * 2.0, 0.0)
+	assert_false(eng.in_penalty_box(victim.pos, 0), "fixture placed the foul in the box")
+	eng._award_foul(fouler, victim)
+	assert_true(fouler.red, "a last-man foul outside the box was not a straight red")
+	assert_true(fouler.sent_off, "a last-man straight red did not send the man off")
+	assert_eq(str(eng.restart["type"]), "free_kick", "a last-man foul outside the box was not a free kick")
+	assert_eq(int(eng.stats[0]["red"]), 1, "the straight red did not reach the team book")
+
+
+func test_a_last_man_foul_inside_the_box_is_a_yellow_and_a_penalty() -> void:
+	var eng := MatchEngine.new(145)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	var victim = _outfield(eng, 1)
+	var own: Vector2 = eng.own_goal_pos(0)
+	victim.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	fouler.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		if p.is_gk:
+			p.pos = victim.pos + Vector2(float(eng.teams[1]["dir"]) * 2.0, 0.0)
+		else:
+			p.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 8.0, 0.0)
+	assert_true(eng.in_penalty_box(victim.pos, 0), "fixture did not place the foul in the box")
+	eng._award_foul(fouler, victim)
+	assert_eq(int(fouler.yellow), 1, "a box last-man foul did not book a yellow")
+	assert_false(fouler.sent_off, "a first box last-man yellow sent the man off")
+	assert_eq(str(eng.restart["type"]), "penalty", "a box last-man foul did not give a penalty")
+
+
+func test_a_second_box_last_man_foul_sends_the_man_off() -> void:
+	var eng := MatchEngine.new(146)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	fouler.yellow = 1
+	var victim = _outfield(eng, 1)
+	var own: Vector2 = eng.own_goal_pos(0)
+	victim.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	fouler.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		if p.is_gk:
+			p.pos = victim.pos + Vector2(float(eng.teams[1]["dir"]) * 2.0, 0.0)
+		else:
+			p.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 8.0, 0.0)
+	eng._award_foul(fouler, victim)
+	assert_true(fouler.sent_off, "a second box last-man yellow did not send the man off")
+	assert_eq(str(eng.restart["type"]), "penalty", "the send-off lost the penalty")
+
+
 func test_injury_costs_a_change_and_is_replaced() -> void:
 	var eng := MatchEngine.new(15)
 	var p = _outfield(eng, 0)
