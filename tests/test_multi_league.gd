@@ -170,6 +170,7 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	chip_screen.visible = true
 	chip_screen.refresh()
 	chip_screen.click("continue")
+	await _doors_clear(chip_screen)
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
 		"a mixed day did not open its roundup")
 	var ids := {}
@@ -199,7 +200,9 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	assert_true(world.set_interest(club, false), "the shortlist kept a club")
 	chip_screen.refresh()
 	chip_screen.click("continue")
+	await _doors_clear(chip_screen)
 	chip_screen.click("continue")
+	await _doors_clear(chip_screen)
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
 		"a second Continue did not settle a new day")
 	assert_eq(str(chip_screen.state.report_filter["league"]), "",
@@ -235,6 +238,12 @@ func _match_rows(items: Array) -> Array:
 		if str(item.get("id", "")).begins_with("match:"):
 			rows.append(item["report"]["fixture"])
 	return rows
+
+func _doors_clear(host: LeagueScreen) -> void:
+	for i in range(4):
+		await get_tree().process_frame
+		if not host.busy:
+			return
 
 func test_continue_sims_every_league_on_the_shared_clock() -> void:
 	var before := season.state()

@@ -1,0 +1,146 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_test_league_busy")
+var CACHE_DIR := TestScratch.dir("cache_test_league_busy")
+const SEED := 907
+
+var season: LeagueSeason = null
+var screen: LeagueScreen = null
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	season = LeagueSeason.create("Busy Season", "generated", "fixture_days", SEED)
+	screen = LeagueScreen.new()
+	add_child(screen)
+
+func after_all() -> void:
+	if screen != null:
+		screen.queue_free()
+		screen = null
+	if season != null:
+		season.close()
+		season = null
+	LeagueSeason.active = null
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+func _clean() -> void:
+	for folder in [SAVE_DIR, CACHE_DIR]:
+		TestScratch.clear(folder)
+
+func _hub() -> void:
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_HUB
+	screen.busy = false
+	screen.busy_door = ""
+	screen.busy_work = Callable()
+	screen.visible = true
+	screen.refresh()
+
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+		if not screen.busy:
+			return
+
+func _door(id: String) -> Dictionary:
+	for item in screen.buttons:
+		if str(item.get("id", "")) == id:
+			return item
+	return {}
+
+func test_create_flips_its_door_and_blocks_the_hub() -> void:
+	_hub()
+	screen.season = null
+	screen.pages.open_wizard()
+	screen.click("create")
+	assert_true(screen.busy, "Create did not take the busy door")
+	assert_eq(screen.busy_door, "create", "Create took the wrong busy door")
+	var door := _door("create")
+	assert_eq(str(door.get("label", "")), "◌ CREATING", "Create did not flip its label")
+	assert_true(bool(door.get("disabled", false)), "Create stayed live while it worked")
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "BACK cut in front of a working Create")
+	assert_eq(screen.busy_door, "create", "A second door took the busy gate")
+	await _settle()
+	assert_false(screen.busy, "Create never released the busy door")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
+	assert_not_null(screen.season, "Create finished without a season")
+	screen.click("back")
+	assert_true(screen.visible, "the back door stayed shut after Create")
+
+func test_continue_flips_and_holds_off_a_second_press() -> void:
+	_hub()
+	var before := str(season.state()["date"])
+	screen.click("continue")
+	assert_true(screen.busy, "Continue did not take the busy door")
+	assert_eq(str(_door("continue").get("label", "")), "◌ CONTINUING",
+		"Continue did not flip its label")
+	var held := screen.mode
+	screen.click("continue")
+	assert_eq(screen.mode, held, "a second press moved the sheet during Continue")
+	assert_eq(str(season.state()["date"]), before, "a second press moved the clock")
+	await _settle()
+	assert_false(screen.busy, "Continue never released the busy door")
+	assert_eq(str(_door("continue").get("label", "")), "CONTINUE",
+		"the Continue label did not come back")
+
+func test_back_holds_the_gate_and_always_restores() -> void:
+	_hub()
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open")
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not walk the table off")
+	assert_false(screen.busy, "BACK left the busy door shut")
+	var back: Rect2 = _door("back").get("rect", Rect2())
+	assert_eq(screen.button_at(back.get_center()), "back",
+		"the screen stayed locked after BACK")
+	screen.click("back")
+	assert_false(screen.busy, "BACK at the root left the busy door shut")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
+
+func test_a_busy_screen_takes_no_door_key_or_scroll() -> void:
+	_hub()
+	assert_true(LeagueBusy.claim(screen, LeagueBusy.CONTINUE), "the gate refused a free claim")
+	var scroll := screen.body.scroll
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a door opened under a busy screen")
+	assert_eq(screen.button_at(screen.design_vp() * 0.5), "", "a door stayed hit-hot while busy")
+	screen.scroll_by(120.0)
+	assert_eq(screen.body.scroll, scroll, "a busy screen still scrolled")
+	assert_true(screen.key(KEY_DOWN), "a busy screen dropped a key")
+	assert_eq(screen.text_key(KEY_A, 97), true, "a busy screen still typed")
+	assert_false(LeagueBusy.claim(screen, LeagueBusy.BACK), "the gate took a second claim")
+	LeagueBusy.release(screen)
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the doors did not come back")
+
+func test_a_work_that_returns_early_still_releases_the_gate() -> void:
+	_hub()
+	var before := str(season.state()["date"])
+	season.finishing = true
+	screen.click("continue")
+	assert_true(screen.busy, "Continue did not take the busy door while finishing")
+	await _settle()
+	assert_false(screen.busy, "an early return left the busy door shut")
+	assert_eq(str(season.state()["date"]), before, "Continue moved the clock while finishing")
+	season.finishing = false
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the doors did not come back")
+
+func test_a_repaint_keeps_the_flipped_door() -> void:
+	_hub()
+	screen.click("continue")
+	screen.refresh()
+	assert_eq(str(_door("continue").get("label", "")), "◌ CONTINUING",
+		"a repaint lost the busy label")
+	await _settle()
+	assert_false(screen.busy, "Continue never released the busy door")

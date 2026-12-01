@@ -13,6 +13,8 @@ func delete_confirm_open() -> bool:
 
 
 func button_at(p: Vector2) -> String:
+	if LeagueBusy.busy(screen):
+		return ""
 	if delete_confirm_open():
 		return screen.delete.hit(p)
 	if screen.interest.is_open():
@@ -24,6 +26,8 @@ func button_at(p: Vector2) -> String:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if LeagueBusy.busy(screen):
+		return
 	if delete_confirm_open():
 		return
 	if screen.interest.is_open():
@@ -36,6 +40,8 @@ func has_clip(index: int) -> bool:
 	return LeagueGoalDoors.has_clip(screen, index)
 
 func click(id: String) -> void:
+	if LeagueBusy.busy(screen):
+		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
@@ -44,6 +50,8 @@ func click(id: String) -> void:
 	LeagueDoors.press(screen, id)
 
 func key(code: int) -> bool:
+	if LeagueBusy.busy(screen):
+		return true
 
 
 	if delete_confirm_open():
@@ -62,6 +70,8 @@ func key(code: int) -> bool:
 
 
 func text_key(code: int, unicode: int) -> bool:
+	if LeagueBusy.busy(screen):
+		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false
 	return LeagueDoors.text_key(screen, code, unicode)
