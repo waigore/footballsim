@@ -38,6 +38,8 @@ counterexample fails the job.
 | `broken/boundary_injury_survives.als` | C-AVAIL-05 |
 | `broken/yellow_outside_league.als` | C-AVAIL-06 |
 | `broken/fifteen_hardcoded.als` | C-AVAIL-07 |
+| `broken/ban_count_zero.als` | C-AVAIL-09 |
+| `broken/ban_print_mismatch.als` | C-AVAIL-10 |
 
 ## Tier B
 

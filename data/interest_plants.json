@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "followed_on_auto",
+      "expected": ["C-INT-02"],
+      "scope": "interest",
+      "sql": [
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT home_club_id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1;",
+        "UPDATE league_fixture SET watched = 0 WHERE id = (SELECT f.id FROM league_fixture f WHERE f.status <> 'played' AND f.home_club_id IN (SELECT club_id FROM league_interest) ORDER BY f.id LIMIT 1);"
+      ],
+      "alloy": {"broken": "followed_on_auto"}
+    },
+    {
+      "name": "install_without_sync",
+      "expected": ["C-INT-03"],
+      "scope": "interest",
+      "sql": [
+        "INSERT OR REPLACE INTO save_meta (key, value) VALUES ('interest_installs_since_sync', '1');"
+      ]
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-INT-02"],
+      "scope": "interest",
+      "miss": true,
+      "sql": [
+        "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
+      ]
+    }
+  ]
+}

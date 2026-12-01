@@ -66,18 +66,18 @@ static func fast_advance(season: LeagueSeason) -> void:
 			special.append(fx)
 		else:
 			league.append(fx)
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for fx in league:
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(fx["id"])])
 	if not league.is_empty():
-		PLDatabase.transaction("BEGIN TRANSACTION;")
-		for fx in league:
-			PLDatabase.execute(
-				"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
-				+ "WHERE id = ?;", [str(fx["id"])])
-		PLDatabase.transaction("COMMIT;")
 		season.record.standings.recompute()
 	for fx in special:
 		_force_special(season, fx)
 	if not special.is_empty():
 		PLRepository.shared().invalidate()
+	PLDatabase.transaction("COMMIT;")
 	var assert_breach := MarketConstraints.assert_on_breach
 	MarketConstraints.assert_on_breach = false
 	season.roll_clock()
@@ -97,10 +97,21 @@ static func _force_special(season: LeagueSeason, fx: Dictionary) -> void:
 			season.record.report.save_result(fixture_id, hg, ag, home, away,
 				season.record.standings, cid)
 		else:
-			LeagueUefaState.record_engine(season, fx, hg, ag)
-			season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+			var tie := LeagueUefaState.record_auto(season, fx, hg, ag)
+			season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid,
+				_pens(tie, "x"), _pens(tie, "y"), bool(tie.get("extra_time", false)),
+				str(tie.get("winner", "")))
 		LeagueUefaState.after_played(season, fx)
 		return
-	LeagueCupTie.record_engine(season, fx, hg, ag)
-	season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+	var cup_tie := LeagueCupTie.record_auto(season, fx, hg, ag)
+	season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid,
+		_pens(cup_tie, "x"), _pens(cup_tie, "y"), bool(cup_tie.get("extra_time", false)),
+		str(cup_tie.get("winner", "")))
 	LeagueCupState.after_played(season, fx)
+
+
+static func _pens(tie: Dictionary, axis: String) -> int:
+	var pens: Variant = tie.get("pens", Vector2i(-1, -1))
+	if not pens is Vector2i:
+		return -1
+	return int((pens as Vector2i).x) if axis == "x" else int((pens as Vector2i).y)

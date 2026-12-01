@@ -148,7 +148,7 @@ func _draw() -> void:
 
 	banners_band.chrome_hidden = not hud_visible and slide <= 0.0
 	var lift: float = 1.0 - slide
-	roster_band.world_labels(p, self, engine, game, f_bold)
+	roster_band.world_labels(p, self, engine, game, f_bold, HudLayout.marker_block(vp, touch, lift))
 	if lift < 1.0:
 
 

@@ -41,5 +41,5 @@ assert C_FIX_02 {
 }
 
 check C_FIX_01 for 4 Fixture, 2 Competition, 4 Club, 2 Date
-check C_FIX_02 for 4 Fixture, 4 Club, 2 Date
+check C_FIX_02 for 4 Fixture, 2 Competition, 4 Club, 2 Date
 run sanity { } for 4 Fixture, 2 Competition, 4 Club, 2 Date

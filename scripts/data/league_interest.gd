@@ -2,6 +2,8 @@ class_name LeagueInterest
 extends RefCounted
 
 
+const INSTALL_KEY := "interest_installs_since_sync"
+
 var save: LeagueSave = null
 
 func _init(owner: LeagueSave) -> void:
@@ -44,6 +46,31 @@ func set_interest(club_id: String, follow: bool) -> bool:
 
 func force_watch() -> bool:
 	save.ensure_open()
+	return resync()
+
+
+static func note_install() -> void:
+	if PLDatabase.get_db() == null:
+		return
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES (?, '1') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT);",
+		[INSTALL_KEY])
+
+
+static func pending_installs() -> int:
+	if PLDatabase.get_db() == null:
+		return 0
+	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [INSTALL_KEY])
+	return int(str(row.get("value", "0")))
+
+
+static func resync() -> bool:
+	if PLDatabase.get_db() == null:
+		return false
+	PLDatabase.execute(
+		"INSERT INTO save_meta (key, value) VALUES (?, '0') "
+		+ "ON CONFLICT(key) DO UPDATE SET value = '0';", [INSTALL_KEY])
 	return PLDatabase.execute(
 		"UPDATE league_fixture SET watched = 1 WHERE status <> 'played' AND watched = 0 "
 		+ "AND (home_club_id IN (SELECT club_id FROM league_interest) "

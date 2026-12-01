@@ -149,11 +149,70 @@ func test_every_event_names_a_player_from_the_xi() -> void:
 		assert_lte(int(e["minute"]), 90, "an event came after full time")
 
 func test_empty_sides_and_zero_weights_are_safe() -> void:
-	assert_eq(MatchEvents.side(1, "gw07-X-Y", "X", [], 3).size(), 0, "an empty XI produced events")
+	var empty := MatchEvents.side(1, "gw07-X-Y", "X", [], 3)
+	assert_eq(empty.size(), 0, "an empty XI produced events")
+	assert_eq(MatchEvents.scored(empty, "X"), 0, "an empty XI still counted a goal")
+	assert_eq(MatchEvents.reduce_score(Vector2i(3, 0), empty, "X", "Y").x, 0,
+		"an empty side kept a score the report cannot attribute")
 	assert_eq(MatchEvents.side(1, "gw07-X-Y", "X", _xi(), 0).size() >= 0, true, "zero goals broke the report")
 	var rng := RandomNumberGenerator.new()
 	assert_true(MatchEvents.pick([], MatchEvents.GOAL_SHARE, "sho", rng).is_empty(),
 		"an empty XI returned a scorer")
+
+
+func test_a_goal_after_the_side_has_left_is_drawn_earlier() -> void:
+	var xi := [{"id": "p1", "role": "ST", "sho": 80, "pas": 60, "name": "Lone"}]
+	var out: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	MatchEvents._draw_goal(rng, "fx-short", "X", xi, {"p1": 10}, 55, false, out)
+	var goals := MatchEvents.scored(out, "X")
+	assert_eq(goals, 1, "a lone striker who left at 10' still had a goal at 55'")
+	for e in out:
+		if str(e["kind"]) != "goal":
+			continue
+		assert_eq(str(e["player_id"]), "p1", "the drawn goal named another player")
+		assert_lt(int(e["minute"]), 10, "the goal was stamped after the only player left")
+
+
+func test_a_short_side_keeps_every_goal_attributable() -> void:
+	var xi := _xi().slice(0, 3)
+	for seed in range(1, 41):
+		var events := MatchEvents.side(seed, "short-%d" % seed, "ENG-MCI1", xi, 6)
+		var exit_at := _exit_minutes(events)
+		for e in events:
+			if str(e["kind"]) != "goal":
+				continue
+			var id := str(e["player_id"])
+			if exit_at.has(id):
+				assert_lt(int(e["minute"]), int(exit_at[id]),
+					"seed %d stamped a goal after the scorer left" % seed)
+		var count := MatchEvents.scored(events, "ENG-MCI1")
+		var reduced := MatchEvents.reduce_score(Vector2i(6, 0), events, "ENG-MCI1", "X")
+		assert_eq(reduced.x, count, "the reduced score drifted from the goal events at seed %d" % seed)
+		if _all_left_by_first_minute(xi, exit_at):
+			assert_lte(reduced.x, 6, "an emptied side invented a goal at seed %d" % seed)
+		else:
+			assert_eq(count, 6, "a side still on the pitch dropped a goal at seed %d" % seed)
+
+
+func _all_left_by_first_minute(xi: Array, exit_at: Dictionary) -> bool:
+	for p in xi:
+		if int(exit_at.get(str(p["id"]), 999)) > 1:
+			return false
+	return true
+
+
+func _exit_minutes(events: Array) -> Dictionary:
+	var out := {}
+	for e in events:
+		var kind := str(e["kind"])
+		if kind != "red" and kind != "injury":
+			continue
+		var id := str(e["player_id"])
+		if not out.has(id):
+			out[id] = int(e["minute"])
+	return out
 
 
 func test_penalty_goals_are_tagged_and_carry_no_assist() -> void:

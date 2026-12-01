@@ -1,11 +1,10 @@
 class_name LineupConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
 const SCOPES := ["xi"]
-const META_KEY := "lineup_constraint_breaches"
-const CAP := 64
+const DOMAIN := "lineup"
 const WINDOW_MIN := 11
 
 const ID_INELIGIBLE := "C-LINEUP-01"
@@ -98,29 +97,8 @@ static func after_xi(team: Dictionary, competition_id: String, stage: String,
 	return _finish("xi", evaluate(team, competition_id, stage, saved_xi(team)))
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var text := FileAccess.get_file_as_string("res://data/lineup_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	return out
+	return ConstraintRegistry.counts("lineup")
 
 
 static func checked_ids() -> Array:
@@ -128,41 +106,19 @@ static func checked_ids() -> Array:
 
 
 static func breaches() -> Array:
-	return ConstraintBreaches.breaches_for("lineup")
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	ConstraintBreaches.clear_domain("lineup")
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "lineup constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
-
-
-static func _unique(found: Array) -> Array:
-	var out: Array = []
-	var seen := {}
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(item)
-	return out
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _record(found: Array) -> void:
-	ConstraintBreaches.record("lineup", found)
+	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)
 
 
 static func _pool(team: Dictionary) -> Array:

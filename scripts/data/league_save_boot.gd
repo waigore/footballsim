@@ -96,12 +96,14 @@ static func open(slug_or_path: String) -> LeagueSave:
 		LeagueSave.last_error = LeagueSave.NEW_SAVE_MESSAGE
 		PLDatabase.reset()
 		return null
-	if int(str(save.meta.get("db_version", "0"))) < LeagueSave.SCHEMA_VERSION:
+	var version := int(str(save.meta.get("db_version", "0")))
+	if version < LeagueSave.SCHEMA_VERSION:
 		LeagueSave.last_error = LeagueSave.NEW_SAVE_MESSAGE
 		PLDatabase.reset()
 		return null
 	PLRepository.shared().invalidate()
-	LeagueSaveSchema.migrate()
+	if version != LeagueSave.SCHEMA_VERSION:
+		LeagueSaveSchema.migrate()
 	save.actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
 	save.rules_by = LeagueRules.read_all()
 	save.rules = save.rules_by.get(str(save.actives[0]),

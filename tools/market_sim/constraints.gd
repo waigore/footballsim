@@ -22,6 +22,9 @@ static func run(options: Dictionary) -> Dictionary:
 		deal_id = _sign(season, options)
 	if prize:
 		_settle_prizes(season)
+	var season_at := MarketPlants.season_index(spec)
+	if season_at >= 0:
+		season.save.set_season(season_at, season.save.season_label())
 	var clean := MarketConstraints.scan(scope, deal_id)
 	var out := _answer(scope, plant, clean, deal_id)
 	if str(options.get("bench", "")).to_lower() in ["1", "true", "yes"]:
@@ -102,9 +105,15 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 			return out
 	if bool(spec.get("month", false)):
 		_drive_month(deal_id, spec)
+	if plant_scope == "rollback":
+		MarketConstraints.arm_rollback()
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(plant_scope, deal_id,
-		MarketPlants.overrides(spec, deal_id))
+	var after: Dictionary
+	if plant_scope == "rollback":
+		after = MarketConstraints.after_rollback()
+	else:
+		after = MarketConstraints.scan(plant_scope, deal_id,
+			MarketPlants.overrides(spec, deal_id))
 	var first := ""
 	if not expected.is_empty():
 		first = str(expected[0])

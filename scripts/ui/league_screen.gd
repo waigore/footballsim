@@ -45,6 +45,8 @@ var mouse := Vector2(-1000, -1000)
 
 var holding := false
 
+var clip_loading := false
+
 var state := LeagueUiState.new()
 var bus: UiBus = null
 var season: LeagueSeason = null
@@ -61,10 +63,11 @@ var delete := LeagueDelete.new()
 
 var buttons: Array:
 	get:
-		return body.button_rects() if body != null else []
+		return body.doors() if body != null else []
 var body: LeagueBody = null
 
 
+var chrome_view: LeagueChromeView = null
 var pinned: LeaguePinned = null
 var hub: LeagueSheet = LeagueSheet.new()
 
@@ -188,8 +191,3 @@ func key(code: int) -> bool:
 
 func text_key(code: int, unicode: int) -> bool:
 	return input.text_key(code, unicode) if input != null else false
-
-
-func _draw() -> void:
-	if pages != null:
-		pages.paint(design_vp())

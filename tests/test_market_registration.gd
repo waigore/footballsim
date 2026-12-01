@@ -133,9 +133,8 @@ func test_a_failed_permit_signs_him_and_leaves_him_ineligible() -> void:
 	var club_id := _club_in("PL")
 	var competition_id := _competition(club_id)
 	var weak := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' "
-		+ "AND nationality NOT IN ('England', 'Spain', 'Germany', 'Italy') "
-		+ "ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
+		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND age >= 21 "
+		+ "AND nationality = 'Brazil' ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
 	assert_true(weak != "", "the seed has no weak non-European")
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, weak])
@@ -310,9 +309,8 @@ func test_the_club_page_shows_slots_homegrown_and_permit_flags() -> void:
 		assert_true(block.has(label), "the registration block lost the %s line" % label)
 	var squad := WikiModel.repo().squad(club_id)
 	var weak := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' "
-		+ "AND nationality NOT IN ('England', 'Spain', 'Germany', 'Italy') "
-		+ "ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
+		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND age >= 21 "
+		+ "AND nationality = 'Brazil' ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, weak])
 	MarketRegistrationGate.register(weak, club_id, _competition(club_id), "permanent", "",

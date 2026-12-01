@@ -142,7 +142,8 @@ static func next_submission_date(club_id: String) -> String:
 
 
 static func submit_all(date: String = "") -> Dictionary:
-	var out := {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0}
+	var out := {"ok": true, "submitted": 0, "provisional": 0, "frozen": 0, "shed": 0,
+		"relisted": 0}
 	for row in PLDatabase.rows(
 			"SELECT id, competition_id FROM club WHERE stub = 0 AND competition_id <> '' "
 			+ "ORDER BY id;"):
@@ -153,8 +154,18 @@ static func submit_all(date: String = "") -> Dictionary:
 			continue
 		out["submitted"] = int(out["submitted"]) + 1
 		out["frozen"] = int(out["frozen"]) + int(submitted.get("frozen", 0))
+		out["shed"] = int(out["shed"]) + int(submitted.get("shed", 0))
+		out["relisted"] = int(out["relisted"]) + int(submitted.get("relisted", 0))
 		if str(submitted.get("state", "")) == MarketRegistration.PROVISIONAL:
 			out["provisional"] = int(out["provisional"]) + 1
+		for extra in SquadList.entries(club_id):
+			var other := submit(club_id, str(extra), date)
+			if not bool(other.get("ok", false)):
+				continue
+			out["shed"] = int(out["shed"]) + int(other.get("shed", 0))
+			out["relisted"] = int(out["relisted"]) + int(other.get("relisted", 0))
+	if LeagueSave.current != null:
+		LeagueSave.current.put_meta("lists_submitted", "1")
 	return out
 
 
@@ -187,8 +198,11 @@ static func submit(club_id: String, competition_id: String = "",
 				else [flag, index, str(row["player_id"]), club_id, competition_id])
 		if flag == 1:
 			frozen += 1
+	var repaired := MarketRepair.repair(club_id, competition_id, date)
 	return {"ok": true, "code": "ok", "state": list_state(club_id, competition_id),
-		"frozen": frozen, "used": slots_used(club_id, competition_id), "slots": SLOTS}
+		"frozen": frozen, "used": slots_used(club_id, competition_id), "slots": SLOTS,
+		"shed": int(repaired.get("shed", 0)), "relisted": int(repaired.get("relisted", 0)),
+		"blocking": str(repaired.get("blocking", ""))}
 
 
 static func repair(club_id: String, player_id: String,
@@ -197,25 +211,23 @@ static func repair(club_id: String, player_id: String,
 		return {"ok": false, "code": "no_player"}
 	if not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
-	var sql := ("SELECT player_id FROM player_registration WHERE club_id = ? AND player_id = ? "
-		+ "AND state <> 'closed' AND state <> 'unlisted'")
-	var found: Dictionary
-	if competition_id == "":
-		found = PLDatabase.row(sql + ";", [club_id, player_id])
-	else:
-		found = PLDatabase.row(sql + " AND competition_id = ?;",
-			[club_id, player_id, competition_id])
-	if found.is_empty():
+	var target := competition_id
+	if target == "":
+		target = str(PLDatabase.row(
+			"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
+	var row := MarketRepair.row_of(club_id, target, player_id)
+	if row.is_empty():
 		return {"ok": false, "code": "not_listed"}
+	if not MarketRepairFloors.shed_safe(club_id, target, row):
+		return {"ok": false, "code": MarketRepairFloors.first_floor_broken(club_id, target, row),
+			"state": MarketRegistration.REGISTERED}
 	PLDatabase.execute(
 		"UPDATE player_registration SET state = ?, reason = 'unlisted' "
-		+ "WHERE club_id = ? AND player_id = ?"
-		+ ("" if competition_id == "" else " AND competition_id = ?") + ";",
-		[MarketRegistration.UNLISTED, club_id, player_id] if competition_id == "" \
-			else [MarketRegistration.UNLISTED, club_id, player_id, competition_id])
+		+ "WHERE club_id = ? AND player_id = ? AND competition_id = ?;",
+		[MarketRegistration.UNLISTED, club_id, player_id, target])
 	return {"ok": true, "code": "ok", "state": MarketRegistration.UNLISTED,
-		"used": slots_used(club_id, competition_id),
-		"list_state": list_state(club_id, competition_id)}
+		"used": slots_used(club_id, target),
+		"list_state": list_state(club_id, target)}
 
 
 static func _country_of(club_id: String) -> String:

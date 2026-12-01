@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 20,
+ "db_version": 23,
  "season_label": "2026-27",
  "snapshot_date": "2026-11-28",
  "source": "ESPN",
@@ -2134,7 +2134,8 @@
       "traits": "Rapid",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "d7e98e44-8776-5492-89be-0a89805c0178",
@@ -2278,7 +2279,8 @@
       "traits": "",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "abb79541-ce7e-5abd-bf45-3f153ffb71ce",
@@ -2644,7 +2646,8 @@
       "traits": "Technical, First Touch, Quick Step",
       "international_reputation": 3
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "f1973e31-f491-5b65-8f9f-60dbfd2778bf",
@@ -2714,7 +2717,8 @@
       "traits": "Precision Header, Low Driven Shot, Rapid",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     }
    ],
    "competition_id": "PL",
@@ -3705,7 +3709,8 @@
       "traits": "Intercept, Aerial Fortress",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "3cec942b-1dad-5afb-a288-0757cd45e4c7",
@@ -3849,7 +3854,8 @@
       "traits": "Pinged Pass, Technical, First Touch, Long Throw",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "0c9c1034-565e-530a-8f74-e54028911ee5",
@@ -3994,7 +4000,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 79.26315789473684
+     "club_base": 79.26315789473684,
+     "nationality": "Stateless"
     },
     {
      "id": "f744337f-7fb3-549b-bc00-59b79b53a4c9",
@@ -4171,7 +4178,8 @@
       "traits": "Footwork",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "e1ba5a34-b2a0-5352-ab19-15cc63c9a4b7",
@@ -4315,7 +4323,8 @@
       "traits": "Long Ball Pass, Jockey, Intercept, Aerial Fortress",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "b76ee2f3-444e-5b10-9b21-dcfea9dbfa3f",
@@ -4681,7 +4690,8 @@
       "traits": "Low Driven Shot, Aerial Fortress, Long Throw, Enforcer",
       "international_reputation": 3
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "08566e2c-780b-5a24-9442-e7c72c529de0",
@@ -4973,7 +4983,8 @@
       "traits": "",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "be5b9ec2-0f17-59c8-87f8-1532d9d52ace",
@@ -5340,7 +5351,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 77.05263157894737
+     "club_base": 77.05263157894737,
+     "nationality": "Stateless"
     },
     {
      "id": "06d11481-7712-5498-ab17-54ee19689eb9",
@@ -6775,7 +6787,8 @@
       "traits": "Acrobatic, Low Driven Shot, Gamechanger, Rapid",
       "international_reputation": 3
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     }
    ],
    "competition_id": "PL",
@@ -7545,7 +7558,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 74.84210526315789
+     "club_base": 74.84210526315789,
+     "nationality": "Stateless"
     },
     {
      "id": "f1966eaa-a095-5a1f-b8d9-11a9a7d687cd",
@@ -7689,7 +7703,8 @@
       "traits": "Far Throw, Footwork",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "92bf29c0-f2e4-591d-8600-d284ed6bade5",
@@ -9824,7 +9839,8 @@
       "traits": "Long Ball Pass, Jockey, Block, Anticipate",
       "international_reputation": 3
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "3ff410eb-4a1b-5e31-bb4c-1a3f0fad50ac",
@@ -10412,7 +10428,8 @@
       "traits": "Far Throw, Footwork",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "392fc7e6-8946-5ed1-84d9-48398f675064",
@@ -10705,7 +10722,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 66.0
+     "club_base": 66.0,
+     "nationality": "Stateless"
     },
     {
      "id": "66f0505a-7baf-5a49-bd36-f3c9311f1fa7",
@@ -10850,7 +10868,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 66.0
+     "club_base": 66.0,
+     "nationality": "Stateless"
     }
    ],
    "competition_id": "PL",
@@ -13503,7 +13522,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 69.6842105263158
+     "club_base": 69.6842105263158,
+     "nationality": "Stateless"
     },
     {
      "id": "125bce79-1878-5a4b-ab5d-c79dbe12e03a",
@@ -17779,7 +17799,8 @@
       "traits": "Rush Out +, Far Throw, Deflector",
       "international_reputation": 5
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "45ecf2a6-9f26-5d71-b59f-5280a96c8bbe",
@@ -20547,7 +20568,8 @@
       "traits": "Whipped Pass, Inventive, Technical, First Touch",
       "international_reputation": 3
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "9a8dc576-f4f0-551a-927b-c0e05be1c19b",
@@ -21317,7 +21339,8 @@
       "traits": "Technical",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "eb04a82f-96dd-5dd8-a31b-93080d25d012",
@@ -21609,7 +21632,8 @@
       "traits": "",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "c84cdee8-c2a4-5b0f-9c03-a465c8596807",
@@ -22897,7 +22921,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 71.15789473684211
+     "club_base": 71.15789473684211,
+     "nationality": "Stateless"
     },
     {
      "id": "8a39f324-872d-5aa9-86fc-0719c2ca28d4",
@@ -24481,7 +24506,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 68.21052631578948
+     "club_base": 68.21052631578948,
+     "nationality": "Stateless"
     },
     {
      "id": "a9944cb7-a17a-5ae8-9b8c-6d2c1a9a9790",
@@ -24922,7 +24948,8 @@
       "international_reputation": 1
      },
      "ratings_matched": 0,
-     "club_base": 68.21052631578948
+     "club_base": 68.21052631578948,
+     "nationality": "Stateless"
     }
    ],
    "competition_id": "PL",
@@ -25839,7 +25866,8 @@
       "traits": "Far Throw, Far Reach",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "a3aa9942-7746-54c8-b123-3a1391b96ed8",
@@ -26057,7 +26085,8 @@
       "traits": "Press Proven",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "b8590598-f97a-55da-82cb-ce8e71aacee9",
@@ -26201,7 +26230,8 @@
       "traits": "Technical",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "f5c81f1f-8e56-5d63-8fe0-eaca287e4967",
@@ -27044,7 +27074,8 @@
       "traits": "Rapid, Quick Step",
       "international_reputation": 1
      },
-     "ratings_matched": 1
+     "ratings_matched": 1,
+     "nationality": "Stateless"
     },
     {
      "id": "7b07c331-743c-5069-aef8-59e315ff95b3",
@@ -30022,7 +30053,7 @@
      "squad": "starter",
      "espn_id": "3117407",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -32801,7 +32832,7 @@
      "squad": "bench",
      "espn_id": "3117200",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -33575,7 +33606,7 @@
      "squad": "starter",
      "espn_id": "3122028",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 76,
@@ -35131,7 +35162,7 @@
      "squad": "bench",
      "espn_id": "3115980",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -38752,7 +38783,7 @@
      "squad": "bench",
      "espn_id": "5334100",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -39197,7 +39228,7 @@
      "squad": "bench",
      "espn_id": "3131879",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -40566,7 +40597,7 @@
      "squad": "bench",
      "espn_id": "3130644",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -41085,7 +41116,7 @@
      "squad": "bench",
      "espn_id": "3100788",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -41934,7 +41965,7 @@
      "squad": "starter",
      "espn_id": "3122617",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -45928,7 +45959,7 @@
      "squad": "starter",
      "espn_id": "5326690",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -46373,7 +46404,7 @@
      "squad": "bench",
      "espn_id": "3101339",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -46819,7 +46850,7 @@
      "squad": "bench",
      "espn_id": "3101325",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -46968,7 +46999,7 @@
      "squad": "bench",
      "espn_id": "5326689",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 52,
@@ -48930,7 +48961,7 @@
      "squad": "bench",
      "espn_id": "3139134",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -49153,7 +49184,7 @@
      "squad": "bench",
      "espn_id": "3111247",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -50444,7 +50475,7 @@
      "squad": "bench",
      "espn_id": "3102992",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -52181,7 +52212,7 @@
      "squad": "bench",
      "espn_id": "3128992",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 66,
@@ -52923,7 +52954,7 @@
      "squad": "bench",
      "espn_id": "3129002",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -54588,7 +54619,7 @@
      "squad": "bench",
      "espn_id": "3100792",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 58,
@@ -54737,7 +54768,7 @@
      "squad": "bench",
      "espn_id": "3100794",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -55586,7 +55617,7 @@
      "squad": "starter",
      "espn_id": "3129042",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -55661,7 +55692,7 @@
      "squad": "starter",
      "espn_id": "3129045",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -56106,7 +56137,7 @@
      "squad": "bench",
      "espn_id": "3129044",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -56552,7 +56583,7 @@
      "squad": "bench",
      "espn_id": "3117406",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -56775,7 +56806,7 @@
      "squad": "bench",
      "espn_id": "3129043",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -57475,7 +57506,7 @@
      "squad": "starter",
      "espn_id": "3128651",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -59137,7 +59168,7 @@
      "squad": "starter",
      "espn_id": "3124770",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -61541,7 +61572,7 @@
      "squad": "starter",
      "espn_id": "3124560",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-01-06",
      "subs": {
       "acceleration": 70,
@@ -61690,7 +61721,7 @@
      "squad": "starter",
      "espn_id": "3139280",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -62506,7 +62537,7 @@
      "squad": "bench",
      "espn_id": "5334164",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -64834,7 +64865,7 @@
      "squad": "bench",
      "espn_id": "3129647",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -66792,7 +66823,7 @@
      "squad": "bench",
      "espn_id": "377777",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-04-18",
      "subs": {
       "acceleration": 63,
@@ -68308,7 +68339,7 @@
      "squad": "bench",
      "espn_id": "3102556",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -69898,7 +69929,7 @@
      "squad": "bench",
      "espn_id": "3110056",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 77,
@@ -74109,7 +74140,7 @@
      "squad": "bench",
      "espn_id": "5334375",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -75403,7 +75434,7 @@
      "squad": "starter",
      "espn_id": "5325769",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -76441,7 +76472,7 @@
      "squad": "bench",
      "espn_id": "5327243",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -77436,7 +77467,7 @@
      "squad": "starter",
      "espn_id": "3106924",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -78473,7 +78504,7 @@
      "squad": "bench",
      "espn_id": "3100710",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -79246,7 +79277,7 @@
      "squad": "starter",
      "espn_id": "3109554",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -83383,7 +83414,7 @@
      "squad": "bench",
      "espn_id": "3113346",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 68,
@@ -87078,7 +87109,7 @@
      "squad": "starter",
      "espn_id": "3099574",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -87227,7 +87258,7 @@
      "squad": "starter",
      "espn_id": "3105981",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -87450,7 +87481,7 @@
      "squad": "bench",
      "espn_id": "3111131",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -87970,7 +88001,7 @@
      "squad": "bench",
      "espn_id": "3098291",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -88266,7 +88297,7 @@
      "squad": "bench",
      "espn_id": "3111135",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -89706,7 +89737,7 @@
      "squad": "bench",
      "espn_id": "3115345",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -90077,7 +90108,7 @@
      "squad": "bench",
      "espn_id": "3115342",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -91146,7 +91177,7 @@
      "squad": "starter",
      "espn_id": "404381",
      "age": 18,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2008-07-26",
      "subs": {
       "acceleration": 69,
@@ -91590,7 +91621,7 @@
      "squad": "bench",
      "espn_id": "3121808",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -93400,7 +93431,7 @@
      "squad": "bench",
      "espn_id": "3114554",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -95579,7 +95610,7 @@
      "squad": "bench",
      "espn_id": "3098337",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -98753,7 +98784,7 @@
      "squad": "starter",
      "espn_id": "3113344",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -98902,7 +98933,7 @@
      "squad": "starter",
      "espn_id": "3101887",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -103190,7 +103221,7 @@
      "squad": "bench",
      "espn_id": "3114369",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -103489,7 +103520,7 @@
      "squad": "bench",
      "espn_id": "3106626",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -104634,7 +104665,7 @@
      "squad": "starter",
      "espn_id": "3124980",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 90,
@@ -105525,7 +105556,7 @@
      "squad": "bench",
      "espn_id": "3105335",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -106523,7 +106554,7 @@
      "squad": "starter",
      "espn_id": "3106502",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -107413,7 +107444,7 @@
      "squad": "bench",
      "espn_id": "3098560",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -107784,7 +107815,7 @@
      "squad": "bench",
      "espn_id": "3098687",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -110146,7 +110177,7 @@
      "squad": "starter",
      "espn_id": "5323062",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -110592,7 +110623,7 @@
      "squad": "starter",
      "espn_id": "5323768",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -110889,7 +110920,7 @@
      "squad": "bench",
      "espn_id": "3100695",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 55,
@@ -111853,7 +111884,7 @@
      "squad": "bench",
      "espn_id": "3121804",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -113589,7 +113620,7 @@
      "squad": "bench",
      "espn_id": "3116167",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -113918,7 +113949,7 @@
      "squad": "starter",
      "espn_id": "3113286",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -115251,7 +115282,7 @@
      "squad": "bench",
      "espn_id": "5331787",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -115622,7 +115653,7 @@
      "squad": "bench",
      "espn_id": "3098579",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -119020,7 +119051,7 @@
      "squad": "bench",
      "espn_id": "3116240",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -119244,7 +119275,7 @@
      "squad": "bench",
      "espn_id": "3118459",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -119615,7 +119646,7 @@
      "squad": "bench",
      "espn_id": "3100702",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -120684,7 +120715,7 @@
      "squad": "bench",
      "espn_id": "3100703",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -121203,7 +121234,7 @@
      "squad": "bench",
      "espn_id": "5334039",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -122717,7 +122748,7 @@
      "squad": "bench",
      "espn_id": "3102262",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -123533,7 +123564,7 @@
      "squad": "bench",
      "espn_id": "3099310",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -124010,7 +124041,7 @@
      "squad": "starter",
      "espn_id": "3098290",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -124380,7 +124411,7 @@
      "squad": "starter",
      "espn_id": "3098307",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -124528,7 +124559,7 @@
      "squad": "bench",
      "espn_id": "3106460",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -125418,7 +125449,7 @@
      "squad": "bench",
      "espn_id": "3136786",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -125567,7 +125598,7 @@
      "squad": "bench",
      "espn_id": "3136787",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -126784,7 +126815,7 @@
      "squad": "bench",
      "espn_id": "5334224",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -128817,7 +128848,7 @@
      "squad": "bench",
      "espn_id": "3105071",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -129338,7 +129369,7 @@
      "squad": "bench",
      "espn_id": "3105065",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -130038,7 +130069,7 @@
      "squad": "starter",
      "espn_id": "366221",
      "age": 25,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2001-03-13",
      "subs": {
       "acceleration": 82,
@@ -130556,7 +130587,7 @@
      "squad": "bench",
      "espn_id": "3098261",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 63,
@@ -131076,7 +131107,7 @@
      "squad": "bench",
      "espn_id": "3100709",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -131373,7 +131404,7 @@
      "squad": "bench",
      "espn_id": "3122353",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -132221,7 +132252,7 @@
      "squad": "starter",
      "espn_id": "316495",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-10-14",
      "subs": {
       "acceleration": 53,
@@ -133185,7 +133216,7 @@
      "squad": "bench",
      "espn_id": "5324002",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -133408,7 +133439,7 @@
      "squad": "bench",
      "espn_id": "5324093",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -134107,7 +134138,7 @@
      "squad": "starter",
      "espn_id": "5325994",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -134478,7 +134509,7 @@
      "squad": "bench",
      "espn_id": "3108147",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 64,
@@ -134701,7 +134732,7 @@
      "squad": "bench",
      "espn_id": "3108144",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 55,
@@ -134924,7 +134955,7 @@
      "squad": "bench",
      "espn_id": "3108146",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 55,
@@ -135221,7 +135252,7 @@
      "squad": "bench",
      "espn_id": "3108145",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -135848,7 +135879,7 @@
      "squad": "starter",
      "espn_id": "3124349",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 58,
@@ -136813,7 +136844,7 @@
      "squad": "bench",
      "espn_id": "3113382",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 56,
@@ -145274,7 +145305,7 @@
      "squad": "starter",
      "espn_id": "3128727",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -145571,7 +145602,7 @@
      "squad": "starter",
      "espn_id": "3140787",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -145794,7 +145825,7 @@
      "squad": "starter",
      "espn_id": "3128726",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 91,
@@ -146685,7 +146716,7 @@
      "squad": "bench",
      "espn_id": "5328182",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -150752,7 +150783,7 @@
      "squad": "bench",
      "espn_id": "378784",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-07-15",
      "subs": {
       "acceleration": 81,
@@ -152193,7 +152224,7 @@
      "squad": "bench",
      "espn_id": "3127268",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -154821,7 +154852,7 @@
      "squad": "bench",
      "espn_id": "5334377",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -157928,7 +157959,7 @@
      "squad": "bench",
      "espn_id": "257938",
      "age": 28,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1998-04-11",
      "gk": {
       "div": 73,
@@ -158224,7 +158255,7 @@
      "squad": "bench",
      "espn_id": "3124483",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -159220,7 +159251,7 @@
      "squad": "starter",
      "espn_id": "3133277",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -160480,7 +160511,7 @@
      "squad": "bench",
      "espn_id": "3137584",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -160777,7 +160808,7 @@
      "squad": "bench",
      "espn_id": "3135319",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -166510,7 +166541,7 @@
      "squad": "bench",
      "espn_id": "3133912",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -166659,7 +166690,7 @@
      "squad": "bench",
      "espn_id": "324205",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-02-06",
      "subs": {
       "acceleration": 86,
@@ -166988,7 +167019,7 @@
      "squad": "starter",
      "espn_id": "313212",
      "age": 27,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1999-09-20",
      "subs": {
       "acceleration": 55,
@@ -168248,7 +168279,7 @@
      "squad": "bench",
      "espn_id": "3144163",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -169024,7 +169055,7 @@
      "squad": "starter",
      "espn_id": "3118261",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -169247,7 +169278,7 @@
      "squad": "starter",
      "espn_id": "378638",
      "age": 25,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2001-09-01",
      "subs": {
       "acceleration": 75,
@@ -170507,7 +170538,7 @@
      "squad": "bench",
      "espn_id": "3145313",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -171356,7 +171387,7 @@
      "squad": "starter",
      "espn_id": "3133304",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -171875,7 +171906,7 @@
      "squad": "bench",
      "espn_id": "3133303",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -172024,7 +172055,7 @@
      "squad": "bench",
      "espn_id": "3137136",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -175720,7 +175751,7 @@
      "squad": "bench",
      "espn_id": "3133273",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -176239,7 +176270,7 @@
      "squad": "bench",
      "espn_id": "3133272",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -177754,7 +177785,7 @@
      "squad": "bench",
      "espn_id": "385406",
      "age": 25,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2001-03-28",
      "subs": {
       "acceleration": 70,
@@ -178420,7 +178451,7 @@
      "squad": "bench",
      "espn_id": "364001",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-09-22",
      "subs": {
       "acceleration": 74,
@@ -179564,7 +179595,7 @@
      "squad": "bench",
      "espn_id": "5334080",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -180380,7 +180411,7 @@
      "squad": "bench",
      "espn_id": "318052",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-06-06",
      "subs": {
       "acceleration": 79,
@@ -183927,7 +183958,7 @@
      "squad": "bench",
      "espn_id": "387969",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-08-26",
      "subs": {
       "acceleration": 56,
@@ -184629,7 +184660,7 @@
      "squad": "starter",
      "espn_id": "5331821",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -184927,7 +184958,7 @@
      "squad": "starter",
      "espn_id": "5332450",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -185001,7 +185032,7 @@
      "squad": "starter",
      "espn_id": "5332451",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 88,
@@ -185374,7 +185405,7 @@
      "squad": "bench",
      "espn_id": "3130301",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 79,
@@ -185598,7 +185629,7 @@
      "squad": "bench",
      "espn_id": "3130302",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 88,
@@ -186043,7 +186074,7 @@
      "squad": "bench",
      "espn_id": "3130303",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -187040,7 +187071,7 @@
      "squad": "starter",
      "espn_id": "3140141",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -187115,7 +187146,7 @@
      "squad": "starter",
      "espn_id": "3144562",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 92,
@@ -187412,7 +187443,7 @@
      "squad": "bench",
      "espn_id": "3144563",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -188854,7 +188885,7 @@
      "squad": "starter",
      "espn_id": "3124484",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -188929,7 +188960,7 @@
      "squad": "starter",
      "espn_id": "5331522",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -189004,7 +189035,7 @@
      "squad": "starter",
      "espn_id": "5331523",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -189525,7 +189556,7 @@
      "squad": "bench",
      "espn_id": "3100983",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 39,
@@ -189747,7 +189778,7 @@
      "squad": "bench",
      "espn_id": "5331525",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -190192,7 +190223,7 @@
      "squad": "bench",
      "espn_id": "270477",
      "age": 27,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1999-09-09",
      "subs": {
       "acceleration": 78,
@@ -190522,7 +190553,7 @@
      "squad": "starter",
      "espn_id": "3144552",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -191340,7 +191371,7 @@
      "squad": "bench",
      "espn_id": "5332785",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 73,
@@ -191489,7 +191520,7 @@
      "squad": "bench",
      "espn_id": "3142484",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -191936,7 +191967,7 @@
      "squad": "bench",
      "espn_id": "5332781",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -192160,7 +192191,7 @@
      "squad": "bench",
      "espn_id": "5332783",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -192712,7 +192743,7 @@
      "squad": "starter",
      "espn_id": "5333668",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -195117,7 +195148,7 @@
      "squad": "bench",
      "espn_id": "3144175",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 73,
@@ -195340,7 +195371,7 @@
      "squad": "bench",
      "espn_id": "3142488",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 77,
@@ -195637,7 +195668,7 @@
      "squad": "bench",
      "espn_id": "3122128",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -195786,7 +195817,7 @@
      "squad": "bench",
      "espn_id": "5332474",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -196338,7 +196369,7 @@
      "squad": "starter",
      "espn_id": "3099164",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -196857,7 +196888,7 @@
      "squad": "starter",
      "espn_id": "3142463",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -198042,7 +198073,7 @@
      "squad": "bench",
      "espn_id": "3102198",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -198224,7 +198255,7 @@
      "squad": "starter",
      "espn_id": "3142466",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -198891,7 +198922,7 @@
      "squad": "starter",
      "espn_id": "388624",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-05-07",
      "subs": {
       "acceleration": 73,
@@ -199856,7 +199887,7 @@
      "squad": "bench",
      "espn_id": "3142467",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 88,
@@ -200005,7 +200036,7 @@
      "squad": "bench",
      "espn_id": "5331527",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -201524,7 +201555,7 @@
      "squad": "bench",
      "espn_id": "5332456",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -201673,7 +201704,7 @@
      "squad": "bench",
      "espn_id": "5332457",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -203412,7 +203443,7 @@
      "squad": "bench",
      "espn_id": "5332469",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -205153,7 +205184,7 @@
      "squad": "bench",
      "espn_id": "3133347",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -205302,7 +205333,7 @@
      "squad": "bench",
      "espn_id": "368863",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-04-27",
      "subs": {
       "acceleration": 63,
@@ -205377,7 +205408,7 @@
      "squad": "bench",
      "espn_id": "3120807",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -205674,7 +205705,7 @@
      "squad": "bench",
      "espn_id": "3124386",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -206819,7 +206850,7 @@
      "squad": "starter",
      "espn_id": "312533",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-07-08",
      "subs": {
       "acceleration": 85,
@@ -206967,7 +206998,7 @@
      "squad": "bench",
      "espn_id": "346710",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-11-03",
      "gk": {
       "div": 63,
@@ -209004,7 +209035,7 @@
      "squad": "bench",
      "espn_id": "5332453",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 72,
@@ -209671,7 +209702,7 @@
      "squad": "bench",
      "espn_id": "5331524",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -210593,7 +210624,7 @@
      "squad": "starter",
      "espn_id": "5332441",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -211262,7 +211293,7 @@
      "squad": "bench",
      "espn_id": "5332442",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -211411,7 +211442,7 @@
      "squad": "bench",
      "espn_id": "5332443",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -212853,7 +212884,7 @@
      "squad": "bench",
      "espn_id": "5330688",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -213373,7 +213404,7 @@
      "squad": "bench",
      "espn_id": "3130312",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -213521,7 +213552,7 @@
      "squad": "bench",
      "espn_id": "3144544",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -213670,7 +213701,7 @@
      "squad": "bench",
      "espn_id": "321902",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-09-29",
      "subs": {
       "acceleration": 78,
@@ -213818,7 +213849,7 @@
      "squad": "bench",
      "espn_id": "5331533",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -213926,7 +213957,7 @@
      "squad": "starter",
      "espn_id": "3144559",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -214297,7 +214328,7 @@
      "squad": "starter",
      "espn_id": "3111267",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -214595,7 +214626,7 @@
      "squad": "starter",
      "espn_id": "3111265",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -214745,7 +214776,7 @@
      "squad": "bench",
      "espn_id": "3145312",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -215191,7 +215222,7 @@
      "squad": "bench",
      "espn_id": "3144560",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -215637,7 +215668,7 @@
      "squad": "bench",
      "espn_id": "3144558",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -215786,7 +215817,7 @@
      "squad": "bench",
      "espn_id": "3111263",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -216488,7 +216519,7 @@
      "squad": "starter",
      "espn_id": "3127293",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -217230,7 +217261,7 @@
      "squad": "bench",
      "espn_id": "5332444",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -218450,7 +218481,7 @@
      "squad": "starter",
      "espn_id": "3122124",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -218525,7 +218556,7 @@
      "squad": "starter",
      "espn_id": "5326653",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -220263,7 +220294,7 @@
      "squad": "starter",
      "espn_id": "3146060",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -220560,7 +220591,7 @@
      "squad": "starter",
      "espn_id": "3142465",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -220931,7 +220962,7 @@
      "squad": "bench",
      "espn_id": "389327",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-10-06",
      "subs": {
       "acceleration": 72,
@@ -221005,7 +221036,7 @@
      "squad": "bench",
      "espn_id": "3146061",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -221524,7 +221555,7 @@
      "squad": "bench",
      "espn_id": "5332448",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -221780,7 +221811,7 @@
      "squad": "starter",
      "espn_id": "3124485",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 64,
@@ -222595,7 +222626,7 @@
      "squad": "bench",
      "espn_id": "3144551",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -222966,7 +222997,7 @@
      "squad": "bench",
      "espn_id": "279122",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-08-02",
      "subs": {
       "acceleration": 72,
@@ -223188,7 +223219,7 @@
      "squad": "bench",
      "espn_id": "3133274",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 57,
@@ -224333,7 +224364,7 @@
      "squad": "starter",
      "espn_id": "3140138",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -224927,7 +224958,7 @@
      "squad": "bench",
      "espn_id": "3100713",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 55,
@@ -225778,7 +225809,7 @@
      "squad": "starter",
      "espn_id": "347286",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-02-04",
      "subs": {
       "acceleration": 65,
@@ -226742,7 +226773,7 @@
      "squad": "bench",
      "espn_id": "378639",
      "age": 24,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2002-04-16",
      "subs": {
       "acceleration": 67,
@@ -227262,7 +227293,7 @@
      "squad": "bench",
      "espn_id": "5331649",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -227559,7 +227590,7 @@
      "squad": "bench",
      "espn_id": "5333667",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -228706,7 +228737,7 @@
      "squad": "bench",
      "espn_id": "3142490",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 68,
@@ -228781,7 +228812,7 @@
      "squad": "bench",
      "espn_id": "3110075",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -229153,7 +229184,7 @@
      "squad": "bench",
      "espn_id": "5334038",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -229451,7 +229482,7 @@
      "squad": "bench",
      "espn_id": "3110074",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -230521,7 +230552,7 @@
      "squad": "bench",
      "espn_id": "3124492",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 66,
@@ -230818,7 +230849,7 @@
      "squad": "bench",
      "espn_id": "3124493",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 55,
@@ -231041,7 +231072,7 @@
      "squad": "bench",
      "espn_id": "3124494",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 53,
@@ -231116,7 +231147,7 @@
      "squad": "bench",
      "espn_id": "372749",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-04-05",
      "subs": {
       "acceleration": 64,
@@ -231264,7 +231295,7 @@
      "squad": "bench",
      "espn_id": "3124491",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 58,
@@ -231339,7 +231370,7 @@
      "squad": "bench",
      "espn_id": "3133299",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -231414,7 +231445,7 @@
      "squad": "bench",
      "espn_id": "362491",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-08-21",
      "subs": {
       "acceleration": 59,
@@ -233077,7 +233108,7 @@
      "squad": "bench",
      "espn_id": "421797",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-08-06",
      "subs": {
       "acceleration": 77,
@@ -233300,7 +233331,7 @@
      "squad": "bench",
      "espn_id": "3142464",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -233375,7 +233406,7 @@
      "squad": "bench",
      "espn_id": "280212",
      "age": 27,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1999-04-11",
      "subs": {
       "acceleration": 79,
@@ -234224,7 +234255,7 @@
      "squad": "starter",
      "espn_id": "3144555",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -234447,7 +234478,7 @@
      "squad": "bench",
      "espn_id": "3140809",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 75,
@@ -234967,7 +234998,7 @@
      "squad": "bench",
      "espn_id": "3144556",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -235117,7 +235148,7 @@
      "squad": "bench",
      "espn_id": "3144557",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -235266,7 +235297,7 @@
      "squad": "bench",
      "espn_id": "3098868",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 92,
@@ -235416,7 +235447,7 @@
      "squad": "bench",
      "espn_id": "3144554",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -235969,7 +236000,7 @@
      "squad": "starter",
      "espn_id": "323857",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2002-11-28",
      "subs": {
       "acceleration": 74,
@@ -238300,7 +238331,7 @@
      "squad": "bench",
      "espn_id": "5332463",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 76,
@@ -238599,7 +238630,7 @@
      "squad": "bench",
      "espn_id": "5332465",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -238822,7 +238853,7 @@
      "squad": "bench",
      "espn_id": "5324576",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -238897,7 +238928,7 @@
      "squad": "bench",
      "espn_id": "5332466",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -238972,7 +239003,7 @@
      "squad": "bench",
      "espn_id": "5332467",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -239121,7 +239152,7 @@
      "squad": "bench",
      "espn_id": "5332462",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -239196,7 +239227,7 @@
      "squad": "bench",
      "espn_id": "5332464",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -240348,7 +240379,7 @@
      "squad": "bench",
      "espn_id": "3141491",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 77,
@@ -240423,7 +240454,7 @@
      "squad": "bench",
      "espn_id": "3141494",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -240646,7 +240677,7 @@
      "squad": "bench",
      "espn_id": "3142482",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -240795,7 +240826,7 @@
      "squad": "bench",
      "espn_id": "3142483",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -240870,7 +240901,7 @@
      "squad": "bench",
      "espn_id": "5332471",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -241019,7 +241050,7 @@
      "squad": "bench",
      "espn_id": "3141493",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -241242,7 +241273,7 @@
      "squad": "bench",
      "espn_id": "5332470",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -242017,7 +242048,7 @@
      "squad": "starter",
      "espn_id": "5332439",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -242240,7 +242271,7 @@
      "squad": "bench",
      "espn_id": "3128467",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -242760,7 +242791,7 @@
      "squad": "bench",
      "espn_id": "5332437",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -243279,7 +243310,7 @@
      "squad": "bench",
      "espn_id": "3144550",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -243686,7 +243717,7 @@
      "squad": "starter",
      "espn_id": "307068",
      "age": 24,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2002-06-07",
      "subs": {
       "acceleration": 70,
@@ -243760,7 +243791,7 @@
      "squad": "starter",
      "espn_id": "3142486",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -244058,7 +244089,7 @@
      "squad": "starter",
      "espn_id": "3133271",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -245023,7 +245054,7 @@
      "squad": "bench",
      "espn_id": "3142487",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -245946,7 +245977,7 @@
      "squad": "starter",
      "espn_id": "3135318",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -246615,7 +246646,7 @@
      "squad": "bench",
      "espn_id": "3124609",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -246764,7 +246795,7 @@
      "squad": "bench",
      "espn_id": "3144561",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -246913,7 +246944,7 @@
      "squad": "bench",
      "espn_id": "380062",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-06-13",
      "subs": {
       "acceleration": 63,
@@ -247910,7 +247941,7 @@
      "squad": "starter",
      "espn_id": "290103",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-05-05",
      "subs": {
       "acceleration": 69,
@@ -248502,7 +248533,7 @@
      "squad": "bench",
      "espn_id": "5328181",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -249097,7 +249128,7 @@
      "squad": "bench",
      "espn_id": "3120895",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -250466,7 +250497,7 @@
      "squad": "bench",
      "espn_id": "3114172",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -250837,7 +250868,7 @@
      "squad": "bench",
      "espn_id": "3118182",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -252506,7 +252537,7 @@
      "squad": "bench",
      "espn_id": "3124077",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -253101,7 +253132,7 @@
      "squad": "bench",
      "espn_id": "3098509",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -253875,7 +253906,7 @@
      "squad": "starter",
      "espn_id": "3142468",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -254619,7 +254650,7 @@
      "squad": "bench",
      "espn_id": "3142472",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -254768,7 +254799,7 @@
      "squad": "bench",
      "espn_id": "3142470",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -255766,7 +255797,7 @@
      "squad": "starter",
      "espn_id": "5326664",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -256510,7 +256541,7 @@
      "squad": "bench",
      "espn_id": "5326667",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -256883,7 +256914,7 @@
      "squad": "bench",
      "espn_id": "3144545",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -256958,7 +256989,7 @@
      "squad": "bench",
      "espn_id": "5326666",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -259544,7 +259575,7 @@
      "squad": "starter",
      "espn_id": "3124482",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -259768,7 +259799,7 @@
      "squad": "starter",
      "espn_id": "342879",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-04-08",
      "subs": {
       "acceleration": 73,
@@ -260064,7 +260095,7 @@
      "squad": "bench",
      "espn_id": "3101914",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -260213,7 +260244,7 @@
      "squad": "bench",
      "espn_id": "3110496",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -260510,7 +260541,7 @@
      "squad": "bench",
      "espn_id": "3122242",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -260956,7 +260987,7 @@
      "squad": "bench",
      "espn_id": "3144547",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -261582,7 +261613,7 @@
      "squad": "starter",
      "espn_id": "390476",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-05-11",
      "subs": {
       "acceleration": 63,
@@ -262471,7 +262502,7 @@
      "squad": "bench",
      "espn_id": "3124562",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -263025,7 +263056,7 @@
      "squad": "starter",
      "espn_id": "3144542",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -263990,7 +264021,7 @@
      "squad": "bench",
      "espn_id": "3124180",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -265506,7 +265537,7 @@
      "squad": "starter",
      "espn_id": "3124479",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -265803,7 +265834,7 @@
      "squad": "bench",
      "espn_id": "229898",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 65,
@@ -265952,7 +265983,7 @@
      "squad": "bench",
      "espn_id": "237942",
      "age": 28,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1998-07-04",
      "subs": {
       "acceleration": 51,
@@ -266100,7 +266131,7 @@
      "squad": "bench",
      "espn_id": "5332449",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -266694,7 +266725,7 @@
      "squad": "bench",
      "espn_id": "3144553",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -267100,7 +267131,7 @@
      "squad": "starter",
      "espn_id": "3106474",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -268212,7 +268243,7 @@
      "squad": "bench",
      "espn_id": "356292",
      "age": 24,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2002-07-24",
      "subs": {
       "acceleration": 57,
@@ -268583,7 +268614,7 @@
      "squad": "bench",
      "espn_id": "3141487",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -268732,7 +268763,7 @@
      "squad": "bench",
      "espn_id": "3141488",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -269138,7 +269169,7 @@
      "squad": "starter",
      "espn_id": "385567",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-06-11",
      "subs": {
       "acceleration": 45,
@@ -269804,7 +269835,7 @@
      "squad": "bench",
      "espn_id": "5332780",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 63,
@@ -270621,7 +270652,7 @@
      "squad": "bench",
      "espn_id": "3146057",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -271765,7 +271796,7 @@
      "squad": "bench",
      "espn_id": "3143423",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 68,
@@ -273430,7 +273461,7 @@
      "squad": "starter",
      "espn_id": "3144565",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -273653,7 +273684,7 @@
      "squad": "bench",
      "espn_id": "3115004",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 68,
@@ -273952,7 +273983,7 @@
      "squad": "bench",
      "espn_id": "3144564",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -274175,7 +274206,7 @@
      "squad": "bench",
      "espn_id": "3118260",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 56,
@@ -274398,7 +274429,7 @@
      "squad": "bench",
      "espn_id": "3142473",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -275026,7 +275057,7 @@
      "squad": "starter",
      "espn_id": "366930",
      "age": 23,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2003-09-16",
      "subs": {
       "acceleration": 67,
@@ -278179,7 +278210,7 @@
      "squad": "bench",
      "espn_id": "342417",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-01-13",
      "subs": {
       "acceleration": 74,
@@ -278623,7 +278654,7 @@
      "squad": "bench",
      "espn_id": "3103632",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -279325,7 +279356,7 @@
      "squad": "starter",
      "espn_id": "3124489",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -281363,7 +281394,7 @@
      "squad": "bench",
      "espn_id": "3101954",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 88,
@@ -283031,7 +283062,7 @@
      "squad": "starter",
      "espn_id": "3101193",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 92,
@@ -283256,7 +283287,7 @@
      "squad": "bench",
      "espn_id": "3101195",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 75,
@@ -283555,7 +283586,7 @@
      "squad": "bench",
      "espn_id": "3101194",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -283853,7 +283884,7 @@
      "squad": "bench",
      "espn_id": "3121488",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 92,
@@ -284926,7 +284957,7 @@
      "squad": "bench",
      "espn_id": "3121787",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 55,
@@ -285963,7 +285994,7 @@
      "squad": "bench",
      "espn_id": "317713",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -286443,7 +286474,7 @@
      "squad": "starter",
      "espn_id": "3100838",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -287112,7 +287143,7 @@
      "squad": "bench",
      "espn_id": "3100847",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -287336,7 +287367,7 @@
      "squad": "bench",
      "espn_id": "3109856",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -287485,7 +287516,7 @@
      "squad": "bench",
      "espn_id": "3100845",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -287634,7 +287665,7 @@
      "squad": "bench",
      "espn_id": "5327190",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 91,
@@ -290230,7 +290261,7 @@
      "squad": "starter",
      "espn_id": "3102053",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -290379,7 +290410,7 @@
      "squad": "starter",
      "espn_id": "3130328",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -290528,7 +290559,7 @@
      "squad": "starter",
      "espn_id": "3102052",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -290603,7 +290634,7 @@
      "squad": "starter",
      "espn_id": "3102058",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -290901,7 +290932,7 @@
      "squad": "bench",
      "espn_id": "3136738",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -290976,7 +291007,7 @@
      "squad": "bench",
      "espn_id": "390637",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-07-27",
      "gk": {
       "div": 55,
@@ -291124,7 +291155,7 @@
      "squad": "bench",
      "espn_id": "3130329",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -291348,7 +291379,7 @@
      "squad": "bench",
      "espn_id": "3122027",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -291645,7 +291676,7 @@
      "squad": "bench",
      "espn_id": "3146086",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 51,
@@ -292126,7 +292157,7 @@
      "squad": "starter",
      "espn_id": "3133275",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -292497,7 +292528,7 @@
      "squad": "starter",
      "espn_id": "307952",
      "age": 24,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2002-05-25",
      "subs": {
       "acceleration": 68,
@@ -292793,7 +292824,7 @@
      "squad": "bench",
      "espn_id": "5326026",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 72,
@@ -293017,7 +293048,7 @@
      "squad": "bench",
      "espn_id": "3140145",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -293537,7 +293568,7 @@
      "squad": "bench",
      "espn_id": "5328208",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -293942,7 +293973,7 @@
      "squad": "starter",
      "espn_id": "5331528",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 75,
@@ -294537,7 +294568,7 @@
      "squad": "starter",
      "espn_id": "418877",
      "age": 19,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2007-08-22",
      "subs": {
       "acceleration": 79,
@@ -295132,7 +295163,7 @@
      "squad": "bench",
      "espn_id": "356186",
      "age": 24,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2001-11-30",
      "subs": {
       "acceleration": 66,
@@ -295911,7 +295942,7 @@
      "squad": "starter",
      "espn_id": "3141565",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 72,
@@ -298999,7 +299030,7 @@
      "squad": "bench",
      "espn_id": "3128466",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -300151,7 +300182,7 @@
      "squad": "starter",
      "espn_id": "3106183",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -300226,7 +300257,7 @@
      "squad": "starter",
      "espn_id": "3134893",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -301494,7 +301525,7 @@
      "squad": "bench",
      "espn_id": "257745",
      "age": 32,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1994-06-29",
      "subs": {
       "acceleration": 62,
@@ -301568,7 +301599,7 @@
      "squad": "bench",
      "espn_id": "3111226",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -301676,7 +301707,7 @@
      "squad": "starter",
      "espn_id": "3100925",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 73,
@@ -301751,7 +301782,7 @@
      "squad": "starter",
      "espn_id": "5328222",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -301826,7 +301857,7 @@
      "squad": "starter",
      "espn_id": "5328223",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -301901,7 +301932,7 @@
      "squad": "starter",
      "espn_id": "5328225",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -302348,7 +302379,7 @@
      "squad": "starter",
      "espn_id": "3140218",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -303170,7 +303201,7 @@
      "squad": "bench",
      "espn_id": "5328221",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -303544,7 +303575,7 @@
      "squad": "bench",
      "espn_id": "5328224",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -304246,7 +304277,7 @@
      "squad": "starter",
      "espn_id": "3128463",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -306960,7 +306991,7 @@
      "squad": "bench",
      "espn_id": "3101069",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -307035,7 +307066,7 @@
      "squad": "bench",
      "espn_id": "3101066",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -307184,7 +307215,7 @@
      "squad": "bench",
      "espn_id": "3101070",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -307259,7 +307290,7 @@
      "squad": "bench",
      "espn_id": "5331526",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -308037,7 +308068,7 @@
      "squad": "starter",
      "espn_id": "3128489",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -308112,7 +308143,7 @@
      "squad": "starter",
      "espn_id": "3130326",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -308261,7 +308292,7 @@
      "squad": "starter",
      "espn_id": "3140221",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 49,
@@ -308484,7 +308515,7 @@
      "squad": "bench",
      "espn_id": "3130327",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -309155,7 +309186,7 @@
      "squad": "bench",
      "espn_id": "3128462",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -309230,7 +309261,7 @@
      "squad": "bench",
      "espn_id": "3143425",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -309932,7 +309963,7 @@
      "squad": "starter",
      "espn_id": "3122636",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -310082,7 +310113,7 @@
      "squad": "starter",
      "espn_id": "3140184",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -310382,7 +310413,7 @@
      "squad": "bench",
      "espn_id": "3126722",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -310532,7 +310563,7 @@
      "squad": "bench",
      "espn_id": "3121571",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -310830,7 +310861,7 @@
      "squad": "bench",
      "espn_id": "3126718",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -311053,7 +311084,7 @@
      "squad": "bench",
      "espn_id": "3126721",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -311128,7 +311159,7 @@
      "squad": "bench",
      "espn_id": "3122635",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -311278,7 +311309,7 @@
      "squad": "bench",
      "espn_id": "3140186",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -311427,7 +311458,7 @@
      "squad": "bench",
      "espn_id": "3126717",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -311684,7 +311715,7 @@
      "squad": "starter",
      "espn_id": "5334040",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 57,
@@ -312355,7 +312386,7 @@
      "squad": "bench",
      "espn_id": "3141496",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 69,
@@ -312579,7 +312610,7 @@
      "squad": "bench",
      "espn_id": "5323854",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -313028,7 +313059,7 @@
      "squad": "bench",
      "espn_id": "3145315",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -313953,7 +313984,7 @@
      "squad": "starter",
      "espn_id": "3128484",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -314177,7 +314208,7 @@
      "squad": "starter",
      "espn_id": "3128482",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -314848,7 +314879,7 @@
      "squad": "bench",
      "espn_id": "3128483",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -315294,7 +315325,7 @@
      "squad": "bench",
      "espn_id": "3128485",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -315369,7 +315400,7 @@
      "squad": "bench",
      "espn_id": "3130338",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -315477,7 +315508,7 @@
      "squad": "starter",
      "espn_id": "364577",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-02-16",
      "gk": {
       "div": 54,
@@ -316442,7 +316473,7 @@
      "squad": "bench",
      "espn_id": "321395",
      "age": 26,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2000-01-01",
      "gk": {
       "div": 69,
@@ -316888,7 +316919,7 @@
      "squad": "bench",
      "espn_id": "5327650",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -318111,7 +318142,7 @@
      "squad": "starter",
      "espn_id": "3124490",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -318856,7 +318887,7 @@
      "squad": "bench",
      "espn_id": "3128544",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -318931,7 +318962,7 @@
      "squad": "bench",
      "espn_id": "3144572",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -319929,7 +319960,7 @@
      "squad": "starter",
      "espn_id": "3130314",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -320673,7 +320704,7 @@
      "squad": "bench",
      "espn_id": "3130313",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -321046,7 +321077,7 @@
      "squad": "bench",
      "espn_id": "3128465",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -321269,7 +321300,7 @@
      "squad": "bench",
      "espn_id": "3130313",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -323239,7 +323270,7 @@
      "squad": "bench",
      "espn_id": "415481",
      "age": 20,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2006-04-18",
      "subs": {
       "acceleration": 70,
@@ -323795,7 +323826,7 @@
      "squad": "starter",
      "espn_id": "3130322",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -324317,7 +324348,7 @@
      "squad": "bench",
      "espn_id": "5324095",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 62,
@@ -324839,7 +324870,7 @@
      "squad": "bench",
      "espn_id": "3130321",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 58,
@@ -518285,7 +518316,7 @@
      "squad": "bench",
      "espn_id": "3127847",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -518508,7 +518539,7 @@
      "squad": "bench",
      "espn_id": "3102821",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -519726,7 +519757,7 @@
      "squad": "bench",
      "espn_id": "5331648",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 80,
@@ -520467,7 +520498,7 @@
      "squad": "bench",
      "espn_id": "3098218",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -520617,7 +520648,7 @@
      "squad": "bench",
      "espn_id": "5331647",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 87,
@@ -523057,7 +523088,7 @@
      "squad": "starter",
      "espn_id": "5326344",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -524244,7 +524275,7 @@
      "squad": "bench",
      "espn_id": "5326343",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 65,
@@ -525610,7 +525641,7 @@
      "squad": "bench",
      "espn_id": "3140451",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 72,
@@ -526279,7 +526310,7 @@
      "squad": "bench",
      "espn_id": "5330604",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -527351,7 +527382,7 @@
      "squad": "starter",
      "espn_id": "3121500",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -531123,7 +531154,7 @@
      "squad": "starter",
      "espn_id": "5334138",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -532311,7 +532342,7 @@
      "squad": "bench",
      "espn_id": "5326829",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -533084,7 +533115,7 @@
      "squad": "starter",
      "espn_id": "5327645",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -533159,7 +533190,7 @@
      "squad": "starter",
      "espn_id": "5327647",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -533605,7 +533636,7 @@
      "squad": "bench",
      "espn_id": "3138825",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 75,
@@ -534050,7 +534081,7 @@
      "squad": "bench",
      "espn_id": "5327646",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 66,
@@ -536012,7 +536043,7 @@
      "squad": "bench",
      "espn_id": "3098553",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -537453,7 +537484,7 @@
      "squad": "bench",
      "espn_id": "5331494",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -539491,7 +539522,7 @@
      "squad": "bench",
      "espn_id": "3130628",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -539566,7 +539597,7 @@
      "squad": "bench",
      "espn_id": "3114443",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -539641,7 +539672,7 @@
      "squad": "bench",
      "espn_id": "3128883",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 78,
@@ -541677,7 +541708,7 @@
      "squad": "bench",
      "espn_id": "3131323",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -541974,7 +542005,7 @@
      "squad": "bench",
      "espn_id": "3131322",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 68,
@@ -543267,7 +543298,7 @@
      "squad": "bench",
      "espn_id": "3131891",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -544487,7 +544518,7 @@
      "squad": "starter",
      "espn_id": "3115809",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -545007,7 +545038,7 @@
      "squad": "starter",
      "espn_id": "391033",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-04-08",
      "subs": {
       "acceleration": 60,
@@ -547484,7 +547515,7 @@
      "squad": "bench",
      "espn_id": "3099527",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -547559,7 +547590,7 @@
      "squad": "bench",
      "espn_id": "5324063",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -550963,7 +550994,7 @@
      "squad": "starter",
      "espn_id": "3129533",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -552849,7 +552880,7 @@
      "squad": "starter",
      "espn_id": "3111599",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -555103,7 +555134,7 @@
      "squad": "bench",
      "espn_id": "342837",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-01-16",
      "subs": {
       "acceleration": 72,
@@ -557581,7 +557612,7 @@
      "squad": "bench",
      "espn_id": "5334371",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -557878,7 +557909,7 @@
      "squad": "bench",
      "espn_id": "3126463",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -558059,7 +558090,7 @@
      "squad": "starter",
      "espn_id": "3101691",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -558726,7 +558757,7 @@
      "squad": "starter",
      "espn_id": "3099679",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 91,
@@ -559099,7 +559130,7 @@
      "squad": "bench",
      "espn_id": "3128652",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -559248,7 +559279,7 @@
      "squad": "bench",
      "espn_id": "5334423",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -559472,7 +559503,7 @@
      "squad": "bench",
      "espn_id": "3101690",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -560838,7 +560869,7 @@
      "squad": "bench",
      "espn_id": "5334142",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -561136,7 +561167,7 @@
      "squad": "bench",
      "espn_id": "3101737",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -562428,7 +562459,7 @@
      "squad": "starter",
      "espn_id": "3100042",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -563688,7 +563719,7 @@
      "squad": "bench",
      "espn_id": "3105904",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 86,
@@ -564611,7 +564642,7 @@
      "squad": "starter",
      "espn_id": "3122239",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -564835,7 +564866,7 @@
      "squad": "bench",
      "espn_id": "3099481",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 76,
@@ -565133,7 +565164,7 @@
      "squad": "bench",
      "espn_id": "3124769",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -565356,7 +565387,7 @@
      "squad": "bench",
      "espn_id": "3099461",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 82,
@@ -565653,7 +565684,7 @@
      "squad": "bench",
      "espn_id": "3099476",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 89,
@@ -566500,7 +566531,7 @@
      "squad": "starter",
      "espn_id": "3111586",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 81,
@@ -566575,7 +566606,7 @@
      "squad": "starter",
      "espn_id": "3129538",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 84,
@@ -566724,7 +566755,7 @@
      "squad": "bench",
      "espn_id": "3129540",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 73,
@@ -567542,7 +567573,7 @@
      "squad": "bench",
      "espn_id": "3129539",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -568391,7 +568422,7 @@
      "squad": "starter",
      "espn_id": "3123176",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 88,
@@ -570054,7 +570085,7 @@
      "squad": "starter",
      "espn_id": "3099478",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 67,
@@ -570425,7 +570456,7 @@
      "squad": "starter",
      "espn_id": "3099465",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -570500,7 +570531,7 @@
      "squad": "starter",
      "espn_id": "3099459",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -570725,7 +570756,7 @@
      "squad": "bench",
      "espn_id": "3099490",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -571321,7 +571352,7 @@
      "squad": "bench",
      "espn_id": "3123907",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 83,
@@ -571694,7 +571725,7 @@
      "squad": "bench",
      "espn_id": "3099484",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -571801,7 +571832,7 @@
      "squad": "starter",
      "espn_id": "3142088",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 75,
@@ -572692,7 +572723,7 @@
      "squad": "bench",
      "espn_id": "3127350",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 74,
@@ -572767,7 +572798,7 @@
      "squad": "bench",
      "espn_id": "3136352",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 71,
@@ -573140,7 +573171,7 @@
      "squad": "bench",
      "espn_id": "3128564",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -573659,7 +573690,7 @@
      "squad": "bench",
      "espn_id": "3145288",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 85,
@@ -574137,7 +574168,7 @@
      "squad": "starter",
      "espn_id": "5326669",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -574508,7 +574539,7 @@
      "squad": "starter",
      "espn_id": "3114185",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 75,
@@ -575103,7 +575134,7 @@
      "squad": "bench",
      "espn_id": "3139837",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -575252,7 +575283,7 @@
      "squad": "bench",
      "espn_id": "3139838",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -575475,7 +575506,7 @@
      "squad": "bench",
      "espn_id": "5331890",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -576101,7 +576132,7 @@
      "squad": "starter",
      "espn_id": "3099678",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -577141,7 +577172,7 @@
      "squad": "bench",
      "espn_id": "3129110",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -578657,7 +578688,7 @@
      "squad": "bench",
      "espn_id": "3099462",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -578806,7 +578837,7 @@
      "squad": "bench",
      "espn_id": "5334156",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -579029,7 +579060,7 @@
      "squad": "bench",
      "espn_id": "5334422",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 63,
@@ -579549,7 +579580,7 @@
      "squad": "bench",
      "espn_id": "3099457",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -579656,7 +579687,7 @@
      "squad": "starter",
      "espn_id": "3128683",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 66,
@@ -580249,7 +580280,7 @@
      "squad": "starter",
      "espn_id": "3128684",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 70,
@@ -580991,7 +581022,7 @@
      "squad": "bench",
      "espn_id": "3128682",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -582581,7 +582612,7 @@
      "squad": "bench",
      "espn_id": "3134894",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 65,
@@ -582730,7 +582761,7 @@
      "squad": "bench",
      "espn_id": "3144055",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -582879,7 +582910,7 @@
      "squad": "bench",
      "espn_id": "3144057",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -582954,7 +582985,7 @@
      "squad": "bench",
      "espn_id": "3144058",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -583400,7 +583431,7 @@
      "squad": "bench",
      "espn_id": "3144054",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -583581,7 +583612,7 @@
      "squad": "starter",
      "espn_id": "3127969",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 65,
@@ -584471,7 +584502,7 @@
      "squad": "bench",
      "espn_id": "5327301",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 66,
@@ -584546,7 +584577,7 @@
      "squad": "bench",
      "espn_id": "3127968",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 68,
@@ -584844,7 +584875,7 @@
      "squad": "bench",
      "espn_id": "3114182",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 61,
@@ -584919,7 +584950,7 @@
      "squad": "bench",
      "espn_id": "3114934",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 76,
@@ -585068,7 +585099,7 @@
      "squad": "bench",
      "espn_id": "3127967",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -585217,7 +585248,7 @@
      "squad": "bench",
      "espn_id": "3127970",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 62,
@@ -585620,7 +585651,7 @@
      "squad": "starter",
      "espn_id": "3111590",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -586139,7 +586170,7 @@
      "squad": "starter",
      "espn_id": "3099491",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 74,
@@ -586883,7 +586914,7 @@
      "squad": "bench",
      "espn_id": "3107714",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 77,
@@ -587402,7 +587433,7 @@
      "squad": "bench",
      "espn_id": "3102059",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 80,
@@ -587583,7 +587614,7 @@
      "squad": "starter",
      "espn_id": "3128565",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -589141,7 +589172,7 @@
      "squad": "bench",
      "espn_id": "3118183",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 79,
@@ -590065,7 +590096,7 @@
      "squad": "starter",
      "espn_id": "3102988",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -590289,7 +590320,7 @@
      "squad": "bench",
      "espn_id": "3125449",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 62,
@@ -590364,7 +590395,7 @@
      "squad": "bench",
      "espn_id": "3099520",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 62,
@@ -590886,7 +590917,7 @@
      "squad": "bench",
      "espn_id": "3099515",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 60,
@@ -591111,7 +591142,7 @@
      "squad": "bench",
      "espn_id": "3126929",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -593701,7 +593732,7 @@
      "squad": "starter",
      "espn_id": "5327554",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 73,
@@ -594222,7 +594253,7 @@
      "squad": "bench",
      "espn_id": "3128493",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 67,
@@ -594371,7 +594402,7 @@
      "squad": "bench",
      "espn_id": "5327555",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 71,
@@ -594520,7 +594551,7 @@
      "squad": "bench",
      "espn_id": "3129536",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 72,
@@ -594595,7 +594626,7 @@
      "squad": "bench",
      "espn_id": "3129537",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 59,
@@ -594819,7 +594850,7 @@
      "squad": "bench",
      "espn_id": "3136221",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 55,
@@ -594894,7 +594925,7 @@
      "squad": "bench",
      "espn_id": "3129535",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 69,
@@ -595265,7 +595296,7 @@
      "squad": "bench",
      "espn_id": "3129534",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 57,
@@ -879255,7 +879286,7 @@
      "squad": "starter",
      "espn_id": "3115619",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 80.0,
      "subs": {
@@ -879848,7 +879879,7 @@
      "squad": "bench",
      "espn_id": "5326668",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "subs": {
       "acceleration": 64,
@@ -880444,7 +880475,7 @@
      "squad": "bench",
      "espn_id": "396775",
      "age": 29,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "1996-12-22",
      "subs": {
       "acceleration": 79,
@@ -880576,7 +880607,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CAS1",
@@ -881069,7 +881101,7 @@
      "squad": "starter",
      "espn_id": "3135838",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 79.33333333333333,
      "subs": {
@@ -882184,7 +882216,7 @@
      "squad": "bench",
      "espn_id": "3125601",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 79.33333333333333,
      "subs": {
@@ -882540,7 +882572,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-GIR1",
@@ -883778,7 +883811,7 @@
      "squad": "bench",
      "espn_id": "3118648",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.66666666666667,
      "subs": {
@@ -884505,7 +884538,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-GRA1",
@@ -884703,7 +884737,7 @@
      "squad": "starter",
      "espn_id": "3128636",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.0,
      "subs": {
@@ -885297,7 +885331,7 @@
      "squad": "starter",
      "espn_id": "3128637",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.0,
      "subs": {
@@ -885890,7 +885924,7 @@
      "squad": "bench",
      "espn_id": "3094331",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.0,
      "subs": {
@@ -885965,7 +885999,7 @@
      "squad": "bench",
      "espn_id": "3140846",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.0,
      "subs": {
@@ -886188,7 +886222,7 @@
      "squad": "bench",
      "espn_id": "3094492",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 78.0,
      "subs": {
@@ -886469,7 +886503,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-BUR1",
@@ -887186,7 +887221,7 @@
      "squad": "starter",
      "espn_id": "3127900",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 77.33333333333333,
      "subs": {
@@ -887706,7 +887741,7 @@
      "squad": "bench",
      "espn_id": "3127908",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 77.33333333333333,
      "subs": {
@@ -888431,7 +888466,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-MLL1",
@@ -888704,7 +888740,7 @@
      "squad": "starter",
      "espn_id": "3132293",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.66666666666667,
      "subs": {
@@ -889001,7 +889037,7 @@
      "squad": "starter",
      "espn_id": "5333828",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.66666666666667,
      "subs": {
@@ -890040,7 +890076,7 @@
      "squad": "bench",
      "espn_id": "3132297",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.66666666666667,
      "subs": {
@@ -890263,7 +890299,7 @@
      "squad": "bench",
      "espn_id": "3132303",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.66666666666667,
      "subs": {
@@ -890396,7 +890432,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-EIB1",
@@ -891111,7 +891148,7 @@
      "squad": "starter",
      "espn_id": "3133547",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.0,
      "subs": {
@@ -891556,7 +891593,7 @@
      "squad": "bench",
      "espn_id": "3132583",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 76.0,
      "subs": {
@@ -892356,7 +892393,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-COR3",
@@ -892776,7 +892814,7 @@
      "squad": "starter",
      "espn_id": "3116693",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 75.33333333333333,
      "subs": {
@@ -894317,7 +894355,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-LPA2",
@@ -894515,7 +894554,7 @@
      "squad": "starter",
      "espn_id": "3140808",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 74.66666666666667,
      "subs": {
@@ -895035,7 +895074,7 @@
      "squad": "starter",
      "espn_id": "379136",
      "age": 21,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2005-07-13",
      "subs": {
       "acceleration": 65,
@@ -895184,7 +895223,7 @@
      "squad": "bench",
      "espn_id": "3142101",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 70,
@@ -895481,7 +895520,7 @@
      "squad": "bench",
      "espn_id": "3140807",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 74.66666666666667,
      "subs": {
@@ -895704,7 +895743,7 @@
      "squad": "bench",
      "espn_id": "3144268",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 74.66666666666667,
      "subs": {
@@ -896281,7 +896320,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-RSG1",
@@ -898243,7 +898283,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-OVI1",
@@ -898886,7 +898927,7 @@
      "squad": "starter",
      "espn_id": "3128635",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 73.33333333333333,
      "subs": {
@@ -899183,7 +899224,7 @@
      "squad": "bench",
      "espn_id": "3137638",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 69,
@@ -899406,7 +899447,7 @@
      "squad": "bench",
      "espn_id": "3139407",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 73.33333333333333,
      "subs": {
@@ -899999,7 +900040,7 @@
      "squad": "bench",
      "espn_id": "3131030",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 73.33333333333333,
      "subs": {
@@ -900206,7 +900247,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CDS1",
@@ -900477,7 +900519,7 @@
      "squad": "starter",
      "espn_id": "3132936",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 72.66666666666667,
      "subs": {
@@ -900923,7 +900965,7 @@
      "squad": "starter",
      "espn_id": "5333817",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 72.66666666666667,
      "subs": {
@@ -901221,7 +901263,7 @@
      "squad": "bench",
      "espn_id": "3129557",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 69,
@@ -902173,7 +902215,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-VLL1",
@@ -902964,7 +903007,7 @@
      "squad": "starter",
      "espn_id": "3125552",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 72.0,
      "subs": {
@@ -904134,7 +904177,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-TEN1",
@@ -905522,7 +905566,7 @@
      "squad": "bench",
      "espn_id": "363722",
      "age": 22,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "2004-08-28",
      "subs": {
       "acceleration": 62,
@@ -906100,7 +906144,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-LEG1",
@@ -907409,7 +907454,7 @@
      "squad": "bench",
      "espn_id": "3135236",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 70.66666666666667,
      "subs": {
@@ -907558,7 +907603,7 @@
      "squad": "bench",
      "espn_id": "5327777",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 70.66666666666667,
      "subs": {
@@ -908062,7 +908107,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-ELD2",
@@ -908334,7 +908380,7 @@
      "squad": "starter",
      "espn_id": "3129707",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 70.0,
      "subs": {
@@ -909303,7 +909349,7 @@
      "squad": "bench",
      "espn_id": "3124537",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 70.0,
      "subs": {
@@ -909972,7 +910018,7 @@
      "squad": "bench",
      "espn_id": "3128091",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 70.0,
      "subs": {
@@ -910031,7 +910077,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CAD1",
@@ -910229,7 +910276,7 @@
      "squad": "starter",
      "espn_id": "3095320",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 69.33333333333333,
      "subs": {
@@ -911416,7 +911463,7 @@
      "squad": "bench",
      "espn_id": "3105656",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 69.33333333333333,
      "subs": {
@@ -911565,7 +911612,7 @@
      "squad": "bench",
      "espn_id": "3105657",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 69.33333333333333,
      "subs": {
@@ -911995,7 +912042,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CEL2",
@@ -912118,7 +912166,7 @@
      "squad": "starter",
      "espn_id": "3100793",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -912193,7 +912241,7 @@
      "squad": "starter",
      "espn_id": "3100794",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -912268,7 +912316,7 @@
      "squad": "starter",
      "espn_id": "3101284",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -912417,7 +912465,7 @@
      "squad": "starter",
      "espn_id": "5327287",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -912567,7 +912615,7 @@
      "squad": "starter",
      "espn_id": "3107949",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -912790,7 +912838,7 @@
      "squad": "starter",
      "espn_id": "3100796",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -913387,7 +913435,7 @@
      "squad": "bench",
      "espn_id": "3100791",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -913462,7 +913510,7 @@
      "squad": "bench",
      "espn_id": "5323812",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -913537,7 +913585,7 @@
      "squad": "bench",
      "espn_id": "3100792",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.66666666666667,
      "subs": {
@@ -913968,7 +914016,8 @@
      }
     }
    ],
-   "reserve_of": "ESP-CEL1"
+   "reserve_of": "ESP-CEL1",
+   "region": "north"
   },
   {
    "id": "ESP-RSO21",
@@ -914836,7 +914885,7 @@
      "squad": "bench",
      "espn_id": "3133680",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "gk": {
       "div": 64,
@@ -915208,7 +915257,7 @@
      "squad": "bench",
      "espn_id": "3127974",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.0,
      "subs": {
@@ -915358,7 +915407,7 @@
      "squad": "bench",
      "espn_id": "3133188",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.0,
      "subs": {
@@ -915656,7 +915705,7 @@
      "squad": "bench",
      "espn_id": "3127973",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 68.0,
      "subs": {
@@ -915938,7 +915987,8 @@
      }
     }
    ],
-   "reserve_of": "ESP-RSO1"
+   "reserve_of": "ESP-RSO1",
+   "region": "north"
   },
   {
    "id": "ESP-ALB1",
@@ -917767,7 +917817,7 @@
      "squad": "bench",
      "espn_id": "5332935",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 67.33333333333333,
      "subs": {
@@ -917900,7 +917950,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "AND-AND1",
@@ -919652,7 +919703,7 @@
      "squad": "bench",
      "espn_id": "3128000",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 66.66666666666667,
      "subs": {
@@ -919859,7 +919910,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CEU1",
@@ -920947,7 +920999,7 @@
      "squad": "bench",
      "espn_id": "3128492",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 66.0,
      "subs": {
@@ -921096,7 +921148,7 @@
      "squad": "bench",
      "espn_id": "3128503",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 66.0,
      "subs": {
@@ -921245,7 +921297,7 @@
      "squad": "bench",
      "espn_id": "3128491",
      "age": 0,
-     "nationality": "",
+     "nationality": "Stateless",
      "date_of_birth": "",
      "club_base": 66.0,
      "subs": {
@@ -921822,7 +921874,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   }
  ],
  "table": [
@@ -1060741,6 +1060794,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-11-07",
     "season_end": "2027-05-22",
     "entrants": {
@@ -1060755,7 +1060815,7 @@
       "ties": 40,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060765,7 +1060825,7 @@
       "ties": 20,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060775,7 +1060835,7 @@
       "ties": 32,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060785,7 +1060845,7 @@
       "ties": 16,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060795,7 +1060855,7 @@
       "ties": 8,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060816,6 +1060876,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      },
      {
@@ -1060826,6 +1060887,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
@@ -1060833,14 +1060895,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1060850,6 +1060905,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-07-27",
     "season_end": "2027-03-21",
     "entrants": {
@@ -1060937,6 +1060999,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
@@ -1060944,14 +1061007,7 @@
      "competition": "UECL",
      "round": "PO"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1060961,6 +1061017,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    },
     "season_start": "2026-08-16",
     "season_end": "2026-08-16",
     "entrants": {
@@ -1060975,18 +1061038,12 @@
       "legs": 1,
       "extra_time": false,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": false
-    }
+    "kind": "supercup"
    }
   },
   {
@@ -1060996,6 +1061053,13 @@
    "country": "Spain",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-09-26",
     "season_end": "2027-04-24",
     "entrants": {
@@ -1061084,6 +1061148,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Estadio de La Cartuja",
       "regional": false
      }
     ],
@@ -1061091,14 +1061156,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1061108,6 +1061166,13 @@
    "country": "Spain",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2027-02-02",
     "season_end": "2027-02-06",
     "entrants": {
@@ -1061122,6 +1061187,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "King Abdullah Sports City",
       "regional": false
      },
      {
@@ -1061132,6 +1061198,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "King Abdullah Sports City",
       "regional": false
      }
     ],
@@ -1061146,14 +1061213,7 @@
       "ESP-RSO1",
       "ESP-RMA1"
      ]
-    ],
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    ]
    }
   },
   {
@@ -1061163,6 +1061223,13 @@
    "country": "Germany",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-08-21",
     "season_end": "2027-05-29",
     "entrants": {
@@ -1061227,6 +1061294,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Olympiastadion Berlin",
       "regional": false
      }
     ],
@@ -1061234,14 +1061302,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1061251,6 +1061312,13 @@
    "country": "Germany",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    },
     "season_start": "2026-08-22",
     "season_end": "2026-08-22",
     "entrants": {
@@ -1061265,18 +1061333,12 @@
       "legs": 1,
       "extra_time": false,
       "host": "neutral",
+      "venue": "Signal Iduna Park",
       "regional": false
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": false
-    }
+    "kind": "supercup"
    }
   },
   {
@@ -1063191,6 +1063253,13 @@
    "country": "Italy",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-08-08",
     "season_end": "2027-05-15",
     "entrants": {
@@ -1063268,6 +1063337,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Stadio Olimpico",
       "regional": false
      }
     ],
@@ -1063275,14 +1063345,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1063292,6 +1063355,13 @@
    "country": "Italy",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2027-01-06",
     "season_end": "2027-01-06",
     "entrants": {
@@ -1063306,18 +1063376,12 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Stadio Diego Armando Maradona",
       "regional": false
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "supercup"
    }
   },
   {

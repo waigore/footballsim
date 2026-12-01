@@ -1,0 +1,45 @@
+name: PR closing keywords
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+concurrency:
+  group: pr-closing-keywords-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-closing-keywords:
+    name: pr-closing-keywords
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the linter catches its samples
+        run: python tools/lint_pr_closing_keywords.py --self-test
+
+      - name: Fetch PR title and body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .title > /tmp/pr_title.txt
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .body > /tmp/pr_body.md
+
+      - name: Ban GitHub closing keywords in title and body
+        run: |
+          set -euo pipefail
+          python tools/lint_pr_closing_keywords.py \
+            --title @/tmp/pr_title.txt \
+            --body @/tmp/pr_body.md

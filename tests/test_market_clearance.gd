@@ -140,10 +140,8 @@ func test_the_player_page_shows_clearance_with_a_date() -> void:
 	assert_eq(str(agreed.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
 		"the deal did not wait for clearance")
 	var items := _transfer_items(WikiPlayer.page(player))
-	assert_eq(str(items.get("STATE", "")), MarketDealCopy.state(MarketDealRecords.CLEARANCE_PENDING),
-		"the player page does not show the clearance state")
-	assert_eq(str(items.get("CLEARS", "")), str(agreed.get("clears_on", "")),
-		"the player page does not show the clearance date")
+	assert_eq(str(items.get("STATE", "")), MarketDealCopy.clearance(str(agreed.get("clears_on", ""))),
+		"the player page does not show the clearance state and its date")
 
 
 func test_a_domestic_move_never_enters_clearance() -> void:
@@ -183,8 +181,29 @@ func test_a_failed_clearance_moves_nothing() -> void:
 		"a failed clearance left a registration row")
 
 
-func test_a_window_that_closes_during_clearance_fails_the_deal() -> void:
+func test_a_clear_after_the_window_shuts_still_signs() -> void:
 	var season := _fresh("Clear Window")
+	var from := _club_in("LL", 0)
+	var to := _club_in("PL", 0)
+	var player := _player_at(from)
+	var cash_to := MarketFinance.cash(to)
+	var deal := _propose(season, from, to, player, _terms(player, {"fee": 750_000}))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
+		"the deal did not wait for clearance")
+	var closed := "2026-09-05"
+	assert_false(bool(MarketWindows.state(closed, "ENG").get("open", false)),
+		"the window is still open on %s" % closed)
+	var cost := MarketAttribution.buyer_cost(MarketDealRecords.load(deal))
+	var cleared := MarketDeals.resolve_clearance(deal, closed, {"clearance": "pass"})
+	assert_eq(str(cleared.get("state", "")), MarketDealRecords.SIGNED,
+		"a clear after the window shut did not sign: %s" % str(cleared.get("reason", "")))
+	assert_eq(_club_of(player), to, "the late clear did not move the player")
+	assert_eq(MarketFinance.cash(to), cash_to - cost, "the late clear did not pay the fee")
+
+
+func test_force_finishes_a_pending_clear_the_same_day() -> void:
+	var season := _fresh("Clear Force")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -192,15 +211,39 @@ func test_a_window_that_closes_during_clearance_fails_the_deal() -> void:
 	var agreed := MarketDeals.agree(deal, DATE)
 	assert_eq(str(agreed.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
 		"the deal did not wait for clearance")
-	var closed := "2026-09-05"
-	assert_false(bool(MarketWindows.state(closed, "ENG").get("open", false)),
-		"the window is still open on %s" % closed)
-	var failed := MarketDeals.resolve_clearance(deal, closed, {})
-	assert_eq(str(failed.get("state", "")), MarketDealRecords.FAILED,
-		"a clearance that outlived the window signed")
-	assert_eq(str(failed.get("reason", "")), MarketDealRules.WINDOW_CLOSED,
-		"the failure does not name the window")
-	assert_eq(_club_of(player), from, "a window-closed clearance moved the player")
+	assert_eq(_club_of(player), from, "the player moved before clearance")
+	var forced := MarketDeals.force(deal, DATE)
+	assert_eq(str(forced.get("state", "")), MarketDealRecords.SIGNED,
+		"force did not finish the pending clear: %s" % str(forced.get("reason", "")))
+	assert_ne(str(forced.get("reason", "")), MarketDealRules.WINDOW_CLOSED,
+		"a forced in-window clear named a closed window")
+	assert_eq(_club_of(player), to, "the forced clear did not move the player")
+	assert_eq(str(MarketDealRecords.registration(player, _competition(to)).get("state", "")),
+		"registered", "the forced clear did not register the player")
+
+
+func test_a_pending_clear_freezes_cash_and_contract() -> void:
+	var season := _fresh("Clear Freeze")
+	var from := _club_in("LL", 0)
+	var to := _club_in("PL", 0)
+	var player := _player_at(from)
+	var cash_to := MarketFinance.cash(to)
+	var cash_from := MarketFinance.cash(from)
+	var ledger := _count("SELECT COUNT(*) AS n FROM club_ledger;")
+	var contracts := _count("SELECT COUNT(*) AS n FROM player_contract;")
+	var deal := _propose(season, from, to, player, _terms(player))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
+		"the deal did not wait for clearance")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM club_ledger;"), ledger,
+		"a pending clearance wrote a ledger line")
+	assert_eq(MarketFinance.cash(to), cash_to, "a pending clearance moved the buyer's cash")
+	assert_eq(MarketFinance.cash(from), cash_from, "a pending clearance moved the seller's cash")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_contract;"), contracts,
+		"a pending clearance wrote a contract")
+	var registration := MarketDealRecords.registration(player, _competition(to))
+	assert_eq(str(registration.get("state", "")), "pending",
+		"a pending clearance is not registered pending")
 
 
 func test_the_same_deal_key_yields_the_same_clearance() -> void:
@@ -246,8 +289,8 @@ func test_the_engine_refuses_an_empty_clearance() -> void:
 			MarketRules.count("deal", "clearance_days_max", 5)
 			- MarketRules.count("deal", "clearance_days_min", 1) + 1, 1),
 		"the empty key did not yield its fixed length")
-	assert_true(MarketDeals._window_open_for(MarketDealRecords.load(""), DATE) == false,
-		"an empty deal read an open window")
+	assert_true(MarketDeals.needs_clearance(MarketDealRecords.load("")) == false,
+		"an empty deal read as cross-association")
 	MarketDeals._close_pending_registration({})
 
 
@@ -259,9 +302,11 @@ func test_the_clearance_verb_pends_clears_and_fails() -> void:
 	var failed: Dictionary = verb.run({"seed": "7047", "inject": "clearance"})
 	assert_eq(str(failed.get("outcome", "")), MarketDealRecords.FAILED, "the fail did not fail")
 	assert_eq(str(failed.get("reason", "")), MarketDealRules.CLEARANCE, "the fail has no code")
-	var shut: Dictionary = verb.run({"seed": "7047", "inject": "window"})
-	assert_eq(str(shut.get("outcome", "")), MarketDealRecords.FAILED, "the window close did not fail")
-	assert_eq(str(shut.get("reason", "")), MarketDealRules.WINDOW_CLOSED, "the close has no code")
+	var late: Dictionary = verb.run({"seed": "7047", "inject": "window"})
+	assert_eq(str(late.get("outcome", "")), MarketDealRecords.SIGNED,
+		"a clear after the window shut did not sign")
+	assert_ne(str(late.get("reason", "")), MarketDealRules.WINDOW_CLOSED,
+		"the late clear re-imposed the closed window")
 
 
 func test_a_domestic_clearance_never_pends_and_the_free_agent_skips() -> void:
@@ -271,7 +316,6 @@ func test_a_domestic_clearance_never_pends_and_the_free_agent_skips() -> void:
 	var player := _player_at(from)
 	var deal := MarketDealRecords.load(_propose(season, from, to, player, _terms(player)))
 	assert_false(MarketDeals.needs_clearance(deal), "a domestic deal needs clearance")
-	assert_true(MarketDeals._window_open_for(deal, DATE), "the domestic window is shut")
 	var club := _club_in("LL", 0)
 	var cross := _propose(season, club, to, _player_at(club), _terms(_player_at(club)))
 	assert_true(MarketDeals.needs_clearance(MarketDealRecords.load(cross)),

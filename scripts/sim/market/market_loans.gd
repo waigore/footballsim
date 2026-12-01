@@ -99,12 +99,50 @@ static func return_loan(loan_id: String, date: String) -> Dictionary:
 	return answer(loan_id)
 
 
+static func recall(loan_id: String, date: String) -> Dictionary:
+	var loan := MarketLoanRecords.load(loan_id)
+	if loan.is_empty():
+		return {"ok": false, "reason": "no_loan"}
+	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
+		return answer(loan_id)
+	if str(loan.get("option_kind", "none")) == "obligation":
+		var refused := answer(loan_id)
+		refused["ok"] = false
+		refused["reason"] = "recall_obligation"
+		return refused
+	var out := return_loan(loan_id, date)
+	if str(out.get("state", "")) == MarketLoanRecords.RETURNED:
+		MarketLoanRecords.update(loan_id, {"return_reason": "god_recall"})
+		out["reason"] = "god_recall"
+	return out
+
+
 static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
 	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
 		return answer(loan_id)
+	return _convert(loan, date, mode, true)
+
+
+static func exercise_option(loan_id: String, date: String, mode: Dictionary = {}) -> Dictionary:
+	var loan := MarketLoanRecords.load(loan_id)
+	if loan.is_empty():
+		return {"ok": false, "reason": "no_loan"}
+	if str(loan.get("status", "")) != MarketLoanRecords.ACTIVE:
+		return answer(loan_id)
+	if str(loan.get("option_kind", "none")) != "option":
+		var out := answer(loan_id)
+		out["ok"] = false
+		out["reason"] = "not_an_option"
+		return out
+	return _convert(loan, date, mode, false)
+
+
+static func _convert(loan: Dictionary, date: String, mode: Dictionary,
+		skip: bool) -> Dictionary:
+	var loan_id := str(loan.get("id", ""))
 	var parent := str(loan.get("parent_club_id", ""))
 	var loanee := str(loan.get("loanee_club_id", ""))
 	var player_id := str(loan.get("player_id", ""))
@@ -123,8 +161,10 @@ static func buy(loan_id: String, date: String, mode: Dictionary = {}) -> Diction
 	var deal_id := str(deal.get("deal", ""))
 	if deal_id == "":
 		return {"ok": false, "reason": "no_deal"}
-	PLDatabase.execute("UPDATE deal SET kind = 'loan_converted', season_index = ? WHERE id = ?;",
-		[int(loan.get("season_index", 0)), deal_id])
+	PLDatabase.execute(
+		"UPDATE deal SET kind = ?, season_index = ? WHERE id = ?;",
+		["loan_converted" if skip else "loan_option",
+			int(loan.get("season_index", 0)), deal_id])
 	if bool(mode.get("force", false)):
 		PLDatabase.execute("UPDATE deal SET god = 'force' WHERE id = ?;", [deal_id])
 	MarketLoanRecords.update(loan_id, {"deal_id": deal_id})
@@ -175,6 +215,8 @@ static func answer(loan_id: String) -> Dictionary:
 		"wage_parent": int(loan.get("wage_parent", 0)),
 		"wage_loanee": int(loan.get("wage_loanee", 0)),
 		"end_date": str(loan.get("end_date", "")),
+		"returned_on": str(loan.get("returned_on", "")),
+		"return_reason": str(loan.get("return_reason", "")),
 		"option_kind": str(loan.get("option_kind", "none")),
 		"buy_fee": int(loan.get("buy_fee", 0)),
 		"years": maxi(int(loan.get("years", 3)), 1),

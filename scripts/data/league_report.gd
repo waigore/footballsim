@@ -16,7 +16,9 @@ func _init(owner: LeagueSave) -> void:
 
 func save_result(fixture_id: String, home_goals: int, away_goals: int,
 		home_club_id: String = "", away_club_id: String = "",
-		standings: LeagueStandings = null, competition_id: String = "") -> bool:
+		standings: LeagueStandings = null, competition_id: String = "",
+		pens_home: int = -1, pens_away: int = -1, extra_time: bool = false,
+		tie_winner: String = "") -> bool:
 	save.ensure_open()
 	var home := home_club_id
 	var away := away_club_id
@@ -31,8 +33,10 @@ func save_result(fixture_id: String, home_goals: int, away_goals: int,
 		away = str(row["away_club_id"])
 		comp = str(row.get("competition_id", comp))
 	if not PLDatabase.execute(
-		"UPDATE league_fixture SET home_goals = ?, away_goals = ?, status = 'played' WHERE id = ?;",
-		[home_goals, away_goals, fixture_id],
+		"UPDATE league_fixture SET home_goals = ?, away_goals = ?, status = 'played', "
+		+ "pens_home = ?, pens_away = ?, extra_time = ?, tie_winner = ? WHERE id = ?;",
+		[home_goals, away_goals, pens_home, pens_away, 1 if extra_time else 0,
+		 tie_winner, fixture_id],
 	):
 		return false
 	if standings == null:

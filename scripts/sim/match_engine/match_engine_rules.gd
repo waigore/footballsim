@@ -133,10 +133,12 @@ func _score_goal(conceding_team: int) -> void:
 			p.celebrate = 2.6
 	_flash(1.0)
 
-	manager.on_event("goal", {"team": scoring_team})
+	if not directed:
+		manager.on_event("goal", {"team": scoring_team})
 	if scorer != null:
 		_add_involvement(scorer, "goal", "Goal", scorer.pos)
 	ball.assist_id = -1
+	MatchPhaseConstraints.audit("goal", self)
 
 
 func _assister_for(scorer: Variant, scoring_team: int) -> Variant:
@@ -192,16 +194,18 @@ func _goal_line_out(defending_team: int) -> void:
 	else:
 		_start_restart("goal_kick", defending_team, Vector2(goal_x, W * 0.5))
 
-func _offside(p) -> void:
+func _offside(p, reason: String = "play") -> void:
 	if not p.offside_flag:
 		return
 	stats[p.team]["offsides"] += 1
+	p.stats["offsides"] = int(p.stats.get("offsides", 0)) + 1
+	offside_whistles += 1
 	_emit("offside", _narrate("offside", {"player": p.name}), p.team, p)
 	_add_involvement(p, "offside", "Caught offside", p.pos)
-	for q in players:
-		q.offside_flag = false
+	_clear_offside()
 	var spot: Vector2 = p.pos
-	_start_restart("free_kick", 1 - p.team, spot, 1.0)
+	_start_restart("free_kick", 1 - p.team, spot, 1.0, true)
+	MatchPhaseOffside.audit(self, "whistle", {"player": p.id, "reason": reason})
 
 func _update_possession(dt: float) -> void:
 	if ball.owner_id >= 0:

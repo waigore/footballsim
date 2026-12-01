@@ -112,8 +112,8 @@ func test_a_planted_counter_breach_trips_its_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
-		if ConstraintPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -127,15 +127,15 @@ func test_the_corpus_matches_the_registry() -> void:
 		known.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
 		names.append(name)
-		for raw_id in ConstraintPlants.expected(spec):
+		for raw_id in TestPlants.expected(spec):
 			if not known.has(str(raw_id)):
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
-		if not SubstitutionsConstraints.SCOPES.has(ConstraintPlants.scope(spec)):
+		if not SubstitutionsConstraints.SCOPES.has(TestPlants.scope(spec)):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
@@ -162,18 +162,18 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := ConstraintPlants.plant(PLANT_PATH, name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
-	var scope := ConstraintPlants.scope(spec, "kickoff")
+	var scope := TestPlants.scope(spec, "kickoff")
 	var clean := SubstitutionsConstraints.audit(scope, _base())
-	for raw_id in ConstraintPlants.expected(spec):
+	for raw_id in TestPlants.expected(spec):
 		assert_false(_ids(clean).has(str(raw_id)), "the clean state already reported %s" % raw_id)
 	var state := _base()
-	for key in ConstraintPlants.overrides(spec):
-		state[key] = ConstraintPlants.overrides(spec)[key]
+	for key in TestPlants.overrides(spec):
+		state[key] = TestPlants.overrides(spec)[key]
 	var after := SubstitutionsConstraints.audit(scope, state)
-	for raw_id in ConstraintPlants.expected(spec):
-		if ConstraintPlants.miss(spec):
+	for raw_id in TestPlants.expected(spec):
+		if TestPlants.miss(spec):
 			assert_false(_ids(after).has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % raw_id)
 		else:

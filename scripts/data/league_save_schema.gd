@@ -33,7 +33,10 @@ const TABLES := [
 	+ "home_club_id TEXT NOT NULL, away_club_id TEXT NOT NULL, "
 	+ "home_goals INTEGER NOT NULL DEFAULT 0, away_goals INTEGER NOT NULL DEFAULT 0, "
 	+ "status TEXT NOT NULL DEFAULT 'pending', watched INTEGER NOT NULL DEFAULT 0, "
-	+ "suggested INTEGER NOT NULL DEFAULT 0);",
+	+ "suggested INTEGER NOT NULL DEFAULT 0, stage TEXT NOT NULL DEFAULT '', "
+	+ "leg INTEGER NOT NULL DEFAULT 0, extra_time INTEGER NOT NULL DEFAULT 0, "
+	+ "pens_home INTEGER NOT NULL DEFAULT -1, pens_away INTEGER NOT NULL DEFAULT -1, "
+	+ "tie_winner TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS league_table (club_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', "
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
@@ -111,7 +114,7 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS club_finance (club_id TEXT PRIMARY KEY, "
 	+ "cash INTEGER NOT NULL DEFAULT 0, reputation INTEGER NOT NULL DEFAULT 0, "
 	+ "revenue_base INTEGER NOT NULL DEFAULT 0, wage_budget INTEGER NOT NULL DEFAULT 0, "
-	+ "in_arrears INTEGER NOT NULL DEFAULT 0, "
+	+ "in_arrears INTEGER NOT NULL DEFAULT 0, ffp_state TEXT NOT NULL DEFAULT '', "
 	+ "updated_on TEXT NOT NULL DEFAULT '', season_index INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS club_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
@@ -153,13 +156,15 @@ const TABLES := [
 	+ "buy_fee INTEGER NOT NULL DEFAULT 0, trigger_kind TEXT NOT NULL DEFAULT '', "
 	+ "trigger_value TEXT NOT NULL DEFAULT '', years INTEGER NOT NULL DEFAULT 3, "
 	+ "status TEXT NOT NULL DEFAULT 'active', "
-	+ "deal_id TEXT NOT NULL DEFAULT '', returned_on TEXT NOT NULL DEFAULT '');",
+	+ "deal_id TEXT NOT NULL DEFAULT '', returned_on TEXT NOT NULL DEFAULT '', "
+	+ "return_reason TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS market_news (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
 	+ "kind TEXT NOT NULL, deal_id TEXT NOT NULL DEFAULT '', "
 	+ "player_id TEXT NOT NULL DEFAULT '', from_club_id TEXT NOT NULL DEFAULT '', "
 	+ "to_club_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
-	+ "war_id TEXT NOT NULL DEFAULT '', dedupe_key TEXT NOT NULL DEFAULT '', "
+	+ "war_id TEXT NOT NULL DEFAULT '', points INTEGER NOT NULL DEFAULT 0, "
+	+ "dedupe_key TEXT NOT NULL DEFAULT '', "
 	+ "UNIQUE (dedupe_key));",
 	"CREATE TABLE IF NOT EXISTS market_war (id TEXT PRIMARY KEY, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, player_id TEXT NOT NULL, "
@@ -188,7 +193,19 @@ const TABLES := [
 	+ "competition_id TEXT NOT NULL, season_index INTEGER NOT NULL, "
 	+ "points INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', "
 	+ "booked_on TEXT NOT NULL DEFAULT '', applied INTEGER NOT NULL DEFAULT 0, "
+	+ "voided INTEGER NOT NULL DEFAULT 0, voided_on TEXT NOT NULL DEFAULT '', "
+	+ "god TEXT NOT NULL DEFAULT '', "
 	+ "PRIMARY KEY (club_id, competition_id, season_index));",
+	"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
+	+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "
+	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS subsequent_submission (player_id TEXT NOT NULL, "
+	+ "competition_id TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
+	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
+	+ "PRIMARY KEY (player_id, competition_id));",
+	"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+	+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
+	+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');",
 ]
 
 const INDEXES := [
@@ -220,8 +237,16 @@ const INDEXES := [
 ]
 
 
+static func table_exists(name: String) -> bool:
+	var row := PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name])
+	return not row.is_empty()
+
+
 static func active_from_disk() -> Array:
 	var out: Array = []
+	if not table_exists("save_competition"):
+		return hint()
 	for row in PLDatabase.rows(
 			"SELECT competition_id FROM save_competition WHERE active = 1 ORDER BY position, competition_id;"):
 		out.append(str(row["competition_id"]))
@@ -231,17 +256,19 @@ static func active_from_disk() -> Array:
 
 
 static func hint() -> Array:
-	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
-	if not row.is_empty() and str(row.get("value", "")) != "":
-		var out: Array = []
-		for part in str(row["value"]).split(",", false):
-			if part != "":
-				out.append(part)
-		if not out.is_empty():
-			return out
-	var fx := PLDatabase.row("SELECT competition_id FROM league_fixture WHERE competition_id <> '' LIMIT 1;")
-	if not fx.is_empty():
-		return [str(fx["competition_id"])]
+	if table_exists("save_meta"):
+		var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
+		if not row.is_empty() and str(row.get("value", "")) != "":
+			var out: Array = []
+			for part in str(row["value"]).split(",", false):
+				if part != "":
+					out.append(part)
+			if not out.is_empty():
+				return out
+	if columns("league_fixture").has("competition_id"):
+		var fx := PLDatabase.row("SELECT competition_id FROM league_fixture WHERE competition_id <> '' LIMIT 1;")
+		if not fx.is_empty():
+			return [str(fx["competition_id"])]
 	var comp := PLDatabase.row("SELECT id FROM competition ORDER BY rowid LIMIT 1;")
 	return [str(comp.get("id", "PL"))] if not comp.is_empty() else ["PL"]
 

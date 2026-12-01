@@ -146,42 +146,63 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 		state = SquadList.INELIGIBLE
 	if not MarketRegistration.available():
 		return {"ok": true, "state": state}
+	var permit := MarketRegistrationGate.permit(player_id, buyer)
+	var permit_state := MarketRegistration.OK
+	var permit_reason := ""
+	if not bool(permit.get("ok", true)):
+		permit_state = MarketRegistration.INELIGIBLE
+		permit_reason = MarketRegistration.PERMIT
+	var in_window := str(deal.get("reason", "")) == "cleared"
 	if state == SquadList.INELIGIBLE:
 		var player := MarketRegistration.player_of(player_id)
 		if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
 				SquadList.INELIGIBLE, MarketDealRules.LIST, str(deal.get("id", "")), season_index,
 				str(player.get("homegrown_club_id", "")),
-				MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-				MarketDealRules.LIST):
+				MarketEligibility.association_of_club(club), permit_state, permit_reason):
 			writes_ok = false
 	else:
 		var registered := MarketRegistrationGate.register(player_id, buyer, competition_id, kind,
-			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal), exempt)
+			str(deal.get("id", "")), season_index, date, MarketDealRules.is_free_agent(deal), exempt,
+			in_window)
 		state = str(registered.get("state", SquadList.REGISTERED))
 		if str(registered.get("code", "")) == MarketRegistrationGate.WRITE_FAILED:
 			return {"ok": false, "state": state}
 		if not bool(registered.get("ok", false)):
 			var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
-			if not forced:
-				return {"ok": true, "state": state}
+			var code := str(registered.get("code", MarketDealRules.LIST))
 			var signed := MarketRegistration.player_of(player_id)
 			if not MarketRegistrationGate.write(player_id, competition_id, buyer, kind,
-					SquadList.INELIGIBLE, str(registered.get("code", MarketDealRules.LIST)),
+					SquadList.INELIGIBLE, code,
 					str(deal.get("id", "")), season_index,
 					str(signed.get("homegrown_club_id", "")),
-					MarketEligibility.association_of_club(club), SquadList.INELIGIBLE,
-					str(registered.get("code", MarketDealRules.LIST))):
+					MarketEligibility.association_of_club(club), permit_state, permit_reason):
 				writes_ok = false
 			state = SquadList.INELIGIBLE
+			if not forced:
+				MarketNews.registration(buyer, player_id, competition_id, code, date)
 	var refused := state == SquadList.INELIGIBLE
+	var refused_code := ""
+	if refused:
+		refused_code = str(MarketRegistration.row(player_id, competition_id).get("reason",
+			MarketDealRules.LIST))
+	if refused_code == "":
+		refused_code = MarketDealRules.LIST
 	for listed_id in SquadList.entries(buyer):
 		if str(listed_id) == competition_id:
 			continue
-		var ok := bool(SquadListEligibility.verdict(buyer, str(listed_id), player_id).get("ok", true))
+		var already := SubsequentRegistration.listed(buyer, str(listed_id), player_id)
+		var checked := SquadListEligibility.verdict(buyer, str(listed_id), player_id)
+		var ok := bool(checked.get("ok", true))
+		var code := "" if ok and not refused else str(checked.get("code", ""))
+		if code == "" and (refused or not ok):
+			code = refused_code
+		var placed := ok and not refused
+		if placed and not already \
+				and not SquadListEligibility.exempt(player_id, str(listed_id)):
+			SubsequentRegistration.record_if_open(buyer, str(listed_id), player_id, date)
 		if not SquadList.register(buyer, str(listed_id), player_id,
-				SquadList.REGISTERED if ok and not refused else SquadList.INELIGIBLE,
-				"" if ok and not refused else MarketDealRules.LIST,
-				str(deal.get("id", "")), season_index, kind):
+				SquadList.REGISTERED if placed else SquadList.INELIGIBLE,
+				code, str(deal.get("id", "")), season_index, kind):
 			writes_ok = false
 	return {"ok": writes_ok, "state": state}
 

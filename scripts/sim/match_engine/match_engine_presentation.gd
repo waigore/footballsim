@@ -1,7 +1,8 @@
 extends "res://scripts/sim/match_engine/match_engine_pitch.gd"
 
 
-func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) -> void:
+func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
+		indirect: bool = false) -> void:
 	pass
 
 
@@ -9,8 +10,10 @@ func _update_restart(dt: float) -> void:
 	pass
 
 
-func _offside(p) -> void:
+# gd-tools: no cover start
+func _offside(p, _reason: String = "play") -> void:
 	pass
+# gd-tools: no cover end
 
 
 func _injure(p) -> void:
@@ -140,8 +143,8 @@ func _update_referee(dt: float) -> void:
 		var dir: float = float(attacking_dir(possession_team))
 		target = ball.pos - Vector2(dir * REF_TRAIL, 0.0)
 		target.y += REF_SIDE if ball.pos.y <= W * 0.5 else -REF_SIDE
-	target.x = clampf(target.x, 3.0, L - 3.0)
-	target.y = clampf(target.y, 3.0, W - 3.0)
+	target.x = clampf(target.x, OFFICIAL_MARGIN, L - OFFICIAL_MARGIN)
+	target.y = clampf(target.y, OFFICIAL_MARGIN, W - OFFICIAL_MARGIN)
 	var to: Vector2 = target - r.pos
 	var d: float = to.length()
 	var cap: float = REF_SPRINT if d > 20.0 else REF_JOG

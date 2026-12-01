@@ -130,7 +130,9 @@ func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 	SeasonAvailability.suspend(id, club_id, 2, "red", "2026-08-15")
 	var upcoming := PLRepository.shared().upcoming(club_id, 3)
 	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")
-	var want := "BAN  ·  BACK " + FixtureCalendar.day_label(str(upcoming[2]["kickoff"]))
+	var league := SeasonAvailability.league_of(club_id)
+	var want := "BAN  ·  %s  ·  BACK %s" % [SeasonAvailability.competition_label(league),
+		FixtureCalendar.day_label(str(upcoming[2]["kickoff"]))]
 	var status := ""
 	for row in _squad_rows(WikiModel.page(WikiModel.TEAM, club_id)):
 		if str((row["target"] as Dictionary).get("id", "")) == id:

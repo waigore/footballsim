@@ -32,7 +32,8 @@ static func open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
 	replay.length = float(replay.frames[replay.frames.size() - 1].get("t", 0.0))
 	host_in.home_id = str(clip.get("home", host_in.home_id))
 	host_in.away_id = str(clip.get("away", host_in.away_id))
-	host_in.new_match(int(clip.get("seed", host_in.seeded)))
+	var stored_sides: Dictionary = clip.get("sides", {})
+	host_in.new_match(int(clip.get("seed", host_in.seeded)), stored_sides)
 	host_in.result_recorded = true
 	host_in.paused = false
 	host_in.mode = "highlights"
@@ -193,8 +194,26 @@ func apply(first: bool) -> void:
 		goal_shown = true
 		_show_line(a)
 
-	engine.referee.pos = engine.referee.pos.lerp(bp + Vector2(-9.0, 7.0), 0.12)
-	engine.referee.facing = (bp - engine.referee.pos).normalized()
+	var ref: Array = pose.get("r", [])
+	var margin: float = MatchEngine.OFFICIAL_MARGIN
+	if ref.size() >= 4:
+		engine.referee.pos = Vector2(
+			clampf(float(ref[0]), margin, MatchEngine.L - margin),
+			clampf(float(ref[1]), margin, MatchEngine.W - margin))
+		var facing := Vector2(float(ref[2]), float(ref[3]))
+		if facing.length() > 0.01:
+			engine.referee.facing = facing.normalized()
+		engine.referee.vel = Vector2.ZERO
+	elif ref.size() >= 2:
+		engine.referee.pos = Vector2(
+			clampf(float(ref[0]), margin, MatchEngine.L - margin),
+			clampf(float(ref[1]), margin, MatchEngine.W - margin))
+		engine.referee.vel = Vector2.ZERO
+		engine.referee.facing = (bp - engine.referee.pos).normalized() \
+			if bp.distance_to(engine.referee.pos) > 0.05 else engine.referee.facing
+	else:
+		engine.referee.pos = engine.referee.pos.lerp(bp + Vector2(-9.0, 7.0), 0.12)
+		engine.referee.facing = (bp - engine.referee.pos).normalized()
 
 func set_score(home: int, away: int) -> void:
 	engine.score = [home, away]

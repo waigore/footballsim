@@ -5,9 +5,10 @@ var SAVE_DIR := TestScratch.dir("saves_cup_tied_622")
 var CACHE_DIR := TestScratch.dir("cache_cup_tied_622")
 const SEED := 6622
 const DATE := "2026-09-10"
+const PRISTINE := "_pristine.sqlite"
+const PRISTINE_UEFA := "_pristine_uefa.sqlite"
 
 var opened: Array = []
-var shared: LeagueSeason = null
 
 
 func before_all() -> void:
@@ -16,13 +17,14 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	_mint(PRISTINE, false)
+	_mint(PRISTINE_UEFA, true)
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
-	shared = null
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -35,20 +37,24 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
-	var season := LeagueSeason.create(name, "generated", "fixture_days", SEED, competitions,
-		uefa, [], uefa)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+func _mint(name: String, uefa: bool) -> void:
+	var built := LeagueSeason.create("Cup Tied Mint", "generated", "fixture_days", SEED,
+		["PL"], uefa, [], uefa)
+	assert_not_null(built, "the %s pristine season was not created: %s"
+		% [name, LeagueSave.last_error])
+	TestMarketFixture.fund_wage_room(built)
+	TestSeasonMint.snapshot(built, SAVE_DIR, name)
+	built.close()
+
+
+func _fresh(name: String, _competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
+	var snapshot := PRISTINE_UEFA if uefa else PRISTINE
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snapshot)
+	assert_not_null(season, "%s was not restored: %s" % [name, LeagueSave.last_error])
+	PLRepository.shared().invalidate()
 	TestMarketFixture.fund_wage_room(season)
 	opened.append(season)
 	return season
-
-
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
-		return shared
-	shared = _fresh("Cup Tied Read")
-	return shared
 
 
 func _club_in(competition_id: String, index: int = 0) -> String:
@@ -196,10 +202,18 @@ func test_a_post_league_phase_list_a_signing_frees_the_knockout() -> void:
 		"INSERT OR REPLACE INTO deal (id, state, player_id, to_club_id, signed_on) "
 		+ "VALUES ('cup-tied-list-a-deal', 'signed', ?, ?, '2027-01-10');", [player, to])
 	_move_to(player, to)
+	assert_true(CupTied.barred(player, "UCL", to, "R16"),
+		"a mere post-phase signing freed the knockout without a subsequent list")
+	SubsequentRegistration.record(to, "UCL", player, "2027-01-10")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
+		+ "state, reason, deal_id, season_index, u21_exempt) VALUES (?, 'UCL', ?, 'permanent', "
+		+ "'registered', '', '', ?, 0);",
+		[player, to, LeagueSave.current.season_index()])
 	assert_false(CupTied.barred(player, "UCL", to, "R16"),
-		"a post-league-phase List A signing was barred from the knockout")
+		"a subsequent List A registration was barred from the knockout")
 	assert_true(CupTied.barred(player, "UCL", to, "LP"),
-		"the List A signing cleared the league phase too")
+		"the subsequent List A registration cleared the league phase too")
 
 
 func test_a_new_season_clears_cup_ties() -> void:
@@ -262,3 +276,61 @@ func test_strongest_xi_skips_a_cup_tied_player() -> void:
 		if str(p.get("id", "")) == player:
 			picked = true
 	assert_true(picked, "the strongest XI dropped him outside the clashing round")
+
+
+func _cup_tied_oracle_ids() -> Array:
+	var out: Array = []
+	for item in ConstraintCupTied.check({}):
+		var raw := str((item as Dictionary).get("id", ""))
+		if not out.has(raw):
+			out.append(raw)
+	return out
+
+
+func test_the_oracle_reports_a_tie_that_survived_an_earlier_season() -> void:
+	var season := _fresh("Cup Tied Oracle Season")
+	var first := _club_in("PL", 0)
+	var second := _club_in("PL", 1)
+	var third := _club_in("PL", 2)
+	var player := _player_at(first)
+	_plant(player, first, "FAC", "R1", "cup-tied-oracle-1")
+	_plant(player, second, "FAC", "R2", "cup-tied-oracle-2")
+	_move_to(player, third)
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = '2025-09-10' "
+		+ "WHERE id IN ('cup-tied-oracle-1', 'cup-tied-oracle-2');")
+	var carried := _cup_tied_oracle_ids()
+	assert_true(carried.has("C-ELIG-09"),
+		"a cup-tie dated before this season was not reported: %s" % str(carried))
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? "
+		+ "WHERE id IN ('cup-tied-oracle-1', 'cup-tied-oracle-2');", [DATE])
+	var cleared := _cup_tied_oracle_ids()
+	assert_false(cleared.has("C-ELIG-09"), "a current-season cup-tie was reported as carried")
+	assert_false(cleared.has("C-ELIG-07"), "the tie was misread as selectable")
+
+
+func test_the_oracle_keeps_a_forced_tie_and_flags_a_refusal() -> void:
+	var season := _fresh("Cup Tied Oracle Force")
+	var first := _club_in("PL", 0)
+	var second := _club_in("PL", 1)
+	var third := _club_in("PL", 2)
+	var player := _player_at(first)
+	_plant(player, first, "FAC", "R3", "cup-tied-force-1")
+	_plant(player, second, "FAC", "R4", "cup-tied-force-2")
+	_move_to(player, third)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO deal (id, state, player_id, to_club_id, god, signed_on) "
+		+ "VALUES ('cup-tied-force-deal', 'signed', ?, ?, 'force', ?);",
+		[player, third, DATE])
+	var kept := _cup_tied_oracle_ids()
+	assert_false(kept.has("C-ELIG-08"), "a forced cup-tie was reported as cleared: %s"
+		% str(kept))
+	var picked := false
+	for p in StrongestXI.pick(TeamData.get_team(third), "FAC"):
+		if str(p.get("id", "")) == player:
+			picked = true
+	assert_false(picked, "the strongest XI fielded the forced cup-tied player")
+	PLDatabase.execute("UPDATE deal SET state = 'failed', reason = ? "
+		+ "WHERE id = 'cup-tied-force-deal';", [CupTied.REASON])
+	var refused := _cup_tied_oracle_ids()
+	assert_true(refused.has("C-ELIG-08"), "a cup-tied refusal was not reported")
+	PLDatabase.execute("DELETE FROM deal WHERE id = 'cup-tied-force-deal';")

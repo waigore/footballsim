@@ -96,7 +96,10 @@ static func _register_case(club_id: String, competition_id: String, date: String
 
 
 static func _permit_case(club_id: String, competition_id: String, date: String) -> Dictionary:
-	var player := _weak_outsider(club_id)
+	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
+		[club_id])
+	var association := MarketEligibility.association_of_club(club)
+	var player := _weak_outsider(club_id, association)
 	if player.is_empty():
 		return {"ok": false, "reason": "no weak outsider"}
 	_move_to_club(str(player["id"]), club_id)
@@ -158,7 +161,8 @@ static func _permit_verdict(club_id: String, competition_id: String) -> Dictiona
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	var association := MarketEligibility.association_of_club(club)
-	var gate := MarketRegistrationGate.permit(_weak_outsider(club_id).get("id", ""), club_id)
+	var gate := MarketRegistrationGate.permit(_weak_outsider(club_id, association).get("id", ""),
+		club_id)
 	var threshold := MarketEligibility.permit_threshold(association)
 	if threshold <= 0:
 		return {"ok": true, "reason": "no permit regime in %s" % association}
@@ -216,11 +220,13 @@ static func _outsider(club_id: String) -> Dictionary:
 		+ "ORDER BY ovr DESC LIMIT 1;", [club_id])
 
 
-static func _weak_outsider(club_id: String) -> Dictionary:
-	return PLDatabase.row(
-		"SELECT id, ovr, nationality FROM player WHERE club_id <> ? AND club_id <> '' "
-		+ "AND nationality NOT IN ('England', 'Spain', 'Germany', 'Italy') "
-		+ "ORDER BY ovr LIMIT 1;", [club_id])
+static func _weak_outsider(club_id: String, association: String = "ENG") -> Dictionary:
+	for row in PLDatabase.rows(
+			"SELECT id, ovr, nationality FROM player WHERE club_id <> ? AND club_id <> '' "
+			+ "AND age >= 21 ORDER BY ovr, id;", [club_id]):
+		if MarketEligibility.is_non_eu(str(row.get("nationality", "")), association):
+			return row
+	return {}
 
 
 static func _move_to_club(player_id: String, club_id: String) -> void:

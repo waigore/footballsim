@@ -9,7 +9,8 @@ const CONVERTED := "converted"
 
 const FIELDS := ["id", "player_id", "parent_club_id", "loanee_club_id", "season_index",
 	"start_date", "end_date", "wage_parent", "wage_loanee", "fee", "option_kind", "buy_fee",
-	"trigger_kind", "trigger_value", "years", "status", "deal_id", "returned_on"]
+	"trigger_kind", "trigger_value", "years", "status", "deal_id", "returned_on",
+	"return_reason"]
 
 static var _ready_path := ""
 static var _ready := false
@@ -81,7 +82,8 @@ static func count_out(parent_club_id: String, season_index: int, exclude: String
 		return 0
 	return int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM player_loan WHERE parent_club_id = ? AND season_index = ? "
-		+ "AND id <> ?;", [parent_club_id, season_index, exclude]).get("n", 0))
+		+ "AND status = 'active' AND id <> ?;",
+		[parent_club_id, season_index, exclude]).get("n", 0))
 
 
 static func count_in(loanee_club_id: String, season_index: int, exclude: String = "") -> int:
@@ -89,7 +91,8 @@ static func count_in(loanee_club_id: String, season_index: int, exclude: String 
 		return 0
 	return int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM player_loan WHERE loanee_club_id = ? AND season_index = ? "
-		+ "AND id <> ?;", [loanee_club_id, season_index, exclude]).get("n", 0))
+		+ "AND status = 'active' AND id <> ?;",
+		[loanee_club_id, season_index, exclude]).get("n", 0))
 
 
 static func count_pair(parent_club_id: String, loanee_club_id: String, season_index: int,
@@ -98,5 +101,5 @@ static func count_pair(parent_club_id: String, loanee_club_id: String, season_in
 		return 0
 	return int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM player_loan WHERE parent_club_id = ? AND loanee_club_id = ? "
-		+ "AND season_index = ? AND id <> ?;",
+		+ "AND season_index = ? AND status = 'active' AND id <> ?;",
 		[parent_club_id, loanee_club_id, season_index, exclude]).get("n", 0))

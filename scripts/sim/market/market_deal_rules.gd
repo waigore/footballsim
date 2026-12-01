@@ -60,6 +60,8 @@ static func check(name: String, deal: Dictionary, date: String, mode: Dictionary
 static func window(deal: Dictionary, date: String) -> Dictionary:
 	if bool(deal.get("obligation", false)) or str(deal.get("kind", "")) == "loan_converted":
 		return pass_with("obligation")
+	if str(deal.get("reason", "")) == "cleared":
+		return pass_with("cleared")
 	var free_agent := is_free_agent(deal)
 	var buyer := club_row(str(deal.get("to_club_id", "")))
 	if buyer.is_empty():
@@ -78,7 +80,7 @@ static func club(deal: Dictionary) -> Dictionary:
 		[str(deal.get("player_id", ""))])
 	if player.is_empty():
 		return fail(NOT_AT_CLUB, "no such player")
-	if is_obligation(deal):
+	if is_obligation(deal) or str(deal.get("kind", "")) == "loan_option":
 		if str(player.get("club_id", "x")) != str(deal.get("to_club_id", "")):
 			return fail(NOT_AT_CLUB, "the loanee does not hold the player")
 		return pass_with("obligation")
@@ -194,7 +196,7 @@ static func list_check(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	if bool(mode.get("force", false)):
 		return pass_with("forced")
 	var verdict := list_verdict(deal, mode)
-	if not bool(verdict.get("ok", true)):
+	if not bool(verdict.get("ok", true)) and not bool(verdict.get("registration", false)):
 		return verdict
 	return pass_with("")
 
@@ -202,12 +204,11 @@ static func list_check(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 static func list_verdict(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	var buyer := str(deal.get("to_club_id", ""))
 	var player := str(deal.get("player_id", ""))
+	var registration := ""
 	for competition_id in SquadList.entries(buyer):
 		var checked := SquadListEligibility.verdict(buyer, str(competition_id), player)
 		if not bool(checked.get("ok", true)):
-			return fail(LIST, "%s: %s" % [
-				str(PLRepository.shared().competition_name(str(competition_id))),
-				str(checked.get("detail", ""))])
+			registration = str(checked.get("code", LIST))
 	var domestic := str(club_row(buyer).get("competition_id", ""))
 	if domestic != "" and player != "":
 		var listed := MarketRegistrationGate.admit(player, buyer, domestic,
@@ -216,7 +217,10 @@ static func list_verdict(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 			var code := str(listed.get("code", LIST))
 			if code == ARREARS:
 				return fail(ARREARS, "the club is in arrears and cannot register him")
-			return fail(LIST, code)
+			registration = code
+	if registration != "":
+		return {"ok": false, "code": registration, "registration": true,
+			"detail": "not registered: %s" % registration}
 	return pass_with("")
 
 

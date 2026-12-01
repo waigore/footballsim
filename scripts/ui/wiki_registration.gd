@@ -41,6 +41,7 @@ static func summary(club_id: String) -> Dictionary:
 		"association_min": MarketEligibility.association_min(),
 		"non_eu": int(counts.get("non_eu", 0)),
 		"non_eu_cap": cap,
+		"permit_floor": MarketEligibility.permit_threshold(association),
 		"u21": int(counts.get("u21", 0)),
 		"state": MarketRegistration.state_of(club_id, competition_id),
 	}

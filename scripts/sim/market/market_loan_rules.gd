@@ -30,10 +30,6 @@ static func validate(save: LeagueSave, parent_id: String, loanee_id: String, pla
 		return fail(CAP_OUT, "the parent already lends out the cap")
 	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) >= cap("cap_pair", 2):
 		return fail(CAP_PAIR, "the pair already holds the cap between them")
-	var competition_id := str(_club(loanee_id).get("competition_id", ""))
-	var listed := MarketRegistrationGate.admit(player_id, loanee_id, competition_id)
-	if not bool(listed.get("ok", false)):
-		return fail(str(listed.get("code", "list_full")), "the loanee's list refuses him")
 	var player := PLDatabase.row("SELECT id, club_id FROM player WHERE id = ?;", [player_id])
 	if player.is_empty() or str(player.get("club_id", "x")) != parent_id:
 		return fail("not_at_club", "the player is not at the parent club")
@@ -69,6 +65,8 @@ static func _terms(terms: Dictionary, date: String) -> Dictionary:
 		return fail(BUY_TERMS, "the trigger is unknown")
 	if kind == "obligation" and int(terms.get("buy_fee", 0)) <= 0:
 		return fail(BUY_TERMS, "an obligation needs a fee")
+	if kind == "obligation" and trigger == "":
+		return fail(BUY_TERMS, "an obligation needs a trigger")
 	if kind != "none" and int(terms.get("buy_fee", 0)) < 0:
 		return fail(BUY_TERMS, "the buy fee is negative")
 	var wage := int(terms.get("wage", 0))

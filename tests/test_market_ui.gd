@@ -563,7 +563,7 @@ func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
 	desk_body.free()
 
 
-func test_the_war_sheet_paints_its_body() -> void:
+func test_the_war_sheet_renders_its_body_as_controls() -> void:
 	var view := {
 		"empty": false, "war_id": "war:paint:1", "date": DATE, "state": MarketWars.OPEN,
 		"player_name": "Painter", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
@@ -576,28 +576,24 @@ func test_the_war_sheet_paints_its_body() -> void:
 			{"date": DATE, "kind": "raise", "detail": "up"}],
 	}
 	var sheet := LeagueWarSheet.new()
-	var items: Array = sheet.layout(Vector2(1280, 800), view)
-	var probe := _WarPaintProbe.new()
-	probe.sheet = sheet
-	probe.items = items
-	probe.view = view
-	add_child(probe)
+	assert_false(sheet.has_method("draw_body"), "the war sheet still paints a body")
+	var vp := Vector2(1280, 800)
+	var items: Array = sheet.layout(vp, view)
+	var board: Control = sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
 	await get_tree().process_frame
-	assert_true(probe.painted, "the war sheet never reached its paint")
-	probe.queue_free()
-
-
-class _WarPaintProbe extends Control:
-	var sheet: LeagueWarSheet = null
-	var items: Array = []
-	var view := {}
-	var painted := false
-
-	func _draw() -> void:
-		var fonts: Dictionary = UiChrome.fonts()
-		sheet.draw_chrome(self, Vector2(1280, 800), fonts, view, DateHints.new())
-		sheet.draw_body(self, Vector2(1280, 800), fonts, items, view)
-		painted = true
+	var rows := 0
+	var named := false
+	for child in board.get_children():
+		if child is SheetRow and (child as Control).visible:
+			rows += 1
+			var left := (child as Control).get_node("Left") as Label
+			if left != null and left.visible and left.text == "Buyer A":
+				named = true
+	assert_gte(rows, 4, "the war body lost its bid and timeline rows")
+	assert_true(named, "the war body lost its first bidder")
+	board.queue_free()
 
 
 func test_live_interest_opens_the_war_and_god_doors() -> void:
@@ -659,3 +655,90 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 		"BLOCK WINDOW did not land")
 	LeagueMarketDoors.open_war(fake, "")
 	assert_eq(fake.war_id, block_id, "an empty war door cleared the screen")
+
+
+func _loan_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
+	var wage := int(MarketDealRecords.active_contract(player_id).get("wage", 5000))
+	var terms := {"wage": wage, "wage_loanee": wage / 2, "start_date": DATE,
+		"end_date": "2027-05-31", "fee": 0, "option_kind": "none", "buy_fee": 0,
+		"trigger_kind": "season_end", "trigger_value": ""}
+	for key in overrides:
+		terms[key] = overrides[key]
+	return terms
+
+
+func test_the_hub_carries_the_on_loan_band_and_the_recall_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[0])
+	var loanee := str(clubs[1])
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the hub loan did not seal")
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	assert_gte((hub.get("loans", []) as Array).size(), 1, "the hub lost its ON LOAN band")
+	var recall_door := ""
+	var kinds := {}
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		kinds[str(item["kind"])] = true
+		if str(item.get("id", "")).begins_with("god:recall:"):
+			recall_door = str(item["id"])
+	assert_true(kinds.has("loan"), "the hub layout lost its loan row")
+	assert_eq(recall_door, "god:recall:" + str(sealed.get("loan", "")),
+		"the recall door names no loan")
+	LeagueMarketDoors.god(fake, "recall:" + str(sealed.get("loan", "")))
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
+		"club_id", "")), parent, "the hub recall did not bring him home")
+
+
+func test_a_compulsory_loan_shows_no_recall_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[2])
+	var loanee := str(clubs[3])
+	var player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player, {"option_kind": "obligation", "buy_fee": 2_000_000,
+			"trigger_kind": "appearances_n", "trigger_value": "10"}), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the compulsory loan did not seal")
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		assert_false(str(item.get("id", "")).begins_with("god:recall:"),
+			"a compulsory loan still shows a recall door")
+	assert_eq(str(MarketLoans.recall(str(sealed.get("loan", "")), DATE).get("reason", "")),
+		"recall_obligation", "the recall cut through a compulsory buy")
+
+
+func test_an_option_loan_shows_an_exercise_door() -> void:
+	var season := _open()
+	var clubs := _clubs()
+	var parent := str(clubs[0])
+	var loanee := str(clubs[1])
+	var player := _player_at(parent)
+	PLDatabase.execute("UPDATE club_finance SET cash = 100000000 WHERE club_id = ?;", [loanee])
+	MarketSandbox.fund_wage_room()
+	var proposed := MarketLoans.propose(season.save, parent, loanee, player,
+		_loan_terms(player, {"option_kind": "option", "buy_fee": 2_000_000,
+			"trigger_kind": ""}), DATE)
+	var sealed := MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	assert_true(bool(sealed.get("ok", false)), "the option loan did not seal: %s" % str(
+		sealed.get("reason", "")))
+	var fake := _fake(season)
+	var hub := LeagueMarketView.hub(fake)
+	var exercise_door := ""
+	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
+		if str(item.get("id", "")).begins_with("god:exercise:"):
+			exercise_door = str(item["id"])
+	assert_eq(exercise_door, "god:exercise:" + str(sealed.get("loan", "")),
+		"the exercise door names no loan")
+	var cash := MarketFinance.cash(loanee)
+	LeagueMarketDoors.god(fake, "exercise:" + str(sealed.get("loan", "")))
+	assert_eq(str(MarketLoanRecords.load(str(sealed.get("loan", ""))).get("status", "")),
+		MarketLoanRecords.CONVERTED, "the exercise door did not convert the loan")
+	assert_eq(MarketFinance.cash(loanee), cash - 2_000_000,
+		"the exercise door did not pay the fee")

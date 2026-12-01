@@ -16,7 +16,7 @@ func settle(vp: Vector2) -> void:
 	view.size = vp
 	view.position = Vector2.ZERO
 	var touch := bool(view.sheet.touch)
-	var head := LeagueChrome.picker_header(vp, touch)
+	var head := LeagueChromePicker.picker_header(vp, touch)
 	var finger := bool(head["tap"])
 	_place_header(vp, head, finger)
 	var cards: Array = _card_rects(vp, head, finger)
@@ -67,19 +67,19 @@ func _place_header(vp: Vector2, head: Dictionary, finger: bool) -> void:
 		view._lane.visible = room >= 80.0
 		if view._lane.visible:
 			view._lane.text = LeagueColumns.fit_name(
-				LeagueChrome.picker_clubs_line(view.sheet), UiTheme.medium(), 10, room)
+				LeagueChromePicker.picker_clubs_line(view.sheet), UiTheme.medium(), 10, room)
 			view._lane.position = Vector2(lane_l, 40.0 - UiTheme.medium().get_ascent(10))
 			view._lane.size = Vector2(room, 16.0)
 	_place_chips(vp)
 
 
 func _place_chips(vp: Vector2) -> void:
-	var rows: Array = LeagueChrome.competition_rows()
+	var rows: Array = LeagueChromePicker.competition_rows()
 	var count: int = rows.size()
 	while view._chips.size() < count:
 		var chip: PickerDoor = view._door("chip:%d" % view._chips.size())
 		view._chips.append(chip)
-	var rects: Array = LeagueChrome.picker_chip_rects(vp, count, bool(view.sheet.touch))
+	var rects: Array = LeagueChromePicker.picker_chip_rects(vp, count, bool(view.sheet.touch))
 	var show_all: bool = rows.size() >= 2
 	for i in range(view._chips.size()):
 		var chip: PickerDoor = view._chips[i]
@@ -93,7 +93,7 @@ func _place_chips(vp: Vector2) -> void:
 		chip.name = "Chip_" + str(row["id"])
 		chip.position = r.position
 		chip.size = r.size
-		chip.setup(LeagueChrome.competition_chip_label(row, r.size.x),
+		chip.setup(LeagueChromePicker.competition_chip_label(row, r.size.x),
 			PickerDoor.SELECTED if selected else PickerDoor.PLAIN, 10)
 
 
@@ -163,7 +163,7 @@ func _place_venue(vp: Vector2, cards: Array, card_bottom: float) -> void:
 
 
 func _place_winner(vp: Vector2, card_bottom: float, finger: bool) -> void:
-	var rects: Array = LeagueChrome.winner_rects(vp, card_bottom, finger)
+	var rects: Array = LeagueChromePicker.winner_rects(vp, card_bottom, finger)
 	for i in range(view._win.size()):
 		var door: PickerDoor = view._win[i]
 		var spec: Dictionary = rects[i]
@@ -176,7 +176,7 @@ func _place_winner(vp: Vector2, card_bottom: float, finger: bool) -> void:
 
 
 func _place_doors(vp: Vector2, card_bottom: float, finger: bool) -> void:
-	var specs: Array = LeagueChrome.picker_doors(vp, card_bottom, finger)
+	var specs: Array = LeagueChromePicker.picker_doors(vp, card_bottom, finger)
 	for spec in specs:
 		var id := str(spec["id"])
 		var door: PickerDoor = view._chrome[id]
@@ -200,7 +200,7 @@ func _place_chrome(vp: Vector2) -> void:
 
 
 func _place_hints(vp: Vector2, finger: bool) -> void:
-	var specs: Array = LeagueChrome.picker_hints(view.sheet, bool(view.sheet.touch), bool(view.sheet.back_to_menu))
+	var specs: Array = LeagueChromePicker.picker_hints(view.sheet, bool(view.sheet.touch), bool(view.sheet.back_to_menu))
 	for i in range(view._hints.size()):
 		var hint: Label = view._hints[i]
 		var on := i < specs.size()

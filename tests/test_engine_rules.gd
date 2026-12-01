@@ -256,16 +256,18 @@ func test_flagged_runner_losing_the_ball_gives_a_free_kick() -> void:
 	assert_gte(_events(eng, "offside"), 1, "the offside produced no call")
 	assert_false(runner.offside_flag, "the flag survived the whistle")
 
-func test_a_touch_clears_the_offside_stage() -> void:
+func test_a_defender_touch_clears_the_offside_stage() -> void:
 	var eng := _eng(50)
-	var p = _outfield(eng, 0)
-	var mate = _outfield(eng, 1)
-	mate.offside_flag = true
-	p.pos = Vector2(50.0, 34.0)
-	eng.ball.pos = p.pos
+	var defender = _outfield(eng, 1)
+	var attacker = _outfield(eng, 0)
+	attacker.offside_flag = true
+	eng.offside_phase_team = 0
+	defender.pos = Vector2(50.0, 34.0)
+	eng.ball.pos = defender.pos
 	eng.ball.vel = Vector2.ZERO
-	eng._try_control(p, 0.3)
-	assert_false(mate.offside_flag, "a touch did not reset the offside stage")
+	eng._claim_ball(defender)
+	assert_false(attacker.offside_flag, "a defender's touch did not reset the offside stage")
+	assert_eq(eng.offside_phase_team, -1, "the phase team survived the reset")
 
 
 func test_throw_in_is_taken_and_play_resumes() -> void:

@@ -46,25 +46,3 @@ static func strip_right(font: Font, s: String, right_x: float, y: float, size: i
 	var out := strip(font, s, Vector2(right_x, y), size)
 	out.position.x -= out.size.x
 	return out
-
-# gd-tools: no cover start
-
-
-static func paint(c: CanvasItem, cache: Dictionary, zone: Dictionary, vp: Vector2,
-		fonts: Dictionary) -> void:
-	var label: String = FixtureCalendar.weekday_label(str(zone["date"]))
-	if label == "":
-		return
-	var bold: Font = fonts["bold"]
-	var size := ChromeDensity.MIN_READ
-	var w: float = bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + PAD * 2.0
-	var rect: Rect2 = zone["rect"]
-	var x: float = clampf(rect.position.x, 4.0, maxf(vp.x - w - 4.0, 4.0))
-	var y: float = rect.end.y + 2.0
-	if y + BUBBLE_H > vp.y - 2.0:
-		y = rect.position.y - BUBBLE_H - 3.0
-	UiChrome.panel(c, cache, Rect2(x, y, w, BUBBLE_H), UiChrome.C_PANEL_LIGHT, 4,
-		UiChrome.C_GOLD, 1)
-	UiChrome.text_c(c, x + w * 0.5, y + 12.0, label, size, UiChrome.C_GOLD, bold)
-
-# gd-tools: no cover end

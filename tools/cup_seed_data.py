@@ -12,11 +12,17 @@ licensed one.
 `tools/pl_snapshot.py` imports this module; nothing here runs at game time.
 """
 
-## Round shape: id, name, date, ties, legs, extra time, host, regional.
+## Round shape: id, name, date, ties, legs, extra time, host, venue, regional.
+## `host` is `lower` (the lower-tier club hosts), `draw` (the first club drawn
+## hosts) or `neutral` (played at the named `venue` with no home advantage).
 ## `entrants` counts the clubs that enter that round (not the round's field).
 ## Extra time only where the real competition plays it: the Carabao rounds 1-4
 ## and both one-match supercups go straight to penalties.
 
+## Hosting follows the real draws: the FA Cup's first five proper rounds keep
+## the club drawn first at home whatever the tiers, the quarter-final draws the
+## same way, and only the semis and final go neutral. The other cups keep their
+## own lower-tier hosting until their own law says otherwise.
 FA_CUP = {
     "id": "FAC", "name": "FA Cup", "short_name": "FA CUP", "country": "England",
     "prefix": "FAC-", "kind": "cup",
@@ -26,14 +32,14 @@ FA_CUP = {
         "season_start": "2026-11-07", "season_end": "2027-05-22",
         "entrants": {"R1": 80, "R3": 44},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-11-07", "ties": 40, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-12-05", "ties": 20, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "Third round", "date": "2027-01-09", "ties": 32, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R4", "name": "Fourth round", "date": "2027-02-13", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R5", "name": "Fifth round", "date": "2027-03-06", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R1", "name": "First round", "date": "2026-11-07", "ties": 40, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-12-05", "ties": 20, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R3", "name": "Third round", "date": "2027-01-09", "ties": 32, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R4", "name": "Fourth round", "date": "2027-02-13", "ties": 16, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R5", "name": "Fifth round", "date": "2027-03-06", "ties": 8, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2027-04-03", "ties": 4, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
-            {"id": "SF", "name": "Semi-finals", "date": "2027-04-24", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-05-22", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-24", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Wembley Stadium", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-22", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Wembley Stadium", "regional": False},
         ],
         "europe": {"competition": "UEL", "round": "LP"},
     },
@@ -55,7 +61,7 @@ CARABAO_CUP = {
             {"id": "R4", "name": "Fourth round", "date": "2026-10-26", "ties": 8, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2026-12-14", "ties": 4, "legs": 1, "extra_time": False, "host": "draw", "regional": False},
             {"id": "SF", "name": "Semi-finals", "date": "2027-01-11", "second_leg": "2027-02-01", "legs": 2, "extra_time": True, "host": "draw", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-03-21", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-03-21", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Wembley Stadium", "regional": False},
         ],
         "europe": {"competition": "UECL", "round": "PO"},
     },
@@ -69,7 +75,7 @@ COMMUNITY_SHIELD = {
                   "et_extra_sub": False, "et_extra_opportunity": False},
         "season_start": "2026-08-16", "season_end": "2026-08-16",
         "entrants": {"F": 2},
-        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-16", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "regional": False}],
+        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-16", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Wembley Stadium", "regional": False}],
         "europe": {},
     },
 }
@@ -90,7 +96,7 @@ COPA_DEL_REY = {
             {"id": "R16", "name": "Round of 16", "date": "2027-01-06", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2027-01-13", "ties": 4, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
             {"id": "SF", "name": "Semi-finals", "date": "2027-02-10", "second_leg": "2027-03-03", "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-04-24", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-04-24", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Estadio de La Cartuja", "regional": False},
         ],
         "europe": {"competition": "UEL", "round": "LP"},
     },
@@ -105,8 +111,8 @@ SUPERCOPA = {
         "season_start": "2027-02-02", "season_end": "2027-02-06",
         "entrants": {"SF": 4},
         "rounds": [
-            {"id": "SF", "name": "Semi-finals", "date": "2027-02-02", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-02-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-02-02", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "venue": "King Abdullah Sports City", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-02-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "King Abdullah Sports City", "regional": False},
         ],
         "europe": {},
     },
@@ -126,7 +132,7 @@ DFB_POKAL = {
             {"id": "R16", "name": "Round of 16", "date": "2026-12-01", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2027-02-02", "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "SF", "name": "Semi-finals", "date": "2027-04-20", "ties": 2, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-05-29", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-29", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Olympiastadion Berlin", "regional": False},
         ],
         "europe": {"competition": "UEL", "round": "LP"},
     },
@@ -140,7 +146,7 @@ DFL_SUPERCUP = {
                   "et_extra_sub": False, "et_extra_opportunity": False},
         "season_start": "2026-08-22", "season_end": "2026-08-22",
         "entrants": {"F": 2},
-        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-22", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "regional": False}],
+        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-22", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Signal Iduna Park", "regional": False}],
         "europe": {},
     },
 }
@@ -166,7 +172,7 @@ COPPA_ITALIA = {
             {"id": "R16", "name": "Round of 16", "date": "2026-12-02", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "QF", "name": "Quarter-finals", "date": "2027-02-03", "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "SF", "name": "Semi-finals", "date": "2027-03-02", "second_leg": "2027-04-20", "ties": 2, "legs": 2, "extra_time": True, "host": "draw", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-05-15", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-15", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Stadio Olimpico", "regional": False},
         ],
         "europe": {"competition": "UEL", "round": "LP"},
     },
@@ -182,7 +188,7 @@ SUPERCOPPA_ITALIANA = {
                   "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2027-01-06", "season_end": "2027-01-06",
         "entrants": {"F": 2},
-        "rounds": [{"id": "F", "name": "Final", "date": "2027-01-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "regional": False}],
+        "rounds": [{"id": "F", "name": "Final", "date": "2027-01-06", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Stadio Diego Armando Maradona", "regional": False}],
         "europe": {},
     },
 }

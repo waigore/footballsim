@@ -2,10 +2,13 @@ extends "res://scripts/sim/match_engine/match_engine_bench.gd"
 
 
 func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = "ENG-MCI1",
-		narrator_in: Callable = Callable(), rules_in: Dictionary = {}) -> void:
+		narrator_in: Callable = Callable(), rules_in: Dictionary = {},
+		sides_in: Dictionary = {}, directed_in: bool = false) -> void:
 	seed_value = seed_in
 	rng.seed = seed_in
 	narrator = narrator_in
+	squad_sides = sides_in.duplicate(true)
+	directed = directed_in
 	bench_rules = rules_in.duplicate(true)
 	var changes := int(bench_rules.get("changes", SUB_LIMIT))
 	var stoppages := int(bench_rules.get("stoppages", SUB_WINDOWS))
@@ -25,6 +28,10 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	Kits.assign(teams)
 	stats = [_blank_stats(), _blank_stats()]
 	home_team = 0
+	if bool(bench_rules.get("neutral", false)):
+		home_advantage = 0.0
+		neutral_venue = true
+		venue_name = str(bench_rules.get("venue", ""))
 	_calibrate_finishing()
 	_build_squads()
 	for t in range(2):
@@ -87,6 +94,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 		taker.has_ball = true
 	brain.on_kickoff()
 	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
+	MatchPhaseConstraints.audit("kickoff", self)
 
 func start() -> void:
 	pass
@@ -102,10 +110,12 @@ func tick() -> void:
 	clock += DT
 	flash = maxf(0.0, flash - DT * 2.0)
 	_update_referee(DT)
-	manager.tick(DT)
+	if not directed:
+		manager.tick(DT)
 
 	if phase != "goal":
-		_tick_clock_end()
+		if not directed:
+			_tick_clock_end()
 
 		if (phase == "half_time" or phase == "full_time" or phase == "et_break"
 				or phase == "shootout"):
@@ -128,15 +138,18 @@ func tick() -> void:
 		return
 
 
-	brain.update(DT)
+	if not directed:
+		brain.update(DT)
 	_move_players(DT)
 	_ball_physics(DT)
 	_ball_interactions(DT)
 	_check_rules()
+	_check_offside_involvement()
 	_update_possession(DT)
 	_update_trails(DT)
-	_tick_substitutions()
-	_tick_injuries(DT)
+	if not directed:
+		_tick_substitutions()
+		_tick_injuries(DT)
 
 func _tick_clock_end() -> void:
 	if half == 1:
@@ -157,6 +170,7 @@ func _end_first_half() -> void:
 
 	manager.on_half_time()
 	blackout()
+	MatchPhaseConstraints.audit("half_time", self)
 
 func blackout() -> void:
 	pass
@@ -192,6 +206,7 @@ func _end_match() -> void:
 		p.stats["rating"] = PLSimStats.rating(p.stats)
 	var line: String = _full_time_text()
 	_emit("full_time", line, -1, null)
+	MatchPhaseConstraints.audit("full_time", self)
 
 
 func _full_time_text() -> String:

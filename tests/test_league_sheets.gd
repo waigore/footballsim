@@ -180,6 +180,7 @@ func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 
 class FakeWizard extends RefCounted:
 	var state := LeagueUiState.new()
+	var focus := LeagueFieldFocus.new()
 	func refresh() -> void:
 		pass
 
@@ -647,7 +648,7 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 
 		body.scroll_to(400.0)
 		var door := _body_item(body.pinned, "back")
-		var row := _body_item(body.button_rects(), "back")
+		var row := _body_item(body.doors(), "back")
 		assert_eq(door["rect"], row["rect"], "the scroll carried BACK off its corner at %s" % vp)
 
 		var calendar: Array = LeagueBook.new().calendar_layout(vp, {
@@ -1444,23 +1445,19 @@ func test_the_plan_rows_and_side_table_carry_the_shortlist_mark() -> void:
 	assert_eq((side[0]["places"] as Dictionary), rail, "the rows disagree about the rail")
 
 
-func test_the_calendar_paint_band_reuses_the_draw_call() -> void:
+func test_the_calendar_body_is_a_control_tree_not_a_paint_band() -> void:
 	var book := LeagueBook.new()
-	var band := _PaintProbe.new()
-	band.book = book
-	add_child(band)
-	await get_tree().process_frame
-	assert_true(band.painted, "the calendar body never reached its paint")
-	band.queue_free()
-
-
-class _PaintProbe extends Control:
-	var book: LeagueBook = null
-	var painted := false
-
-	func _draw() -> void:
-		book.draw_calendar_body(self, Vector2(1280, 800), UiChrome.fonts(), [], {"month": "2026-08"})
-		painted = true
+	assert_false(book.has_method("draw_calendar_body"),
+		"the calendar body still paints on the league canvas")
+	var view := {"month": "2026-08", "day": "2026-08-15", "touch": false, "filters": [],
+		"days": {"2026-08-15": {"n": 1, "played": 0, "by_league": {}}},
+		"day_fixtures": [], "interests": []}
+	var sheet := LeagueCalendarView.new()
+	var items := sheet.layout(Vector2(1280, 800), view)
+	assert_true(not items.is_empty(), "the calendar laid out nothing")
+	var layer := sheet.calendar_layer()
+	assert_true(layer is LeagueCalendarBoard, "the calendar layer is not its Control board")
+	layer.queue_free()
 
 
 func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
@@ -1473,37 +1470,45 @@ func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
 	assert_gt(float(door.get("bar", 0.0)), 0.0, "the pinned door carries no bar to paint")
 	var body := _body(vp)
 	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
-	var layer := _PinnedProbe.new()
-	layer.body = body
-	layer.fonts = UiChrome.fonts()
-	layer.size = vp
-	add_child(layer)
+	var strip := PinnedStrip.new()
+	strip.size = vp
+	add_child(strip)
+	strip.settle(body.pinned, vp)
 	await get_tree().process_frame
-	assert_true(layer.painted, "the pinned layer never reached its paint")
+	assert_true(strip._ground.visible, "the pinned layer drew no ground under the door")
+	assert_almost_eq(strip._ground.position.y, vp.y - LeagueStartSheet.bar_of(items), 0.5,
+		"the pinned ground left the bar it belongs to")
 
 	var plain := door.duplicate()
 	plain.erase("bar")
-	var probe := _PinnedProbe.new()
-	probe.fonts = UiChrome.fonts()
+	var probe := PinnedStrip.new()
 	probe.size = vp
-	probe.body = _body(vp)
-	probe.body.pinned = [plain]
 	add_child(probe)
+	probe.settle([plain], vp)
 	await get_tree().process_frame
-	assert_true(probe.painted, "a pinned door with no bar did not paint")
-	layer.queue_free()
+	assert_false(probe._ground.visible, "a pinned door with no bar drew a ground")
+	var shown := 0
+	for node in probe._doors:
+		if (node as Control).visible:
+			shown += 1
+	assert_gte(shown, 1, "a pinned door with no bar did not draw")
+	var door_panel := _visible_door(probe)
+	if door_panel != null:
+		var text := door_panel.get_node("Text") as Label
+		var ink_w: float = UiTheme.bold().get_string_size(text.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, text.get_theme_font_size("font_size")).x
+		assert_gte(text.position.x, -1.0, "a pinned door's label started left of its box")
+		assert_lte(text.position.x + ink_w, door_panel.size.x + 1.0,
+			"a pinned door's label ran off its box")
+	strip.queue_free()
 	probe.queue_free()
 
 
-class _PinnedProbe extends Control:
-	var body: LeagueBody = null
-	var fonts: Dictionary = {}
-	var painted := false
-
-	func _draw() -> void:
-		for item in body.pinned:
-			LeagueChrome.pinned_door(self, {}, item, fonts, size)
-		painted = true
+static func _visible_door(strip: PinnedStrip) -> Panel:
+	for node in strip._doors:
+		if (node as Control).visible:
+			return node as Panel
+	return null
 
 
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:
@@ -1527,7 +1532,7 @@ func test_a_portrait_phone_pans_to_the_last_table_column() -> void:
 	body.set_sheet(view.layout(vp, {"table": _table(), "rules": LeagueRules.defaults()}), vp, true)
 	assert_gt(body.max_hscroll(), 0.0, "the full table does not offer a sideways pan")
 	body.pan_by(Vector2(1000.0, 0.0))
-	var last := _item(body.button_rects(), "tbl:sort:away_ga")
+	var last := _item(body.doors(), "tbl:sort:away_ga")
 	assert_false(last.is_empty(), "the away goals column has no door")
 	assert_lte((last["rect"] as Rect2).end.x, vp.x + 0.5, "the last column is still off the window")
 	body.free()
@@ -1805,9 +1810,6 @@ func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
 
 func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	var body := _body(Vector2(913, 411))
-	var bound = func(_c: CanvasItem) -> void:
-		pass
-	body.painter = bound
 	var items: Array = LeagueStartSheet.new().wizard_layout(Vector2(913, 411),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
@@ -1819,9 +1821,80 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	assert_false(body.more_below(), "the cue outlived the last row")
 
 	var tall := _body(Vector2(1600, 900))
-	tall.painter = bound
 	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 900),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"}), Vector2(1600, 900), true, 0.0)
 	tall.cue = true
 	assert_false(tall.more_below(), "an unclipped desktop sheet drew a scroll cue")
+
+
+func test_no_wizard_row_hides_under_the_create_bar() -> void:
+	for vp in [Vector2(1280, 720), Vector2(1320.8, 720), Vector2(913, 411), Vector2(640, 360)]:
+		var touch: bool = vp.y < 500.0
+		var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+			{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+				"advance_mode": "fixture_days", "touch": touch})
+		var bar: float = LeagueStartSheet.bar_of(items)
+		var door: Rect2 = _item_rect(items, "create")
+		var body := _body(vp)
+		body.set_sheet(items, vp, true, bar)
+		var window := Rect2(body.position, body.size)
+		assert_true(bar > 0.0, "the wizard reserved no bar at %s" % vp)
+		for item in items:
+			var id := str(item["id"])
+			if id == "" or id == "create" or id == "back":
+				continue
+			var rect: Rect2 = item["rect"]
+			if rect.size.y <= 0.0:
+				continue
+			assert_false(rect.intersection(window).intersects(door),
+				"the visible part of %s runs under CREATE SEASON at %s" % [id, vp])
+			if bool(item.get("pinned", false)):
+				assert_gte(rect.position.y, window.end.y - 0.01,
+					"%s is pinned but clipped away at %s" % [id, vp])
+				assert_lte(rect.end.y, vp.y + 0.01, "%s is pinned off the sheet at %s" % [id, vp])
+				assert_eq(body.hit(rect.get_center()), id,
+					"a press on pinned %s answers another door at %s" % [id, vp])
+				continue
+			body.scroll_to(clampf(rect.get_center().y - window.get_center().y,
+				0.0, body.max_scroll()))
+			var at := Vector2(rect.get_center().x, rect.get_center().y - body.scroll)
+			assert_eq(body.hit(at), id, "%s cannot be reached by scrolling at %s" % [id, vp])
+		body.free()
+
+
+func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
+	var vp := Vector2(1280, 720)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days"})
+	var body := _body(vp)
+	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	var pressed: String = body.hit(_item_rect(items, "mode:real").get_center())
+	assert_eq(pressed, "mode:real", "a press on REAL FIXTURES answered CREATE SEASON")
+	var screen := FakeWizard.new()
+	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated",
+		"advance_mode": "fixture_days"}
+	LeagueDoors.press(screen, pressed)
+	assert_eq(str(screen.state.wizard.get("calendar_mode", "")), "real",
+		"REAL FIXTURES did not switch the calendar mode")
+	body.free()
+
+
+func test_advance_answers_its_own_chip_on_a_desktop_wizard() -> void:
+	var vp := Vector2(1280, 720)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days"})
+	var body := _body(vp)
+	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	var screen := FakeWizard.new()
+	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated",
+		"advance_mode": "fixture_days"}
+	for id in ["adv:every_day", "adv:fixture_days"]:
+		var pressed: String = body.hit(_item_rect(items, id).get_center())
+		assert_eq(pressed, id, "%s answered another door" % id)
+		LeagueDoors.press(screen, pressed)
+		assert_eq(str(screen.state.wizard.get("advance_mode", "")), id.substr(4),
+			"%s did not take" % id)
+	body.free()

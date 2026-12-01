@@ -6,6 +6,8 @@ const CHIP_W := 68.0
 var _rows: Array = []
 var _chips: Array = []
 var _heads: Array = []
+var _notes: Array = []
+var _suggest: Panel = null
 
 
 func _init() -> void:
@@ -13,10 +15,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_suggest = _suggest_box()
 
 
 func settle(items: Array) -> void:
-	var used := {"row": 0, "chip": 0, "head": 0}
+	var used := {"row": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
 	for item in items:
 		var kind := str(item.get("kind", ""))
 		var rect: Rect2 = item["rect"]
@@ -41,6 +44,8 @@ func settle(items: Array) -> void:
 				row.show_fixture(fx, fx.get("events", []))
 			"chip":
 				if not (item.get("fixture") is Dictionary):
+					_suggest_at(_suggest, rect, str(item.get("label", "")))
+					used["suggest"] = 1
 					continue
 				var chip := _chip(used["chip"])
 				used["chip"] += 1
@@ -49,9 +54,61 @@ func settle(items: Array) -> void:
 				chip.visible = true
 				chip.setup(int((item["fixture"] as Dictionary).get("watched", 0)) == 1,
 					bool(item.get("followed", false)))
+			"hint", "empty":
+				_note_at(_note(used["note"]), rect, kind, str(item.get("label", "")))
+				used["note"] += 1
 	_hide_from(_rows, used["row"])
 	_hide_from(_chips, used["chip"])
 	_hide_from(_heads, used["head"])
+	_hide_from(_notes, used["note"])
+	if int(used.get("suggest", 0)) == 0:
+		_suggest.visible = false
+
+
+func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
+	label.position = rect.position
+	label.size = rect.size
+	label.visible = true
+	var px := 11 if kind == "hint" else 12
+	label.add_theme_font_override("font", UiTheme.bold() if kind == "hint" else UiTheme.medium())
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
+	label.add_theme_color_override("font_color",
+		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
+	WikiText.fill(label, text, Vector2(0.0, 14.0), rect.size.x)
+
+
+func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:
+	panel.position = rect.position
+	panel.size = rect.size
+	panel.visible = true
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.color(&"panel_light")
+	box.set_corner_radius_all(6)
+	box.border_color = UiTheme.color(&"gold")
+	box.set_border_width_all(1)
+	panel.add_theme_stylebox_override("panel", box)
+	WikiText.center(panel.get_node("Text") as Label, text, rect.size.x * 0.5,
+		rect.size.y * 0.5 + 4.0)
+
+
+func _suggest_box() -> Panel:
+	var panel := Panel.new()
+	panel.name = "Suggest"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.visible = false
+	var label := WikiText.label(panel, "Text", 10, true, UiTheme.color(&"gold"))
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	add_child(panel)
+	return panel
+
+
+func _note(index: int) -> Label:
+	while _notes.size() <= index:
+		var label := WikiText.label(self, "Note%d" % _notes.size(), 11, true,
+			UiTheme.color(&"dim"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		_notes.append(label)
+	return _notes[index] as Label
 
 
 func _hide_from(pool: Array, used: int) -> void:

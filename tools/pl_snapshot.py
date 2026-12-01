@@ -68,6 +68,8 @@ SNAPSHOT = ROOT / "data" / "pl_snapshot.json"
 SEED_DB = ROOT / "data" / "pl_seed.sqlite"
 
 SCHEMA_VERSION = 3
+NATIONALITIES = ROOT / "data" / "nationalities.json"
+STATELESS = "Stateless"
 SOURCE_ESPN = "espn"
 SOURCE_SOFIFA = "sofifa"
 RATINGS_SHEET = ROOT / "data" / "fc_sheet.csv"
@@ -2149,7 +2151,91 @@ def cmd_ratings(args: argparse.Namespace) -> int:
 # -------------------------------------------------------------------- build --
 
 
+def load_nationalities(path: Path = NATIONALITIES) -> dict:
+    """The one published nationality table: name and code resolve to one code."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"{path}: the nationality table is missing")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"{path}: not valid JSON ({error})")
+    rows = document.get("rows") if isinstance(document, dict) else None
+    if not isinstance(rows, list):
+        raise SystemExit(f"{path}: expected a 'rows' array")
+    by_name: dict[str, str] = {}
+    codes: set[str] = set()
+    for row in rows:
+        code = str(row.get("code", ""))
+        if code:
+            codes.add(code)
+        by_name[str(row.get("name", "")).lower()] = code
+        if code:
+            by_name[code.lower()] = code
+    return {"by_name": by_name, "codes": codes}
+
+
+def nationality_code(value: str, table: dict) -> str:
+    key = str(value or "").strip().lower()
+    if key == "":
+        return ""
+    return str(table["by_name"].get(key, ""))
+
+
+def resolves(value: str, table: dict) -> bool:
+    """A non-blank string is valid when its name or code is in the published table."""
+    key = str(value or "").strip().lower()
+    return key != "" and key in table["by_name"]
+
+
+def clean_nationalities(snapshot: dict, table: dict) -> dict:
+    """Every blank nationality becomes Stateless; unused. Every other string must resolve."""
+    blank = 0
+    unmapped: dict[str, int] = {}
+    for club in snapshot.get("clubs", []):
+        for player in club.get("players", []):
+            value = str(player.get("nationality", "") or "").strip()
+            if value == "":
+                player["nationality"] = STATELESS
+                blank += 1
+                continue
+            if not resolves(value, table):
+                unmapped[value] = unmapped.get(value, 0) + 1
+    return {"blank": blank, "unmapped": unmapped}
+
+
+def audit_nationalities(snapshot: dict, table: dict) -> list[str]:
+    problems: list[str] = []
+    for club in snapshot.get("clubs", []):
+        for player in club.get("players", []):
+            value = str(player.get("nationality", "") or "")
+            if value.strip() == "":
+                problems.append(f"{player.get('id', '?')}: blank nationality in the seed")
+            elif not resolves(value, table):
+                problems.append(f"{player.get('id', '?')}: {value!r} is not in the table")
+    return problems
+
+
+def cmd_clean(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    table = load_nationalities()
+    result = clean_nationalities(snapshot, table)
+    if result["unmapped"]:
+        listing = ", ".join(f"{name}={count}" for name, count in sorted(result["unmapped"].items()))
+        raise SystemExit(f"unmapped nationalities remain: {listing}")
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    print(f"cleaned {result['blank']} blank nationalities to {STATELESS}; "
+          f"db_version {snapshot['db_version']}")
+    return 0
+
+
 def build_db(snapshot: dict) -> dict:
+    table = load_nationalities()
+    cleaned = clean_nationalities(snapshot, table)
+    if cleaned["unmapped"]:
+        listing = ", ".join(f"{name}={count}" for name, count in sorted(cleaned["unmapped"].items()))
+        raise SystemExit(f"the snapshot carries nationalities outside the table: {listing}")
     competitions = snapshot["competitions"]
     primary = competitions[0]
     meta = {
@@ -2427,7 +2513,9 @@ def _audit_card(club_id: str, player: dict) -> list[str]:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     snapshot = load(args.snapshot)
+    table = load_nationalities()
     problems: list[str] = []
+    problems.extend(audit_nationalities(snapshot, table))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)
@@ -2437,7 +2525,17 @@ def cmd_verify(args: argparse.Namespace) -> int:
         starters = con.execute("SELECT COUNT(*) FROM player WHERE squad='starter'").fetchone()[0]
         comp_rows = [r[0] for r in con.execute("SELECT id FROM competition ORDER BY id;").fetchall()]
         memberships = con.execute("SELECT COUNT(*) FROM competition_member;").fetchone()[0]
+        blanks = con.execute(
+            "SELECT COUNT(*) FROM player WHERE TRIM(COALESCE(nationality, '')) = '';").fetchone()[0]
+        unknown = [row[0] for row in con.execute(
+            "SELECT DISTINCT nationality FROM player;").fetchall()
+            if not resolves(str(row[0] or ""), table)
+            and str(row[0] or "").strip() != ""]
         con.close()
+        if blanks:
+            problems.append(f"the shipped seed carries {blanks} blank nationalities; run clean + build")
+        if unknown:
+            problems.append(f"the shipped seed carries unmapped nationalities: {sorted(unknown)[:10]}")
         if meta.get("db_version") != str(snapshot["db_version"]):
             problems.append("seed db_version does not match the snapshot; run build")
         if meta.get("schema_version") != str(SCHEMA_VERSION):
@@ -2544,6 +2642,9 @@ def main(argv: list[str] | None = None) -> int:
     uefa.set_defaults(func=cmd_seed_uefa)
     build = sub.add_parser("build", help="write data/pl_seed.sqlite from the snapshot")
     build.set_defaults(func=cmd_build)
+    clean = sub.add_parser("clean", help="map blank nationalities to Stateless at data generation")
+    clean.add_argument("--bump-version", action="store_true")
+    clean.set_defaults(func=cmd_clean)
     verify = sub.add_parser("verify", help="check the shipped seed against the snapshot")
     verify.set_defaults(func=cmd_verify)
     ratings = sub.add_parser(

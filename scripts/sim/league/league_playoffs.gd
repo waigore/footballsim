@@ -145,10 +145,13 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 	var winner := ""
 	if high_goals == low_goals:
 		var final_leg: Dictionary = played[played.size() - 1]
-		var et := _extra_time(seed + 4177, str(final_leg["home"]), str(final_leg["away"]))
+		var et := PoissonModel.extra_time_goals(seed + 4177, str(final_leg["home"]),
+			str(final_leg["away"]))
 		extra_time = true
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
+		final_leg["home_extra"] = et.x
+		final_leg["away_extra"] = et.y
 		final_leg["extra_time"] = true
 		if str(final_leg["home"]) == str(high["club_id"]):
 			high_goals += et.x
@@ -180,25 +183,6 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 
 static func _ninety(seed: int, home: String, away: String) -> Vector2i:
 	return PoissonModel.new(seed, home, away).sample()
-
-
-static func _extra_time(seed: int, home: String, away: String) -> Vector2i:
-	var goals := PoissonModel.new(seed, home, away).expected_goals()
-	return Vector2i(_poisson_draw(seed + 31, goals.x / 3.0),
-		_poisson_draw(seed + 61, goals.y / 3.0))
-
-static func _poisson_draw(seed: int, mean: float) -> int:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var u := rng.randf()
-	var term := exp(-mean)
-	var acc := term
-	var k := 0
-	while u > acc and k < 8:
-		k += 1
-		term *= mean / float(k)
-		acc += term
-	return k
 
 
 static func _tie_seed(season: LeagueSeason, competition_id: String, label: String,

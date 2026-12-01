@@ -137,8 +137,8 @@ func _print_door(label: String) -> void:
 func _print_picker() -> void:
 	var picker = scene.selector
 	var vp: Vector2 = picker.design_vp()
-	var head: Dictionary = LeagueChrome.picker_header(vp)
-	var band: Rect2 = LeagueChrome.picker_chips_band(vp)
+	var head: Dictionary = LeagueChromePicker.picker_header(vp)
+	var band: Rect2 = LeagueChromePicker.picker_chips_band(vp)
 	print("PICKER vp=%s compact=%s heading=%s chips=%s rule_y=%.1f" % [vp, bool(head["compact"]),
 		str(head["title"]), band, float(head["rule_y"])])
 	var chips := 0

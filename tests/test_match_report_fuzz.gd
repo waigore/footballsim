@@ -3,6 +3,53 @@ extends GdToolsTest
 
 const SEEDS := 60
 
+var SAVE_DIR := TestScratch.dir("saves_match_report_fuzz_693")
+var CACHE_DIR := TestScratch.dir("cache_match_report_fuzz_693")
+const CLIP_SEED := 6693
+
+var pristine_ready := false
+var opened: Array = []
+
+
+func before_all() -> void:
+	MatchReportConstraints.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_report_fuzz_pristine", "generated", "fixture_days",
+		CLIP_SEED, ["PL"], false)
+	assert_not_null(built, "the report fuzz pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	pristine_ready = true
+
+
+func after_all() -> void:
+	MatchReportConstraints.assert_on_breach = true
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	assert_true(pristine_ready, "the report fuzz pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
 
 func _xi() -> Array:
 	return StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
@@ -110,6 +157,40 @@ func test_a_red_and_an_injury_on_one_player_both_survive() -> void:
 	assert_true(seen.has("red") and seen.has("injury"), "an exit outcome went missing")
 
 
+func test_a_short_or_empty_side_keeps_every_goal_attributable() -> void:
+	for size in [0, 1, 3, 5]:
+		var xi := _xi().slice(0, size)
+		for seed in range(1, 41):
+			var events := MatchEvents.side(seed, "short-%d-%d" % [size, seed], "ENG-MCI1", xi, 6)
+			var exit_at := {}
+			for e in events:
+				var kind := str(e["kind"])
+				if kind != "red" and kind != "injury":
+					continue
+				var id := str(e["player_id"])
+				if not exit_at.has(id):
+					exit_at[id] = int(e["minute"])
+			for e in events:
+				if str(e["kind"]) != "goal":
+					continue
+				var id := str(e["player_id"])
+				if exit_at.has(id):
+					assert_lt(int(e["minute"]), int(exit_at[id]),
+						"size %d seed %d stamped a goal after the scorer left" % [size, seed])
+			var count := MatchEvents.scored(events, "ENG-MCI1")
+			var reduced := MatchEvents.reduce_score(Vector2i(6, 0), events, "ENG-MCI1", "X")
+			assert_eq(reduced.x, count,
+				"size %d seed %d reduced the score past its goal events" % [size, seed])
+
+
+func test_a_full_side_never_loses_a_goal_to_the_score_reduction() -> void:
+	var xi := _xi()
+	for seed in range(1, 61):
+		var events := MatchEvents.side(seed, "full-%d" % seed, "ENG-MCI1", xi, 6)
+		var reduced := MatchEvents.reduce_score(Vector2i(6, 0), events, "ENG-MCI1", "X")
+		assert_eq(reduced.x, 6, "seed %d lost a goal on a full side" % seed)
+
+
 func test_a_clean_sweep_never_reports_a_second_exit_minute() -> void:
 	var xi := _xi()
 	for seed in range(1, SEEDS + 1):
@@ -124,3 +205,111 @@ func test_a_clean_sweep_never_reports_a_second_exit_minute() -> void:
 				assert_eq(int(e["minute"]), int(minutes[id]),
 					"two exit minutes for one player at seed %d" % seed)
 			minutes[id] = int(e["minute"])
+
+
+func test_the_auto_clips_always_number_the_saved_score() -> void:
+	var away := "ENG-BUR1"
+	for seed in range(1, 31):
+		var home_goals := seed % 5
+		var away_goals := (seed * 3) % 4
+		var events: Array = []
+		events.append_array(MatchEvents.side(seed + 11, "fuzz-CLIP", "ENG-MCI1", _xi(),
+			home_goals))
+		events.append_array(MatchEvents.side(seed + 23, "fuzz-CLIP", away,
+			StrongestXI.pick(TeamData.get_team(away)), away_goals))
+		var clips := _build_clips("fuzz-CLIP", events, "ENG-MCI1")
+		var goal_events := 0
+		for e in events:
+			if str(e.get("kind", "")) == "goal":
+				goal_events += 1
+		assert_eq(clips.size(), goal_events, "seed %d clips do not cover its goals" % seed)
+		assert_eq(clips.size(), home_goals + away_goals,
+			"seed %d clips do not cover its score" % seed)
+		var score := [0, 0]
+		var minute := -1
+		for row in clips:
+			assert_gte(int(row["minute"]), minute, "seed %d clips are out of order" % seed)
+			minute = int(row["minute"])
+			if str(row["club_id"]) == "ENG-MCI1":
+				score[0] += 1
+			else:
+				score[1] += 1
+		assert_eq(score[0], home_goals, "seed %d running home score drifted" % seed)
+		assert_eq(score[1], away_goals, "seed %d running away score drifted" % seed)
+		var breaches := MatchReportClips.evaluate(events, clips, "ENG-MCI1", away,
+			home_goals, away_goals)
+		assert_eq(breaches.size(), 0,
+			"seed %d reported %s" % [seed, JSON.stringify(breaches)])
+
+
+func test_a_short_clip_list_is_caught_at_every_seed() -> void:
+	var away := "ENG-BUR1"
+	for seed in range(1, 21):
+		var events: Array = []
+		events.append_array(MatchEvents.side(seed + 11, "fuzz-SHORT", "ENG-MCI1", _xi(), 3))
+		events.append_array(MatchEvents.side(seed + 23, "fuzz-SHORT", away,
+			StrongestXI.pick(TeamData.get_team(away)), 2))
+		var clips := _build_clips("fuzz-SHORT", events, "ENG-MCI1")
+		clips.pop_back()
+		var breaches := MatchReportClips.evaluate(events, clips, "ENG-MCI1", away, 3, 2)
+		var ids: Array = []
+		for item in breaches:
+			ids.append(str(item.get("id", "")))
+		assert_true(ids.has(MatchReportConstraints.ID_CLIP_COUNT),
+			"seed %d missed a short clip list (got %s)" % [seed, str(ids)])
+		assert_true(ids.has(MatchReportConstraints.ID_CLIP_SCORE),
+			"seed %d missed the score shortfall (got %s)" % [seed, str(ids)])
+
+
+func test_seeded_auto_fixtures_keep_their_clips_on_the_scoreline() -> void:
+	var season := _fresh("clips_fuzz")
+	var days := 0
+	while days < 2 and season.matches_remaining() > 0:
+		var settled := season.advance()
+		if bool(settled.get("complete", false)):
+			break
+		days += 1
+	var report := MatchReportConstraints.scan("clips")
+	assert_true(bool(report.get("ok", false)),
+		"the settled save reported %s" % JSON.stringify(report.get("breaches")))
+	var played := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played';").get("n", 0))
+	assert_gt(played, 0, "the fuzz settled no fixtures to check")
+
+
+func _build_clips(fixture_id: String, events: Array, home: String) -> Array:
+	var rows: Array = []
+	var score := [0, 0]
+	for e in LeagueHighlights.goal_rows(events):
+		if str(e.get("club_id", "")) == home:
+			score[0] += 1
+		else:
+			score[1] += 1
+		rows.append({
+			"fixture_id": fixture_id, "goal_index": rows.size(),
+			"minute": int(e.get("minute", 0)), "club_id": str(e.get("club_id", "")),
+			"score": [int(score[0]), int(score[1])],
+		})
+	return rows
+
+
+func test_a_tie_leg_draws_its_goals_and_extra_time_like_any_auto_fixture() -> void:
+	var xi := _xi()
+	for seed in range(1, SEEDS + 1):
+		for extra in [0, 1, 2]:
+			var goals := 3
+			var events := MatchEvents.side(seed, "fuzz-TIE", "ENG-MCI1", xi, goals, extra)
+			var counted := 0
+			var beyond := 0
+			var known := {}
+			for p in xi:
+				known[str(p["id"])] = true
+			for e in events:
+				assert_true(known.has(str(e["player_id"])),
+					"a tie event named an outsider at seed %d" % seed)
+				if str(e["kind"]) == "goal":
+					counted += 1
+					if int(e["minute"]) > 90:
+						beyond += 1
+			assert_eq(counted, goals, "the tie leg's goals do not number its score at seed %d" % seed)
+			assert_eq(beyond, extra, "the tie leg's extra-time goals were mis-stamped at seed %d" % seed)

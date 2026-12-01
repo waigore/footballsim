@@ -49,6 +49,12 @@ DOMAINS = {
                  "oracle": "scripts/sim/league/fixtures_constraints.gd"},
     "match-report": {"slug": "match_report", "family": "MATCH",
                      "oracle": "scripts/sim/league/match_report_constraints.gd"},
+    "interest": {"slug": "interest", "family": "INT",
+                 "oracle": "scripts/sim/league/interest_constraints.gd"},
+    "knockout": {"slug": "knockout", "family": "KO",
+                 "oracle": "scripts/sim/league/knockout_constraints.gd"},
+    "match-phase": {"slug": "match_phase", "family": "PHASE",
+                    "oracle": "scripts/sim/match_engine/match_phase_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
@@ -61,8 +67,8 @@ def domain_paths(domain: str, root: Path = ROOT) -> dict:
         "registry": data / f"{slug}_constraints.json",
         "page": data / f"{slug}_constraints.md",
         "plants": data / f"{slug}_plants.json",
-        "broken": root / "tools" / "formal" / domain / "broken",
-        "model": root / "tools" / "formal" / domain / "model.als",
+        "broken": root / "tools" / "formal" / slug / "broken",
+        "model": root / "tools" / "formal" / slug / "model.als",
         "oracle": root / DOMAINS[domain]["oracle"],
         "ownership": root / "data" / "constraint_ownership.json",
     }
@@ -119,6 +125,29 @@ def ownership_index(ownership: dict) -> dict[str, dict]:
     return out
 
 
+def _deferred_problems(raw_id: str, deferred: dict) -> list[str]:
+    problems: list[str] = []
+    unblocked = deferred.get("unblocked_by")
+    if not isinstance(unblocked, int) or unblocked <= 0:
+        problems.append(f"{raw_id}: deferred.unblocked_by must be an issue number")
+    if not str(deferred.get("reason", "")).strip():
+        problems.append(f"{raw_id}: deferred block has no reason")
+    return problems
+
+
+def is_fully_deferred(entry: dict) -> bool:
+    return isinstance(entry.get("deferred"), dict) and not entry.get("tiers")
+
+
+def is_model_ahead(entry: dict) -> bool:
+    tiers = entry.get("tiers") or []
+    return (
+        isinstance(entry.get("deferred"), dict)
+        and "C" in tiers
+        and "A" not in tiers
+    )
+
+
 def _landed_entries(owner: str, root: Path = ROOT) -> dict[str, dict] | None:
     path = domain_paths(owner, root)["registry"]
     if not path.is_file():
@@ -155,15 +184,20 @@ def validate_entry(entry: dict, seen: set[str], domain: str,
         if tier not in TIERS:
             problems.append(f"{raw_id}: tier {tier!r} is not one of A, B, C")
     deferred = entry.get("deferred")
-    if not tiers:
+    needs_deferred = not tiers or ("C" in tiers and "A" not in tiers)
+    if needs_deferred:
         if not isinstance(deferred, dict):
-            problems.append(f"{raw_id}: has empty tiers and no deferred block")
+            if not tiers:
+                problems.append(f"{raw_id}: has empty tiers and no deferred block")
+            else:
+                problems.append(
+                    f"{raw_id}: tier C without A needs a deferred block "
+                    f"(model-ahead gap) or add A"
+                )
         else:
-            unblocked = deferred.get("unblocked_by")
-            if not isinstance(unblocked, int) or unblocked <= 0:
-                problems.append(f"{raw_id}: deferred.unblocked_by must be an issue number")
-            if not str(deferred.get("reason", "")).strip():
-                problems.append(f"{raw_id}: deferred block has no reason")
+            problems.extend(_deferred_problems(raw_id, deferred))
+    elif isinstance(deferred, dict):
+        problems.extend(_deferred_problems(raw_id, deferred))
     owner = entry.get("owner", domain)
     if str(owner) != domain:
         problems.append(f"{raw_id}: owner {owner!r} must be {domain!r} (its registry)")
@@ -225,7 +259,7 @@ def check(domain: str, ownership: dict, page: list[str] | None = None,
         counts["total"] += 1
         if entry.get("tiers"):
             counts["with_tiers"] += 1
-        elif isinstance(entry.get("deferred"), dict):
+        if is_fully_deferred(entry) or is_model_ahead(entry):
             counts["deferred"] += 1
     page_set = set(page)
     for raw_id in registry_ids:
@@ -363,6 +397,7 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
     problems: list[str] = []
     seen: set[str] = set()
     mapped: set[str] = set()
+    covered: set[str] = set()
     controls = 0
     for plant in plants.get("plants", []):
         if not isinstance(plant, dict):
@@ -371,9 +406,15 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
         problems.extend(validate_plant(plant, seen, registry, scopes, broken_dir))
         if plant.get("miss"):
             controls += 1
+            continue
         alloy = plant.get("alloy")
+        broken = ""
         if isinstance(alloy, dict) and alloy.get("broken"):
-            mapped.add(str(alloy["broken"]))
+            broken = str(alloy["broken"])
+            mapped.add(broken)
+        if broken:
+            for raw_id in plant.get("expected", []):
+                covered.add(str(raw_id))
     if broken_dir.is_dir():
         for path in sorted(broken_dir.glob("*.als")):
             if path.stem not in mapped:
@@ -383,6 +424,17 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
             "the corpus holds no must-miss control plant (miss: true), so every "
             "caught plant could pass by accident"
         )
+    for entry in registry.get("predicates", []):
+        if not isinstance(entry, dict):
+            continue
+        if "C" not in (entry.get("tiers") or []):
+            continue
+        raw_id = str(entry.get("id", ""))
+        if raw_id not in covered:
+            problems.append(
+                f"{raw_id}: tier C needs a non-miss plant with alloy.broken "
+                f"(shared Alloy↔oracle witness)"
+            )
     return problems, {"plants": len(seen), "alloy": len(mapped), "controls": controls}
 
 
@@ -632,6 +684,15 @@ def self_test(domain: str, root: Path = ROOT) -> int:
         empty = {"id": second, "text": "y", "tiers": []}
         if not validate_entry(empty, set(), domain, sample_ownership, scratch_root)[0]:
             problems.append("self-test: empty tiers and no deferral was not caught")
+        model_ahead = {"id": first, "text": "x", "tiers": ["C"]}
+        if not validate_entry(model_ahead, set(), domain, sample_ownership, scratch_root)[0]:
+            problems.append("self-test: tier C without A and no deferral was not caught")
+        model_ahead_ok = {
+            "id": first, "text": "x", "tiers": ["C"],
+            "deferred": {"reason": "oracle later", "unblocked_by": 847},
+        }
+        if validate_entry(model_ahead_ok, set(), domain, sample_ownership, scratch_root)[0]:
+            problems.append("self-test: a model-ahead deferred block was flagged")
         bad_tier = {"id": first, "text": "x", "tiers": ["D"]}
         if not validate_entry(bad_tier, set(), domain, sample_ownership, scratch_root)[0]:
             problems.append("self-test: tier D was not caught")
@@ -678,7 +739,7 @@ def self_test(domain: str, root: Path = ROOT) -> int:
         if check_alloy(model, registry):
             problems.append("self-test: a model assert with a registry ID was flagged")
 
-        broken_dir = scratch_root / "tools" / "formal" / domain / "broken"
+        broken_dir = domain_paths(domain, scratch_root)["broken"]
         broken_dir.mkdir(parents=True)
         (broken_dir / "real_variant.als").write_text("module broken\n", encoding="utf-8")
         sample_plants = {"version": 1, "plants": [
@@ -706,6 +767,17 @@ def self_test(domain: str, root: Path = ROOT) -> int:
             sample_plants["plants"][1]]}
         if not check_plants(bad_scope, registry, ["sample"], broken_dir)[0]:
             problems.append("self-test: an unknown scope was not caught")
+        tier_c_registry = {"version": 1, "predicates": [
+            {"id": first, "text": "x", "tiers": ["A", "C"]},
+        ]}
+        no_witness = {"plants": [
+            {"name": "plain_plant", "expected": [first], "scope": "sample",
+             "sql": ["UPDATE t SET x = 1 WHERE id = ?;"]},
+            sample_plants["plants"][1],
+        ]}
+        if not any("alloy.broken" in p for p in check_plants(
+                no_witness, tier_c_registry, ["sample"], broken_dir)[0]):
+            problems.append("self-test: a tier-C id without alloy.broken was not caught")
 
     if problems:
         print("\n".join(problems), file=sys.stderr)

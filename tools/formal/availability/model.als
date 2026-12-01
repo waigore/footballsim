@@ -45,6 +45,25 @@ sig Boundary {
   remainingDiscipline: set Discipline
 }
 
+sig Assoc {}
+
+abstract sig Class {}
+one sig LeagueClass extends Class {}
+one sig CupClass extends Class {}
+one sig EuropeClass extends Class {}
+
+sig Club { assoc: one Assoc, plays: set Class }
+
+sig Ban {
+  class: one Class,
+  printed: one Class,
+  assoc: one Assoc,
+  count: one Int,
+  accumulation: one Bool,
+  owner: one Club,
+  pending: one Bool
+}
+
 fact someWorld { some a: Absence | a.kind = Suspension and one a.competition }
 
 // C-AVAIL-01
@@ -82,6 +101,21 @@ fact avail07 {
     l.cutoffTen <= l.lastMatchday
 }
 
+// C-AVAIL-08, C-AVAIL-09, C-AVAIL-10, C-AVAIL-11
+fact someClub { some c: Club | some c.plays }
+fact somePending { some b: Ban | b.pending = True }
+fact pendingCount { all b: Ban | b.pending = True implies b.count > 0 }
+fact banServed { all b: Ban | b.pending = True implies b.class in b.owner.plays }
+fact printServed { all b: Ban | b.pending = True implies b.printed in b.owner.plays }
+fact noDuplicateClass {
+  all b1, b2: Ban |
+    b1 != b2 and b1.pending = True and b2.pending = True and b1.owner = b2.owner
+    implies b1.class != b2.class
+}
+fact accumulationAssoc {
+  all b: Ban | b.pending = True and b.accumulation = True implies b.assoc = b.owner.assoc
+}
+
 // C-AVAIL-01
 assert C_AVAIL_01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
 
@@ -104,10 +138,33 @@ assert C_AVAIL_07 {
     l.cutoffFive <= l.lastMatchday and l.cutoffTen <= l.lastMatchday
 }
 
-check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
-check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
-check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
-check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
-check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+// C-AVAIL-08
+assert C_AVAIL_08 { all b: Ban | b.pending = True implies b.class in b.owner.plays }
 
-run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int
+// C-AVAIL-09
+assert C_AVAIL_09 {
+  all b: Ban | b.pending = True implies b.count > 0
+  all b1, b2: Ban |
+    b1 != b2 and b1.pending = True and b2.pending = True and b1.owner = b2.owner
+    implies b1.class != b2.class
+}
+
+// C-AVAIL-10
+assert C_AVAIL_10 { all b: Ban | b.pending = True implies b.printed in b.owner.plays }
+
+// C-AVAIL-11
+assert C_AVAIL_11 {
+  all b: Ban | b.pending = True and b.accumulation = True implies b.assoc = b.owner.assoc
+}
+
+check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_08 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_09 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_10 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_11 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+
+run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int

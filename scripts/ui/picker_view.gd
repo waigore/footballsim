@@ -31,11 +31,11 @@ func _init(host: Control) -> void:
 
 
 func _build() -> void:
-	_word = _label("Word", 12, HORIZONTAL_ALIGNMENT_LEFT)
+	_word = LeafText.label("Word", 12, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_word.text = UiChrome.PRODUCT
 	_word.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_word)
-	_word_tail = _label("WordTail", 12, HORIZONTAL_ALIGNMENT_LEFT)
+	_word_tail = LeafText.label("WordTail", 12, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_word_tail.text = UiChrome.PRODUCT_TAIL
 	_word_tail.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_word_tail)
@@ -43,19 +43,19 @@ func _build() -> void:
 	_rule.color = UiTheme.color(&"gold")
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
-	_title = _label("Title", 38, HORIZONTAL_ALIGNMENT_CENTER)
+	_title = LeafText.label("Title", 38, HORIZONTAL_ALIGNMENT_CENTER, false)
 	add_child(_title)
-	_lane = _label("Lane", 10, HORIZONTAL_ALIGNMENT_CENTER)
+	_lane = LeafText.label("Lane", 10, HORIZONTAL_ALIGNMENT_CENTER, false)
 	_lane.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_lane)
-	_between = _label("Between", 22, HORIZONTAL_ALIGNMENT_CENTER)
+	_between = LeafText.label("Between", 22, HORIZONTAL_ALIGNMENT_CENTER, false)
 	_between.text = "v"
 	_between.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_between)
-	_venue = _label("Venue", 10, HORIZONTAL_ALIGNMENT_CENTER)
+	_venue = LeafText.label("Venue", 10, HORIZONTAL_ALIGNMENT_CENTER, false)
 	_venue.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_venue)
-	_empty = _label("Empty", 20, HORIZONTAL_ALIGNMENT_CENTER)
+	_empty = LeafText.label("Empty", 20, HORIZONTAL_ALIGNMENT_CENTER, false)
 	_empty.text = "NO SQUAD DATA"
 	_empty.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_empty)
@@ -73,7 +73,7 @@ func _build() -> void:
 	for i in range(2):
 		_win.append(_door("win:%d" % i))
 	for i in range(3):
-		_hints.append(_label("Hint%d" % i, 10, HORIZONTAL_ALIGNMENT_CENTER))
+		_hints.append(LeafText.label("Hint%d" % i, 10, HORIZONTAL_ALIGNMENT_CENTER, true))
 		_hints[i].add_theme_color_override("font_color", UiTheme.color(&"dim"))
 
 
@@ -104,7 +104,7 @@ func all_buttons() -> Array:
 		var door: PickerDoor = _chrome[sign]
 		if door.visible:
 			out.append({"id": sign, "rect": _rect_of(door)})
-	var rows: Array = LeagueChrome.competition_rows()
+	var rows: Array = LeagueChromePicker.competition_rows()
 	for i in range(_chips.size()):
 		var chip: PickerDoor = _chips[i]
 		if chip.visible and i < rows.size():
@@ -143,18 +143,6 @@ func set_mouse(p: Vector2) -> void:
 	for door in _win:
 		door.set_hover(hit_id == _win_id(door))
 	for i in range(_chips.size()):
-		var rows: Array = LeagueChrome.competition_rows()
+		var rows: Array = LeagueChromePicker.competition_rows()
 		var chip_id: String = "league:" + str(rows[i]["id"]) if i < rows.size() else ""
 		(_chips[i] as PickerDoor).set_hover(hit_id == chip_id)
-
-
-func _label(node_name: String, px: int, align: int) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.horizontal_alignment = align
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", px)
-	return label

@@ -14,6 +14,19 @@ static func season_index(screen: Object) -> int:
 	return screen.season.save.season_index()
 
 
+static func news_door(row: Dictionary) -> String:
+	var war_id := str(row.get("war_id", ""))
+	if war_id != "":
+		return "war:" + war_id
+	var deal_id := str(row.get("deal_id", ""))
+	if deal_id != "":
+		return "deal:" + deal_id
+	var club_id := str(row.get("club_id", ""))
+	if club_id != "":
+		return "club:" + club_id
+	return ""
+
+
 static func hub(screen: Object) -> Dictionary:
 	var day := date(screen)
 	var index := season_index(screen)
@@ -27,8 +40,27 @@ static func hub(screen: Object) -> Dictionary:
 		"news": MarketNews.feed(index, 8), "news_count": MarketNews.count(index),
 		"free_agents": free_agents(8), "movers": movers(index, 6),
 		"wars": wars(index, 8), "recent_wars": recent_wars(index, day, 7),
-		"touch": bool(screen.touch), "deal": "",
+		"loans": on_loan(12), "touch": bool(screen.touch), "deal": "",
 	}
+
+
+static func on_loan(limit: int) -> Array:
+	if not MarketLoans.available():
+		return []
+	var out: Array = []
+	for row in MarketLoanRecords.all_active():
+		var item: Dictionary = row
+		item["player_name"] = player_name(str(row.get("player_id", "")))
+		item["parent_name"] = club_name(str(row.get("parent_club_id", "")))
+		item["loanee_name"] = club_name(str(row.get("loanee_club_id", "")))
+		item["can_recall"] = str(row.get("option_kind", "none")) != "obligation"
+		item["can_exercise"] = str(row.get("option_kind", "none")) == "option"
+		item["exercise_deal"] = str(row.get("deal_id", "")) if str(
+			row.get("status", "")) == MarketLoanRecords.CONVERTED else ""
+		out.append(item)
+		if out.size() >= maxi(limit, 1):
+			break
+	return out
 
 
 static func wars(index: int, limit: int) -> Array:
@@ -132,6 +164,9 @@ static func deal(screen: Object) -> Dictionary:
 	if cup_tied != "":
 		checks.append({"name": MarketDealCopy.REASON_CUP_TIED, "ok": true,
 			"code": MarketDealCopy.REASON_CUP_TIED, "detail": cup_tied})
+	var permit := _permit_preview(deal)
+	if not permit.is_empty():
+		checks.append(permit)
 	var terms: Array = [
 		["PLAYER", player_name(str(deal.get("player_id", "")))],
 		["FROM", club_name(str(deal.get("from_club_id", "")))],
@@ -152,6 +187,22 @@ static func deal(screen: Object) -> Dictionary:
 		"can_act": str(deal.get("state", "")) != MarketDealRecords.SIGNED
 			and (bool(window.get("open", false)) or free),
 	}
+
+
+static func _permit_preview(deal: Dictionary) -> Dictionary:
+	if not MarketRegistration.available():
+		return {}
+	var player := str(deal.get("player_id", ""))
+	var buyer := str(deal.get("to_club_id", ""))
+	if player == "" or buyer == "":
+		return {}
+	var verdict := MarketRegistrationGate.permit(player, buyer)
+	if bool(verdict.get("ok", true)):
+		return {}
+	var ovr := int(verdict.get("ovr", 0))
+	var floor := int(verdict.get("floor", 0))
+	return {"name": "permit", "ok": true, "code": MarketRegistration.PERMIT,
+		"detail": MarketDealCopy.permit_preview(ovr, floor)}
 
 
 static func _cup_tied_note(deal: Dictionary) -> String:

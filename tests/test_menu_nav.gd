@@ -74,7 +74,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in HANDSETS:
 		for doors in [false, true]:
-			var sheet := MenuLayout.layout(size, doors, bold)
+			var sheet := MenuLayout.layout(size, doors, false, bold)
 			assert_eq(sheet["doors"].size(), 6 if doors else 5, "a door is missing at %s" % size)
 			var top := 1e9
 			for b in sheet["doors"]:
@@ -103,7 +103,7 @@ func test_a_landscape_phone_keeps_the_tagline_over_the_doors() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in [Vector2(1024, 600), Vector2(913, 411), Vector2(800, 480)]:
 		for doors in [false, true]:
-			var title: Dictionary = MenuLayout.layout(size, doors, bold)["title"]
+			var title: Dictionary = MenuLayout.layout(size, doors, false, bold)["title"]
 			assert_gt(int(title["size"]), 0, "the phone menu lost its wordmark at %s" % size)
 			assert_true(bool(title["tagline"]),
 				"the phone menu lost its tagline at %s (6 doors: %s)" % [size, doors])
@@ -111,13 +111,13 @@ func test_a_landscape_phone_keeps_the_tagline_over_the_doors() -> void:
 
 func test_a_short_window_gives_up_the_wordmark_only_at_the_last() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
-	var short_phone: Dictionary = MenuLayout.layout(Vector2(640, 360), true, bold)["title"]
+	var short_phone: Dictionary = MenuLayout.layout(Vector2(640, 360), true, false, bold)["title"]
 	assert_gt(int(short_phone["size"]), 0, "a 360-unit handset lost its wordmark")
 	assert_false(bool(short_phone["tagline"]), "a 360-unit handset kept a tagline it has no room for")
-	var scrunched: Dictionary = MenuLayout.layout(Vector2(640, 300), false, bold)["title"]
+	var scrunched: Dictionary = MenuLayout.layout(Vector2(640, 300), false, false, bold)["title"]
 	assert_gt(int(scrunched["size"]), 0, "a five-door 300-unit window lost its wordmark")
 	assert_lte(int(scrunched["size"]), 40, "a 300-unit window kept a wordmark too tall for it")
-	var cramped := MenuLayout.layout(Vector2(640, 300), true, bold)
+	var cramped := MenuLayout.layout(Vector2(640, 300), true, false, bold)
 	assert_eq(int(cramped["title"]["size"]), 0, "six doors and a title cannot share a 300-unit window")
 	for b in cramped["doors"]:
 		assert_gte((b["rect"] as Rect2).size.y, 44.0, "the too-short window shrank a door instead")

@@ -23,7 +23,7 @@ static func _cup_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dic
 	if sim.is_empty():
 		return {}
 	var score: Vector2i = sim["score"]
-	_record(season, fx, score, seed, sim.get("extra", Vector2i.ZERO))
+	_record(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim)
 	LeagueCupState.after_played(season, fx)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
@@ -41,14 +41,14 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 		if sim.is_empty():
 			return {}
 		score = sim["score"]
-		_record_league(season, fx, score, seed, sim.get("extra", Vector2i.ZERO))
+		_record_league(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim)
 	LeagueUefaState.after_played(season, fx)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 
 
 static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i,
-		seed: int, extra: Vector2i = Vector2i.ZERO) -> void:
+		seed: int, extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {}) -> void:
 	var fixture_id := str(fx["id"])
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
@@ -57,6 +57,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
 	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
+	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		table = season.record.standings
@@ -64,8 +65,10 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	if stage == LeagueUefa.LEAGUE_STAGE and LeagueUefa.is_continental(wc):
 		LeaguePrizeSettle.uefa_win(wc, fixture_id, home, away, score.x, score.y,
 			season.save.current_date())
+	var pens: Vector2i = sim.get("pens", Vector2i(-1, -1))
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away,
-		table, cid)
+		table, cid, pens.x, pens.y, bool(sim.get("extra_time", false)),
+		str(sim.get("winner", "")))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, home, hxi, away, axi)
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
@@ -75,7 +78,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 
 
 static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed: int,
-		extra: Vector2i = Vector2i.ZERO) -> void:
+		extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {}) -> void:
 	var fixture_id := str(fx["id"])
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
@@ -84,10 +87,13 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var hxi := StrongestXI.pick(TeamData.get_team(home), cid, stage)
 	var axi := StrongestXI.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
+	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
 	if not LeagueCup.is_cup(cid):
 		table = season.record.standings
-	season.record.report.save_result(fixture_id, score.x, score.y, home, away, table, cid)
+	var pens: Vector2i = sim.get("pens", Vector2i(-1, -1))
+	season.record.report.save_result(fixture_id, score.x, score.y, home, away, table, cid,
+		pens.x, pens.y, bool(sim.get("extra_time", false)), str(sim.get("winner", "")))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, home, hxi, away, axi)
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
