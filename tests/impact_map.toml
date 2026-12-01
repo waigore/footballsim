@@ -1524,7 +1524,7 @@ domain = "market_ui"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
-domain = "market_ui"
+domain = "league_busy"
 
 [[rules]]
 match = "scripts/ui/league_market_doors.gd*"
@@ -1622,6 +1622,10 @@ domain = "league_busy"
 
 [[rules]]
 match = "tests/test_league_busy.gd*"
+domain = "league_busy"
+
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
 domain = "league_busy"
 
 [[rules]]
