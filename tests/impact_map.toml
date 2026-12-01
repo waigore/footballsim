@@ -688,6 +688,7 @@ suites = [
 [domains.match_phase_constraints]
 suites = [
   "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
   "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
@@ -798,7 +799,8 @@ suites = [
 ]
 
 # Financial fair play (#449): the rolling three-year measure, the embargo and
-# the points deduction at the next table start.
+# the points deduction at the next table start. Sanctions UI + settle book
+# (#775) add the clear-confirm suite, the news door and the rollover step.
 [domains.market_ffp]
 suites = [
   "test_market_ffp.gd",
@@ -807,9 +809,12 @@ suites = [
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",
+  "test_market_news.gd",
   "test_league_save.gd",
   "test_league_table_order.gd",
   "test_strongest_xi.gd",
+  "test_wiki_screen.gd",
+  "test_season_rollover.gd",
 ]
 
 # Player encyclopedia page only: attributes, contracts, TRANSFER. Kept off the
@@ -1091,6 +1096,65 @@ suites = [
   "test_market_constraints.gd",
   "test_squad_list.gd",
 ]
+
+# FFP sanctions surfaces (#775): ahead of market_ui / goal_clips / wiki /
+# squad_quota / youth_intake so a sanctions edit stays on market_ffp inside
+# the tier-1 five-minute budget.
+[[rules]]
+match = "scripts/ui/wiki_ffp_clear.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_team_finance.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news_*.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "market_ffp"
 
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
@@ -2632,7 +2696,15 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "tests/test_match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_offside.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]

@@ -10,6 +10,8 @@ func _init(host: Control) -> void:
 
 
 func button_at(p: Vector2) -> String:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		return screen.ffp_clear.hit(p)
 	for b in screen.buttons:
 		if (b["rect"] as Rect2).has_point(p):
 			return str(b["id"])
@@ -17,6 +19,8 @@ func button_at(p: Vector2) -> String:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
 			and band.has_point(screen.drag_from):
@@ -38,12 +42,17 @@ func scroll_to(at: float) -> void:
 
 
 func click(id: String) -> void:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		input_clear(id)
+		return
 	if screen.interest.click(id):
 		return
 	if id == "back":
 		screen.back()
 	elif id == "close":
 		screen.close()
+	elif id.begins_with("ffp_clear:"):
+		_ask_clear(screen, id.substr(10))
 	elif id.begins_with("attrs:"):
 		screen.sync.set_attr_view(id.substr(6))
 	elif id.begins_with("currency:"):
@@ -64,6 +73,23 @@ func click(id: String) -> void:
 		if cut < 0:
 			return
 		screen.push(rest.substr(0, cut), rest.substr(cut + 1))
+
+
+static func _ask_clear(screen: Object, club_id: String) -> void:
+	if club_id == "" or screen.ffp_clear == null:
+		return
+	var season := 0
+	if LeagueSave.current != null:
+		season = LeagueSave.current.season_index()
+	screen.ffp_clear.ask(club_id, season + 1)
+
+
+func input_clear(id: String) -> void:
+	match id:
+		"ffp_clear_yes":
+			screen.ffp_clear.answer(screen)
+		"ffp_clear_no":
+			screen.ffp_clear.cancel(screen)
 
 
 static func _unlist(screen: Object, tail: String) -> void:
@@ -120,6 +146,8 @@ static func _today() -> String:
 
 
 func tap(p: Vector2) -> bool:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		return false
 	if screen.body == null:
 		return false
 	var door: String = screen.body.button_id(p)
@@ -134,6 +162,13 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int) -> bool:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.ffp_clear.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.ffp_clear.cancel(screen)
+		return true
 	if screen.interest.is_open() and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		screen.interest.close()
 		screen.queue_redraw()
