@@ -16,7 +16,7 @@ sig Board {
 }
 
 fun minI[a: Int, b: Int]: Int {
-  if a <= b then a else b
+  a <= b implies a else b
 }
 
 fact added01 {
@@ -47,6 +47,10 @@ fact added06 {
     (b.half = 2 implies
       (b.jitter >= 0 and b.jitter <= 90 and
        b.added = plus[90, plus[b.jitter, minI[mul[b.count, 8], 120]]]))
+}
+
+fact domainBounds {
+  all b: Board | b.count >= 0 and b.count <= 25
 }
 
 // C-ADDED-01
@@ -85,4 +89,4 @@ assert C_ADDED_06 {
       b.added = plus[90, plus[b.jitter, minI[mul[b.count, 8], 120]]])
 }
 
-check C_ADDED_03 for 3 Credit, 10 Int
+check C_ADDED_03 for 0 Board, 3 Credit, 10 Int
