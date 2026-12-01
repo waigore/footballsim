@@ -14,6 +14,8 @@ static func collect(scope: String, club_id: String) -> Array:
 			return _settle_breaches()
 		"boundary":
 			return _boundary_breaches()
+		"heal":
+			return _heal_breaches()
 		"yellow":
 			return AvailabilityYellow.breaches()
 		"rehome":
@@ -213,15 +215,34 @@ static func _rehome_breaches() -> Array:
 	return found
 
 
+static func _heal_breaches() -> Array:
+	var found: Array = []
+	var today := ""
+	var season := LeagueSeason.active
+	if season != null and season.save != null:
+		today = str(season.save.current_date())
+	for row in PLDatabase.rows(
+			"SELECT * FROM league_absence WHERE kind = ?;",
+			[AvailabilityConstraints.KIND_INJURY]):
+		var player_id := str(row.get("player_id", ""))
+		var days := int(row.get("days_left", 0))
+		if days <= 0:
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_HEAL,
+				"%s's injury has %d days left after a heal tick" % [player_id, days]))
+			continue
+		if today == "":
+			continue
+		var due := str(row.get("due_on", ""))
+		if due == "" or due != FixtureCalendar.add_days(today, days):
+			found.append(AvailabilityConstraints.breach(
+				AvailabilityConstraints.ID_RETURN_DATE,
+				"%s's return date %s does not match %d days from %s"
+				% [player_id, due, days, today]))
+	return found
+
+
 static func _boundary_breaches() -> Array:
 	var found: Array = []
-	var injuries := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_absence WHERE kind = ?;",
-		[AvailabilityConstraints.KIND_INJURY])
-	var hurt := int(injuries.get("n", 0))
-	if hurt > 0:
-		found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_BOUNDARY,
-			"%d injury row(s) survived the boundary" % hurt))
 	var discipline := PLDatabase.row("SELECT COUNT(*) AS n FROM league_discipline;")
 	var marks := int(discipline.get("n", 0))
 	if marks > 0:

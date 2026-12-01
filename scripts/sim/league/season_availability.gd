@@ -148,12 +148,12 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 	return {"grade": grade, "days": days, "rate": rng.randf_range(RATE_MIN, RATE_MAX)}
 
 
-static func month_tick(from_date: String, to_date: String) -> int:
-	if not enabled() or from_date == "" or to_date == "":
+static func day_tick(from_date: String, to_date: String) -> int:
+	if not enabled() or to_date == "":
 		return 0
-	if from_date.substr(0, 7) == to_date.substr(0, 7):
-		return 0
-	var elapsed := maxi(FixtureCalendar.days_from(to_date) - FixtureCalendar.days_from(from_date), 1)
+	var elapsed := 0
+	if from_date != "":
+		elapsed = maxi(FixtureCalendar.days_from(to_date) - FixtureCalendar.days_from(from_date), 0)
 	var healed := 0
 	for row in PLDatabase.rows("SELECT * FROM league_absence WHERE kind = ?;", [KIND_INJURY]):
 		var id := str(row["player_id"])

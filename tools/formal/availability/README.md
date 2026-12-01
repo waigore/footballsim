@@ -14,13 +14,17 @@ at `tools/formal/availability/`, and runs on CI tier 2 only.
 | C-AVAIL-05 | `avail05`, `C_AVAIL_05` |
 | C-AVAIL-06 | `avail06`, `C_AVAIL_06` |
 | C-AVAIL-07 | `avail07`, `C_AVAIL_07` |
+| C-AVAIL-12 | `heal12`, `C_AVAIL_12` |
+| C-AVAIL-13 | `heal13`, `C_AVAIL_13` |
 
 Signatures: `Absence` (kind, one-competition-or-none, pending), `Briefing`
 (competition and listed rows), `Settle` (auto and watch row sets), `Boundary`
-(before, after and remaining discipline), `Discipline` and `Competition`, plus
-`League` (a competition carrying its last scheduled matchday and the clamped
-five-, ten- and fifteen-card cut-offs). The model runs at `5 Absence, 3
-Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 8 Int`.
+(before, after and remaining discipline), `Heal` (rows before and after a tick,
+the stale rows it must drop, and the rows whose return date it reached),
+`Discipline` and `Competition`, plus `League` (a competition carrying its last
+scheduled matchday and the clamped five-, ten- and fifteen-card cut-offs). The
+model runs at `5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary,
+2 Heal, 2 Discipline, 2 League, 8 Int`.
 
 `C-AVAIL-03` (OUT parity) and `C-AVAIL-04` (settle parity) are proven at Tier A
 and Tier B: the first by the oracle and the seeded corpus, the second by the
@@ -35,19 +39,21 @@ counterexample fails the job.
 |---------|-----------|
 | `broken/ban_leaks.als` | C-AVAIL-01 |
 | `broken/injury_scoped.als` | C-AVAIL-02 |
-| `broken/boundary_injury_survives.als` | C-AVAIL-05 |
 | `broken/yellow_outside_league.als` | C-AVAIL-06 |
 | `broken/fifteen_hardcoded.als` | C-AVAIL-07 |
 | `broken/ban_count_zero.als` | C-AVAIL-09 |
 | `broken/ban_print_mismatch.als` | C-AVAIL-10 |
+| `broken/heal_skips_same_month.als` | C-AVAIL-12 |
+| `broken/due_date_skewed.als` | C-AVAIL-13 |
 
 ## Tier B
 
 `tests/test_availability_fuzz.gd` is the seeded corpus behind the Tier B claim
-for C-AVAIL-01…03 and C-AVAIL-07: it draws injury and ban masks from a fixed
-seed and asserts a ban stays in its competition, an injury applies in every
-competition, the OUT list is the rows that apply, and every shipped league
-clamps the house cut-offs to its own last scheduled matchday.
+for C-AVAIL-01…03, C-AVAIL-05 and C-AVAIL-07: it draws injury and ban masks from
+a fixed seed and asserts a ban stays in its competition, an injury applies in
+every competition, the OUT list is the rows that apply, every shipped league
+clamps the house cut-offs to its own last scheduled matchday, and short knocks
+heal over seeded calendar moves including the season boundary.
 
 ## Run
 

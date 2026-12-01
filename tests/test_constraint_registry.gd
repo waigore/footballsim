@@ -10,7 +10,7 @@ func test_the_family_counts_a_clean_registry() -> void:
 
 func test_every_family_shares_one_count() -> void:
 	var expected := {
-		"availability": 11, "fixtures": 2, "interest": 3, "knockout": 7,
+		"availability": 13, "fixtures": 2, "interest": 3, "knockout": 7,
 		"lineup": 4, "market": 70, "match_phase": 11, "match_report": 24,
 		"rollover": 2, "season_geometry": 6, "substitutions": 7, "handball": 3,
 	}
