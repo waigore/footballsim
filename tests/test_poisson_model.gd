@@ -175,6 +175,19 @@ func test_expected_goals_are_capped() -> void:
 	assert_gte(m.lambda_home, 0.05, "λ was not clamped")
 
 
+func test_the_extra_time_draw_is_one_capped_short_sample() -> void:
+	assert_lte(PoissonModel.draw_goals(1, 100.0), 8, "the short draw ran past the cap")
+	var a := PoissonModel.extra_time_goals(31, HOME, AWAY)
+	var b := PoissonModel.extra_time_goals(31, HOME, AWAY)
+	assert_eq(a, b, "extra-time goals are not deterministic per seed")
+	assert_between(int(a.x), 0, 8, "a home extra-time haul ran past the cap")
+	assert_between(int(a.y), 0, 8, "an away extra-time haul ran past the cap")
+	var neutral := PoissonModel.extra_time_goals(31, HOME, AWAY,
+		{"home": 0.9, "away": 0.9})
+	assert_between(int(neutral.x), 0, 8, "a neutral modifier ran past the cap")
+	assert_between(int(neutral.y), 0, 8, "a neutral modifier ran past the cap")
+
+
 func test_calibration_sits_inside_the_pl_scoring_envelope() -> void:
 
 
