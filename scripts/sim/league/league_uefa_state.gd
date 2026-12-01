@@ -150,7 +150,7 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 	var round_id := str(fixture.get("stage", ""))
 	if not LeagueUefa.is_continental(competition_id) or round_id == LeagueUefa.LEAGUE_STAGE:
 		return {}
-	var tie_index := _tie_index(str(fixture.get("id", "")))
+	var tie_index := LeagueCupTie.tie_index_of(str(fixture.get("id", "")))
 	var tie := LeagueCupTie.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
@@ -193,30 +193,3 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 		"pens": pens, "extra_time": extra_time, "winner": winner,
 		"extra": engine.extra_time_goals(),
 	}
-
-
-static func _tie_index(fixture_id: String) -> int:
-	var parts := fixture_id.split("-")
-	if parts.size() < 2:
-		return -1
-	return int(parts[parts.size() - 2])
-
-
-static func _extra(seed: int, home: String, away: String) -> Vector2i:
-	var goals := PoissonModel.new(seed, home, away).expected_goals()
-	return Vector2i(_poisson_draw(seed + 31, goals.x / 3.0),
-		_poisson_draw(seed + 61, goals.y / 3.0))
-
-
-static func _poisson_draw(seed: int, mean: float) -> int:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var u := rng.randf()
-	var term := exp(-mean)
-	var acc := term
-	var k := 0
-	while u > acc and k < 8:
-		k += 1
-		term *= mean / float(k)
-		acc += term
-	return k

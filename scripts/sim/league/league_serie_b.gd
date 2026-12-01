@@ -167,7 +167,8 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 	var low_extra := 0
 	var decided := "ninety"
 	if high_goals == low_goals:
-		var et := LeaguePlayoffs._extra_time(seed + 4177, str(high["club_id"]), str(low["club_id"]))
+		var et := PoissonModel.extra_time_goals(seed + 4177, str(high["club_id"]),
+			str(low["club_id"]))
 		high_extra = et.x
 		low_extra = et.y
 		high_goals += et.x
@@ -227,7 +228,7 @@ static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dicti
 		decided = "extra time"
 		extra_time = true
 		var final_leg: Dictionary = legs[1]
-		var et := LeaguePlayoffs._extra_time(seed + 4177, str(final_leg["home"]),
+		var et := PoissonModel.extra_time_goals(seed + 4177, str(final_leg["home"]),
 			str(final_leg["away"]))
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y

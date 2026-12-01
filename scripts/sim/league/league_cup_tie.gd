@@ -5,7 +5,7 @@ extends RefCounted
 static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
-	var tie_index := _tie_index(str(fixture.get("id", "")))
+	var tie_index := tie_index_of(str(fixture.get("id", "")))
 	var tie := one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
@@ -29,7 +29,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := _extra(seed + 4177, home, away, competition_id, round_id)
+			var et := PoissonModel.extra_time_goals(seed + 4177, home, away,
+				neutral_modifiers(competition_id, round_id))
 			score += et
 			extra = et
 			if home == str(tie.get("home_club_id", "")):
@@ -133,8 +134,9 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
 	if last and goals_home == goals_away and bool(rule.get("extra_time", true)):
-		var et := _extra(seed + 4177, home, str(fixture.get("away_club_id", "")),
-			competition_id, round_id)
+		var et := PoissonModel.extra_time_goals(seed + 4177, home,
+			str(fixture.get("away_club_id", "")),
+			neutral_modifiers(competition_id, round_id))
 		if home == tie_home:
 			goals_home += et.x
 			goals_away += et.y
@@ -246,10 +248,6 @@ static func _leg_date(first_date: String, second_date: String, leg: int) -> Stri
 	return FixtureCalendar.add_days(first_date, 7 * (leg - 1))
 
 
-static func _tie_index(fixture_id: String) -> int:
-	return tie_index_of(fixture_id)
-
-
 static func tie_index_of(fixture_id: String) -> int:
 	var parts := fixture_id.split("-")
 	if parts.size() < 2:
@@ -264,13 +262,6 @@ static func aggregate_level(competition_id: String, round_id: String, tie_index:
 	if tie.is_empty():
 		return true
 	return int(tie.get("home_goals", 0)) == int(tie.get("away_goals", 0))
-
-
-static func _extra(seed: int, home: String, away: String,
-		competition_id: String = "", round_id: String = "") -> Vector2i:
-	var goals := _model(competition_id, round_id, seed, home, away).expected_goals()
-	return Vector2i(_poisson_draw(seed + 31, goals.x / 3.0),
-		_poisson_draw(seed + 61, goals.y / 3.0))
 
 
 static func _model(competition_id: String, round_id: String, seed: int, home: String,
@@ -292,17 +283,3 @@ static func neutral_factor(side: String) -> float:
 	if side == "home":
 		return neutral / PoissonModel.HOME_XG
 	return neutral / PoissonModel.AWAY_XG
-
-
-static func _poisson_draw(seed: int, mean: float) -> int:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var u := rng.randf()
-	var term := exp(-mean)
-	var acc := term
-	var k := 0
-	while u > acc and k < 8:
-		k += 1
-		term *= mean / float(k)
-		acc += term
-	return k
