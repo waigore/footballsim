@@ -11,13 +11,13 @@ static func gated(id: String) -> bool:
 	return id == CREATE or id == CONTINUE or id == BACK
 
 
-static func busy(screen: LeagueScreen) -> bool:
+static func busy(screen: Object) -> bool:
 	if screen == null:
 		return false
 	return screen.get("busy") == true
 
 
-static func claim(screen: LeagueScreen, id: String) -> bool:
+static func claim(screen: Object, id: String) -> bool:
 	if screen == null or not gated(id) or busy(screen):
 		return false
 	screen.set("busy", true)
@@ -26,7 +26,7 @@ static func claim(screen: LeagueScreen, id: String) -> bool:
 	return true
 
 
-static func release(screen: LeagueScreen) -> void:
+static func release(screen: Object) -> void:
 	if not busy(screen):
 		return
 	var was := str(screen.get("busy_door"))
@@ -46,7 +46,7 @@ static func loading(id: String) -> String:
 	return "◌ WAITING"
 
 
-static func mark(screen: LeagueScreen, items: Array) -> void:
+static func mark(screen: Object, items: Array) -> void:
 	if screen == null or not busy(screen):
 		return
 	var work = screen.get("busy_work")
@@ -63,7 +63,7 @@ static func mark(screen: LeagueScreen, items: Array) -> void:
 		item["disabled"] = true
 
 
-static func next(screen: LeagueScreen, id: String, work: Callable) -> bool:
+static func next(screen: Object, id: String, work: Callable) -> bool:
 	if not claim(screen, id):
 		return false
 	screen.set("busy_work", work)
@@ -71,7 +71,7 @@ static func next(screen: LeagueScreen, id: String, work: Callable) -> bool:
 	return true
 
 
-static func hold(screen: LeagueScreen, id: String, work: Callable) -> bool:
+static func hold(screen: Object, id: String, work: Callable) -> bool:
 	if not claim(screen, id):
 		return false
 	work.call()
@@ -79,7 +79,7 @@ static func hold(screen: LeagueScreen, id: String, work: Callable) -> bool:
 	return true
 
 
-static func tick(screen: LeagueScreen) -> void:
+static func tick(screen: Object) -> void:
 	if not busy(screen):
 		return
 	var work = screen.get("busy_work")
