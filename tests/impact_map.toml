@@ -560,6 +560,7 @@ suites = [
   "test_constraint_registry.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
@@ -579,6 +580,7 @@ suites = [
 suites = [
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
@@ -720,6 +722,24 @@ suites = [
 [domains.match_phase_fuzz]
 suites = [
   "test_match_phase_fuzz.gd",
+]
+
+# The handball domain (#825): the box-booking / mark oracle, its plants and the
+# engine's handball path. Its own domain so a handball edit never drags the whole
+# season group into tier 1.
+[domains.handball_constraints]
+suites = [
+  "test_handball_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+]
+
+# The handball Tier B fuzz (#825): a seeded corpus of in/out-of-box handballs
+# with an already-booked offender proves the restart, the mark and the card. Its
+# own domain so a fuzz edit never enters the merge gate.
+[domains.handball_fuzz]
+suites = [
+  "test_handball_fuzz.gd",
 ]
 
 # Impact-map edits only: the map suite itself. Production paths named in the
@@ -1161,6 +1181,10 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/handball_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
@@ -2952,6 +2976,45 @@ domain = "match_phase_constraints"
 [[rules]]
 match = "tools/formal/match_phase/**"
 domain = "match_phase_constraints"
+
+# The handball domain (#825): the box-booking / mark oracle, its plants,
+# registry, model and the engine's `_award_handball` path. Before the broad
+# match_engine catch-all so a handball edit runs its own small suites.
+[[rules]]
+match = "scripts/sim/match_engine/handball_constraints.gd*"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tests/test_handball_constraints.gd*"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tests/test_handball_fuzz.gd*"
+domain = "handball_fuzz"
+
+[[rules]]
+match = "data/handball_constraints.json"
+domain = "handball_constraints"
+
+[[rules]]
+match = "data/handball_constraints.md"
+domain = "handball_constraints"
+
+[[rules]]
+match = "data/handball_plants.json"
+domain = "handball_constraints"
+
+[[rules]]
+match = "docs/handball-constraints.md"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tools/check_handball_constraints.py"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tools/formal/handball/**"
+domain = "handball_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
