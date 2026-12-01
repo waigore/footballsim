@@ -63,10 +63,10 @@ func _ids(report: Dictionary) -> Array:
 func test_the_clean_registry_reads_four_predicates() -> void:
 	var counts := KnockoutConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 4, "the registry should hold four predicates")
-	assert_eq(int(counts["checked"]), 3, "three predicates carry a live oracle tier")
-	assert_eq(int(counts["deferred"]), 1, "the takers law is model-ahead until the oracle lands")
-	assert_eq(KnockoutConstraints.checked_ids().size(), 3,
-		"the oracle checks three predicates; the takers law rides fuzz and Alloy")
+	assert_eq(int(counts["checked"]), 4, "every predicate carries a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(KnockoutConstraints.checked_ids().size(), 4,
+		"the oracle checks four predicates, the takers law included")
 
 
 func test_a_cups_and_uefa_save_is_green() -> void:
@@ -75,7 +75,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
 		"a real season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every live predicate")
+	assert_eq(int(report.get("checked", 0)), 4, "the clean scan did not run every predicate")
 
 
 func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
@@ -101,6 +101,8 @@ func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
 func test_a_planted_breach_trips_its_predicate() -> void:
 	for name in ["redrawn_decider", "decider_on_first_leg", "reading_disagrees"]:
 		_probe(name)
+	for name in ["repeat_taker", "keeper_first", "short_side_extra"]:
+		_probe_takers(name)
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
@@ -139,9 +141,32 @@ func test_an_unknown_scope_fails_closed() -> void:
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
 
 
+func test_the_engine_shootout_obeys_the_takers_law() -> void:
+	var state := _taker_state()
+	var report := KnockoutConstraints.scan("shootout", state)
+	assert_true(bool(report.get("ok", false)),
+		"a lawful shootout reported %s" % JSON.stringify(report.get("breaches")))
+	var orders: Array = state.get("orders", [])
+	assert_eq(orders.size(), 2, "the shootout state named no two sides")
+	for side in range(2):
+		var ids: Array = orders[side]
+		assert_gte(ids.size(), 2, "side %d named too few takers" % side)
+		assert_eq(int(ids[ids.size() - 1]), int((state["keepers"] as Array)[side]),
+			"side %d did not put its keeper last" % side)
+
+
+func test_a_planted_taker_breach_trips_its_predicate() -> void:
+	var state := _taker_state()
+	var kicks: Array = state.get("kicks", [])
+	assert_gte(kicks.size(), 3, "the engine shootout took too few kicks")
+	(kicks[2] as Dictionary)["player_id"] = int((kicks[0] as Dictionary)["player_id"])
+	var report := KnockoutConstraints.scan("shootout", state)
+	assert_true(_ids(report).has("C-KO-04"),
+		"a repeated taker went unreported (got %s)" % str(_ids(report)))
+
+
 func test_rollover_dispatches_the_knockout_domain() -> void:
-	assert_eq(KnockoutConstraints.deferred().size(), 0,
-		"the oracle DEFERRED table stays empty for model-ahead gaps")
+	assert_eq(KnockoutConstraints.deferred().size(), 0, "knockout defers nothing")
 	_fresh("oracle_dispatch")
 	var roll_assert := RolloverConstraints.assert_on_breach
 	var fix_assert := FixturesConstraints.assert_on_breach
@@ -161,6 +186,50 @@ func test_rollover_dispatches_the_knockout_domain() -> void:
 		domains.append(str(row.get("domain", "")))
 	assert_true(domains.has("knockout"),
 		"rollover skipped the knockout domain (got %s)" % str(domains))
+
+
+func _taker_state(seed_value: int = 4702) -> Dictionary:
+	var eng := MatchEngine.new(seed_value)
+	eng.requires_winner = true
+	eng.extra_time_allowed = false
+	eng._begin_shootout()
+	var guard := 0
+	while not eng.shootout_done and guard < 40:
+		guard += 1
+		eng._take_shootout_kick()
+	return KnockoutConstraints.shootout_state(eng)
+
+
+func _break_takers(state: Dictionary, overrides: Dictionary) -> void:
+	var orders: Array = state.get("orders", [])
+	var kicks: Array = state.get("kicks", [])
+	if bool(overrides.get("keeper_first", false)) and (orders[0] as Array).size() > 1:
+		var order: Array = orders[0]
+		var keeper: Variant = order.pop_back()
+		order.push_front(keeper)
+	if bool(overrides.get("repeat_kick", false)) and kicks.size() > 2:
+		(kicks[2] as Dictionary)["player_id"] = int((kicks[0] as Dictionary)["player_id"])
+	if bool(overrides.get("extra_kick", false)):
+		state["limit"] = int(state.get("limit", ShootoutLaw.ROUND)) + 1
+
+
+func _probe_takers(name: String) -> void:
+	var spec := TestPlants.plant(PLANT_PATH, name)
+	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+	var state := _taker_state()
+	var clean := KnockoutConstraints.scan("shootout", state)
+	for raw_id in TestPlants.expected(spec):
+		assert_false(_ids(clean).has(str(raw_id)),
+			"the lawful shootout already reported %s" % raw_id)
+	_break_takers(state, TestPlants.overrides(spec))
+	var after := KnockoutConstraints.scan("shootout", state)
+	for raw_id in TestPlants.expected(spec):
+		if TestPlants.miss(spec):
+			assert_false(_ids(after).has(str(raw_id)),
+				"the control plant was mistaken for a catch of %s" % raw_id)
+		else:
+			assert_true(_ids(after).has(str(raw_id)),
+				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
 
 
 func _probe(name: String) -> void:
