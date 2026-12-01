@@ -10,7 +10,8 @@
     "market",
     "match-report",
     "interest",
-    "knockout"
+    "knockout",
+    "match-phase"
   ],
   "facts": [
     {
@@ -533,7 +534,9 @@
     {
       "id": "C-MATCH-09",
       "owner": "match-report",
-      "cited_by": []
+      "cited_by": [
+        "match-phase"
+      ]
     },
     {
       "id": "C-MATCH-10",
@@ -663,6 +666,61 @@
     {
       "id": "C-CLEAR-04",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-01",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-02",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-03",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-04",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-05",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-06",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-07",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-08",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-09",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-10",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-11",
+      "owner": "match-phase",
       "cited_by": []
     }
   ]

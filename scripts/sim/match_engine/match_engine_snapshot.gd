@@ -51,6 +51,7 @@ func from_dict(d: Dictionary) -> void:
 	clock = d["clock"]
 	half = d["half"]
 	phase = d["phase"]
+	phase_audit = {}
 	restart = d["restart"].duplicate(true)
 	restart_timer = d["restart_timer"]
 	added = d["added"].duplicate()

@@ -342,6 +342,7 @@ suites = [
   "test_extra_time.gd",
   "test_match_contact.gd",
   "test_kicking.gd",
+  "test_match_phase_constraints.gd",
 ]
 
 [domains.teams]
@@ -620,6 +621,7 @@ suites = [
 suites = [
   "test_goal_highlights.gd",
   "test_match_report_constraints.gd",
+  "test_match_phase_constraints.gd",
 ]
 
 # The interest domain (#638): one shortlist across leagues, cups and UEFA, the
@@ -648,6 +650,7 @@ suites = [
   "test_knockout_constraints.gd",
   "test_knockout_decider.gd",
   "test_extra_time.gd",
+  "test_match_phase_constraints.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
   "test_impact_map.gd",
@@ -659,6 +662,24 @@ suites = [
 [domains.knockout_fuzz]
 suites = [
   "test_knockout_fuzz.gd",
+]
+
+# The match-phase domain (#827–#829): the phase machine oracle, the engine
+# commit hooks that dispatch it, and the laws suites that drive a period end.
+# Its own domain so a phase edit never drags the whole season group into tier 1.
+[domains.match_phase_constraints]
+suites = [
+  "test_match_phase_constraints.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+]
+
+# The match-phase Tier B fuzz (#830): seeded legal and near-legal sequences
+# prove the transitions, gates, restarts, score and send-offs. Its own domain so
+# a fuzz edit never enters the merge gate.
+[domains.match_phase_fuzz]
+suites = [
+  "test_match_phase_fuzz.gd",
 ]
 
 # Impact-map edits only: the map suite itself. Production paths named in the
@@ -2546,6 +2567,45 @@ domain = "knockout_constraints"
 [[rules]]
 match = "tools/formal/knockout/**"
 domain = "knockout_constraints"
+
+# The match-phase domain (#827–#830): the phase oracle, its plants, registry,
+# model and the engine commit hooks. Before the broad sim catch-alls so a phase
+# edit runs its own small suites instead of the whole engine or season group.
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_phase_fuzz.gd*"
+domain = "match_phase_fuzz"
+
+[[rules]]
+match = "data/match_phase_constraints.json"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "data/match_phase_constraints.md"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "data/match_phase_plants.json"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "docs/match-phase-constraints.md"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tools/check_match_phase_constraints.py"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tools/formal/match_phase/**"
+domain = "match_phase_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
