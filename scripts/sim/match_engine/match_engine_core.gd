@@ -149,6 +149,7 @@ var stoppage_seq := 0
 var clock = 0.0
 var half = 1
 var phase = "play"
+var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
 

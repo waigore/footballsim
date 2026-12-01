@@ -138,6 +138,7 @@ func _score_goal(conceding_team: int) -> void:
 	if scorer != null:
 		_add_involvement(scorer, "goal", "Goal", scorer.pos)
 	ball.assist_id = -1
+	MatchPhaseConstraints.audit("goal", self)
 
 
 func _assister_for(scorer: Variant, scoring_team: int) -> Variant:

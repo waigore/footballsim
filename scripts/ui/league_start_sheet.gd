@@ -21,6 +21,8 @@ const CREATE_W := 240.0
 const CREATE_H := 46.0
 const CREATE_EDGE := 8.0
 
+const TAIL_LIP := 4.0
+
 var cache := {}
 
 var hints := DateHints.new()
@@ -32,6 +34,8 @@ var load_board := StartBoard.new()
 var board: StartBoard = wizard_board
 
 var error_line := ""
+
+var reserved := 0.0
 
 
 static func _league_groups(comps: Array) -> Array:
@@ -116,25 +120,46 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "caption",
 			"label": "NOT IN THIS SEED", "rect": Rect2(24.0, y, w, toggle_h)})
 	y += toggle_h + MODE_AFTER
-	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
-		"rect": Rect2(24.0, y, w * 0.48, toggle_h), "selected": str(view.get("calendar_mode", "")) == "real"})
-	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
-		"rect": Rect2(24.0 + w * 0.52, y, w * 0.48, toggle_h), "selected": str(view.get("calendar_mode", "")) == "generated"})
-	y += toggle_h + MODE_AFTER
-	items.append({"id": "adv:fixture_days", "kind": "choice", "label": "FIXTURE DAYS",
-		"rect": Rect2(24.0, y, w * 0.48, toggle_h), "selected": str(view.get("advance_mode", "")) == "fixture_days"})
-	items.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
-		"rect": Rect2(24.0 + w * 0.52, y, w * 0.48, toggle_h), "selected": str(view.get("advance_mode", "")) == "every_day"})
-	y += toggle_h + ADVANCE_AFTER
-	items.append(create_item(vp, y, w, touch))
+	var mode_y: float = y
+	var advanced_y: float = y + toggle_h + MODE_AFTER
+	var door_y: float = advanced_y + toggle_h + ADVANCE_AFTER
+	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
+	var bar: float = 0.0
+	if door_y + door_h > vp.y - CREATE_EDGE:
+		var band_top: float = vp.y - bar_h(touch)
+		door_y = vp.y - TAIL_LIP - door_h
+		if mode_y < vp.y and advanced_y + toggle_h > band_top:
+			advanced_y = door_y - ADVANCE_AFTER - toggle_h
+			mode_y = advanced_y - MODE_AFTER - toggle_h
+			bar = vp.y - mode_y
+	var pinned := bar > 0.0
+	reserved = bar
+	var tail: Array = []
+	tail.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
+		"rect": Rect2(24.0, mode_y, w * 0.48, toggle_h),
+		"selected": str(view.get("calendar_mode", "")) == "real", "pinned": pinned})
+	tail.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
+		"rect": Rect2(24.0 + w * 0.52, mode_y, w * 0.48, toggle_h),
+		"selected": str(view.get("calendar_mode", "")) == "generated", "pinned": pinned})
+	tail.append({"id": "adv:fixture_days", "kind": "choice", "label": "FIXTURE DAYS",
+		"rect": Rect2(24.0, advanced_y, w * 0.48, toggle_h),
+		"selected": str(view.get("advance_mode", "")) == "fixture_days", "pinned": pinned})
+	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
+		"rect": Rect2(24.0 + w * 0.52, advanced_y, w * 0.48, toggle_h),
+		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
+	var door := create_item(vp, door_y, w, touch, bar)
+	if pinned:
+		items.append(door)
+	items.append_array(tail)
+	if not pinned:
+		items.append(door)
 	items.append(LeagueExtra.back_item(touch))
 	board = wizard_board
 	board.view = view
 	board.hints = hints
-	board.extras = [
-		{"label": "FIXTURES", "rect": Rect2(24.0, y - ADVANCE_AFTER - toggle_h - MODE_AFTER
-			- 8.0, w * 0.48, 10.0)},
-		{"label": "ADVANCE", "rect": Rect2(24.0, y - ADVANCE_AFTER - 8.0, w * 0.48, 10.0)},
+	board.extras = [] if pinned else [
+		{"label": "FIXTURES", "rect": Rect2(24.0, mode_y - 16.0, w * 0.48, 10.0)},
+		{"label": "ADVANCE", "rect": Rect2(24.0, advanced_y - 16.0, w * 0.48, 10.0)},
 	]
 	board.settle(items, _field_live(view))
 	return items
@@ -147,16 +172,18 @@ static func cup_ready(view: Dictionary, country: String) -> bool:
 	return false
 
 
-static func create_item(vp: Vector2, y: float, w: float, touch: bool) -> Dictionary:
+static func create_item(vp: Vector2, y: float, w: float, touch: bool, bar: float = 0.0) -> Dictionary:
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var door_w: float = minf(CREATE_W, w)
-	if y + door_h <= vp.y - CREATE_EDGE:
+	if bar <= 0.0 and y + door_h <= vp.y - CREATE_EDGE:
 		return {"id": "create", "kind": "button", "label": "CREATE SEASON",
 			"rect": Rect2(24.0, y, door_w, door_h), "primary": true}
-	var bar: float = bar_h(touch)
+	var reserved: float = bar_h(touch) if bar <= 0.0 else bar
+	var top: float = vp.y - TAIL_LIP - door_h
+	if bar <= 0.0:
+		top = vp.y - reserved + (reserved - door_h) * 0.5
 	return {"id": "create", "kind": "button", "label": "CREATE SEASON", "primary": true,
-		"pinned": true, "bar": bar,
-		"rect": Rect2(24.0, vp.y - bar + (bar - door_h) * 0.5, door_w, door_h)}
+		"pinned": true, "bar": reserved, "rect": Rect2(24.0, top, door_w, door_h)}
 
 
 static func bar_h(touch: bool) -> float:
@@ -236,7 +263,7 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", 0.0, true,
 		bool(view.get("touch", false)), false)
 	if str(view.get("error", "")) != "":
-		var bar: float = bar_h(bool(view.get("touch", false)))
+		var bar: float = reserved if reserved > 0.0 else bar_h(bool(view.get("touch", false)))
 		UiChrome.text(c, Vector2(24.0, vp.y - bar - 8.0), str(view["error"]), 12,
 			UiChrome.C_DANGER, fonts["med"])
 
