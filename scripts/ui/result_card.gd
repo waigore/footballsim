@@ -181,20 +181,15 @@ func _layout_events(events: Array, rooms: Array) -> void:
 		var x := EDGE if side == "home" else EDGE + maxf(room, 0.0) + 12.0
 		line.position = Vector2(x, KYLE + float(row) * LINE_H)
 		line.show_event(entry, room)
-	_hide_from(_lines, shown)
+	BoardPool.hide_tail(_lines, shown)
 
 
 func _hide_events() -> void:
-	_hide_from(_lines, 0)
+	BoardPool.hide_tail(_lines, 0)
 
 
 func _hide_heads() -> void:
-	_hide_from(_heads, 0)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+	BoardPool.hide_tail(_heads, 0)
 
 
 func _head(index: int) -> Label:

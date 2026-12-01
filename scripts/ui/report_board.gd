@@ -51,7 +51,7 @@ func _init() -> void:
 		_captions.append(WikiText.label(self, "Caption%d" % i,
 			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"text")))
 	_hide_header()
-	_hide_from(_captions, 0)
+	BoardPool.hide_tail(_captions, 0)
 
 
 func settle(items: Array, vp: Vector2) -> void:
@@ -59,7 +59,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	if names != null:
 		names.clear()
 	_hide_header()
-	_hide_from(_captions, 0)
+	BoardPool.hide_tail(_captions, 0)
 	var used := {"head": 0, "result": 0, "news": 0, "play": 0, "note": 0}
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
@@ -86,12 +86,12 @@ func settle(items: Array, vp: Vector2) -> void:
 				strip_items.append(item)
 	strip.settle(strip_items, view.get("fixture", {}) if view.get("fixture", {}) is Dictionary
 		else {}, [float(places["w"]), float(places["w"])])
-	_hide_from(_head_labels, used["head"])
-	_hide_from(_head_rules, used["head"])
-	_hide_from(_notes, used["note"])
-	_hide_from(_results, used["result"])
-	_hide_from(_news, used["news"])
-	_hide_from(_plays, used["play"])
+	BoardPool.hide_tail(_head_labels, used["head"])
+	BoardPool.hide_tail(_head_rules, used["head"])
+	BoardPool.hide_tail(_notes, used["note"])
+	BoardPool.hide_tail(_results, used["result"])
+	BoardPool.hide_tail(_news, used["news"])
+	BoardPool.hide_tail(_plays, used["play"])
 	if names != null:
 		for zone in strip.name_zones():
 			names.add(zone["rect"] as Rect2, str(zone["club_id"]))
@@ -303,8 +303,3 @@ func _play_panel(index: int) -> Panel:
 		add_child(panel)
 		_plays.append(panel)
 	return _plays[index] as Panel
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false

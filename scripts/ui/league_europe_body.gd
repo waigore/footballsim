@@ -48,10 +48,10 @@ func settle(items: Array, vp: Vector2) -> void:
 				note.position = rect.position
 				note.size = Vector2(rect.size.x, float(NOTE_SIZE) * 1.4)
 				note.visible = true
-	_hide_from(_cards, used["card"])
-	_hide_from(_captions, used["caption"])
-	_hide_from(_chips, used["chip"])
-	_hide_from(_notes, used["note"])
+	BoardPool.hide_tail(_cards, used["card"])
+	BoardPool.hide_tail(_captions, used["caption"])
+	BoardPool.hide_tail(_chips, used["chip"])
+	BoardPool.hide_tail(_notes, used["note"])
 	strip.position = Vector2.ZERO
 	strip.size = Vector2(vp.x, maxf(size.y, vp.y))
 	strip.settle(plan)
@@ -59,11 +59,6 @@ func settle(items: Array, vp: Vector2) -> void:
 
 func name_zones() -> Array:
 	return strip.name_zones()
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _card(index: int) -> EuropeCard:
