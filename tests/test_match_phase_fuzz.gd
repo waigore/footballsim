@@ -147,11 +147,17 @@ func _plant_cases() -> Array:
 			"oracle": "offside"},
 		{"name": "two_whistles", "id": MatchPhaseOffside.ID_ONE_WHISTLE,
 			"oracle": "offside"},
+		{"name": "offside_whistle_no_involvement", "id": MatchPhaseOffside.ID_INVOLVEMENT,
+			"oracle": "offside"},
+		{"name": "offside_block_reset", "id": MatchPhaseOffside.ID_RESET,
+			"oracle": "offside"},
+		{"name": "offside_direct_restart", "id": MatchPhaseOffside.ID_RESTART,
+			"oracle": "offside"},
 	]
 
 
 func _offside_plant_ids(name: String) -> Array:
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var eng := _probe()
 	var passer = null
@@ -189,8 +195,25 @@ func _offside_plant_ids(name: String) -> Array:
 			found = MatchPhaseOffside.audit(eng, "restart", {"kind": "free_kick"})
 		"two_whistles":
 			runner.offside_flag = true
-			found = MatchPhaseOffside.audit(eng, "whistle")
-	MatchPhaseOffside.enabled = false
+			found = MatchPhaseOffside.audit(eng, "whistle", {"reason": "challenge",
+				"player": passer.id})
+		"offside_whistle_no_involvement":
+			found = MatchPhaseOffside.position_only_whistle(false)
+		"offside_block_reset":
+			runner.offside_flag = true
+			eng.offside_phase_team = 0
+			var before: int = int(eng.offside_phases)
+			eng.offside_phase_team = -1
+			found = MatchPhaseOffside.audit(eng, "keep", {"phase_team": 0,
+				"flags": [int(runner.id)]})
+			eng.offside_phases = before
+		"offside_direct_restart":
+			var phases: int = int(eng.offside_phases)
+			eng.offside_phases = phases + 1
+			found = MatchPhaseOffside.audit(eng, "exempt", {"kind": "corner",
+				"phases": phases})
+			eng.offside_phases = phases
+	MatchPhaseConstraints.enabled = false
 	var out: Array = []
 	for item in found:
 		var id := str(Dictionary(item).get("id", ""))

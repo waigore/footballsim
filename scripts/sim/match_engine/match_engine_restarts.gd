@@ -170,6 +170,7 @@ func _arrange_corner(team: int, corner: Vector2) -> void:
 func _execute_restart() -> void:
 	var kind: String = restart["type"]
 	var team: int = restart["team"]
+	var phases_before: int = int(offside_phases)
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker == null or taker.sent_off:
 		taker = _nearest_teammate_to(restart["pos"], team, true)
@@ -241,6 +242,7 @@ func _execute_restart() -> void:
 			_take_penalty(taker, team)
 		_:
 			_claim_ball(taker)
+	MatchPhaseOffside.audit(self, "exempt", {"kind": kind, "phases": phases_before})
 
 func _take_penalty(taker: Player, team: int) -> void:
 	var side = 1.0 if rng.randf() < 0.5 else -1.0

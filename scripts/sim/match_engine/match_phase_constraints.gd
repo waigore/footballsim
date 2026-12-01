@@ -22,7 +22,10 @@ const ID_RESTART := "C-PHASE-04"
 const ID_SCORE := "C-PHASE-05"
 const ID_SENDOFF := "C-PHASE-06"
 
-static var enabled := false
+static var enabled := false:
+	set(value):
+		enabled = value
+		MatchPhaseOffside.enabled = value
 static var assert_on_breach := false
 static var _log: Array = []
 
