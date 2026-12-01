@@ -32,6 +32,15 @@ suites = [
   "test_match_floor.gd",
 ]
 
+# Void form rows and a short-side watch. Narrow so those edits do not pull the
+# 42-suite league domain past the tier-1 five minutes.
+[domains.floor_reads]
+suites = [
+  "test_match_floor.gd",
+  "test_form_guide.gd",
+  "test_ui_result_lines.gd",
+]
+
 # The readings a match summary carries: the frame a shot struck, the pass a
 # defender cut out, the momentum a side is carrying and the stored rating. They
 # sit beside the laws they are read from, so the laws still run with them.
@@ -1228,12 +1237,36 @@ match = "scripts/sim/match_engine/match_engine_clock.gd*"
 domain = "match_laws"
 
 [[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "pre_match"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
 match = "scripts/sim/league/lineup_*.gd*"
 domain = "lineup_constraints"
 
 # The seven-player floor (#856): the shared rule, the league gate and the engine
 # abandon. Before the league_* / match_engine catch-alls so a floor edit runs
 # its own suite instead of the whole season or engine group.
+[[rules]]
+match = "scripts/data/league_form_guide.gd*"
+domain = "floor_reads"
+
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
+domain = "floor_reads"
+
+[[rules]]
+match = "scripts/ui/result_card.gd*"
+domain = "floor_reads"
+
 [[rules]]
 match = "scripts/sim/shared/match_floor.gd*"
 domain = "match_laws"
