@@ -32,9 +32,9 @@ func settle(items: Array, vp: Vector2) -> void:
 					"bid", "term", "check", "step":
 				_row_at(_row(used["row"]), rect, kind, item)
 				used["row"] += 1
-	_hide_from(_labels, used["label"])
-	_hide_from(_rows, used["row"])
-	_hide_from(_doors, used["door"])
+	BoardPool.hide_tail(_labels, used["label"])
+	BoardPool.hide_tail(_rows, used["row"])
+	BoardPool.hide_tail(_doors, used["door"])
 
 
 func _row_at(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) -> void:
@@ -175,11 +175,6 @@ func _door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
 	label.add_theme_color_override("font_color", ink)
 	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
 		rect.size.y * 0.5 + SheetRow.RISE)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _label(index: int) -> Label:

@@ -77,14 +77,14 @@ func settle(items: Array) -> void:
 				chip.position = rect.position
 				chip.size = rect.size
 				chip.show_text(str(item.get("label", "")))
-	_hide_from(_notes, notes)
-	_hide_from(_bands, bands)
-	_hide_from(_rules, bands)
-	_hide_from(_heads, heads)
-	_hide_from(_head_subs, heads)
-	_hide_from(_head_rules, heads)
-	_hide_from(_ties, ties)
-	_hide_from(_chips, chips)
+	BoardPool.hide_tail(_notes, notes)
+	BoardPool.hide_tail(_bands, bands)
+	BoardPool.hide_tail(_rules, bands)
+	BoardPool.hide_tail(_heads, heads)
+	BoardPool.hide_tail(_head_subs, heads)
+	BoardPool.hide_tail(_head_rules, heads)
+	BoardPool.hide_tail(_ties, ties)
+	BoardPool.hide_tail(_chips, chips)
 
 
 func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
@@ -99,7 +99,8 @@ func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 
 func _head_at(index: int, rect: Rect2) -> void:
 	var name_label := _heads[index] as Label
-	name_label.position = Vector2(rect.position.x, rect.position.y + 12.0 - _ascent(name_label, HEAD_SIZE))
+	name_label.position = Vector2(rect.position.x,
+		rect.position.y + 12.0 - _ascent(name_label, HEAD_SIZE))
 	name_label.size = Vector2(maxf(rect.size.x, 0.0), float(HEAD_SIZE) * 1.4)
 	var sub := _head_subs[index] as Label
 	sub.position = Vector2(rect.position.x, rect.position.y + 24.0 - _ascent(sub, HEAD_SUB_SIZE))
@@ -112,11 +113,6 @@ func _head_at(index: int, rect: Rect2) -> void:
 func _note_at(label: Label, rect: Rect2, px: int) -> void:
 	label.position = Vector2(rect.position.x, rect.position.y + 14.0 - _ascent(label, px))
 	label.size = Vector2(maxf(rect.size.x, 0.0), float(px) * 1.4)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _note(index: int) -> Label:

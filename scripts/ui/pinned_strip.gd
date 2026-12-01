@@ -49,14 +49,14 @@ func _door_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := panel.get_node("Text") as Label
 	var kind := str(item.get("kind", ""))
 	if kind == "band":
-		panel.add_theme_stylebox_override("panel", _box(Color(UiTheme.color(&"bg"), 0.97), 0,
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(UiTheme.color(&"bg"), 0.97), 0,
 			Color(0, 0, 0, 0), 1))
 		label.visible = false
 		panel.visible = true
 		return
 	if kind == "choice":
 		var on := bool(item.get("selected", false))
-		panel.add_theme_stylebox_override("panel", _box(
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(
 			UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel_light"), 6,
 			UiTheme.color(&"gold") if on else UiTheme.color(&"border"), 1))
 		label.add_theme_color_override("font_color",
@@ -65,7 +65,7 @@ func _door_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
 			rect.size.y * 0.5 + RISE)
 	elif kind == "chip":
-		panel.add_theme_stylebox_override("panel", _box(UiTheme.color(&"panel_light"), 5,
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel_light"), 5,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
@@ -82,12 +82,12 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 	var enabled := not bool(item.get("disabled", false))
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(BUTTON_SIZE))
 	if not enabled:
-		panel.add_theme_stylebox_override("panel", _box(UiTheme.color(&"panel"), 7,
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel"), 7,
 			UiTheme.color(&"border"), 1))
 		label.add_theme_color_override("font_color",
 			Color(UiTheme.color(&"dim"), 0.55))
 	else:
-		panel.add_theme_stylebox_override("panel", _box(
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(
 			UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), 7,
 			Color(UiTheme.color(&"gold"), 0.85) if primary else Color(0, 0, 0, 0),
 			1 if primary else 0))
@@ -122,13 +122,3 @@ func _rect(node_name: String, colour: Color) -> ColorRect:
 
 static func _band_edge() -> Color:
 	return Color(UiTheme.color(&"text"), 0.08)
-
-
-static func _box(fill: Color, radius: int, edge: Color, width: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	if width > 0:
-		box.border_color = edge
-		box.set_border_width_all(width)
-	return box

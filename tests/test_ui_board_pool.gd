@@ -4,7 +4,21 @@ extends GdToolsTest
 const POOL := "scripts/ui/board_pool.gd"
 
 const BOARDS := [
+	"scripts/ui/cup_draw_board.gd",
+	"scripts/ui/cup_list.gd",
+	"scripts/ui/cup_tie_list.gd",
+	"scripts/ui/interest_board.gd",
+	"scripts/ui/league_body.gd",
 	"scripts/ui/league_calendar_board.gd",
+	"scripts/ui/league_europe_body.gd",
+	"scripts/ui/league_panel_view.gd",
+	"scripts/ui/market_board.gd",
+	"scripts/ui/pinned_strip.gd",
+	"scripts/ui/plan_row_strip.gd",
+	"scripts/ui/report_board.gd",
+	"scripts/ui/result_card.gd",
+	"scripts/ui/result_event_list.gd",
+	"scripts/ui/start_board.gd",
 	"scripts/ui/stats_board.gd",
 	"scripts/ui/system_board.gd",
 	"scripts/ui/table_board.gd",
@@ -18,6 +32,7 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		"static func hide_tail(",
 		"static func plate(",
 		"static func leaf(",
+		"static func league_badges(",
 		"static func chip(",
 		"static func chip_at(",
 	]:
@@ -25,8 +40,19 @@ func test_the_board_pool_is_the_only_copy() -> void:
 	for path in BOARDS:
 		var board := FileAccess.get_file_as_string(path)
 		assert_false(board.is_empty(), "%s did not load" % path)
-		for helper in ["func _hide_from(", "func _box(", "func _text("]:
+		for helper in ["func _hide_from(", "func _box(", "func _text(", "_league_badge"]:
 			assert_eq(board.find(helper), -1, "%s still copies %s" % [path, helper])
+
+
+func test_the_league_badges_join_names_behind_a_uefa_toggle() -> void:
+	assert_eq(BoardPool.league_badges("PL"), PLRepository.shared().competition_name("PL"),
+		"the badge lost its single competition")
+	assert_eq(BoardPool.league_badges(""), "PL", "an empty badge lost its fallback")
+	var both := BoardPool.league_badges("PL", "on")
+	for cid in LeagueUefa.IDS:
+		assert_true(both.contains(str(cid)), "the badge dropped uefa %s" % str(cid))
+	assert_true(both.begins_with(PLRepository.shared().competition_name("PL")),
+		"the badge put uefa ahead of the domestic league")
 
 
 func test_the_tail_hides_only_the_unused_pool() -> void:
