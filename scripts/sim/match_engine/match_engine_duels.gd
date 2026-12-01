@@ -155,7 +155,7 @@ func _award_foul(fouler, victim) -> void:
 	elif card == "red":
 		stats[fouler.team]["red"] += 1
 	if card != "":
-		_send_off_or_book(fouler, card)
+		_send_off_or_book(fouler, card, "penalty" if box else "free_kick")
 	var spot = victim.pos
 	if box:
 		spot = Vector2(PEN_D if fouler.team == 1 else L - PEN_D, W * 0.5)
@@ -172,6 +172,13 @@ func _award_foul(fouler, victim) -> void:
 
 func _award_handball(q) -> void:
 	var box: bool = in_penalty_box(q.pos, q.team)
+	var keeper: bool = bool(q.is_gk)
+	var already: bool = q.yellow > 0
+	if keeper and box:
+		_audit_handball(q, {"keeper": true, "in_box": true, "awarded": false,
+			"restart": "", "pos_x": q.pos.x, "pos_y": q.pos.y, "card": "",
+			"already_booked": already, "sent_off": false})
+		return
 	var attack: int = 1 - q.team
 	stats[q.team]["handballs"] += 1
 	q.stats["handballs"] = int(q.stats.get("handballs", 0)) + 1
@@ -180,14 +187,40 @@ func _award_handball(q) -> void:
 	ball.last_touch_team = q.team
 	possession_team = attack
 	_flash(0.4)
+	var card := ""
+	if box:
+		card = _book_handball(q)
 	_emit("handball", _narrate("handball", {"player": q.name, "penalty": box}), attack, q)
 	_add_involvement(q, "handball", "Handball", q.pos)
 	if box:
-		_start_restart("penalty", attack, q.pos, 3.6)
+		var spot := Vector2(L - PEN_D if teams[attack]["dir"] == 1 else PEN_D, W * 0.5)
+		_start_restart("penalty", attack, spot, 3.6)
 	else:
 		_start_restart("free_kick", attack, q.pos, 2.6)
+	var at: Vector2 = restart.get("pos", Vector2.ZERO)
+	_audit_handball(q, {"keeper": keeper, "in_box": box, "awarded": true,
+		"restart": str(restart.get("type", "")), "pos_x": at.x, "pos_y": at.y,
+		"card": card, "already_booked": already, "sent_off": bool(q.sent_off)})
 
-func _send_off_or_book(p, card: String) -> void:
+
+func _book_handball(q: Player) -> String:
+	q.yellow += 1
+	stats[q.team]["yellow"] += 1
+	var card := "yellow"
+	if q.yellow >= 2:
+		card = "red_second"
+	_send_off_or_book(q, card, "penalty")
+	return card
+
+
+func _audit_handball(q: Player, record: Dictionary) -> void:
+	if not HandballConstraints.enabled:
+		return
+	record["defending_dir"] = int(teams[q.team]["dir"])
+	HandballConstraints.audit("handball", record)
+
+
+func _send_off_or_book(p, card: String, restart: String = "") -> void:
 	var line: String = _narrate("card", {"player": p.name, "card": card})
 	if card == "yellow":
 		_emit("card", line, p.team, p)
@@ -204,7 +237,7 @@ func _send_off_or_book(p, card: String) -> void:
 		_touch_squad()
 		_emit("card", line, p.team, p)
 		_remove_body(p)
-	stoppage_events += 1
+	_credit_stoppage("card", restart)
 
 	manager.on_event("card", {"team": p.team, "red": card != "yellow"})
 

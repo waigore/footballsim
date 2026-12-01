@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["kickoff", "full_time", "et_start"]
+const SCOPES := ["kickoff", "full_time", "et_start", "removal"]
 const DOMAIN := "substitutions"
 
 const ID_BENCH := "C-SUB-01"
@@ -11,6 +11,8 @@ const ID_CHANGES := "C-SUB-02"
 const ID_WINDOWS := "C-SUB-03"
 const ID_INJURY := "C-SUB-04"
 const ID_EXTRA := "C-SUB-05"
+const ID_KEEPER := "C-SUB-06"
+const ID_COVER := "C-SUB-07"
 
 static var assert_on_breach := true
 
@@ -42,6 +44,10 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"players_on": len(starters) if starters is Array else 0,
 		"emergency_gk_window": false,
 		"concussion_extra": false,
+		"keeper_on": true,
+		"cover_kind": "",
+		"cover_changes": 0,
+		"cover_windows": 0,
 	}
 	for key in extra:
 		state[key] = extra[key]
@@ -57,6 +63,8 @@ static func audit(scope: String, state: Dictionary) -> Dictionary:
 	found.append_array(_windows(state))
 	found.append_array(_injury(state))
 	found.append_array(_extra(state))
+	found.append_array(_keeper(state))
+	found.append_array(_cover(state))
 	return _finish(scope, found)
 
 
@@ -134,12 +142,38 @@ static func _extra(state: Dictionary) -> Array:
 	return found
 
 
+static func _keeper(state: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(state.get("keeper_on", true)):
+		found.append(breach(ID_KEEPER, "the side holds no body in the keeper slot"))
+	return found
+
+
+static func _cover(state: Dictionary) -> Array:
+	var found: Array = []
+	var kind := str(state.get("cover_kind", ""))
+	if kind == "stand_in":
+		if int(state.get("cover_changes", 0)) != 0:
+			found.append(breach(ID_COVER, "a stand-in promotion spent a change"))
+		if int(state.get("cover_windows", 0)) != 0:
+			found.append(breach(ID_COVER, "a stand-in promotion spent a window"))
+	elif kind == "bench_keeper":
+		if int(state.get("cover_changes", 0)) != 1:
+			found.append(breach(ID_COVER,
+				"a bench keeper came on without spending one change"))
+		if int(state.get("cover_windows", 0)) != 0:
+			found.append(breach(ID_COVER, "a bench keeper came on and spent a window"))
+	elif kind != "":
+		found.append(breach(ID_COVER, "the keeper cover is unknown: %s" % kind))
+	return found
+
+
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("substitutions")
 
 
 static func checked_ids() -> Array:
-	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA]
+	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA, ID_KEEPER, ID_COVER]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

@@ -1,0 +1,93 @@
+extends GdToolsTest
+
+
+const POOL := "scripts/ui/board_pool.gd"
+
+const BOARDS := [
+	"scripts/ui/league_calendar_board.gd",
+	"scripts/ui/stats_board.gd",
+	"scripts/ui/system_board.gd",
+	"scripts/ui/table_board.gd",
+]
+
+
+func test_the_board_pool_is_the_only_copy() -> void:
+	var text := FileAccess.get_file_as_string(POOL)
+	assert_false(text.is_empty(), "the board pool module did not load")
+	for helper in [
+		"static func hide_tail(",
+		"static func plate(",
+		"static func leaf(",
+		"static func chip(",
+		"static func chip_at(",
+	]:
+		assert_true(text.contains(helper), "the board pool module lost %s" % helper)
+	for path in BOARDS:
+		var board := FileAccess.get_file_as_string(path)
+		assert_false(board.is_empty(), "%s did not load" % path)
+		for helper in ["func _hide_from(", "func _box(", "func _text("]:
+			assert_eq(board.find(helper), -1, "%s still copies %s" % [path, helper])
+
+
+func test_the_tail_hides_only_the_unused_pool() -> void:
+	var pool: Array = [Control.new(), Control.new(), Panel.new()]
+	BoardPool.hide_tail(pool, 1)
+	assert_true((pool[0] as Control).visible, "the used head was hidden")
+	assert_false((pool[1] as Control).visible, "the tail kept an unused node")
+	assert_false((pool[2] as Control).visible, "the tail kept its last node")
+	BoardPool.hide_tail(pool, 0)
+	assert_false((pool[0] as Control).visible, "an empty pool kept its head")
+	(pool[2] as Control).visible = true
+	BoardPool.hide_tail(pool, 3)
+	assert_true((pool[2] as Control).visible, "a full pool hid its tail")
+	for node in pool:
+		(node as Control).free()
+
+
+func test_the_plate_keeps_the_corner_and_border() -> void:
+	var box := BoardPool.plate(Color.BLACK, 6, Color.WHITE)
+	assert_eq(box.bg_color, Color.BLACK, "the plate lost its fill")
+	assert_eq(box.corner_radius_top_left, 6, "the plate lost its radius")
+	assert_eq(box.border_width_left, 1, "the plate lost its default edge")
+	assert_eq(box.border_color, Color.WHITE, "the plate lost its edge colour")
+	var plain := BoardPool.plate(Color.RED, 3, Color.GREEN, 0)
+	assert_eq(plain.border_width_left, 0, "the plate drew an edge at width zero")
+
+
+func test_the_leaf_pools_one_labelled_control() -> void:
+	var pool: Array = []
+	var host := Control.new()
+	add_child(host)
+	var leaf := BoardPool.leaf(pool, host, 0, "Caption", 11, true, &"dim")
+	assert_eq(leaf.name, "Caption0", "the leaf lost its pool name")
+	assert_eq(leaf.get_parent(), host, "the leaf lost its parent")
+	assert_eq(leaf.get_theme_font_size("font_size"), 11, "the leaf lost its size")
+	assert_eq(pool.size(), 1, "the leaf did not pool one entry")
+	leaf.visible = false
+	var again := BoardPool.leaf(pool, host, 0, "Caption", 11, true, &"dim")
+	assert_true(again.visible, "the reused leaf stayed hidden")
+	assert_eq(pool.size(), 1, "the leaf pooled a second copy")
+	host.free()
+
+
+func test_the_chip_pools_its_centred_text() -> void:
+	var pool: Array = []
+	var host := Control.new()
+	add_child(host)
+	var chip := BoardPool.chip(pool, host, 0, 10, &"soft")
+	assert_eq(chip.name, "Chip0", "the chip lost its pool name")
+	assert_eq(chip.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the chip took the mouse")
+	var label := chip.get_node("Text") as Label
+	assert_not_null(label, "the chip lost its text")
+	assert_eq(label.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER, "the chip lost its centring")
+	assert_eq(label.get_theme_font_size("font_size"), 10, "the chip lost its size")
+	BoardPool.chip_at(chip, Rect2(4.0, 6.0, 40.0, 20.0), "AUTO", true, 6)
+	assert_eq(chip.position, Vector2(4.0, 6.0), "the chip lost its rect")
+	assert_eq(chip.size, Vector2(40.0, 20.0), "the chip lost its size")
+	assert_eq(label.text, "AUTO", "the chip lost its label")
+	var box := chip.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(box.bg_color, UiTheme.color(&"gold").darkened(0.1), "the on chip lost its gold")
+	BoardPool.chip_at(chip, Rect2(4.0, 6.0, 40.0, 20.0), "OFF", false, 6)
+	box = chip.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(box.bg_color, UiTheme.color(&"panel"), "the off chip lost its panel")
+	host.free()

@@ -35,6 +35,21 @@
       "tiers": ["A", "C"],
       "scope": "et_start",
       "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-06",
+      "text": "At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal.",
+      "tiers": ["A", "C"],
+      "scope": "removal",
+      "owner": "substitutions",
+      "cites": ["C-LINEUP-03", "C-LINEUP-04"]
+    },
+    {
+      "id": "C-SUB-07",
+      "text": "A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window.",
+      "tiers": ["A", "C"],
+      "scope": "removal",
+      "owner": "substitutions"
     }
   ]
 }

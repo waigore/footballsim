@@ -1,0 +1,56 @@
+class_name BoardPool
+extends RefCounted
+
+
+static func hide_tail(pool: Array, used: int) -> void:
+	for i in range(used, pool.size()):
+		(pool[i] as Control).visible = false
+
+
+static func plate(fill: Color, radius: int, edge: Color, width: int = 1) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(radius)
+	if width > 0:
+		box.border_color = edge
+		box.set_border_width_all(width)
+	return box
+
+
+static func leaf(pool: Array, parent: Node, index: int, node_name: String, px: int,
+		bold: bool, ink: StringName) -> Label:
+	while pool.size() <= index:
+		var label := WikiText.label(parent, "%s%d" % [node_name, pool.size()], px, bold,
+			UiTheme.color(ink))
+		pool.append(label)
+	var out: Label = pool[index]
+	out.visible = true
+	return out
+
+
+static func chip(pool: Array, parent: Node, index: int, px: int, ink: StringName) -> Panel:
+	while pool.size() <= index:
+		var panel := Panel.new()
+		panel.name = "Chip%d" % pool.size()
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := WikiText.label(panel, "Text", px, true, UiTheme.color(ink))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		parent.add_child(panel)
+		pool.append(panel)
+	return pool[index] as Panel
+
+
+static func chip_at(panel: Panel, rect: Rect2, text: String, on: bool, radius: int) -> void:
+	panel.visible = true
+	panel.position = rect.position
+	panel.size = rect.size
+	var fill: Color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
+	var edge: Color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
+	panel.add_theme_stylebox_override("panel", plate(fill, radius, edge))
+	var label := panel.get_node("Text") as Label
+	label.text = text
+	label.position = Vector2.ZERO
+	label.size = rect.size
+	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
+	WikiText.fill_color(label, ink)
