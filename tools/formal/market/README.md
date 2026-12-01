@@ -31,6 +31,14 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-PRIZE-02 | `prize02`, `C_PRIZE_02` |
 | C-CLEAR-02 | `clear02`, `C_CLEAR_02` |
 | C-CLEAR-04 | `clear04`, `C_CLEAR_04` |
+| C-FFP-04 | `ffp04`, `C_FFP_04` |
+| C-FFP-05 | `ffp05`, `C_FFP_05` |
+| C-FFP-06 | `ffp06`, `C_FFP_06` |
+| C-FFP-07 | `C_FFP_07` |
+| C-FFP-08 | `ffp08`, `C_FFP_08` |
+| C-FFP-09 | `C_FFP_09` |
+| C-FFP-10 | `C_FFP_10` |
+| C-FFP-11 | `ffp11`, `C_FFP_11` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
 `Event`, `Registration`, `Rollback`, plus the wage, arrears, prize, permit and clearance
@@ -58,6 +66,10 @@ counterexample fails the job.
 | `broken/tv_twin.als` | C-PRIZE-02 |
 | `broken/permit_voided.als` | C-PERMIT-04 |
 | `broken/clearance_pending_cash.als` | C-CLEAR-01 |
+| `broken/ffp_embargo_off.als` | C-FFP-04 |
+| `broken/ffp_stacked_rows.als` | C-FFP-05 |
+| `broken/ffp_void_applied.als` | C-FFP-08 |
+| `broken/ffp_state_drift.als` | C-FFP-11 |
 
 ## Run
 

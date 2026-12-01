@@ -33,6 +33,14 @@ deferred table may only name them.
 | C-FFP-01 | Commit headroom and the finance sheet call the same measure function and read the same terms. | A |
 | C-FFP-02 | Projected commit cost = `amort(fee, years) + wage*52 + agent_fee + signing_bonus + solidarity + training`: every cash cost the deal posts in the signing season. | A, B |
 | C-FFP-03 | `KIND` to FFP term is total and single-valued: no kind is unmapped and none is double-counted. | A |
+| C-FFP-04 | After season zero, a domestic club is embargoed exactly while its rolling headroom is below zero. | A, C |
+| C-FFP-05 | At most one unapplied, unvoided row per club and target season; points equal the published deduction. | A, B, C |
+| C-FFP-06 | A pending row books only at the season settle when the club is still in breach; a recovery before settle leaves no row. | A, B, C |
+| C-FFP-07 | Apply at table start marks a pending row applied once; a recompute keeps the deduction. | A, C |
+| C-FFP-08 | CLEAR PENDING voids only an unapplied row, stamps `voided_on` and `god`, never applies, never blocks the next booking, and never lifts a live embargo. | A, B, C |
+| C-FFP-09 | A pending row names the club's domestic league in the target season; a promoted or relegated club takes the hit in the league it plays. | A, B, C |
+| C-FFP-10 | A pending, unvoided row for season s+1 exists exactly when the club was in breach at the settle of s. | A, B, C |
+| C-FFP-11 | The stored `ffp_state` equals the derived state after every check, and a state change writes exactly one news row. | A, C |
 | C-DEAL-01 | Validator order: window, club, terms, consent, cash, `wage_budget`, ffp, list, and the same order runs at propose, agree and seal. | A |
 | C-DEAL-02 | `signed`, money, contract, registration and the `signed` deal event commit in one transaction; news is a projection written after commit. | A, C |
 | C-DEAL-03 | At most one live deal per player. | A |

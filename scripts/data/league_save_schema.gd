@@ -114,7 +114,7 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS club_finance (club_id TEXT PRIMARY KEY, "
 	+ "cash INTEGER NOT NULL DEFAULT 0, reputation INTEGER NOT NULL DEFAULT 0, "
 	+ "revenue_base INTEGER NOT NULL DEFAULT 0, wage_budget INTEGER NOT NULL DEFAULT 0, "
-	+ "in_arrears INTEGER NOT NULL DEFAULT 0, "
+	+ "in_arrears INTEGER NOT NULL DEFAULT 0, ffp_state TEXT NOT NULL DEFAULT '', "
 	+ "updated_on TEXT NOT NULL DEFAULT '', season_index INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS club_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
@@ -163,7 +163,8 @@ const TABLES := [
 	+ "kind TEXT NOT NULL, deal_id TEXT NOT NULL DEFAULT '', "
 	+ "player_id TEXT NOT NULL DEFAULT '', from_club_id TEXT NOT NULL DEFAULT '', "
 	+ "to_club_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
-	+ "war_id TEXT NOT NULL DEFAULT '', dedupe_key TEXT NOT NULL DEFAULT '', "
+	+ "war_id TEXT NOT NULL DEFAULT '', points INTEGER NOT NULL DEFAULT 0, "
+	+ "dedupe_key TEXT NOT NULL DEFAULT '', "
 	+ "UNIQUE (dedupe_key));",
 	"CREATE TABLE IF NOT EXISTS market_war (id TEXT PRIMARY KEY, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, player_id TEXT NOT NULL, "
@@ -192,6 +193,8 @@ const TABLES := [
 	+ "competition_id TEXT NOT NULL, season_index INTEGER NOT NULL, "
 	+ "points INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', "
 	+ "booked_on TEXT NOT NULL DEFAULT '', applied INTEGER NOT NULL DEFAULT 0, "
+	+ "voided INTEGER NOT NULL DEFAULT 0, voided_on TEXT NOT NULL DEFAULT '', "
+	+ "god TEXT NOT NULL DEFAULT '', "
 	+ "PRIMARY KEY (club_id, competition_id, season_index));",
 	"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
 	+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "

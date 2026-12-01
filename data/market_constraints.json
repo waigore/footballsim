@@ -101,6 +101,83 @@
       "scope": "ffp"
     },
     {
+      "id": "C-FFP-04",
+      "text": "After season zero, a domestic club is embargoed (incoming registrations refuse ffp) exactly while its rolling headroom is below zero.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-05",
+      "text": "At most one unapplied, unvoided season_penalty row exists per club and target season, and its points equal the published deduction.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-06",
+      "text": "A pending row books only at the season settle when the club is still in breach; a club that recovers before settle leaves no row.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-07",
+      "text": "Apply at table start marks a pending row applied once; a recompute keeps the deducted points.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-08",
+      "text": "CLEAR PENDING voids only an unapplied row and stamps voided_on and god; a voided row never applies and never blocks the next season's booking, and clearing never lifts a live embargo.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-09",
+      "text": "A pending row names the club's domestic league in the target season; a club that changed division takes the deduction in the league it plays.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-10",
+      "text": "A pending, unvoided row for season s+1 exists exactly when the club was in breach at the settle of s.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
+      "id": "C-FFP-11",
+      "text": "The stored ffp_state equals the derived state after every check, and a state change writes exactly one news row.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "ffp"
+    },
+    {
       "id": "C-DEAL-01",
       "text": "Validator order: window, club, terms, consent, cash, wage_budget, ffp, list, and the same order runs at propose, agree and seal.",
       "tiers": [

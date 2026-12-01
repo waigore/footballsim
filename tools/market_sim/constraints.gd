@@ -22,6 +22,9 @@ static func run(options: Dictionary) -> Dictionary:
 		deal_id = _sign(season, options)
 	if prize:
 		_settle_prizes(season)
+	var season_at := MarketPlants.season_index(spec)
+	if season_at >= 0:
+		season.save.set_season(season_at, season.save.season_label())
 	var clean := MarketConstraints.scan(scope, deal_id)
 	var out := _answer(scope, plant, clean, deal_id)
 	if str(options.get("bench", "")).to_lower() in ["1", "true", "yes"]:

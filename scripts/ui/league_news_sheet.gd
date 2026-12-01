@@ -23,9 +23,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 	for item in feed:
 		var row: Dictionary = item
-		var war_id := str(row.get("war_id", ""))
-		var door := ("war:" + war_id) if war_id != "" \
-			else ("deal:" + str(row.get("deal_id", "")))
+		var door := LeagueMarketView.news_door(row)
 		items.append({"id": door, "kind": "market_row",
 			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + GAP
