@@ -25,7 +25,7 @@
     {
       "id": "C-KO-04",
       "text": "Shootout takers are the players on the pitch at the final whistle, best first with the keeper last, each takes once before any repeat, a short side takes no extra kick, and the auto path names takers from the club's own XI with the same per-taker chance.",
-      "tiers": ["B", "C"],
+      "tiers": ["A", "B", "C"],
       "scope": "knockout",
       "owner": "knockout"
     }

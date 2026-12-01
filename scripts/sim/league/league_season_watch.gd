@@ -59,6 +59,8 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	if LeagueUefa.is_continental(cid) and stage != LeagueUefa.LEAGUE_STAGE:
 		table = null
 	var pens := engine.shootout_pens()
+	if pens.x >= 0:
+		KnockoutConstraints.scan("shootout", KnockoutConstraints.shootout_state(engine))
 	var extra_time := engine.extra_time_played()
 	var tie_winner := ""
 	PLDatabase.transaction("BEGIN TRANSACTION;")

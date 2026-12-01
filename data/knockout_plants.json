@@ -30,6 +30,28 @@
       "alloy": {"broken": "repeat_taker"}
     },
     {
+      "name": "repeat_taker",
+      "expected": ["C-KO-04"],
+      "scope": "shootout",
+      "sql": [],
+      "overrides": {"repeat_kick": true},
+      "alloy": {"broken": "repeat_taker"}
+    },
+    {
+      "name": "keeper_first",
+      "expected": ["C-KO-04"],
+      "scope": "shootout",
+      "sql": [],
+      "overrides": {"keeper_first": true}
+    },
+    {
+      "name": "short_side_extra",
+      "expected": ["C-KO-04"],
+      "scope": "shootout",
+      "sql": [],
+      "overrides": {"extra_kick": true}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-KO-01"],
       "scope": "knockout",
