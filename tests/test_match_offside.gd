@@ -245,3 +245,121 @@ func test_the_oracle_is_silent_for_a_clean_marked_phase() -> void:
 	assert_eq(MatchPhaseOffside.breaches().size(), 0,
 		"the oracle faulted a clean marked phase: %s" % JSON.stringify(MatchPhaseOffside.breaches()))
 	MatchPhaseOffside.enabled = false
+
+
+func test_the_oracle_faults_a_flag_that_does_not_match_position() -> void:
+	var eng := _eng(6021)
+	MatchPhaseOffside.enabled = true
+	MatchPhaseOffside.clear()
+	var passer = _outfield(eng, 0)
+	var runner = _outfield(eng, 0)
+	for p in eng.players:
+		if p.team == 0 and p.id != passer.id and not p.is_gk:
+			runner = p
+			break
+	passer.pos = Vector2(60.0, 34.0)
+	eng.ball.pos = passer.pos
+	_beat_second_last(eng)
+	runner.pos = Vector2(40.0, 34.0)
+	runner.offside_flag = true
+	eng.offside_phase_team = 0
+	MatchPhaseOffside.audit(eng, "mark", {"kicker": passer.id})
+	assert_true(_breach_ids().has(MatchPhaseOffside.ID_POSITION),
+		"a flag against an onside position slipped")
+	MatchPhaseOffside.enabled = false
+
+
+func _breach_ids() -> Array:
+	var out: Array = []
+	for item in MatchPhaseOffside.breaches():
+		out.append(str(item.get("id", "")))
+	return out
+
+
+func test_the_oracle_faults_a_flag_kept_after_the_whistle() -> void:
+	var eng := _eng(6022)
+	MatchPhaseOffside.enabled = true
+	MatchPhaseOffside.clear()
+	var p = _outfield(eng, 0)
+	p.offside_flag = true
+	MatchPhaseOffside.audit(eng, "whistle")
+	MatchPhaseOffside.audit(eng, "restart", {"kind": "free_kick"})
+	assert_true(_breach_ids().has(MatchPhaseOffside.ID_ONE_WHISTLE),
+		"a kept flag after the whistle slipped")
+	assert_true(_breach_ids().has(MatchPhaseOffside.ID_RESTART),
+		"a kept flag into a restart slipped")
+	MatchPhaseOffside.enabled = false
+
+
+func test_the_oracle_faults_a_claim_that_kept_the_phase() -> void:
+	var eng := _eng(6023)
+	MatchPhaseOffside.enabled = true
+	MatchPhaseOffside.clear()
+	var defender = _outfield(eng, 1)
+	eng.offside_phase_team = 0
+	MatchPhaseOffside.audit(eng, "claim", {"claimant": defender.id, "phase_team": 0})
+	assert_true(_breach_ids().has(MatchPhaseOffside.ID_RESET),
+		"a defender's claim that kept the phase slipped")
+	MatchPhaseOffside.enabled = false
+
+
+func test_the_oracle_is_off_unless_enabled() -> void:
+	var eng := _eng(6024)
+	MatchPhaseOffside.enabled = false
+	MatchPhaseOffside.clear()
+	var p = _outfield(eng, 0)
+	p.offside_flag = true
+	var found := MatchPhaseOffside.audit(eng, "whistle")
+	assert_true(found.is_empty(), "the oracle ran while switched off")
+
+
+func test_an_obstructed_sight_line_whistles() -> void:
+	var eng := _eng(6025)
+	var keeper = eng._gk_of(1)
+	var flagged = _outfield(eng, 0)
+	keeper.pos = Vector2(102.0, 34.0)
+	eng.ball.pos = Vector2(92.0, 34.0)
+	flagged.pos = Vector2(97.0, 34.0)
+	flagged.offside_flag = true
+	eng.offside_phase_team = 0
+	eng.offside_active = true
+	eng.ball.owner_id = -1
+	eng._check_offside_involvement()
+	assert_eq(_events(eng, "offside"), 1, "an obstructed sight line drew no whistle")
+
+
+func test_a_blocked_defender_run_whistles() -> void:
+	var eng := _eng(6026)
+	var flagged = _outfield(eng, 0)
+	var defender = _outfield(eng, 1)
+	flagged.pos = Vector2(92.0, 34.0)
+	defender.pos = Vector2(92.6, 34.0)
+	defender.target = Vector2(98.0, 34.0)
+	eng.ball.pos = Vector2(98.0, 34.0)
+	flagged.offside_flag = true
+	eng.offside_phase_team = 0
+	eng.offside_active = true
+	eng.ball.owner_id = -1
+	eng._check_offside_involvement()
+	assert_eq(_events(eng, "offside"), 1, "a blocked defender run drew no whistle")
+
+
+func test_a_flagged_header_whistles_before_it_resolves() -> void:
+	var eng := _eng(6027)
+	var flagged = _outfield(eng, 0)
+	flagged.offside_flag = true
+	flagged.pos = Vector2(90.0, 34.0)
+	eng.ball.pos = flagged.pos
+	eng.ball.last_touch_team = 0
+	eng._header(flagged)
+	assert_eq(_events(eng, "offside"), 1, "a flagged header was not called offside")
+
+
+func test_segment_helpers_handle_degenerate_points() -> void:
+	var eng := _eng(6028)
+	var p = Vector2(3.0, 4.0)
+	assert_eq(eng._segment_distance(p, p, p), 0.0, "a zero-length segment lost its point")
+	assert_false(eng._on_segment(p, p, p), "a zero-length segment reported an interior")
+	assert_eq(eng._closing_speed(eng.players[0], eng.players[0]), 0.0,
+		"the closing speed of a body with itself was not zero")
+
