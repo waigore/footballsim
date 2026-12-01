@@ -37,6 +37,7 @@ func to_dict() -> Dictionary:
 		"subs": [teams[0]["subs_made"], teams[1]["subs_made"]],
 		"subs_left": [teams[0]["subs_left"], teams[1]["subs_left"]], "finished": finished,
 		"stoppage_events": stoppage_events, "kickoff_team": kickoff_team,
+		"second_half_jitter": second_half_jitter,
 		"injury_timer": injury_timer,
 		"windows": [teams[0]["windows_used"], teams[1]["windows_used"]],
 		"window_token": [teams[0]["window_token"], teams[1]["window_token"]],
@@ -162,6 +163,7 @@ func from_dict(d: Dictionary) -> void:
 	teams[1]["subs_left"] = sl[1]
 	finished = d["finished"]
 	stoppage_events = d["stoppage_events"]
+	second_half_jitter = float(d.get("second_half_jitter", 0.0))
 	injury_timer = float(d.get("injury_timer", 45.0))
 	kickoff_team = d["kickoff_team"]
 	var win: Array = d.get("windows", [0, 0])

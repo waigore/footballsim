@@ -361,6 +361,8 @@ suites = [
   "test_match_contact.gd",
   "test_kicking.gd",
   "test_match_phase_constraints.gd",
+  "test_added_time_constraints.gd",
+  "test_added_time_fuzz.gd",
 ]
 
 [domains.teams]
@@ -556,6 +558,7 @@ suites = [
 [domains.constraints_seam]
 suites = [
   "test_constraint_registry.gd",
+  "test_added_time_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
   "test_handball_constraints.gd",
@@ -576,6 +579,7 @@ suites = [
 # full=true past the tier-1 5 min budget.
 [domains.constraint_plants]
 suites = [
+  "test_added_time_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
   "test_handball_constraints.gd",
@@ -737,6 +741,25 @@ suites = [
 [domains.handball_fuzz]
 suites = [
   "test_handball_fuzz.gd",
+]
+
+# The added-time domain (#837): the post-2022 credit catalog oracle, its plants
+# and the engine's credit path. Its own domain so an added-time edit never drags
+# the whole season group into tier 1.
+[domains.added_time_constraints]
+suites = [
+  "test_added_time_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+]
+
+# The added-time Tier B fuzz (#837): seeded engine runs force booked fouls,
+# injuries, goals, substitutions and plain restarts, and the boards are pinned to
+# the published caps. Its own domain so a fuzz edit never enters the merge gate.
+[domains.added_time_fuzz]
+suites = [
+  "test_added_time_fuzz.gd",
 ]
 
 # Impact-map edits only: the map suite itself. Production paths named in the
@@ -1185,8 +1208,20 @@ match = "scripts/sim/match_engine/handball_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
+match = "scripts/sim/match_engine/added_time_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_added_time_constraints.gd*"
+domain = "added_time_constraints"
+
+[[rules]]
+match = "tests/test_added_time_fuzz.gd*"
+domain = "added_time_fuzz"
 
 [[rules]]
 match = "tests/test_constraint_registry.gd*"

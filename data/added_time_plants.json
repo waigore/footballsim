@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "routine_restart_credited",
+      "expected": ["C-ADDED-01"],
+      "scope": "credit",
+      "overrides": {"cause": "corner", "restart": "corner", "credited": true},
+      "alloy": {"broken": "routine_restart_credited"}
+    },
+    {
+      "name": "booked_foul_uncredited",
+      "expected": ["C-ADDED-02"],
+      "scope": "credit",
+      "overrides": {"cause": "card", "restart": "free_kick", "credited": false},
+      "alloy": {"broken": "booked_foul_uncredited"}
+    },
+    {
+      "name": "injury_uncredited",
+      "expected": ["C-ADDED-03"],
+      "scope": "credit",
+      "overrides": {"cause": "injury", "restart": "", "credited": false},
+      "alloy": {"broken": "injury_uncredited"}
+    },
+    {
+      "name": "goal_uncredited",
+      "expected": ["C-ADDED-04"],
+      "scope": "credit",
+      "overrides": {"cause": "goal", "restart": "", "credited": false},
+      "alloy": {"broken": "goal_uncredited"}
+    },
+    {
+      "name": "substitution_uncredited",
+      "expected": ["C-ADDED-05"],
+      "scope": "credit",
+      "overrides": {"cause": "substitution", "restart": "", "credited": false},
+      "alloy": {"broken": "sub_uncredited"}
+    },
+    {
+      "name": "board_off_formula",
+      "expected": ["C-ADDED-06"],
+      "scope": "board",
+      "overrides": {"half": 1, "count": 40, "random": 10.0, "added": 200.0},
+      "alloy": {"broken": "board_off_formula"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-ADDED-01"],
+      "scope": "credit",
+      "miss": true,
+      "overrides": {"cause": "goal", "restart": "", "credited": true}
+    }
+  ]
+}

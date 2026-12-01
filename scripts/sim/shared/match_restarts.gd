@@ -7,6 +7,13 @@ const SETTLED_SPEED := 3.0
 const WAIT_STEP := 0.3
 
 
+static func _board(value: Variant, clock: float, end: float) -> float:
+	var amount := float(value)
+	if amount >= 0.0:
+		return amount
+	return 99999.0 if clock < end else 0.0
+
+
 static func picture(eng, team: int, taker, pos: Vector2) -> Vector2:
 	var set_count := 0
 	var outfield := 0
@@ -60,9 +67,9 @@ static func patience(eng, taker, kind: String, team: int) -> float:
 	var limit := 0.0
 	match eng.half:
 		1:
-			limit = 2700.0 + float(eng.added[0])
+			limit = 2700.0 + _board(eng.added[0], eng.clock, 2700.0)
 		2:
-			limit = 5400.0 + float(eng.added[1])
+			limit = 5400.0 + _board(eng.added[1], eng.clock, 5400.0)
 		3:
 			limit = 6300.0 + float(eng.added[2])
 		_:

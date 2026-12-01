@@ -94,6 +94,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 		taker.has_ball = true
 	brain.on_kickoff()
 	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
+	_credit_stoppage("kickoff")
 	MatchPhaseConstraints.audit("kickoff", self)
 
 func start() -> void:
@@ -153,15 +154,35 @@ func tick() -> void:
 
 func _tick_clock_end() -> void:
 	if half == 1:
-		if added[0] <= 0.0 and clock >= 2700.0:
-			added[0] = 20.0 + rng.randf_range(0.0, 50.0) + minf(100.0, stoppage_events * 4.0)
-		if clock >= 2700.0 + added[0]:
+		if added[0] < 0.0 and clock >= 2700.0:
+			_add_first_half_board()
+		if clock >= 2700.0 + maxf(float(added[0]), 0.0):
 			_end_first_half()
 	elif half == 2:
-		if clock >= 5400.0 + added[1]:
+		if added[1] < 0.0 and clock >= 5400.0:
+			_add_second_half_board()
+		if clock >= 5400.0 + maxf(float(added[1]), 0.0):
 			_second_half_over()
 	else:
 		_tick_extra_time_period()
+
+
+func _add_first_half_board() -> void:
+	var jitter := rng.randf_range(0.0, AddedTimeConstraints.FIRST_RAND)
+	added[0] = AddedTimeConstraints.board_of(1, stoppage_events, jitter)
+	_audit_board(1, stoppage_events, jitter, added[0])
+
+
+func _add_second_half_board() -> void:
+	added[1] = AddedTimeConstraints.board_of(2, stoppage_events, second_half_jitter)
+	_audit_board(2, stoppage_events, second_half_jitter, added[1])
+
+
+func _audit_board(half_in: int, count: int, jitter: float, board: float) -> void:
+	if not AddedTimeConstraints.enabled:
+		return
+	AddedTimeConstraints.audit("board",
+		{"half": half_in, "count": count, "random": jitter, "added": board})
 
 func _end_first_half() -> void:
 	phase = "half_time"
@@ -178,7 +199,8 @@ func blackout() -> void:
 func begin_second_half() -> void:
 	if phase != "half_time":
 		return
-	added[1] = 90.0 + rng.randf_range(0.0, 90.0) + minf(120.0, stoppage_events * 8.0)
+	second_half_jitter = rng.randf_range(0.0, AddedTimeConstraints.SECOND_RAND)
+	added[1] = -1.0
 
 	stoppage_events = 0
 	injury_timer = 45.0

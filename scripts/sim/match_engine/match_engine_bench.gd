@@ -147,6 +147,8 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false, me
 	_emit("substitution", _narrate("substitution", {"team_short": teams[t]["data"]["short"],
 		"on_name": np.name, "off_name": off.name, "manager": str(meta.get("manager", ""))}), t, np, info)
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
+	if not at_half_time and str(meta.get("reason", "")) != "injury":
+		_credit_stoppage("substitution")
 	return true
 
 
@@ -173,6 +175,7 @@ func _injure(p) -> void:
 	stats[t]["injuries"] += 1
 	p.stats["injuries"] = int(p.stats.get("injuries", 0)) + 1
 	_flash(0.5)
+	_credit_stoppage("injury")
 
 
 	if manager != null and manager.replace_injured(p):

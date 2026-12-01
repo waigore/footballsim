@@ -115,7 +115,7 @@ func _score_goal(conceding_team: int) -> void:
 	ball.vz = 0.0
 	ball.z = 0.0
 	ball.shot_team = -1
-	stoppage_events += 1
+	_credit_stoppage("goal")
 	var goal_extra := {"xg": 0.0, "own_goal": own_goal}
 	if assister != null:
 		goal_extra["assist_key"] = str(assister.key)

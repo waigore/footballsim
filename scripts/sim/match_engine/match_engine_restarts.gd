@@ -37,20 +37,17 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	match kind:
 		"throw_in":
 			d = 1.5
-			stoppage_events += 1
 		"corner":
 			stats[team]["corners"] += 1
 			MatchStats.bump(momentum, team, "corner")
 			d = 3.2
-			stoppage_events += 1
 		"goal_kick":
 			d = 2.4
 		"free_kick":
 			d = 2.8
-			stoppage_events += 1
 		"penalty":
 			d = 3.6
-			stoppage_events += 1
+	_credit_stoppage(kind)
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
 		"indirect": indirect}
