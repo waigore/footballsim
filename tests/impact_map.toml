@@ -539,6 +539,7 @@ suites = [
 # domain oracle it can move.
 [domains.constraints_seam]
 suites = [
+  "test_constraint_registry.gd",
   "test_rollover_constraints.gd",
   "test_substitutions_constraints.gd",
   "test_fixtures_constraints.gd",
