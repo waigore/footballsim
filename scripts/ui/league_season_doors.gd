@@ -3,13 +3,24 @@ extends RefCounted
 
 
 static func continue_day(screen) -> void:
+	if screen.is_busy():
+		return
 	if screen.mode == screen.MODE_REPORT:
 		leave_results(screen)
 		return
 	if screen.season == null or screen.season.finishing:
 		screen.refresh()
 		return
-	var result: Dictionary = screen.season.advance()
+	var job: LeagueBusyJob = screen.season.begin_advance()
+	if job == null:
+		screen.refresh()
+		return
+	screen.set_busy("continue", job)
+	screen.refresh()
+
+
+static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
+	var result: Dictionary = job.result if job.result is Dictionary else {}
 	var played: Array = result.get("played", [])
 	if str(result.get("status", "")) == "complete" or bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)

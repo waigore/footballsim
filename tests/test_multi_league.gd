@@ -170,6 +170,7 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	chip_screen.visible = true
 	chip_screen.refresh()
 	chip_screen.click("continue")
+	chip_screen.finish_work()
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
 		"a mixed day did not open its roundup")
 	var ids := {}
@@ -199,7 +200,9 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	assert_true(world.set_interest(club, false), "the shortlist kept a club")
 	chip_screen.refresh()
 	chip_screen.click("continue")
+	chip_screen.finish_work()
 	chip_screen.click("continue")
+	chip_screen.finish_work()
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
 		"a second Continue did not settle a new day")
 	assert_eq(str(chip_screen.state.report_filter["league"]), "",

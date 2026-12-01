@@ -57,6 +57,7 @@ func _initialize() -> void:
 	var held := str(league.screen.current_view()["plan"][0]["id"])
 	league.screen.click("toggle:" + held)
 	league.screen.click("continue")
+	league.screen.finish_work()
 	_kick_briefing()
 	await _frames(2)
 	scene.paused = true

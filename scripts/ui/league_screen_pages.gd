@@ -66,6 +66,10 @@ func push_page() -> void:
 
 func close() -> void:
 	screen.visible = false
+	if str(screen.busy) == "create":
+		LeagueSave.close()
+		screen.state.saves = LeagueSaveCatalog.list()
+	screen.clear_busy()
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.delete.clear()
 
@@ -130,6 +134,16 @@ func sheet(pose: Array) -> RefCounted:
 	return screen.hub
 
 
+static func busy_items(screen: Object, items: Array) -> Array:
+	if screen == null or str(screen.busy) == "":
+		return items
+	var count := int(screen.busy_done)
+	var out: Array = []
+	for item in items:
+		out.append(LeagueExtra.busy_item(screen, item, count))
+	return out
+
+
 func refresh() -> void:
 	var vp: Vector2 = screen.design_vp()
 	var view: Dictionary = LeagueView.build(screen)
@@ -145,7 +159,8 @@ func refresh() -> void:
 	screen.interest.vp = vp
 	if screen.mode != screen._last_mode:
 		screen.interest.close()
-	var items: Array = Callable(owned, str(pose[1])).call(vp, view)
+	var items: Array = busy_items(screen,
+		Callable(owned, str(pose[1])).call(vp, view))
 
 
 	var can_back: bool = LeagueDoors.can_back(screen)

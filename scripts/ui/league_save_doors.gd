@@ -18,21 +18,33 @@ static func start_season(screen: Object) -> void:
 
 
 static func create(screen: Object) -> void:
+	if screen.is_busy():
+		return
 	var comps: Array = screen.state.wizard.get("competitions", ["PL"])
 	if comps.is_empty():
 		comps = ["PL"]
 	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
 	var countries: Array = LeagueWizardActions.cups_on(screen)
 	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()
-	var created: LeagueSeason = LeagueSeason.create(name,
-		str(screen.state.wizard["calendar_mode"]), str(screen.state.wizard["advance_mode"]), 0, comps,
-		not countries.is_empty(), countries, uefa)
-	if created == null:
+	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
+		str(screen.state.wizard["calendar_mode"]), str(screen.state.wizard["advance_mode"]), 0,
+		comps, not countries.is_empty(), countries, uefa)
+	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
 		return
-	screen.season = created
+	screen.set_busy("create", job)
+	screen.refresh()
 
+
+static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
+	var created: LeagueSeason = job.result as LeagueSeason
+	if created == null:
+		screen.state.wizard["error"] = "The season could not be created."
+		screen.mode = screen.MODE_WIZARD
+		screen.refresh()
+		return
+	screen.season = created
 	screen.nav.clear()
 	screen.season_opened.emit(created)
 	screen.mode = screen.MODE_HUB

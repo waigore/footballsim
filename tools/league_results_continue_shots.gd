@@ -31,6 +31,7 @@ func _initialize() -> void:
 	await _shot("issue-180-hub-desktop")
 	# CONTINUE settles the day's AUTO fixtures and lands on its results.
 	league.screen.click("continue")
+	league.screen.finish_work()
 	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size(),
 		" day=", _roundup_day())
 	await _shot("issue-180-results-desktop")

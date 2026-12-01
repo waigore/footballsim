@@ -1865,6 +1865,25 @@ domain = "tactics"
 match = "scripts/sim/league/league_season.gd*"
 domain = "league"
 
+# The time-sliced job that yields create and continue across frames (#875). A
+# scheduling seam, not a rule change: rides the league suites that prove the
+# stepped-vs-synchronous parity.
+[[rules]]
+match = "scripts/sim/shared/league_busy_job.gd*"
+domain = "league"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "league"
+
+[[rules]]
+match = "scripts/sim/league/league_season_advance.gd*"
+domain = "league"
+
+[[rules]]
+match = "scripts/ui/league_work.gd*"
+domain = "league"
+
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
 # season domain into tier 1. league_europe.gd prize amounts on honours (#597)

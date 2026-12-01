@@ -39,6 +39,7 @@ func _initialize() -> void:
 	await _refresh()
 	screen.click("create")
 	await _frames(4)
+	screen.finish_work()
 	var season: LeagueSeason = LeagueSeason.active
 	if season != null:
 		league.show_season(season)

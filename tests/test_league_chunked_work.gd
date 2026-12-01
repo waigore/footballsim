@@ -1,0 +1,146 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_test_league_chunked")
+var CACHE_DIR := TestScratch.dir("cache_test_league_chunked")
+const SEED := 875
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+func after_all() -> void:
+	_close()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+func _close() -> void:
+	if LeagueSeason.active != null:
+		LeagueSeason.active.close()
+	LeagueSeason.active = null
+	LeagueSave.close()
+
+func _clean() -> void:
+	for folder in [SAVE_DIR, CACHE_DIR]:
+		TestScratch.clear(folder)
+
+func _snapshot(season: LeagueSeason) -> Dictionary:
+	var fixtures: Array = []
+	for fx in season.record.fixtures.all():
+		fixtures.append([str(fx["id"]), str(fx["status"]), int(fx["home_goals"]),
+			int(fx["away_goals"]), int(fx["watched"])])
+	var state := season.state()
+	return {"date": state.get("date"), "matchday": state.get("matchday"),
+		"competitions": (season.save.competition_ids() as Array).duplicate(), "fixtures": fixtures}
+
+func _step_through(job: LeagueBusyJob, budget: int = 4000) -> void:
+	var guard := 0
+	while not job.finished() and guard < 100000:
+		job.step(budget)
+		guard += 1
+
+func test_a_stepped_create_matches_a_synchronous_one() -> void:
+	var sync := LeagueSeason.create("Stepped Create", "generated", "fixture_days", SEED,
+		["PL", "LL"])
+	assert_not_null(sync, "the synchronous season was not created")
+	var wanted := _snapshot(sync)
+	_close()
+	var job := LeagueSeasonBoot.begin_create("Stepped Create", "generated", "fixture_days", SEED,
+		["PL", "LL"])
+	assert_not_null(job, "the stepped create returned no job")
+	job.step(1)
+	assert_gt(job.total, 2, "the stepped create pushed no per-league steps; it cannot yield")
+	assert_false(job.finished(), "a one-frame budget built the whole season")
+	_step_through(job)
+	assert_false(job.failed, "the stepped create failed: %s" % job.error)
+	var stepped: LeagueSeason = job.result as LeagueSeason
+	assert_not_null(stepped, "the stepped create returned no season")
+	var got := _snapshot(stepped)
+	assert_eq(str(got["date"]), str(wanted["date"]), "the stepped create landed on another day")
+	assert_eq(int(got["matchday"]), int(wanted["matchday"]), "the stepped create set another matchday")
+	assert_eq(got["competitions"], wanted["competitions"], "the stepped create built other leagues")
+	assert_eq((got["fixtures"] as Array).size(), (wanted["fixtures"] as Array).size(),
+		"the stepped create built another fixture count")
+	for i in range((got["fixtures"] as Array).size()):
+		assert_eq(got["fixtures"][i][0], wanted["fixtures"][i][0],
+			"the stepped create built other fixtures")
+
+func test_a_stepped_advance_matches_a_synchronous_one() -> void:
+	var sync := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
+	assert_not_null(sync, "the synchronous season was not created")
+	var result: Dictionary = sync.advance()
+	assert_true((result.get("played", []) as Array).size() > 0, "the synchronous day played nothing")
+	var wanted := _snapshot(sync)
+	_close()
+	var stepped := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
+	assert_not_null(stepped, "the stepped season was not created")
+	var job := stepped.begin_advance()
+	assert_not_null(job, "the stepped advance returned no job")
+	var guard := 0
+	while job.total <= 2 and not job.finished() and guard < 10:
+		job.step(1)
+		guard += 1
+	assert_gt(job.total, 2, "the stepped advance pushed no per-fixture steps; it cannot yield")
+	assert_false(job.finished(), "a one-frame budget played the whole day")
+	_step_through(job)
+	assert_false(job.failed, "the stepped advance failed: %s" % job.error)
+	var stepped_result: Dictionary = job.result
+	assert_eq((stepped_result.get("played", []) as Array).size(),
+		(result.get("played", []) as Array).size(), "the stepped day played another count")
+	var got := _snapshot(stepped)
+	assert_eq(str(got["date"]), str(wanted["date"]), "the stepped advance landed on another day")
+	for i in range((got["fixtures"] as Array).size()):
+		var a: Array = got["fixtures"][i]
+		var b: Array = wanted["fixtures"][i]
+		assert_eq(a[1], b[1], "the stepped advance left %s with another status" % str(a[0]))
+		assert_eq(int(a[2]), int(b[2]), "the stepped advance gave %s another home score" % str(a[0]))
+		assert_eq(int(a[3]), int(b[3]), "the stepped advance gave %s another away score" % str(a[0]))
+
+func test_an_interrupted_advance_resumes_the_same_day() -> void:
+	var whole := LeagueSeason.create("Resume Whole", "generated", "fixture_days", SEED + 2)
+	assert_not_null(whole, "the whole season was not created")
+	whole.advance()
+	var wanted := _snapshot(whole)
+	_close()
+	var part := LeagueSeason.create("Resume Part", "generated", "fixture_days", SEED + 2)
+	assert_not_null(part, "the part season was not created")
+	var slug := str(part.save.slug)
+	var job := part.begin_advance()
+	job.step(1)
+	assert_false(job.finished(), "a one-frame budget finished the whole day")
+	_close()
+	var resumed := LeagueSeason.open(slug)
+	assert_not_null(resumed, "the interrupted save did not reopen")
+	resumed.advance()
+	var got := _snapshot(resumed)
+	assert_eq(str(got["date"]), str(wanted["date"]), "the resumed day stood on another date")
+	for i in range((got["fixtures"] as Array).size()):
+		var a: Array = got["fixtures"][i]
+		var b: Array = wanted["fixtures"][i]
+		assert_eq(a[1], b[1], "the resumed day left %s with another status" % str(a[0]))
+		assert_eq(int(a[2]), int(b[2]), "the resumed day gave %s another home score" % str(a[0]))
+		assert_eq(int(a[3]), int(b[3]), "the resumed day gave %s another away score" % str(a[0]))
+
+func test_a_building_save_is_neither_listed_nor_offered() -> void:
+	_close()
+	var job := LeagueSeasonBoot.begin_create("Building Season", "generated", "fixture_days", SEED + 3)
+	assert_not_null(job, "the stepped create returned no job")
+	job.step(1)
+	var slugs: Array = []
+	for entry in LeagueSaveCatalog.list():
+		slugs.append(str(entry["slug"]))
+	assert_false(slugs.has("building-season"), "a building save was offered by the load list")
+	_close()
+	var done := LeagueSeason.create("Finished Season", "generated", "fixture_days", SEED + 4)
+	assert_not_null(done, "the finished season was not created")
+	var after: Array = []
+	for entry in LeagueSaveCatalog.list():
+		after.append(str(entry["slug"]))
+	assert_true(after.has(str(done.save.slug)), "a completed save left the load list")

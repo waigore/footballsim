@@ -67,6 +67,7 @@ func press_id(id: String) -> void:
 	for item in screen().buttons:
 		if str(item["id"]) == id:
 			press((item["rect"] as Rect2).get_center())
+			screen().finish_work()
 			return
 	assert_true(false, "no button %s on screen %s" % [id, screen().mode])
 

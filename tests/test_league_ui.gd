@@ -79,6 +79,7 @@ func press_id(id: String) -> void:
 	for item in screen().buttons:
 		if str(item["id"]) == id:
 			press((item["rect"] as Rect2).get_center())
+			screen().finish_work()
 			if TestBriefing.is_open(game):
 				assert_true(TestBriefing.kick(game), "the briefing's CONTINUE did not start the match")
 			return
@@ -615,6 +616,7 @@ func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
 	_open_hub()
 	var before := int(LeagueSeason.active.record.fixtures.played())
 	assert_true(screen().key(KEY_ENTER), "Enter did not press Continue")
+	screen().finish_work()
 	assert_gte(int(LeagueSeason.active.record.fixtures.played()), before, "Enter lost matches")
 
 

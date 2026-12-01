@@ -130,6 +130,9 @@ screens:
       - scripts/ui/league_plan_sheet.gd
       - scripts/ui/league_doors.gd
       - scripts/ui/league_season_doors.gd
+      # The time-sliced pump behind the busy button flip on create, continue and
+      # every back (#873/#874/#875).
+      - scripts/ui/league_work.gd
       # The settled day's reading rides the same surface (#326).
       - scripts/ui/league_report_sheet.gd
       - scripts/ui/league_report_compact.gd

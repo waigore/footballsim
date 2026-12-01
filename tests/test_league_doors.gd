@@ -69,6 +69,7 @@ func test_enter_continues_the_hub_and_escape_walks_it_back() -> void:
 	_hub()
 	screen.nav.clear()
 	assert_true(screen.key(KEY_ENTER), "Enter did not press Continue")
+	screen.finish_work()
 	assert_ne(screen.mode, LeagueScreen.MODE_HUB, "Continue left the hub without settling")
 
 	screen.mode = LeagueScreen.MODE_HUB
@@ -143,6 +144,7 @@ func test_the_simple_doors_reach_the_surface_and_the_season() -> void:
 func test_continue_settles_a_day_and_opens_the_roundup() -> void:
 	_hub()
 	screen.click("continue")
+	screen.finish_work()
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the settled day did not show its roundup")
 	assert_false((screen.state.roundup as Array).is_empty(), "the roundup is empty")
 
@@ -153,6 +155,7 @@ func test_continue_opens_a_pending_watch_before_settling() -> void:
 	_hub()
 	var fx := _fixture(1)
 	screen.click("continue")
+	screen.finish_work()
 	assert_eq(asked, [str(fx["id"])], "Continue did not open the watched fixture")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a pending watch left the hub")
 
@@ -160,11 +163,13 @@ func test_continue_is_inert_without_a_season_or_while_finishing() -> void:
 	screen.season = null
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.click("continue")
+	screen.finish_work()
 	assert_null(screen.season, "Continue invented a season")
 	_hub()
 	var before := str(season.state()["date"])
 	season.finishing = true
 	screen.click("continue")
+	screen.finish_work()
 	assert_eq(str(season.state()["date"]), before, "Continue moved the clock while finishing")
 	season.finishing = false
 
@@ -172,6 +177,7 @@ func test_continue_is_inert_without_a_season_or_while_finishing() -> void:
 	screen.mode = LeagueScreen.MODE_REPORT
 	screen.nav.clear()
 	screen.click("continue")
+	screen.finish_work()
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a root Results reading did not land on the hub")
 
 func test_a_fixture_row_watches_starts_or_opens_a_report() -> void:
@@ -387,3 +393,96 @@ func test_market_and_save_doors_answer_through_the_hub() -> void:
 	screen.season = held
 	screen.click("deal:")
 	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "an empty deal id left the news sheet")
+
+
+func test_continue_flips_its_button_and_blocks_a_second_press() -> void:
+	_hub()
+	screen.season.record.fixtures.set_watch(
+		str((season.record.fixtures.pending_upto(season.save.current_date())[0])["id"]), false)
+	screen.click("continue")
+	assert_true(screen.is_busy(), "Continue started no work to wait on")
+	var label := ""
+	for item in screen.buttons:
+		if str(item["id"]) == "continue":
+			label = str(item["label"])
+	assert_true(label.begins_with("◌ LOADING"), "the pressed button did not flip to a loading label")
+	var before := int(season.record.fixtures.played())
+	screen.click("continue")
+	screen.click("table")
+	screen.finish_work()
+	assert_eq(int(season.record.fixtures.played()), before + (screen.state.roundup as Array).size(),
+		"a press while busy played a second day")
+	assert_ne(screen.mode, LeagueScreen.MODE_TABLE, "another door opened while busy")
+	assert_false(screen.is_busy(), "the busy flag did not clear when the work finished")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the settled day did not show its roundup")
+	_hub()
+	screen.nav.clear()
+
+func test_create_flips_its_button_and_landed_on_the_hub() -> void:
+	var held := screen.season
+	screen.season = null
+	screen.pages.open_wizard()
+	screen.state.wizard["name"] = "Doors Busy Create"
+	var before: int = LeagueSaveCatalog.list().size()
+	screen.click("create")
+	assert_true(screen.is_busy(), "Create started no work to wait on")
+	screen.click("create")
+	screen.finish_work()
+	assert_false(screen.is_busy(), "the busy flag did not clear after Create")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
+	assert_eq(LeagueSaveCatalog.list().size(), before + 1, "Create left no save the list can offer")
+	screen.pages.close()
+	screen.season = held
+	_hub()
+
+
+func test_a_failed_action_still_clears_busy_and_restores_input() -> void:
+	var held := screen.season
+	screen.season = null
+	screen.pages.open_wizard()
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return {"ok": false, "error": "The season could not be created."})
+	screen.set_busy("create", job)
+	screen.finish_work()
+	assert_false(screen.is_busy(), "a failed create left the busy flag set")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "a failed create left the wizard")
+	assert_eq(str(screen.state.wizard["error"]), "The season could not be created.",
+		"a failed create hid its error")
+	_hub()
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "input never came back after a failed create")
+	screen.season = held
+	_hub()
+
+
+func test_back_is_swallowed_while_a_door_is_busy() -> void:
+	_hub()
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return {"ok": true})
+	job.push(func() -> Dictionary: return {"ok": true})
+	job.push(func() -> Dictionary: return {"ok": true})
+	screen.set_busy("continue", job)
+	screen.refresh()
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "BACK walked the history while busy")
+	assert_true(screen.is_busy(), "BACK cleared the busy flag")
+	screen.clear_busy()
+	screen.refresh()
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK never came back after the work finished")
+
+
+func test_back_leaves_the_buttons_idle_after_it_walks() -> void:
+	_hub()
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not walk one page")
+	assert_false(screen.is_busy(), "BACK left the busy flag set")
+	var label := ""
+	for item in screen.buttons:
+		if str(item["id"]) == "back":
+			label = str(item["label"])
+	assert_eq(label, "BACK", "BACK kept its loading label after the walk")

@@ -21,6 +21,7 @@ func _initialize() -> void:
 	league.show_season(season)
 	await _frames(2)
 	league.screen.click("continue")
+	league.screen.finish_work()
 	await _frames(3)
 	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
 	await _scale(0.0)
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	var held := str(league.screen.current_view()["plan"][0]["id"])
 	league.screen.click("toggle:" + held)
 	league.screen.click("continue")
+	league.screen.finish_work()
 	await _frames(2)
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
@@ -88,6 +90,7 @@ func _mixed_day() -> void:
 	league.show_season(world)
 	await _frames(3)
 	league.screen.click("continue")
+	league.screen.finish_work()
 	await _frames(3)
 	print("MIXED mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
 	await _shot("issue-680-results-mixed-desktop")

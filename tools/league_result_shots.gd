@@ -30,6 +30,7 @@ func _initialize() -> void:
 	# The main door settles the day's AUTO fixtures and hands over the watch, so
 	# the day ends up mixed: nine results and the match being watched.
 	league.screen.click("continue")
+	league.screen.finish_work()
 	_kick_briefing()
 	await _frames(2)
 	print("WATCH date=", day, " fixture=", held, " viewer=", scene.home_id, " v ", scene.away_id,

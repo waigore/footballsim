@@ -51,6 +51,33 @@ static func back_item(touch := false) -> Dictionary:
 		"rect": back_rect(touch)}
 
 
+static func busy_label(screen: Object, id: String, label: String, count: int = -1) -> String:
+	if screen == null or str(screen.busy) != id:
+		return label
+	return busy_label_from(true, label, count)
+
+
+static func busy_label_from(busy: bool, label: String, count: int = -1) -> String:
+	if not busy:
+		return label
+	var text := "◌ LOADING"
+	if count >= 0:
+		text += " %d" % count
+	return text
+
+
+static func busy_item(screen: Object, item: Dictionary, count: int = -1) -> Dictionary:
+	if screen == null:
+		return item
+	var id := str(item.get("id", ""))
+	if id != "create" and id != "continue" and id != "back":
+		return item
+	var out := item.duplicate()
+	out["label"] = busy_label(screen, id, str(item.get("label", "")), count)
+	out["disabled"] = str(screen.busy) == id
+	return out
+
+
 static func primary_width(vp: Vector2, width: float, touch: bool) -> float:
 	if touch and vp.x < TOUCH_TIGHT_W:
 		return minf(width, TOUCH_PRIMARY_W)

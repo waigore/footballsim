@@ -189,10 +189,9 @@ static func press(screen, id: String) -> void:
 
 
 static func back(screen) -> void:
-
+	if screen.is_busy():
+		return
 	screen.focus.blur()
-
-
 	if screen.delete_confirm_open():
 		screen.delete.cancel(screen)
 		return
@@ -200,8 +199,6 @@ static func back(screen) -> void:
 		screen.pages.close()
 		return
 	if screen.mode == screen.MODE_LOAD:
-
-
 		if str(screen.state.load_from) == "system" and not screen.nav.is_empty():
 			LeagueNavStack.restore(screen, screen.nav.pop())
 			return

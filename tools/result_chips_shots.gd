@@ -21,6 +21,7 @@ func _initialize() -> void:
 	league.screen.refresh()
 	await _frames(2)
 	league.screen.click("continue")
+	league.screen.finish_work()
 	await _frames(4)
 	await _shot("result_chips_mixed_desktop")
 	_print_chips("mixed desktop")

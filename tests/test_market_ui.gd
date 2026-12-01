@@ -215,6 +215,9 @@ class FakeScreen extends RefCounted:
 	func delete_confirm_open() -> bool:
 		return false
 
+	func is_busy() -> bool:
+		return false
+
 
 func _fake(season: LeagueSeason) -> FakeScreen:
 	return FakeScreen.new(season)

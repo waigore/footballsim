@@ -47,6 +47,13 @@ var holding := false
 
 var clip_loading := false
 
+var busy := ""
+var busy_job: LeagueBusyJob = null
+var busy_done := 0
+var busy_total := 0
+var busy_painted := 0
+var busy_clock := 0.0
+
 var state := LeagueUiState.new()
 var bus: UiBus = null
 var season: LeagueSeason = null
@@ -131,6 +138,33 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
+	if visible and busy_job != null:
+		LeagueWork.tick(self, delta)
+
+
+func set_busy(kind: String, job: LeagueBusyJob) -> void:
+	busy = kind
+	busy_job = job
+	busy_done = job.done if job != null else 0
+	busy_total = job.total if job != null else 0
+	busy_painted = -1
+	busy_clock = 0.0
+
+
+func clear_busy() -> void:
+	busy = ""
+	busy_job = null
+	busy_done = 0
+	busy_total = 0
+	busy_painted = 0
+
+
+func is_busy() -> bool:
+	return busy_job != null
+
+
+func finish_work() -> void:
+	LeagueWork.run_to_end(self)
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)
