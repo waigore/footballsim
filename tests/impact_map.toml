@@ -124,6 +124,13 @@ suites = [
   "test_league_season.gd",
 ]
 
+# The briefing door only. The model and the copy keep the season suites above.
+[domains.pre_match_host]
+suites = [
+  "test_pre_match.gd",
+  "test_ui_pre_match.gd",
+]
+
 
 [domains.ui_state]
 suites = [
@@ -1166,6 +1173,16 @@ suites = [
   "test_touch_flow.gd",
 ]
 
+# The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
+[domains.wiki_host]
+suites = [
+  "test_wiki_screen.gd",
+  "test_wiki_render.gd",
+  "test_ui_wiki_body.gd",
+  "test_wiki_entry.gd",
+  "test_chrome_density.gd",
+]
+
 # The pointer grammar the league and encyclopedia sheets share: a change moves
 # both modal surfaces' press/drag/wheel suites.
 [domains.sheet_pointer]
@@ -1309,14 +1326,6 @@ domain = "floor_reads"
 [[rules]]
 match = "scripts/ui/report_board.gd*"
 domain = "floor_reads"
-
-[[rules]]
-match = "scripts/ui/hud_banners_band.gd*"
-domain = "match_laws"
-
-[[rules]]
-match = "scripts/ui/hud_top_band.gd*"
-domain = "match_laws"
 
 [[rules]]
 match = "scripts/sim/league/league_floor.gd*"
@@ -1504,15 +1513,7 @@ match = "scripts/ui/cup_tie_card.gd*"
 domain = "cup_hosting"
 
 [[rules]]
-match = "scripts/ui/hud_banners_band.gd*"
-domain = "cup_hosting"
-
-[[rules]]
 match = "scripts/ui/hud_commentary.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/ui/hud_top_band.gd*"
 domain = "cup_hosting"
 
 [[rules]]
@@ -2854,6 +2855,12 @@ domain = "league"
 match = "tests/test_market_windows.gd*"
 domain = "league"
 
+# The briefing door. Ahead of pre_match*.gd* so a host edit does not pull the
+# season engine past the tier-1 five minutes.
+[[rules]]
+match = "scripts/ui/pre_match_host.gd*"
+domain = "pre_match_host"
+
 [[rules]]
 match = "scripts/ui/pre_match*.gd*"
 domain = "pre_match"
@@ -3759,6 +3766,12 @@ domain = "squad_list"
 [[rules]]
 match = "scripts/ui/wiki_team_roster.gd*"
 domain = "squad_list"
+
+# The encyclopedia door. Ahead of wiki_*.gd* so a host edit does not pull
+# ratings, logs and competition hubs past the tier-1 five minutes.
+[[rules]]
+match = "scripts/ui/wiki_host.gd*"
+domain = "wiki_host"
 
 [[rules]]
 match = "scripts/ui/wiki_*.gd*"
