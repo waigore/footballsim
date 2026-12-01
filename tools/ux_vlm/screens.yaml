@@ -148,6 +148,8 @@ screens:
       - scripts/ui/league_system_actions.gd
       # The System sheet's Control tree (#514): the board it pools.
       - scripts/ui/system_board.gd
+      # The pooled board helpers the stats, System and cup boards build through.
+      - scripts/ui/board_pool.gd
       - scripts/ui/interest_menu.gd
       - scripts/ui/interest_layer.gd
       # Season-complete podium paint rides the same surface (#240/#260).
@@ -205,6 +207,8 @@ screens:
       # headers, group captions and the league chips.
       - scripts/ui/table_row.gd
       - scripts/ui/table_board.gd
+      # The pooled board helpers the table's rows and chips build through.
+      - scripts/ui/board_pool.gd
       # The one shared reading size and density floor for every non-match sheet
       # (#803): a change here moves the type on this surface.
       - scripts/ui/chrome_density.gd
@@ -217,6 +221,8 @@ screens:
       - scripts/ui/league_calendar.gd
       - scripts/ui/league_calendar_view.gd
       - scripts/ui/league_calendar_board.gd
+      # The pooled board helpers the day grid and its chips build through.
+      - scripts/ui/board_pool.gd
       - scripts/ui/league_month.gd
       - scripts/ui/league_plan_rows.gd
       # The one shared reading size and density floor for every non-match sheet

@@ -3344,6 +3344,23 @@ domain = "leaf_text"
 match = "tests/test_ui_leaf_text.gd*"
 domain = "leaf_text"
 
+# The pooled board nodes every sheet builds through: the tail hide, the styled
+# plate, the pooled leaf, and the chip pair. Its suite proves the pool and plate
+# shape and that no board copies the helpers back; the surfaces that mount those
+# boards ride their own domains.
+[domains.board_pool]
+suites = [
+  "test_ui_board_pool.gd",
+]
+
+[[rules]]
+match = "scripts/ui/board_pool.gd*"
+domain = "board_pool"
+
+[[rules]]
+match = "tests/test_ui_board_pool.gd*"
+domain = "board_pool"
+
 # The painted confirm the quit and delete questions shared, retired for
 # ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still
 # expands to the shell it used to move; tier-1 never runs an empty selection.
