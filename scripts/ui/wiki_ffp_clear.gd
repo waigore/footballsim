@@ -48,7 +48,7 @@ func hit(p: Vector2) -> String:
 	return ""
 
 
-func answer(screen) -> void:
+func answer(screen: WikiScreen) -> void:
 	var club := club_id
 	var target := season
 	clear()
@@ -58,7 +58,7 @@ func answer(screen) -> void:
 		screen.refresh()
 
 
-func cancel(screen) -> void:
+func cancel(screen: WikiScreen) -> void:
 	clear()
 	if screen != null:
 		screen.refresh()
