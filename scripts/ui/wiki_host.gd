@@ -5,7 +5,7 @@ extends RefCounted
 const LAYER := 30
 
 var game = null
-var port: HostPort = null
+var port: HudPort = null
 var bus: UiBus = null
 var screen = null
 var layer: CanvasLayer = null
@@ -20,7 +20,7 @@ var was_paused := false
 
 func _init(host) -> void:
 	game = host
-	port = HostPort.new(host)
+	port = HudPort.new(host)
 	bus = UiBus.make()
 	bus.data_changed.connect(_on_data_changed)
 

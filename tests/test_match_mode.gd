@@ -280,10 +280,10 @@ func test_the_state_line_and_the_door_name_a_running_skip() -> void:
 	game.view.set_mode("highlights")
 	game.paused = false
 	game.engine.clock = 300.0
-	assert_eq(band.state_label(game, "SIM", "play"), "HIGHLIGHTS  ·  SIMMING 24x",
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "SIM", "play"), "HIGHLIGHTS  ·  SIMMING 24x",
 		"the idle Highlights line moved")
 	_key(KEY_S)
-	assert_eq(band.state_label(game, "SIM", "play"), "SKIPPING  ·  TO HALF TIME",
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "SIM", "play"), "SKIPPING  ·  TO HALF TIME",
 		"the state line did not name the skip")
 	assert_eq(_band_label("skip"), "STOP", "the door did not offer to stop the skip")
 	_key(KEY_S)
@@ -353,15 +353,15 @@ func test_the_state_line_names_the_view() -> void:
 	game.view.set_mode("goals")
 	game.paused = false
 	game.fast_mode = true
-	assert_eq(band.state_label(game, bar.speed_label(game)), "GOALS ONLY  ·  SIMMING 24x", "the simming line does not name Goals only")
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), bar.speed_label(game)), "GOALS ONLY  ·  SIMMING 24x", "the simming line does not name Goals only")
 	game.fast_mode = false
-	assert_eq(band.state_label(game, bar.speed_label(game)), "GOALS ONLY  ·  LIVE", "the live line does not name Goals only")
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), bar.speed_label(game)), "GOALS ONLY  ·  LIVE", "the live line does not name Goals only")
 	game.view.set_mode("full")
 	game.speed = 2.0
 	assert_eq(bar.speed_label(game), "2x", "the speed door lost its multiplier")
-	assert_eq(band.state_label(game, bar.speed_label(game)), "FULL MATCH  ·  2x", "the full-match line lost its speed")
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), bar.speed_label(game)), "FULL MATCH  ·  2x", "the full-match line lost its speed")
 	game.paused = true
-	assert_eq(band.state_label(game, bar.speed_label(game)), "PAUSED", "the paused line lost its word")
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), bar.speed_label(game)), "PAUSED", "the paused line lost its word")
 
 
 func test_the_speed_door_never_reads_simx() -> void:
@@ -374,12 +374,12 @@ func test_the_speed_door_never_reads_simx() -> void:
 	var label := _speed_door(bar, paint)
 	assert_eq(label, "SIM", "a simming replay view shows a multiplier on its speed door")
 	assert_false(label.ends_with("x"), "the door glued the multiplier's x onto the sim word")
-	assert_true(band.state_label(game, label).contains("SIMMING"), "the door and the state line name different states")
+	assert_true(band.state_label(HudMatchContext.read_scene(game), label).contains("SIMMING"), "the door and the state line name different states")
 
 	game.view.set_mode("full")
 	game.speed = 4.0
 	assert_eq(_speed_door(bar, paint), "4x", "the full match lost its speed on the door")
-	assert_true(band.state_label(game, bar.speed_label(game)).ends_with("4x"), "the state line lost the same rate")
+	assert_true(band.state_label(HudMatchContext.read_scene(game), bar.speed_label(game)).ends_with("4x"), "the state line lost the same rate")
 
 func _speed_door(bar: HudControlsBand, paint: HudPaint) -> String:
 	for spec in bar.control_specs(paint, game, false):
@@ -401,13 +401,13 @@ func test_the_state_line_and_chip_leave_with_the_whistle() -> void:
 	game.match_time = 30.0
 	assert_true(HudTopBand.chip_shown(game.mode, game.fast_mode, game.paused, game.match_time, "play"),
 		"the chip left a simming Highlights match")
-	assert_eq(band.state_label(game, "SIM", "play"), "HIGHLIGHTS  ·  SIMMING 24x",
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "SIM", "play"), "HIGHLIGHTS  ·  SIMMING 24x",
 		"a live Highlights match lost its simming line")
 	assert_false(HudTopBand.chip_shown(game.mode, game.fast_mode, game.paused, game.match_time, "full_time"),
 		"the chip stayed over a finished match")
-	assert_eq(band.state_label(game, "SIM", "full_time"), "FULL TIME  ·  MATCH OVER",
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "SIM", "full_time"), "FULL TIME  ·  MATCH OVER",
 		"a finished match still claimed to be live")
-	assert_eq(band.state_label(game, "2", "full_time"), "FULL TIME  ·  MATCH OVER",
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "2", "full_time"), "FULL TIME  ·  MATCH OVER",
 		"the full-match speed outlived the whistle")
 
 

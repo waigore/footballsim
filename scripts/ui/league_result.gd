@@ -3,14 +3,14 @@ extends RefCounted
 
 
 var host = null
-var port: HostPort = null
+var port: HudPort = null
 var match_port: MatchPort = null
 
 var holding := false
 
 func _init(owner) -> void:
 	host = owner
-	port = HostPort.new(owner.game)
+	port = HudPort.new(owner.game)
 	match_port = MatchPort.new(owner.game)
 
 

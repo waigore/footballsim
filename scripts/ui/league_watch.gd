@@ -5,7 +5,7 @@ extends RefCounted
 const BUDGET_USEC := 30000
 
 var host = null
-var port: HostPort = null
+var port: HudPort = null
 var match_port: MatchPort = null
 
 var engine = null
@@ -19,7 +19,7 @@ var build_index := -1
 
 func _init(owner) -> void:
 	host = owner
-	port = HostPort.new(owner.game)
+	port = HudPort.new(owner.game)
 	match_port = MatchPort.new(owner.game)
 
 func settling() -> bool:

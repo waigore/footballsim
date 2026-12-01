@@ -115,7 +115,7 @@ func _print_state(label: String) -> void:
 	for spec in specs:
 		if str(spec[0]) == "mode":
 			door = str(spec[1])
-	var label_line: String = scene.hud.roster_band.state_label(scene, scene.hud.controls_band.speed_label(scene))
+	var label_line: String = scene.hud.roster_band.state_label(HudMatchContext.read_scene(scene), scene.hud.controls_band.speed_label(scene))
 	var chip := "" if scene.mode == "full" else HudTopBand.sim_chip_label(scene.mode)
 	print("%s: mode=%s door=%s chip=%s status=%s fast=%s" % [label, scene.mode, door,
 		chip, label_line, scene.fast_mode])
