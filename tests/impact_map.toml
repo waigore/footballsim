@@ -3168,6 +3168,13 @@ domain = "league_ui"
 match = "scripts/ui/league_extra.gd*"
 domain = "league_ui"
 
+# The league chrome sink (#817): every sheet's draw_*_chrome emits pooled child
+# Controls through it instead of painting the screen. Ahead of the broad
+# league_chrome*.gd* picker rule so a chrome-view edit rides the league suites.
+[[rules]]
+match = "scripts/ui/league_chrome_view.gd*"
+domain = "league_ui"
+
 # Today's Fixtures FOLLOWED chip (#638). Ahead of the plan_* league_ui rule so
 # the interest mark stays on the interest suites.
 [[rules]]
@@ -3296,6 +3303,10 @@ domain = "report_ui"
 [[rules]]
 match = "tests/test_ui_report_board.gd*"
 domain = "report_ui"
+
+[[rules]]
+match = "tests/test_ui_league_chrome_view.gd*"
+domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"

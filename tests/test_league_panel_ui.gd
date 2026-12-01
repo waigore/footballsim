@@ -95,7 +95,8 @@ func new_season() -> void:
 	assert_eq(screen().mode, "hub", "could not open a season")
 
 func _menu_door(id: String) -> Rect2:
-	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(game.menus.shell.design_vp(), bool(game.menus.shell.has_match),
+			bool(game.menus.shell.has_season)):
 		if str(b["id"]) == id:
 			return b["rect"]
 	return Rect2()
@@ -145,6 +146,8 @@ func test_the_drawer_never_sits_on_a_front_door_form() -> void:
 	assert_eq(screen().mode, "hub", "the panel did not open on the hub")
 	game.menus.open_menu()
 	press(_menu_door("new_league").get_center())
+	if game.menus.shell.screen == AppShell.SCREEN_CONFIRM:
+		press(game.menus.shell.confirm.rect_for("confirm").get_center())
 	assert_eq(screen().mode, "wizard", "NEW LEAGUE did not open the form")
 	assert_eq(str(screen().overlay.active_pose), "", "the front door kept a panel reading")
 	assert_false(panel().is_open(), "the season's drawer was left out over the form")
