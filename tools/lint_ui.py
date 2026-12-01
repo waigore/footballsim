@@ -14,9 +14,10 @@ Comparison is against the base ref, so the canvas chrome the Controls migration
 has not converted yet still passes while new painted chrome cannot land. A file
 added in the change is scanned in full — canvas, palette, fonts and hit-rects —
 so a brand-new painted or forked screen cannot slip in through the diff. The
-canvas-points total is printed against the fixed ceiling in
-`tools/arch_ui_budget.txt`; the ceiling is enforced once the migration clears
-the allowlist, and raising it is a Design Record change, never a ratchet.
+canvas-points total is checked against the fixed ceiling in
+`tools/arch_ui_budget.txt` and fails closed: no painted chrome may live outside
+the allowlist, and the total may not pass the recorded number. Raising it is a
+Design Record change, never a ratchet.
 
 Run `--self-test` to prove the rules catch their samples.
 """
@@ -236,11 +237,31 @@ def check_reactive(failures: list[str]) -> None:
         )
 
 
-def report_canvas() -> None:
-    ceiling, _ = load_budget()
+def budget_failures(total: int, outside: int, ceiling: int) -> list[str]:
+    out: list[str] = []
+    if outside > 0:
+        out.append(
+            f"RUB-P3-06 painted chrome outside the HUD/pitch allowlist — "
+            f"{outside} canvas points must become a Control tree "
+            f"(allowlist: tools/arch_ui_budget.txt)"
+        )
+    if ceiling < 0:
+        out.append(
+            "RUB-P3-06 no fixed canvas budget recorded in "
+            "tools/arch_ui_budget.txt — the ceiling is enforced, not printed"
+        )
+    elif total > ceiling:
+        out.append(
+            f"RUB-P3-06 canvas points {total} exceed the fixed ceiling {ceiling} "
+            f"(tools/arch_ui_budget.txt); raising it is a Design Record change"
+        )
+    return out
+
+
+def score_canvas() -> tuple[int, int]:
     total = 0
     outside = 0
-    for prefix in ("scripts/ui/", "scripts/view/", "ui/"):
+    for prefix in UI_ROOTS:
         root = ROOT / prefix
         if not root.is_dir():
             continue
@@ -250,8 +271,15 @@ def report_canvas() -> None:
             total += points
             if points and not is_allowed(rel):
                 outside += points
+    return total, outside
+
+
+def report_canvas() -> list[str]:
+    ceiling, _ = load_budget()
+    total, outside = score_canvas()
     note = f"fixed ceiling {ceiling}" if ceiling >= 0 else "no ceiling recorded"
     print(f"canvas points: {total} (outside allowlist: {outside}; {note})")
+    return budget_failures(total, outside, ceiling)
 
 
 SAMPLES_BAD = {
@@ -267,6 +295,15 @@ SAMPLES_GOOD = {
     "theme_fonts": "var f := UiTheme.fonts()\n",
 }
 
+BUDGET_SAMPLES = (
+    ("at the ceiling", (180, 0, 180), 0),
+    ("one point under", (171, 0, 180), 0),
+    ("one point over", (181, 0, 180), 1),
+    ("painted outside the allowlist", (180, 4, 180), 1),
+    ("over and outside", (200, 20, 180), 2),
+    ("no budget recorded", (171, 0, -1), 1),
+)
+
 
 def self_test() -> int:
     rel = "scripts/ui/sample.gd"
@@ -277,12 +314,19 @@ def self_test() -> int:
     for name, sample in SAMPLES_GOOD.items():
         if scan_text(rel, sample):
             problems.append(f"self-test: the {name} sample was flagged")
+    for name, args, want in BUDGET_SAMPLES:
+        got = len(budget_failures(*args))
+        if got != want:
+            problems.append(
+                f"self-test: the {name} budget sample gave {got} failures, expected {want}"
+            )
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
     print(
         f"self-test: {len(SAMPLES_BAD)} bad samples caught, "
-        f"{len(SAMPLES_GOOD)} good samples allowed"
+        f"{len(SAMPLES_GOOD)} good samples allowed, "
+        f"{len(BUDGET_SAMPLES)} budget samples checked"
     )
     return 0
 
@@ -299,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
     base = resolve_base(args.base_ref)
     failures: list[str] = []
 
-    report_canvas()
+    failures.extend(report_canvas())
     added = added_files(base)
     check_added(failures, added)
     for rel in sorted(changed_paths(base)):

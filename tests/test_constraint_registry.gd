@@ -71,6 +71,20 @@ func test_a_clean_report_reads_green() -> void:
 	assert_eq(int(report["count"]), 0, "an empty report counted a breach")
 
 
+func test_one_domain_base_builds_and_defers() -> void:
+	assert_eq(ConstraintDomain.breach("C-REG-01", "x"), {"id": "C-REG-01", "detail": "x"},
+		"the shared breach builder moved")
+	assert_eq(ConstraintDomain.deferred(), [], "a shared domain deferred a predicate")
+	assert_eq(int(ConstraintDomain.CAP), int(ConstraintBreaches.CAP), "the shared cap moved")
+
+
+func test_one_domain_base_reports_under_its_slug() -> void:
+	var report := ConstraintDomain.finish("season-geometry", "league", [], false)
+	assert_true(bool(report["ok"]), "a clean domain read red")
+	assert_eq(int(report["total"]), 6, "the hyphenated domain read another registry")
+	assert_eq(str(report["scope"]), "league", "the shared finish dropped its scope")
+
+
 func test_the_log_merge_dedupes_and_caps() -> void:
 	var log: Array = ConstraintRegistry.merge([], [{"id": "C-REG-01", "detail": "x"}])
 	log = ConstraintRegistry.merge(log, [{"id": "C-REG-01", "detail": "x"}])

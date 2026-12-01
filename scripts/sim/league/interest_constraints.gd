@@ -1,9 +1,10 @@
 class_name InterestConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
 const SCOPES := ["interest"]
+const DOMAIN := "interest"
 
 const ID_ONE := "C-INT-01"
 const ID_WATCH := "C-INT-02"
@@ -56,14 +57,6 @@ static func _post_install() -> Array:
 	return [breach(ID_SYNC, "%d pending install(s) landed without a re-sync" % pending)]
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("interest")
 
@@ -73,14 +66,4 @@ static func checked_ids() -> Array:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		ConstraintBreaches.record("interest", unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "interest constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
+	return finish(DOMAIN, scope, found, assert_on_breach)

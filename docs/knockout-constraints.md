@@ -16,6 +16,9 @@ settles from the save seed through the same `LeagueShootout` law.
 | C-KO-02 | A leg plays extra time or kicks only when its round allows it, only in the deciding leg of a level aggregate, and never in a first leg. | A, B |
 | C-KO-03 | A deciding leg's fixture row and its tie row name the same 120-minute score, extra-time flag, shootout score and winner. | A |
 | C-KO-04 | Takers are the players on the pitch, best first with the keeper last, each once before any repeat, and a short side takes no extra kick. | A, B, C |
+| C-KO-05 | A host=draw round pairs in draw order; the first club drawn is home; tier never swaps it. | A, B |
+| C-KO-06 | Every host=neutral installed tie carries the round's named venue on the tie and its fixtures. | A, B |
+| C-KO-07 | A neutral settle has no home edge: Poisson multipliers match the baseline; the watched engine turns home advantage off. | A, B |
 
 ## Checker
 
@@ -29,7 +32,8 @@ python tools/check_knockout_constraints.py --alloy tools/formal/knockout/model.a
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 `ConstraintOracles.after("rollover", …)`; the takers law is
 `KnockoutConstraints.scan("shootout", state)`, run when a watched tie goes to
-kicks. Tier B is
+kicks. Hosting reads the fresh round rule (`LeagueCup.host_order`,
+`LeagueCupTie.install_round`, `neutral_modifiers`). Tier B is
 `tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`; the broken
 variants re-draw a decided result and let the keeper jump the queue.
 
