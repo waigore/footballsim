@@ -203,13 +203,10 @@ func _place_header(vp: Vector2) -> void:
 func _place_doors(vp: Vector2) -> void:
 	var touch := bool(sheet.touch)
 	_place_door("back", LeagueExtra.back_rect(touch), "‹  BACK", PickerDoor.PLAIN, 13)
-	var kick := str(sheet.view.get("kick", "KICK OFF"))
-	if str(sheet.view.get("floor_notice", "")) != "" and kick != "FORFEIT":
-		kick = "FORFEIT"
 	_place_door(
 		"kick",
 		LeagueExtra.primary_rect(vp, kick_width(vp), touch),
-		kick,
+		str(sheet.view.get("kick", "KICK OFF")),
 		PickerDoor.PRIMARY,
 		16
 	)
