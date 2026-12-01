@@ -111,15 +111,28 @@ func _plant_cases() -> Array:
 	var score_drift := [{"phase": "play", "half": 1, "score": [2, 0], "goals_home": 0}]
 	var returned := [{"phase": "play", "half": 1, "score": [0, 0], "sent_off": [1]},
 		{"phase": "play", "half": 1, "score": [0, 0], "sent_off": []}]
+	var goal_then_play := [{"phase": "goal", "half": 1, "score": [0, 1], "goal": true,
+		"goal_conceded_by": 0}, {"phase": "play", "half": 1, "score": [0, 1]}]
+	var wrong_half_gate := [{"phase": "play", "half": 2, "score": [0, 0]},
+		{"phase": "half_time", "half": 2, "score": [0, 0]}]
+	var possession_drift := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "kickoff", "team": 1, "pos": Vector2(52.5, 34.0),
+			"last_touch": -1}, "possession_team": 0}]
 	return [
 		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
 			"steps": illegal},
 		{"name": "goal_wrong_kickoff", "id": MatchPhaseConstraints.ID_GOAL,
 			"steps": wrong_kickoff},
+		{"name": "goal_before_its_kickoff", "id": MatchPhaseConstraints.ID_GOAL,
+			"steps": goal_then_play},
 		{"name": "open_period_gate", "id": MatchPhaseConstraints.ID_GATE,
 			"steps": open_gate},
+		{"name": "half_gate_closes_wrong_half", "id": MatchPhaseConstraints.ID_GATE,
+			"steps": wrong_half_gate},
 		{"name": "restart_wrong_cause", "id": MatchPhaseConstraints.ID_RESTART,
 			"steps": wrong_restart},
+		{"name": "possession_kept_after_restart", "id": MatchPhaseConstraints.ID_RESTART,
+			"steps": possession_drift},
 		{"name": "score_drift", "id": MatchPhaseConstraints.ID_SCORE,
 			"steps": score_drift},
 		{"name": "sendoff_returns", "id": MatchPhaseConstraints.ID_SENDOFF,
