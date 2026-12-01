@@ -1,10 +1,9 @@
 class_name LineupConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["xi"]
-const CAP := ConstraintBreaches.CAP
+const DOMAIN := "lineup"
 const WINDOW_MIN := 11
 
 const ID_INELIGIBLE := "C-LINEUP-01"
@@ -97,14 +96,6 @@ static func after_xi(team: Dictionary, competition_id: String, stage: String,
 	return _finish("xi", evaluate(team, competition_id, stage, saved_xi(team)))
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("lineup")
 
@@ -114,29 +105,19 @@ static func checked_ids() -> Array:
 
 
 static func breaches() -> Array:
-	return ConstraintBreaches.breaches_for("lineup")
+	return ConstraintBreaches.breaches_for(DOMAIN)
 
 
 static func clear() -> void:
-	ConstraintBreaches.clear_domain("lineup")
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "lineup constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
+	ConstraintBreaches.clear_domain(DOMAIN)
 
 
 static func _record(found: Array) -> void:
-	ConstraintBreaches.record("lineup", found)
+	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)
 
 
 static func _pool(team: Dictionary) -> Array:

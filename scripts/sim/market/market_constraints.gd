@@ -1,10 +1,8 @@
 class_name MarketConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit"]
-const CAP := ConstraintBreaches.CAP
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")
 const AMORT := preload("res://scripts/sim/market/constraints/constraint_amort.gd")
@@ -89,10 +87,6 @@ static func ledger_mark() -> int:
 
 static func breach(id: String, detail: String, deal_id: String = "") -> Dictionary:
 	return {"id": id, "detail": detail, "deal_id": deal_id}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
 
 
 static func registry_counts() -> Dictionary:

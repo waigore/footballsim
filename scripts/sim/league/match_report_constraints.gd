@@ -1,11 +1,9 @@
 class_name MatchReportConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["report", "clips"]
 const DOMAIN := "match-report"
-const CAP := ConstraintBreaches.CAP
 
 const ID_PENALTY := "C-MATCH-01"
 const ID_ASSIST := "C-MATCH-02"
@@ -81,14 +79,6 @@ static func _collect() -> Array:
 	return found
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func checked_ids() -> Array:
 	return [ID_PENALTY, ID_ASSIST, ID_SELECTION, ID_WINDOW, ID_EXTRA, ID_REPLAY,
 		ID_EXIT, ID_AFTER, ID_SECOND_YELLOW, ID_ONE_YELLOW, ID_CLIP_COUNT, ID_CLIP_SCORE,
@@ -109,19 +99,9 @@ static func clear() -> void:
 	ConstraintBreaches.clear_domain(DOMAIN)
 
 
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "match report constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
-
-
 static func _record(found: Array) -> void:
 	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)

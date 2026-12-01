@@ -1,9 +1,9 @@
 class_name KnockoutConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["knockout", "shootout"]
+const DOMAIN := "knockout"
 
 const ID_ONE := "C-KO-01"
 const ID_RULE := "C-KO-02"
@@ -346,14 +346,6 @@ static func _xi_order_ok(club: String) -> Array:
 	return found
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("knockout")
 
@@ -363,14 +355,4 @@ static func checked_ids() -> Array:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		ConstraintBreaches.record("knockout", unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "knockout constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
+	return finish(DOMAIN, scope, found, assert_on_breach)

@@ -1,8 +1,7 @@
 class_name MatchPhaseConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
 	"shootout", "play", "tick"]
 
@@ -263,7 +262,7 @@ static func replay(steps: Array) -> Dictionary:
 			conceded = int(step.get("goal_conceded_by", -1))
 		prev = {"phase": phase, "half": half, "home": home, "away": away,
 			"goal_conceded_by": conceded, "sent_off": current_off.duplicate()}
-	var unique := _unique(found)
+	var unique := ConstraintBreaches.unique(found)
 	return {"ok": unique.is_empty(), "breaches": unique, "count": unique.size()}
 
 
@@ -293,14 +292,6 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 	engine.phase_audit = snap
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func checked_ids() -> Array:
 	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
 		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
@@ -321,17 +312,13 @@ static func clear() -> void:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
+	var unique := ConstraintBreaches.unique(found)
 	if not unique.is_empty():
 		_record(unique)
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "match phase constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
 	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
 
 
 static func _record(found: Array) -> void:

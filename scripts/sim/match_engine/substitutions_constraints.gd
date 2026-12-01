@@ -1,9 +1,9 @@
 class_name SubstitutionsConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["kickoff", "full_time", "et_start"]
+const DOMAIN := "substitutions"
 
 const ID_BENCH := "C-SUB-01"
 const ID_CHANGES := "C-SUB-02"
@@ -133,14 +133,6 @@ static func _extra(state: Dictionary) -> Array:
 	return found
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("substitutions")
 
@@ -150,14 +142,4 @@ static func checked_ids() -> Array:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		ConstraintBreaches.record("substitutions", unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "substitutions constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
+	return finish(DOMAIN, scope, found, assert_on_breach)

@@ -1,9 +1,9 @@
 class_name RolloverConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
-const DEFERRED := []
 const SCOPES := ["rollover"]
+const DOMAIN := "rollover"
 const TRACE_KEY := ConstraintOracles.TRACE_KEY
 
 const ID_BUMP := "C-ROLL-01"
@@ -71,14 +71,6 @@ static func trace(season: LeagueSeason) -> Array:
 	return parsed if parsed is Array else []
 
 
-static func breach(id: String, detail: String) -> Dictionary:
-	return {"id": id, "detail": detail}
-
-
-static func deferred() -> Array:
-	return DEFERRED.duplicate()
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("rollover")
 
@@ -88,14 +80,4 @@ static func checked_ids() -> Array:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		ConstraintBreaches.record("rollover", unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "rollover constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
+	return finish(DOMAIN, scope, found, assert_on_breach)
