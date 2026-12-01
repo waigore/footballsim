@@ -772,11 +772,11 @@ jobs:
             .gd-tools/alloy-${{ matrix.domain }}-ci.json
           if-no-files-found: ignore
 
-  # Full screen catalogue vs desktop baseline wiki URLs (≤10 min).
+  # Full catalogue: completeness lint + live Godot capture + VLM (≤15 min).
   ux-vlm-catalogue:
     name: ux-vlm-catalogue
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -789,7 +789,32 @@ jobs:
       - name: Install ux_vlm deps
         run: pip install -r tools/ux_vlm/requirements.txt
 
-      - name: Full-catalogue UX VLM check
+      - name: Catalogue completeness
+        run: python tools/ux_vlm/test_catalogue.py
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and install xvfb
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          godot --headless --path . --import --quit
+
+      - name: Live-capture full catalogue
+        run: |
+          set -euo pipefail
+          mkdir -p shots/ux_vlm
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+            godot --path . --resolution 1600x900 \
+              --script res://tools/ux_catalogue_shots.gd
+
+      - name: Full-catalogue UX VLM check (live)
         id: ux
         env:
           CHEAPER_INFERENCE_API_KEY: ${{ secrets.CHEAPER_INFERENCE_API_KEY }}
@@ -799,15 +824,18 @@ jobs:
           set -euo pipefail
           mkdir -p .gd-tools
           python tools/ux_vlm/check_screens.py \
-            --mode catalogue \
+            --mode live \
+            --shots-dir shots/ux_vlm \
             --fail-file .gd-tools/ux_vlm_failures.json
 
-      - name: Upload UX failure report
+      - name: Upload UX shots and failure report
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: ux-vlm-failures
-          path: .gd-tools/ux_vlm_failures.json
+          path: |
+            .gd-tools/ux_vlm_failures.json
+            shots/ux_vlm/
           if-no-files-found: ignore
 
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
@@ -862,7 +890,7 @@ jobs:
           if not fails:
               print("")
           else:
-              lines = ["", "**UX VLM failures** (catalogue baselines):", ""]
+              lines = ["", "**UX VLM failures** (live catalogue):", ""]
               for fail in fails:
                   sid = fail.get("screen_id", "?")
                   scripts = fail.get("scripts") or []
@@ -902,7 +930,7 @@ jobs:
           ${alloy_block}
 
           The **fix-tests** agent should clear suite/coverage failures; for UX
-          VLM failures, refresh desktop wiki baselines or fix the mapped scripts.
+          VLM failures, fix the mapped scripts or the live capture pose.
           A Tier B failure names the seed and predicate; a Tier C failure names
           the assert. Replay the fuzz with the printed command before closing.
           EOF

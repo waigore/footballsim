@@ -8,66 +8,58 @@ Shared checker for PR and tier-2 visual QA. Rubrics SoT:
 | Path | Role |
 |------|------|
 | `rubrics.yaml` | Pass/fail criteria (mirrors wiki) |
-| `screens.yaml` | Screen id → kind, required CTA, scripts, desktop `baseline_url` |
-| `catalogue.py` | Load + validate YAML; map paths; parse PR table |
-| `check_screens.py` | Grade images via Cheaper Inference vision; enforce CTA |
-| `pr_gate.py` | PR: UI diff → screenshots → checker |
+| `screens.yaml` | Screen id → kind, CTA, scripts, `baseline_url`; `support_paths` |
+| `catalogue.py` | Load/validate; completeness; path map; Evidence SHA-256 |
+| `check_screens.py` | Grade images (URL or live PNG); CTA enforce |
+| `pr_gate.py` | PR: completeness → Evidence hash → VLM |
+| `../ux_catalogue_shots.gd` | Godot/xvfb poses → `shots/ux_vlm/<id>.png` |
 
-## Primary CTA per screen
+## Fail-closed completeness
 
-`screens.yaml` declares a `kind` for every screen:
+Every `scripts/ui/**/*.gd` must appear under a screen’s `scripts:` or
+`support_paths` (shrink-only helpers). Tier-1 `test_catalogue.py` / `pr_gate`
+and tier-2 `ux-vlm-catalogue` both fail if any path is missing. An unmapped
+changed UI path fails the PR gate even when siblings map.
 
-| Kind | CTA rule |
-|------|----------|
-| `flow` | **Must** declare `primary_cta` (`labels`, optional `side`). The gate fails when that exact label is not read in the shot, or sits on the wrong side. |
-| `browse` | BACK (or an equally clear leave door) is an acceptable primary; no hard label check. |
-| `overlay` | Live chrome over play; no CONTINUE mandate. |
+## Evidence freshness (PR)
 
-```yaml
-  - id: league-hub
-    kind: flow
-    primary_cta:
-      labels: [CONTINUE]
-      side: right
+1. Wiki raw URL under `evidence/images/` containing the `screen_id`.
+2. Must not equal any catalogue `baseline_url`.
+3. **SHA-256** of the URL body must equal `shots/ux_vlm/<screen_id>.png` from
+   this job (CI verifies). Upload the live capture PNG (e.g. from the
+   `ux-vlm-shots` artifact) before the gate can pass.
+
+## Live capture
+
+```bash
+xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+  godot --path . --resolution 1600x900 \
+    --script res://tools/ux_catalogue_shots.gd -- --screens=new-league
 ```
 
-`catalogue.py` rejects a catalogue where a flow screen has no `primary_cta`, a
-non-flow screen declares one, or a label/side is malformed — a flow screen can
-never fall back to the old soft "obvious primary door" wording.
+Tier-2 grades `--mode live`. PR grades affected live PNGs after hash verify.
 
-`check_screens.py` injects the screen's requirement into the VLM prompt, asks
-the grader to report the label it read (`cta_label`) and where it sits
-(`cta_side`), then fails the `cta` rubric when that read label does not match.
+## Primary CTA
+
+| Kind | Rule |
+|------|------|
+| `flow` | Must declare `primary_cta.labels` (+ optional `side`) |
+| `browse` | BACK ok; no hard label |
+| `overlay` | No CONTINUE mandate |
 
 ## Env
 
 | Variable | Default |
 |----------|---------|
-| `CHEAPER_INFERENCE_API_KEY` | (required; alias `CHEAPERINFERENCE_API_KEY`) |
+| `CHEAPER_INFERENCE_API_KEY` | required |
 | `CHEAPER_INFERENCE_BASE_URL` | `https://api.cheaperinference.com/v1` |
 | `CHEAPER_INFERENCE_MODEL` | `qwen3.5-flash` |
 
-Thinking/reasoning is disabled on the chat request.
-
-## Invoke
-
 ```bash
 pip install -r tools/ux_vlm/requirements.txt
-
-# Unit checks (catalogue + CTA map + grader wiring)
 python tools/ux_vlm/test_catalogue.py
-
-# PR mode (items from PR body, via pr_gate)
 python tools/ux_vlm/pr_gate.py --base origin/main --pr-body @body.md
-
-# Explicit items
-python tools/ux_vlm/check_screens.py --mode items --items-json '[{"screen_id":"main-menu","image_url":"https://…"}]'
-
-# Tier-2 full catalogue
-python tools/ux_vlm/check_screens.py --mode catalogue --fail-file /tmp/ux_fail.json
-
-# Wiring only
-python tools/ux_vlm/check_screens.py --mode catalogue --dry-run
+python tools/ux_vlm/check_screens.py --mode live --shots-dir shots/ux_vlm
 ```
 
-PR budget: ≤10 images, checker aimed at ≤1 min. Tier-2: full catalogue ≤10 min.
+PR image cap = catalogue size (≤24). Tier-2 live catalogue ≤15 min.
