@@ -48,8 +48,10 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-20 | Every version 2 frame carries the referee's position and facing. On-pitch means 3 <= x <= L-3 and 3 <= y <= W-3, the bounds the engine clamps to. A version 1 frame carries no referee field. | A, B |
 | C-MATCH-21 | The goal frame's clock reads the report's minute: ceil(clock / 60) equals the report minute. | A, B |
 | C-MATCH-22 | The same seed, XI and report row rebuild a byte-identical pack after GoalHighlight.pack; a changed seed changes it. | B |
-| C-MATCH-23 | The auto draw path builds packs through the director, and no goal_vignette module exists in the tree. | A |
+| C-MATCH-23 | The auto draw path builds packs through `GoalClipBuild`, and no goal_vignette module exists in the tree. | A |
 | C-MATCH-24 | A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame. | A, B |
+| C-MATCH-25 | Over the pre-goal frames of a drawn pack, at least ceil(0.68n) bodies travel two metres, at least ceil(0.55n) show a step of 0.08 metres, and at least ceil(0.36n) still step in the last second, where n is the body count. | A, B |
+| C-MATCH-26 | Every drawn pack reaches its goal before the pack ends, with the goal frame crediting the report's scorer and the assist the request carries. | A, B |
 
 ### Goal-clip terms
 

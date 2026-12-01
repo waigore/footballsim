@@ -135,6 +135,8 @@ var venue_name := ""
 var seed_value = 4242
 var squad_sides: Dictionary = {}
 var directed := false
+var clip_ai := false
+var clip_guard := -1
 
 var teams: Array = []
 var players: Array = []

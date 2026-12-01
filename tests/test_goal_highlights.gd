@@ -76,17 +76,13 @@ func test_an_unknown_version_is_refused() -> void:
 		"a clip from a newer build was played anyway")
 	assert_true(GoalHighlight.unpack(PackedByteArray()).is_empty(), "an empty blob decoded")
 
-func test_a_v1_pack_still_decodes_without_a_referee() -> void:
+func test_a_v1_pack_is_refused() -> void:
 	var clip := _clip(_goal(), _sides(), 1)
 	clip["version"] = 1
-	clip.erase("sides")
-	clip.erase("goal")
 	for frame in clip["frames"]:
 		(frame as Dictionary).erase("r")
-	var back := GoalHighlight.unpack(GoalHighlight.pack(clip))
-	assert_false(back.is_empty(), "a version 1 pack no longer decodes")
-	assert_true(GoalHighlight.referee_at(back["frames"][0]).is_empty(),
-		"a version 1 frame invented a referee")
+	assert_true(GoalHighlight.unpack(GoalHighlight.pack(clip)).is_empty(),
+		"a retired version 1 pack still decoded")
 
 func test_the_same_save_seed_reproduces_the_same_clip() -> void:
 	var a := GoalHighlight.pack(_clip(_goal(), _sides(), 1))
@@ -213,13 +209,12 @@ func test_the_clip_oracle_names_the_engine_block_and_referee() -> void:
 		"the oracle missed a foreign engine scorer")
 	assert_true(ids.has(MatchReportConstraints.ID_CLIP_OFFICIAL),
 		"the oracle missed a frame without the official")
-	var v1 := clip.duplicate(true)
-	v1["version"] = 1
-	for frame in v1["frames"]:
+	var bare := clip.duplicate(true)
+	for frame in bare["frames"]:
 		(frame as Dictionary).erase("r")
-	assert_false(_breach_ids(MatchReportClips.pack_checks(v1, request)).has(
+	assert_true(_breach_ids(MatchReportClips.pack_checks(bare, request)).has(
 		MatchReportConstraints.ID_CLIP_OFFICIAL),
-		"a version 1 clip was asked for a referee")
+		"a frame without the official passed the oracle")
 
 func test_the_clip_oracle_reads_the_score_and_the_minute() -> void:
 	var goal := _goal(94)
@@ -259,20 +254,73 @@ func test_after_draw_is_gated_and_records_a_breach() -> void:
 	MatchReportConstraints.clear()
 	MatchReportConstraints.assert_on_breach = true
 
-func test_the_vignette_module_is_gone() -> void:
-	assert_false(FileAccess.file_exists("res://scripts/sim/goal/goal_vignette.gd"),
-		"a vignette module still exists")
+func test_the_director_is_gone() -> void:
+	for gone in ["goal_vignette", "goal_clip_director", "goal_clip_drive", "goal_clip_cast"]:
+		assert_false(FileAccess.file_exists("res://scripts/sim/goal/%s.gd" % gone),
+			"a banned module still exists: %s" % gone)
+	assert_true(FileAccess.file_exists("res://scripts/sim/goal/goal_clip_build.gd"),
+		"the re-enactment harness is missing")
 	var dir := DirAccess.open("res://scripts/sim/goal")
 	assert_not_null(dir, "the goal package did not open")
 	dir.list_dir_begin()
 	var name := dir.get_next()
 	while name != "":
-		assert_false(name.begins_with("goal_vignette"), "a vignette file is still in the tree")
+		assert_false(name.begins_with("goal_clip_director"), "a director file is still in the tree")
+		assert_false(name.begins_with("goal_clip_drive"), "a drive file is still in the tree")
+		assert_false(name.begins_with("goal_clip_cast"), "a cast file is still in the tree")
 		name = dir.get_next()
 	dir.list_dir_end()
 	var clip := _clip(_goal(), _sides(), 1)
 	assert_false((clip.get("goal", {}) as Dictionary).is_empty(),
-		"the auto pack carries no engine block, so it did not come from the director")
+		"the auto pack carries no engine block, so it did not come from the harness")
+	assert_false((clip.get("intent", {}) as Dictionary).is_empty(),
+		"the auto pack carries no intent block")
+
+
+func test_the_ai_plays_the_passage_with_the_intent() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var intent: Dictionary = clip.get("intent", {})
+	var states: Array = intent.get("states", [])
+	assert_true(states.has("deliver"), "the intent never reached the delivery (%s)" % str(states))
+	assert_true(bool(intent.get("delivered", false)),
+		"the tagged assister never found the striker")
+	assert_gt(float(intent.get("deadline", 0.0)), 0.0, "the intent carried no deadline")
+
+
+func test_the_whole_cast_moves_before_the_goal() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var request := GoalHighlight.request_of(goal)
+	var ids := _breach_ids(MatchReportClips.pack_checks(clip, request))
+	assert_false(ids.has(MatchReportConstraints.ID_CLIP_MOTION),
+		"the cast stood still: %s" % str(ids))
+	assert_false(ids.has(MatchReportConstraints.ID_CLIP_INEVITABLE),
+		"the pack did not reach its goal on the report's actors: %s" % str(ids))
+
+
+func test_a_still_pack_trips_the_motion_oracle() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var frozen := clip.duplicate(true)
+	var frames: Array = frozen["frames"]
+	for i in range(1, frames.size()):
+		(frames[i] as Dictionary)["p"] = (frames[0]["p"] as Array).duplicate()
+	var ids := _breach_ids(MatchReportClips.pack_checks(frozen, GoalHighlight.request_of(goal)))
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_MOTION),
+		"a frozen cast passed the motion oracle (got %s)" % str(ids))
+
+
+func test_a_pack_without_its_goal_trips_the_inevitability_oracle() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var lost := clip.duplicate(true)
+	for frame in lost["frames"]:
+		(frame as Dictionary)["g"] = 0
+	(lost["goal"] as Dictionary)["goal_frame"] = -1
+	var ids := _breach_ids(MatchReportClips.pack_checks(lost, GoalHighlight.request_of(goal)))
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_INEVITABLE),
+		"a pack that never scored passed the inevitability oracle (got %s)" % str(ids))
 
 func test_seeded_pack_checks_hold_across_the_edges() -> void:
 	var cases: Array = [
@@ -317,9 +365,8 @@ func test_the_same_pack_bytes_rebuild_from_the_same_seed() -> void:
 func test_the_seed_shapes_the_chance() -> void:
 	var a: Array = _clip(_goal(), _sides(), 1)["frames"]
 	var b: Array = _clip(_goal(), _sides(), 2)["frames"]
-	assert_eq(a.size(), b.size(), "two clips of one goal are different lengths")
 	var apart := 0.0
-	for i in range(a.size()):
+	for i in range(mini(a.size(), b.size())):
 		for p in range(22):
 			apart = maxf(apart, GoalHighlight.player_at(a[i], p).distance_to(
 				GoalHighlight.player_at(b[i], p)))
@@ -897,7 +944,7 @@ func test_the_oracle_catches_a_pack_without_an_official() -> void:
 	assert_true(MatchReportClips.pack_checks(whole, request).is_empty(),
 		"a good pack raised an official breach")
 
-func test_an_old_pack_still_plays_without_a_referee() -> void:
+func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	var fx := str((season.plan()[0] as Dictionary)["id"])
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
@@ -907,19 +954,23 @@ func test_an_old_pack_still_plays_without_a_referee() -> void:
 	for frame in legacy["frames"]:
 		(frame as Dictionary).erase("r")
 	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
-		"minute": 34, "source": "auto", "home_club_id": home,
+		"minute": 34, "source": "watch", "home_club_id": home,
 		"away_club_id": str(row["away_club_id"])}])
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = ?, version = 1 WHERE fixture_id = ? AND goal_index = 0;",
 		[GoalHighlight.pack(legacy), fx])
+	assert_true(season.record.clips.pack(fx, 0).is_empty(),
+		"a retired watch row was redrawn as an AUTO clip")
+	season.record.clips.clear(fx)
+	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
+		"minute": 34, "source": "auto", "home_club_id": home,
+		"away_club_id": str(row["away_club_id"])}])
+	PLDatabase.execute(
+		"UPDATE goal_highlight SET bytes = ?, version = 2 WHERE fixture_id = ? AND goal_index = 0;",
+		[GoalHighlight.pack(legacy), fx])
 	var drawn := season.record.clips.pack(fx, 0)
-	assert_false(drawn.is_empty(), "an old pack stopped the clip playing")
-	assert_eq(int(drawn["version"]), 1, "a version 1 pack was redrawn")
-	assert_false(GoalHighlight.official_on_pitch((drawn["frames"] as Array)[0]),
-		"a version 1 pack invented an official")
-	var stored := PLDatabase.row(
-		"SELECT version FROM goal_highlight WHERE fixture_id = ? AND goal_index = 0;", [fx])
-	assert_eq(int(stored.get("version", 0)), 1, "the version 1 row changed")
+	assert_false(drawn.is_empty(), "a stale auto row did not redraw")
+	assert_eq(int(drawn.get("version", 0)), GoalHighlight.VERSION, "the redraw kept the old version")
 	season.record.clips.clear(fx)
 
 func test_the_schema_migrates_an_older_save() -> void:

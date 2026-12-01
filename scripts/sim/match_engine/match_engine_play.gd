@@ -167,6 +167,8 @@ func _ball_interactions(dt: float) -> void:
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 					continue
+				if clip_guard >= 0 and q.team != clip_guard and own.team == clip_guard:
+					continue
 				if q.pos.distance_to(own.pos) < 1.85:
 					_attempt_tackle(q, own)
 					if ball.owner_id < 0:
@@ -188,6 +190,9 @@ func _ball_interactions(dt: float) -> void:
 			if d <= cr and ball.z < 2.1:
 				if ball.owner_id >= 0:
 					continue
+				if clip_guard >= 0 and p.team != clip_guard \
+						and ball.last_touch_team == clip_guard:
+					continue
 				_try_control(p, d)
 
 
@@ -202,7 +207,9 @@ func _ball_interactions(dt: float) -> void:
 		if (teams[t]["dir"] == 1) == (ball.pos.x < L * 0.5):
 			def_team = t
 	var kgk = _gk_of(def_team)
-	if kgk != null and not kgk.sent_off and kgk.cooldown <= 0.0 and ball.owner_id < 0 and not in_flight:
+	var keeper_guard: bool = clip_guard >= 0 and def_team != clip_guard
+	if kgk != null and not kgk.sent_off and kgk.cooldown <= 0.0 and ball.owner_id < 0 \
+			and not in_flight and not keeper_guard:
 		var gdx = absf(kgk.pos.x - ball.pos.x)
 		if gdx < 2.4:
 			var d = kgk.pos.distance_to(ball.pos)
@@ -262,6 +269,8 @@ func _ball_interactions(dt: float) -> void:
 		for p in players:
 			if p.sent_off or p.cooldown > 0.0:
 				continue
+			if clip_guard >= 0 and p.team != clip_guard:
+				continue
 			var d = p.pos.distance_to(ball.pos)
 			if d < 1.35:
 				var a = Attrs.aerial(p)
@@ -277,6 +286,8 @@ func _after_owner_checks() -> void:
 
 func _check_offside_involvement() -> void:
 	if phase != "play" or not offside_active:
+		return
+	if clip_guard >= 0 and ball.planned_goal:
 		return
 	var t := offside_phase_team
 	var flagged: Array = []
@@ -341,6 +352,8 @@ func _smother_carrier() -> void:
 			def_team = t
 	var gk = _gk_of(def_team)
 	if gk == null or gk.sent_off or gk.cooldown > 0.0:
+		return
+	if clip_guard >= 0 and def_team != clip_guard:
 		return
 	var own: Vector2 = own_goal_pos(gk.team)
 	if absf(ball.pos.x - own.x) > SMOTHER_BOX:

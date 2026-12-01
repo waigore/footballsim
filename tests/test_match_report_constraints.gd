@@ -80,12 +80,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_twenty_four_tiered_predicates() -> void:
+func test_the_registry_reads_twenty_six_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 24, "the registry should hold twenty-four predicates")
-	assert_eq(int(counts["checked"]), 24, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 26, "the registry should hold twenty-six predicates")
+	assert_eq(int(counts["checked"]), 26, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 24, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 26, "every predicate needs a check")
 
 
 func test_the_facade_collects_from_event_and_tie_families() -> void:
@@ -97,7 +97,7 @@ func test_the_facade_collects_from_event_and_tie_families() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean facade scan reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 24, "the facade did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 26, "the facade did not run every predicate")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -121,7 +121,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 24, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 26, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -639,7 +639,7 @@ func test_a_settled_fixture_with_matching_clips_is_green() -> void:
 	var report := MatchReportConstraints.scan("clips")
 	assert_true(bool(report.get("ok", false)),
 		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 24, "the clip scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 26, "the clip scan did not run every predicate")
 
 
 func test_a_goal_event_with_no_clip_is_reported() -> void:

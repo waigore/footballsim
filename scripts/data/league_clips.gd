@@ -64,6 +64,8 @@ func pack(fixture_id: String, goal_index: int) -> Dictionary:
 		var stored := GoalHighlight.unpack(bytes)
 		if not stored.is_empty():
 			return stored
+	if str(row.get("source", "auto")) != "auto":
+		return {}
 	var drawn := _draw(row)
 	if drawn.is_empty():
 		return {}
@@ -123,10 +125,12 @@ func cached(fixture_id: String, goal_index: int) -> bool:
 	if row.is_empty():
 		return false
 	var bytes = row.get("bytes", PackedByteArray())
-	return bytes is PackedByteArray and not (bytes as PackedByteArray).is_empty()
+	if not (bytes is PackedByteArray) or (bytes as PackedByteArray).is_empty():
+		return false
+	return not GoalHighlight.unpack(bytes).is_empty()
 
 
-func begin_director(fixture_id: String, goal_index: int) -> Object:
+func begin_build(fixture_id: String, goal_index: int) -> Object:
 	save.ensure_open()
 	var row := PLDatabase.row(
 		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
@@ -137,27 +141,29 @@ func begin_director(fixture_id: String, goal_index: int) -> Object:
 	var recipe := _prepare(row)
 	if recipe.is_empty():
 		return null
-	var director := GoalClipDirector.new()
-	director.begin(GoalHighlight.request_of(recipe["fields"]), recipe["sides"], int(recipe["seed"]))
-	return director
+	var build := GoalClipBuild.new()
+	build.begin(GoalHighlight.request_of(recipe["fields"]), recipe["sides"], int(recipe["seed"]))
+	return build
 
 
-func finish_director(fixture_id: String, goal_index: int, director: Object) -> bool:
+func finish_build(fixture_id: String, goal_index: int, build: Object) -> bool:
 	save.ensure_open()
 	var row := PLDatabase.row(
 		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
 		[fixture_id, goal_index],
 	)
-	if row.is_empty() or director == null:
+	if row.is_empty() or build == null:
 		return false
 	var recipe := _prepare(row)
 	if recipe.is_empty():
 		return false
 	var request := GoalHighlight.request_of(recipe["fields"])
 	var clip := GoalHighlight.assemble(recipe["fields"], recipe["sides"], int(recipe["seed"]),
-		director.result())
+		build.result())
 	ConstraintOracles.after("clip_draw", {"pack": clip, "request": request})
 	var bytes := GoalHighlight.pack(clip)
+	if bytes.is_empty():
+		return false
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = ?, version = ? WHERE fixture_id = ? AND goal_index = ?;",
 		[bytes, GoalHighlight.VERSION, fixture_id, goal_index],
