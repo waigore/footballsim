@@ -96,26 +96,9 @@ static func deferred() -> Array:
 
 
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	if not _counts.is_empty():
-		return _counts
-	var text := FileAccess.get_file_as_string("res://data/market_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		var tiers: Array = (entry as Dictionary).get("tiers", [])
-		var model_ahead := tiers.has("C") and not tiers.has("A") \
-			and (entry as Dictionary).get("deferred") is Dictionary
-		if tiers.is_empty() or model_ahead:
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	_counts = out
-	return out
+	if _counts.is_empty():
+		_counts = ConstraintRegistry.counts("market")
+	return _counts
 
 
 static func checked_ids() -> Array:
@@ -199,11 +182,7 @@ static func _finish(scope: String, found: Array) -> Dictionary:
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "market constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
+	return ConstraintRegistry.report(scope, unique, counts)
 
 
 static func _unique(found: Array) -> Array:

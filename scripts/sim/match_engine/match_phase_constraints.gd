@@ -309,23 +309,7 @@ static func checked_ids() -> Array:
 
 
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var text := FileAccess.get_file_as_string("res://data/match_phase_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		var tiers: Array = (entry as Dictionary).get("tiers", [])
-		var model_ahead := tiers.has("C") and not tiers.has("A") \
-			and (entry as Dictionary).get("deferred") is Dictionary
-		if tiers.is_empty() or model_ahead:
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
-	return out
+	return ConstraintRegistry.counts("match_phase")
 
 
 static func breaches() -> Array:
@@ -343,34 +327,12 @@ static func _finish(scope: String, found: Array) -> Dictionary:
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "match phase constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
+	return ConstraintRegistry.report(scope, unique, counts)
 
 
 static func _unique(found: Array) -> Array:
-	var out: Array = []
-	var seen := {}
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(item)
-	return out
+	return ConstraintBreaches.unique(found)
 
 
 static func _record(found: Array) -> void:
-	var known := {}
-	for item in _log:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		_log.append(item)
-	while _log.size() > ConstraintBreaches.CAP:
-		_log.pop_front()
+	_log = ConstraintRegistry.merge(_log, found)

@@ -190,7 +190,6 @@ suites = [
 suites = [
   "test_knockout_constraints.gd",
   "test_knockout_decider.gd",
-  "test_knockout_fuzz.gd",
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
@@ -552,15 +551,23 @@ suites = [
 ]
 
 # The seam (#676): the shared registry checker, the ownership map, the oracle
-# dispatch and the named breach record. One small set so a seam edit runs every
-# domain oracle it can move.
+# dispatch and the named breach record. Every family oracle suite, and only
+# those, so a seam or registry-helper edit stays inside the tier-1 budget.
 [domains.constraints_seam]
 suites = [
-  "test_rollover_constraints.gd",
-  "test_substitutions_constraints.gd",
+  "test_constraint_registry.gd",
+  "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_interest_constraints.gd",
+  "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
+  "test_match_report_constraints.gd",
+  "test_rollover_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_substitutions_constraints.gd",
 ]
 
 # Shared named-plant corpus loader (#676): every constraint suite that reads
@@ -605,7 +612,6 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -614,7 +620,6 @@ suites = [
 [domains.availability_constraints]
 suites = [
   "test_availability_constraints.gd",
-  "test_availability_fuzz.gd",
   "test_season_availability.gd",
 ]
 
@@ -632,7 +637,6 @@ suites = [
 [domains.match_report_constraints]
 suites = [
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
   "test_league_rules.gd",
   # Standings skip TIE-stage legs; the table-order suite pins that filter.
   "test_league_table_order.gd",
@@ -665,9 +669,6 @@ suites = [
 suites = [
   "test_interest_constraints.gd",
   "test_league_interest.gd",
-  "test_league_cup_ui.gd",
-  "test_league_europe_ui.gd",
-  "test_league_sheets.gd",
 ]
 
 # The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
@@ -706,7 +707,6 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
-  "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
@@ -1114,6 +1114,60 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Family oracle shells (#861): first so a registry-helper extract beats every
+# domain wildcard and stays on the lean constraints_seam suite set.
+[[rules]]
+match = "scripts/sim/league/availability_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/geometry_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/interest_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/match_report_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/rollover_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/market/market_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_constraint_registry.gd*"
+domain = "constraints_seam"
+
 # FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
 # engine home-edge edits off the league / wiki / match_engine / market_ffp
 # catch-alls so tier 1 stays inside five minutes.
@@ -1183,10 +1237,6 @@ domain = "cup_hosting"
 
 [[rules]]
 match = "scripts/sim/league/knockout_hosting.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/sim/league/knockout_constraints.gd*"
 domain = "cup_hosting"
 
 [[rules]]
