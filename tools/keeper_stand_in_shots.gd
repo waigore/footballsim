@@ -48,8 +48,8 @@ func _initialize() -> void:
 	print("STANDIN club=%s ruled=%d keeper=%s role=%s" % [club, ruled,
 		str((nominated as Dictionary).get("name", "")) if nominated is Dictionary else "",
 		str((nominated as Dictionary).get("role", "")) if nominated is Dictionary else ""])
-	await _pose_club(club)
 	await _pose_briefing(season, fixture)
+	await _pose_club(club)
 	print("EXIT done")
 	quit()
 
@@ -84,6 +84,8 @@ func _pose_club(club: String) -> void:
 
 
 func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
+	scene.dev.ui_scale = 0.0
+	scene._sync_overlay_scale()
 	var league: LeagueHost = scene.menus.league
 	season.save.set_date(str(fixture["kickoff"]))
 	season.save.set_matchday(int(fixture["matchday"]))
