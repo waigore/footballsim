@@ -1,7 +1,8 @@
 extends "res://scripts/sim/match_engine/match_engine_actions.gd"
 
 
-func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver: Player = null, kind: String = "pass") -> void:
+func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver: Player = null, kind: String = "pass",
+		mark_offside: bool = true) -> void:
 	if p == null:
 		return
 	var dist: float = p.pos.distance_to(target_point)
@@ -45,7 +46,8 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 	p.stats["passes"] += 1
 	stats[p.team]["passes"] += 1
 	possession_team = p.team
-	_mark_offside_at_pass(p)
+	if mark_offside:
+		_mark_offside_at_kick(p)
 	if receiver == null:
 		receiver = _nearest_teammate_to(aim, p.team, false, p.id)
 	if receiver != null:
@@ -128,6 +130,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
+	_mark_offside_at_kick(p)
 	if not force_goal:
 		ball.assist_id = -1
 	var tg: float = (goal.x - p.pos.x) / maxf(absf(dir.x * speed), 0.1) * signf(goal.x - p.pos.x)
@@ -185,7 +188,7 @@ func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:
 	return clampf(atan2(half, maxf(dx, 0.4)) / 0.9, 0.0, 1.0)
 
 
-func clear_ball(p: Player, point: Vector2) -> void:
+func clear_ball(p: Player, point: Vector2, mark_offside: bool = true) -> void:
 	var dist: float = p.pos.distance_to(point)
 	ball.vz = sqrt(2.0 * 9.81 * clampf(dist * 0.22, 4.0, 11.0))
 	var flight = 2.0 * ball.vz / 9.81
@@ -202,6 +205,8 @@ func clear_ball(p: Player, point: Vector2) -> void:
 	_emit("clearance", _narrate("clearance", {"player": p.name, "headed": false}), p.team, p)
 	_add_involvement(p, "clearance", "Clearance", p.pos)
 	ball_kicked.emit(0.7)
+	if mark_offside:
+		_mark_offside_at_kick(p)
 
 
 func would_be_offside(receiver: Player) -> bool:
@@ -216,18 +221,4 @@ func would_be_offside(receiver: Player) -> bool:
 
 
 func _mark_offside_at_pass(p: Player) -> void:
-	if phase != "play":
-		return
-	var t: int = p.team
-	var ax_ball: float = attacking_x(t, ball.pos)
-	var defenders := offside_xs(t)
-	if defenders.size() < 2:
-		return
-	var line: float = defenders[1]
-	for q in players:
-		if q.team != t or q.id == p.id or q.sent_off or q.is_gk:
-			continue
-		var ax = attacking_x(t, q.pos)
-		q.offside_flag = (ax > ax_ball + 0.35 and ax > L * 0.5 and ax > line + 0.45)
-		if q.offside_flag:
-			q.run_until = 0.0
+	_mark_offside_at_kick(p)

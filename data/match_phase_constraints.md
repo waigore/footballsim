@@ -23,11 +23,11 @@ cites them.
 | C-PHASE-04 | Each restart has the correct kind and team for the event that caused it. | A, B, C |
 | C-PHASE-05 | The score equals the goal events; shootout kicks never change the score. | A, B, C |
 | C-PHASE-06 | A sent-off player never returns. | A, B, C |
-| C-PHASE-07 | Offside position at a teammate's kick: in the opponents' half and nearer the goal line than the ball and the second-last opponent. | C (A/B deferred #847) |
-| C-PHASE-08 | Offside position alone is not an offence: only defined involvement is. | C (A/B deferred #847) |
-| C-PHASE-09 | Deliberate play resets the offside phase; a deflection or a save does not. | C (A/B deferred #847) |
-| C-PHASE-10 | A direct goal kick, throw-in or corner does not create an offside offence. | C (A/B deferred #847) |
-| C-PHASE-11 | One whistle per phase: one player count, one team count, one restart, flags cleared. | C (A/B deferred #847) |
+| C-PHASE-07 | Offside position at a teammate's kick: in the opponents' half and nearer the goal line than the ball and the second-last opponent. | A, B, C |
+| C-PHASE-08 | Offside position alone is not an offence: only defined involvement is. | A, B, C |
+| C-PHASE-09 | Deliberate play resets the offside phase; a deflection or a save does not. | A, B, C |
+| C-PHASE-10 | A direct goal kick, throw-in or corner does not create an offside offence. | A, B, C |
+| C-PHASE-11 | One whistle per phase: one player count, one team count, one restart, flags cleared. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -45,8 +45,14 @@ a goal, half-time and the extra-time break, so an example test samples only a
 few orders. The oracle checks the engine at each natural commit; the fuzz samples
 sequences; the model proves the design over every event order.
 
-Offside is live in the engine; `C-PHASE-07..11` stay model-ahead (tier C plus a
-deferred block) until the oracle and fuzz land on #847.
+Offside is enforced by the watched engine: `_mark_offside_at_kick` records the
+phase team and flags the teammates who are in an offside position at a
+teammate's kick, the per-tick involvement checks whistle only for a challenge,
+an obstructed sight line or a blocked run, a defender's claim resets the phase
+while a block, parry or woodwork keeps it, and a direct goal kick, throw-in or
+corner is exempt. The referee names the player, counts the player and team once
+and awards an indirect free kick. The auto path is a scoreline model with no
+phases, so it carries no offside call.
 
 ## Where the rules live
 

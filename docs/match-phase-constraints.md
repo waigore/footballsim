@@ -12,8 +12,8 @@ requires. The score equals the goal events, and shootout kicks never touch it. A
 sent-off player never returns. The offside sub-state models position,
 involvement, deliberate play, restart exemption and one whistle per phase.
 
-`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are model-ahead
-(tier C + deferred): the engine has offside, but Tier A/B land with #847.
+`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are proved in
+the model, the engine oracle (`MatchPhaseOffside`) and the fuzz.
 
 ## Checker
 

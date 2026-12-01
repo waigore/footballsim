@@ -36,9 +36,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; GDScript tick, budget `playtests/census/census_lib.gd` |
 
-Model-ahead (C, A deferred): offside `C-PHASE-07..11` (#847), takers `C-KO-04`
-(#848), cup-tied `C-ELIG-08`/`09` (#851). UX Cups draw reveal still Ahead
-(`tests/test_league_cup_ui.gd`).
+Model-ahead (C, A deferred): takers `C-KO-04` (#848), cup-tied `C-ELIG-08`/`09`
+(#851). UX Cups draw reveal still Ahead (`tests/test_league_cup_ui.gd`).
 
 ## Next pick
 
