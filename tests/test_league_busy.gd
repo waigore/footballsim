@@ -50,6 +50,8 @@ func _settle() -> void:
 		await get_tree().process_frame
 		if not screen.busy:
 			return
+	LeagueBusy.run_to_end(screen)
+	await get_tree().process_frame
 
 func _door(id: String) -> Dictionary:
 	for item in screen.buttons:
@@ -144,3 +146,38 @@ func test_a_repaint_keeps_the_flipped_door() -> void:
 		"a repaint lost the busy label")
 	await _settle()
 	assert_false(screen.busy, "Continue never released the busy door")
+
+
+func test_a_chunked_day_pumps_across_frames_and_still_restores() -> void:
+	_hub()
+	var before := int(season.record.fixtures.played())
+	screen.click("continue")
+	assert_true(screen.busy, "Continue did not take the busy door")
+	LeagueBusy.tick(screen, 0.0)
+	assert_true(screen.busy, "a whole day finished on one tick")
+	assert_true(screen.busy_job != null, "Continue did not publish its job")
+	assert_true(screen.busy_done > 0, "the first tick played no fixture")
+	assert_true(str(_door("continue").get("label", "")).begins_with("◌ CONTINUING"),
+		"the chunked Continue lost its busy label")
+	var guard := 0
+	while screen.busy and guard < 600:
+		await get_tree().process_frame
+		guard += 1
+	assert_false(screen.busy, "the chunked day never released the busy door")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the chunked day did not open its roundup")
+	assert_eq(int(season.record.fixtures.played()), before + (screen.state.roundup as Array).size(),
+		"the chunked day played another count")
+	assert_eq(str(_door("continue").get("label", "")), "CONTINUE",
+		"the Continue label did not come back after the chunked day")
+
+
+func test_a_failed_job_restores_the_doors() -> void:
+	_hub()
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return {"ok": false, "error": "the day could not be played"})
+	LeagueBusy.next(screen, LeagueBusy.CONTINUE, func() -> LeagueBusyJob: return job)
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.busy, "a failed job left the busy door shut")
+	assert_eq(str(screen.busy_error), "the day could not be played", "the failure lost its reason")
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the doors did not come back after a failure")

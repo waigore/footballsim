@@ -65,6 +65,7 @@ func press(p: Vector2) -> void:
 	up.position = p * game.menus.shell.ui_scale
 	game._input(up)
 	LeagueBusy.tick(screen())
+	LeagueBusy.run_to_end(screen())
 
 func key(code: int) -> void:
 	var ev := InputEventKey.new()
@@ -72,6 +73,7 @@ func key(code: int) -> void:
 	ev.pressed = true
 	game._input(ev)
 	LeagueBusy.tick(screen())
+	LeagueBusy.run_to_end(screen())
 
 func screen():
 	return game.menus.league.screen
@@ -618,6 +620,7 @@ func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
 	var before := int(LeagueSeason.active.record.fixtures.played())
 	assert_true(screen().key(KEY_ENTER), "Enter did not press Continue")
 	LeagueBusy.tick(screen())
+	LeagueBusy.run_to_end(screen())
 	assert_gte(int(LeagueSeason.active.record.fixtures.played()), before, "Enter lost matches")
 
 

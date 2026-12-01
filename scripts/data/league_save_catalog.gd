@@ -38,6 +38,10 @@ static func list() -> Array:
 		var info := _peek(file)
 		if info.is_empty():
 			continue
+		if str(info.get("status", "")) == "building":
+			if PLDatabase.current_path() != file:
+				_discard_building(file)
+			continue
 		out.append({
 			"slug": name.trim_suffix(LeagueSave.EXT),
 			"path": file,
@@ -63,6 +67,11 @@ static func _peek(file: String) -> Dictionary:
 			out[str(row["key"])] = str(row["value"])
 	db.close_db()
 	return out
+
+
+static func _discard_building(file: String) -> void:
+	PLRepository.shared().invalidate()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
 static func remove(slug: String) -> bool:
 	var file := LeagueSave.dir.path_join(slug + LeagueSave.EXT)

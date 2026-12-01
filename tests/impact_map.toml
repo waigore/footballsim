@@ -142,6 +142,8 @@ suites = [
   "test_league_doors.gd",
   "test_league_ui.gd",
   "test_league_system.gd",
+  # The chunked create/Continue work the gate pumps (#875).
+  "test_league_chunked_work.gd",
 ]
 
 # Pure league screen wiring: the screen node, its pages/input, the host and the
@@ -1762,6 +1764,25 @@ domain = "goal_clips"
 # the suites that press those doors inside the tier-1 5 min budget.
 [[rules]]
 match = "scripts/ui/league_busy.gd*"
+domain = "league_busy"
+
+# The time-sliced stepper the gate pumps create and Continue with (#875).
+[[rules]]
+match = "scripts/sim/shared/league_busy_job.gd*"
+domain = "league_busy"
+
+# The stepped advance the Continue door hands the gate (#875). A scheduling seam,
+# not a rule change; ahead of the broad league_*.gd catch-all so it rides the
+# gate suites inside the tier-1 5 min budget.
+[[rules]]
+match = "scripts/sim/league/league_season_advance.gd*"
+domain = "league_busy"
+
+# The Continue door hands its advance job to the gate (#875). Kept off the broad
+# league catch-all (42 suites) so a door edit rides the gate suites inside the
+# tier-1 5 min budget, exactly as #889 did for the gate itself.
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
 domain = "league_busy"
 
 [[rules]]
