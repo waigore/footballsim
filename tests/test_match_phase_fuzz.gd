@@ -147,3 +147,32 @@ func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
 	var report := MatchPhaseConstraints.replay(steps)
 	assert_true(bool(report.get("ok", false)),
 		"a clean extra-time sequence reported %s" % JSON.stringify(_ids(report)))
+
+
+func test_seeded_offside_positions_match_the_order_of_the_three_inputs() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in range(1, 201):
+		rng.seed = seed
+		var ball := rng.randf_range(-5.0, 110.0)
+		var second := rng.randf_range(-5.0, 110.0)
+		var runner := rng.randf_range(-5.0, 110.0)
+		var expected: bool = runner > ball + 0.35 and runner > 52.5 and runner > second + 0.45
+		var got := MatchPhaseOffside.position_of(_probe(), 0, Vector2(runner, 34.0),
+			Vector2(ball, 34.0), second)
+		assert_eq(got, expected, "seed %d read position %s, not %s" % [seed, str(got), str(expected)])
+
+
+func test_a_whistle_only_follows_defined_involvement() -> void:
+	for seed in range(1, 201):
+		var involved := seed % 2 == 0
+		var found := MatchPhaseOffside.position_only_whistle(involved)
+		assert_eq(found.is_empty(), involved,
+			"seed %d judged involvement %s wrongly" % [seed, str(involved)])
+
+
+func _probe() -> MatchEngine:
+	var eng := MatchEngine.new(1)
+	eng.phase = "play"
+	eng.ball.owner_id = -1
+	return eng
+

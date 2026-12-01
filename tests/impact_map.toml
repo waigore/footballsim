@@ -672,6 +672,7 @@ suites = [
 [domains.match_phase_constraints]
 suites = [
   "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
@@ -2592,7 +2593,15 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "tests/test_match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "tests/test_match_offside.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]

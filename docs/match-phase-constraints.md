@@ -13,8 +13,7 @@ sent-off player never returns. The offside sub-state models position,
 involvement, deliberate play, restart exemption and one whistle per phase.
 
 `C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are proved in
-the model only: the engine has no offside phase until #806, so their tiers A and
-B land with #806.
+the model, the engine oracle (`MatchPhaseOffside`) and the fuzz.
 
 ## Checker
 
