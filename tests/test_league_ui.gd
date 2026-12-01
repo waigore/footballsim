@@ -48,7 +48,7 @@ func vp() -> Vector2:
 	return game.menus.shell.design_vp()
 
 func door(id: String) -> Rect2:
-	for b in MenuLayout.door_rects(vp(), bool(game.menus.shell.has_match)):
+	for b in MenuLayout.door_rects(vp(), bool(game.menus.shell.has_match), bool(game.menus.shell.has_season)):
 		if str(b["id"]) == id:
 			return b["rect"]
 	return Rect2()
@@ -133,7 +133,7 @@ func test_the_menu_offers_new_and_load_league() -> void:
 
 func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	assert_true(game.menus.league_active(), "New League did not open the league surface")
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open")
 	press_id("mode:real")
@@ -159,7 +159,7 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
 	var saved: float = screen().ui_scale if screen() != null else 1.0
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open on a phone")
 	_phone_scale()
 	var create := Rect2()
@@ -182,6 +182,12 @@ func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
 	assert_not_null(LeagueSeason.active, "the pinned door created no save")
 	screen().ui_scale = saved
 	screen().refresh()
+
+
+func open_new_league() -> void:
+	press(door("new_league").get_center())
+	if game.menus.shell.screen == AppShell.SCREEN_CONFIRM:
+		press(game.menus.shell.confirm.rect_for("confirm").get_center())
 
 
 func _league_plan() -> Array:
@@ -549,7 +555,7 @@ func test_a_phone_viewport_still_hits_every_door() -> void:
 
 func test_every_league_pose_draws() -> void:
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
@@ -596,7 +602,7 @@ func test_every_league_pose_draws() -> void:
 
 func test_the_wizard_reports_a_save_it_cannot_open() -> void:
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	screen().pages.open_save("no-such-save")
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "a broken save did not return to the wizard")
 	assert_true(str(screen().state.wizard["error"]) != "", "the wizard hid the error")
@@ -621,7 +627,7 @@ func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
 	assert_false(game.menus.league_active(), "MAIN MENU left the league open")
 	assert_true(game.menus.active(), "MAIN MENU did not return to the main menu")
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	for i in range(30):
 		screen().key(KEY_A)
 	assert_lte(str(screen().state.wizard["name"]).length(), 24, "the name grew past its limit")
@@ -681,6 +687,10 @@ func test_a_report_with_every_event_kind_draws() -> void:
 func test_menu_keys_open_both_league_doors() -> void:
 	game.menus.open_menu()
 	assert_true(game.menus.shell.key(KEY_N), "N was ignored on the menu")
+	if game.menus.shell.screen == AppShell.SCREEN_CONFIRM:
+		assert_true(game.menus.shell.confirm.title.begins_with("START A NEW SEASON?"),
+			"N asked something else over a live season")
+		press(game.menus.shell.confirm.rect_for("confirm").get_center())
 	assert_true(game.menus.league_active(), "N did not open New League")
 	press_id("back")
 	game.menus.open_menu()
@@ -755,7 +765,7 @@ func test_the_table_row_opens_the_club_page_and_back_returns() -> void:
 
 func test_pointer_motion_and_drag_are_not_clicks() -> void:
 	game.menus.open_menu()
-	press(door("new_league").get_center())
+	open_new_league()
 	var before := str(screen().state.wizard["name"])
 	var motion := InputEventMouseMotion.new()
 	motion.position = Vector2(10, 10) * game.menus.shell.ui_scale

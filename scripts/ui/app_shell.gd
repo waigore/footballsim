@@ -4,6 +4,7 @@ extends Control
 
 signal start_requested
 signal resume_requested
+signal season_resume_requested
 signal new_league_requested
 signal load_league_requested
 
@@ -45,6 +46,12 @@ var has_match: bool:
 		return state.has_match
 	set(value):
 		state.set_has_match(value)
+
+var has_season: bool:
+	get:
+		return state.has_season
+	set(value):
+		state.set_has_season(value)
 
 var volume: float:
 	get:
@@ -113,7 +120,7 @@ func _ready() -> void:
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
 	nav = AppShellNav.new(self)
-	confirm.confirmed.connect(nav.on_confirm_quit)
+	confirm.confirmed.connect(nav.on_confirmed)
 	confirm.cancelled.connect(nav.cancel_confirm)
 	state.changed.connect(_on_state_changed)
 	visible = false

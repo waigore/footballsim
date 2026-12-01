@@ -309,6 +309,8 @@ suites = [
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
   "test_ux_parity.gd",
+  # The season-waiting menu: RESUME SEASON, its keys and the New League confirm (#805).
+  "test_menu_season.gd",
 ]
 
 # Shared engine spine: laws + finishing + restart + managers when a core file moves.
@@ -2822,6 +2824,10 @@ domain = "shell"
 
 [[rules]]
 match = "scripts/ui/menu_layout.gd*"
+domain = "shell"
+
+[[rules]]
+match = "tests/test_menu_season.gd*"
 domain = "shell"
 
 [[rules]]
