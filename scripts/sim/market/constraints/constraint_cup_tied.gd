@@ -5,7 +5,7 @@ extends RefCounted
 static func ids() -> Array:
 	return [
 		"C-ELIG-02", "C-ELIG-03", "C-ELIG-04", "C-ELIG-05", "C-ELIG-06",
-		"C-ELIG-07",
+		"C-ELIG-07", "C-ELIG-08", "C-ELIG-09",
 	]
 
 
@@ -16,6 +16,8 @@ static func check(_ctx: Dictionary) -> Array:
 	out.append_array(_appearance_integrity())
 	out.append_array(_club_counts())
 	out.append_array(_selection_filter())
+	out.append_array(_forced_ties())
+	out.append_array(_stale_season())
 	return out
 
 
@@ -96,3 +98,79 @@ static func _selection_filter() -> Array:
 			out.append(ConstraintCommon.breach("C-ELIG-07",
 				"a cup-tied player reads selectable", competition_id))
 	return out
+
+
+static func _forced_ties() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM deal WHERE reason = ? AND state IN ('failed', 'blocked', "
+			+ "'withdrawn') ORDER BY id LIMIT 400;", [CupTied.REASON]):
+		out.append(ConstraintCommon.breach("C-ELIG-08",
+			"the market refused a deal for cup-tied", str(row.get("id", ""))))
+	for row in PLDatabase.rows(
+			"SELECT id, player_id, to_club_id FROM deal WHERE state = 'signed' "
+			+ "AND god = 'force' ORDER BY id LIMIT 200;"):
+		var player_id := str(row.get("player_id", ""))
+		var buyer := str(row.get("to_club_id", ""))
+		for cup in _buyer_cups(buyer):
+			if not CupTied.barred(player_id, cup, buyer):
+				continue
+			if not _excluded(buyer, cup, player_id):
+				out.append(ConstraintCommon.breach("C-ELIG-08",
+					"the XI can field a cup-tied player under force",
+					str(row.get("id", ""))))
+	return out
+
+
+static func _buyer_cups(club_id: String) -> Array:
+	var out: Array = []
+	if club_id == "":
+		return out
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM competition_member "
+			+ "WHERE member_kind = 'club' AND member_id = ?;", [club_id]):
+		var competition_id := str(row.get("competition_id", ""))
+		if CupTied.family_of(competition_id) != "":
+			out.append(competition_id)
+	return out
+
+
+static func _excluded(club_id: String, competition_id: String, player_id: String) -> bool:
+	if not MarketRegistration.ineligible_ids(club_id, competition_id).has(player_id):
+		return false
+	return not MarketRegistration.selectable(player_id, competition_id)
+
+
+static func _stale_season() -> Array:
+	var out: Array = []
+	var start := _season_start()
+	if start == "":
+		return out
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT e.player_id, f.competition_id FROM match_event e "
+			+ "JOIN league_fixture f ON f.id = e.fixture_id "
+			+ "WHERE e.kind = ? AND f.kickoff < ? LIMIT 4000;", [CupTied.APPEARANCE, start]):
+		var competition_id := str(row.get("competition_id", ""))
+		if CupTied.family_of(competition_id) == "":
+			continue
+		var player_id := str(row.get("player_id", ""))
+		if not CupTied.barred(player_id, competition_id):
+			continue
+		out.append(ConstraintCommon.breach("C-ELIG-09",
+			"a cup-tie from an earlier season still bars", player_id))
+	return out
+
+
+static func _season_start() -> String:
+	if LeagueSave.current == null:
+		return ""
+	var start := ""
+	for raw in LeagueSave.current.rules_by.values():
+		if not raw is Dictionary:
+			continue
+		var day := str((raw as Dictionary).get("season_start", ""))
+		if day == "":
+			continue
+		if start == "" or day < start:
+			start = day
+	return start
