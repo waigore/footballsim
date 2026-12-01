@@ -51,7 +51,7 @@ func test_handball_outside_the_box_is_a_free_kick() -> void:
 	assert_eq(int(eng.restart["team"]), 1, "the free kick went to the wrong side")
 	assert_eq(int(eng.stats[0]["handballs"]), 1, "the handball was not recorded")
 
-func test_handball_inside_the_box_is_a_penalty() -> void:
+func test_handball_inside_the_box_is_a_penalty_on_the_mark() -> void:
 	var eng := MatchEngine.new(14)
 	eng.phase = "play"
 	var d = _outfield(eng, 0)
@@ -61,6 +61,65 @@ func test_handball_inside_the_box_is_a_penalty() -> void:
 	eng._award_handball(d)
 	assert_eq(str(eng.restart["type"]), "penalty", "handball in the box should be a penalty")
 	assert_eq(int(eng.restart["team"]), 1, "the penalty went to the wrong side")
+	var mark := Vector2(eng.L - eng.PEN_D if eng.teams[1]["dir"] == 1 else eng.PEN_D, eng.W * 0.5)
+	assert_almost_eq(Vector2(eng.restart["pos"]).x, mark.x, 0.01,
+		"the penalty was not placed on the mark")
+	assert_almost_eq(Vector2(eng.restart["pos"]).y, mark.y, 0.01,
+		"the penalty was not placed on the mark")
+
+
+func test_handball_in_the_box_books_the_offender() -> void:
+	var eng := MatchEngine.new(140)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	var own: Vector2 = eng.own_goal_pos(0)
+	d.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	eng._award_handball(d)
+	assert_eq(int(d.yellow), 1, "the box handball did not book the offender")
+	assert_eq(int(eng.stats[0]["yellow"]), 1, "the card did not reach the team book")
+	assert_false(d.red, "a first handball booking was a red")
+	assert_false(d.sent_off, "a first handball booking sent the man off")
+
+
+func test_a_second_handball_yellow_sends_the_offender_off() -> void:
+	var eng := MatchEngine.new(141)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	d.yellow = 1
+	var own: Vector2 = eng.own_goal_pos(0)
+	d.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	eng._award_handball(d)
+	assert_true(d.sent_off, "a second handball yellow did not send the offender off")
+	assert_true(d.red, "a second handball yellow was not a red")
+	assert_eq(str(eng.restart["type"]), "penalty", "the send-off lost the penalty")
+
+
+func test_handball_outside_the_box_shows_no_card() -> void:
+	var eng := MatchEngine.new(142)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	d.pos = Vector2(60.0, 34.0)
+	eng._award_handball(d)
+	assert_eq(int(d.yellow), 0, "an outside-box handball booked the offender")
+	assert_eq(str(eng.restart["type"]), "free_kick", "an outside-box handball should be a free kick")
+
+
+func test_a_keeper_handling_in_his_own_area_is_not_a_handball() -> void:
+	var eng := MatchEngine.new(143)
+	eng.phase = "play"
+	var gk = null
+	for p in eng.players:
+		if p.team == 0 and p.is_gk:
+			gk = p
+			break
+	assert_not_null(gk, "the fixture has no keeper")
+	var own: Vector2 = eng.own_goal_pos(0)
+	gk.pos = Vector2(own.x + (8.0 if own.x < eng.L * 0.5 else -8.0), 34.0)
+	assert_true(eng.in_penalty_box(gk.pos, 0), "fixture did not place the keeper in his own box")
+	eng._award_handball(gk)
+	assert_eq(eng.phase, "play", "a keeper's own-area handling stopped play")
+	assert_eq(int(gk.yellow), 0, "a keeper's own-area handling booked him")
+	assert_eq(int(eng.stats[0]["handballs"]), 0, "a keeper's own-area handling was counted")
 
 
 func test_injury_costs_a_change_and_is_replaced() -> void:

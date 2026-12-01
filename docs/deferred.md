@@ -27,6 +27,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Registration; permits; repair; FFP sanctions; U21 | DR-20261128-41..30-04; DR-20261201-02; #713/#677/#775 |
 | Constraint registry; amortisation; season + match-phase | DR-20261129-04; #587–#832 |
 | Offside law; C-PHASE-07..11 A/B/C | DR-20261201-03; #806/#846 |
+| Box handball booking + penalty mark; C-HANDBALL-01..03 | DR-20261201-05; #825 |
 | Cup-tied + oracle; cup AUTO cards / availability | #622; DR-20261129-10; #851/#857 |
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
