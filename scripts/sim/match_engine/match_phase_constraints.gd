@@ -2,6 +2,7 @@ class_name MatchPhaseConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
 	"shootout", "play", "tick"]
 

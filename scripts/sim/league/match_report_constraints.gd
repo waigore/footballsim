@@ -2,6 +2,7 @@ class_name MatchReportConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["report", "clips"]
 const DOMAIN := "match-report"
 

@@ -2,6 +2,7 @@ class_name MarketConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit"]
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")

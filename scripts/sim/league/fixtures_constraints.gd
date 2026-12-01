@@ -2,6 +2,7 @@ class_name FixturesConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["fixtures"]
 const DOMAIN := "fixtures"
 

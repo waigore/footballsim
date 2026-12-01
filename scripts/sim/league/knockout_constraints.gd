@@ -2,6 +2,7 @@ class_name KnockoutConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["knockout", "shootout"]
 const DOMAIN := "knockout"
 

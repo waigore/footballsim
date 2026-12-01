@@ -2,6 +2,7 @@ class_name AvailabilityConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow", "rehome"]
 const WORLD_SCOPES := ["settle", "boundary", "yellow", "rehome"]
 const DOMAIN := "availability"

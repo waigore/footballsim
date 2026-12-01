@@ -2,6 +2,7 @@ class_name LineupConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["xi"]
 const DOMAIN := "lineup"
 const WINDOW_MIN := 11

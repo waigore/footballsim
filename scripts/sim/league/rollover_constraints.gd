@@ -2,6 +2,7 @@ class_name RolloverConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["rollover"]
 const DOMAIN := "rollover"
 const TRACE_KEY := ConstraintOracles.TRACE_KEY

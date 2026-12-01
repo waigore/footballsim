@@ -2,6 +2,7 @@ class_name SeasonGeometryConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["league", "europe", "pyramid", "cup"]
 const DOMAIN := "season-geometry"
 

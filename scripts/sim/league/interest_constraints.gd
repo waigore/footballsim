@@ -2,6 +2,7 @@ class_name InterestConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["interest"]
 const DOMAIN := "interest"
 

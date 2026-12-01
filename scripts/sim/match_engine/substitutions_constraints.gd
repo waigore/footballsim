@@ -2,6 +2,7 @@ class_name SubstitutionsConstraints
 extends ConstraintDomain
 
 
+const DEFERRED := []
 const SCOPES := ["kickoff", "full_time", "et_start"]
 const DOMAIN := "substitutions"
 
