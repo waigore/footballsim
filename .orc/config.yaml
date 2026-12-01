@@ -50,17 +50,16 @@ schedules:
       - export-android-debug
 
 providers:
-  # Prefer cursor-agent: plain `agent` may resolve to Grok's binary on PATH.
-  # Docs: https://cursor.com/docs/cli/using — -p/--print, --workspace, --force/--yolo, --trust
-  cursor:
+  # Docs: https://docs.x.ai/build/cli/headless-scripting — -p/--single, --cwd, --always-approve
+  # Do not pass Grok Build -w/--worktree; agent-orc owns worktrees.
+  grok:
     command:
-      - cursor-agent
+      - grok
       - -p
-      - --force
-      - --trust
-      - --workspace
-      - "{workdir}"
       - "{prompt}"
+      - --cwd
+      - "{workdir}"
+      - --always-approve
   # Docs: https://hermes-agent.nousresearch.com/docs/reference/cli-commands — -z oneshot, --yolo, --in
   # Do not pass Hermes -w/--worktree; agent-orc owns worktrees.
   # agent-orc runs `hermes skills trust` on the worktree and repo root before each Hermes run.
@@ -137,7 +136,7 @@ agents:
 
   audit-deferred-agent:
     skill: audit-deferred-agent
-    provider: cursor
+    provider: grok
     enabled: true
     prompt: |
       Run the audit-deferred-agent skill unattended.
@@ -147,7 +146,7 @@ agents:
 
   elucidate-design-agent:
     skill: elucidate-design-agent
-    provider: cursor
+    provider: grok
     enabled: true
     prompt: |
       Run the elucidate-design-agent skill unattended.
@@ -155,10 +154,10 @@ agents:
       One design-elucidation pass; file a question issue if a gap remains; do not
       edit the wiki, write code, or open a PR; then exit.
 
-  # Continuous Cursor: open resolved issues (gated). Separate from resolve-issue-agent.
+  # Continuous Grok: open resolved issues (gated). Separate from resolve-issue-agent.
   review-issue-agent:
     skill: review-issue-agent
-    provider: cursor
+    provider: grok
     enabled: true
     cooldown_seconds: 30
     gate:
@@ -172,10 +171,10 @@ agents:
       otherwise pick one open resolved by judgement.
       One review pass; then exit.
 
-  # Continuous Cursor: eligible same-repo PRs (gated).
+  # Continuous Grok: eligible same-repo PRs (gated).
   babysit-pr-agent:
     skill: babysit-pr-agent
-    provider: cursor
+    provider: grok
     enabled: true
     cooldown_seconds: 30
     gate:
@@ -190,7 +189,7 @@ agents:
 
   fix-tests-agent:
     skill: fix-tests-agent
-    provider: cursor
+    provider: grok
     enabled: true
     gate:
       command:
@@ -203,17 +202,17 @@ agents:
 
   export-android-debug:
     skill: export-android-debug
-    provider: cursor
+    provider: grok
     enabled: true
     prompt: |
       Run the export-android-debug skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
       Follow docs/android-debug.md; ship a downloadable debug APK release URL; then exit.
 
-  # Daily Cursor: live desktop UX playtest → wiki Evidence → GitHub issues.
+  # Daily Grok: live desktop UX playtest → wiki Evidence → GitHub issues.
   ux-playtest-agent:
     skill: ux-playtest-agent
-    provider: cursor
+    provider: grok
     enabled: true
     prompt: |
       Load and follow the project skill ux-playtest-agent (under .agents/skills).
