@@ -140,6 +140,53 @@ func test_a_rebound_from_a_save_stays_live() -> void:
 	assert_true(flagged.offside_flag, "a save reset the offside phase")
 
 
+func test_a_save_keeps_the_phase_under_tier_a() -> void:
+	var eng := _eng(6005)
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var flagged = _outfield(eng, 0)
+	flagged.offside_flag = true
+	eng.offside_phase_team = 0
+	var gk = eng._gk_of(1)
+	gk.cooldown = 0.0
+	eng.ball.shot_team = 0
+	eng.ball.last_touch_team = 1
+	eng.ball.pos = gk.pos + Vector2(1.2, 0.0)
+	eng.ball.vel = Vector2(-4.0, 0.0)
+	eng._gk_claim(gk, 1.2)
+	assert_true(flagged.offside_flag, "the keeper's save dropped the flag")
+	assert_eq(eng.offside_phase_team, 0, "the keeper's save closed the phase")
+	assert_eq(MatchPhaseOffside.breaches().size(), 0,
+		"tier A faulted a save: %s" % JSON.stringify(MatchPhaseOffside.breaches()))
+	MatchPhaseOffside.clear()
+	MatchPhaseConstraints.enabled = false
+
+
+func test_a_block_keeps_the_phase_under_tier_a() -> void:
+	var eng := _eng(6005)
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var flagged = _outfield(eng, 0)
+	flagged.offside_flag = true
+	eng.offside_phase_team = 0
+	var blocker = _outfield(eng, 1)
+	blocker.pos = Vector2(80.0, 34.0)
+	blocker.cooldown = 0.0
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock
+	eng.ball.last_touch_team = 0
+	eng.ball.pos = blocker.pos + Vector2(0.6, 0.0)
+	eng.ball.vel = Vector2(-20.0, 0.0)
+	eng.ball.z = 0.4
+	eng._ball_interactions(0.016)
+	assert_true(flagged.offside_flag, "the block dropped the flag")
+	assert_eq(eng.offside_phase_team, 0, "the block closed the phase")
+	assert_eq(MatchPhaseOffside.breaches().size(), 0,
+		"tier A faulted a block: %s" % JSON.stringify(MatchPhaseOffside.breaches()))
+	MatchPhaseOffside.clear()
+	MatchPhaseConstraints.enabled = false
+
+
 func test_a_defender_claim_clears_the_phase() -> void:
 	var eng := _eng(6006)
 	var attacker = _outfield(eng, 0)

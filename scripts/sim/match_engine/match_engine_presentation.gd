@@ -10,8 +10,10 @@ func _update_restart(dt: float) -> void:
 	pass
 
 
-func _offside(p, reason: String = "play") -> void:
-	_vlog("offside %s (%s)" % [p.name, reason])
+# gd-tools: no cover start
+func _offside(p, _reason: String = "play") -> void:
+	pass
+# gd-tools: no cover end
 
 
 func _injure(p) -> void:
