@@ -2,6 +2,7 @@ class_name MenuScreen
 extends Control
 
 var has_match := false
+var has_season := false
 var volume := 0.7
 var touch := false
 
@@ -45,7 +46,7 @@ func _build() -> void:
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
 
-	for id in MenuLayout.door_ids(true):
+	for id in MenuLayout.door_ids(true, true):
 		var door := MenuDoor.new()
 		door.name = "Door_" + str(id)
 		add_child(door)
@@ -64,8 +65,10 @@ func _build() -> void:
 	add_child(_foot_music)
 
 
-func show_menu(has_match_now: bool, volume_now: float, touch_now: bool, viewport: Vector2) -> void:
+func show_menu(has_match_now: bool, volume_now: float, touch_now: bool, viewport: Vector2,
+		season_now: bool = false) -> void:
 	has_match = has_match_now
+	has_season = season_now
 	volume = volume_now
 	touch = touch_now
 	visible = true
@@ -90,7 +93,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_settled = vp
 	var compact := vp.y < 620.0
 	var mx := clampf(vp.x * 0.07, 24.0, 96.0)
-	var sheet := MenuLayout.layout(vp, has_match, UiTheme.bold())
+	var sheet := MenuLayout.layout(vp, has_match, has_season, UiTheme.bold())
 	_lay_title(vp, mx, sheet["title"])
 	_lay_doors(sheet["doors"])
 	_lay_foot(vp, mx, compact)
@@ -155,8 +158,8 @@ func _lay_title(vp: Vector2, mx: float, title: Dictionary) -> void:
 
 
 func _lay_doors(doors: Array) -> void:
-	var want := MenuLayout.primary_id(has_match)
-	var hints := {} if touch else MenuLayout.door_hints(has_match)
+	var want := MenuLayout.primary_id(has_match, has_season)
+	var hints := {} if touch else MenuLayout.door_hints(has_match, has_season)
 	var seen := {}
 	for b in doors:
 		var id := str(b["id"])
@@ -190,7 +193,7 @@ func _lay_foot(vp: Vector2, mx: float, compact: bool) -> void:
 	_foot_rule.size = Vector2(wide, 1.0)
 	_foot_hint.position = Vector2(mx, top)
 	_foot_hint.size = Vector2(wide, 20.0)
-	_foot_hint.text = MenuLayout.footer_hint(has_match, touch)
+	_foot_hint.text = MenuLayout.footer_hint(has_match, touch, has_season)
 	_foot_hint.add_theme_color_override("font_color", MenuLayout.FOOT)
 	_foot_music.position = Vector2(mx, vp.y - 40.0 - bold.get_ascent(12))
 	_foot_music.size = Vector2(wide, 20.0)

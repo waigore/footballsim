@@ -7,6 +7,8 @@ signal changed(scope: String)
 var screen := ""
 var prev_screen := ""
 var has_match := false
+var has_season := false
+var confirm_action := "quit"
 var volume: float = Prefs.DEFAULT_BGM
 var hud_visible: bool = Prefs.DEFAULT_HUD
 var match_mode: String = Prefs.DEFAULT_MODE
@@ -25,6 +27,13 @@ func set_has_match(value: bool) -> void:
 	if has_match == value:
 		return
 	has_match = value
+	changed.emit("session")
+
+
+func set_has_season(value: bool) -> void:
+	if has_season == value:
+		return
+	has_season = value
 	changed.emit("session")
 
 
