@@ -26,6 +26,7 @@ func _begin_shootout() -> void:
 	shootout_done = false
 	_build_shootout_order()
 	_emit("shootout_start", _narrate("shootout_start", {"team_short": _short(0)}), -1, null)
+	MatchPhaseConstraints.audit("shootout", self)
 
 func _tick_shootout(dt: float) -> void:
 	if shootout_done:

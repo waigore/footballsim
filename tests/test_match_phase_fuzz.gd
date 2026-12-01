@@ -1,0 +1,149 @@
+extends GdToolsTest
+
+
+const SEEDS := 200
+
+
+func before_all() -> void:
+	MatchPhaseConstraints.assert_on_breach = false
+
+
+func after_all() -> void:
+	MatchPhaseConstraints.assert_on_breach = false
+
+
+func _ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		if not out.has(str(item.get("id", ""))):
+			out.append(str(item.get("id", "")))
+	return out
+
+
+func _kickoff(score: Array, half: int, team: int, conceded: int) -> Dictionary:
+	return {"phase": "restart", "scope": "kickoff", "half": half, "score": score.duplicate(),
+		"kickoff_team": team, "goal_conceded_by": conceded,
+		"restart": {"type": "kickoff", "team": team,
+			"pos": Vector2(52.5, 34.0), "last_touch": -1}}
+
+
+func _spot(kind: String, team: int) -> Vector2:
+	match kind:
+		"throw_in":
+			return Vector2(30.0, 0.0)
+		"corner":
+			return Vector2(105.0, 0.0)
+		"goal_kick":
+			return Vector2(5.5, 34.0)
+		"penalty":
+			return Vector2(94.0, 34.0)
+	return Vector2(52.5, 34.0)
+
+
+func _sequence(seed: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var score := [0, 0]
+	var half := 1
+	var steps: Array = []
+	steps.append(_kickoff(score, half, rng.randi_range(0, 1), -1))
+	steps.append({"phase": "play", "half": half, "score": score.duplicate()})
+	var actions := rng.randi_range(4, 14)
+	for _i in range(actions):
+		var roll := rng.randi_range(0, 9)
+		if roll < 5:
+			var kind: String = ["throw_in", "corner", "goal_kick", "free_kick", "penalty"][
+				rng.randi_range(0, 4)]
+			var last_touch := rng.randi_range(0, 1)
+			var team := 1 - last_touch
+			steps.append({"phase": "restart", "half": half, "score": score.duplicate(),
+				"restart": {"type": kind, "team": team, "pos": _spot(kind, team),
+					"last_touch": last_touch}})
+			steps.append({"phase": "play", "half": half, "score": score.duplicate()})
+		elif roll < 8:
+			var conceding := rng.randi_range(0, 1)
+			score[1 - conceding] = int(score[1 - conceding]) + 1
+			steps.append({"phase": "goal", "half": half, "score": score.duplicate(),
+				"goal": true, "goal_conceded_by": conceding})
+			steps.append(_kickoff(score, half, conceding, conceding))
+			steps.append({"phase": "play", "half": half, "score": score.duplicate()})
+		else:
+			steps.append({"phase": "play", "half": half, "score": score.duplicate()})
+	steps.append({"phase": "half_time", "half": half, "score": score.duplicate()})
+	half += 1
+	steps.append(_kickoff(score, half, 0, -1))
+	steps.append({"phase": "play", "half": half, "score": score.duplicate()})
+	steps.append({"phase": "full_time", "half": half, "score": score.duplicate(),
+		"finished": true})
+	return steps
+
+
+func test_generated_sequences_keep_the_phase_facts() -> void:
+	for seed in range(1, SEEDS + 1):
+		var report := MatchPhaseConstraints.replay(_sequence(seed))
+		assert_true(bool(report.get("ok", false)),
+			"seed %d reported %s" % [seed, JSON.stringify(_ids(report))])
+
+
+func test_every_planted_breach_is_caught() -> void:
+	var clean := _sequence(7)
+	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
+
+	var illegal := [_kickoff([0, 0], 1, 0, -1), {"phase": "goal", "half": 1,
+		"score": [0, 1], "goal": true, "goal_conceded_by": 0}]
+	assert_true(_ids(MatchPhaseConstraints.replay(illegal)).has(MatchPhaseConstraints.ID_TRANSITION),
+		"an illegal transition slipped")
+
+	var wrong_kickoff := [{"phase": "goal", "half": 1, "score": [0, 1], "goal": true,
+		"goal_conceded_by": 0}, _kickoff([0, 1], 1, 1, 0)]
+	assert_true(_ids(MatchPhaseConstraints.replay(wrong_kickoff)).has(MatchPhaseConstraints.ID_GOAL),
+		"a wrong goal kickoff slipped")
+
+	var open_gate := [{"phase": "et_break", "half": 2, "score": [0, 0]},
+		_kickoff([0, 0], 3, 0, -1)]
+	open_gate[1]["requires_winner"] = false
+	assert_true(_ids(MatchPhaseConstraints.replay(open_gate)).has(MatchPhaseConstraints.ID_GATE),
+		"an open extra-time gate slipped")
+
+	var wrong_restart := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
+			"last_touch": 0}}]
+	assert_true(_ids(MatchPhaseConstraints.replay(wrong_restart)).has(
+		MatchPhaseConstraints.ID_RESTART), "a wrong restart slipped")
+
+	var score_drift := [{"phase": "play", "half": 1, "score": [2, 0], "goals_home": 0}]
+	assert_true(_ids(MatchPhaseConstraints.replay(score_drift)).has(MatchPhaseConstraints.ID_SCORE),
+		"a score drift slipped")
+
+	var returned := [{"phase": "play", "half": 1, "score": [0, 0], "sent_off": [1]},
+		{"phase": "play", "half": 1, "score": [0, 0], "sent_off": []}]
+	assert_true(_ids(MatchPhaseConstraints.replay(returned)).has(MatchPhaseConstraints.ID_SENDOFF),
+		"a returning sent-off player slipped")
+
+
+func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
+	var steps: Array = [
+		_kickoff([0, 0], 1, 0, -1),
+		{"phase": "play", "half": 1, "score": [0, 0]},
+		{"phase": "half_time", "half": 1, "score": [0, 0]},
+		_kickoff([0, 0], 2, 0, -1),
+		{"phase": "play", "half": 2, "score": [0, 0]},
+		{"phase": "et_break", "half": 2, "score": [0, 0]},
+		{"phase": "restart", "scope": "kickoff", "half": 3, "score": [0, 0],
+			"requires_winner": true, "extra_time_allowed": true, "kickoff_team": 0,
+			"restart": {"type": "kickoff", "team": 0, "pos": Vector2(52.5, 34.0),
+				"last_touch": -1}},
+		{"phase": "play", "half": 3, "score": [0, 0], "requires_winner": true},
+		{"phase": "et_break", "half": 3, "score": [0, 0], "requires_winner": true},
+		{"phase": "restart", "scope": "kickoff", "half": 4, "score": [0, 0],
+			"requires_winner": true, "extra_time_allowed": true, "kickoff_team": 0,
+			"restart": {"type": "kickoff", "team": 0, "pos": Vector2(52.5, 34.0),
+				"last_touch": -1}},
+		{"phase": "play", "half": 4, "score": [0, 0], "requires_winner": true},
+		{"phase": "shootout", "half": 4, "score": [0, 0], "requires_winner": true},
+		{"phase": "full_time", "half": 4, "score": [0, 0], "requires_winner": true,
+			"finished": true},
+	]
+	var report := MatchPhaseConstraints.replay(steps)
+	assert_true(bool(report.get("ok", false)),
+		"a clean extra-time sequence reported %s" % JSON.stringify(_ids(report)))

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "illegal_phase_transition",
+      "expected": ["C-PHASE-01"],
+      "scope": "tick",
+      "alloy": {"broken": "illegal_transition"}
+    },
+    {
+      "name": "goal_wrong_kickoff",
+      "expected": ["C-PHASE-02"],
+      "scope": "tick",
+      "alloy": {"broken": "goal_wrong_kickoff"}
+    },
+    {
+      "name": "open_period_gate",
+      "expected": ["C-PHASE-03"],
+      "scope": "tick",
+      "alloy": {"broken": "open_gate"}
+    },
+    {
+      "name": "restart_wrong_cause",
+      "expected": ["C-PHASE-04"],
+      "scope": "tick",
+      "alloy": {"broken": "restart_cause"}
+    },
+    {
+      "name": "score_drift",
+      "expected": ["C-PHASE-05"],
+      "scope": "tick",
+      "alloy": {"broken": "score_drift"}
+    },
+    {
+      "name": "sendoff_returns",
+      "expected": ["C-PHASE-06"],
+      "scope": "tick",
+      "alloy": {"broken": "sendoff_return"}
+    },
+    {
+      "name": "offside_misplaced",
+      "expected": ["C-PHASE-07"],
+      "scope": "tick",
+      "alloy": {"broken": "offside_position"}
+    },
+    {
+      "name": "offside_position_only",
+      "expected": ["C-PHASE-08"],
+      "scope": "tick",
+      "alloy": {"broken": "offside_involvement"}
+    },
+    {
+      "name": "offside_reset_missed",
+      "expected": ["C-PHASE-09"],
+      "scope": "tick",
+      "alloy": {"broken": "offside_reset"}
+    },
+    {
+      "name": "offside_from_restart",
+      "expected": ["C-PHASE-10"],
+      "scope": "tick",
+      "alloy": {"broken": "offside_restart"}
+    },
+    {
+      "name": "two_whistles",
+      "expected": ["C-PHASE-11"],
+      "scope": "tick",
+      "alloy": {"broken": "two_whistles"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-PHASE-01"],
+      "scope": "tick",
+      "miss": true
+    }
+  ]
+}
