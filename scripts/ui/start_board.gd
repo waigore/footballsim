@@ -312,7 +312,6 @@ func _choice(index: int) -> Panel:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(CHOICE_SIZE), true,
 			UiTheme.color(&"text"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_choices.append(panel)
@@ -326,7 +325,6 @@ func _button(index: int) -> Panel:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(15), true,
 			UiTheme.color(&"text"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_buttons.append(panel)
@@ -378,7 +376,6 @@ func _delete(index: int) -> Panel:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(DELETE_SIZE), true,
 			UiTheme.color(&"text"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_deletes.append(panel)

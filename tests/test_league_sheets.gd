@@ -1491,8 +1491,23 @@ func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
 		if (node as Control).visible:
 			shown += 1
 	assert_gte(shown, 1, "a pinned door with no bar did not draw")
+	var door_panel := _visible_door(probe)
+	if door_panel != null:
+		var text := door_panel.get_node("Text") as Label
+		var ink_w: float = UiTheme.bold().get_string_size(text.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, text.get_theme_font_size("font_size")).x
+		assert_gte(text.position.x, -1.0, "a pinned door's label started left of its box")
+		assert_lte(text.position.x + ink_w, door_panel.size.x + 1.0,
+			"a pinned door's label ran off its box")
 	strip.queue_free()
 	probe.queue_free()
+
+
+static func _visible_door(strip: PinnedStrip) -> Panel:
+	for node in strip._doors:
+		if (node as Control).visible:
+			return node as Panel
+	return null
 
 
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:

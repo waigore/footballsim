@@ -108,3 +108,22 @@ func test_the_layer_follows_the_last_layout() -> void:
 	assert_is(sheet.start_layer(), sheet.wizard_board, "the wizard did not publish its board")
 	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	assert_is(sheet.start_layer(), sheet.load_board, "the load sheet did not publish its board")
+
+
+func test_a_centered_label_stays_inside_its_rect() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var shown := _shown(sheet.wizard_board._choices)
+	assert_true(not shown.is_empty(), "the wizard laid out no choice")
+	for node in shown:
+		var panel := node as Panel
+		var rect := Rect2(panel.position, panel.size)
+		var label := panel.get_node("Text") as Label
+		var width := UiTheme.bold().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, label.get_theme_font_size("font_size")).x
+		var ink := Rect2(panel.position + label.position, Vector2(width, label.size.y))
+		assert_true(ink.size.x <= rect.size.x + 1.0,
+			"a choice label ran wider than its control")
+		assert_gte(ink.position.x, rect.position.x - 1.0,
+			"a centered choice label started left of its control")
+		assert_lte(ink.end.x, rect.end.x + 1.0,
+			"a centered choice label ran off its control")

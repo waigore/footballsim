@@ -175,7 +175,6 @@ func _button(index: int) -> Panel:
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE), true,
 			UiTheme.color(&"text"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		add_child(panel)
 		_buttons.append(panel)
