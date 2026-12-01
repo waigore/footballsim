@@ -115,39 +115,17 @@ func set_advance_mode(mode: String) -> bool:
 
 
 func advance() -> Dictionary:
-	if save == null or record == null:
+	var job := begin_advance()
+	if job == null:
 		return {"ok": false}
-	save.reload()
-	rules_by = save.rules_by
-	rules = save.rules
-	if save.status() == "complete" or record.fixtures.unplayed() == 0:
-		save.set_status("complete")
-		SeasonSettle.apply(self)
-		return {"ok": true, "date": save.current_date(), "played": [], "pending": [], "complete": true}
-	var date := save.current_date()
-	var played: Array = []
-	var pending: Array = []
+	var result: Variant = job.run_to_end()
+	return result if result is Dictionary else {}
 
 
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for fx in record.fixtures.pending_upto(date):
-		if int(fx["watched"]) == 1:
-			pending.append(fx)
-		else:
-			played.append(LeagueSeasonSim.fixture(self, fx))
-	PLDatabase.transaction("COMMIT;")
-	if not pending.is_empty():
-		last_advance = {"ok": true, "date": date, "played": played, "pending": pending, "complete": false}
-		return last_advance
-	var next := _next_date(date)
-	if next == "":
-		save.set_status("complete")
-		SeasonSettle.apply(self)
-		last_advance = {"ok": true, "date": date, "played": played, "pending": [], "complete": true}
-		return last_advance
-	LeagueClock.move(self, date, next)
-	last_advance = {"ok": true, "date": date, "next_date": next, "played": played, "pending": [], "complete": false}
-	return last_advance
+func begin_advance() -> LeagueBusyJob:
+	if save == null or record == null:
+		return null
+	return LeagueSeasonAdvance.begin(self)
 
 
 func roll_clock() -> void:
@@ -166,6 +144,9 @@ func roll_clock() -> void:
 		return
 	var crossed := save.current_date()
 	LeagueClock.move(self, crossed, next)
+
+func next_advance_date(date: String) -> String:
+	return _next_date(date)
 
 func _next_date(date: String) -> String:
 	if str(rules.get("advance_mode", "fixture_days")) == "every_day":

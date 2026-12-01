@@ -31,6 +31,7 @@ func _initialize() -> void:
 	await _shot("issue-100-hub-watch")
 	print("HUB pending=", held, " watch chip=", int(league.screen.current_view()["plan"][0]["watched"]))
 	league.screen.click("continue")
+	LeagueBusy.run_to_end(league.screen)
 	_kick_briefing()
 	await _frames(2)
 	print("CONTINUE viewer paused=", scene.paused, " home=", scene.home_id, " away=", scene.away_id,

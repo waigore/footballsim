@@ -50,6 +50,13 @@ var clip_loading := false
 var busy := false
 var busy_door := ""
 var busy_work := Callable()
+var busy_finish := Callable()
+var busy_job: LeagueBusyJob = null
+var busy_done := 0
+var busy_total := 0
+var busy_painted := 0
+var busy_clock := 0.0
+var busy_error := ""
 
 var state := LeagueUiState.new()
 var bus: UiBus = null
@@ -127,7 +134,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	LeagueBusy.tick(self)
+	LeagueBusy.tick(self, delta)
 	if interest.tick(delta):
 		overlay.queue_redraw()
 	if visible and panel.update(delta):

@@ -24,8 +24,8 @@ static var last_error := ""
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"]) -> LeagueSave:
-	return LeagueSaveBoot.create(name, rules, seed, competitions)
+		competitions: Array = ["PL"], status: String = "in_progress") -> LeagueSave:
+	return LeagueSaveBoot.create(name, rules, seed, competitions, status)
 
 
 static func open(slug_or_path: String) -> LeagueSave:

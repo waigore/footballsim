@@ -41,6 +41,7 @@ func _initialize() -> void:
 	await _shot("league_calendar")
 	league.screen.click("back")
 	league.screen.click("continue")
+	LeagueBusy.run_to_end(league.screen)
 	await _shot("league_roundup")
 	if league.screen.mode == LeagueScreen.MODE_REPORT:
 		var first := ""

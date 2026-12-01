@@ -127,6 +127,8 @@ suites = [
   "test_league_doors.gd",
   "test_league_ui.gd",
   "test_league_system.gd",
+  # The chunked create/Continue work the gate pumps (#875).
+  "test_league_chunked_work.gd",
 ]
 
 # Pure league screen wiring: the screen node, its pages/input, the host and the
@@ -1646,6 +1648,11 @@ domain = "goal_clips"
 # the suites that press those doors inside the tier-1 5 min budget.
 [[rules]]
 match = "scripts/ui/league_busy.gd*"
+domain = "league_busy"
+
+# The time-sliced stepper the gate pumps create and Continue with (#875).
+[[rules]]
+match = "scripts/sim/shared/league_busy_job.gd*"
 domain = "league_busy"
 
 [[rules]]

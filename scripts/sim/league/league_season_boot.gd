@@ -5,76 +5,173 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, advance_mode: String, seed: int = 0,
 		competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false) -> LeagueSeason:
-	var saved_mode := calendar_mode if LeagueRules.CALENDAR_MODES.has(calendar_mode) else "generated"
-	var saved_advance := advance_mode if LeagueRules.ADVANCE_MODES.has(advance_mode) else "fixture_days"
+	var job := begin_create(name, calendar_mode, advance_mode, seed, competitions, cups,
+		cup_countries, uefa)
+	return job.run_to_end() as LeagueSeason
+
+
+static func begin_create(name: String, calendar_mode: String, advance_mode: String,
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false) -> LeagueBusyJob:
+	var ctx := {
+		"name": name, "calendar_mode": calendar_mode, "advance_mode": advance_mode,
+		"seed": seed, "competitions": competitions, "cups": cups,
+		"countries": cup_countries, "uefa": uefa,
+		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
+	}
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return _begin(ctx, job))
+	return job
+
+
+static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
+	var calendar_mode := str(ctx["calendar_mode"])
+	var advance_mode := str(ctx["advance_mode"])
+	ctx["saved_mode"] = calendar_mode if LeagueRules.CALENDAR_MODES.has(calendar_mode) else "generated"
+	ctx["saved_advance"] = advance_mode if LeagueRules.ADVANCE_MODES.has(advance_mode) else "fixture_days"
+	var seed := int(ctx["seed"])
 	if seed == 0:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
+	ctx["seed"] = seed
 
 
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var wanted: Array = known_competitions(competitions)
-	var built: Array = []
-	var rules_map := {}
-	var first := ""
+	var wanted: Array = known_competitions(ctx["competitions"])
+	ctx["wanted"] = wanted
 	for i in range(wanted.size()):
+		var index := i
 		var cid := str(wanted[i])
-		var comp_rules := LeagueRules.defaults(saved_mode, saved_advance, cid)
-		var fixtures := FixtureCalendar.build(saved_mode, comp_rules, seed + i * 97, cid)
-		if fixtures.is_empty():
-			return null
-		comp_rules["season_start"] = str(fixtures[0]["kickoff"])
-		comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
-		if first == "" or str(fixtures[0]["kickoff"]) < first:
-			first = str(fixtures[0]["kickoff"])
-		built.append({"competition_id": cid, "fixtures": fixtures})
-		rules_map[cid] = comp_rules
-	var save := LeagueSave.create(name, rules_map, seed, wanted)
+		job.push(func() -> Dictionary: return _build(ctx, cid, index))
+	job.push(func() -> Dictionary: return _open_save(ctx, job))
+	return {"ok": true}
+
+
+static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
+	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), str(ctx["saved_advance"]), cid)
+	var fixtures := FixtureCalendar.build(str(ctx["saved_mode"]), comp_rules,
+		int(ctx["seed"]) + index * 97, cid)
+	if fixtures.is_empty():
+		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
+	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
+	comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
+	var first := str(ctx["first"])
+	if first == "" or str(fixtures[0]["kickoff"]) < first:
+		first = str(fixtures[0]["kickoff"])
+	ctx["first"] = first
+	(ctx["built"] as Array).append({"competition_id": cid, "fixtures": fixtures})
+	(ctx["rules_map"] as Dictionary)[cid] = comp_rules
+	return {"ok": true}
+
+
+static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
+	var save := LeagueSave.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
+		ctx["wanted"], "building")
 	if save == null:
-		return null
+		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
+			else "The season could not be created.")
+	ctx["slug"] = save.slug
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
 	season.record.fixtures.clear()
-	for i in range(built.size()):
-		var entry: Dictionary = built[i]
-		if not season.record.fixtures.install(entry["fixtures"], str(entry["competition_id"]), i == 0):
-			LeagueSave.close()
-			return null
+	ctx["season"] = season
+	for i in range((ctx["built"] as Array).size()):
+		var index := i
+		job.push(func() -> Dictionary: return _install(ctx, index))
+	job.push(func() -> Dictionary: return _clock(ctx))
+	job.push(func() -> Dictionary: return _xi(ctx))
+	job.push(func() -> Dictionary: return _meta(ctx))
+	job.push(func() -> Dictionary: return _restart_state(ctx, "cups"))
+	job.push(func() -> Dictionary: return _restart_state(ctx, "uefa"))
+	job.push(func() -> Dictionary: return _squads(ctx))
+	job.push(func() -> Dictionary: return _finish(ctx))
+	return {"ok": true}
+
+
+static func _install(ctx: Dictionary, index: int) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	var entry: Dictionary = (ctx["built"] as Array)[index]
+	if not season.record.fixtures.install(entry["fixtures"], str(entry["competition_id"]), false):
+		return _fail(ctx, "the fixtures could not be installed")
+	return {"ok": true}
+
+
+static func _clock(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	var save := season.save
+	var first := str(ctx["first"])
 	save.reload()
 	season.rules_by = save.rules_by
 	season.rules = save.rules
-
 	save.set_date(first)
 	save.set_matchday(season.matchday_of(first))
+	return {"ok": true}
+
+
+static func _xi(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
 	StrongestXI.apply_all()
-	save.reload()
-	season.rules_by = save.rules_by
-	season.rules = save.rules
-	season.rng.seed = seed
-	save.put_meta("cups", "on" if cups else "off")
-	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(cup_countries))))
-	save.put_meta("uefa", "on" if uefa else "off")
-	LeagueCupState.start(season)
-	save.reload()
-	season.rules_by = save.rules_by
-	season.rules = save.rules
-	LeagueUefaState.start(season)
-	save.reload()
-	season.rules_by = save.rules_by
-	season.rules = save.rules
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	return {"ok": true}
+
+
+static func _meta(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	var save := season.save
+	season.rng.seed = int(ctx["seed"])
+	save.put_meta("cups", "on" if bool(ctx["cups"]) else "off")
+	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
+	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")
+	return {"ok": true}
+
+
+static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	if kind == "cups":
+		LeagueCupState.start(season)
+	else:
+		LeagueUefaState.start(season)
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	return {"ok": true}
+
+
+static func _squads(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
 	SquadListBootstrap.bootstrap(season.save)
-	MarketLists.submit_all(first)
-	if uefa:
+	MarketLists.submit_all(str(ctx["first"]))
+	return {"ok": true}
+
+
+static func _finish(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	var save := season.save
+	if bool(ctx["uefa"]):
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
 		if earliest.get("d", null) != null and str(earliest["d"]) < save.current_date():
 			save.set_date(str(earliest["d"]))
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
+	save.set_status("in_progress")
 	LeagueSeason.active = season
-	return season
+	return {"ok": true, "result": season}
+
+
+static func abort_create(ctx: Dictionary) -> void:
+	LeagueSave.close()
+	if str(ctx.get("slug", "")) != "":
+		LeagueSaveCatalog.remove(str(ctx["slug"]))
+
+
+static func _fail(ctx: Dictionary, message: String) -> Dictionary:
+	abort_create(ctx)
+	return {"ok": false, "error": message}
 
 
 static func _off_countries(cup_countries: Array) -> Array:

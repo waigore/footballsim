@@ -244,6 +244,8 @@ func _doors_clear(host: LeagueScreen) -> void:
 		await get_tree().process_frame
 		if not host.busy:
 			return
+	LeagueBusy.run_to_end(host)
+	await get_tree().process_frame
 
 func test_continue_sims_every_league_on_the_shared_clock() -> void:
 	var before := season.state()

@@ -140,7 +140,9 @@ func test_the_busy_door_stays_off_the_league_catch_all() -> void:
 		"a busy-door edit lost its suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_league_doors.gd"),
 		"a busy-door edit lost the door suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 4,
+	assert_true(suites.has("tests/test_league_chunked_work.gd"),
+		"a busy-door edit lost the chunked-work suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 5,
 		"a busy-door edit expanded to %d suites; the gate must stay off the league "
 		% suites.size() + "domain so tier 1 fits five minutes")
 	assert_false(suites.has("tests/test_league_season.gd"),

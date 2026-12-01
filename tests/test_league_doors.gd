@@ -52,6 +52,8 @@ func _settle() -> void:
 		await get_tree().process_frame
 		if not screen.busy:
 			return
+	LeagueBusy.run_to_end(screen)
+	await get_tree().process_frame
 
 func _fixture(watched: int = 0) -> Dictionary:
 	for fx in season.record.fixtures.all():

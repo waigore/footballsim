@@ -18,7 +18,8 @@ static func key(screen, code: int) -> bool:
 		go_back(screen)
 		return true
 	if screen.mode == screen.MODE_HUB and (code == KEY_ENTER or code == KEY_KP_ENTER):
-		LeagueBusy.next(screen, LeagueBusy.CONTINUE, func() -> void: LeagueSeasonDoors.continue_day(screen))
+		LeagueBusy.next(screen, LeagueBusy.CONTINUE,
+			func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
 		return true
 	var page: float = screen.body.size.y * PAGE if screen.body != null else 0.0
 	match code:
@@ -195,9 +196,10 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 		go_back(screen)
 		return
 	if id == LeagueBusy.CREATE:
-		LeagueBusy.next(screen, id, func() -> void: LeagueSaveDoors.create(screen))
+		LeagueBusy.next(screen, id, func() -> LeagueBusyJob: return LeagueSaveDoors.create(screen))
 		return
-	LeagueBusy.next(screen, id, func() -> void: LeagueSeasonDoors.continue_day(screen))
+	LeagueBusy.next(screen, id,
+		func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
 
 
 static func go_back(screen: LeagueScreen) -> void:
