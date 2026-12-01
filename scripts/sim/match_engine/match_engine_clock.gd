@@ -90,6 +90,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 		taker.has_ball = true
 	brain.on_kickoff()
 	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
+	MatchPhaseConstraints.audit("kickoff", self)
 
 func start() -> void:
 	pass
@@ -164,6 +165,7 @@ func _end_first_half() -> void:
 
 	manager.on_half_time()
 	blackout()
+	MatchPhaseConstraints.audit("half_time", self)
 
 func blackout() -> void:
 	pass
@@ -199,6 +201,7 @@ func _end_match() -> void:
 		p.stats["rating"] = PLSimStats.rating(p.stats)
 	var line: String = _full_time_text()
 	_emit("full_time", line, -1, null)
+	MatchPhaseConstraints.audit("full_time", self)
 
 
 func _full_time_text() -> String:

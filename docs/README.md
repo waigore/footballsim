@@ -33,5 +33,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [match-report-constraints.md](match-report-constraints.md) | AUTO report predicate registry + checker |
 | [interest-constraints.md](interest-constraints.md) | Teams of Interest across leagues, cups and UEFA |
 | [knockout-constraints.md](knockout-constraints.md) | Watched knockout decider predicate registry + checker |
+| [match-phase-constraints.md](match-phase-constraints.md) | Match phase, restart, score and offside predicate registry + checker |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |
