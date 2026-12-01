@@ -7,6 +7,8 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var now := Time.get_date_dict_from_system()
 	screen.state.month = str(now["year"]) + "-" + "%02d" % int(now["month"])
+	screen.chrome_view = LeagueChromeView.new()
+	screen.add_child(screen.chrome_view)
 	screen.body = LeagueBody.new()
 	screen.body.name = "Body"
 	screen.add_child(screen.body)

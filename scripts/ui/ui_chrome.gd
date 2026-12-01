@@ -92,12 +92,18 @@ static func style(cache: Dictionary, fill: Color, radius: int = 10, border: Colo
 
 static func panel(c: CanvasItem, cache: Dictionary, r: Rect2, fill: Color, radius: int = 10,
 		border: Color = C_BORDER, width: int = 1) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).panel(r, fill, radius, border, width)
+		return
 	HudPrimitives.panel(c, cache, r, fill, radius, border, width)
 
 
 static func text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color = C_TEXT,
 		font: Font = null, outline: int = 0,
 		outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).text(pos, s, size, color, font)
+		return
 	HudPrimitives.text(c, pos, s, size, color, font, outline, outline_col)
 
 
@@ -107,11 +113,19 @@ static func text_width(font: Font, s: String, size: int) -> float:
 
 static func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: int,
 		color: Color = C_TEXT, font: Font = null) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).text_center(center_x, y, s, size, color,
+			font if font != null else UiTheme.medium())
+		return
 	HudPrimitives.text_c(c, center_x, y, s, size, color, font)
 
 
 static func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int,
 		color: Color = C_TEXT, font: Font = null) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).text_right(right_x, y, s, size, color,
+			font if font != null else UiTheme.medium())
+		return
 	HudPrimitives.text_r(c, right_x, y, s, size, color, font)
 
 
