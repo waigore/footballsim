@@ -20,13 +20,25 @@ var names := InterestNames.new()
 
 var plan := LeaguePlanSheet.new()
 
+var board := HubBoard.new()
 
-var strip := PlanRowStrip.new()
-
+var _state: Dictionary = {}
 
 func _init() -> void:
 
 	plan.names = names
+
+
+func settle(items: Array, vp: Vector2) -> void:
+	hints.clear()
+	names.clear()
+	board.settle(items, _state, vp)
+	for zone in board.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
+
+
+func hub_layer() -> Control:
+	return board
 
 static func zone_color(band: String) -> Color:
 	return LeagueChrome.zone_color(band)
@@ -77,6 +89,7 @@ func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary
 		"suggest_h": suggest_h}
 
 func hub_layout(vp: Vector2, state: Dictionary) -> Array:
+	_state = state
 	var touch := bool(state.get("touch", false))
 	var can_suggest := bool(state.get("can_suggest", false))
 	var lane := _plan_lane(vp, touch, can_suggest)
@@ -112,39 +125,5 @@ func draw_hub_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, state: Dicti
 	if date != "" and str(band["caption"]) != "":
 		var rect: Rect2 = band["caption_rect"]
 		hints_out.add(Rect2(rect.position.x, 24.0, DateHints.width(bold, label, 10), 14.0), date)
-
-func draw_hub_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array,
-		state: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var lane := _plan_lane(vp, bool(state.get("touch", false)))
-
-
-	var plan_items: Array = []
-	var suggest: Dictionary = {}
-	for item in items:
-		if str(item.get("id", "")) == "suggest":
-			suggest = item
-			continue
-		match str(item.get("kind", "")):
-			"row", "chip", "league_head":
-				plan_items.append(item)
-
-
-	var hint := body_hint(state)
-	if hint != "":
-		UiChrome.text(c, Vector2(24.0, HEADER + 18.0), hint, 11,
-			UiChrome.C_DIM, fonts["bold"])
-	if (state.get("plan", []) as Array).is_empty():
-		UiChrome.text(c, Vector2(24.0, HEADER + 44.0),
-			"No fixtures on this day — CONTINUE moves the clock.", 12,
-			UiChrome.C_SOFT, fonts["med"])
-	if not suggest.is_empty():
-		var rect: Rect2 = suggest["rect"]
-		UiChrome.panel(c, cache, rect, UiChrome.C_PANEL_LIGHT, 6, UiChrome.C_GOLD, 1)
-		UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 4.0,
-			"SUGGEST WATCHES", 10, UiChrome.C_GOLD, fonts["bold"])
-	for zone in strip.name_zones():
-		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 # gd-tools: no cover end

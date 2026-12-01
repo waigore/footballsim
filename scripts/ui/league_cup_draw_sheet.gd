@@ -17,6 +17,29 @@ var hints := DateHints.new()
 
 var names := InterestNames.new()
 
+var _board: CupDrawBoard = null
+
+var _view: Dictionary = {}
+
+
+func board() -> CupDrawBoard:
+	if _board == null:
+		_board = CupDrawBoard.new()
+	return _board
+
+
+func draw_layer() -> Control:
+	return board()
+
+
+func settle(items: Array, vp: Vector2) -> void:
+	board().settle(items, settled_draw(_view), vp)
+
+
+static func settled_draw(view: Dictionary) -> bool:
+	var pairs: Array = view.get("pairs", [])
+	return not pairs.is_empty() and int(view.get("shown", 0)) >= pairs.size()
+
 
 static func reveals(screen: LeagueScreen) -> int:
 	return int((screen.state.draw_state as Dictionary).get("shown", 0))
@@ -68,6 +91,7 @@ static func regional_note(view: Dictionary) -> String:
 
 
 func draw_layout(vp: Vector2, view: Dictionary) -> Array:
+	_view = view
 	var touch := bool(view.get("touch", false))
 	var shown := int(view.get("shown", 0))
 	var items: Array = []
@@ -109,63 +133,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	if str(view.get("date", "")) != "" and str(band.get("caption", "")) != "":
 		var rect: Rect2 = band["caption_rect"]
 		hints_out.add(Rect2(rect.position.x, 24.0, 110.0, 14.0), str(view["date"]))
-
-
-func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
-		view: Dictionary) -> void:
-	hints.clear()
-	names.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	var shown := int(view.get("shown", 0))
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		match str(item["kind"]):
-			"pots":
-				_paint_pots(c, rect, item["pots"], bold)
-			"note":
-				UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-					11, UiChrome.C_SOFT, med)
-			"pair":
-				_paint_pair(c, rect, item["pair"], bold, med)
-			"extent":
-				pass
-	if (view.get("pairs", []) as Array).size() > 0 and shown >= (view["pairs"] as Array).size():
-		UiChrome.text(c, Vector2(24.0, _vp.y - 22.0),
-			"THE DRAW IS SETTLED  ·  BACK RETURNS TO THE CUP", 10, UiChrome.C_GOLD, bold)
-
-
-func _paint_pots(c: CanvasItem, rect: Rect2, pots: Array, bold: Font) -> void:
-	if pots.is_empty():
-		UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 13.0), "POTS",
-			9, UiChrome.C_DIM, bold)
-		return
-	var x := rect.position.x
-	for pot in pots:
-		var label := str(pot)
-		var w: float = UiChrome.text_width(bold, label, 9) + 20.0
-		UiChrome.panel(c, cache, Rect2(x, rect.position.y, w, rect.size.y),
-			UiChrome.C_PANEL_LIGHT, 4, UiChrome.C_BORDER, 1)
-		UiChrome.text_c(c, x + w * 0.5, rect.position.y + 13.0, label, 9, UiChrome.C_GOLD, bold)
-		x += w + 8.0
-
-
-func _paint_pair(c: CanvasItem, rect: Rect2, pair: Dictionary, bold: Font, med: Font) -> void:
-	UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 5, UiChrome.C_BORDER, 1)
-	var pot := str(pair.get("pot", ""))
-	var pot_w: float = UiChrome.text_width(med, pot, 8) + 16.0
-	UiChrome.text(c, Vector2(rect.position.x + 10.0, rect.position.y + rect.size.y * 0.5 + 4.0),
-		pot, 8, UiChrome.C_DIM, med)
-	var home_x := rect.position.x + 10.0 + pot_w
-	var room := maxf((rect.size.x - pot_w - 60.0) * 0.46, 60.0)
-	UiChrome.text(c, Vector2(home_x, rect.position.y + rect.size.y * 0.5 + 5.0),
-		LeagueColumns.fit_name(str(pair.get("home_name", "")), bold, 12, room), 12,
-		UiChrome.C_TEXT, bold)
-	var vs_x := home_x + room + 6.0
-	UiChrome.text(c, Vector2(vs_x, rect.position.y + rect.size.y * 0.5 + 4.0), "v", 10,
-		UiChrome.C_DIM, med)
-	UiChrome.text(c, Vector2(vs_x + 16.0, rect.position.y + rect.size.y * 0.5 + 5.0),
-		LeagueColumns.fit_name(str(pair.get("away_name", "")), bold, 12,
-			maxf(rect.end.x - 12.0 - (vs_x + 16.0), 60.0)), 12, UiChrome.C_TEXT, bold)
 
 # gd-tools: no cover end

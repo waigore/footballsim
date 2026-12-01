@@ -16,9 +16,6 @@ var content_height := 0.0
 
 var content_width := 0.0
 
-var painter: Callable = Callable()
-
-
 var frozen := false
 
 
@@ -40,6 +37,10 @@ var _cue_root: Control = null
 var _cue_fade: Array = []
 var _cue_rule: ColorRect = null
 var _cue_label: Label = null
+var _doors := DoorZone.new()
+
+func _init() -> void:
+	add_child(_doors)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,6 +133,7 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	scroll_to(scroll)
 	hscroll_to(hscroll)
 	_sync_layer()
+	_doors.settle(content)
 	layout_cue()
 	queue_redraw()
 	return content
@@ -161,13 +163,8 @@ func _sync_layer() -> void:
 	content_layer.position = Vector2(-hscroll, -TOP - scroll)
 
 
-func button_rects() -> Array:
-	var out: Array = []
-	for item in content:
-		var copy: Dictionary = item.duplicate()
-		var r: Rect2 = item["rect"]
-		copy["rect"] = Rect2(r.position.x - hscroll, r.position.y - scroll, r.size.x, r.size.y)
-		out.append(copy)
+func doors() -> Array:
+	var out: Array = _doors.rects(Vector2(hscroll, scroll))
 	out.append_array(pinned)
 	return out
 
@@ -178,27 +175,14 @@ func hit(p: Vector2) -> String:
 	for i in range(pinned.size() - 1, -1, -1):
 		if (pinned[i]["rect"] as Rect2).has_point(p):
 			return str(pinned[i]["id"])
-	var inside := Rect2(position, size).has_point(p)
-	if not inside:
+	if not Rect2(position, size).has_point(p):
 		return ""
-	var items := button_rects()
-	for i in range(items.size() - 1, -1, -1):
-		var item: Dictionary = items[i]
-		if str(item["id"]) != "" and (item["rect"] as Rect2).has_point(p):
-			return str(item["id"])
-	return ""
+	return _doors.door_at(p + Vector2(hscroll, scroll))
 
 func more_below() -> bool:
 	return cue and can_scroll() and scroll < max_scroll() - 0.5
 
 # gd-tools: no cover start
-
-
-func _draw() -> void:
-	if painter.is_valid():
-		draw_set_transform(Vector2(-hscroll, -position.y - scroll))
-		painter.call(self)
-		draw_set_transform(Vector2.ZERO)
 
 
 func layout_cue() -> void:

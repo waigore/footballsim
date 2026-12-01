@@ -785,6 +785,18 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# The league body boards as Control trees (#817): the hub's plan strip and its
+# hint/empty/suggest chrome, the market hub and inspector rows, the cup draw's
+# pots and pairs, and the shared row/door widgets they pool. Their own domain so
+# a board edit stays on four suites instead of the wide league or market groups.
+[domains.body_ui]
+suites = [
+  "test_ui_body_boards.gd",
+  "test_market_ui.gd",
+  "test_league_sheets.gd",
+  "test_league_cup_ui.gd",
+]
+
 # Registration (#448): lists, homegrown, association-trained, non-EU caps,
 # U21 exemption, permits and the window freeze, plus the club page's block.
 [domains.market_registration]
@@ -1382,6 +1394,35 @@ domain = "league_ui"
 [[rules]]
 match = "scripts/ui/league_pinned.gd*"
 domain = "league_ui"
+
+# The body boards the league hub, market and cup-draw poses settle (#817).
+[[rules]]
+match = "scripts/ui/market_board.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/hub_board.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "scripts/ui/cup_draw_board.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "ui/components/sheet_row.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "ui/components/door_zone.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "ui/components/sheet_door.gd*"
+domain = "body_ui"
+
+[[rules]]
+match = "tests/test_ui_body_boards.gd*"
+domain = "body_ui"
 
 # Report play doors / loading (#780): ahead of league_ui so a clip-label edit
 # stays on goal_clips inside five minutes.

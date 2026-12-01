@@ -10,6 +10,22 @@ var cache := {}
 
 var hints := DateHints.new()
 
+var _board: MarketBoard = null
+
+
+func board() -> MarketBoard:
+	if _board == null:
+		_board = MarketBoard.new()
+	_board.flavour = MarketBoard.Flavour.WAR
+	return _board
+
+
+func settle(items: Array, _vp: Vector2) -> void:
+	board().settle(items)
+
+
+func layer() -> Control:
+	return board()
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
@@ -67,43 +83,3 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		_hints: DateHints) -> void:
 	LeagueExtra.header(c, vp, fonts, "WAR", str(view.get("date", "")), 0.0, true,
 		bool(view.get("touch", false)))
-
-
-func draw_body(c: CanvasItem, _vp: Vector2, fonts: Dictionary, items: Array,
-		_view: Dictionary) -> void:
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		if kind == "title":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 16.0), str(item["label"]),
-				16, UiChrome.C_GOLD, bold)
-		elif kind == "caption":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-				10, UiChrome.C_DIM, bold)
-		elif kind == "note":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 14.0), str(item["label"]),
-				10, UiChrome.C_SOFT, med)
-		elif kind == "button":
-			var disabled := bool(item.get("disabled", false))
-			UiChrome.button(c, cache, rect, str(item["label"]), bold,
-				bool(item.get("primary", false)) and not disabled)
-		elif kind == "bid":
-			var row: Dictionary = item["row"]
-			var active := str(row.get("state", "")) == MarketWars.ACTIVE
-			var ink: Color = UiChrome.C_GOLD if active else UiChrome.C_DIM
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6)
-			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), str(row.get("buyer_name", "")), 11, UiChrome.C_TEXT, bold)
-			UiChrome.text_r(c, rect.end.x - 12.0, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE, "%s · %s" % [MarketCurrency.format(int(row.get("fee", 0))),
-					str(row.get("state", "")).to_upper()], 9, ink, med)
-		elif kind == "step":
-			var row: Dictionary = item["row"]
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5
-				+ UiChrome.RISE), "%s  %s" % [str(row.get("date", "")),
-					str(row.get("kind", "")).to_upper()], 10, UiChrome.C_SOFT, med)
-			if str(row.get("detail", "")) != "":
-				UiChrome.text_r(c, rect.end.x, rect.position.y + rect.size.y * 0.5 + UiChrome.RISE,
-					str(row.get("detail", "")), 9, UiChrome.C_DIM, med)

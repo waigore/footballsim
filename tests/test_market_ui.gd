@@ -563,7 +563,7 @@ func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
 	desk_body.free()
 
 
-func test_the_war_sheet_paints_its_body() -> void:
+func test_the_war_sheet_settles_its_body_into_controls() -> void:
 	var view := {
 		"empty": false, "war_id": "war:paint:1", "date": DATE, "state": MarketWars.OPEN,
 		"player_name": "Painter", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
@@ -577,27 +577,17 @@ func test_the_war_sheet_paints_its_body() -> void:
 	}
 	var sheet := LeagueWarSheet.new()
 	var items: Array = sheet.layout(Vector2(1280, 800), view)
-	var probe := _WarPaintProbe.new()
-	probe.sheet = sheet
-	probe.items = items
-	probe.view = view
-	add_child(probe)
+	assert_false(sheet.has_method("draw_body"), "the war sheet still paints a body")
+	var board := sheet.board()
+	add_child(board)
+	sheet.settle(items, Vector2(1280, 800))
 	await get_tree().process_frame
-	assert_true(probe.painted, "the war sheet never reached its paint")
-	probe.queue_free()
-
-
-class _WarPaintProbe extends Control:
-	var sheet: LeagueWarSheet = null
-	var items: Array = []
-	var view := {}
-	var painted := false
-
-	func _draw() -> void:
-		var fonts: Dictionary = UiChrome.fonts()
-		sheet.draw_chrome(self, Vector2(1280, 800), fonts, view, DateHints.new())
-		sheet.draw_body(self, Vector2(1280, 800), fonts, items, view)
-		painted = true
+	var shown := 0
+	for node in board.get_children():
+		if (node as Control).visible:
+			shown += 1
+	assert_gte(shown, 4, "the war sheet settled no control rows")
+	board.queue_free()
 
 
 func test_live_interest_opens_the_war_and_god_doors() -> void:

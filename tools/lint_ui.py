@@ -45,8 +45,7 @@ BUDGET_PATH = ROOT / "tools" / "arch_ui_budget.txt"
 PALETTE_RE = re.compile(r"(?m)^const\s+[A-Z][A-Z0-9_]*\s*(?::\s*Color\s*)?:?=\s*Color\(")
 FONT_LOAD_RE = re.compile(r'load\(\s*"res://fonts/')
 HITRECT_RE = re.compile(
-    r"(?m)^\s*func\s+button_rects\s*\("
-    r"|\badd_button\s*\("
+    r"\badd_button\s*\("
     r"|\bbuttons\s*:\s*Array\b"
 )
 SEASON_MEMBER_RE = re.compile(r"(?m)^var\s+\w+\s*:\s*LeagueSeason\b")
@@ -138,7 +137,7 @@ def canvas_points(text: str) -> int:
     return (
         len(DRAW_RE.findall(text))
         + len(DRAW_FN_RE.findall(text))
-        + len(re.findall(r"\b(?:func\s+button_rects|add_button)\s*\(", text))
+        + len(re.findall(r"\badd_button\s*\(", text))
     )
 
 
@@ -236,7 +235,7 @@ def check_reactive(failures: list[str]) -> None:
         )
 
 
-def report_canvas() -> None:
+def report_canvas() -> int:
     ceiling, _ = load_budget()
     total = 0
     outside = 0
@@ -252,6 +251,7 @@ def report_canvas() -> None:
                 outside += points
     note = f"fixed ceiling {ceiling}" if ceiling >= 0 else "no ceiling recorded"
     print(f"canvas points: {total} (outside allowlist: {outside}; {note})")
+    return total if ceiling >= 0 else -1
 
 
 SAMPLES_BAD = {
@@ -299,7 +299,13 @@ def main(argv: list[str] | None = None) -> int:
     base = resolve_base(args.base_ref)
     failures: list[str] = []
 
-    report_canvas()
+    total = report_canvas()
+    ceiling, _ = load_budget()
+    if ceiling >= 0 and total > ceiling:
+        failures.append(
+            f"canvas budget: {total} points exceeds the fixed ceiling of {ceiling} "
+            f"(RUB-P3-06) — paint in the HUD/pitch allowlist only, build Controls elsewhere"
+        )
     added = added_files(base)
     check_added(failures, added)
     for rel in sorted(changed_paths(base)):
