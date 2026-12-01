@@ -1137,6 +1137,101 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Keeper stand-in (#792): nomination, lineup/sub oracles, gloves on the card and
+# the briefing that names them. Ahead of constraints_seam / cup_hosting /
+# pl_data / knockout so tier 1 stays inside five minutes.
+[domains.keeper_stand_in]
+suites = [
+  "test_keeper_stand_in.gd",
+  "test_lineup_constraints.gd",
+  "test_strongest_xi.gd",
+  "test_substitutions_constraints.gd",
+  "test_engine_rules.gd",
+  "test_pre_match.gd",
+  "test_ui_pre_match.gd",
+  "test_constraint_registry.gd",
+]
+
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/sim/league/league_shootout.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/ui/pre_match_side.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "data/constraint_ownership.json"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "data/lineup_constraints.md"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "data/lineup_plants.json"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "data/substitutions_constraints.*"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "data/substitutions_plants.json"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "tools/formal/lineup/**"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "tools/formal/substitutions/**"
+domain = "keeper_stand_in"
+
+[[rules]]
+match = "tests/test_keeper_stand_in.gd*"
+domain = "keeper_stand_in"
+
 # Family oracle shells (#861): first so a registry-helper extract beats every
 # domain wildcard and stays on the lean constraints_seam suite set.
 [[rules]]
