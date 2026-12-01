@@ -15,6 +15,13 @@ involvement, deliberate play, restart exemption and one whistle per phase.
 `C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are proved in
 the model, the engine oracle (`MatchPhaseOffside`) and the fuzz.
 
+The model spans the whole machine: a `Half` row (regulation's two, extra time's
+two) that each gate names, a `Possession` row whose owner follows the event that
+won or lost the ball, and one ordered event chain over goals, restarts, shootout
+kicks and sending-offs. So a goal's next event is its conceding side's kickoff, a
+restart hands possession to the side it is for, and a shootout kick sits in the
+second half or the second period of extra time.
+
 ## Checker
 
 ```bash

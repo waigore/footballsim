@@ -170,6 +170,35 @@ func test_a_returning_sent_off_player_trips_the_send_off_fact() -> void:
 		"a sent-off player who returned was not caught")
 
 
+func test_a_goal_without_its_kickoff_trips_the_goal_fact() -> void:
+	var eng := _engine(7107)
+	eng.phase_audit = {"phase": "goal", "half": 1, "home": 0, "away": 1,
+		"goal_conceded_by": 0, "sent_off": []}
+	MatchPhaseConstraints.audit("play", eng)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_GOAL),
+		"a goal followed by play instead of a kickoff was not caught")
+
+
+func test_half_time_closing_the_wrong_half_trips_the_gate_fact() -> void:
+	var eng := _engine(7108)
+	eng.half = 2
+	eng.phase_audit = {"phase": "play", "half": 2, "home": 0, "away": 0,
+		"goal_conceded_by": -1, "sent_off": []}
+	MatchPhaseConstraints.audit("half_time", eng)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_GATE),
+		"half-time closing the second half was not caught")
+
+
+func test_possession_kept_by_the_wrong_side_trips_the_restart_fact() -> void:
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.replay([
+		{"phase": "restart", "half": 1, "score": [0, 0],
+			"restart": {"type": "kickoff", "team": 1, "pos": Vector2(52.5, 34.0),
+				"last_touch": -1}, "possession_team": 0}])
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_RESTART),
+		"a restart to side 1 with possession on side 0 was not caught")
+
+
 func test_the_oracle_stays_off_unless_enabled() -> void:
 	MatchPhaseConstraints.enabled = false
 	MatchPhaseConstraints.clear()

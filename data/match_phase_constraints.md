@@ -37,6 +37,15 @@ Tiers name the proof that owns the predicate:
 | B | Seeded property fuzz | CI tier 2, never the merge gate |
 | C | Alloy model at `tools/formal/match_phase/` | CI tier 2, never the merge gate |
 
+The model carries the whole machine, not just the predicates: a `Half` row
+(regulation's first and second, then extra time's first and second) that every
+gate names, a `Possession` row whose owner follows the event that won or lost
+the ball, and one ordered event chain over goals, restarts, shootout kicks and
+sending-offs so "the event after a goal" has exactly one answer. A goal's next
+event is its conceding side's kickoff; a restart's possession goes to the side
+the restart is for; a shootout kick lands in the second half or the second
+period of extra time.
+
 ## The silent drift this domain fixes
 
 A restart for the wrong team, a goal without its kickoff, or a shootout that
