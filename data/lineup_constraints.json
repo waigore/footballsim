@@ -11,7 +11,7 @@
     },
     {
       "id": "C-LINEUP-02",
-      "text": "The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short.",
+      "text": "The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short, but never with fewer than seven.",
       "tiers": ["A", "B", "C"],
       "scope": "xi",
       "owner": "lineup",
@@ -28,6 +28,13 @@
       "id": "C-LINEUP-04",
       "text": "The saved XI is the XI both outcome paths field.",
       "tiers": ["A", "B"],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-05",
+      "text": "A side never kicks off with between one and six able bodies; below seven it forfeits 0-3, and both sides short is a 0-0 void with no points.",
+      "tiers": ["A", "B", "C"],
       "scope": "xi",
       "owner": "lineup"
     }

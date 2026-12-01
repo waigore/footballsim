@@ -829,3 +829,43 @@ class StubScene extends Node:
 	func new_match(seed: int) -> void:
 		seeded = seed
 		match_started = true
+
+
+func test_a_short_side_briefing_names_the_forfeit() -> void:
+	var fx := _fixture()
+	var club := str(fx["away_club_id"])
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club]):
+		ids.append(str(row["id"]))
+	for i in range(ids.size() - 1, 5, -1):
+		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
+	PLRepository.shared().invalidate()
+	var view := PreMatchModel.build(str(fx["home_club_id"]), club, fx, season)
+	assert_true(bool(view.get("away_short", false)), "the short side was not marked")
+	assert_true(str(view.get("floor_notice", "")).contains("forfeit"),
+		"the briefing did not name the forfeit: %s" % str(view.get("floor_notice", "")))
+	for id in ids:
+		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
+	PLRepository.shared().invalidate()
+
+
+func test_both_sides_short_reads_as_a_void() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var kept: Dictionary = {}
+	for club in [home, away]:
+		var ids: Array = []
+		for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club]):
+			ids.append(str(row["id"]))
+		kept[club] = ids
+		for i in range(ids.size() - 1, 5, -1):
+			PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
+	PLRepository.shared().invalidate()
+	var view := PreMatchModel.build(home, away, fx, season)
+	assert_true(str(view.get("floor_notice", "")).contains("void"),
+		"two short sides did not read as a void: %s" % str(view.get("floor_notice", "")))
+	for club in kept.keys():
+		for id in kept[club]:
+			PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [str(club), str(id)])
+	PLRepository.shared().invalidate()

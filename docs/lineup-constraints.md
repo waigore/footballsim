@@ -22,19 +22,20 @@ The lineup's named invariants live in one machine-readable registry,
   Citations resolve against `data/constraint_ownership.json` (#676); an absent
   owner registry is `pending` until it lands.
 
-The domain has four predicates: never field an ineligible player
+The domain has five predicates: never field an ineligible player
 (`C-LINEUP-01`), field nobody unavailable unless fewer than eleven are fit
-(`C-LINEUP-02`), exactly one keeper when one is fit (`C-LINEUP-03`), and the
-saved XI is the XI both paths field (`C-LINEUP-04`).
+(`C-LINEUP-02`), exactly one keeper when one is fit (`C-LINEUP-03`), the
+saved XI is the XI both paths field (`C-LINEUP-04`), and never kick off with
+between one and six able bodies (`C-LINEUP-05`, forfeit or void).
 
 ## Tiers
 
 Tier A is the runtime oracle below. Tier B is `tests/test_lineup_fuzz.gd`, a
 seeded corpus of eligibility and availability masks that proves the pick never
 fields an ineligible or unavailable player, holds one keeper when one is fit,
-and compares the saved XI with the XI the pick and the pre-match briefing field
-(`C-LINEUP-04`); it runs on CI tier 2, never the merge gate. Tier C is the Alloy
-model.
+compares the saved XI with the XI the pick and the pre-match briefing field
+(`C-LINEUP-04`), and reads the seven-body floor; it runs on CI tier 2, never the
+merge gate. Tier C is the Alloy model.
 
 ## Checker
 

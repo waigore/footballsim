@@ -19,7 +19,7 @@ var shootout_done := false
 
 
 func _begin_shootout() -> void:
-	if _period_holds_open():
+	if _period_holds_open() or abandoned:
 		return
 	phase = "shootout"
 	shootout_timer = SHOOTOUT_START

@@ -10,7 +10,7 @@ const LOSS := "L"
 
 const SELECT_PLAYED := (
 	"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
-	+ "WHERE competition_id = ? AND status = 'played' "
+	+ "WHERE competition_id = ? AND status = 'played' AND result_kind <> 'void' "
 	+ "ORDER BY kickoff, kickoff_time, id;"
 )
 

@@ -238,3 +238,4 @@ func _send_off_injured(p) -> void:
 		ball.owner_id = -1
 	p.mark_id = -1
 	_add_involvement(p, "injury", "Injured — off", p.pos)
+	check_floor()

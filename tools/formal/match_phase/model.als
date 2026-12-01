@@ -98,6 +98,20 @@ sig Offside {
   whistles: one Int
 }
 
+// One tick's liveness and the result written when the floor of seven breaks.
+// Scores are the full side's; `shortOnly` names the offender (one side short,
+// not both). A void is 0-0; a forfeit is 3-0 unless the full side already led
+// by more than three, when the live score stands.
+sig Outcome {
+  onPitch: one Int,
+  abandoned: one Bool,
+  shortOnly: one Bool,
+  liveFor: one Int,
+  liveAgainst: one Int,
+  finalFor: one Int,
+  finalAgainst: one Int
+}
+
 fact populated {
   some Half
   some Possession
@@ -230,6 +244,21 @@ fact oneWhistle {
   all o: Offside | o.whistles = 1
 }
 
+fact abandonTick {
+  all x: Outcome | x.onPitch < 7 implies x.abandoned = Yes
+}
+
+fact abandonAward {
+  all x: Outcome | x.abandoned = Yes implies
+    ((x.shortOnly = No) implies
+      (x.finalFor = 0 and x.finalAgainst = 0)) and
+    ((x.shortOnly = Yes) implies
+      ((x.liveFor - x.liveAgainst > 3) implies
+        (x.finalFor = x.liveFor and x.finalAgainst = x.liveAgainst)) and
+      ((x.liveFor - x.liveAgainst <= 3) implies
+        (x.finalFor = 3 and x.finalAgainst = 0)))
+}
+
 // C-PHASE-01
 assert C_PHASE_01 {
   all t: Transition |
@@ -318,21 +347,39 @@ assert C_PHASE_10 {
 // C-PHASE-11
 assert C_PHASE_11 { all o: Offside | o.whistles = 1 }
 
-check C_PHASE_01 for 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_02 for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_03 for 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_04 for 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_05 for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_06 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_07 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_08 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_09 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_10 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_11 for 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+// C-PHASE-12
+assert C_PHASE_12 { all x: Outcome | x.onPitch < 7 implies x.abandoned = Yes }
+
+// C-PHASE-13
+assert C_PHASE_13 {
+  all x: Outcome | x.abandoned = Yes implies
+    ((x.shortOnly = No) implies
+      (x.finalFor = 0 and x.finalAgainst = 0)) and
+    ((x.shortOnly = Yes) implies
+      (((x.liveFor - x.liveAgainst > 3) implies
+        (x.finalFor = x.liveFor and x.finalAgainst = x.liveAgainst)) and
+      ((x.liveFor - x.liveAgainst <= 3) implies
+        (x.finalFor = 3 and x.finalAgainst = 0))))
+}
+
+check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_04 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_05 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_06 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_07 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_08 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_09 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_10 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_11 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
+check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int
+check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int
 
 run sanity {
   some Offside
   some p: Possession | some p.origin
   some g: Goal | some g.next
   some h: Half | h.inExtraTime = No
-} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 3 Team, 8 Int
+  some x: Outcome | x.abandoned = Yes
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 3 Team, 8 Int

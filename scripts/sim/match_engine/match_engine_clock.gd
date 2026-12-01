@@ -34,13 +34,34 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 		venue_name = str(bench_rules.get("venue", ""))
 	_calibrate_finishing()
 	_build_squads()
+	_sub_short_at_kickoff = MatchFloor.any_short(int(team_players(0).size()),
+		int(team_players(1).size()))
 	for t in range(2):
 		SubstitutionsConstraints.audit("kickoff",
 			SubstitutionsConstraints.state_of(teams[t], bench_rules,
 				{"keeper_on": _gk_of(t) != null}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
+	if _sub_short_at_kickoff:
+		if directed:
+			abandoned = true
+			abandon_count = on_pitch_counts()
+			abandon_side = MatchFloor.offender(abandon_count)
+			abandon_reason = MatchFloor.reason(abandon_count)
+			abandon_live = [0, 0]
+			score = MatchFloor.void_score()
+			if abandon_reason == MatchFloor.REASON_SIDE:
+				score = MatchFloor.award([0, 0], abandon_side)
+			phase = "full_time"
+			finished = true
+			return
+		check_floor()
+		return
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
+
+
+func short_at_kickoff() -> bool:
+	return _sub_short_at_kickoff
 
 func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	if swap:
@@ -240,6 +261,11 @@ func begin_second_half() -> void:
 	_reset_period_tracking()
 	setup_kickoff(1 - kickoff_team, true)
 	manager.on_second_half()
+
+func _abandon_award() -> void:
+	_end_match()
+	MatchPhaseConstraints.audit("abandoned", self)
+
 
 func _end_match() -> void:
 	phase = "full_time"
