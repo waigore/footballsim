@@ -107,7 +107,8 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 	var decided := "aggregate"
 	if high_goals == low_goals:
 		var back: Dictionary = legs[1]
-		var et := LeaguePlayoffs._extra_time(seed + 4177, str(back["home"]), str(back["away"]))
+		var et := PoissonModel.extra_time_goals(seed + 4177, str(back["home"]),
+			str(back["away"]))
 		back["home_goals"] = int(back["home_goals"]) + et.x
 		back["away_goals"] = int(back["away_goals"]) + et.y
 		back["home_extra"] = et.x

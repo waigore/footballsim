@@ -172,6 +172,27 @@ func expected_goals() -> Vector2:
 	return Vector2(lambda_home, lambda_away)
 
 
+static func draw_goals(seed: int, mean: float) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var u := rng.randf()
+	var term := exp(-mean)
+	var acc := term
+	var k := 0
+	while u > acc and k < 8:
+		k += 1
+		term *= mean / float(k)
+		acc += term
+	return k
+
+
+static func extra_time_goals(seed: int, home: String, away: String,
+		mods: Dictionary = {}) -> Vector2i:
+	var goals := PoissonModel.new(seed, home, away, "clear", mods).expected_goals()
+	return Vector2i(draw_goals(seed + 31, goals.x / 3.0),
+		draw_goals(seed + 61, goals.y / 3.0))
+
+
 func _poisson(k: int, lam: float) -> float:
 	var p := exp(-lam)
 	for i in range(1, k + 1):

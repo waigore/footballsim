@@ -171,14 +171,4 @@ static func checked_ids() -> Array:
 
 
 static func _record(found: Array) -> void:
-	var known := {}
-	for item in _log:
-		known["%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]] = true
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if known.has(key):
-			continue
-		known[key] = true
-		_log.append(item)
-	while _log.size() > ConstraintBreaches.CAP:
-		_log.pop_front()
+	_log = ConstraintRegistry.merge(_log, found)
