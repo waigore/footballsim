@@ -486,3 +486,42 @@ func test_back_leaves_the_buttons_idle_after_it_walks() -> void:
 		if str(item["id"]) == "back":
 			label = str(item["label"])
 	assert_eq(label, "BACK", "BACK kept its loading label after the walk")
+
+
+func test_the_screens_process_pumps_the_job_and_repaints_progress() -> void:
+	_hub()
+	screen.season.record.fixtures.set_watch(
+		str((season.record.fixtures.pending_upto(season.save.current_date())[0])["id"]), false)
+	var job: LeagueBusyJob = screen.season.begin_advance()
+	assert_not_null(job, "the season returned no advance job")
+	for i in range(24):
+		job.push(func() -> Dictionary:
+			var spin := 0
+			for j in range(2000):
+				spin += j
+			return {"ok": true})
+	assert_gt(job.total, 3, "the advance job has no per-fixture steps to slice")
+	screen.set_busy("continue", job)
+	screen._process(0.0)
+	assert_true(screen.busy_done > 0, "the screen's _process did not step the job")
+	assert_true(screen.is_busy(), "a whole day finished in one frame")
+	var guard := 0
+	while screen.is_busy() and guard < 800:
+		screen._process(0.3)
+		guard += 1
+	assert_false(screen.is_busy(), "the job never finished")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the pumped day did not open its roundup")
+	_hub()
+	screen.nav.clear()
+
+
+func test_a_failed_continue_still_clears_busy() -> void:
+	_hub()
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return {"ok": false, "error": "the day could not be played"})
+	screen.set_busy("continue", job)
+	screen.finish_work()
+	assert_false(screen.is_busy(), "a failed continue left the busy flag set")
+	_hub()
+	screen.click("table")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "input never came back after a failed continue")

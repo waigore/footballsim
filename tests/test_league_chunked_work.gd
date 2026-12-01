@@ -144,3 +144,31 @@ func test_a_building_save_is_neither_listed_nor_offered() -> void:
 	for entry in LeagueSaveCatalog.list():
 		after.append(str(entry["slug"]))
 	assert_true(after.has(str(done.save.slug)), "a completed save left the load list")
+
+
+func test_a_job_reports_its_progress_and_failure() -> void:
+	var job := LeagueBusyJob.new()
+	assert_eq(job.total, 0, "a fresh job carries steps")
+	assert_true(job.finished(), "a fresh job is unfinished")
+	assert_eq(job.run_to_end(), null, "a fresh job returned a result")
+	var seen: Array = []
+	job.push(func() -> Dictionary:
+		seen.append(1)
+		return {"ok": true, "result": "first"})
+	job.push(func() -> Dictionary:
+		seen.append(2)
+		return {"ok": true, "result": "second"})
+	assert_eq(job.total, 2, "push did not grow the job")
+	assert_false(job.step(0), "a zero budget ran the whole job")
+	assert_true(job.step(-1), "an unbounded budget did not finish the job")
+	assert_true(job.finished(), "the job did not finish")
+	assert_eq(str(job.result), "second", "the job kept another result")
+	assert_eq(seen, [1, 2], "the job ran its steps out of order")
+
+	var failing := LeagueBusyJob.new()
+	failing.push(func() -> Dictionary: return {"ok": true})
+	failing.push(func() -> Dictionary: return {"ok": false, "error": "boom"})
+	var out: Variant = failing.run_to_end()
+	assert_true(failing.failed, "a failed step left the job clean")
+	assert_eq(failing.error, "boom", "the job lost its error")
+	assert_eq(out, null, "a failed job returned a result")
