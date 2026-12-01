@@ -5,6 +5,7 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 		indirect: bool = false) -> void:
 	if phase == "goal":
 		return
+	_note_penalty_clear()
 	if kind == "goal_kick":
 		pos = Vector2(5.5 if teams[team]["dir"] == 1 else L - 5.5, W * 0.5)
 	elif kind == "penalty":
@@ -73,6 +74,8 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	elif kind == "penalty":
 		_arrange_penalty(team, taker, pos)
 	_vlog("RESTART %s team %s at (%.1f,%.1f)" % [kind, teams[team]["id"], pos.x, pos.y])
+	if kind == "penalty":
+		_note_penalty_award(taker, team)
 	_emit(kind, _restart_text(kind, team, taker), team, taker)
 
 	if manager != null and not directed:
@@ -109,7 +112,7 @@ func _best_penalty_taker(t: int):
 	for p in players:
 		if p.team != t or p.sent_off or p.is_gk:
 			continue
-		var s = float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
+		var s = penalty_taker_score(p)
 		if s > bs:
 			bs = s
 			best = p
@@ -249,6 +252,7 @@ func _take_penalty(taker: Player, team: int) -> void:
 	ball.pos = restart["pos"]
 	phase = "play"
 	_emit("penalty_taken", _narrate("penalty_taken", {"player": taker.name}), team, taker)
+	_note_penalty_taken(taker, team)
 
 func _best_throw_target(team: int, taker: Player):
 	var best = null

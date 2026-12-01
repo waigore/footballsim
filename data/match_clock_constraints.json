@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-CLOCK-01",
+      "text": "A period never ends while a penalty awarded in it is pending: the whistle waits for the kick, and every awarded penalty produces a penalty_taken event in that period.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick",
+      "owner": "match-clock"
+    },
+    {
+      "id": "C-CLOCK-02",
+      "text": "An extended period's end clock is at or after its limit, and the extension never changes the added-time board that was posted when the penalty was awarded.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick",
+      "owner": "match-clock"
+    },
+    {
+      "id": "C-CLOCK-03",
+      "text": "After an end-of-period penalty is taken the period ends at the first of the ball stopping, the ball going out of play, or any player other than the defending goalkeeper playing the ball; a goal from that kick ends the period with no kick-off.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick",
+      "owner": "match-clock"
+    },
+    {
+      "id": "C-CLOCK-04",
+      "text": "No goal is credited to a penalty taker from his own second touch before another player has touched the ball.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick",
+      "owner": "match-clock"
+    }
+  ]
+}

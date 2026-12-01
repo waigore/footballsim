@@ -568,6 +568,7 @@ suites = [
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
+  "test_match_clock_constraints.gd",
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
   "test_match_report_constraints.gd",
@@ -726,6 +727,25 @@ suites = [
 [domains.match_phase_fuzz]
 suites = [
   "test_match_phase_fuzz.gd",
+]
+
+# The match-clock domain (#812): the period-extension oracle, the end-of-period
+# penalty completion and the double-touch ban. Its own domain so a clock edit
+# never drags the whole season group into tier 1.
+[domains.match_clock_constraints]
+suites = [
+  "test_match_clock_constraints.gd",
+  "test_engine_rules.gd",
+  "test_extra_time.gd",
+  "test_match_phase_constraints.gd",
+]
+
+# The match-clock Tier B fuzz (#812): a penalty forced on each period limit is
+# taken, the extension keeps the board, and a saved end-of-period kick ends the
+# period. Its own domain so a fuzz edit never enters the merge gate.
+[domains.match_clock_fuzz]
+suites = [
+  "test_match_clock_fuzz.gd",
 ]
 
 # The handball domain (#825): the box-booking / mark oracle, its plants and the
@@ -1248,6 +1268,18 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_clock_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_match_clock_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_match_clock_fuzz.gd*"
+domain = "match_clock_fuzz"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
 domain = "constraints_seam"
 
@@ -1742,6 +1774,12 @@ domain = "match_laws"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
+
+# The period-penalty layer (#812): the end-of-period kick, its completion and
+# the double-touch ban. Its own domain so a clock edit stays on the clock suite.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_period_penalty.gd*"
+domain = "match_clock_constraints"
 
 # Restart lane peeled from match_engine.gd: run the match_engine suites that
 # call _start_restart / _execute_restart so patch coverage holds.

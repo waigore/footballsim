@@ -12,6 +12,7 @@
     "interest",
     "knockout",
     "match-phase",
+    "match-clock",
     "handball",
     "added-time"
   ],
@@ -797,6 +798,26 @@
     {
       "id": "C-PHASE-11",
       "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-01",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-02",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-03",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-04",
+      "owner": "match-clock",
       "cited_by": []
     },
     {

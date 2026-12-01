@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_bench.gd"
+extends "res://scripts/sim/match_engine/match_engine_period_penalty.gd"
 
 
 func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = "ENG-MCI1",
@@ -119,6 +119,13 @@ func tick() -> void:
 	if not directed:
 		manager.tick(DT)
 
+	if end_of_period_kick:
+		_tick_period_penalty(DT)
+		return
+
+	if penalty_double_pending:
+		_flush_penalty_double_touch()
+
 	if phase != "goal":
 		if not directed:
 			_tick_clock_end()
@@ -162,12 +169,27 @@ func _tick_clock_end() -> void:
 		if added[0] < 0.0 and clock >= 2700.0:
 			_add_first_half_board()
 		if clock >= 2700.0 + maxf(float(added[0]), 0.0):
+			if _period_holds_open():
+				_arm_period_extension()
+				return
 			_end_first_half()
 	elif half == 2:
 		if added[1] < 0.0 and clock >= 5400.0:
 			_add_second_half_board()
 		if clock >= 5400.0 + maxf(float(added[1]), 0.0):
+			if _period_holds_open():
+				_arm_period_extension()
+				return
 			_second_half_over()
+	else:
+		_tick_extra_time_period()
+
+
+func _close_period() -> void:
+	if half == 1:
+		_end_first_half()
+	elif half == 2:
+		_second_half_over()
 	else:
 		_tick_extra_time_period()
 
@@ -215,6 +237,7 @@ func begin_second_half() -> void:
 				p.stamina = minf(1.0, p.stamina + 0.06)
 	half = 2
 	phase = "restart"
+	_reset_period_tracking()
 	setup_kickoff(1 - kickoff_team, true)
 	manager.on_second_half()
 

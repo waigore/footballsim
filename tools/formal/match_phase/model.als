@@ -50,7 +50,8 @@ abstract sig Event {
 sig Goal extends Event {
   concededBy: one Team,
   kickoffTeam: one Team,
-  points: one Int
+  points: one Int,
+  endPeriod: one Bool
 }
 
 sig Restart extends Event {
@@ -109,7 +110,7 @@ fact legalTransitions {
       t.to in RestartP + GoalP + HalfT + ETBreak + ShootoutP + FullTime) and
     (t.from = RestartP implies
       t.to in Play + RestartP + HalfT + ETBreak + ShootoutP + FullTime) and
-    (t.from = GoalP implies t.to = RestartP) and
+    (t.from = GoalP implies t.to in RestartP + HalfT + ETBreak + FullTime) and
     (t.from = HalfT implies t.to = RestartP) and
     (t.from = ETBreak implies t.to = RestartP) and
     (t.from = ShootoutP implies t.to = FullTime)
@@ -140,9 +141,14 @@ fact eventChain {
 }
 
 fact goalThenKickoff {
-  all g: Goal |
-    some g.next and
-    (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy)
+  all g: Goal | g.endPeriod = No implies
+    (some g.next and
+      (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy))
+}
+
+fact endPeriodGoalNoKickoff {
+  all g: Goal | g.endPeriod = Yes implies
+    (no g.next or (some r: Restart | r = g.next and r.kind != Kickoff))
 }
 
 fact goalScoresOnce {
@@ -231,7 +237,7 @@ assert C_PHASE_01 {
       t.to in RestartP + GoalP + HalfT + ETBreak + ShootoutP + FullTime) and
     (t.from = RestartP implies
       t.to in Play + RestartP + HalfT + ETBreak + ShootoutP + FullTime) and
-    (t.from = GoalP implies t.to = RestartP) and
+    (t.from = GoalP implies t.to in RestartP + HalfT + ETBreak + FullTime) and
     (t.from = HalfT implies t.to = RestartP) and
     (t.from = ETBreak implies t.to = RestartP) and
     (t.from = ShootoutP implies t.to = FullTime)
@@ -241,8 +247,9 @@ assert C_PHASE_01 {
 assert C_PHASE_02 {
   all g: Goal |
     g.team != g.concededBy and g.kickoffTeam = g.concededBy and g.points = 1 and
-    (some g.next and
-      (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy))
+    (g.endPeriod = No implies
+      (some g.next and
+        (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy)))
 }
 
 // C-PHASE-03

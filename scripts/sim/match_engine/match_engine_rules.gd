@@ -76,7 +76,7 @@ func _check_rules() -> void:
 		_start_restart("throw_in", to_team, Vector2(clampf(ball.pos.x, 0.5, L - 0.5), 0.0 if ball.pos.y < 0.0 else W))
 		return
 
-func _score_goal(conceding_team: int) -> void:
+func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	var scoring_team = 1 - conceding_team
 	var scorer = by_id.get(ball.last_touch_id, null)
 	var own_goal: bool = scorer != null and scorer.team == conceding_team
@@ -138,6 +138,8 @@ func _score_goal(conceding_team: int) -> void:
 	if scorer != null:
 		_add_involvement(scorer, "goal", "Goal", scorer.pos)
 	ball.assist_id = -1
+	if end_period:
+		kickoff_after_period_goal = false
 	MatchPhaseConstraints.audit("goal", self)
 
 
