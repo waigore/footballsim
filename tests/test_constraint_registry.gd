@@ -3,14 +3,14 @@ extends GdToolsTest
 
 func test_the_family_counts_a_clean_registry() -> void:
 	var counts := ConstraintRegistry.counts("knockout")
-	assert_eq(int(counts["total"]), 4, "the knockout registry should hold four predicates")
-	assert_eq(int(counts["checked"]), 4, "every tiered predicate counts as checked")
+	assert_eq(int(counts["total"]), 7, "the knockout registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every tiered predicate counts as checked")
 	assert_eq(int(counts["deferred"]), 0, "no knockout predicate is deferred")
 
 
 func test_every_family_shares_one_count() -> void:
 	var expected := {
-		"availability": 11, "fixtures": 2, "interest": 3, "knockout": 4,
+		"availability": 11, "fixtures": 2, "interest": 3, "knockout": 7,
 		"lineup": 4, "market": 70, "match_phase": 11, "match_report": 24,
 		"rollover": 2, "season_geometry": 6, "substitutions": 5,
 	}
