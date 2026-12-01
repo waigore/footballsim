@@ -76,11 +76,3 @@ static func _find(items: Array, id: String) -> Rect2:
 		if str(item.get("id", "")) == id:
 			return item["rect"]
 	return Rect2()
-
-
-static func caret(c: CanvasItem, rect: Rect2, value: String, font: Font, size: int, live: bool) -> void:
-	if not live:
-		return
-	var x: float = rect.position.x + 12.0 + UiChrome.text_width(font, value, size)
-	c.draw_rect(Rect2(minf(x, rect.end.x - 8.0), rect.position.y + 9.0, 2.0, rect.size.y - 18.0),
-		UiChrome.C_GOLD)

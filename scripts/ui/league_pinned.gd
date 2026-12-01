@@ -6,19 +6,18 @@ var body: LeagueBody = null
 
 var fonts: Dictionary = {}
 
-
 var cache: Dictionary = {}
+
+var strip := PinnedStrip.new()
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(strip)
 
-# gd-tools: no cover start
 
-func _draw() -> void:
+func _process(_delta: float) -> void:
 	if body == null:
 		return
-	var vp: Vector2 = size
-	for item in body.pinned:
-		LeagueChrome.pinned_door(self, cache, item, fonts, vp)
-
-# gd-tools: no cover end
+	strip.settle(body.pinned, size)

@@ -109,8 +109,14 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 		UiChrome.C_GOLD, bold)
 	if str(band["caption"]) != "":
 		UiChrome.text_r(c, vp.x - 24.0 - right, 34.0, str(band["caption"]), 10, UiChrome.C_DIM, bold)
-	c.draw_rect(Rect2(24.0, HEADER - 8.0, vp.x - 48.0, 1.0), Color(1, 1, 1, 0.08))
+	hairline(c, vp)
 	return band
+
+
+static func hairline(c: CanvasItem, vp: Vector2) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).rect(Rect2(24.0, HEADER - 8.0, vp.x - 48.0, 1.0),
+			Color(1, 1, 1, 0.08))
 
 
 static func league_head_text(competition_id: String, matchday: int,
@@ -122,16 +128,6 @@ static func league_head_text(competition_id: String, matchday: int,
 	if LeagueUefa.is_continental(competition_id):
 		text = "UEFA NIGHT  ·  %s  ·  %s" % [name, LeagueEurope.badge(stage)]
 	return text
-
-
-static func draw_league_head(c: CanvasItem, rect: Rect2, competition_id: String,
-		matchday: int, fonts: Dictionary, stage: String = "") -> void:
-	var text := league_head_text(competition_id, matchday, stage)
-	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-		text, 10, UiChrome.C_GOLD, fonts["bold"])
-	var width := UiChrome.text_width(fonts["bold"], text, 10)
-	c.draw_rect(Rect2(rect.position.x + width + 10.0, rect.position.y + 8.0,
-		maxf(rect.size.x - width - 10.0, 0.0), 1.0), Color(1, 1, 1, 0.10))
 
 
 static func distinct_competitions(fixtures: Array) -> int:

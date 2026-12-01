@@ -154,6 +154,7 @@ func refresh() -> void:
 			item["disabled"] = not can_back
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
 	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
+	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var paint_name := str(pose[2])
 	if paint_name != "" and owned.has_method(paint_name):
@@ -171,7 +172,7 @@ func refresh() -> void:
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
-	screen.pinned.queue_redraw()
+	screen.pinned.strip.settle(screen.body.pinned, vp)
 	screen.body.frozen = screen.delete_confirm_open()
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
@@ -192,7 +193,7 @@ func refresh() -> void:
 	screen.focus.sync(screen)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
-	screen.queue_redraw()
+	paint(vp)
 
 
 static func _layer(owned: RefCounted, pose: Array) -> Control:
@@ -203,13 +204,18 @@ static func _layer(owned: RefCounted, pose: Array) -> Control:
 
 
 func paint(vp: Vector2) -> void:
-	if vp.x <= 1.0 or vp.y <= 1.0:
+	var chrome: LeagueChromeView = screen.chrome_view
+	if chrome == null or vp.x <= 1.0 or vp.y <= 1.0:
 		return
-	screen.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
+	chrome.size = vp
+	chrome.begin()
+	chrome.rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
 	var pose: Array = LeagueView.pose(screen.mode)
 	if pose.is_empty():
+		chrome.end()
 		return
 	var owned: RefCounted = sheet(pose)
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
-	Callable(owned, str(pose[3])).call(screen, vp, fonts, LeagueView.build(screen), screen.hints)
+	Callable(owned, str(pose[3])).call(chrome, vp, fonts, LeagueView.build(screen), screen.hints)
+	chrome.end()

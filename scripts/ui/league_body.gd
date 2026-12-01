@@ -36,9 +36,33 @@ var cue_font: Font = null
 
 const CUE_H := 30.0
 
+var _cue_root: Control = null
+var _cue_fade: Array = []
+var _cue_rule: ColorRect = null
+var _cue_label: Label = null
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	_cue_root = Control.new()
+	_cue_root.name = "ScrollCue"
+	_cue_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_cue_root)
+	for i in range(5):
+		var band := ColorRect.new()
+		band.name = "Fade%d" % i
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cue_root.add_child(band)
+		_cue_fade.append(band)
+	_cue_rule = ColorRect.new()
+	_cue_rule.name = "Rule"
+	_cue_rule.color = Color(UiTheme.color(&"gold"), 0.85)
+	_cue_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cue_root.add_child(_cue_rule)
+	_cue_label = WikiText.label(_cue_root, "Label", ChromeDensity.read_size(10), true,
+		UiTheme.color(&"gold"))
+	_cue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cue_root.visible = false
 
 
 func _process(_delta: float) -> void:
@@ -63,6 +87,7 @@ func scroll_to(at: float) -> void:
 		return
 	scroll = clamped
 	_sync_layer()
+	layout_cue()
 	queue_redraw()
 
 func hscroll_to(at: float) -> void:
@@ -71,6 +96,7 @@ func hscroll_to(at: float) -> void:
 		return
 	hscroll = clamped
 	_sync_layer()
+	layout_cue()
 	queue_redraw()
 
 
@@ -106,6 +132,7 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	scroll_to(scroll)
 	hscroll_to(hscroll)
 	_sync_layer()
+	layout_cue()
 	queue_redraw()
 	return content
 
@@ -172,24 +199,27 @@ func _draw() -> void:
 		draw_set_transform(Vector2(-hscroll, -position.y - scroll))
 		painter.call(self)
 		draw_set_transform(Vector2.ZERO)
-	if not more_below():
+
+
+func layout_cue() -> void:
+	if _cue_root == null:
 		return
-	_draw_cue()
-
-
-func _draw_cue() -> void:
+	var shown := more_below()
+	_cue_root.visible = shown
+	if not shown:
+		return
+	_cue_root.move_to_front()
 	var h := CUE_H
 	var top := size.y - h
-	for i in range(5):
+	for i in range(_cue_fade.size()):
 		var t := float(i) / 5.0
-		draw_rect(Rect2(0.0, top + float(i) * h / 5.0, size.x, h / 5.0 + 1.0),
-			Color(0.012, 0.020, 0.026, 0.94 * t))
-	var font: Font = cue_font if cue_font != null else UiChrome.fonts()["bold"]
+		var band := _cue_fade[i] as ColorRect
+		band.position = Vector2(0.0, top + float(i) * h / 5.0)
+		band.size = Vector2(size.x, h / 5.0 + 1.0)
+		band.color = Color(UiTheme.color(&"bg"), 0.94 * t)
 	var rule_w := 22.0
-	var cx := size.x * 0.5
-	draw_rect(Rect2(cx - rule_w * 0.5, size.y - 4.0, rule_w, 2.0), Color(0.96, 0.78, 0.30, 0.85))
-	var label := "MORE BELOW"
-	var at := Vector2(cx - UiChrome.text_width(font, label, 10) * 0.5, size.y - 8.0)
-	UiChrome.text(self, at, label, 10, UiChrome.C_GOLD, font)
+	_cue_rule.position = Vector2(size.x * 0.5 - rule_w * 0.5, size.y - 4.0)
+	_cue_rule.size = Vector2(rule_w, 2.0)
+	WikiText.fill(_cue_label, "MORE BELOW", Vector2(0.0, size.y - 8.0), size.x)
 
 # gd-tools: no cover end

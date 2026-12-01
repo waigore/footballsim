@@ -51,6 +51,7 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0) 
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false}
 	restart_timer = d
+	MatchPhaseConstraints.audit("restart", self)
 	if taker != null:
 		taker.target = pos + (pos - own_goal_pos(team)).normalized() * 0.9
 		taker.speed_scale = 1.0
@@ -169,6 +170,7 @@ func _execute_restart() -> void:
 		taker = _nearest_teammate_to(restart["pos"], team, true)
 	if taker == null:
 		phase = "play"
+		MatchPhaseConstraints.audit("play", self)
 		return
 	taker.pos = restart["pos"] - (restart["pos"] - own_goal_pos(team)).normalized() * 0.55
 	ball.pos = restart["pos"]
@@ -178,6 +180,7 @@ func _execute_restart() -> void:
 	phase = "play"
 	possession_team = team
 	possession_loose = false
+	MatchPhaseConstraints.audit("play", self)
 	match kind:
 		"kickoff":
 			var mate = _nearest_teammate_to(taker.pos + Vector2(-teams[team]["dir"] * 6.0, 0.0), team, false, taker.id)
