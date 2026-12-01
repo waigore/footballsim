@@ -121,6 +121,12 @@ func offside_snapshot() -> Dictionary:
 	return {"phase_team": int(offside_phase_team), "flags": flags}
 
 
+func offside_keep_snapshot() -> Dictionary:
+	if not MatchPhaseOffside.enabled or offside_phase_team < 0:
+		return {}
+	return offside_snapshot()
+
+
 func _closing_speed(a: Player, b: Player) -> float:
 	var gap: Vector2 = b.pos - a.pos
 	if gap.length() < 0.001:

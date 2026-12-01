@@ -216,7 +216,7 @@ func _ball_interactions(dt: float) -> void:
 				if rng.randf() < HANDBALL_P:
 					_award_handball(q)
 					break
-				var phase: Dictionary = offside_snapshot()
+				var phase: Dictionary = offside_keep_snapshot()
 				var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
 				if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
 					defl = Vector2(teams[q.team]["dir"], rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
@@ -230,7 +230,8 @@ func _ball_interactions(dt: float) -> void:
 				q.cooldown = 0.5
 				_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 				_flash(0.35)
-				MatchPhaseOffside.audit(self, "keep", phase)
+				if not phase.is_empty():
+					MatchPhaseOffside.audit(self, "keep", phase)
 				break
 
 	if ball.owner_id < 0 and ball.loose_t > 1.2:
