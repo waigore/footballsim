@@ -55,7 +55,8 @@ func settle(items: Array) -> void:
 				_cell_at(_cell(cells), rect, item)
 				cells += 1
 			"cal_chip":
-				_chip_at(_chip(chips), rect, item)
+				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
+					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
 				chips += 1
 			"league_head":
 				_head_at(_head(heads), rect, item)
@@ -64,7 +65,7 @@ func settle(items: Array) -> void:
 				results_items.append(item)
 	_weekdays_at(first, cells > 0)
 	results.settle(results_items)
-	_hide_from(_chips, chips)
+	BoardPool.hide_tail(_chips, chips)
 	for i in range(heads, _heads.size()):
 		(_heads[i] as Label).visible = false
 	for i in range(cells, _cells.size()):
@@ -82,24 +83,6 @@ func _weekdays_at(cell: Rect2, shown: bool) -> void:
 		var w: float = pitch
 		WikiText.fill(label, WEEKDAYS[i], Vector2(x - w * 0.5, cell.position.y - WEEK_OFFSET),
 			w)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
-
-
-func _chip(index: int) -> Panel:
-	while _chips.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Chip%d" % _chips.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", CHIP_SIZE, true, UiTheme.color(&"soft"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(panel)
-		_chips.append(panel)
-	return _chips[index] as Panel
 
 
 func _cell(index: int) -> Dictionary:
@@ -132,22 +115,6 @@ func _head(index: int) -> Label:
 	return _heads[index] as Label
 
 
-func _chip_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	var on := bool(item.get("selected", false))
-	panel.visible = true
-	panel.position = rect.position
-	panel.size = rect.size
-	var fill: Color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
-	var edge: Color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
-	panel.add_theme_stylebox_override("panel", _box(fill, CHIP_RADIUS, edge))
-	var label := panel.get_node("Text") as Label
-	label.text = str(item.get("label", ""))
-	label.position = Vector2.ZERO
-	label.size = rect.size
-	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
-	WikiText.fill_color(label, ink)
-
-
 func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var info: Dictionary = item.get("info", {})
 	var total := int(info.get("n", 0))
@@ -161,7 +128,7 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	if selected:
 		fill = UiTheme.color(&"gold").darkened(0.25)
 	panel.add_theme_stylebox_override("panel",
-		_box(fill, CELL_RADIUS, UiTheme.color(&"border")))
+		BoardPool.plate(fill, CELL_RADIUS, UiTheme.color(&"border")))
 	var ink: Color = UiTheme.color(&"ink") if selected else (
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
@@ -237,15 +204,3 @@ static func _cup_count(by_league: Dictionary) -> int:
 		out += int((by_league[cid] as Dictionary).get("n", 0))
 	return out
 
-
-func _box(fill: Color, radius: int, edge: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = edge
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 0.0
-	box.content_margin_right = 0.0
-	box.content_margin_top = 0.0
-	box.content_margin_bottom = 0.0
-	return box
