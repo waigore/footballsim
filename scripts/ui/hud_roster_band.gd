@@ -10,7 +10,10 @@ var mouse := Vector2.ZERO
 func w2s(p: HudPaint, c: CanvasItem, pos: Vector2) -> Vector2:
 	return c.get_viewport().get_canvas_transform() * pos / maxf(ui_scale, 0.001)
 
-func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font) -> void:
+static func label_blocked(box: Rect2, block: Rect2) -> bool:
+	return block.has_area() and box.intersects(block)
+
+func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, block := Rect2()) -> void:
 	var canvas := c.get_viewport().get_canvas_transform()
 	var zoom: float = canvas.get_scale().x
 	var s: float = maxf(ui_scale, 0.001)
@@ -39,13 +42,17 @@ func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font) -> voi
 			ncol = Kits.ink(engine.teams[pl.team]["data"]["gk_color"])
 		elif not kit.is_empty():
 			ncol = Kits.ink(kit.get("shirt", engine.teams[pl.team]["data"]["color"]))
-		p.text(c, Vector2(sp.x - nw * 0.5, sp.y + ns * 0.36), num, ns, ncol, f_bold, 2, Color(0, 0, 0, 0.35))
+		var num_box := Rect2(sp.x - nw * 0.5, sp.y - ns * 0.75, nw, ns * 1.11)
+		if not label_blocked(num_box, block):
+			p.text(c, Vector2(sp.x - nw * 0.5, sp.y + ns * 0.36), num, ns, ncol, f_bold, 2, Color(0, 0, 0, 0.35))
 
 		if show_names and near and pl.id != game.focus_id:
 			var fs: int = clampi(int(zoom / s * 1.02), 9, 15)
 			var sw: float = f_bold.get_string_size(pl.surname_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var ny: float = sp.y + r + fs * 0.95
-			p.text(c, Vector2(sp.x - sw * 0.5, ny), pl.surname_text(), fs, Color(0.97, 0.99, 0.99, 0.92), f_bold, 4, Color(0.00, 0.02, 0.02, 0.85))
+			var name_box := Rect2(sp.x - sw * 0.5, ny - fs * 0.78, sw, fs * 1.05)
+			if not label_blocked(name_box, block):
+				p.text(c, Vector2(sp.x - sw * 0.5, ny), pl.surname_text(), fs, Color(0.97, 0.99, 0.99, 0.92), f_bold, 4, Color(0.00, 0.02, 0.02, 0.85))
 
 func stats(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> void:
 	var box := HudLayout.stats_rect(p.vp)

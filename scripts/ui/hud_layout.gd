@@ -100,6 +100,13 @@ static func control_width(vp: Vector2, touch := false) -> float:
 	var avail: float = vp.x - 2.0 * PANEL_MARGIN - CONTROL_GAP * float(per - 1)
 	return minf(CONTROL_W, avail / float(per))
 
+static func marker_block(vp: Vector2, touch: bool, lift: float) -> Rect2:
+	if lift >= 1.0:
+		return Rect2()
+	var r := controls_rect(vp, touch)
+	r.position.y += HUD_SLIDE_BOTTOM * lift
+	return r
+
 static func controls_rect(vp: Vector2, touch := false) -> Rect2:
 	var per := controls_per_row(vp, touch)
 	var w := control_width(vp, touch)
