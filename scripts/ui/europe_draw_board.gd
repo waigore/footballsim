@@ -12,7 +12,7 @@ const POT_LINE := 14.0
 const POT_TOP := 32.0
 const POT_INSET := 8.0
 const ROW_INSET := 8.0
-const RISE := 5.0
+const RISE := EuropeChromeParts.RISE
 
 var _pots: Array = []
 var _rows: Array = []
@@ -44,10 +44,10 @@ func settle(items: Array) -> void:
 			"button":
 				_button_at(used["button"], rect, item)
 				used["button"] += 1
-	_hide_from(_pots, used["pot"])
-	_hide_from(_rows, used["row"])
-	_hide_from(_notes, used["note"])
-	_hide_from(_buttons, used["button"])
+	WikiNodePool.hide_tail(_pots, used["pot"])
+	WikiNodePool.hide_tail(_rows, used["row"])
+	WikiNodePool.hide_tail(_notes, used["note"])
+	WikiNodePool.hide_tail(_buttons, used["button"])
 
 
 func _pot_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -128,59 +128,32 @@ func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _pot(index: int) -> Panel:
-	while _pots.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Pot%d" % _pots.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.label(panel, "Head", ChromeDensity.read_size(POT_HEAD_SIZE), true,
-			UiTheme.color(&"gold"))
-		var clubs := Control.new()
-		clubs.name = "Clubs"
-		clubs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(clubs)
-		add_child(panel)
-		_pots.append(panel)
-	return _pots[index] as Panel
+	return WikiNodePool.borrow(_pots, self, "Pot", index, _make_pot) as Panel
+
+
+func _make_pot() -> Control:
+	return EuropeChromeParts.pot(POT_HEAD_SIZE)
 
 
 func _row(index: int) -> Panel:
-	while _rows.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Row%d" % _rows.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.label(panel, "Home", ChromeDensity.read_size(ROW_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "Between", ChromeDensity.read_size(9), false,
-			UiTheme.color(&"dim"))
-		WikiText.label(panel, "Away", ChromeDensity.read_size(ROW_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "MD", ChromeDensity.read_size(ROW_MD_SIZE), true,
-			UiTheme.color(&"dim"))
-		add_child(panel)
-		_rows.append(panel)
-	return _rows[index] as Panel
+	return WikiNodePool.borrow(_rows, self, "Row", index, _make_row) as Panel
+
+
+func _make_row() -> Control:
+	return EuropeChromeParts.draw_row(ROW_SIZE, ROW_MD_SIZE)
 
 
 func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		_notes.append(WikiText.label(self, "Note%d" % _notes.size(),
-			ChromeDensity.read_size(NOTE_SIZE), false, UiTheme.color(&"soft")))
-	return _notes[index] as Label
+	return WikiNodePool.borrow(_notes, self, "Note", index, _make_note) as Label
+
+
+func _make_note() -> Control:
+	return EuropeChromeParts.note(NOTE_SIZE)
 
 
 func _button(index: int) -> Panel:
-	while _buttons.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Button%d" % _buttons.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE), true,
-			UiTheme.color(&"text"))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(panel)
-		_buttons.append(panel)
-	return _buttons[index] as Panel
+	return WikiNodePool.borrow(_buttons, self, "Button", index, _make_button) as Panel
 
 
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+func _make_button() -> Control:
+	return EuropeChromeParts.pill(BUTTON_SIZE)

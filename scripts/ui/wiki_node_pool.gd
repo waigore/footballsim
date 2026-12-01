@@ -25,6 +25,21 @@ func take(index: int) -> Control:
 	return items[index] as Control
 
 
+static func borrow(pool: Array, parent: Node, prefix: String, index: int,
+		make: Callable) -> Control:
+	while pool.size() <= index:
+		var node := make.call() as Control
+		node.name = "%s%d" % [prefix, pool.size()]
+		parent.add_child(node)
+		pool.append(node)
+	return pool[index] as Control
+
+
+static func hide_tail(pool: Array, used: int) -> void:
+	for i in range(used, pool.size()):
+		(pool[i] as Control).visible = false
+
+
 func hide_from(used: int) -> void:
 	for i in range(used, items.size()):
 		(items[i] as Control).visible = false

@@ -1,0 +1,71 @@
+class_name EuropeStageTableView
+extends RefCounted
+
+
+static func paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	var kind := str(item.get("kind", ""))
+	panel.get_node("Accent").visible = kind == "eu_row"
+	if kind == "eu_row":
+		_row(panel, rect, item)
+	elif kind == "eu_head":
+		_head(panel, rect)
+	_hide_columns(panel, "Col", _shown_columns(panel))
+
+
+static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	var row: Dictionary = item["row"]
+	var accent := panel.get_node("Accent") as ColorRect
+	accent.position = Vector2(0.0, 2.0)
+	accent.size = Vector2(3.0, maxf(rect.size.y - 4.0, 0.0))
+	accent.color = LeagueChrome.zone_color(str(item.get("zone", "")))
+	var rig := LeagueColumns.of(rect, LeagueColumns.COMPACT_COLS, LeagueEuropeTable.MIN_CLUB_W)
+	var y := rect.size.y * 0.5 + 4.0
+	var pos := panel.get_node("Pos") as Label
+	WikiText.fill(pos, "%d" % int(row.get("position", 0)), Vector2(float(rig["pos_x"]), y), 40.0)
+	var club := panel.get_node("Club") as Label
+	var club_name := LeagueColumns.club_label(row)
+	WikiText.fill(club, LeagueColumns.fit_name(club_name, UiTheme.bold(),
+		EuropeChromeParts.TABLE_NAME_SIZE, float(rig["club_w"])),
+		Vector2(float(rig["club_x"]), y), float(rig["club_w"]))
+	club.add_theme_color_override("font_color",
+		UiTheme.color(&"gold") if bool(item.get("interested", false)) else UiTheme.color(&"text"))
+	_hide_columns(panel, "Col", rig["cols"].size())
+	for j in range((rig["cols"] as Array).size()):
+		var col: Dictionary = (rig["cols"] as Array)[j]
+		var cell := panel.get_node("Col%d" % j) as Label
+		var key := str(col["key"])
+		cell.add_theme_color_override("font_color",
+			UiTheme.color(&"text") if key == "points" else UiTheme.color(&"soft"))
+		WikiText.right(cell, LeagueColumns.text(row, key), float(col["right"]), y)
+		cell.visible = true
+
+
+static func _head(panel: Panel, rect: Rect2) -> void:
+	var rig := LeagueColumns.of(rect, LeagueColumns.COMPACT_COLS, LeagueEuropeTable.MIN_CLUB_W)
+	var y := rect.size.y * 0.5 + 4.0
+	WikiText.fill(panel.get_node("Pos") as Label, "#", Vector2(float(rig["pos_x"]), y), 40.0)
+	WikiText.fill(panel.get_node("Club") as Label, "CLUB",
+		Vector2(float(rig["club_x"]), y), float(rig["club_w"]))
+	_hide_columns(panel, "Col", rig["cols"].size())
+	for j in range((rig["cols"] as Array).size()):
+		var col: Dictionary = (rig["cols"] as Array)[j]
+		var cell := panel.get_node("Col%d" % j) as Label
+		WikiText.right(cell, str(col["label"]), float(col["right"]), y)
+		cell.visible = true
+
+
+static func _shown_columns(panel: Panel) -> int:
+	var count := 0
+	for child in panel.get_children():
+		if str(child.name).begins_with("Col") and (child as Control).visible:
+			count += 1
+	return count
+
+
+static func _hide_columns(panel: Panel, prefix: String, keep: int) -> void:
+	var i := 0
+	for child in panel.get_children():
+		if not str(child.name).begins_with(prefix):
+			continue
+		(child as Control).visible = i < keep
+		i += 1

@@ -1483,6 +1483,20 @@ domain = "europe"
 match = "scripts/ui/europe_draw_board.gd*"
 domain = "europe"
 
+# The labelled chrome the Europe stage and draw boards borrow (#825): the
+# pooled pills, columns, ties, entrants, table rows, pots and draw rows.
+[[rules]]
+match = "scripts/ui/europe_chrome_parts.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_tie_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_table_view.gd*"
+domain = "europe"
+
 [[rules]]
 match = "scripts/ui/league_europe_stage.gd*"
 domain = "europe"
