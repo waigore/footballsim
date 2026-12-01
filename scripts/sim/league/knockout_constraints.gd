@@ -9,6 +9,9 @@ const ID_ONE := "C-KO-01"
 const ID_RULE := "C-KO-02"
 const ID_READ := "C-KO-03"
 const ID_TAKERS := "C-KO-04"
+const ID_DRAW := "C-KO-05"
+const ID_VENUE := "C-KO-06"
+const ID_NEUTRAL := "C-KO-07"
 
 static var assert_on_breach := false
 
@@ -23,6 +26,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	var found: Array = []
 	for part in [_aggregate_owned(), _rule_respected(), _readings_agree(), _auto_xi_law()]:
 		found.append_array(part)
+	found.append_array(KnockoutHosting.scan())
 	return _finish(scope, found)
 
 
@@ -368,7 +372,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_ONE, ID_RULE, ID_READ, ID_TAKERS]
+	return [ID_ONE, ID_RULE, ID_READ, ID_TAKERS, ID_DRAW, ID_VENUE, ID_NEUTRAL]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

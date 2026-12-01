@@ -276,3 +276,61 @@ func test_strongest_xi_skips_a_cup_tied_player() -> void:
 		if str(p.get("id", "")) == player:
 			picked = true
 	assert_true(picked, "the strongest XI dropped him outside the clashing round")
+
+
+func _cup_tied_oracle_ids() -> Array:
+	var out: Array = []
+	for item in ConstraintCupTied.check({}):
+		var raw := str((item as Dictionary).get("id", ""))
+		if not out.has(raw):
+			out.append(raw)
+	return out
+
+
+func test_the_oracle_reports_a_tie_that_survived_an_earlier_season() -> void:
+	var season := _fresh("Cup Tied Oracle Season")
+	var first := _club_in("PL", 0)
+	var second := _club_in("PL", 1)
+	var third := _club_in("PL", 2)
+	var player := _player_at(first)
+	_plant(player, first, "FAC", "R1", "cup-tied-oracle-1")
+	_plant(player, second, "FAC", "R2", "cup-tied-oracle-2")
+	_move_to(player, third)
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = '2025-09-10' "
+		+ "WHERE id IN ('cup-tied-oracle-1', 'cup-tied-oracle-2');")
+	var carried := _cup_tied_oracle_ids()
+	assert_true(carried.has("C-ELIG-09"),
+		"a cup-tie dated before this season was not reported: %s" % str(carried))
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? "
+		+ "WHERE id IN ('cup-tied-oracle-1', 'cup-tied-oracle-2');", [DATE])
+	var cleared := _cup_tied_oracle_ids()
+	assert_false(cleared.has("C-ELIG-09"), "a current-season cup-tie was reported as carried")
+	assert_false(cleared.has("C-ELIG-07"), "the tie was misread as selectable")
+
+
+func test_the_oracle_keeps_a_forced_tie_and_flags_a_refusal() -> void:
+	var season := _fresh("Cup Tied Oracle Force")
+	var first := _club_in("PL", 0)
+	var second := _club_in("PL", 1)
+	var third := _club_in("PL", 2)
+	var player := _player_at(first)
+	_plant(player, first, "FAC", "R3", "cup-tied-force-1")
+	_plant(player, second, "FAC", "R4", "cup-tied-force-2")
+	_move_to(player, third)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO deal (id, state, player_id, to_club_id, god, signed_on) "
+		+ "VALUES ('cup-tied-force-deal', 'signed', ?, ?, 'force', ?);",
+		[player, third, DATE])
+	var kept := _cup_tied_oracle_ids()
+	assert_false(kept.has("C-ELIG-08"), "a forced cup-tie was reported as cleared: %s"
+		% str(kept))
+	var picked := false
+	for p in StrongestXI.pick(TeamData.get_team(third), "FAC"):
+		if str(p.get("id", "")) == player:
+			picked = true
+	assert_false(picked, "the strongest XI fielded the forced cup-tied player")
+	PLDatabase.execute("UPDATE deal SET state = 'failed', reason = ? "
+		+ "WHERE id = 'cup-tied-force-deal';", [CupTied.REASON])
+	var refused := _cup_tied_oracle_ids()
+	assert_true(refused.has("C-ELIG-08"), "a cup-tied refusal was not reported")
+	PLDatabase.execute("DELETE FROM deal WHERE id = 'cup-tied-force-deal';")

@@ -270,25 +270,19 @@
       "id": "C-ELIG-08",
       "text": "Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied.",
       "tiers": [
+        "A",
         "C"
       ],
-      "scope": "eligibility",
-      "deferred": {
-        "reason": "tier C Alloy assert exists; the market oracle does not evaluate this id yet",
-        "unblocked_by": 851
-      }
+      "scope": "eligibility"
     },
     {
       "id": "C-ELIG-09",
       "text": "A new season clears cup-ties; they do not carry the way bans can.",
       "tiers": [
+        "A",
         "C"
       ],
-      "scope": "eligibility",
-      "deferred": {
-        "reason": "tier C Alloy assert exists; the market oracle does not evaluate this id yet",
-        "unblocked_by": 851
-      }
+      "scope": "eligibility"
     },
     {
       "id": "C-ELIG-10",

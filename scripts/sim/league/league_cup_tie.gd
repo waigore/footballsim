@@ -13,7 +13,7 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
-	var score := PoissonModel.new(seed, home, away).sample()
+	var score := _model(competition_id, round_id, seed, home, away).sample()
 	var goals_home := int(tie.get("home_goals", 0))
 	var goals_away := int(tie.get("away_goals", 0))
 	if home == str(tie.get("home_club_id", "")):
@@ -29,7 +29,7 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := _extra(seed + 4177, home, away)
+			var et := _extra(seed + 4177, home, away, competition_id, round_id)
 			score += et
 			extra = et
 			if home == str(tie.get("home_club_id", "")):
@@ -133,7 +133,8 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
 	if last and goals_home == goals_away and bool(rule.get("extra_time", true)):
-		var et := _extra(seed + 4177, home, str(fixture.get("away_club_id", "")))
+		var et := _extra(seed + 4177, home, str(fixture.get("away_club_id", "")),
+			competition_id, round_id)
 		if home == tie_home:
 			goals_home += et.x
 			goals_away += et.y
@@ -265,10 +266,32 @@ static func aggregate_level(competition_id: String, round_id: String, tie_index:
 	return int(tie.get("home_goals", 0)) == int(tie.get("away_goals", 0))
 
 
-static func _extra(seed: int, home: String, away: String) -> Vector2i:
-	var goals := PoissonModel.new(seed, home, away).expected_goals()
+static func _extra(seed: int, home: String, away: String,
+		competition_id: String = "", round_id: String = "") -> Vector2i:
+	var goals := _model(competition_id, round_id, seed, home, away).expected_goals()
 	return Vector2i(_poisson_draw(seed + 31, goals.x / 3.0),
 		_poisson_draw(seed + 61, goals.y / 3.0))
+
+
+static func _model(competition_id: String, round_id: String, seed: int, home: String,
+		away: String) -> PoissonModel:
+	var mods := neutral_modifiers(competition_id, round_id)
+	return PoissonModel.new(seed, home, away, "clear", mods)
+
+
+static func neutral_modifiers(competition_id: String, round_id: String) -> Dictionary:
+	if competition_id == "" or round_id == "":
+		return {}
+	if not LeagueCup.is_neutral(competition_id, round_id):
+		return {}
+	return {"home": neutral_factor("home"), "away": neutral_factor("away")}
+
+
+static func neutral_factor(side: String) -> float:
+	var neutral := (PoissonModel.HOME_XG + PoissonModel.AWAY_XG) * 0.5
+	if side == "home":
+		return neutral / PoissonModel.HOME_XG
+	return neutral / PoissonModel.AWAY_XG
 
 
 static func _poisson_draw(seed: int, mean: float) -> int:

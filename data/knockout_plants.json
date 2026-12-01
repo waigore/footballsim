@@ -52,6 +52,22 @@
       "overrides": {"extra_kick": true}
     },
     {
+      "name": "early_fa_cup_forced_lower",
+      "expected": ["C-KO-05"],
+      "scope": "knockout",
+      "sql": [
+        "UPDATE competition SET rules = json_set(rules, '$.rounds[0].host', 'lower') WHERE id = 'FAC';"
+      ]
+    },
+    {
+      "name": "neutral_tie_without_venue",
+      "expected": ["C-KO-06"],
+      "scope": "knockout",
+      "sql": [
+        "UPDATE competition SET rules = json_remove(rules, '$.rounds[0].venue') WHERE id = 'CS';"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-KO-01"],
       "scope": "knockout",

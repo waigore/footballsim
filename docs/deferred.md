@@ -9,51 +9,52 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Area | Locus |
 |------|-------|
 | Match lifecycle, open play, restarts, ET/pens | `scripts/sim/`; DR-20261126-12 |
-| Added time; ET benches; injuries; bans; ban re-scope | DR-20261122-03 / 28-34 / 29-01 / 29-03 / 30-05; #492/#721 |
+| Added time; ET benches; injuries; bans; re-scope | DR-20261122-03..30-05; #492/#721 |
 | Live tactics + IFAB substitutions | DR-20261122-05 |
-| Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04 / 24-08 / 25-19 / 26-07/08 / 28-21 |
-| PL + ENG/ESP/GER/ITA pyramid pairs | `data/`; DR-20261123-01 / 13 / 17 / 18 / 28-33 |
-| Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01 / 06 / 26-10 / 14 / 17 |
-| Chrome: system sheet, Resume Season, hubs, phone tap, `SKIP` | DR-20261124-07 / 03; DR-20261126-01; DR-20261128-02/03/05; DR-20261201-01; #805 |
-| Live `tempo`; shape-pass; woodwork; interceptions; momentum | DR-20261122-02 / 25-01 / 02 / 11 |
-| Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04 / 07–09; DR-20261130-01 / 10; #753/#780–#784 |
-| Club ids; player UUIDs; assists; FC cards; cross-surface moves | DR-20261128-16 / 19 / 20; #454/#581 |
-| Domestic cups + pools; bracket/draw ceremony | DR-20261128-17 / 22 / 36; #455–#506 |
-| UEFA sim/hub; pots; lists; List A reopen | DR-20261128-15 / 35 / 38; DR-20261130-07; #481 |
+| Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
+| PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
+| Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01..26-17 |
+| Chrome: system, Resume Season, hubs, phone, `SKIP` | DR-20261124-07..28-05; DR-20261201-01; #805 |
+| Live `tempo`; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..25-11 |
+| Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04..30-10; #753/#780–#784 |
+| Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20; #454/#581 |
+| Cups + pools; rail; draw reveal; FA Cup first-drawn | DR-20261128-17..36; DR-20261201-04; #455–#850 |
+| UEFA sim/hub; pots; lists; List A reopen | DR-20261128-15..38; DR-20261130-07; #481 |
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
-| Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06 / 08 / 09 |
+| Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06..09 |
 | Market AI; youth; news; god UX; sandbox | #450–#453, #473 |
-| Registration; permits; list repair; FFP sanctions; U21 | DR-20261128-41/42/29-02; DR-20261130-03/04; DR-20261201-02; #448/#449/#713/#677/#775 |
-| Constraint registry; amortisation; season + match-phase | DR-20261129-04; #587–#588; #670–#676/#696/#826/#832 |
-| Cup-tied; cup AUTO cards / availability | #622; DR-20261129-10 |
-| Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05–11; #597–#599 |
+| Registration; permits; repair; FFP sanctions; U21 | DR-20261128-41..30-04; DR-20261201-02; #713/#677/#775 |
+| Constraint registry; amortisation; season + match-phase | DR-20261129-04; #587–#832 |
+| Offside law; C-PHASE-07..11 A/B/C | DR-20261201-03; #806/#846 |
+| Cup-tied + oracle; cup AUTO cards / availability | #622; DR-20261129-10; #851/#857 |
+| Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
-| Watched knockout decider; one shootout law | DR-20261130-02; #702 |
+| Watched knockout; shootout + takers oracle | DR-20261130-02; #702; #848/#854 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02; GDScript tick, budget `playtests/census/census_lib.gd` |
+| 1 | Neutral cup venues + no home edge | DR-20261201-04; #845; label-only |
+| 2 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
+| 3 | Painted cup bracket tree | UX Cups Ahead; rail ships |
 
-Model-ahead (C, A deferred): cup-tied `C-ELIG-08`/`09` (#851). UX Cups draw
-reveal still Ahead (`tests/test_league_cup_ui.gd`).
+Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02) — a performance ceiling, not a
-missing rule. Lower `CENSUS_MATCH_BUDGET_MS` when it lands; the wiki names an
-older figure (wiki pass).
+**Neutral cup venues + no home edge** (#845) — named
+`host:neutral` grounds, no home edge, neutral chrome.
 
 ## Out of scope / blocked
 
-- Club-manager career, player tactics, VAR, weather, referee bias, photoreal or
-  3D: non-goals / Match Out.
+- Club-manager career, player tactics, VAR, weather, referee bias, photoreal/3D:
+  Match Out.
 - Training, live data, mid-season seed refresh, development, coefficient roll:
-  Season Out; DR-20261128-25 / 30.
+  Season Out; DR-20261128-25..30.
 - Concussion subs, extra injury stoppage: Substitutions Out; DR-20261122-05.
-- Licensed data past ENG/ESP/GER/ITA, stubs OK: DR-20261123-01 / 28-15 / 28-18 / 28-33.
+- Licensed data past ENG/ESP/GER/ITA: DR-20261123-01..28-33.
 - Serie C, Primera Federación, ITA Relegation: Season Out.
-- UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24 / 29.
-- Cup replays, deep qualifying, away goals, further geography: Domestic cups Out.
+- UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
+- Cup replays, deep qualifying, away goals, further geography: Cups Out.
 - Match HUD under the non-match type rule: DR-20261124-03.
