@@ -584,6 +584,8 @@ suites = [
   "test_added_time_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_fouls_constraints.gd",
+  "test_fouls_constraints.gd",
   "test_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
@@ -786,6 +788,25 @@ suites = [
 [domains.handball_fuzz]
 suites = [
   "test_handball_fuzz.gd",
+]
+
+# The foul domain (#865): the last-man geometry, card and restart oracle, its
+# plants and the engine's `_award_foul` path. Its own domain so a foul edit never
+# drags the whole season group into tier 1.
+[domains.fouls_constraints]
+suites = [
+  "test_fouls_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_attributes.gd",
+]
+
+# The foul Tier B fuzz (#865): seeded engine runs force last-man and covered
+# challenges in and out of the box and prove the card and restart. Its own
+# domain so a fuzz edit never enters the merge gate.
+[domains.fouls_fuzz]
+suites = [
+  "test_fouls_fuzz.gd",
 ]
 
 # The added-time domain (#837): the post-2022 credit catalog oracle, its plants
@@ -1235,6 +1256,13 @@ domain = "team_data"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
 domain = "match_laws"
+
+# The foul path (#865) lives in the duels module: a foul edit runs the geometry,
+# card and restart suites plus the cup hosting set that shares the file, ahead of
+# the broad cup_hosting wildcard so tier 1 stays inside its five minutes.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "fouls_constraints"
 
 [[rules]]
 match = "scripts/ui/pre_match_model.gd*"
@@ -3210,6 +3238,45 @@ domain = "handball_constraints"
 [[rules]]
 match = "tools/formal/handball/**"
 domain = "handball_constraints"
+
+# The foul domain (#865): the geometry/card oracle, its plants, registry, model
+# and the engine's `_award_foul` path. Before the broad match_engine catch-all so
+# a foul edit runs its own small suites.
+[[rules]]
+match = "scripts/sim/match_engine/fouls_constraints.gd*"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "tests/test_fouls_constraints.gd*"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "tests/test_fouls_fuzz.gd*"
+domain = "fouls_fuzz"
+
+[[rules]]
+match = "data/fouls_constraints.json"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "data/fouls_constraints.md"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "data/fouls_plants.json"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "docs/fouls-constraints.md"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "tools/check_fouls_constraints.py"
+domain = "fouls_constraints"
+
+[[rules]]
+match = "tools/formal/fouls/**"
+domain = "fouls_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.

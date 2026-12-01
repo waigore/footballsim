@@ -132,20 +132,30 @@ func _award_foul(fouler, victim) -> void:
 	stats[fouler.team]["fouls"] += 1
 	fouler.stats["fouls"] += 1
 
-	var dogso = false
-	var ax = attacking_x(victim.team, victim.pos)
-	if ax > L * 0.62 and not box:
-		var defenders_behind = 0
-		for q in players:
-			if q.team == fouler.team and not q.sent_off and not q.is_gk:
-				if attacking_x(victim.team, q.pos) < ax:
-					defenders_behind += 1
-		dogso = defenders_behind <= 1
-	var card = ""
-	var r = rng.randf()
-	if dogso and r < 0.10:
+	var already: bool = fouler.yellow > 0
+	var ax: float = attacking_x(victim.team, victim.pos)
+	var advanced: bool = ax > L * FoulConstraints.DOGSO_PROGRESS
+	var cover_outfield := 0
+	var keeper_goal_side := false
+	for q in players:
+		if q == fouler or q.team != fouler.team or q.sent_off:
+			continue
+		if attacking_x(victim.team, q.pos) <= ax:
+			continue
+		if q.is_gk:
+			keeper_goal_side = true
+		else:
+			cover_outfield += 1
+	var cover: int = cover_outfield + (1 if keeper_goal_side else 0)
+	var dogso: bool = advanced and cover <= 1
+
+	var roll: float = rng.randf()
+	var card := ""
+	if dogso and not box:
 		card = "red"
-	elif r < 0.11:
+	elif dogso:
+		card = "yellow"
+	elif roll < FoulConstraints.YELLOW_P:
 		card = "yellow"
 	if card == "yellow":
 		fouler.yellow += 1
@@ -164,6 +174,12 @@ func _award_foul(fouler, victim) -> void:
 	else:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
 		_start_restart("free_kick", victim.team, spot, 2.6)
+	var at: Vector2 = restart.get("pos", Vector2.ZERO)
+	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
+		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,
+		"dogso": dogso, "in_box": box, "restart": str(restart.get("type", "")),
+		"pos_x": at.x, "pos_y": at.y, "card": card, "already_booked": already,
+		"sent_off": bool(fouler.sent_off)})
 	_flash(0.4)
 
 	if rng.randf() < 0.05:
@@ -218,6 +234,13 @@ func _audit_handball(q: Player, record: Dictionary) -> void:
 		return
 	record["defending_dir"] = int(teams[q.team]["dir"])
 	HandballConstraints.audit("handball", record)
+
+
+func _audit_foul(fouler: Player, record: Dictionary) -> void:
+	if not FoulConstraints.enabled:
+		return
+	record["defending_dir"] = int(teams[fouler.team]["dir"])
+	FoulConstraints.audit("foul", record)
 
 
 func _send_off_or_book(p, card: String, restart: String = "") -> void:

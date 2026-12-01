@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-FOUL-01",
+      "text": "A last-man foul outside the defender's own box always writes a straight red and a free kick, never a no-card outcome.",
+      "tiers": ["A", "B", "C"],
+      "scope": "foul",
+      "owner": "fouls"
+    },
+    {
+      "id": "C-FOUL-02",
+      "text": "A last-man foul inside the defender's own box always books at least a yellow and awards a penalty; a prior yellow becomes a second-yellow red and a send-off.",
+      "tiers": ["A", "B", "C"],
+      "scope": "foul",
+      "owner": "fouls"
+    },
+    {
+      "id": "C-FOUL-03",
+      "text": "The covering count for a last-man foul includes the goalkeeper; more than one opponent between the victim and the goal line is never a last-man foul.",
+      "tiers": ["A", "B", "C"],
+      "scope": "foul",
+      "owner": "fouls"
+    },
+    {
+      "id": "C-FOUL-04",
+      "text": "A foul that is not a last-man foul never takes the straight-red path; it keeps the ordinary yellow and second-yellow band only.",
+      "tiers": ["A", "B", "C"],
+      "scope": "foul",
+      "owner": "fouls"
+    }
+  ]
+}

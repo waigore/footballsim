@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "outside_box_red_missed",
+      "expected": [
+        "C-FOUL-01"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 1,
+        "cover_outfield": 0,
+        "keeper_goal_side": true,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "yellow",
+        "already_booked": false,
+        "sent_off": false,
+        "defending_dir": -1,
+        "dogso": true
+      },
+      "alloy": {
+        "broken": "outside_box_not_red"
+      }
+    },
+    {
+      "name": "outside_box_no_restart",
+      "expected": [
+        "C-FOUL-01"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 0,
+        "cover_outfield": 0,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "penalty",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": -1,
+        "dogso": true
+      }
+    },
+    {
+      "name": "outside_box_no_card",
+      "expected": [
+        "C-FOUL-01"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 0,
+        "cover_outfield": 0,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "",
+        "already_booked": false,
+        "sent_off": false,
+        "defending_dir": -1,
+        "dogso": true
+      },
+      "alloy": {
+        "broken": "outside_box_no_card"
+      }
+    },
+    {
+      "name": "box_yellow_missed",
+      "expected": [
+        "C-FOUL-02"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 1,
+        "cover_outfield": 1,
+        "keeper_goal_side": false,
+        "in_box": true,
+        "restart": "penalty",
+        "pos_x": 11.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": 1,
+        "dogso": true
+      },
+      "alloy": {
+        "broken": "box_no_yellow"
+      }
+    },
+    {
+      "name": "box_second_yellow_kept_on",
+      "expected": [
+        "C-FOUL-02"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 1,
+        "cover_outfield": 1,
+        "keeper_goal_side": false,
+        "in_box": true,
+        "restart": "penalty",
+        "pos_x": 11.0,
+        "pos_y": 34.0,
+        "card": "yellow",
+        "already_booked": true,
+        "sent_off": false,
+        "defending_dir": 1,
+        "dogso": true
+      },
+      "alloy": {
+        "broken": "box_second_yellow_no_red"
+      }
+    },
+    {
+      "name": "box_no_penalty",
+      "expected": [
+        "C-FOUL-02"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 1,
+        "cover_outfield": 1,
+        "keeper_goal_side": false,
+        "in_box": true,
+        "restart": "free_kick",
+        "pos_x": 11.0,
+        "pos_y": 34.0,
+        "card": "yellow",
+        "already_booked": false,
+        "sent_off": false,
+        "defending_dir": 1,
+        "dogso": true
+      }
+    },
+    {
+      "name": "cover_skips_keeper",
+      "expected": [
+        "C-FOUL-03"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 0,
+        "cover_outfield": 1,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": -1,
+        "dogso": true
+      },
+      "alloy": {
+        "broken": "cover_skips_keeper"
+      }
+    },
+    {
+      "name": "cover_keeper_only_not_dogso",
+      "expected": [
+        "C-FOUL-01"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 1,
+        "cover_outfield": 0,
+        "keeper_goal_side": true,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "",
+        "already_booked": false,
+        "sent_off": false,
+        "defending_dir": -1
+      }
+    },
+    {
+      "name": "cover_two_behind_red",
+      "expected": [
+        "C-FOUL-03"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": true,
+        "cover": 2,
+        "cover_outfield": 2,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": -1
+      }
+    },
+    {
+      "name": "ordinary_takes_red",
+      "expected": [
+        "C-FOUL-04"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": false,
+        "cover": 4,
+        "cover_outfield": 4,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 50.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": -1,
+        "dogso": false
+      },
+      "alloy": {
+        "broken": "ordinary_takes_red"
+      }
+    },
+    {
+      "name": "ordinary_second_yellow_kept_on",
+      "expected": [
+        "C-FOUL-04"
+      ],
+      "scope": "foul",
+      "overrides": {
+        "advanced": false,
+        "cover": 4,
+        "cover_outfield": 4,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 50.0,
+        "pos_y": 34.0,
+        "card": "red_second",
+        "already_booked": true,
+        "sent_off": false,
+        "defending_dir": -1,
+        "dogso": false
+      }
+    },
+    {
+      "name": "control_noop",
+      "expected": [
+        "C-FOUL-01"
+      ],
+      "scope": "foul",
+      "miss": true,
+      "overrides": {
+        "advanced": true,
+        "cover": 0,
+        "cover_outfield": 0,
+        "keeper_goal_side": false,
+        "in_box": false,
+        "restart": "free_kick",
+        "pos_x": 70.0,
+        "pos_y": 34.0,
+        "card": "red",
+        "already_booked": false,
+        "sent_off": true,
+        "defending_dir": -1,
+        "dogso": true
+      }
+    }
+  ]
+}
