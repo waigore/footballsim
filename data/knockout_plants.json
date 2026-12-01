@@ -64,8 +64,7 @@
       "expected": ["C-KO-06"],
       "scope": "knockout",
       "sql": [
-        "UPDATE cup_tie SET venue = '' WHERE competition_id = 'CS' AND round_id = 'F' AND tie_index = 0;",
-        "UPDATE league_fixture SET venue = '' WHERE competition_id = 'CS' AND stage = 'F';"
+        "UPDATE competition SET rules = json_remove(rules, '$.rounds[0].venue') WHERE id = 'CS';"
       ]
     },
     {

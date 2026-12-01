@@ -102,7 +102,8 @@ func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status <> 'played' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Shield final is missing")
-	assert_eq(str(fx.get("venue", "")), "Wembley Stadium", "the Shield lost its venue")
+	assert_eq(MatchVenue.name_of(fx, str(fx["home_club_id"])), "Wembley Stadium",
+		"the Shield final did not resolve its neutral venue")
 	var watch := season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
 	var rules := MatchBenchRules.for_fixture("CS", "F")

@@ -1823,6 +1823,13 @@ domain = "match_report_constraints"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "knockout_constraints"
 
+# The shared cup helpers (host order, neutrality, venues) read by the draw, the
+# installer and the oracle: keep a helper edit on the knockout domain (seven
+# suites) instead of the whole league group.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "knockout_constraints"
+
 # Season availability and the pre-match briefing (#155–#157): the absence model,
 # its copy pack, the model/screen/host and the pitch all ride one domain. Ahead
 # of the season_* catch-all so a settle-fold edit stays inside the tier-1

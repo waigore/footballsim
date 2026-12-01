@@ -204,7 +204,6 @@ static func install_round(competition_id: String, round_id: String, position: in
 	var first_date := str(rule.get("date", ""))
 	var second_date := str(rule.get("second_leg", ""))
 	var legs := int(rule.get("legs", 1))
-	var venue := str(rule.get("venue", "")) if str(rule.get("host", "draw")) == "neutral" else ""
 	for i in range(pairs.size()):
 		var pair: Dictionary = pairs[i]
 		var home := str(pair["home"])
@@ -212,12 +211,12 @@ static func install_round(competition_id: String, round_id: String, position: in
 		PLDatabase.execute(
 			"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
 			+ "home_club_id, away_club_id, winner_club_id, home_goals, away_goals, "
-			+ "pens_home, pens_away, extra_time, venue, season_index) "
-			+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0, ?, ?);",
-			[competition_id, round_id, i, home, away, venue, season_index])
+			+ "pens_home, pens_away, extra_time, season_index) "
+			+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0, ?);",
+			[competition_id, round_id, i, home, away, season_index])
 		for leg in range(1, legs + 1):
 			_install_leg(competition_id, round_id, position, i, leg, home, away,
-				first_date, second_date, id_prefix, venue, season_index)
+				first_date, second_date, id_prefix, season_index)
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
 	FixturesConstraints.scan("fixtures")
@@ -225,19 +224,18 @@ static func install_round(competition_id: String, round_id: String, position: in
 
 static func _install_leg(competition_id: String, round_id: String, position: int,
 		tie_index: int, leg: int, home: String, away: String, first_date: String,
-		second_date: String, id_prefix: String, venue: String = "",
-		season_index: int = 0) -> void:
+		second_date: String, id_prefix: String, season_index: int = 0) -> void:
 	var fixture_home := home if leg == 1 else away
 	var fixture_away := away if leg == 1 else home
 	var date := _leg_date(first_date, second_date, leg)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
 		+ "kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, "
-		+ "season_index, venue) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, ?, ?, ?);",
+		+ "season_index) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, ?, ?);",
 		["%s-%s-%s-%02d-%d" % [id_prefix, competition_id, round_id, tie_index, leg],
 		 competition_id, position, date,
 		 FixtureCalendar.KICKOFF_TIMES[(tie_index + leg) % FixtureCalendar.KICKOFF_TIMES.size()],
-		 fixture_home, fixture_away, round_id, leg, season_index, venue])
+		 fixture_home, fixture_away, round_id, leg, season_index])
 
 
 static func _leg_date(first_date: String, second_date: String, leg: int) -> String:
