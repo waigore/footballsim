@@ -135,6 +135,41 @@ func test_a_scrolled_body_reassigns_pooled_rows_without_stale_content() -> void:
 	body.queue_free()
 
 
+func _visible_node_text(body: WikiBody) -> Array:
+	var out: Array = []
+	for node in body._pool.items:
+		var control := node as Control
+		if not control.visible:
+			continue
+		var texts: Array = []
+		for child in control.get_children():
+			if child is Label:
+				texts.append((child as Label).text)
+		out.append(texts)
+	return out
+
+
+func test_a_scrolled_club_page_keeps_its_snapshot_and_chart() -> void:
+	var body := _body(PHONE, true)
+	body.set_page(WikiModel.page(WikiModel.TEAM, "ENG-MUN1"), true)
+	await get_tree().process_frame
+	var before := _visible_node_text(body)
+	assert_gt(before.size(), 0, "the club page painted no rows")
+	while body.scroll < body.max_scroll():
+		body.scroll_by(40.0)
+		await get_tree().process_frame
+	while body.scroll > 0.0:
+		body.scroll_by(-40.0)
+		await get_tree().process_frame
+	var after := _visible_node_text(body)
+	assert_eq(after, before, "a scrolled club page kept stale snapshot text")
+	var flat := str(after)
+	assert_eq(flat.count("CAPACITY"), 1, "the snapshot repeated CAPACITY after a scroll")
+	assert_eq(flat.count("FORMATION"), 1, "the snapshot repeated FORMATION after a scroll")
+	assert_true(flat.contains("19th"), "the position chart went blank after a scroll")
+	body.queue_free()
+
+
 func test_a_sticky_head_stays_pinned_while_the_table_scrolls() -> void:
 	var body := _body(PHONE)
 	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
