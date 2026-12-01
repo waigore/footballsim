@@ -400,3 +400,25 @@ func test_market_and_save_doors_answer_through_the_hub() -> void:
 	screen.season = held
 	screen.click("deal:")
 	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "an empty deal id left the news sheet")
+
+
+func test_a_short_watch_opens_the_report_instead_of_a_match() -> void:
+	asked = []
+	screen.match_requested.connect(func(home: String, away: String, fixture_id: String) -> void:
+		asked.append(fixture_id))
+	_hub()
+	var fx := _fixture(1)
+	var club := str(fx["away_club_id"])
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club]):
+		ids.append(str(row["id"]))
+	for i in range(ids.size() - 1, 5, -1):
+		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
+	PLRepository.shared().invalidate()
+	LeagueSeasonDoors.press_fixture(screen, str(fx["id"]))
+	await _settle()
+	assert_eq(asked, [], "a short fixture opened a live match")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a short fixture did not open its report")
+	for id in ids:
+		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
+	PLRepository.shared().invalidate()

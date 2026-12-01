@@ -752,3 +752,21 @@ func test_the_marker_block_follows_the_control_bar_and_clears_it_when_hidden() -
 		assert_gt(half.position.y, bar.position.y, "the sliding bar left its block at %s" % vp)
 		assert_false(HudLayout.marker_block(vp, false, 1.0).has_area(),
 			"a hidden bar kept blocking markers at %s" % vp)
+
+func test_an_abandoned_whistle_card_reads_abandoned() -> void:
+	var eng := MatchEngine.new(4101)
+	eng.phase = "full_time"
+	eng.finished = true
+	eng.abandoned = true
+	eng.abandon_reason = "forfeit"
+	eng.score = [3, 0]
+	var hud := _hud(eng)
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 900.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(HudBannersBand.break_title("full_time", "forfeit"), "ABANDONED",
+		"an abandoned match kept the full-time title")
+	assert_eq(HudBannersBand.break_title("full_time", ""), "FULL TIME",
+		"a normal whistle lost its title")
+	assert_true(hud.is_queued_for_deletion() or is_instance_valid(hud), "the hud was lost")
+	hud.queue_free()

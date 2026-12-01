@@ -19,7 +19,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
-		false)
+		true, ["England"])
 
 
 func after_all() -> void:
@@ -275,3 +275,66 @@ func test_a_void_writes_nothing_to_the_table() -> void:
 		"a void awarded points")
 	_restore_squad(HOME, home_ids)
 	_restore_squad(AWAY, away_ids)
+
+
+func test_a_cup_tie_with_a_short_side_is_awarded() -> void:
+	var row := PLDatabase.row(
+		"SELECT f.id, f.home_club_id, f.away_club_id, f.competition_id, f.stage, f.leg "
+		+ "FROM league_fixture f JOIN cup_tie t ON t.competition_id = f.competition_id "
+		+ "AND t.round_id = f.stage WHERE f.status = 'pending' AND f.stage <> '' LIMIT 1;")
+	if row.is_empty():
+		skip_test("the generated season installed no cup tie")
+		return
+	var competition_id := str(row["competition_id"])
+	var stage := str(row["stage"])
+	var tie_index := LeagueCupTie.tie_index_of(str(row["id"]))
+	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+		[competition_id, stage])
+	PLDatabase.execute(
+		"INSERT INTO cup_tie (competition_id, round_id, tie_index, home_club_id, away_club_id, "
+		+ "winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time) "
+		+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0);",
+		[competition_id, stage, tie_index, str(row["home_club_id"]),
+		 str(row["away_club_id"])])
+	var short_club := str(row["away_club_id"])
+	var ids := _squad_ids(short_club)
+	_shorten_squad(short_club, 6)
+	var fx := season.record.fixtures.one(str(row["id"]))
+	var sizes := LeagueFloor.sizes(str(row["home_club_id"]), short_club, competition_id, stage)
+	assert_true(LeagueFloor.short_of(sizes), "the cup side still picked a full XI")
+	var report := LeagueFloor.resolve(season, fx, sizes)
+	assert_eq(report["score"], [3, 0], "a short cup side was not awarded 3-0")
+	var tie := LeagueCupTie.one(competition_id, stage, tie_index)
+	assert_eq(str(tie.get("winner_club_id", "")), str(row["home_club_id"]),
+		"the full side did not advance")
+	_restore_squad(short_club, ids)
+
+
+func test_the_engine_records_the_award_for_a_late_red() -> void:
+	var eng := MatchEngine.new(8570, HOME, AWAY)
+	eng.phase = "play"
+	eng.score = [1, 1]
+	eng.teams[0]["score"] = 1
+	eng.teams[1]["score"] = 1
+	_dismiss(eng, 0, 5)
+	assert_true(eng.abandoned, "the reduced side played on")
+	assert_eq(eng.score, [0, 3], "a level match did not award the full side 0-3")
+	assert_eq(eng.on_pitch_counts(), [6, 11], "the recorded counts read wrong")
+
+
+func test_a_red_that_leaves_seven_does_not_abandon() -> void:
+	var eng := MatchEngine.new(8571, HOME, AWAY)
+	eng.phase = "play"
+	_dismiss(eng, 0, 4)
+	assert_false(eng.abandoned, "a side still at seven was abandoned")
+	assert_eq(eng.on_pitch_counts()[0], 7, "the side did not stop at seven")
+
+
+func _dismiss(eng, team: int, count: int) -> void:
+	var sent := 0
+	for p in eng.players:
+		if sent >= count:
+			return
+		if p.team == team and not p.is_gk and not p.sent_off:
+			eng._send_off_or_book(p, "red")
+			sent += 1
