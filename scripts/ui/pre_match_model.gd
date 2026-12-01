@@ -31,6 +31,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"friendly": billing.friendly,
 		"competition": billing.full_name,
 		"round": billing.round_prose(),
+		"venue": MatchVenue.name_of(fixture, home_id),
 	}
 	var home_form := _form(season, home_id) if live else ""
 	var away_form := _form(season, away_id) if live else ""

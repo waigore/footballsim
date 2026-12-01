@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 22,
+ "db_version": 23,
  "season_label": "2026-27",
  "snapshot_date": "2026-11-28",
  "source": "ESPN",
@@ -1060876,6 +1060876,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      },
      {
@@ -1060886,6 +1060887,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
@@ -1060997,6 +1060999,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
@@ -1061035,6 +1061038,7 @@
       "legs": 1,
       "extra_time": false,
       "host": "neutral",
+      "venue": "Wembley Stadium",
       "regional": false
      }
     ],
@@ -1061144,6 +1061148,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Estadio de La Cartuja",
       "regional": false
      }
     ],
@@ -1061182,6 +1061187,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "King Abdullah Sports City",
       "regional": false
      },
      {
@@ -1061192,6 +1061198,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "King Abdullah Sports City",
       "regional": false
      }
     ],
@@ -1061287,6 +1061294,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Olympiastadion Berlin",
       "regional": false
      }
     ],
@@ -1061325,6 +1061333,7 @@
       "legs": 1,
       "extra_time": false,
       "host": "neutral",
+      "venue": "Signal Iduna Park",
       "regional": false
      }
     ],
@@ -1063328,6 +1063337,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Stadio Olimpico",
       "regional": false
      }
     ],
@@ -1063366,6 +1063376,7 @@
       "legs": 1,
       "extra_time": true,
       "host": "neutral",
+      "venue": "Stadio Diego Armando Maradona",
       "regional": false
      }
     ],

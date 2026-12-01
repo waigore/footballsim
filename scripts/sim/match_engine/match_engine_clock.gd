@@ -28,6 +28,10 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	Kits.assign(teams)
 	stats = [_blank_stats(), _blank_stats()]
 	home_team = 0
+	if bool(bench_rules.get("neutral", false)):
+		home_advantage = 0.0
+		neutral_venue = true
+		venue_name = str(bench_rules.get("venue", ""))
 	_calibrate_finishing()
 	_build_squads()
 	for t in range(2):

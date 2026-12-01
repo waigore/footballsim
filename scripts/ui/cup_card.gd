@@ -53,10 +53,10 @@ func _build(pill_box: StyleBoxFlat) -> void:
 	_stripe.name = "Stripe"
 	_stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stripe)
-	_name = _label("Name", NAME_SIZE, true)
+	_name = LeafText.label("Name", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_name.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_name)
-	_full = _label("Full", FULL_SIZE, false)
+	_full = LeafText.label("Full", FULL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_full.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_full)
 	_pill = Panel.new()
@@ -65,14 +65,14 @@ func _build(pill_box: StyleBoxFlat) -> void:
 	if pill_box != null:
 		_pill.add_theme_stylebox_override("panel", pill_box)
 	add_child(_pill)
-	_stage = _label("StageText", STAGE_SIZE, true)
+	_stage = LeafText.label("StageText", STAGE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_stage.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	_stage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stage.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_pill.add_child(_stage)
-	_line = _label("Line", LINE_SIZE, true)
+	_line = LeafText.label("Line", LINE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	add_child(_line)
-	_hint = _label("Hint", HINT_SIZE, false)
+	_hint = LeafText.label("Hint", HINT_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_hint.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_hint)
 
@@ -103,35 +103,7 @@ func settle() -> void:
 	_pill.size = Vector2(stage_w, PILL_H)
 	_stage.position = Vector2.ZERO
 	_stage.size = Vector2(stage_w, PILL_H)
-	_place(_name, Vector2(INSET, 26.0), NAME_SIZE, maxf(w - EDGE - INSET, 40.0))
-	_place_right(_full, Vector2(maxf(_pill.position.x - 8.0, INSET + 40.0), 25.0), FULL_SIZE)
-	_place(_line, Vector2(INSET, 48.0), LINE_SIZE, maxf(w - EDGE - INSET, 40.0))
-	_place(_hint, Vector2(INSET, h - 12.0), HINT_SIZE, maxf(w - EDGE - INSET, 40.0))
-
-
-func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
-
-
-func _place_right(label: Label, end: Vector2, px: int) -> void:
-	var font: Font = label.get_theme_font("font")
-	var text_w := 0.0
-	if font != null:
-		text_w = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(maxf(end.x - float(text_w), 0.0), end.y - ascent)
-	label.size = Vector2(float(text_w) + 2.0, float(px) * 1.4)
-
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label
+	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, maxf(w - EDGE - INSET, 40.0))
+	LeafText.place_right(_full, Vector2(maxf(_pill.position.x - 8.0, INSET + 40.0), 25.0), FULL_SIZE)
+	LeafText.place(_line, Vector2(INSET, 48.0), LINE_SIZE, maxf(w - EDGE - INSET, 40.0))
+	LeafText.place(_hint, Vector2(INSET, h - 12.0), HINT_SIZE, maxf(w - EDGE - INSET, 40.0))

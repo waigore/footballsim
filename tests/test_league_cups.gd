@@ -102,6 +102,47 @@ func test_a_regional_round_pairs_every_club() -> void:
 		+ "SELECT away_club_id FROM cup_tie WHERE competition_id = 'EFLC' AND round_id = 'PR');")
 	assert_eq(int(clubs["n"]), 4, "the regional sections did not pair four clubs")
 
+
+func test_the_fa_cup_early_rounds_keep_draw_order_not_the_lower_tier() -> void:
+	var rule := LeagueCup.round_rule("FAC", "R1")
+	assert_eq(str(rule.get("host", "")), "draw", "the FA Cup first round is not first-drawn home")
+	var ties := PLDatabase.rows(
+		"SELECT * FROM cup_tie WHERE competition_id = 'FAC' AND round_id = 'R1' "
+		+ "ORDER BY tie_index;")
+	assert_gte(ties.size(), 1, "the FA Cup first round drew no ties")
+	var checked := 0
+	for tie in ties:
+		var home := str(tie["home_club_id"])
+		var away := str(tie["away_club_id"])
+		if LeagueCup.tier_of(home) == LeagueCup.tier_of(away):
+			continue
+		checked += 1
+		assert_eq(str(LeagueCup.host_order("FAC", "R1", home, away)[0]), home,
+			"an FA Cup first-round tie swapped the lower tier to host")
+	assert_gte(checked, 1, "no FA Cup first-round tie met clubs from different tiers")
+	assert_eq(LeagueCup.host_order("CI", "R1", "ENG-MUN1", "ITA-CTA1"),
+		["ITA-CTA1", "ENG-MUN1"],
+		"the Coppa Italia first round stopped hosting the lower tier")
+
+
+func test_a_neutral_round_names_its_venue_and_drops_the_home_edge() -> void:
+	var rule := LeagueCup.round_rule("CS", "F")
+	assert_eq(str(rule.get("venue", "")), "Wembley Stadium",
+		"the Community Shield round lost its neutral venue")
+	var fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
+	assert_false(fx.is_empty(), "the Community Shield fixture is missing")
+	assert_eq(MatchVenue.name_of(fx, str(fx["home_club_id"])), "Wembley Stadium",
+		"the fixture did not resolve its neutral venue from the round")
+	assert_true(MatchVenue.neutral(fx), "the fixture did not read as neutral")
+	var mods := LeagueCupTie.neutral_modifiers("CS", "F")
+	var home_lambda := PoissonModel.HOME_XG * float(mods.get("home", 1.0))
+	var away_lambda := PoissonModel.AWAY_XG * float(mods.get("away", 1.0))
+	assert_almost_eq(home_lambda, away_lambda, 0.0001,
+		"a neutral tie still tilted its expected goals to the home side")
+	assert_eq(LeagueCupTie.neutral_modifiers("FAC", "R1"), {},
+		"a first-drawn-home round picked up a neutral modifier")
+
 func test_the_regional_sections_are_balanced_both_ways() -> void:
 	var north: Array = ["n1"]
 	var south: Array = ["s1", "s2"]
