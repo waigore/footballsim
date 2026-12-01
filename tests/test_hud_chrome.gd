@@ -725,3 +725,30 @@ func test_the_card_draws_the_full_sheet_on_a_desktop_and_keeps_its_bars_on_a_pho
 	assert_eq(hud.card.rect_for(hud.design_vp()), hud.card.rect_for(hud.design_vp()),
 		"the card moved when the reading changed")
 	hud.queue_free()
+
+func test_a_world_marker_under_the_control_bar_is_clipped() -> void:
+	var bar := Rect2(347.0, 834.0, 906.0, 46.0)
+	var under := Rect2(600.0, 840.0, 40.0, 16.0)
+	var above := Rect2(600.0, 700.0, 40.0, 16.0)
+	assert_true(HudRosterBand.label_blocked(under, bar), "a marker bled through the bar (#802)")
+	assert_false(HudRosterBand.label_blocked(above, bar), "a marker above the bar was clipped")
+	assert_false(HudRosterBand.label_blocked(under, Rect2()), "a hidden bar clipped a marker")
+
+func test_the_control_bar_clips_only_its_own_band() -> void:
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		var bar: Rect2 = HudLayout.controls_rect(vp, false)
+		var on_bar := Rect2(bar.get_center() - Vector2(30.0, 10.0), Vector2(60.0, 20.0))
+		assert_true(HudRosterBand.label_blocked(on_bar, bar), "a marker on the bar survived at %s" % vp)
+		var pitch := Rect2(bar.position.x + 2.0, HudLayout.pitch_band(vp, false).position.y + 10.0,
+			30.0, 16.0)
+		assert_false(HudRosterBand.label_blocked(pitch, bar), "the bar clipped the pitch at %s" % vp)
+
+func test_the_marker_block_follows_the_control_bar_and_clears_it_when_hidden() -> void:
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		var bar: Rect2 = HudLayout.controls_rect(vp, false)
+		assert_eq(HudLayout.marker_block(vp, false, 0.0), bar,
+			"the shown chrome blocked another band at %s" % vp)
+		var half: Rect2 = HudLayout.marker_block(vp, false, 0.5)
+		assert_gt(half.position.y, bar.position.y, "the sliding bar left its block at %s" % vp)
+		assert_false(HudLayout.marker_block(vp, false, 1.0).has_area(),
+			"a hidden bar kept blocking markers at %s" % vp)
