@@ -165,6 +165,15 @@ suites = [
   "test_hud_layout.gd",
 ]
 
+# Create, continue and back share one busy gate. Its own three suites, so a
+# gate edit does not ride the 42-suite league domain and blow the tier-1 budget.
+[domains.league_busy]
+suites = [
+  "test_league_busy.gd",
+  "test_league_doors.gd",
+  "test_league_ui.gd",
+]
+
 # The fixture picker's own Control tree (#514): its controller, view, cards and
 # doors. The suites that actually mount or drive the picker ride here rather
 # than the 15-suite league_ui domain, so a picker edit stays inside the tier-1
@@ -3879,6 +3888,12 @@ domain = "league_ui"
 [[rules]]
 match = "scripts/ui/league_goal_doors.gd*"
 domain = "goal_clips"
+
+# Busy door on create, continue and back. Ahead of league_* so a gate edit
+# stays on three hub suites, not the 42-suite league group.
+[[rules]]
+match = "scripts/ui/league_busy.gd*"
+domain = "league_busy"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
