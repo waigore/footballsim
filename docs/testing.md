@@ -24,16 +24,18 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 Two legs, one `e2e-smoke` job (**≤4 min**); each fails on its own budget.
 
 - [`tools/e2e_smoke.gd`](../tools/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
-  match (seed **1000**) to full time: no pitch, HUD, team select or highlights. Any scoreline passes,
-  **0-0 included**.
+  match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
+  **0-0 included**. Wall budget **≤130 s** (CI ≈76 s).
 - [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — a generated season with **every seed
   competition** (seed **1200**), all fixtures Auto. Continues run to **≥21 calendar days** and past
-  every league's opener; every fixture due in that window must be played in every selected league.
-  Budget **≤120 s**.
+  every league's opener; every fixture due in that window must be played. Wall budget **≤120 s**
+  (CI ≈12 s).
+
+Each leg checks its budget while it works **and** on exit, so a blown leg names itself.
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** plus a two-sided **95% allowance** at n=32 (`CensusLib.variance_tolerance`, `goals_tolerance`; ≈±67%/±30%), **≤120 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both, so a breach fails the job. Census edits run the poisson suite on PRs. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** plus a two-sided **95% allowance** at n=32 (`CensusLib` tolerances; ≈±67%/±30%), **≤120 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
@@ -61,10 +63,10 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 
 | Excluded | Why |
 |----------|-----|
-| `tools/` | Dev probes; nothing a player runs (`gd-tools.toml` `coverage.exclude`) |
-| `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; the suite is headless (`# gd-tools: no cover`) |
+| `tools/` | Dev probes, not player code (`gd-tools.toml`) |
+| `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; suite is headless (`# gd-tools: no cover`) |
 
-Instrumentation (`coverage show --min 90` lists untracked files):
+Instrumentation (`coverage show --min 90` lists gaps):
 
 - `match` arms with a body use block form; inline arms drop the file off the plan.
 - A ternary in a `:=` declaration needs an explicit type (`var x: float = a if c else b`).
@@ -77,8 +79,7 @@ Instrumentation (`coverage show --min 90` lists untracked files):
 - Point save/cache dirs at `TestScratch`; shared dirs let concurrent runs delete each other's
   SQLite.
 - Keep PR suites under 5 minutes; profile with `--durations`.
-- Tier 2 shards 4×; `coverage-gate` merges coverage by path
-  (`tools/merge_coverage_shards.py`; gd-tools numbers `file_id` per runner) then enforces 90%.
+- Tier 2 shards 4×; `coverage-gate` merges by path (`tools/merge_coverage_shards.py`) then enforces 90%.
 
 ## Related
 
