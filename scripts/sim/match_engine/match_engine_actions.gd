@@ -72,6 +72,7 @@ func _gk_claim(gk, d: float) -> void:
 	var handle = AttrKeeper.handling(gk)
 	var catch_chance = clampf(0.55 + handle * 0.5 - speed * 0.018, 0.25, 0.98)
 	var was_shot: bool = ball.shot_team == 1 - gk.team and clock - ball.shot_time < 4.0 and not ball.shot_saved
+	var phase: Dictionary = offside_keep_snapshot()
 	gk.cooldown = 0.4
 	if rng.randf() < catch_chance:
 		ball.owner_id = gk.id
@@ -111,3 +112,5 @@ func _gk_claim(gk, d: float) -> void:
 			stats[gk.team]["saves"] += 1
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "parry", "xg": ball.shot_xg}), gk.team, gk)
 			_flash(0.8)
+	if not phase.is_empty():
+		MatchPhaseOffside.audit(self, "keep", phase)

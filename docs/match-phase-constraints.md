@@ -32,9 +32,11 @@ python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/m
 ```
 
 Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the
-engine's commit points and enabled only in tests. Tier B is
-`tests/test_match_phase_fuzz.gd`. Tier C is `tools/formal/match_phase/`; the
-broken variants each break one fact.
+engine's commit points and enabled only in tests. Its `enabled` switch also arms
+the offside sub-state (`MatchPhaseOffside`), which audits the mark, the whistle,
+a claim, a block or save that must keep the phase, and an exempt direct restart.
+Tier B is `tests/test_match_phase_fuzz.gd`. Tier C is
+`tools/formal/match_phase/`; the broken variants each break one fact.
 
 The domain cites `C-MATCH-09` for the send-off log and moves the substitution
 windows with `C-SUB-*`; it never restates them.

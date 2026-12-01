@@ -208,3 +208,112 @@ func test_the_oracle_stays_off_unless_enabled() -> void:
 	assert_true(bool(report.get("skipped", false)), "the oracle ran without being enabled")
 	assert_eq(MatchPhaseConstraints.breaches().size(), 0, "a skipped audit logged a breach")
 	MatchPhaseConstraints.enabled = true
+
+
+func test_the_one_switch_arms_the_offside_sub_state() -> void:
+	MatchPhaseConstraints.enabled = false
+	MatchPhaseConstraints.clear()
+	MatchPhaseOffside.clear()
+	assert_false(MatchPhaseOffside.enabled, "the offside sub-state was armed while the domain was off")
+	var eng := MatchEngine.new(7109)
+	var flagged = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			flagged = p
+			break
+	flagged.offside_flag = true
+	eng.offside_phase_team = 0
+	eng.offside_phase_team = -1
+	eng.offside_active = false
+	var quiet := MatchPhaseOffside.audit(eng, "whistle", {"reason": "play", "player": flagged.id})
+	assert_true(quiet.is_empty(), "the offside sub-state ran while the domain was off")
+	MatchPhaseConstraints.enabled = true
+	assert_true(MatchPhaseOffside.enabled, "tier A did not arm the offside sub-state")
+	flagged.offside_flag = true
+	MatchPhaseOffside.audit(eng, "whistle", {"reason": "play", "player": flagged.id})
+	assert_true(MatchPhaseOffside.breaches().size() > 0,
+		"tier A enabled the domain but the offside sub-state stayed silent")
+	assert_eq(MatchPhaseOffside.breaches()[0]["id"], MatchPhaseOffside.ID_ONE_WHISTLE,
+		"the armed sub-state reported the wrong fact")
+	MatchPhaseOffside.clear()
+
+
+func test_a_whistle_without_a_defined_involvement_trips_the_involvement_fact() -> void:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var eng := MatchEngine.new(7110)
+	var p = null
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			p = q
+			break
+	eng.restart = {"type": "free_kick", "team": 1, "indirect": true}
+	MatchPhaseOffside.audit(eng, "whistle", {"reason": "", "player": p.id})
+	var ids: Array = []
+	for item in MatchPhaseOffside.breaches():
+		ids.append(str(item["id"]))
+	assert_true(ids.has(MatchPhaseOffside.ID_INVOLVEMENT),
+		"a whistle with no involvement did not trip C-PHASE-08")
+	MatchPhaseOffside.clear()
+
+
+func test_a_whistle_leaves_one_indirect_free_kick_to_the_other_side() -> void:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var eng := MatchEngine.new(7111)
+	var p = null
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			p = q
+			break
+	eng.restart = {"type": "throw_in", "team": 0, "indirect": false}
+	MatchPhaseOffside.audit(eng, "whistle", {"reason": "challenge", "player": p.id})
+	var ids: Array = []
+	for item in MatchPhaseOffside.breaches():
+		ids.append(str(item["id"]))
+	assert_true(ids.has(MatchPhaseOffside.ID_ONE_WHISTLE),
+		"a whistle that left a throw-in to the offending side did not trip C-PHASE-11")
+	MatchPhaseOffside.clear()
+
+
+func test_a_block_keeps_the_offside_phase() -> void:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var eng := MatchEngine.new(7112)
+	var runner = null
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			runner = q
+			break
+	runner.offside_flag = true
+	eng.offside_phase_team = 0
+	MatchPhaseOffside.audit(eng, "keep", eng.offside_snapshot())
+	assert_eq(MatchPhaseOffside.breaches().size(), 0,
+		"a clean block reset the offside phase: %s" % JSON.stringify(MatchPhaseOffside.breaches()))
+	eng.offside_phase_team = -1
+	MatchPhaseOffside.audit(eng, "keep", {"phase_team": 0, "flags": [int(runner.id)]})
+	var ids: Array = []
+	for item in MatchPhaseOffside.breaches():
+		ids.append(str(item["id"]))
+	assert_true(ids.has(MatchPhaseOffside.ID_RESET),
+		"a block that reset the phase did not trip C-PHASE-09")
+	MatchPhaseOffside.clear()
+
+
+func test_a_direct_restart_never_opens_an_offside_phase() -> void:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseOffside.clear()
+	var eng := MatchEngine.new(7113)
+	var before: int = int(eng.offside_phases)
+	MatchPhaseOffside.audit(eng, "exempt", {"kind": "throw_in", "phases": before})
+	assert_eq(MatchPhaseOffside.breaches().size(), 0,
+		"a throw-in that opened no phase was faulted")
+	eng.offside_phases = before + 1
+	MatchPhaseOffside.audit(eng, "exempt", {"kind": "corner", "phases": before})
+	var ids: Array = []
+	for item in MatchPhaseOffside.breaches():
+		ids.append(str(item["id"]))
+	assert_true(ids.has(MatchPhaseOffside.ID_RESTART),
+		"a corner that opened an offside phase did not trip C-PHASE-10")
+	MatchPhaseOffside.clear()
+
