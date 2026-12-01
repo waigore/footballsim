@@ -125,15 +125,16 @@ func test_the_fa_cup_early_rounds_keep_draw_order_not_the_lower_tier() -> void:
 		"the Coppa Italia first round stopped hosting the lower tier")
 
 
-func test_a_neutral_round_persists_its_venue_and_drops_the_home_edge() -> void:
-	var tie := PLDatabase.row(
-		"SELECT venue FROM cup_tie WHERE competition_id = 'CS' AND round_id = 'F' LIMIT 1;")
-	assert_eq(str(tie.get("venue", "")), "Wembley Stadium",
-		"the Community Shield tie lost its neutral venue")
+func test_a_neutral_round_names_its_venue_and_drops_the_home_edge() -> void:
+	var rule := LeagueCup.round_rule("CS", "F")
+	assert_eq(str(rule.get("venue", "")), "Wembley Stadium",
+		"the Community Shield round lost its neutral venue")
 	var fx := PLDatabase.row(
-		"SELECT venue FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
-	assert_eq(str(fx.get("venue", "")), "Wembley Stadium",
-		"the Community Shield fixture lost its neutral venue")
+		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
+	assert_false(fx.is_empty(), "the Community Shield fixture is missing")
+	assert_eq(MatchVenue.name_of(fx, str(fx["home_club_id"])), "Wembley Stadium",
+		"the fixture did not resolve its neutral venue from the round")
+	assert_true(MatchVenue.neutral(fx), "the fixture did not read as neutral")
 	var mods := LeagueCupTie.neutral_modifiers("CS", "F")
 	var home_lambda := PoissonModel.HOME_XG * float(mods.get("home", 1.0))
 	var away_lambda := PoissonModel.AWAY_XG * float(mods.get("away", 1.0))

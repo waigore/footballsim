@@ -64,23 +64,23 @@ static func _draw_hosts() -> Array:
 static func _neutral_venue() -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
-			"SELECT * FROM cup_tie ORDER BY competition_id, round_id, tie_index;"):
+			"SELECT DISTINCT competition_id, round_id FROM cup_tie ORDER BY competition_id, round_id;"):
 		var cid := str(row.get("competition_id", ""))
 		var round_id := str(row.get("round_id", ""))
 		if not _fresh_neutral(cid, round_id):
 			continue
-		if str(row.get("venue", "")) == "":
-			found.append(_breach(ID_VENUE, "%s %s tie %d carries no neutral venue"
-				% [cid, round_id, int(row.get("tie_index", 0))]))
+		if str(_fresh_round(cid, round_id).get("venue", "")) == "":
+			found.append(_breach(ID_VENUE, "%s %s is neutral but names no venue"
+				% [cid, round_id]))
 	for row in PLDatabase.rows(
-			"SELECT * FROM league_fixture WHERE stage <> '' ORDER BY id;"):
+			"SELECT DISTINCT competition_id, stage FROM league_fixture WHERE stage <> '' ORDER BY id;"):
 		var cid := str(row.get("competition_id", ""))
 		var round_id := str(row.get("stage", ""))
 		if not LeagueCup.is_cup(cid) or not _fresh_neutral(cid, round_id):
 			continue
-		if str(row.get("venue", "")) == "":
-			found.append(_breach(ID_VENUE, "%s %s fixture %s carries no neutral venue"
-				% [cid, round_id, str(row.get("id", ""))]))
+		if str(_fresh_round(cid, round_id).get("venue", "")) == "":
+			found.append(_breach(ID_VENUE, "%s %s fixture round names no venue"
+				% [cid, round_id]))
 	return found
 
 
