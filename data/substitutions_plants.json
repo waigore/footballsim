@@ -48,6 +48,26 @@
       "overrides": {"emergency_gk_window": true}
     },
     {
+      "name": "keeperless_goal",
+      "expected": ["C-SUB-06"],
+      "scope": "removal",
+      "overrides": {"keeper_on": false},
+      "alloy": {"broken": "keeperless"}
+    },
+    {
+      "name": "stand_in_change",
+      "expected": ["C-SUB-07"],
+      "scope": "removal",
+      "overrides": {"cover_kind": "stand_in", "cover_changes": 1},
+      "alloy": {"broken": "cover_spend"}
+    },
+    {
+      "name": "bench_keeper_window",
+      "expected": ["C-SUB-07"],
+      "scope": "removal",
+      "overrides": {"cover_kind": "bench_keeper", "cover_changes": 1, "cover_windows": 1}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-SUB-01"],
       "scope": "kickoff",

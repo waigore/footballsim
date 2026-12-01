@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-HANDBALL-01",
+      "text": "Every handball inside the defender's own penalty area awards a penalty placed on the penalty mark, never at the point of contact.",
+      "tiers": ["A", "B", "C"],
+      "scope": "handball",
+      "owner": "handball"
+    },
+    {
+      "id": "C-HANDBALL-02",
+      "text": "Every box handball books the offender: a yellow, or a second yellow send-off when already booked; a handball outside the box never books.",
+      "tiers": ["A", "B", "C"],
+      "scope": "handball",
+      "owner": "handball"
+    },
+    {
+      "id": "C-HANDBALL-03",
+      "text": "A goalkeeper is never the offender of a handball in his own area: his handling there is never punished and never booked.",
+      "tiers": ["A", "B", "C"],
+      "scope": "handball",
+      "owner": "handball"
+    }
+  ]
+}

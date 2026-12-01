@@ -11,7 +11,8 @@
     "match-report",
     "interest",
     "knockout",
-    "match-phase"
+    "match-phase",
+    "handball"
   ],
   "facts": [
     {
@@ -178,6 +179,20 @@
     },
     {
       "id": "C-SUB-05",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
+      "id": "C-SUB-06",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
+      "id": "C-SUB-07",
       "owner": "substitutions",
       "cited_by": [
         "lineup"
@@ -781,6 +796,21 @@
     {
       "id": "C-PHASE-11",
       "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-01",
+      "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-02",
+      "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-03",
+      "owner": "handball",
       "cited_by": []
     }
   ]

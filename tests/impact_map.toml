@@ -28,6 +28,7 @@ suites = [
   "test_engine_rules.gd",
   "test_match_stats.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The readings a match summary carries: the frame a shot struck, the pass a
@@ -524,6 +525,7 @@ suites = [
   "test_lineup_constraints.gd",
   "test_strongest_xi.gd",
   "test_season_availability.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -558,6 +560,7 @@ suites = [
   "test_constraint_registry.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
@@ -577,6 +580,7 @@ suites = [
 suites = [
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
@@ -601,6 +605,7 @@ suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The fixtures domain (#675): the unique key, the save-wide date exclusivity
@@ -717,6 +722,24 @@ suites = [
 [domains.match_phase_fuzz]
 suites = [
   "test_match_phase_fuzz.gd",
+]
+
+# The handball domain (#825): the box-booking / mark oracle, its plants and the
+# engine's handball path. Its own domain so a handball edit never drags the whole
+# season group into tier 1.
+[domains.handball_constraints]
+suites = [
+  "test_handball_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+]
+
+# The handball Tier B fuzz (#825): a seeded corpus of in/out-of-box handballs
+# with an already-booked offender proves the restart, the mark and the card. Its
+# own domain so a fuzz edit never enters the merge gate.
+[domains.handball_fuzz]
+suites = [
+  "test_handball_fuzz.gd",
 ]
 
 # Impact-map edits only: the map suite itself. Production paths named in the
@@ -956,6 +979,19 @@ suites = [
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
 # association-trained count, the force floor and the club page's list block.
+[domains.team_data]
+suites = [
+  "test_pl_seed.gd",
+  "test_pl_stats.gd",
+  "test_pl_competitions.gd",
+  "test_kits.gd",
+  "test_managers.gd",
+  "test_poisson_model.gd",
+  "test_pre_match.gd",
+  "test_squad_list.gd",
+  "test_keeper_stand_in.gd",
+]
+
 [domains.squad_list]
 suites = [
   "test_squad_list.gd",
@@ -1114,6 +1150,38 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# The keeper slot (#792) is one cross-cutting behaviour: the XI names the
+# keeper, the engine reads it from the slot, and a stand-in takes the gloves.
+# These files ride the lean domains whose suites actually exercise them, ahead
+# of the broad wildcards, so the tier-1 job stays inside its five minutes.
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "team_data"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "match_laws"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "pre_match"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
+
 # Family oracle shells (#861): first so a registry-helper extract beats every
 # domain wildcard and stays on the lean constraints_seam suite set.
 [[rules]]
@@ -1158,6 +1226,10 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/handball_constraints.gd*"
 domain = "constraints_seam"
 
 [[rules]]
@@ -1587,6 +1659,12 @@ domain = "goal_clips"
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
+
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
@@ -2657,6 +2735,12 @@ domain = "rollover_constraints"
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
 
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
+
 [[rules]]
 match = "tests/test_substitutions_constraints.gd*"
 domain = "substitutions_constraints"
@@ -2937,6 +3021,45 @@ domain = "match_phase_constraints"
 [[rules]]
 match = "tools/formal/match_phase/**"
 domain = "match_phase_constraints"
+
+# The handball domain (#825): the box-booking / mark oracle, its plants,
+# registry, model and the engine's `_award_handball` path. Before the broad
+# match_engine catch-all so a handball edit runs its own small suites.
+[[rules]]
+match = "scripts/sim/match_engine/handball_constraints.gd*"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tests/test_handball_constraints.gd*"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tests/test_handball_fuzz.gd*"
+domain = "handball_fuzz"
+
+[[rules]]
+match = "data/handball_constraints.json"
+domain = "handball_constraints"
+
+[[rules]]
+match = "data/handball_constraints.md"
+domain = "handball_constraints"
+
+[[rules]]
+match = "data/handball_plants.json"
+domain = "handball_constraints"
+
+[[rules]]
+match = "docs/handball-constraints.md"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tools/check_handball_constraints.py"
+domain = "handball_constraints"
+
+[[rules]]
+match = "tools/formal/handball/**"
+domain = "handball_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.

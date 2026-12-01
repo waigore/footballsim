@@ -14,8 +14,9 @@ The Tier C proof for the lineup constraint registry. The model lives here, at
 | C-LINEUP-03 | `lineup03`, `C_LINEUP_03` |
 | C-LINEUP-04 | `lineup04`, `C_LINEUP_04` |
 
-Signatures: `Player` (eligible / available / keeper bits), `Bool`, `Lineup`
-(saved and fielded sets). The model runs at `6 Player, 2 Lineup`, except
+Signatures: `Player` (eligible / available / keeper bits plus the `def`, `phy`,
+`ovr` and `number` the stand-in order reads), `Bool`, `Lineup` (saved and
+fielded sets plus the `glove` slot). The model runs at `6 Player, 2 Lineup`, except
 `C_LINEUP_02`, which needs `14 Player` so eleven fit players and an unavailable
 one can coexist. Raise a bound only when a predicate needs it, and record the
 reason here.
@@ -30,14 +31,16 @@ counterexample fails the job.
 | `broken/ineligible_fielded.als` | C-LINEUP-01 |
 | `broken/unavailable_fielded.als` | C-LINEUP-02 |
 | `broken/two_keepers.als` | C-LINEUP-03 |
+| `broken/keeperless.als` | C-LINEUP-03 |
 
 ## Tier B
 
 `tests/test_lineup_fuzz.gd` is the seeded corpus behind the Tier B claim for
 C-LINEUP-01…04: it draws eligibility and availability masks from a fixed seed,
 asserts the pick never fields an ineligible or unavailable player and holds
-exactly one keeper when one is fit, and compares the saved XI with the XI the
-pick and the pre-match briefing field. It runs on CI tier 2, never the merge
+exactly one keeper when one is fit, nominates the highest-`def` fit outfielder
+in the keeper slot when none is, and compares the saved XI with the XI the pick
+and the pre-match briefing field. It runs on CI tier 2, never the merge
 gate.
 
 ## Run

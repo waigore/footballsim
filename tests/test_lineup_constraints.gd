@@ -346,6 +346,48 @@ func test_an_outfield_player_takes_the_slot_when_no_keeper_is_fit() -> void:
 		"an outfielder in goal reported a breach")
 
 
+func test_the_saved_xi_names_the_stand_in_when_no_keeper_is_fit() -> void:
+	var season := _fresh("stand_in_named")
+	var club := _club()
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [club]):
+		_suspend(club, str(row.get("id", "")))
+	PLRepository.shared().invalidate()
+	assert_true(StrongestXI.apply(club, COMP), "the keeperless XI was not saved")
+	PLRepository.shared().invalidate()
+	var claimed := LineupConstraints.saved_xi(TeamData.get_team(club))
+	assert_eq(claimed.size(), 11, "the saved XI is not eleven")
+	var named: Variant = KeeperNomination.pick(claimed)
+	assert_not_null(named, "the saved XI names no keeper")
+	assert_ne(str((named as Dictionary)["role"]), "GK", "the saved XI kept a card keeper")
+	assert_eq(str((claimed[0] as Dictionary).get("id", "")), str((named as Dictionary)["id"]),
+		"the saved XI does not name the stand-in in the keeper slot")
+	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
+	assert_true(bool(report.get("ok", false)),
+		"the stand-in XI reported %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_a_saved_xi_with_another_keeper_is_caught() -> void:
+	var season := _fresh("stand_in_drift")
+	var club := _club()
+	var starters: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord;",
+			[club]):
+		starters.append(str(row.get("id", "")))
+	assert_gte(starters.size(), 3, "the club has too few starters")
+	PLDatabase.execute("UPDATE player SET ord = 1000 WHERE id = ?;", [starters[0]])
+	PLDatabase.execute("UPDATE player SET ord = 1 WHERE id = ?;", [starters[2]])
+	PLDatabase.execute("UPDATE player SET ord = 3 WHERE id = ?;", [starters[0]])
+	PLRepository.shared().invalidate()
+	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
+	var ids: Array = []
+	for item in report.get("breaches", []):
+		ids.append(str(item.get("id", "")))
+	assert_true(ids.has("C-LINEUP-04"),
+		"a saved XI naming another keeper was not reported")
+
+
 func test_the_audit_hook_checks_the_saved_xi_when_enabled() -> void:
 	var season := _fresh("audit")
 	var club := _club()
