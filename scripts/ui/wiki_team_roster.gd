@@ -67,8 +67,11 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 		var row: Dictionary = squad_rows[i]
 		var pid := str(squad[i].get("id", ""))
 		if not absences.is_empty():
-			row["cells"].append(str(absences.get(pid, "")))
-		if stand_in != "" and absences.is_empty():
+			var status := str(absences.get(pid, ""))
+			if pid == stand_in:
+				status = "STAND-IN" if status == "" else status + " · STAND-IN"
+			row["cells"].append(status)
+		elif stand_in != "":
 			row["cells"].append("STAND-IN" if pid == stand_in else "")
 		if not registrations.is_empty():
 			row["cells"].append(str(registrations.get(pid, "")))
