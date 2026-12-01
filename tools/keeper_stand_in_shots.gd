@@ -84,6 +84,12 @@ func _pose_club(club: String) -> void:
 
 
 func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
+	scene.dev.ui_scale = 0.0
+	scene.hud_scale = 1.0
+	scene.chrome_scale = 1.0
+	scene.touch = false
+	scene._sync_overlay_scale()
+	await _frames(2)
 	var league: LeagueHost = scene.menus.league
 	season.save.set_date(str(fixture["kickoff"]))
 	season.save.set_matchday(int(fixture["matchday"]))
@@ -93,10 +99,13 @@ func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
 	league.screen.refresh()
 	league.screen.click("fixture:" + str(fixture["id"]))
 	await _frames(5)
+	scene.prematch.sync(Transform2D.IDENTITY, 1.0, false)
+	await _frames(3)
 	var shown := ""
 	if scene.prematch.screen != null:
 		shown = str(scene.prematch.screen.view.get("home_stand_in", ""))
-	print("BRIEFING open=%s stand_in_home=%s" % [scene.prematch.is_open(), shown])
+	print("BRIEFING open=%s stand_in_home=%s kick=%s" % [scene.prematch.is_open(), shown,
+		str(scene.prematch.screen.view.get("kick", "")) if scene.prematch.screen != null else ""])
 	await _shot("keeper_stand_in_prematch")
 
 
