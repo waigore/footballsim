@@ -11,6 +11,8 @@ const ID_INELIGIBLE := "C-LINEUP-01"
 const ID_UNAVAILABLE := "C-LINEUP-02"
 const ID_KEEPER := "C-LINEUP-03"
 const ID_SAVED := "C-LINEUP-04"
+const ID_FLOOR := "C-LINEUP-05"
+const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -61,7 +63,15 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 	elif keepers_fit == 0 and xi.size() >= WINDOW_MIN \
 			and not _nominated_first(xi, unavailable):
 		found.append(breach(ID_KEEPER, "the keeper slot is not the nominated stand-in"))
+	found.append_array(_floor(xi.size()))
 	return found
+
+
+static func _floor(size: int) -> Array:
+	if size == 0 or size >= MIN_PLAYERS:
+		return []
+	return [breach(ID_FLOOR, "the XI carries %d bodies, below the floor of %d"
+		% [size, MIN_PLAYERS])]
 
 
 static func saved_xi(team: Dictionary) -> Array:
@@ -114,7 +124,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED]
+	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR]
 
 
 static func breaches() -> Array:

@@ -44,6 +44,8 @@ func scoreboard(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: F
 		half_txt = "HALF TIME"
 	elif engine.phase == "full_time":
 		half_txt = "FULL TIME"
+		if bool(engine.abandoned):
+			half_txt = "ABANDONED"
 	elif engine.phase == "et_break":
 		half_txt = "EXTRA TIME"
 	elif engine.phase == "shootout":

@@ -8,11 +8,12 @@ The Tier C proof for the lineup constraint registry. The model lives here, at
 `model.als` declares these predicates and checks them at a finite scope:
 
 | Predicate | Signature or assert |
-|-----------|---------------------|
+|-----------|--------------------|
 | C-LINEUP-01 | `lineup01`, `C_LINEUP_01` |
 | C-LINEUP-02 | `lineup02`, `C_LINEUP_02` |
 | C-LINEUP-03 | `lineup03`, `C_LINEUP_03` |
 | C-LINEUP-04 | `lineup04`, `C_LINEUP_04` |
+| C-LINEUP-05 | `lineup05`, `C_LINEUP_05` |
 
 Signatures: `Player` (eligible / available / keeper bits plus the `def`, `phy`,
 `ovr` and `number` the stand-in order reads), `Bool`, `Lineup` (saved and
@@ -32,16 +33,17 @@ counterexample fails the job.
 | `broken/unavailable_fielded.als` | C-LINEUP-02 |
 | `broken/two_keepers.als` | C-LINEUP-03 |
 | `broken/keeperless.als` | C-LINEUP-03 |
+| `broken/short_kickoff.als` | C-LINEUP-05 |
 
 ## Tier B
 
 `tests/test_lineup_fuzz.gd` is the seeded corpus behind the Tier B claim for
-C-LINEUP-01…04: it draws eligibility and availability masks from a fixed seed,
+C-LINEUP-01…05: it draws eligibility and availability masks from a fixed seed,
 asserts the pick never fields an ineligible or unavailable player and holds
 exactly one keeper when one is fit, nominates the highest-`def` fit outfielder
-in the keeper slot when none is, and compares the saved XI with the XI the pick
-and the pre-match briefing field. It runs on CI tier 2, never the merge
-gate.
+in the keeper slot when none is, compares the saved XI with the XI the pick
+and the pre-match briefing field, and reads the seven-body floor. It runs on CI
+tier 2, never the merge gate.
 
 ## Run
 

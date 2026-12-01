@@ -104,6 +104,18 @@
       "alloy": {"broken": "offside_restart"}
     },
     {
+      "name": "short_side_plays_on",
+      "expected": ["C-PHASE-12"],
+      "scope": "tick",
+      "alloy": {"broken": "short_side_plays_on"}
+    },
+    {
+      "name": "abandon_keeps_short_lead",
+      "expected": ["C-PHASE-13"],
+      "scope": "full_time",
+      "alloy": {"broken": "abandon_wrong_score"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

@@ -29,6 +29,7 @@ suites = [
   "test_match_stats.gd",
   "test_extra_time.gd",
   "test_keeper_stand_in.gd",
+  "test_match_floor.gd",
 ]
 
 # The readings a match summary carries: the frame a shot struck, the pass a
@@ -730,6 +731,7 @@ suites = [
   "test_match_offside.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
+  "test_match_floor.gd",
 ]
 
 # The match-phase Tier B fuzz (#830): seeded legal and near-legal sequences
@@ -1080,6 +1082,7 @@ suites = [
   "test_goal_highlights.gd",
   "test_pre_match.gd",
   "test_market_prize.gd",
+  "test_match_floor.gd",
 ]
 
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
@@ -1225,15 +1228,30 @@ match = "scripts/sim/match_engine/match_engine_clock.gd*"
 domain = "match_laws"
 
 [[rules]]
-match = "scripts/ui/pre_match_model.gd*"
-domain = "pre_match"
+match = "scripts/sim/league/lineup_*.gd*"
+domain = "lineup_constraints"
+
+# The seven-player floor (#856): the shared rule, the league gate and the engine
+# abandon. Before the league_* / match_engine catch-alls so a floor edit runs
+# its own suite instead of the whole season or engine group.
+[[rules]]
+match = "scripts/sim/shared/match_floor.gd*"
+domain = "match_laws"
 
 [[rules]]
-match = "scripts/ui/wiki_team_roster.gd*"
-domain = "squad_list"
+match = "scripts/sim/league/league_floor.gd*"
+domain = "cup_settle"
 
 [[rules]]
-match = "scripts/sim/league/strongest_xi.gd*"
+match = "tests/test_match_floor.gd*"
+domain = "match_laws"
+
+[[rules]]
+match = "data/lineup_constraints.json"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "data/lineup_constraints.md"
 domain = "lineup_constraints"
 
 # Family oracle shells (#861): first so a registry-helper extract beats every

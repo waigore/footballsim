@@ -18,7 +18,7 @@ func save_result(fixture_id: String, home_goals: int, away_goals: int,
 		home_club_id: String = "", away_club_id: String = "",
 		standings: LeagueStandings = null, competition_id: String = "",
 		pens_home: int = -1, pens_away: int = -1, extra_time: bool = false,
-		tie_winner: String = "") -> bool:
+		tie_winner: String = "", result_kind: String = "") -> bool:
 	save.ensure_open()
 	var home := home_club_id
 	var away := away_club_id
@@ -34,17 +34,22 @@ func save_result(fixture_id: String, home_goals: int, away_goals: int,
 		comp = str(row.get("competition_id", comp))
 	if not PLDatabase.execute(
 		"UPDATE league_fixture SET home_goals = ?, away_goals = ?, status = 'played', "
-		+ "pens_home = ?, pens_away = ?, extra_time = ?, tie_winner = ? WHERE id = ?;",
+		+ "pens_home = ?, pens_away = ?, extra_time = ?, tie_winner = ?, result_kind = ? "
+		+ "WHERE id = ?;",
 		[home_goals, away_goals, pens_home, pens_away, 1 if extra_time else 0,
-		 tie_winner, fixture_id],
+		 tie_winner, result_kind, fixture_id],
 	):
 		return false
-	if standings == null:
+	if standings == null or result_kind == MatchFloor.REASON_BOTH:
 		return true
 	var rules := save.rules_for(comp)
 	standings.apply(home, home_goals, away_goals, rules, "home", comp)
 	standings.apply(away, away_goals, home_goals, rules, "away", comp)
 	return true
+
+
+static func abandoned_kind(engine: MatchEngine) -> String:
+	return str(engine.abandon_reason) if bool(engine.abandoned) else ""
 
 func add_events(rows: Array) -> void:
 	save.ensure_open()

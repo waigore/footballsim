@@ -36,6 +36,9 @@ func to_dict() -> Dictionary:
 		"rng": rng.state, "dirs": [teams[0]["dir"], teams[1]["dir"]],
 		"subs": [teams[0]["subs_made"], teams[1]["subs_made"]],
 		"subs_left": [teams[0]["subs_left"], teams[1]["subs_left"]], "finished": finished,
+		"abandoned": abandoned, "abandon_side": abandon_side,
+		"abandon_reason": abandon_reason, "abandon_count": abandon_count.duplicate(),
+		"abandon_live": abandon_live.duplicate(),
 		"stoppage_events": stoppage_events, "kickoff_team": kickoff_team,
 		"second_half_jitter": second_half_jitter,
 		"injury_timer": injury_timer,
@@ -172,6 +175,11 @@ func from_dict(d: Dictionary) -> void:
 	teams[0]["subs_left"] = sl[0]
 	teams[1]["subs_left"] = sl[1]
 	finished = d["finished"]
+	abandoned = bool(d.get("abandoned", false))
+	abandon_side = int(d.get("abandon_side", -1))
+	abandon_reason = str(d.get("abandon_reason", ""))
+	abandon_count = d.get("abandon_count", []).duplicate()
+	abandon_live = d.get("abandon_live", []).duplicate()
 	stoppage_events = d["stoppage_events"]
 	second_half_jitter = float(d.get("second_half_jitter", 0.0))
 	injury_timer = float(d.get("injury_timer", 45.0))

@@ -46,7 +46,7 @@ func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font)
 	var r: Rect2 = m["rect"]
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.94), r, 14, Color(1, 1, 1, 0.12))
 	var cx: float = r.position.x + r.size.x * 0.5
-	var title := break_title(str(engine.phase))
+	var title := break_title(str(engine.phase), str(engine.abandon_reason))
 	p.text_c(c, cx, r.position.y + float(m["title_y"]), title, int(m["title_size"]), UiChrome.C_GOLD, f_bold)
 	var shown: Array = engine.shootout_score if engine.phase == "shootout" else engine.score
 	p.text_c(c, cx, r.position.y + float(m["score_y"]), "%d  –  %d" % [shown[0], shown[1]], int(m["score_size"]), UiChrome.C_TEXT, f_bold)
@@ -71,13 +71,15 @@ func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font)
 			p.add_button("restart", r, sub, "")
 
 
-static func break_title(phase: String) -> String:
+static func break_title(phase: String, reason: String = "") -> String:
 	if phase == "half_time":
 		return "HALF TIME"
 	if phase == "et_break":
 		return "EXTRA TIME"
 	if phase == "shootout":
 		return "PENALTIES"
+	if reason != "":
+		return "ABANDONED"
 	return "FULL TIME"
 
 

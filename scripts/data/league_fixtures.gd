@@ -128,7 +128,7 @@ func recent(club_id: String, limit: int = 5) -> Array:
 	if club_id == "":
 		return []
 	return PLDatabase.rows(
-		SELECT + "WHERE f.status = 'played' AND f.stage <> ? AND "
+		SELECT + "WHERE f.status = 'played' AND f.stage <> ? AND f.result_kind <> 'void' AND "
 		+ "(f.home_club_id = ? OR f.away_club_id = ?) "
 		+ "ORDER BY f.kickoff DESC, f.kickoff_time DESC LIMIT ?;",
 		[TieReports.STAGE, club_id, club_id, limit])

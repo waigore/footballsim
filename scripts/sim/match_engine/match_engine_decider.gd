@@ -10,6 +10,9 @@ var regulation_score: Array = [0, 0]
 
 
 func _second_half_over() -> void:
+	if abandoned:
+		_end_match()
+		return
 	if requires_winner and int(score[0]) == int(score[1]):
 		if extra_time_allowed:
 			phase = "et_break"
@@ -25,7 +28,7 @@ func _second_half_over() -> void:
 	_end_match()
 
 func resume_after_break() -> void:
-	if phase != "et_break":
+	if phase != "et_break" or abandoned:
 		return
 	if half == 2:
 		_begin_extra_time()

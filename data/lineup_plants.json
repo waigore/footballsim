@@ -78,6 +78,18 @@
       "alloy": {"broken": "keeperless"}
     },
     {
+      "name": "short_kickoff",
+      "expected": ["C-LINEUP-05"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'bench' WHERE id IN (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord DESC LIMIT 5);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "short_kickoff"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-LINEUP-01"],
       "scope": "xi",

@@ -203,10 +203,13 @@ func _place_header(vp: Vector2) -> void:
 func _place_doors(vp: Vector2) -> void:
 	var touch := bool(sheet.touch)
 	_place_door("back", LeagueExtra.back_rect(touch), "‹  BACK", PickerDoor.PLAIN, 13)
+	var kick := str(sheet.view.get("kick", "KICK OFF"))
+	if str(sheet.view.get("floor_notice", "")) != "" and kick != "FORFEIT":
+		kick = "FORFEIT"
 	_place_door(
 		"kick",
 		LeagueExtra.primary_rect(vp, kick_width(vp), touch),
-		str(sheet.view.get("kick", "KICK OFF")),
+		kick,
 		PickerDoor.PRIMARY,
 		16
 	)
@@ -239,7 +242,11 @@ func _place_news(geo: Dictionary) -> void:
 		10,
 		maxf(rect.size.x - 130.0, 0.0)
 	)
-	var lines := wrap_text(str(news.get("line", "")), rect.size.x - 190.0, NEWS_LINES, 11)
+	var notice := str(sheet.view.get("floor_notice", ""))
+	var body := str(news.get("line", ""))
+	if notice != "":
+		body = "%s  %s" % [notice, body]
+	var lines := wrap_text(body, rect.size.x - 190.0, NEWS_LINES, 11)
 	for i in range(NEWS_LINES):
 		var line: Label = _news_lines[i]
 		line.visible = i < lines.size()
