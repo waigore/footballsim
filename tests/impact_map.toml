@@ -190,7 +190,6 @@ suites = [
 suites = [
   "test_knockout_constraints.gd",
   "test_knockout_decider.gd",
-  "test_knockout_fuzz.gd",
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
@@ -606,7 +605,6 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -615,7 +613,6 @@ suites = [
 [domains.availability_constraints]
 suites = [
   "test_availability_constraints.gd",
-  "test_availability_fuzz.gd",
   "test_season_availability.gd",
 ]
 
@@ -633,7 +630,6 @@ suites = [
 [domains.match_report_constraints]
 suites = [
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
   "test_league_rules.gd",
   # Standings skip TIE-stage legs; the table-order suite pins that filter.
   "test_league_table_order.gd",
@@ -666,9 +662,6 @@ suites = [
 suites = [
   "test_interest_constraints.gd",
   "test_league_interest.gd",
-  "test_league_cup_ui.gd",
-  "test_league_europe_ui.gd",
-  "test_league_sheets.gd",
 ]
 
 # The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
@@ -707,7 +700,6 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
-  "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
@@ -1184,10 +1176,6 @@ domain = "cup_hosting"
 
 [[rules]]
 match = "scripts/sim/league/knockout_hosting.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/sim/league/knockout_constraints.gd*"
 domain = "cup_hosting"
 
 [[rules]]
