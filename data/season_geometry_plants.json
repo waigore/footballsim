@@ -57,6 +57,16 @@
       "alloy": {"broken": "cup_double_entry"}
     },
     {
+      "name": "fac_early_round_lower",
+      "expected": ["C-GEOM-06"],
+      "scope": "cup",
+      "sql": [
+        {
+          "sql": "UPDATE competition SET rules = replace(rules, '\"host\": \"draw\", \"id\": \"R1\"', '\"host\": \"lower\", \"id\": \"R1\"') WHERE id = 'FAC';"
+        }
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-GEOM-01"],
       "scope": "league",

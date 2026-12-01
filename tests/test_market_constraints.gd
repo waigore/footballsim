@@ -101,11 +101,17 @@ func _probe(name: String) -> void:
 	if season_at >= 0:
 		season.save.set_season(season_at, season.save.season_label())
 	var scope := MarketPlants.scope(spec)
-	var clean := MarketConstraints.scan(scope, deal_id)
+	var clean := MarketConstraints.scan(scope, deal_id) if scope != "rollback" \
+		else {"ok": true, "breaches": []}
+	if scope == "rollback":
+		MarketConstraints.arm_rollback()
+		clean = MarketConstraints.after_rollback()
+		MarketConstraints.arm_rollback()
 	assert_true(bool(clean.get("ok", false)),
 		"the clean save reported %s before the plant" % str(_ids(clean)))
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
+	var after := MarketConstraints.after_rollback() if scope == "rollback" \
+		else MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
 	var found := _ids(after)
 	var expected := MarketPlants.expected(spec)
 	for raw_id in expected:
@@ -121,10 +127,14 @@ func test_the_corpus_matches_the_registry() -> void:
 		FileAccess.get_file_as_string("res://data/market_constraints.json"))
 	var known: Array = []
 	var deferred: Array = []
+	var model_ahead: Array = []
 	for entry in registry.get("predicates", []):
 		known.append(str(entry.get("id", "")))
-		if (entry.get("tiers", []) as Array).is_empty():
+		var tiers: Array = entry.get("tiers", [])
+		if tiers.is_empty():
 			deferred.append(str(entry.get("id", "")))
+		elif tiers.has("C") and not tiers.has("A") and entry.get("deferred") is Dictionary:
+			model_ahead.append(str(entry.get("id", "")))
 	var names: Array = []
 	var problems: Array = []
 	for spec in doc.get("plants", []):
@@ -148,6 +158,8 @@ func test_the_corpus_matches_the_registry() -> void:
 	for spec in doc.get("plants", []):
 		var owned := _scope_ids(MarketPlants.scope(spec))
 		for raw_id in spec.get("expected", []):
+			if model_ahead.has(str(raw_id)):
+				continue
 			if not owned.has(str(raw_id)):
 				unreachable.append("%s: %s at scope %s" % [str(spec.get("name", "")),
 					str(raw_id), MarketPlants.scope(spec)])
@@ -205,9 +217,9 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 70, "the registry should hold 70 predicates")
-	assert_eq(int(counts["checked"]), 70, "70 predicates carry a tier")
-	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 70, "every tiered predicate needs a family")
+	assert_eq(int(counts["checked"]), 68, "68 predicates carry a live oracle tier")
+	assert_eq(int(counts["deferred"]), 2, "two UEFA cup-tied predicates are model-ahead")
+	assert_eq(MarketConstraints.checked_ids().size(), 68, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):

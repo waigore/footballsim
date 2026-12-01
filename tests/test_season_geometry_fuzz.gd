@@ -91,6 +91,25 @@ func test_balanced_swaps_keep_the_membership_invariants() -> void:
 			"balanced swap %d reported %s" % [iteration, JSON.stringify(report.get("breaches"))])
 
 
+func test_drawn_cup_rounds_keep_the_first_club_drawn_home() -> void:
+	_fresh("fuzz_host")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	var top := _clubs("PL")
+	var low := _clubs("CH")
+	assert_true(not top.is_empty() and not low.is_empty(), "the fuzz has no tier pair")
+	for iteration in range(ITERATIONS):
+		var high := str(top[rng.randi_range(0, top.size() - 1)])
+		var under := str(low[rng.randi_range(0, low.size() - 1)])
+		for round_id in ["R1", "R5"]:
+			assert_eq(LeagueCup.host_order("FAC", str(round_id), high, under), [high, under],
+				"iteration %d: the FA Cup %s swapped the first club drawn" % [iteration, round_id])
+			assert_eq(LeagueCup.host_order("FAC", str(round_id), under, high), [under, high],
+				"iteration %d: the FA Cup %s moved the first club drawn" % [iteration, round_id])
+		assert_eq(LeagueCup.host_order("EFLC", "R1", high, under), [under, high],
+			"iteration %d: the Carabao first round stopped hosting the lower club" % iteration)
+
+
 func test_a_lopsided_move_is_caught() -> void:
 	var season := _fresh("fuzz_lopsided")
 	var rng := RandomNumberGenerator.new()

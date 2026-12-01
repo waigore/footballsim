@@ -299,7 +299,10 @@ static func deferred() -> Array:
 
 
 static func checked_ids() -> Array:
-	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF]
+	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
+		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
+		MatchPhaseOffside.ID_RESET, MatchPhaseOffside.ID_RESTART,
+		MatchPhaseOffside.ID_ONE_WHISTLE]
 
 
 static func registry_counts() -> Dictionary:
@@ -312,7 +315,10 @@ static func registry_counts() -> Dictionary:
 		if not entry is Dictionary:
 			continue
 		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
+		var tiers: Array = (entry as Dictionary).get("tiers", [])
+		var model_ahead := tiers.has("C") and not tiers.has("A") \
+			and (entry as Dictionary).get("deferred") is Dictionary
+		if tiers.is_empty() or model_ahead:
 			out["deferred"] = int(out["deferred"]) + 1
 		else:
 			out["checked"] = int(out["checked"]) + 1

@@ -197,7 +197,10 @@ static func registry_counts() -> Dictionary:
 		if not entry is Dictionary:
 			continue
 		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
+		var tiers: Array = (entry as Dictionary).get("tiers", [])
+		var model_ahead := tiers.has("C") and not tiers.has("A") \
+			and (entry as Dictionary).get("deferred") is Dictionary
+		if tiers.is_empty() or model_ahead:
 			out["deferred"] = int(out["deferred"]) + 1
 		else:
 			out["checked"] = int(out["checked"]) + 1

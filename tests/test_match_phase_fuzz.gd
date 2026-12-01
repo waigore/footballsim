@@ -137,7 +137,66 @@ func _plant_cases() -> Array:
 			"steps": score_drift},
 		{"name": "sendoff_returns", "id": MatchPhaseConstraints.ID_SENDOFF,
 			"steps": returned},
+		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
+			"oracle": "offside"},
+		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,
+			"oracle": "offside"},
+		{"name": "offside_reset_missed", "id": MatchPhaseOffside.ID_RESET,
+			"oracle": "offside"},
+		{"name": "offside_from_restart", "id": MatchPhaseOffside.ID_RESTART,
+			"oracle": "offside"},
+		{"name": "two_whistles", "id": MatchPhaseOffside.ID_ONE_WHISTLE,
+			"oracle": "offside"},
 	]
+
+
+func _offside_plant_ids(name: String) -> Array:
+	MatchPhaseOffside.enabled = true
+	MatchPhaseOffside.clear()
+	var eng := _probe()
+	var passer = null
+	var runner = null
+	var defender = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			if passer == null:
+				passer = p
+			elif runner == null:
+				runner = p
+		elif p.team == 1 and not p.is_gk and defender == null:
+			defender = p
+	var found: Array = []
+	match name:
+		"offside_misplaced":
+			passer.pos = Vector2(60.0, 34.0)
+			eng.ball.pos = passer.pos
+			for p in eng.players:
+				if p.team == 1:
+					p.pos = Vector2(72.0, 34.0)
+			runner.pos = Vector2(40.0, 34.0)
+			runner.offside_flag = true
+			eng.offside_phase_team = 0
+			found = MatchPhaseOffside.audit(eng, "mark", {"kicker": passer.id})
+		"offside_position_only":
+			found = MatchPhaseOffside.position_only_whistle(false)
+		"offside_reset_missed":
+			eng.offside_phase_team = 0
+			found = MatchPhaseOffside.audit(eng, "claim",
+				{"claimant": defender.id, "phase_team": 0})
+		"offside_from_restart":
+			runner.offside_flag = true
+			eng.offside_phase_team = 0
+			found = MatchPhaseOffside.audit(eng, "restart", {"kind": "free_kick"})
+		"two_whistles":
+			runner.offside_flag = true
+			found = MatchPhaseOffside.audit(eng, "whistle")
+	MatchPhaseOffside.enabled = false
+	var out: Array = []
+	for item in found:
+		var id := str(Dictionary(item).get("id", ""))
+		if not out.has(id):
+			out.append(id)
+	return out
 
 
 func test_every_planted_breach_is_caught() -> void:
@@ -145,7 +204,11 @@ func test_every_planted_breach_is_caught() -> void:
 	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
 	for item in _plant_cases():
 		var plant_case: Dictionary = item
-		var tripped := _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
+		var tripped: Array
+		if str(plant_case.get("oracle", "")) == "offside":
+			tripped = _offside_plant_ids(str(plant_case["name"]))
+		else:
+			tripped = _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
 		assert_true(tripped.has(plant_case["id"]),
 			"plant %s slipped: %s" % [plant_case["name"], JSON.stringify(tripped)])
 
@@ -198,3 +261,32 @@ func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
 	var report := MatchPhaseConstraints.replay(steps)
 	assert_true(bool(report.get("ok", false)),
 		"a clean extra-time sequence reported %s" % JSON.stringify(_ids(report)))
+
+
+func test_seeded_offside_positions_match_the_order_of_the_three_inputs() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in range(1, 201):
+		rng.seed = seed
+		var ball := rng.randf_range(-5.0, 110.0)
+		var second := rng.randf_range(-5.0, 110.0)
+		var runner := rng.randf_range(-5.0, 110.0)
+		var expected: bool = runner > ball + 0.35 and runner > 52.5 and runner > second + 0.45
+		var got := MatchPhaseOffside.position_of(_probe(), 0, Vector2(runner, 34.0),
+			Vector2(ball, 34.0), second)
+		assert_eq(got, expected, "seed %d read position %s, not %s" % [seed, str(got), str(expected)])
+
+
+func test_a_whistle_only_follows_defined_involvement() -> void:
+	for seed in range(1, 201):
+		var involved := seed % 2 == 0
+		var found := MatchPhaseOffside.position_only_whistle(involved)
+		assert_eq(found.is_empty(), involved,
+			"seed %d judged involvement %s wrongly" % [seed, str(involved)])
+
+
+func _probe() -> MatchEngine:
+	var eng := MatchEngine.new(1)
+	eng.phase = "play"
+	eng.ball.owner_id = -1
+	return eng
+

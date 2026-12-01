@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 21,
+ "db_version": 22,
  "season_label": "2026-27",
  "snapshot_date": "2026-11-28",
  "source": "ESPN",
@@ -880607,7 +880607,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CAS1",
@@ -882571,7 +882572,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-GIR1",
@@ -884536,7 +884538,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-GRA1",
@@ -886500,7 +886503,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-BUR1",
@@ -888462,7 +888466,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-MLL1",
@@ -890427,7 +890432,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-EIB1",
@@ -892387,7 +892393,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-COR3",
@@ -894348,7 +894355,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-LPA2",
@@ -896312,7 +896320,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-RSG1",
@@ -898274,7 +898283,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-OVI1",
@@ -900237,7 +900247,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CDS1",
@@ -902204,7 +902215,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-VLL1",
@@ -904165,7 +904177,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-TEN1",
@@ -906131,7 +906144,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-LEG1",
@@ -908093,7 +908107,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-ELD2",
@@ -910062,7 +910077,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CAD1",
@@ -912026,7 +912042,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CEL2",
@@ -913999,7 +914016,8 @@
      }
     }
    ],
-   "reserve_of": "ESP-CEL1"
+   "reserve_of": "ESP-CEL1",
+   "region": "north"
   },
   {
    "id": "ESP-RSO21",
@@ -915969,7 +915987,8 @@
      }
     }
    ],
-   "reserve_of": "ESP-RSO1"
+   "reserve_of": "ESP-RSO1",
+   "region": "north"
   },
   {
    "id": "ESP-ALB1",
@@ -917931,7 +917950,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "AND-AND1",
@@ -919890,7 +919910,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   },
   {
    "id": "ESP-CEU1",
@@ -921853,7 +921874,8 @@
      }
     }
    ],
-   "reserve_of": ""
+   "reserve_of": "",
+   "region": "south"
   }
  ],
  "table": [
@@ -1060772,6 +1060794,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-11-07",
     "season_end": "2027-05-22",
     "entrants": {
@@ -1060786,7 +1060815,7 @@
       "ties": 40,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060796,7 +1060825,7 @@
       "ties": 20,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060806,7 +1060835,7 @@
       "ties": 32,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060816,7 +1060845,7 @@
       "ties": 16,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060826,7 +1060855,7 @@
       "ties": 8,
       "legs": 1,
       "extra_time": true,
-      "host": "lower",
+      "host": "draw",
       "regional": false
      },
      {
@@ -1060864,14 +1060893,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1060881,6 +1060903,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-07-27",
     "season_end": "2027-03-21",
     "entrants": {
@@ -1060975,14 +1061004,7 @@
      "competition": "UECL",
      "round": "PO"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1060992,6 +1061014,13 @@
    "country": "England",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    },
     "season_start": "2026-08-16",
     "season_end": "2026-08-16",
     "entrants": {
@@ -1061010,14 +1061039,7 @@
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": false
-    }
+    "kind": "supercup"
    }
   },
   {
@@ -1061027,6 +1061049,13 @@
    "country": "Spain",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-09-26",
     "season_end": "2027-04-24",
     "entrants": {
@@ -1061122,14 +1061151,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1061139,6 +1061161,13 @@
    "country": "Spain",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2027-02-02",
     "season_end": "2027-02-06",
     "entrants": {
@@ -1061177,14 +1061206,7 @@
       "ESP-RSO1",
       "ESP-RMA1"
      ]
-    ],
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    ]
    }
   },
   {
@@ -1061194,6 +1061216,13 @@
    "country": "Germany",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-08-21",
     "season_end": "2027-05-29",
     "entrants": {
@@ -1061265,14 +1061294,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1061282,6 +1061304,13 @@
    "country": "Germany",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 9,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": false,
+     "et_extra_opportunity": false
+    },
     "season_start": "2026-08-22",
     "season_end": "2026-08-22",
     "entrants": {
@@ -1061300,14 +1061329,7 @@
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 9,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": false,
-     "et_extra_opportunity": false
-    }
+    "kind": "supercup"
    }
   },
   {
@@ -1063222,6 +1063244,13 @@
    "country": "Italy",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2026-08-08",
     "season_end": "2027-05-15",
     "entrants": {
@@ -1063306,14 +1063335,7 @@
      "competition": "UEL",
      "round": "LP"
     },
-    "kind": "cup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "cup"
    }
   },
   {
@@ -1063323,6 +1063345,13 @@
    "country": "Italy",
    "espn": "",
    "rules": {
+    "bench": {
+     "named": 12,
+     "changes": 5,
+     "stoppages": 3,
+     "et_extra_sub": true,
+     "et_extra_opportunity": true
+    },
     "season_start": "2027-01-06",
     "season_end": "2027-01-06",
     "entrants": {
@@ -1063341,14 +1063370,7 @@
      }
     ],
     "europe": {},
-    "kind": "supercup",
-    "bench": {
-     "named": 12,
-     "changes": 5,
-     "stoppages": 3,
-     "et_extra_sub": true,
-     "et_extra_opportunity": true
-    }
+    "kind": "supercup"
    }
   },
   {

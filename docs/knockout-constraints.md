@@ -15,7 +15,7 @@ settles from the save seed through the same `LeagueShootout` law.
 | C-KO-01 | A decided tie's aggregate is the sum of its played leg scores; no decider goal is drawn a second time. | A, B, C |
 | C-KO-02 | A leg plays extra time or kicks only when its round allows it, only in the deciding leg of a level aggregate, and never in a first leg. | A, B |
 | C-KO-03 | A deciding leg's fixture row and its tie row name the same 120-minute score, extra-time flag, shootout score and winner. | A |
-| C-KO-04 | Takers are the players on the pitch, best first with the keeper last, each once before any repeat, and a short side takes no extra kick. | B, C |
+| C-KO-04 | Takers are the players on the pitch, best first with the keeper last, each once before any repeat, and a short side takes no extra kick. | B, C (A deferred #848) |
 
 ## Checker
 

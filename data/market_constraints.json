@@ -213,91 +213,143 @@
     {
       "id": "C-ELIG-02",
       "text": "League fixtures never cup-tie; one domestic cup never bars another; single-match supercups never cup-tie.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-03",
       "text": "Cup-tied appearance iff pitch entry (starter or used substitute); unused bench and friendlies do not count; AUTO and WATCH agree.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-04",
       "text": "FA Cup and other non-EFL domestic cups: at most two clubs per season and at most one club per round.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-05",
       "text": "EFL Cup: the two-club season cap and no two different clubs in the semi-final stage; the final stays open inside the cap.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-06",
       "text": "UEFA UCL/UEL/UECL are one pool: one fielded club unless qualifying-only or the post-league-phase List A exception applies.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-07",
       "text": "Selectable for competition c iff registered, not ineligible/unlisted, and not cup-tied for c (extends C-ELIG-01).",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-08",
       "text": "Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied.",
-      "tiers": ["A", "C"],
-      "scope": "eligibility"
+      "tiers": [
+        "C"
+      ],
+      "scope": "eligibility",
+      "deferred": {
+        "reason": "tier C Alloy assert exists; the market oracle does not evaluate this id yet",
+        "unblocked_by": 851
+      }
     },
     {
       "id": "C-ELIG-09",
       "text": "A new season clears cup-ties; they do not carry the way bans can.",
-      "tiers": ["A", "C"],
-      "scope": "eligibility"
+      "tiers": [
+        "C"
+      ],
+      "scope": "eligibility",
+      "deferred": {
+        "reason": "tier C Alloy assert exists; the market oracle does not evaluate this id yet",
+        "unblocked_by": 851
+      }
     },
     {
       "id": "C-ELIG-10",
       "text": "After any submission a list is at or under its ceiling, or provisional with a named blocking quota; it never reads registered while over the ceiling.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-11",
       "text": "Leaving a player off a list never breaks a quota the club met before it and never leaves fewer than two listed keepers unless it already had fewer.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-12",
       "text": "An unlisted player whose list has room and whose floors still hold is listed again at the next submission; no player stays unlisted for two submissions while his list has room.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-13",
       "text": "No club stays provisional for two submissions when a legal shed exists.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-14",
       "text": "No transfer or loan-in is refused for list occupancy or a homegrown, association-trained or club-trained shortfall; those codes appear only as registration outcomes.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-15",
       "text": "A release charges the payoff to the club, leaves it at or above a playable squad and the keeper floor, and leaves the player a free agent who can be signed outside the window.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "eligibility"
     },
     {
       "id": "C-ELIG-16",
       "text": "After a club's last league-phase fixture and through 4 February, a UEFA List A takes at most three new names; a fourth, or an over-25 addition without an unlist, reads ineligible even under force; the cup-tied exception needs the player on that list after this subsequent submission.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "eligibility"
     },
     {
@@ -320,7 +372,11 @@
     {
       "id": "C-FORCE-02",
       "text": "The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an arrears_override stamp.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "force"
     },
     {
@@ -335,25 +391,38 @@
     {
       "id": "C-CLEAR-01",
       "text": "While clearance_pending, no cash-kind ledger row exists for the deal, signed is not written, and the buyer's registration for it is pending.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "clearance"
     },
     {
       "id": "C-CLEAR-02",
       "text": "Entering clearance requires an open buying window; resolving on or after clears_on does not fail for a shut window, and a successful clear may seal after the window has closed.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "clearance"
     },
     {
       "id": "C-CLEAR-03",
       "text": "A clearance refusal fails no_clearance at the published fail share, closes the pending registration, and moves no cash.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "clearance"
     },
     {
       "id": "C-CLEAR-04",
       "text": "Force on clearance_pending skips the wait and the random refuse; a forced clear never fails with no_clearance, and a deal that entered clearance in-window is never re-refused for a closed window.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "clearance"
     },
     {
@@ -410,31 +479,41 @@
     {
       "id": "C-LOAN-03",
       "text": "A loan has a clear end day: its end_date is present and later than its start_date.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "loan"
     },
     {
       "id": "C-LOAN-04",
       "text": "A buy-out is settled before a return on the same day: a loan with a signed conversion is never also returned.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "loan"
     },
     {
       "id": "C-LOAN-05",
       "text": "A recall is refused while a compulsory buy is live: a recalled loan never carries an obligation option.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "loan"
     },
     {
       "id": "C-LOAN-06",
       "text": "A recall posts no fee and no amortisation row; it creates no deal.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "loan"
     },
     {
       "id": "C-LOAN-07",
       "text": "A parent sale is refused while the loan is active: no signed deal names the parent as seller while the player is out on loan.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "loan"
     },
     {
@@ -448,25 +527,39 @@
     {
       "id": "C-CASH-01",
       "text": "After a non-force, non-obligation commit, buyer cash >= 0. Force, obligation and the wage drain may go negative, and the next month tick surfaces that as arrears instead of silence.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "cash"
     },
     {
       "id": "C-WAGE-01",
       "text": "An agree or seal whose projected bill (annual_wages minus the replaced wage times 52 plus wage times 52) would pass wage_budget fails with reason wage_budget and moves no cash.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "wage"
     },
     {
       "id": "C-WAGE-02",
       "text": "A forced over-budget signing commits and writes, inside the commit transaction, one deal_event with reason wage_budget_override; the deal row carries god = force. No new column.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "wage"
     },
     {
       "id": "C-WAGE-03",
       "text": "The month's posted wage rows times 12 equal annual_wages within rounding, and wage_budget is recomputed whenever revenue_base changes.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "wage"
     },
     {
@@ -492,37 +585,55 @@
     {
       "id": "C-ARREARS-01",
       "text": "After a month tick, the persisted in_arrears flag equals cash < 0 for every club with a club_finance row; a later tick that restores cash >= 0 clears it.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "arrears"
     },
     {
       "id": "C-ARREARS-02",
       "text": "While in arrears, MarketRegistrationGate.admit refuses an incoming registration with code arrears, except on the completeness top-up path or under a force stamp (reason arrears_override).",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "arrears"
     },
     {
       "id": "C-PERMIT-01",
       "text": "A registration reads ineligible for permit exactly when the player's nationality is non-EU for the club's association and his overall rating is under that association's published floor; a matching association never fails.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "permit"
     },
     {
       "id": "C-PERMIT-02",
       "text": "Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "permit"
     },
     {
       "id": "C-PERMIT-03",
       "text": "An ineligible registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "permit"
     },
     {
       "id": "C-PERMIT-04",
       "text": "No deal is refused for permit; the inspector's preview equals the commit's verdict.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "permit"
     }
   ]

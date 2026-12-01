@@ -198,12 +198,14 @@ func _offside(p) -> void:
 	if not p.offside_flag:
 		return
 	stats[p.team]["offsides"] += 1
+	p.stats["offsides"] = int(p.stats.get("offsides", 0)) + 1
+	offside_whistles += 1
 	_emit("offside", _narrate("offside", {"player": p.name}), p.team, p)
 	_add_involvement(p, "offside", "Caught offside", p.pos)
-	for q in players:
-		q.offside_flag = false
+	_clear_offside()
 	var spot: Vector2 = p.pos
-	_start_restart("free_kick", 1 - p.team, spot, 1.0)
+	_start_restart("free_kick", 1 - p.team, spot, 1.0, true)
+	MatchPhaseOffside.audit(self, "whistle")
 
 func _update_possession(dt: float) -> void:
 	if ball.owner_id >= 0:

@@ -94,9 +94,16 @@ def validate_entry(entry: dict, seen: set[str]) -> list[str]:
         if tier not in TIERS:
             problems.append(f"{raw_id}: tier {tier!r} is not one of A, B, C")
     deferred = entry.get("deferred")
-    if not tiers:
+    needs_deferred = not tiers or ("C" in tiers and "A" not in tiers)
+    if needs_deferred:
         if not isinstance(deferred, dict):
-            problems.append(f"{raw_id}: has empty tiers and no deferred block")
+            if not tiers:
+                problems.append(f"{raw_id}: has empty tiers and no deferred block")
+            else:
+                problems.append(
+                    f"{raw_id}: tier C without A needs a deferred block "
+                    f"(model-ahead gap) or add A"
+                )
         else:
             unblocked = deferred.get("unblocked_by")
             if not isinstance(unblocked, int) or unblocked <= 0:
@@ -105,6 +112,14 @@ def validate_entry(entry: dict, seen: set[str]) -> list[str]:
                 )
             if not str(deferred.get("reason", "")).strip():
                 problems.append(f"{raw_id}: deferred block has no reason")
+    elif isinstance(deferred, dict):
+        unblocked = deferred.get("unblocked_by")
+        if not isinstance(unblocked, int) or unblocked <= 0:
+            problems.append(
+                f"{raw_id}: deferred.unblocked_by must be an issue number"
+            )
+        if not str(deferred.get("reason", "")).strip():
+            problems.append(f"{raw_id}: deferred block has no reason")
     return problems
 
 
@@ -120,9 +135,15 @@ def check(registry: dict, page: list[str]) -> tuple[list[str], dict]:
         problems.extend(validate_entry(entry, seen))
         registry_ids.append(str(entry.get("id", "")))
         counts["total"] += 1
-        if entry.get("tiers"):
+        tiers = entry.get("tiers") or []
+        if tiers:
             counts["with_tiers"] += 1
-        elif isinstance(entry.get("deferred"), dict):
+        model_ahead = (
+            isinstance(entry.get("deferred"), dict)
+            and "C" in tiers
+            and "A" not in tiers
+        )
+        if (isinstance(entry.get("deferred"), dict) and not tiers) or model_ahead:
             counts["deferred"] += 1
     page_set = set(page)
     for raw_id in registry_ids:
@@ -275,6 +296,7 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
     problems: list[str] = []
     seen: set[str] = set()
     mapped: set[str] = set()
+    covered: set[str] = set()
     controls = 0
     for plant in plants.get("plants", []):
         if not isinstance(plant, dict):
@@ -283,9 +305,15 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
         problems.extend(validate_plant(plant, seen, registry, scopes, broken_dir))
         if plant.get("miss"):
             controls += 1
+            continue
         alloy = plant.get("alloy")
+        broken = ""
         if isinstance(alloy, dict) and alloy.get("broken"):
-            mapped.add(str(alloy["broken"]))
+            broken = str(alloy["broken"])
+            mapped.add(broken)
+        if broken:
+            for raw_id in plant.get("expected", []):
+                covered.add(str(raw_id))
     if broken_dir.is_dir():
         for path in sorted(broken_dir.glob("*.als")):
             if path.stem not in mapped:
@@ -295,6 +323,17 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
             "the corpus holds no must-miss control plant (miss: true), so every "
             "caught plant could pass by accident"
         )
+    for entry in registry.get("predicates", []):
+        if not isinstance(entry, dict):
+            continue
+        if "C" not in (entry.get("tiers") or []):
+            continue
+        raw_id = str(entry.get("id", ""))
+        if raw_id not in covered:
+            problems.append(
+                f"{raw_id}: tier C needs a non-miss plant with alloy.broken "
+                f"(shared Alloy↔oracle witness)"
+            )
     return problems, {"plants": len(seen), "alloy": len(mapped), "controls": controls}
 
 
@@ -368,6 +407,10 @@ def self_test() -> int:
     empty = {"predicates": [{"id": "C-WAGE-01", "text": "y", "tiers": []}]}
     if not check(empty, ["C-WAGE-01"])[0]:
         problems.append("self-test: empty tiers and no deferral was not caught")
+
+    model_ahead = {"predicates": [{"id": "C-MONEY-01", "text": "x", "tiers": ["C"]}]}
+    if not check(model_ahead, ["C-MONEY-01"])[0]:
+        problems.append("self-test: tier C without A and no deferral was not caught")
 
     bad_tier = {"predicates": [{"id": "C-MONEY-01", "text": "x", "tiers": ["D"]}]}
     if not check(bad_tier, ["C-MONEY-01"])[0]:
@@ -444,6 +487,18 @@ def self_test() -> int:
             found, _ = check_plants(corpus, SAMPLE_REGISTRY, scopes, broken_dir)
             if not found:
                 problems.append(f"self-test: plant case {name} was not caught")
+
+        tier_c_registry = {"version": 1, "predicates": [
+            {"id": "C-MONEY-01", "text": "x", "tiers": ["A", "C"]},
+        ]}
+        no_witness = {"plants": [
+            {"name": "plain_plant", "expected": ["C-MONEY-01"], "scope": "deal",
+             "sql": ["UPDATE deal SET state = 'agreed' WHERE id = ?;"]},
+            SAMPLE_PLANTS["plants"][1],
+        ]}
+        if not any("alloy.broken" in p for p in check_plants(
+                no_witness, tier_c_registry, scopes, broken_dir)[0]):
+            problems.append("self-test: a tier-C id without alloy.broken was not caught")
 
         consumer = Path(scratch) / "consumer.gd"
         consumer.write_text("extends RefCounted\nstatic func _probe() -> void:\n"
