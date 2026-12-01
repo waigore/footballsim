@@ -109,8 +109,14 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 		UiChrome.C_GOLD, bold)
 	if str(band["caption"]) != "":
 		UiChrome.text_r(c, vp.x - 24.0 - right, 34.0, str(band["caption"]), 10, UiChrome.C_DIM, bold)
-	c.draw_rect(Rect2(24.0, HEADER - 8.0, vp.x - 48.0, 1.0), Color(1, 1, 1, 0.08))
+	hairline(c, vp)
 	return band
+
+
+static func hairline(c: CanvasItem, vp: Vector2) -> void:
+	if c is LeagueChromeView:
+		(c as LeagueChromeView).rect(Rect2(24.0, HEADER - 8.0, vp.x - 48.0, 1.0),
+			Color(1, 1, 1, 0.08))
 
 
 static func league_head_text(competition_id: String, matchday: int,

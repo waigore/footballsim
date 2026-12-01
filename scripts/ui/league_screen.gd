@@ -67,6 +67,7 @@ var buttons: Array:
 var body: LeagueBody = null
 
 
+var chrome_view: LeagueChromeView = null
 var pinned: LeaguePinned = null
 var hub: LeagueSheet = LeagueSheet.new()
 
@@ -190,8 +191,3 @@ func key(code: int) -> bool:
 
 func text_key(code: int, unicode: int) -> bool:
 	return input.text_key(code, unicode) if input != null else false
-
-
-func _draw() -> void:
-	if pages != null:
-		pages.paint(design_vp())
