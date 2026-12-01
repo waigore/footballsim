@@ -277,7 +277,10 @@ static func deferred() -> Array:
 
 
 static func checked_ids() -> Array:
-	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF]
+	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
+		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
+		MatchPhaseOffside.ID_RESET, MatchPhaseOffside.ID_RESTART,
+		MatchPhaseOffside.ID_ONE_WHISTLE]
 
 
 static func registry_counts() -> Dictionary:

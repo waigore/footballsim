@@ -140,6 +140,7 @@ func tick() -> void:
 	_ball_physics(DT)
 	_ball_interactions(DT)
 	_check_rules()
+	_check_offside_involvement()
 	_update_possession(DT)
 	_update_trails(DT)
 	if not directed:
