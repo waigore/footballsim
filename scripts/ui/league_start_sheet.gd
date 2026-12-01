@@ -240,18 +240,6 @@ func start_layer() -> Control:
 	return board
 
 
-static func _league_badge(csv: String, uefa: String = "off") -> String:
-	var names: Array = []
-	for cid in csv.split(",", false):
-		if cid == "":
-			continue
-		names.append(PLRepository.shared().competition_name(str(cid)))
-	if uefa == "on":
-		for cid in LeagueUefa.IDS:
-			names.append(str(cid))
-	return " + ".join(PackedStringArray(names)) if not names.is_empty() else "PL"
-
-
 static func status_label(status: String) -> String:
 	var token := status.strip_edges()
 	if token == "in_progress":

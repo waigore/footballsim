@@ -58,7 +58,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 				_note.position = Vector2(rect.position.x, rect.position.y + 14.0 - _ascent())
 				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
 	_note.visible = noted
-	_hide_from(_cards, cards)
+	BoardPool.hide_tail(_cards, cards)
 
 
 func name_zones() -> Array:
@@ -72,11 +72,6 @@ func name_zones() -> Array:
 			out.append({"club_id": zone["club_id"],
 				"rect": Rect2(rect.position + node.position, rect.size)})
 	return out
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _ascent() -> float:

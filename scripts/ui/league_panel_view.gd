@@ -38,7 +38,7 @@ func _build() -> void:
 	_drawer = Panel.new()
 	_drawer.name = "Drawer"
 	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_drawer.add_theme_stylebox_override(&"panel", _box(_drawer_fill(), 0,
+	_drawer.add_theme_stylebox_override(&"panel", BoardPool.plate(_drawer_fill(), 0,
 		_with_alpha(UiTheme.color(&"gold"), 0.35), 1))
 	add_child(_drawer)
 
@@ -60,7 +60,7 @@ func _build() -> void:
 	_tab = Panel.new()
 	_tab.name = "Tab"
 	_tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tab.add_theme_stylebox_override(&"panel", _box(UiTheme.color(&"panel_light"), 6,
+	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"), 6,
 		_with_alpha(UiTheme.color(&"gold"), 0.35), 1))
 	add_child(_tab)
 	for i in range(3):
@@ -124,7 +124,7 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 	_tab.visible = true
 	_tab.position = rect.position
 	_tab.size = rect.size
-	_tab.add_theme_stylebox_override(&"panel", _box(UiTheme.color(&"panel_light"),
+	_tab.add_theme_stylebox_override(&"panel", BoardPool.plate(UiTheme.color(&"panel_light"),
 		7 if panel.touch else 6, _with_alpha(UiTheme.color(&"gold"), 0.55 if panel.touch else 0.35), 1))
 	if panel.touch:
 		var rules_y: float = rect.size.y * 0.26
@@ -191,7 +191,7 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 		panel_node.position = r.position
 		panel_node.size = r.size
 		(panel_node as Panel).add_theme_stylebox_override(&"panel",
-			_box(_with_alpha(UiTheme.color(&"gold"), 0.16) if on else Color(0, 0, 0, 0),
+			BoardPool.plate(_with_alpha(UiTheme.color(&"gold"), 0.16) if on else Color(0, 0, 0, 0),
 				6, _with_alpha(UiTheme.color(&"gold"), 0.55) if on else Color(0, 0, 0, 0), 1))
 		var accent: ColorRect = row["accent"]
 		accent.visible = on
@@ -257,12 +257,3 @@ func _with_alpha(color: Color, alpha: float) -> Color:
 	var out := color
 	out.a = alpha
 	return out
-
-
-func _box(fill: Color, radius: int, border: Color, width: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	box.border_color = border
-	box.set_border_width_all(width)
-	return box

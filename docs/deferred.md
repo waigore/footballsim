@@ -38,15 +38,15 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
-| 2 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
+| 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
+| 2 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
 
 Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02) — keep the watched tick in
-GDScript until a native path can hold the census floor.
+**Painted cup bracket tree** — the cup page already lists each round in
+columns; the tree is the only gap a player can see.
 
 ## Out of scope / blocked
 

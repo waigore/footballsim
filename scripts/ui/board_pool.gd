@@ -28,6 +28,18 @@ static func leaf(pool: Array, parent: Node, index: int, node_name: String, px: i
 	return out
 
 
+static func league_badges(csv: String, uefa: String = "off") -> String:
+	var names: Array = []
+	for cid in csv.split(",", false):
+		if cid == "":
+			continue
+		names.append(PLRepository.shared().competition_name(str(cid)))
+	if uefa == "on":
+		for cid in LeagueUefa.IDS:
+			names.append(str(cid))
+	return " + ".join(PackedStringArray(names)) if not names.is_empty() else "PL"
+
+
 static func chip(pool: Array, parent: Node, index: int, px: int, ink: StringName) -> Panel:
 	while pool.size() <= index:
 		var panel := Panel.new()
