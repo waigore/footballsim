@@ -19,27 +19,26 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
   the Alloy model. Empty `tiers` requires `deferred.unblocked_by`.
 - `owner` is `availability`; `cites` names a fact another domain owns. A
   self-citation is a failure. Citations resolve against
-  `data/constraint_ownership.json` (#676); an absent owner registry is
-  `pending` until it lands.
+  `data/constraint_ownership.json` (#676); a missing owner is `pending`.
 
-The domain has eleven predicates: a suspension is competition-scoped
+The domain has thirteen predicates: a suspension is competition-scoped
 (`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows
 that apply (`C-AVAIL-03`), AUTO and WATCH settle identically (`C-AVAIL-04`), the
-boundary keeps bans and clears injuries and discipline (citing `C-ROLL-02`,
+boundary keeps bans and open injuries and clears discipline (citing `C-ROLL-02`,
 `C-AVAIL-05`), only a domestic league thresholds on yellows (`C-AVAIL-06`), each
 clamps the cut-offs to its own length (`C-AVAIL-07`), a ban is re-scoped or
 lapsed rather than stranded (`C-AVAIL-08`), it keeps its booked count
 (`C-AVAIL-09`), the BAN line matches the pitch (`C-AVAIL-10`), and an
 accumulation ban stays in its association while a red or second-yellow may cross
-one (`C-AVAIL-11`).
+one (`C-AVAIL-11`). Every advance heals an injury by elapsed days × its rate
+(`C-AVAIL-12`), and the return date follows the days left (`C-AVAIL-13`).
 
 ## Tiers
 
 Tier A is the runtime oracle plus the AUTO/WATCH parity test. Tier B is
-`tests/test_availability_fuzz.gd`, a seeded corpus of injury and ban masks plus a
-season that relegates a banned club and sells a banned player; it proves scoping,
-OUT parity, cut-off length and the re-scope count on CI tier 2, never the merge
-gate. Tier C is the Alloy model at `tools/formal/availability/`.
+`tests/test_availability_fuzz.gd`, a seeded corpus of injury and ban masks; it
+proves scoping, OUT parity, cut-off length and the re-scope count on CI tier 2,
+never the merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
 
 ## Checker
 

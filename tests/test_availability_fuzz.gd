@@ -185,6 +185,44 @@ func test_a_seeded_corpus_keeps_the_scoped_ban_and_body_wide_injury() -> void:
 	assert_true(drew_any, "the seeded corpus drew no absences")
 
 
+func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
+	var season := _fresh("fuzz_heal")
+	var club := _club()
+	var roster := _roster(club)
+	assert_gte(roster.size(), 1, "the club has no player to injure")
+	var player := str(roster[0])
+	var date := str(season.save.current_date())
+	var days := 12
+	SeasonAvailability.injure(player, club, date, "muscle", days, 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 991
+	var remaining := days
+	for step in range(8):
+		if remaining <= 0:
+			break
+		var span := rng.randi_range(2, 5)
+		var next := FixtureCalendar.add_days(date, span)
+		SeasonAvailability.day_tick(date, next)
+		season.save.set_date(next)
+		var report := AvailabilityConstraints.scan("heal")
+		assert_true(bool(report.get("ok", false)),
+			"the seeded heal tick reported %s" % JSON.stringify(report.get("breaches")))
+		remaining = maxi(remaining - span, 0)
+		var row := PLDatabase.row(
+			"SELECT days_left, due_on FROM league_absence WHERE player_id = ?;", [player])
+		if remaining == 0:
+			assert_true(row.is_empty(), "a zero-day injury survived the seeded tick")
+			assert_false(SeasonAvailability.unavailable(club).has(player),
+				"the healed player is still unavailable")
+		else:
+			assert_eq(int(row.get("days_left", -1)), remaining,
+				"the seeded tick did not take the elapsed days")
+			assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(next, remaining),
+				"the seeded return date does not follow the days left")
+		date = next
+	assert_eq(remaining, 0, "the seeded moves never reached the return day")
+
+
 func test_the_same_seed_draws_the_same_masks() -> void:
 	var season := _fresh("fuzz_seed")
 	var club := _club()

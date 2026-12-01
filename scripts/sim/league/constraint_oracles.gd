@@ -7,7 +7,7 @@ const CAP := ConstraintBreaches.CAP
 
 const REGISTRY := {
 	"settle": ["lineup"],
-	"rollover": ["rollover", "fixtures", "market", "interest", "knockout"],
+	"rollover": ["rollover", "fixtures", "market", "interest", "knockout", "availability"],
 	"clip_draw": ["match_report"],
 }
 
@@ -52,6 +52,9 @@ static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
 		"match_report":
 			var script: Script = load("res://scripts/sim/league/match_report_constraints.gd")
 			return script.after_draw(ctx.get("pack", {}), ctx.get("request", {}))
+		"availability":
+			var script: Script = load("res://scripts/sim/league/availability_constraints.gd")
+			return script.after_move()
 	return {}
 
 
