@@ -2,6 +2,8 @@ extends GdToolsTest
 
 
 const SEEDS := 200
+const PLANTS := "data/match_phase_plants.json"
+const REGISTRY := "data/match_phase_constraints.json"
 
 
 func before_all() -> void:
@@ -85,40 +87,76 @@ func test_generated_sequences_keep_the_phase_facts() -> void:
 			"seed %d reported %s" % [seed, JSON.stringify(_ids(report))])
 
 
-func test_every_planted_breach_is_caught() -> void:
-	var clean := _sequence(7)
-	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
+func _json_object(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		return parsed
+	return {}
 
+
+func _plant_cases() -> Array:
 	var illegal := [_kickoff([0, 0], 1, 0, -1), {"phase": "goal", "half": 1,
 		"score": [0, 1], "goal": true, "goal_conceded_by": 0}]
-	assert_true(_ids(MatchPhaseConstraints.replay(illegal)).has(MatchPhaseConstraints.ID_TRANSITION),
-		"an illegal transition slipped")
-
 	var wrong_kickoff := [{"phase": "goal", "half": 1, "score": [0, 1], "goal": true,
 		"goal_conceded_by": 0}, _kickoff([0, 1], 1, 1, 0)]
-	assert_true(_ids(MatchPhaseConstraints.replay(wrong_kickoff)).has(MatchPhaseConstraints.ID_GOAL),
-		"a wrong goal kickoff slipped")
-
 	var open_gate := [{"phase": "et_break", "half": 2, "score": [0, 0]},
 		_kickoff([0, 0], 3, 0, -1)]
 	open_gate[1]["requires_winner"] = false
-	assert_true(_ids(MatchPhaseConstraints.replay(open_gate)).has(MatchPhaseConstraints.ID_GATE),
-		"an open extra-time gate slipped")
-
 	var wrong_restart := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
 			"last_touch": 0}}]
-	assert_true(_ids(MatchPhaseConstraints.replay(wrong_restart)).has(
-		MatchPhaseConstraints.ID_RESTART), "a wrong restart slipped")
-
 	var score_drift := [{"phase": "play", "half": 1, "score": [2, 0], "goals_home": 0}]
-	assert_true(_ids(MatchPhaseConstraints.replay(score_drift)).has(MatchPhaseConstraints.ID_SCORE),
-		"a score drift slipped")
-
 	var returned := [{"phase": "play", "half": 1, "score": [0, 0], "sent_off": [1]},
 		{"phase": "play", "half": 1, "score": [0, 0], "sent_off": []}]
-	assert_true(_ids(MatchPhaseConstraints.replay(returned)).has(MatchPhaseConstraints.ID_SENDOFF),
-		"a returning sent-off player slipped")
+	return [
+		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
+			"steps": illegal},
+		{"name": "goal_wrong_kickoff", "id": MatchPhaseConstraints.ID_GOAL,
+			"steps": wrong_kickoff},
+		{"name": "open_period_gate", "id": MatchPhaseConstraints.ID_GATE,
+			"steps": open_gate},
+		{"name": "restart_wrong_cause", "id": MatchPhaseConstraints.ID_RESTART,
+			"steps": wrong_restart},
+		{"name": "score_drift", "id": MatchPhaseConstraints.ID_SCORE,
+			"steps": score_drift},
+		{"name": "sendoff_returns", "id": MatchPhaseConstraints.ID_SENDOFF,
+			"steps": returned},
+	]
+
+
+func test_every_planted_breach_is_caught() -> void:
+	var clean := _sequence(7)
+	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
+	for item in _plant_cases():
+		var plant_case: Dictionary = item
+		var tripped := _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
+		assert_true(tripped.has(plant_case["id"]),
+			"plant %s slipped: %s" % [plant_case["name"], JSON.stringify(tripped)])
+
+
+func test_every_tiered_corpus_plant_is_driven_here() -> void:
+	var driven: Array = []
+	for item in _plant_cases():
+		driven.append(str(Dictionary(item).get("name", "")))
+	var tiers: Dictionary = {}
+	for row in _json_object(REGISTRY).get("predicates", []):
+		var predicate: Dictionary = row
+		tiers[str(predicate.get("id", ""))] = predicate.get("tiers", [])
+	var missing: Array = []
+	for entry in _json_object(PLANTS).get("plants", []):
+		var plant: Dictionary = entry
+		if bool(plant.get("miss", false)):
+			continue
+		for raw_id in plant.get("expected", []):
+			var owned: Array = tiers.get(str(raw_id), [])
+			var name := str(plant.get("name", ""))
+			if (owned.has("A") or owned.has("B")) and not driven.has(name) and not missing.has(name):
+				missing.append(name)
+	assert_true(missing.is_empty(),
+		"tier A/B plants this fuzz never drives: %s" % JSON.stringify(missing))
 
 
 func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:

@@ -672,6 +672,7 @@ suites = [
 [domains.match_phase_constraints]
 suites = [
   "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
