@@ -14,17 +14,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04 / 24-08 / 25-19 / 26-07/08 / 28-21 |
 | PL + ENG/ESP/GER/ITA pyramid pairs | `data/`; DR-20261123-01 / 13 / 17 / 18 / 28-33 |
 | Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01 / 06 / 26-10 / 14 / 17 |
-| Chrome: system sheet, report packs, type scale, hubs, billing, phone tap, `SKIP` | DR-20261124-07 / 04 / 03; DR-20261126-01 / 06 / 28-02 / 03 / 05 |
+| Chrome: system sheet, Resume Season, hubs, phone tap, `SKIP` | DR-20261124-07 / 03; DR-20261126-01; DR-20261128-02/03/05; DR-20261201-01; #805 |
 | Live `tempo`; shape-pass; woodwork; interceptions; momentum | DR-20261122-02 / 25-01 / 02 / 11 |
 | Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04 / 07–09; DR-20261130-01 / 10; #753/#780–#784 |
 | Club ids; player UUIDs; assists; FC cards; cross-surface moves | DR-20261128-16 / 19 / 20; #454/#581 |
-| Domestic cups + pools; bracket/draw | DR-20261128-17 / 22 / 36; #455–#506 |
+| Domestic cups + pools; bracket/draw ceremony | DR-20261128-17 / 22 / 36; #455–#506 |
 | UEFA sim/hub; pots; lists; List A reopen | DR-20261128-15 / 35 / 38; DR-20261130-07; #481 |
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
 | Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06 / 08 / 09 |
 | Market AI; youth; news; god UX; sandbox | #450–#453, #473 |
-| Registration; permits; list repair; FFP; U21 | DR-20261128-41/42/29-02; DR-20261130-03/04; #448–#449/#713/#677 |
-| Constraint registry; amortisation; season domains | DR-20261129-04; #587–#588; #670–#676/#696/#700/#701 |
+| Registration; permits; list repair; FFP sanctions; U21 | DR-20261128-41/42/29-02; DR-20261130-03/04; DR-20261201-02; #448/#449/#713/#677/#775 |
+| Constraint registry; amortisation; season + match-phase | DR-20261129-04; #587–#588; #670–#676/#696/#826/#832 |
 | Cup-tied; cup AUTO cards / availability | #622; DR-20261129-10 |
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05–11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
@@ -36,8 +36,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; GDScript tick, budget `playtests/census/census_lib.gd` |
 
-No constraint registry holds a deferred predicate, and no wiki page still
-calls a shipped rule deferred.
+All 11 registries report 0 deferred predicates. UX Cups still marks the draw
+reveal Ahead (wiki pass — `tests/test_league_cup_ui.gd` ships the ceremony).
 
 ## Next pick
 

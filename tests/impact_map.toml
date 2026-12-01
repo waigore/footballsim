@@ -546,6 +546,22 @@ suites = [
   "test_market_constraints.gd",
 ]
 
+# Shared named-plant corpus loader (#676): every constraint suite that reads
+# TestPlants. Mapped narrowly so editing it does not trip tests/support/**
+# full=true past the tier-1 5 min budget.
+[domains.constraint_plants]
+suites = [
+  "test_availability_constraints.gd",
+  "test_fixtures_constraints.gd",
+  "test_interest_constraints.gd",
+  "test_knockout_constraints.gd",
+  "test_lineup_constraints.gd",
+  "test_match_report_constraints.gd",
+  "test_rollover_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_substitutions_constraints.gd",
+]
+
 # The rollover domain (#673): the season bump, the step trace and the plugin
 # that runs at the boundary. The rollover suite already owns the boundary.
 [domains.rollover_constraints]
@@ -673,6 +689,7 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
+  "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
@@ -782,7 +799,8 @@ suites = [
 ]
 
 # Financial fair play (#449): the rolling three-year measure, the embargo and
-# the points deduction at the next table start.
+# the points deduction at the next table start. Sanctions UI + settle book
+# (#775) add the clear-confirm suite, the news door and the rollover step.
 [domains.market_ffp]
 suites = [
   "test_market_ffp.gd",
@@ -791,9 +809,12 @@ suites = [
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",
+  "test_market_news.gd",
   "test_league_save.gd",
   "test_league_table_order.gd",
   "test_strongest_xi.gd",
+  "test_wiki_screen.gd",
+  "test_season_rollover.gd",
 ]
 
 # Player encyclopedia page only: attributes, contracts, TRANSFER. Kept off the
@@ -1075,6 +1096,65 @@ suites = [
   "test_market_constraints.gd",
   "test_squad_list.gd",
 ]
+
+# FFP sanctions surfaces (#775): ahead of market_ui / goal_clips / wiki /
+# squad_quota / youth_intake so a sanctions edit stays on market_ffp inside
+# the tier-1 five-minute budget.
+[[rules]]
+match = "scripts/ui/wiki_ffp_clear.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/wiki_team_finance.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/ui/league_report_sheet.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/sim/market/market_news_*.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "market_ffp"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "market_ffp"
 
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
@@ -2261,6 +2341,29 @@ domain = "knockout_constraints"
 match = "scripts/sim/league/strongest_xi.gd*"
 domain = "squad_list"
 
+# Named-plant loaders (#676): moved under tests/support/plants.gd. Match these
+# before the domain *_*.gd* wildcards so a loader delete stays on the
+# constraint_plants set instead of each domain's fuzz companions.
+[[rules]]
+match = "scripts/sim/league/availability_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/geometry_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/lineup_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/match_report_plants.gd*"
+domain = "constraint_plants"
+
+[[rules]]
+match = "scripts/sim/league/constraint_plants.gd*"
+domain = "constraint_plants"
+
 # The lineup constraint domain (#671): the XI oracle, its plant loader and the
 # registry. Before the league_* catch-all so a lineup edit runs its own small
 # suites instead of the whole season group.
@@ -3446,6 +3549,12 @@ domain = "poisson"
 [[rules]]
 match = "tests/support/season_mint.gd*"
 domain = "knockout_constraints"
+
+# Named-plant corpus loader: before the support/** catch-all so a loader edit
+# stays on the constraint suites that call TestPlants.
+[[rules]]
+match = "tests/support/plants.gd*"
+domain = "constraint_plants"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.

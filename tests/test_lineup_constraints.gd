@@ -3,6 +3,7 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_lineup_671")
 var CACHE_DIR := TestScratch.dir("cache_lineup_671")
+const PLANT_PATH := "res://data/lineup_plants.json"
 const SEED := 6671
 const COMP := "PL"
 
@@ -238,25 +239,25 @@ func test_a_saved_xi_drift_is_reported() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := LineupPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
 	var club := _club()
 	assert_true(StrongestXI.apply(club, COMP), "the probe XI was not saved")
 	PLRepository.shared().invalidate()
-	var scope := LineupPlants.scope(spec)
-	var overrides := LineupPlants.overrides(spec)
+	var scope := TestPlants.scope(spec, "xi")
+	var overrides := TestPlants.overrides(spec)
 	var clean := LineupConstraints.scan(scope, club, COMP, "", overrides)
-	var expected := LineupPlants.expected(spec)
+	var expected := TestPlants.expected(spec)
 	var pre := _report_ids(clean)
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	LineupPlants.apply_sql(spec, club)
+	TestPlants.apply_sql(spec, {"club": club})
 	PLRepository.shared().invalidate()
 	var after := LineupConstraints.scan(scope, club, COMP, "", overrides)
 	var found := _report_ids(after)
 	for raw_id in expected:
-		if LineupPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(found.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -271,8 +272,8 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in LineupPlants.all():
-		if LineupPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -289,7 +290,7 @@ func test_the_corpus_matches_the_registry() -> void:
 			deferred.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in LineupPlants.all():
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
@@ -302,7 +303,7 @@ func test_the_corpus_matches_the_registry() -> void:
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
 			if deferred.has(str(raw_id)):
 				problems.append("%s: %s is deferred" % [name, str(raw_id)])
-		if not LineupConstraints.SCOPES.has(LineupPlants.scope(spec)):
+		if not LineupConstraints.SCOPES.has(TestPlants.scope(spec, "xi")):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 

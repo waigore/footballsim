@@ -78,9 +78,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			y += 22.0
 			for item in news:
 				var row_h: float = UiChrome.tap_h(32.0, touch)
-				var news_war := str(item.get("war_id", ""))
-				var door := ("war:" + news_war) if news_war != "" \
-					else ("deal:" + str(item.get("deal_id", "")))
+				var door := LeagueMarketView.news_door(item)
 				items.append({"id": door, "kind": "news",
 					"news": item, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 				y += row_h + 4.0

@@ -1,4 +1,4 @@
-class_name ConstraintPlants
+class_name TestPlants
 extends RefCounted
 
 
@@ -38,24 +38,23 @@ static func overrides(spec: Dictionary) -> Dictionary:
 	return raw if raw is Dictionary else {}
 
 
-static func apply_sql(spec: Dictionary, binds: Array = []) -> void:
+static func apply_sql(spec: Dictionary, binds: Variant = null) -> void:
 	for raw in spec.get("sql", []):
 		if raw is Dictionary:
 			var args: Array = []
 			for key in (raw as Dictionary).get("binds", []):
-				args.append(_bind(str(key), binds))
+				args.append(_named(str(key), binds))
 			PLDatabase.execute(str((raw as Dictionary).get("sql", "")), args)
 		else:
-			PLDatabase.execute(str(raw), binds)
+			PLDatabase.execute(str(raw), binds if binds is Array else [])
 
 
-static func _bind(key: String, binds: Array) -> Variant:
-	if key.is_valid_int():
+static func _named(key: String, binds: Variant) -> Variant:
+	if binds is Dictionary:
+		return (binds as Dictionary).get(key, key)
+	if key.is_valid_int() and binds is Array:
 		var index := key.to_int()
-		return binds[index] if index < binds.size() else key
-	for bind in binds:
-		if bind is Dictionary and (bind as Dictionary).has(key):
-			return (bind as Dictionary)[key]
+		return (binds as Array)[index] if index < (binds as Array).size() else key
 	return key
 
 
