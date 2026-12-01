@@ -73,8 +73,8 @@ func _ctx() -> Dictionary:
 
 func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 	var trace: Array = ctx["trace"]
-	for key in ConstraintPlants.overrides(spec):
-		var override: Variant = ConstraintPlants.overrides(spec)[key]
+	for key in TestPlants.overrides(spec):
+		var override: Variant = TestPlants.overrides(spec)[key]
 		match str(key):
 			"index":
 				ctx["index"] = int(override)
@@ -153,8 +153,8 @@ func test_a_planted_bump_or_order_breach_trips_its_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
-		if ConstraintPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -168,15 +168,15 @@ func test_the_corpus_matches_the_registry() -> void:
 		known.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in ConstraintPlants.all(PLANT_PATH):
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
 		names.append(name)
-		for raw_id in ConstraintPlants.expected(spec):
+		for raw_id in TestPlants.expected(spec):
 			if not known.has(str(raw_id)):
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
-		if not RolloverConstraints.SCOPES.has(ConstraintPlants.scope(spec)):
+		if not RolloverConstraints.SCOPES.has(TestPlants.scope(spec)):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
@@ -202,14 +202,14 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := ConstraintPlants.plant(PLANT_PATH, name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
 	var clean := RolloverConstraints.scan("rollover", _ctx())
-	for raw_id in ConstraintPlants.expected(spec):
+	for raw_id in TestPlants.expected(spec):
 		assert_false(_ids(clean).has(str(raw_id)), "the clean run already reported %s" % raw_id)
 	var after := RolloverConstraints.scan("rollover", _mutate(_ctx(), spec))
-	for raw_id in ConstraintPlants.expected(spec):
-		if ConstraintPlants.miss(spec):
+	for raw_id in TestPlants.expected(spec):
+		if TestPlants.miss(spec):
 			assert_false(_ids(after).has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % raw_id)
 		else:

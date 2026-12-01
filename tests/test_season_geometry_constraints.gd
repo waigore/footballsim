@@ -3,6 +3,7 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_geometry_672")
 var CACHE_DIR := TestScratch.dir("cache_geometry_672")
+const PLANT_PATH := "res://data/season_geometry_plants.json"
 const SEED := 6672
 const COMPS := ["PL", "CH"]
 
@@ -138,19 +139,19 @@ func test_a_cup_double_entry_is_reported() -> void:
 
 
 func _probe(name: String) -> void:
-	var spec := SeasonGeometryPlants.plant(name)
+	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
-	var scope := SeasonGeometryPlants.scope(spec)
-	var expected := SeasonGeometryPlants.expected(spec)
+	var scope := TestPlants.scope(spec, "league")
+	var expected := TestPlants.expected(spec)
 	var pre := _ids(SeasonGeometryConstraints.scan(scope))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
-	SeasonGeometryPlants.apply_sql(spec, "")
+	TestPlants.apply_sql(spec)
 	PLRepository.shared().invalidate()
 	var after := _ids(SeasonGeometryConstraints.scan(scope))
 	for raw_id in expected:
-		if SeasonGeometryPlants.miss(spec):
+		if TestPlants.miss(spec):
 			assert_false(after.has(str(raw_id)),
 				"the control plant was mistaken for a catch of %s" % str(raw_id))
 		else:
@@ -166,8 +167,8 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in SeasonGeometryPlants.all():
-		if SeasonGeometryPlants.miss(spec):
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec):
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
@@ -184,7 +185,7 @@ func test_the_corpus_matches_the_registry() -> void:
 			deferred.append(str(entry.get("id", "")))
 	var problems: Array = []
 	var names: Array = []
-	for spec in SeasonGeometryPlants.all():
+	for spec in TestPlants.all(PLANT_PATH):
 		var name := str(spec.get("name", ""))
 		if name == "" or names.has(name):
 			problems.append("bad or duplicate name %s" % name)
@@ -197,7 +198,7 @@ func test_the_corpus_matches_the_registry() -> void:
 				problems.append("%s: %s is not in the registry" % [name, str(raw_id)])
 			if deferred.has(str(raw_id)):
 				problems.append("%s: %s is deferred" % [name, str(raw_id)])
-		if not SeasonGeometryConstraints.SCOPES.has(SeasonGeometryPlants.scope(spec)):
+		if not SeasonGeometryConstraints.SCOPES.has(TestPlants.scope(spec, "league")):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
 
