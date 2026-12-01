@@ -71,6 +71,9 @@ static func bracket(competition_id: String) -> Array:
 	for row in LeagueCup.rounds(competition_id):
 		var rule: Dictionary = row
 		var round_id := str(rule.get("id", ""))
+		var round_venue := ""
+		if str(rule.get("host", "draw")) == "neutral":
+			round_venue = str(rule.get("venue", ""))
 		var ties: Array = []
 		for tie in PLDatabase.rows(
 				"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? "
@@ -86,6 +89,7 @@ static func bracket(competition_id: String) -> Array:
 				"pens_home": int(tie["pens_home"]),
 				"pens_away": int(tie["pens_away"]),
 				"extra_time": int(tie["extra_time"]) == 1,
+				"venue": round_venue,
 				"played": str(tie["winner_club_id"]) != "",
 			})
 		out.append({

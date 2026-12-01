@@ -99,7 +99,7 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
 	if text == "":
 		var home: Dictionary = game.engine.teams[0]["data"]
 		var away: Dictionary = game.engine.teams[1]["data"]
-		_text(c, Vector2(x + 16, y + 24), "%s IS READY" % str(home.get("stadium", "THE GROUND")).to_upper(), 13, text_col, f_bold)
+		_text(c, Vector2(x + 16, y + 24), "%s IS READY" % game.engine.venue().to_upper(), 13, text_col, f_bold)
 		_text(c, Vector2(x + 16, y + 40), "%s v %s" % [home["name"], away["name"]], 10, dim, f_med)
 		return
 	var tag: String = label

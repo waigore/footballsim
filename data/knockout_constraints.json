@@ -28,6 +28,27 @@
       "tiers": ["A", "B", "C"],
       "scope": "knockout",
       "owner": "knockout"
+    },
+    {
+      "id": "C-KO-05",
+      "text": "A round whose rule is host=draw pairs the clubs in draw order with the first club drawn at home; a differing tier never swaps the pairing, so the early FA Cup rounds no longer force the lower division club home.",
+      "tiers": ["A", "B"],
+      "scope": "knockout",
+      "owner": "knockout"
+    },
+    {
+      "id": "C-KO-06",
+      "text": "Every installed tie in a round whose rule is host=neutral carries the round's named venue on both its cup tie row and each of its fixture rows.",
+      "tiers": ["A", "B"],
+      "scope": "knockout",
+      "owner": "knockout"
+    },
+    {
+      "id": "C-KO-07",
+      "text": "A neutral tie is settled with no home-advantage term: its Poisson home and away multipliers give both clubs the same expected goals as the neutral baseline, and the watched engine turns its home advantage off.",
+      "tiers": ["A", "B"],
+      "scope": "knockout",
+      "owner": "knockout"
     }
   ]
 }

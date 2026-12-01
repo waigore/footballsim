@@ -329,8 +329,9 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	assert_eq(WikiCup.draw_note("EFLC", "PR"), "NORTH AND SOUTH POTS  ·  THE FIRST CLUB DRAWN HOSTS",
 		"the regional draw note is wrong")
 	assert_true(WikiCup.draw_note("FAC", "R1").contains("THE FIRST CLUB DRAWN HOSTS"),
-		"the first-drawn host note is missing")
-	assert_eq(WikiCup.draw_note("CS", "F"), "A NEUTRAL VENUE", "the Shield note is wrong")
+		"the FA Cup first round does not read first-drawn home")
+	assert_eq(WikiCup.draw_note("CS", "F"), "WEMBLEY STADIUM  ·  NO HOME ADVANTAGE",
+		"the Shield note is wrong")
 	assert_eq(WikiCup.draw_note("FAC", "QF"), "THE FIRST CLUB DRAWN HOSTS",
 		"the open draw note is wrong")
 	assert_eq(WikiCup.subtitle("FAC", "", {}, true), "NOT DRAWN YET",
