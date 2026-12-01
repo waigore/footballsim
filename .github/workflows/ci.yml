@@ -466,6 +466,35 @@ jobs:
         run: python tools/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
 
 
+  fouls-constraints-lint:
+    name: fouls-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_fouls_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_fouls_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_fouls_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_fouls_constraints.py --oracle scripts/sim/match_engine/fouls_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_fouls_constraints.py --alloy tools/formal/fouls/model.als
+
+
   tools-hygiene:
     name: tools-hygiene
     runs-on: ubuntu-latest

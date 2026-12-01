@@ -14,7 +14,8 @@
     "match-phase",
     "match-clock",
     "handball",
-    "added-time"
+    "added-time",
+    "fouls"
   ],
   "facts": [
     {
@@ -883,6 +884,26 @@
     {
       "id": "C-ADDED-06",
       "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-01",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-02",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-03",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-04",
+      "owner": "fouls",
       "cited_by": []
     }
   ]
