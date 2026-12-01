@@ -18,13 +18,14 @@ static var assert_on_breach := false
 static var _log: Array = []
 
 
-static func position_of(engine, team: int, pos: Vector2, ball: Vector2, line_ax: float) -> bool:
+static func position_of(engine: MatchEngine, team: int, pos: Vector2, ball: Vector2,
+		line_ax: float) -> bool:
 	var ax: float = engine.attacking_x(team, pos)
 	var ax_ball: float = engine.attacking_x(team, ball)
 	return ax > ax_ball + MARGIN_BALL and ax > engine.L * 0.5 and ax > line_ax + MARGIN_LINE
 
 
-static func audit(engine, scope: String, ctx: Dictionary = {}) -> Array:
+static func audit(engine: MatchEngine, scope: String, ctx: Dictionary = {}) -> Array:
 	if not enabled:
 		return []
 	var found: Array = []
@@ -45,7 +46,7 @@ static func audit(engine, scope: String, ctx: Dictionary = {}) -> Array:
 	return found
 
 
-static func _mark(engine, kicker: int) -> Array:
+static func _mark(engine: MatchEngine, kicker: int) -> Array:
 	var team: int = int(engine.offside_phase_team)
 	if team < 0:
 		return []
@@ -64,7 +65,7 @@ static func _mark(engine, kicker: int) -> Array:
 	return found
 
 
-static func _whistle(engine) -> Array:
+static func _whistle(engine: MatchEngine) -> Array:
 	var found: Array = []
 	for q in engine.players:
 		if bool(q.offside_flag):
@@ -72,7 +73,7 @@ static func _whistle(engine) -> Array:
 	return found
 
 
-static func _restart(engine, kind: String) -> Array:
+static func _restart(engine: MatchEngine, kind: String) -> Array:
 	var found: Array = []
 	for q in engine.players:
 		if bool(q.offside_flag):
@@ -82,7 +83,7 @@ static func _restart(engine, kind: String) -> Array:
 	return found
 
 
-static func _claim(engine, claimant: int, phase_team: int) -> Array:
+static func _claim(engine: MatchEngine, claimant: int, phase_team: int) -> Array:
 	var q = engine.by_id.get(claimant, null)
 	if q == null:
 		return []

@@ -298,7 +298,7 @@ func _offside_challenges(p: Player, carrier: Player) -> bool:
 	return _closing_speed(p, carrier) >= 0.5
 
 
-func _offside_blocks_sight(p: Player, keeper, sight_live: bool) -> bool:
+func _offside_blocks_sight(p: Player, keeper: Player, sight_live: bool) -> bool:
 	if not sight_live:
 		return false
 	if ball.pos.distance_to(keeper.pos) < 0.5:
