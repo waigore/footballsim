@@ -217,9 +217,9 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 70, "the registry should hold 70 predicates")
-	assert_eq(int(counts["checked"]), 68, "68 predicates carry a live oracle tier")
-	assert_eq(int(counts["deferred"]), 2, "two UEFA cup-tied predicates are model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 68, "every live predicate needs a family")
+	assert_eq(int(counts["checked"]), 70, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
+	assert_eq(MarketConstraints.checked_ids().size(), 70, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
