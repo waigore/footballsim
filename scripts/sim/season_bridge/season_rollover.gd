@@ -7,6 +7,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		return {"ok": false, "reason": "no_season"}
 	if season.save.status() != "complete" or season.record.fixtures.unplayed() > 0:
 		return {"ok": false, "reason": "season_open"}
+	var heal_from := str(season.save.current_date())
 	var played_index := season.save.season_index()
 	var played_label := season.save.season_label()
 	var index := played_index + 1
@@ -67,6 +68,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	MarketFinanceFlows.roll(season.save, start)
 	trace.append("finance_roll")
 	var first := season.record.fixtures.next_date("")
+	SeasonAvailability.day_tick(heal_from, first)
 	season.save.set_date(first)
 	season.save.set_matchday(season.matchday_of(first))
 	season.save.set_status("in_progress")

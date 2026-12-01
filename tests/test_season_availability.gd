@@ -92,36 +92,69 @@ func test_an_injury_persists_in_the_save_and_is_unavailable() -> void:
 	assert_eq(absences.size(), 1, "the briefing does not list the absence")
 	assert_eq(str((absences[0] as Dictionary)["label"]), "3 WEEKS", "the briefing leaked the days")
 
-func test_a_month_tick_heals_by_the_days_that_passed() -> void:
+func test_every_calendar_step_heals_by_the_elapsed_days() -> void:
 	var club := _first_club()
 	var player := _first_player(club)
 	var id := str(player["id"])
 	SeasonAvailability.injure(id, club, "2026-08-15", "ligament", 60, 1.0)
 
-	assert_eq(SeasonAvailability.month_tick("2026-08-15", "2026-08-31"), 0,
+	assert_eq(SeasonAvailability.day_tick("", "2026-08-15"), 0,
+		"a tick with no start date healed a body")
+	assert_eq(SeasonAvailability.day_tick("2026-08-15", "2026-08-18"), 0,
 		"a mid-month move healed a body")
-	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 60, "a mid-month move moved the days")
+	var row: Dictionary = SeasonAvailability.rows(club)[0]
+	assert_eq(int(row["days_left"]), 57, "a mid-month move did not take the elapsed days")
+	assert_eq(str(row["due_on"]), "2026-10-14", "the return date did not follow the days left")
 
-	SeasonAvailability.month_tick("2026-08-31", "2026-09-30")
-	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 30,
-		"the month tick did not take the elapsed days")
+	SeasonAvailability.day_tick("2026-08-18", "2026-09-14")
+	row = SeasonAvailability.rows(club)[0]
+	assert_eq(int(row["days_left"]), 30, "the next move did not take its elapsed days")
+	assert_eq(str(row["due_on"]), "2026-10-14", "the return date drifted off the days left")
 
-	SeasonAvailability.injure(id, club, "2026-10-01", "knock", 6, 1.0)
-	SeasonAvailability.month_tick("2026-10-31", "2026-11-30")
+	SeasonAvailability.day_tick("2026-09-14", "2026-10-14")
 	assert_eq(SeasonAvailability.rows(club).size(), 0, "a healed body stayed out")
 
-func test_the_recovery_rate_bends_the_month_without_jumping() -> void:
+func test_a_short_knock_is_gone_on_its_return_day() -> void:
+	var club := _first_club()
+	var player := _first_player(club)
+	var id := str(player["id"])
+	SeasonAvailability.injure(id, club, "2026-09-10", "knock", 5, 1.0)
+
+	SeasonAvailability.day_tick("2026-09-10", "2026-09-12")
+	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 3,
+		"a mid-month step skipped the elapsed days")
+	assert_true(SeasonAvailability.unavailable(club).has(id), "the knock cleared early")
+
+	SeasonAvailability.day_tick("2026-09-12", "2026-09-15")
+	assert_eq(SeasonAvailability.rows(club).size(), 0, "the knock stayed out past its return day")
+	assert_false(SeasonAvailability.unavailable(club).has(id), "the healed player is still out")
+	assert_true(_picked(StrongestXI.pick(TeamData.get_team(club)), id),
+		"the healed player is still skipped by the XI")
+
+func test_the_recovery_rate_bends_every_step() -> void:
 	var club := _first_club()
 	var player := _first_player(club)
 	var id := str(player["id"])
 	SeasonAvailability.injure(id, club, "2026-08-15", "ligament", 84, 1.2)
-	SeasonAvailability.month_tick("2026-08-31", "2026-09-30")
-	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 48,
+	SeasonAvailability.day_tick("2026-08-15", "2026-08-20")
+	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 78,
 		"a fast healer did not take the extra days")
-	SeasonAvailability.injure(id, club, "2026-09-30", "ligament", 84, 0.8)
-	SeasonAvailability.month_tick("2026-09-30", "2026-10-31")
-	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 59,
+	SeasonAvailability.injure(id, club, "2026-08-15", "ligament", 84, 0.8)
+	SeasonAvailability.day_tick("2026-08-15", "2026-08-20")
+	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 80,
 		"a slow healer healed as fast as the calendar")
+
+func test_a_leftover_injury_finishes_recovery_inside_the_next_month() -> void:
+	var club := _first_club()
+	var player := _first_player(club)
+	var id := str(player["id"])
+	SeasonAvailability.injure(id, club, "2026-08-25", "muscle", 20, 1.0)
+	SeasonAvailability.day_tick("2026-08-25", "2026-09-05")
+	assert_eq(int(SeasonAvailability.rows(club)[0]["days_left"]), 9,
+		"a month crossing skipped the elapsed days")
+	SeasonAvailability.day_tick("2026-09-05", "2026-09-14")
+	assert_eq(SeasonAvailability.rows(club).size(), 0,
+		"a leftover injury did not finish in the next month")
 
 
 func _book(club: String, player_id: String, yellow: int, red: int, matchday: int,

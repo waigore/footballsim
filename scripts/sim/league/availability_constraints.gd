@@ -3,8 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow", "rehome"]
-const WORLD_SCOPES := ["settle", "boundary", "yellow", "rehome"]
+const SCOPES := ["ban", "injury", "out", "settle", "boundary", "heal", "yellow", "rehome"]
+const WORLD_SCOPES := ["settle", "boundary", "heal", "yellow", "rehome"]
 const DOMAIN := "availability"
 
 const KIND_INJURY := "injury"
@@ -21,6 +21,8 @@ const ID_NO_STRANDED := "C-AVAIL-08"
 const ID_SERVED_ONCE := "C-AVAIL-09"
 const ID_PRINT_PITCH := "C-AVAIL-10"
 const ID_ASSOCIATION := "C-AVAIL-11"
+const ID_HEAL := "C-AVAIL-12"
+const ID_RETURN_DATE := "C-AVAIL-13"
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -53,6 +55,12 @@ static func after_boundary() -> Dictionary:
 	return _finish("boundary", _collect("boundary", ""))
 
 
+static func after_move() -> Dictionary:
+	if not audit_enabled:
+		return _skipped("heal")
+	return _finish("heal", _collect("heal", ""))
+
+
 static func after_yellow() -> Dictionary:
 	if not audit_enabled:
 		return _skipped("yellow")
@@ -79,7 +87,7 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
 		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH, ID_NO_STRANDED, ID_SERVED_ONCE, ID_PRINT_PITCH,
-		ID_ASSOCIATION]
+		ID_ASSOCIATION, ID_HEAL, ID_RETURN_DATE]
 
 
 static func breaches() -> Array:

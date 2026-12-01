@@ -31,8 +31,8 @@
     },
     {
       "id": "C-AVAIL-05",
-      "text": "After a season boundary, suspension rows survive with their matches left, injury rows are gone, and league_discipline is empty.",
-      "tiers": ["A", "C"],
+      "text": "After a season boundary, suspension rows survive with their matches left, injury rows survive with their remaining days, and league_discipline is empty.",
+      "tiers": ["A", "B", "C"],
       "scope": "boundary",
       "owner": "availability",
       "cites": ["C-ROLL-02"]
@@ -77,6 +77,20 @@
       "text": "An accumulation ban stays in its association; a red or second-yellow ban may cross one.",
       "tiers": ["A", "B", "C"],
       "scope": "rehome",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-12",
+      "text": "Every calendar advance heals each open injury by the elapsed days times its recovery rate, including a tick whose span crosses a season boundary, and deletes a row whose remaining days reach zero in that same tick.",
+      "tiers": ["A", "B", "C"],
+      "scope": "heal",
+      "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-13",
+      "text": "An injury's live return date is the save date plus its remaining days, and the player is available again once a heal tick reaches that return date.",
+      "tiers": ["A", "B", "C"],
+      "scope": "heal",
       "owner": "availability"
     }
   ]

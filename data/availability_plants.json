@@ -68,24 +68,39 @@
       ]
     },
     {
-      "name": "boundary_injury_survives",
+      "name": "heal_zero_day_injury",
       "expected": [
-        "C-AVAIL-05"
+        "C-AVAIL-12"
       ],
-      "scope": "boundary",
-      "overrides": {
-        "boundary": true
-      },
+      "scope": "heal",
       "sql": [
         {
-          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '2026-08-22', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'knock', 0, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
           "binds": [
             "club"
           ]
         }
       ],
       "alloy": {
-        "broken": "boundary_injury_survives"
+        "broken": "heal_skips_same_month"
+      }
+    },
+    {
+      "name": "injury_return_date_stale",
+      "expected": [
+        "C-AVAIL-13"
+      ],
+      "scope": "heal",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "due_date_skewed"
       }
     },
     {
