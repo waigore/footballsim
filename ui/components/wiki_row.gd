@@ -6,6 +6,7 @@ var kind := ""
 var followed := {}
 var content_epoch := -1
 var hovered := false
+var row: Dictionary = {}
 
 var _nodes: Array = []
 

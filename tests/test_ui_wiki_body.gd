@@ -82,6 +82,59 @@ func test_a_followed_club_renders_gold() -> void:
 	row.queue_free()
 
 
+func _row_text(node: Control) -> String:
+	for child in node.get_children():
+		if child is Label:
+			var text := (child as Label).text
+			if text.begins_with("R"):
+				return text
+	return ""
+
+
+func _painted_row_texts(body: WikiBody) -> Array:
+	var out: Array = []
+	for node in body._pool.items:
+		var control := node as Control
+		if not control.visible:
+			continue
+		var text := _row_text(control)
+		if text != "":
+			out.append(text)
+	return out
+
+
+func _visible_row_texts(body: WikiBody) -> Array:
+	var out: Array = []
+	for row in body.rows():
+		if str(row.get("k", "")) != "trow":
+			continue
+		var rect: Rect2 = row["rect"]
+		var top: float = rect.position.y - body.scroll
+		if top + rect.size.y < 0.0 or top > body.size.y:
+			continue
+		out.append(str((row["cells"] as Array)[0]))
+	return out
+
+
+func test_a_scrolled_body_reassigns_pooled_rows_without_stale_content() -> void:
+	var body := _body(PHONE, true)
+	var rows: Array = []
+	for i in range(24):
+		rows.append({"cells": ["R%d" % i], "target": {"page": WikiModel.TEAM, "id": "C%d" % i}})
+	body.set_page({"blocks": [{"k": "table", "cols": ["CLUB"], "widths": [1.0],
+		"text_cols": [0], "rows": rows}]}, true)
+	await get_tree().process_frame
+	assert_gt(body.max_scroll(), 0.0, "the phone table did not scroll")
+	var before := _painted_row_texts(body)
+	body.scroll_to(body.max_scroll())
+	await get_tree().process_frame
+	var expected := _visible_row_texts(body)
+	var painted := _painted_row_texts(body)
+	assert_ne(before, painted, "scrolling did not move the pooled rows")
+	assert_eq(painted, expected, "a scrolled body kept a stale row in its pool")
+	body.queue_free()
+
+
 func test_a_sticky_head_stays_pinned_while_the_table_scrolls() -> void:
 	var body := _body(PHONE)
 	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
