@@ -154,6 +154,7 @@ func refresh() -> void:
 			item["disabled"] = not can_back
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
 	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
+	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var paint_name := str(pose[2])
 	if paint_name != "" and owned.has_method(paint_name):
@@ -171,7 +172,7 @@ func refresh() -> void:
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
-	screen.pinned.queue_redraw()
+	screen.pinned.strip.settle(screen.body.pinned, vp)
 	screen.body.frozen = screen.delete_confirm_open()
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null

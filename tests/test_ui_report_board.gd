@@ -1,0 +1,162 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+const VIEWPORTS := [DESKTOP, PHONE]
+
+var sheet := LeagueReportSheet.new()
+
+
+func before_all() -> void:
+	sheet.board.names = sheet.names
+	sheet.board.hints = sheet.hints
+	add_child(sheet.report_layer())
+
+
+func after_all() -> void:
+	if is_instance_valid(sheet.board):
+		sheet.board.queue_free()
+
+
+func _fixture(played: bool = true) -> Dictionary:
+	var fx := {
+		"id": "gw01-ARS-CFC", "matchday": 1, "kickoff": "2026-08-15",
+		"kickoff_time": "15:00", "home_club_id": "ARS", "away_club_id": "CFC",
+		"home_name": "Arsenal", "away_name": "Chelsea",
+		"home_goals": 0, "away_goals": 0, "status": "pending",
+	}
+	if played:
+		fx["status"] = "played"
+		fx["home_goals"] = 2
+		fx["events"] = [
+			{"minute": 12, "kind": "goal", "club_id": "ARS", "player_name": "A. Striker"},
+			{"minute": 30, "kind": "yellow", "club_id": "CFC", "player_name": "C. Pivot"},
+		]
+	return fx
+
+
+func _single_view(played: bool = true) -> Dictionary:
+	var fx := _fixture(played)
+	return {"fixture": fx, "events": fx.get("events", []), "highlights": [],
+		"interests": [], "roundup": [], "day": "2026-08-15", "touch": false}
+
+
+func _roundup_view() -> Dictionary:
+	var first := _fixture(true)
+	return {"roundup": [{"fixture": first, "events": first.get("events", []),
+		"score": [2, 0], "played": true}], "interests": [], "day": "2026-08-15",
+		"market_news": [{"headline": "Chelsea sign a striker", "war_id": "",
+			"deal_id": "d1"}], "touch": false}
+
+
+func _open(vp: Vector2, view: Dictionary) -> Array:
+	var items: Array = sheet.layout(vp, view)
+	sheet.board.size = vp
+	return items
+
+
+func _shown(pool: Array) -> Array:
+	var out: Array = []
+	for node in pool:
+		if (node as Control).visible:
+			out.append(node)
+	return out
+
+
+func test_the_header_reads_the_scoreline_and_names_both_clubs() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, _single_view())
+		assert_true(sheet.board._home.visible, "the report lost its home name at %s" % vp)
+		assert_true(sheet.board._away.visible, "the report lost its away name at %s" % vp)
+		assert_eq(sheet.board._home.text, "Arsenal", "the home name moved at %s" % vp)
+		assert_eq(sheet.board._away.text, "Chelsea", "the away name moved at %s" % vp)
+		assert_eq(sheet.board._score.text, "2 – 0", "the scoreline read wrong at %s" % vp)
+		var clubs: Array = []
+		for zone in sheet.board.strip.name_zones():
+			clubs.append(str(zone["club_id"]))
+		assert_true(clubs.has("ARS"), "the home club has no name zone at %s" % vp)
+		assert_true(clubs.has("CFC"), "the away club has no name zone at %s" % vp)
+
+
+func test_each_event_lands_one_card_on_its_layout_rect() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, _single_view())
+		var events: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "event":
+				events.append(item)
+		var cards := _shown(sheet.board.strip._cards)
+		assert_eq(cards.size(), events.size(), "an event lost its card at %s" % vp)
+		for i in range(events.size()):
+			var rect: Rect2 = (events[i] as Dictionary)["rect"]
+			var card := cards[i] as Control
+			assert_eq(card.position, rect.position, "card %d left its rect at %s" % [i, vp])
+
+
+func test_a_roundup_row_lands_on_its_layout_rect() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, _roundup_view())
+		var rows: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "result":
+				rows.append(item)
+		var shown := _shown(sheet.board._results)
+		assert_eq(shown.size(), rows.size(), "a roundup row lost its Control at %s" % vp)
+		for i in range(rows.size()):
+			var rect: Rect2 = (rows[i] as Dictionary)["rect"]
+			var panel := shown[i] as Control
+			assert_eq(panel.position, rect.position, "row %d left its rect at %s" % [i, vp])
+			assert_eq(panel.size, rect.size, "row %d lost its size at %s" % [i, vp])
+
+
+func test_a_roundup_row_names_both_clubs() -> void:
+	_open(DESKTOP, _roundup_view())
+	var clubs: Array = []
+	for zone in sheet.names.zones:
+		clubs.append(str(zone["club_id"]))
+	for item in sheet.board.view.get("roundup", []):
+		var fx: Dictionary = (item as Dictionary).get("fixture", {})
+		assert_true(clubs.has(str(fx.get("home_club_id", ""))),
+			"the roundup home club has no name zone")
+		assert_true(clubs.has(str(fx.get("away_club_id", ""))),
+			"the roundup away club has no name zone")
+
+
+func test_a_transfer_news_line_is_a_control() -> void:
+	_open(DESKTOP, _roundup_view())
+	var shown := _shown(sheet.board._news)
+	assert_eq(shown.size(), 1, "the report lost its transfer-news line")
+	assert_true(sheet.board._head_labels.is_empty(), "a news line posed as a competition head")
+
+
+func test_a_goal_clip_adds_a_play_door_on_its_corner() -> void:
+	var view := _single_view()
+	view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker scores"}]
+	var items := _open(DESKTOP, view)
+	var doors: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "play":
+			doors.append(item)
+	assert_eq(doors.size(), 1, "the report lost its play door")
+	var shown := _shown(sheet.board._plays)
+	assert_eq(shown.size(), 1, "the play door has no Control")
+	var rect: Rect2 = (doors[0] as Dictionary)["rect"]
+	assert_eq((shown[0] as Control).position, rect.position, "the play door left its rect")
+
+
+func test_the_board_hides_the_header_when_a_roundup_opens() -> void:
+	_open(DESKTOP, _roundup_view())
+	assert_false(sheet.board._home.visible, "a roundup drew a scoreline header")
+	assert_false(sheet.board._score.visible, "a roundup drew a scoreline")
+	assert_false(sheet.board._date.visible, "a roundup drew a match date")
+
+
+func test_the_pools_are_reused_across_frames() -> void:
+	_open(DESKTOP, _roundup_view())
+	var pooled_results := sheet.board._results.size()
+	var pooled_news := sheet.board._news.size()
+	_open(DESKTOP, _single_view())
+	_open(DESKTOP, _roundup_view())
+	assert_eq(sheet.board._results.size(), pooled_results, "the result pool was rebuilt")
+	assert_eq(sheet.board._news.size(), pooled_news, "the news pool was rebuilt")

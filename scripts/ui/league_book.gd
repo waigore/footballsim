@@ -21,6 +21,8 @@ func _init() -> void:
 
 	report_sheet.hints = hints
 	report_sheet.names = names
+	report_sheet.board.hints = hints
+	report_sheet.board.names = names
 	calendar.hints = hints
 	calendar.names = names
 	podium.hints = hints
@@ -47,7 +49,7 @@ func calendar_layer() -> Control:
 
 
 func report_layer() -> Control:
-	return report_sheet.strip
+	return report_sheet.report_layer()
 
 func table_layer() -> Control:
 	return table.board
@@ -81,9 +83,6 @@ func draw_calendar_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: D
 func draw_report_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		hints: DateHints) -> void:
 	report_sheet.draw_chrome(c, vp, fonts, view, hints)
-
-func draw_report_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	report_sheet.draw_body(c, vp, fonts, items, view)
 
 
 func draw_podium_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,

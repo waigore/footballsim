@@ -124,16 +124,6 @@ static func league_head_text(competition_id: String, matchday: int,
 	return text
 
 
-static func draw_league_head(c: CanvasItem, rect: Rect2, competition_id: String,
-		matchday: int, fonts: Dictionary, stage: String = "") -> void:
-	var text := league_head_text(competition_id, matchday, stage)
-	UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 12.0),
-		text, 10, UiChrome.C_GOLD, fonts["bold"])
-	var width := UiChrome.text_width(fonts["bold"], text, 10)
-	c.draw_rect(Rect2(rect.position.x + width + 10.0, rect.position.y + 8.0,
-		maxf(rect.size.x - width - 10.0, 0.0), 1.0), Color(1, 1, 1, 0.10))
-
-
 static func distinct_competitions(fixtures: Array) -> int:
 	var ids := {}
 	for fx in fixtures:

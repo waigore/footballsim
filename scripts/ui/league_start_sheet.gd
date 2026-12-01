@@ -25,6 +25,14 @@ var cache := {}
 
 var hints := DateHints.new()
 
+var wizard_board := StartBoard.new()
+
+var load_board := StartBoard.new()
+
+var board: StartBoard = wizard_board
+
+var error_line := ""
+
 
 static func _league_groups(comps: Array) -> Array:
 	var by_country := {}
@@ -120,6 +128,15 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	y += toggle_h + ADVANCE_AFTER
 	items.append(create_item(vp, y, w, touch))
 	items.append(LeagueExtra.back_item(touch))
+	board = wizard_board
+	board.view = view
+	board.hints = hints
+	board.extras = [
+		{"label": "FIXTURES", "rect": Rect2(24.0, y - ADVANCE_AFTER - toggle_h - MODE_AFTER
+			- 8.0, w * 0.48, 10.0)},
+		{"label": "ADVANCE", "rect": Rect2(24.0, y - ADVANCE_AFTER - 8.0, w * 0.48, 10.0)},
+	]
+	board.settle(items, _field_live(view))
 	return items
 
 
@@ -174,7 +191,22 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 			"slug": str(save["slug"])})
 		y += row_h + 6.0
 	items.append(LeagueExtra.back_item(touch))
+	board = load_board
+	board.view = view
+	board.hints = hints
+	board.extras = [] if not saves.is_empty() else [{"label":
+		"No saves yet — start a New League from the menu.",
+		"rect": Rect2(24.0, HEADER + 26.0, w, 18.0)}]
+	board.settle(items, false)
 	return items
+
+
+static func _field_live(view: Dictionary) -> bool:
+	return str(view.get("focus", "")) == LeagueFieldFocus.WIZARD
+
+
+func start_layer() -> Control:
+	return board
 
 
 static func _league_badge(csv: String, uefa: String = "off") -> String:
@@ -208,100 +240,9 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 		UiChrome.text(c, Vector2(24.0, vp.y - bar - 8.0), str(view["error"]), 12,
 			UiChrome.C_DANGER, fonts["med"])
 
-func draw_wizard_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	hints.clear()
-	var bold: Font = fonts["bold"]
-	var live := str(view.get("focus", "")) == LeagueFieldFocus.WIZARD
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		var kind := str(item["kind"])
-		var id := str(item["id"])
-		if kind == "country":
-
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 10.0), str(item["label"]),
-				10, UiChrome.C_GOLD, bold)
-			c.draw_rect(Rect2(rect.position.x, rect.position.y + 14.0, rect.size.x, 1.0),
-				Color(1, 1, 1, 0.10))
-			continue
-		if kind == "caption":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y + 8.0), str(item["label"]),
-				10, UiChrome.C_DIM, bold)
-		elif id == "mode:real":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y - 8.0), "FIXTURES", 10, UiChrome.C_DIM, bold)
-		elif id == "adv:fixture_days":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y - 8.0), "ADVANCE", 10, UiChrome.C_DIM, bold)
-		if kind == "field":
-			UiChrome.text(c, Vector2(rect.position.x, rect.position.y - 8.0), "SAVE NAME", 10, UiChrome.C_DIM, bold)
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_GOLD, 1)
-			var value := str(item["value"])
-			UiChrome.text(c, Vector2(rect.position.x + 10.0, rect.position.y + 25.0),
-				value if value != "" else SAVE_NAME, 15,
-				UiChrome.C_TEXT if value != "" else UiChrome.C_DIM, bold)
-			LeagueFieldFocus.caret(c, rect, value, bold, 15, live)
-		elif kind == "choice":
-			var chosen := bool(item["selected"])
-			UiChrome.panel(c, cache, rect,
-				UiChrome.C_GOLD.darkened(0.1) if chosen else UiChrome.C_PANEL, 6,
-				UiChrome.C_GOLD if chosen else UiChrome.C_BORDER, 1)
-			UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 5.0, str(item["label"]), 12,
-				Color(0.06, 0.06, 0.05) if chosen else UiChrome.C_TEXT, bold)
-		elif kind == "button":
-			UiChrome.button(c, cache, rect, str(item["label"]), bold, bool(item.get("primary", false)))
-		elif kind == "switch":
-			_draw_switch(c, rect, item, bold, cache)
-
-
-static func _draw_switch(c: CanvasItem, rect: Rect2, item: Dictionary, bold: Font,
-		panel_cache: Dictionary) -> void:
-	c.draw_rect(Rect2(rect.position.x, rect.position.y, 3.0, rect.size.y), UiChrome.C_GOLD)
-	UiChrome.panel(c, panel_cache, rect, UiChrome.C_PANEL, 6, UiChrome.C_BORDER, 1)
-	UiChrome.text(c, Vector2(rect.position.x + 14.0, rect.position.y + rect.size.y * 0.5 + 4.0),
-		str(item["label"]), 11, UiChrome.C_TEXT, bold)
-	var track := Rect2(rect.end.x - 62.0, rect.position.y + rect.size.y * 0.5 - 10.0, 46.0, 20.0)
-	var on := bool(item.get("selected", false))
-	UiChrome.panel(c, panel_cache, track,
-		UiChrome.C_GOLD.darkened(0.1) if on else UiChrome.C_PANEL_LIGHT,
-		9, UiChrome.C_GOLD if on else UiChrome.C_BORDER, 1)
-	c.draw_circle(track.position + Vector2(32.0 if on else 13.0, 10.0), 7.0,
-		Color(0.06, 0.06, 0.05) if on else UiChrome.C_DIM)
-
-
-func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, _view: Dictionary,
+func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
 	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
-		bool(_view.get("touch", false)), false)
-
-func draw_load_body(c: CanvasItem, vp: Vector2, fonts: Dictionary, items: Array, view: Dictionary) -> void:
-	hints.clear()
-	var bold: Font = fonts["bold"]
-	var med: Font = fonts["med"]
-	if (view.get("saves", []) as Array).is_empty():
-		UiChrome.text(c, Vector2(24.0, HEADER + 34.0),
-			"No saves yet — start a New League from the menu.", 13, UiChrome.C_SOFT, med)
-	for item in items:
-		var rect: Rect2 = item["rect"]
-		if str(item["kind"]) == "save_row":
-			var save: Dictionary = item["save"]
-			UiChrome.panel(c, cache, rect, UiChrome.C_PANEL, 6)
-			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5 - 3.0),
-				str(save["name"]), 14, UiChrome.C_TEXT, bold)
-			var current := str(save.get("current_date", ""))
-			var dated: String = FixtureCalendar.day_label(current)
-			var leagues := _league_badge(str(save.get("competitions", "PL")), str(save.get("uefa", "off")))
-			var status := status_label(str(save.get("status", "")))
-			var line: String = "%s · %s · %s" % [dated, status, leagues] \
-				if dated != "" else "%s · %s" % [status, leagues]
-			UiChrome.text(c, Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5 + 12.0),
-				line, 10, UiChrome.C_DIM, med)
-			if current != "":
-				hints.add(DateHints.strip(med, dated,
-					Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.5 + 12.0), 10),
-					current)
-		elif str(item["kind"]) == "delete":
-			UiChrome.panel(c, cache, rect, UiChrome.C_DANGER.darkened(0.35), 5, UiChrome.C_DANGER, 1)
-			UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 5.0,
-				"X", 13, UiChrome.C_TEXT, bold)
-		elif str(item["kind"]) == "button":
-			UiChrome.button(c, cache, rect, str(item["label"]), bold, bool(item.get("primary", false)))
+		bool(view.get("touch", false)), false)
 
 # gd-tools: no cover end
