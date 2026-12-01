@@ -28,6 +28,7 @@ suites = [
   "test_engine_rules.gd",
   "test_match_stats.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The readings a match summary carries: the frame a shot struck, the pass a
@@ -526,6 +527,7 @@ suites = [
   "test_lineup_constraints.gd",
   "test_strongest_xi.gd",
   "test_season_availability.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -607,6 +609,7 @@ suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The fixtures domain (#675): the unique key, the save-wide date exclusivity
@@ -999,6 +1002,19 @@ suites = [
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
 # association-trained count, the force floor and the club page's list block.
+[domains.team_data]
+suites = [
+  "test_pl_seed.gd",
+  "test_pl_stats.gd",
+  "test_pl_competitions.gd",
+  "test_kits.gd",
+  "test_managers.gd",
+  "test_poisson_model.gd",
+  "test_pre_match.gd",
+  "test_squad_list.gd",
+  "test_keeper_stand_in.gd",
+]
+
 [domains.squad_list]
 suites = [
   "test_squad_list.gd",
@@ -1156,6 +1172,38 @@ suites = [
   "test_market_constraints.gd",
   "test_squad_list.gd",
 ]
+
+# The keeper slot (#792) is one cross-cutting behaviour: the XI names the
+# keeper, the engine reads it from the slot, and a stand-in takes the gloves.
+# These files ride the lean domains whose suites actually exercise them, ahead
+# of the broad wildcards, so the tier-1 job stays inside its five minutes.
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "substitutions_constraints"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "team_data"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "match_laws"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "pre_match"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
 
 # Family oracle shells (#861): first so a registry-helper extract beats every
 # domain wildcard and stays on the lean constraints_seam suite set.
@@ -1646,6 +1694,12 @@ domain = "goal_clips"
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
+
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
@@ -2716,6 +2770,12 @@ domain = "rollover_constraints"
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
 
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
+
 [[rules]]
 match = "tests/test_substitutions_constraints.gd*"
 domain = "substitutions_constraints"
@@ -3318,6 +3378,23 @@ domain = "leaf_text"
 [[rules]]
 match = "tests/test_ui_leaf_text.gd*"
 domain = "leaf_text"
+
+# The pooled board nodes every sheet builds through: the tail hide, the styled
+# plate, the pooled leaf, and the chip pair. Its suite proves the pool and plate
+# shape and that no board copies the helpers back; the surfaces that mount those
+# boards ride their own domains.
+[domains.board_pool]
+suites = [
+  "test_ui_board_pool.gd",
+]
+
+[[rules]]
+match = "scripts/ui/board_pool.gd*"
+domain = "board_pool"
+
+[[rules]]
+match = "tests/test_ui_board_pool.gd*"
+domain = "board_pool"
 
 # The painted confirm the quit and delete questions shared, retired for
 # ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still

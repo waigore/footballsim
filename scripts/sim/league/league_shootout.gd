@@ -15,19 +15,21 @@ static func ordered(entries: Array) -> Array:
 
 static func xi_takers(club_id: String) -> Array:
 	var team := TeamData.get_team(club_id)
+	var starters: Array = team.get("starters", [])
+	var keeper: Variant = KeeperNomination.pick(starters)
+	var keeper_id := ""
+	if keeper is Dictionary:
+		keeper_id = str((keeper as Dictionary).get("id", ""))
 	var outfield: Array = []
-	var keeper := {}
-	for raw in team.get("starters", []):
+	for raw in starters:
 		if not raw is Dictionary:
 			continue
 		var p: Dictionary = raw
-		if str(p.get("pos", "")) == "GK" or str(p.get("role", "")) == "GK":
-			if keeper.is_empty():
-				keeper = p
+		if keeper_id != "" and str(p.get("id", "")) == keeper_id:
 			continue
 		outfield.append(p)
 	var out := ordered(outfield)
-	if not keeper.is_empty():
+	if keeper is Dictionary:
 		out.append(keeper)
 	return out
 

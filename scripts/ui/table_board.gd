@@ -49,10 +49,10 @@ func settle(items: Array, reading: String) -> void:
 				var chip: Panel = _chip(used["chip"])
 				used["chip"] += 1
 				_show_chip(chip, rect, item)
-	_hide_from(_rows, used["row"])
-	_hide_from(_heads, used["head"])
-	_hide_from(_captions, used["caption"])
-	_hide_from(_chips, used["chip"])
+	BoardPool.hide_tail(_rows, used["row"])
+	BoardPool.hide_tail(_heads, used["head"])
+	BoardPool.hide_tail(_captions, used["caption"])
+	BoardPool.hide_tail(_chips, used["chip"])
 
 
 func name_zones() -> Array:
@@ -106,23 +106,15 @@ func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
 	chip.position = rect.position
 	chip.size = rect.size
 	var on := bool(item.get("selected", false))
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
-	box.set_corner_radius_all(CHIP_RADIUS)
-	box.border_color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
-	box.set_border_width_all(1)
-	chip.add_theme_stylebox_override("panel", box)
+	chip.add_theme_stylebox_override("panel", BoardPool.plate(
+		UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel"), CHIP_RADIUS,
+		UiTheme.color(&"gold") if on else UiTheme.color(&"border")))
 	var label := chip.get_node("Text") as Label
 	label.text = str(item.get("label", ""))
 	label.position = Vector2.ZERO
 	label.size = rect.size
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
 	WikiText.fill_color(label, UiTheme.color(&"ink") if on else UiTheme.color(&"soft"))
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _row(index: int) -> TableRow:

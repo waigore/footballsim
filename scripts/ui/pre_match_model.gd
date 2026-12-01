@@ -45,6 +45,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	return {
 		"home": home, "away": away,
 		"home_xi": home_xi, "away_xi": away_xi,
+		"home_stand_in": _stand_in(home_xi), "away_stand_in": _stand_in(away_xi),
 		"home_captain": _captain(home_xi), "away_captain": _captain(away_xi),
 		"home_absences": _absences(home_id, competition_id, stage) if live else [],
 		"away_absences": _absences(away_id, competition_id, stage) if live else [],
@@ -76,6 +77,13 @@ static func _absences(club_id: String, competition_id: String, stage: String) ->
 			continue
 		out.append(row)
 	return out
+
+
+static func _stand_in(xi: Array) -> String:
+	var picked: Variant = KeeperNomination.pick(xi)
+	if picked == null or KeeperNomination.is_keeper(picked):
+		return ""
+	return str((picked as Dictionary).get("name", ""))
 
 
 static func _captain(xi: Array) -> String:

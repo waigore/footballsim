@@ -36,7 +36,8 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	_build_squads()
 	for t in range(2):
 		SubstitutionsConstraints.audit("kickoff",
-			SubstitutionsConstraints.state_of(teams[t], bench_rules))
+			SubstitutionsConstraints.state_of(teams[t], bench_rules,
+				{"keeper_on": _gk_of(t) != null}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
@@ -111,6 +112,10 @@ func tick() -> void:
 	clock += DT
 	flash = maxf(0.0, flash - DT * 2.0)
 	_update_referee(DT)
+	if phase == "restart" or phase == "goal" or phase == "half_time" \
+			or phase == "et_break" or phase == "shootout":
+		for t in range(2):
+			_cover_goal(t)
 	if not directed:
 		manager.tick(DT)
 
@@ -219,7 +224,7 @@ func _end_match() -> void:
 	for t in range(2):
 		SubstitutionsConstraints.audit("full_time",
 			SubstitutionsConstraints.state_of(teams[t], bench_rules,
-				{"extra_time": et_grant_done}))
+				{"extra_time": et_grant_done, "keeper_on": _gk_of(t) != null}))
 	if winner < 0 and int(score[0]) != int(score[1]):
 		winner = 0 if int(score[0]) > int(score[1]) else 1
 

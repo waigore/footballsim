@@ -14,7 +14,8 @@ func _grant_extra_time_bench() -> void:
 		if extra_window:
 			teams[t]["window_limit"] = int(teams[t]["window_limit"]) + 1
 		SubstitutionsConstraints.audit("et_start",
-			SubstitutionsConstraints.state_of(teams[t], bench_rules, {"extra_time": true}))
+			SubstitutionsConstraints.state_of(teams[t], bench_rules,
+				{"extra_time": true, "keeper_on": _gk_of(t) != null}))
 
 
 func _tick_substitutions() -> void:
@@ -25,6 +26,51 @@ func _tick_substitutions() -> void:
 			continue
 		if _gk_of(t) == null and not _bench_keeper(t).is_empty():
 			_make_substitution(t, true)
+
+
+func _cover_goal(t: int) -> bool:
+	if _gk_of(t) != null:
+		return false
+	var before_subs := int(teams[t]["subs_made"])
+	var before_windows := int(teams[t]["windows_used"])
+	if int(teams[t]["subs_left"]) > 0 and not _bench_keeper(t).is_empty():
+		if _make_substitution(t, true):
+			_audit_cover(t, "bench_keeper", before_subs, before_windows)
+			return true
+	if _promote_stand_in(t):
+		_audit_cover(t, "stand_in", before_subs, before_windows)
+		return true
+	return false
+
+
+func _promote_stand_in(t: int) -> bool:
+	var on_field: Array = []
+	for p in players:
+		if p.team == t and not p.is_gk and not p.sent_off:
+			on_field.append(p)
+	var chosen: Variant = KeeperNomination.stand_in(on_field)
+	if chosen == null:
+		return false
+	var p = chosen
+	p.is_gk = true
+	p.pos_label = "GK"
+	p.base = TeamData.formation_slot(teams[t]["data"], "GK")
+	p.target = p.base
+	_touch_squad()
+	_emit("stand_in_keeper", "STAND-IN KEEPER · %s ON THE GLOVES" % p.name, t, p,
+		{"reason": "stand_in"})
+	return true
+
+
+func _audit_cover(t: int, kind: String, before_subs: int, before_windows: int) -> void:
+	var extra := {
+		"keeper_on": _gk_of(t) != null,
+		"cover_kind": kind,
+		"cover_changes": int(teams[t]["subs_made"]) - before_subs,
+		"cover_windows": int(teams[t]["windows_used"]) - before_windows,
+	}
+	SubstitutionsConstraints.audit("removal",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, extra))
 
 
 func sub_window_available(t: int, at_half_time: bool = false) -> bool:
