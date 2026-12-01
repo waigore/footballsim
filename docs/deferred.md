@@ -19,6 +19,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04..30-10; #753/#780–#784 |
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20; #454/#581 |
 | Cups + pools; rail; draw reveal; FA Cup first-drawn | DR-20261128-17..36; DR-20261201-04; #455–#850 |
+| Neutral cup venues + no home edge | `match_venue.gd`; C-KO-05..07; #845/#855/#860 |
 | UEFA sim/hub; pots; lists; List A reopen | DR-20261128-15..38; DR-20261130-07; #481 |
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
 | Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06..09 |
@@ -35,16 +36,15 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Neutral cup venues + no home edge | DR-20261201-04; #845; label-only |
-| 2 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
-| 3 | Painted cup bracket tree | UX Cups Ahead; rail ships |
+| 1 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
+| 2 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
 
 Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Neutral cup venues + no home edge** (#845) — named
-`host:neutral` grounds, no home edge, neutral chrome.
+**Native match hot loop** (DR-20261123-02) — keep the watched tick in
+GDScript until a native path can hold the census floor.
 
 ## Out of scope / blocked
 
