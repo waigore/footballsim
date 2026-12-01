@@ -15,6 +15,9 @@ what the player watched instead of drawing the decider again.
 | C-KO-02 | A watched deciding leg plays extra time only when its round's rule allows it, takes kicks at ninety only in a round without extra time, never does either in a first leg, and only when the aggregate before it is level. | A, B |
 | C-KO-03 | A deciding leg's fixture row and its tie row name the same 120-minute score, extra-time flag, shootout score and winner. | A |
 | C-KO-04 | Shootout takers are the players on the pitch at the final whistle, best first with the keeper last, each takes once before any repeat, a short side takes no extra kick, and the auto path names takers from the club's own XI with the same per-taker chance. | A, B, C |
+| C-KO-05 | A round whose rule is host=draw pairs the clubs in draw order with the first club drawn at home; a differing tier never swaps the pairing, so the early FA Cup rounds no longer force the lower division club home. | A, B |
+| C-KO-06 | Every installed tie in a round whose rule is host=neutral carries the round's named venue on both its cup tie row and each of its fixture rows. | A, B |
+| C-KO-07 | A neutral tie is settled with no home-advantage term: its Poisson home and away multipliers give both clubs the same expected goals as the neutral baseline, and the watched engine turns its home advantage off. | A, B |
 
 ## Checker
 
@@ -31,5 +34,11 @@ Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 Tier B is `tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`;
 the broken variants re-draw a decided result and let a repeat taker jump the
 queue.
+
+Hosting reads the round's fresh rule row, not the cached repository, so a plant
+can mutate `competition.rules` and trip `C-KO-05`. `LeagueCup.host_order` owns
+the draw-order pairing, `LeagueCupTie.install_round` stamps the venue on the tie
+and its fixtures, and `LeagueCupTie.neutral_modifiers` flattens the Poisson
+home edge for a neutral round.
 
 Do not carry IDs in `.gd` comments; the registry is the machine view.

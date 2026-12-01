@@ -194,7 +194,7 @@ func _goal_line_out(defending_team: int) -> void:
 	else:
 		_start_restart("goal_kick", defending_team, Vector2(goal_x, W * 0.5))
 
-func _offside(p) -> void:
+func _offside(p, reason: String = "play") -> void:
 	if not p.offside_flag:
 		return
 	stats[p.team]["offsides"] += 1
@@ -205,7 +205,7 @@ func _offside(p) -> void:
 	_clear_offside()
 	var spot: Vector2 = p.pos
 	_start_restart("free_kick", 1 - p.team, spot, 1.0, true)
-	MatchPhaseOffside.audit(self, "whistle")
+	MatchPhaseOffside.audit(self, "whistle", {"player": p.id, "reason": reason})
 
 func _update_possession(dt: float) -> void:
 	if ball.owner_id >= 0:

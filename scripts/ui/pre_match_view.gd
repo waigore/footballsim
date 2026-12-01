@@ -105,12 +105,12 @@ func _build() -> void:
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
 
-	_title = _label("Title", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_title = LeafText.label("Title", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_title.text = "PRE-MATCH"
 	_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_title)
 
-	_caption = _label("Caption", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_caption = LeafText.label("Caption", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_caption)
 
@@ -128,11 +128,11 @@ func _build() -> void:
 		news_box.border_color = Color(1.0, 1.0, 1.0, 0.10)
 		_news.add_theme_stylebox_override("panel", news_box)
 	add_child(_news)
-	_news_title = _label("NewsTitle", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_news_title = LeafText.label("NewsTitle", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_news_title.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_news_title)
 	for i in range(NEWS_LINES):
-		var line := _label("NewsLine%d" % i, 11, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var line := LeafText.label("NewsLine%d" % i, 11, HORIZONTAL_ALIGNMENT_LEFT, false)
 		line.add_theme_color_override("font_color", UiTheme.color(&"text"))
 		add_child(line)
 		_news_lines.append(line)
@@ -143,11 +143,11 @@ func _build() -> void:
 		add_child(door)
 		_doors[id] = door
 
-	_bar_caption = _label("BarCaption", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_bar_caption = LeafText.label("BarCaption", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_bar_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_bar_caption)
 
-	_bar_keys = _label("BarKeys", 10, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_bar_keys = LeafText.label("BarKeys", 10, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_bar_keys.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_bar_keys)
 
@@ -192,10 +192,10 @@ func _place_header(vp: Vector2) -> void:
 	var line := ""
 	if room >= 60.0:
 		line = LeagueColumns.fit_name(_kicker(), bold, 10, room)
-	_place(_title, Vector2(136.0, 36.0), 16, title_w + 8.0)
+	LeafText.place(_title, Vector2(136.0, 36.0), 16, title_w + 8.0)
 	_caption.text = line
 	_caption.visible = line != ""
-	_place(_caption, Vector2(title_end, 34.0), 10, maxf(vp.x - EDGE - right - title_end, 0.0))
+	LeafText.place(_caption, Vector2(title_end, 34.0), 10, maxf(vp.x - EDGE - right - title_end, 0.0))
 	_rule.position = Vector2(EDGE, HEADER - 8.0)
 	_rule.size = Vector2(maxf(vp.x - 2.0 * EDGE, 0.0), 1.0)
 
@@ -233,7 +233,7 @@ func _place_news(geo: Dictionary) -> void:
 	_news.size = rect.size
 	var news: Dictionary = sheet.view.get("news", {})
 	_news_title.text = "◈ " + str(news.get("title", ""))
-	_place(
+	LeafText.place(
 		_news_title,
 		Vector2(rect.position.x + 12.0, rect.position.y + 16.0),
 		10,
@@ -245,7 +245,7 @@ func _place_news(geo: Dictionary) -> void:
 		line.visible = i < lines.size()
 		if line.visible:
 			line.text = str(lines[i])
-			_place(
+			LeafText.place(
 				line,
 				Vector2(rect.position.x + 118.0, rect.position.y + 16.0 + float(i) * 14.0),
 				11,
@@ -266,10 +266,10 @@ func _place_bar(vp: Vector2) -> void:
 		caption = LeagueColumns.fit_name(caption, UiTheme.bold(), 10, room)
 	_bar_caption.text = caption
 	_bar_caption.visible = caption != ""
-	_place(_bar_caption, Vector2(EDGE, bar_y + 22.0), 10, room)
+	LeafText.place(_bar_caption, Vector2(EDGE, bar_y + 22.0), 10, room)
 	_bar_keys.visible = not bool(sheet.touch)
 	_bar_keys.text = "ENTER  %s   ·   ESC  BACK" % kick_label
-	_place(_bar_keys, Vector2(EDGE, bar_y + 38.0), 10, room)
+	LeafText.place(_bar_keys, Vector2(EDGE, bar_y + 38.0), 10, room)
 
 
 func all_buttons() -> Array:
@@ -294,22 +294,3 @@ func set_mouse(p: Vector2) -> void:
 	var hit_id := hit(p)
 	for id in _doors:
 		(_doors[id] as PickerDoor).set_hover(hit_id == id)
-
-
-func _place(label: Label, baseline: Vector2, px: int, width: float) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
-
-
-func _label(node_name: String, px: int, align: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.horizontal_alignment = align
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label

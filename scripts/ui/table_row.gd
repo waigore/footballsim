@@ -27,11 +27,11 @@ func _init() -> void:
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_band.visible = false
 	add_child(_band)
-	_pos = _label("Pos", POS_SIZE, false)
+	_pos = LeafText.label("Pos", POS_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	add_child(_pos)
-	_club = _label("Club", CLUB_WIDE, true)
+	_club = LeafText.label("Club", CLUB_WIDE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	add_child(_club)
-	_empty = _label("Empty", EMPTY_SIZE, false)
+	_empty = LeafText.label("Empty", EMPTY_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_empty.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	_empty.visible = false
 	add_child(_empty)
@@ -138,7 +138,7 @@ func _hide_pips(used: int) -> void:
 
 func _num(index: int) -> Label:
 	while _nums.size() <= index:
-		var label := _label("Num%d" % _nums.size(), NUM_SIZE, false)
+		var label := LeafText.label("Num%d" % _nums.size(), NUM_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 		add_child(label)
 		_nums.append(label)
 	return _nums[index] as Label
@@ -163,16 +163,6 @@ func _pip(index: int) -> Dictionary:
 		_pips.append({"panel": panel, "label": label})
 	return _pips[index] as Dictionary
 
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
-	return label
 
 
 static func _box(fill: Color, radius: int, edge: Color, width: int) -> StyleBoxFlat:

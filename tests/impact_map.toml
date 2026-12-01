@@ -183,6 +183,22 @@ suites = [
   "test_league_panel_ui.gd",
 ]
 
+# FA Cup first-ball home + named neutrals (#843): hosting rules, venue stamp,
+# neutral engine edge and the HUD/encyclopedia notes. Keeps tier 1 inside five
+# minutes while covering the engine and HUD lines the cup_ui domain alone misses.
+[domains.cup_hosting]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_decider.gd",
+  "test_extra_time.gd",
+  "test_league_cups.gd",
+  "test_impact_map.gd",
+  "test_league_cup_ui.gd",
+  "test_engine_rules.gd",
+  "test_hud_chrome.gd",
+  "test_pre_match.gd",
+]
+
 # The League's stats screen as a Control tree (#514): the sheet, its board and
 # the suites that mount or click through it. Narrow so a stats edit does not
 # ride the whole 40-suite league domain and blow the tier-1 budget.
@@ -535,15 +551,23 @@ suites = [
 ]
 
 # The seam (#676): the shared registry checker, the ownership map, the oracle
-# dispatch and the named breach record. One small set so a seam edit runs every
-# domain oracle it can move.
+# dispatch and the named breach record. Every family oracle suite, and only
+# those, so a seam or registry-helper edit stays inside the tier-1 budget.
 [domains.constraints_seam]
 suites = [
-  "test_rollover_constraints.gd",
-  "test_substitutions_constraints.gd",
+  "test_constraint_registry.gd",
+  "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
+  "test_interest_constraints.gd",
+  "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_offside.gd",
+  "test_match_report_constraints.gd",
+  "test_rollover_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_substitutions_constraints.gd",
 ]
 
 # Shared named-plant corpus loader (#676): every constraint suite that reads
@@ -588,7 +612,6 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -597,7 +620,6 @@ suites = [
 [domains.availability_constraints]
 suites = [
   "test_availability_constraints.gd",
-  "test_availability_fuzz.gd",
   "test_season_availability.gd",
 ]
 
@@ -615,7 +637,6 @@ suites = [
 [domains.match_report_constraints]
 suites = [
   "test_match_report_constraints.gd",
-  "test_match_report_fuzz.gd",
   "test_league_rules.gd",
   # Standings skip TIE-stage legs; the table-order suite pins that filter.
   "test_league_table_order.gd",
@@ -648,9 +669,6 @@ suites = [
 suites = [
   "test_interest_constraints.gd",
   "test_league_interest.gd",
-  "test_league_cup_ui.gd",
-  "test_league_europe_ui.gd",
-  "test_league_sheets.gd",
 ]
 
 # The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
@@ -689,7 +707,6 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_match_offside.gd",
-  "test_match_phase_fuzz.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
 ]
@@ -1096,6 +1113,139 @@ suites = [
   "test_market_constraints.gd",
   "test_squad_list.gd",
 ]
+
+# Family oracle shells (#861): first so a registry-helper extract beats every
+# domain wildcard and stays on the lean constraints_seam suite set.
+[[rules]]
+match = "scripts/sim/league/availability_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/geometry_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/interest_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/match_report_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/rollover_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/market/market_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_offside.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitutions_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "tests/test_constraint_registry.gd*"
+domain = "constraints_seam"
+
+# FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
+# engine home-edge edits off the league / wiki / match_engine / market_ffp
+# catch-alls so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/match_venue.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/cup_tie_card.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_banners_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_commentary.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_top_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/knockout_hosting.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "cup_hosting"
 
 # FFP sanctions surfaces (#775): ahead of market_ui / goal_clips / wiki /
 # squad_quota / youth_intake so a sanctions edit stays on market_ffp inside
@@ -1721,6 +1871,13 @@ domain = "match_report_constraints"
 # catch-all. Interest owns the install re-sync; fixtures still scan in-process.
 [[rules]]
 match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "knockout_constraints"
+
+# The shared cup helpers (host order, neutrality, venues) read by the draw, the
+# installer and the oracle: keep a helper edit on the knockout domain (seven
+# suites) instead of the whole league group.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
 domain = "knockout_constraints"
 
 # Season availability and the pre-match briefing (#155–#157): the absence model,
@@ -2994,6 +3151,29 @@ domain = "wiki"
 [[rules]]
 match = "ui/components/**"
 domain = "ui_theme"
+
+# The pooled leaf text every card and briefing paints through. Its suite proves
+# the label shape, the baseline placement and that no surface copies the helpers
+# back; the surfaces that mount it ride their own domains.
+[domains.leaf_text]
+suites = [
+  "test_ui_leaf_text.gd",
+]
+
+# The leaf text reads its fonts straight from the theme, so the two domains
+# cross-run: a leaf edit proves the theme still resolves, and a theme edit
+# proves the leaf still lands on it.
+[[rules]]
+match = "scripts/ui/leaf_text.gd*"
+domain = "ui_theme"
+
+[[rules]]
+match = "scripts/ui/ui_theme.gd*"
+domain = "leaf_text"
+
+[[rules]]
+match = "tests/test_ui_leaf_text.gd*"
+domain = "leaf_text"
 
 # The painted confirm the quit and delete questions shared, retired for
 # ui/components/confirm_sheet.gd (#514). The rule stays so the deletion still

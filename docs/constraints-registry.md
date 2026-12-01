@@ -16,6 +16,7 @@ rule, and knockout adds the watched decider.
 | `tools/check_<domain>_constraints.py` | Thin CLIs |
 | `tools/check_constraints_all.py` | Cross-domain pass |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
+| `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 
 ## Registry shape
 

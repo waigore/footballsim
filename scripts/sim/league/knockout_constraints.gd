@@ -9,6 +9,9 @@ const ID_ONE := "C-KO-01"
 const ID_RULE := "C-KO-02"
 const ID_READ := "C-KO-03"
 const ID_TAKERS := "C-KO-04"
+const ID_DRAW := "C-KO-05"
+const ID_VENUE := "C-KO-06"
+const ID_NEUTRAL := "C-KO-07"
 
 static var assert_on_breach := false
 
@@ -23,6 +26,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	var found: Array = []
 	for part in [_aggregate_owned(), _rule_respected(), _readings_agree(), _auto_xi_law()]:
 		found.append_array(part)
+	found.append_array(KnockoutHosting.scan())
 	return _finish(scope, found)
 
 
@@ -351,24 +355,11 @@ static func deferred() -> Array:
 
 
 static func registry_counts() -> Dictionary:
-	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var parsed: Variant = JSON.parse_string(
-		FileAccess.get_file_as_string("res://data/knockout_constraints.json"))
-	if parsed is Dictionary:
-		for entry in (parsed as Dictionary).get("predicates", []):
-			if not entry is Dictionary:
-				continue
-			out["total"] = int(out["total"]) + 1
-			var tiers: Array = (entry as Dictionary).get("tiers", [])
-			var ahead := tiers.has("C") and not tiers.has("A") \
-				and (entry as Dictionary).get("deferred") is Dictionary
-			var key := "deferred" if tiers.is_empty() or ahead else "checked"
-			out[key] = int(out[key]) + 1
-	return out
+	return ConstraintRegistry.counts("knockout")
 
 
 static func checked_ids() -> Array:
-	return [ID_ONE, ID_RULE, ID_READ, ID_TAKERS]
+	return [ID_ONE, ID_RULE, ID_READ, ID_TAKERS, ID_DRAW, ID_VENUE, ID_NEUTRAL]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
@@ -378,18 +369,8 @@ static func _finish(scope: String, found: Array) -> Dictionary:
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "knockout constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
-	return {"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
-		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size()}
+	return ConstraintRegistry.report(scope, unique, counts)
 
 
 static func _unique(found: Array) -> Array:
-	var out: Array = []
-	var seen := {}
-	for item in found:
-		var key := "%s|%s" % [str(item.get("id", "")), str(item.get("detail", ""))]
-		if seen.has(key):
-			continue
-		seen[key] = true
-		out.append(item)
-	return out
+	return ConstraintBreaches.unique(found)

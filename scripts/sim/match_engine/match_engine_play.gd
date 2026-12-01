@@ -75,7 +75,10 @@ func _move_players(dt: float) -> void:
 
 		var intensity := clampf(vl / maxf(1.0, p.spd_max), 0.0, 1.0)
 		var per_sec := 0.00055 + intensity * intensity * 0.0026
-		var drain: float = per_sec * dt * p.drain_phy * (0.96 if p.team == home_team else 1.02)
+		var venue_drain: float = 1.0
+		if not neutral_venue:
+			venue_drain = 0.96 if p.team == home_team else 1.02
+		var drain: float = per_sec * dt * p.drain_phy * venue_drain
 		p.stamina = maxf(0.25, p.stamina - drain)
 
 		p.pos.x = clampf(p.pos.x, -3.0, L + 3.0)
@@ -216,6 +219,7 @@ func _ball_interactions(dt: float) -> void:
 				if rng.randf() < HANDBALL_P:
 					_award_handball(q)
 					break
+				var phase: Dictionary = offside_keep_snapshot()
 				var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
 				if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
 					defl = Vector2(teams[q.team]["dir"], rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
@@ -229,6 +233,8 @@ func _ball_interactions(dt: float) -> void:
 				q.cooldown = 0.5
 				_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 				_flash(0.35)
+				if not phase.is_empty():
+					MatchPhaseOffside.audit(self, "keep", phase)
 				break
 
 	if ball.owner_id < 0 and ball.loose_t > 1.2:
@@ -284,9 +290,14 @@ func _check_offside_involvement() -> void:
 	var keeper = _gk_of(1 - t)
 	var sight_live: bool = keeper != null and not keeper.sent_off and is_attacking_third(t, ball.pos)
 	for p in flagged:
-		if _offside_challenges(p, carrier) or _offside_blocks_sight(p, keeper, sight_live) \
-				or _offside_blocks_run(p, t):
-			_offside(p)
+		if _offside_challenges(p, carrier):
+			_offside(p, "challenge")
+			return
+		if _offside_blocks_sight(p, keeper, sight_live):
+			_offside(p, "sight")
+			return
+		if _offside_blocks_run(p, t):
+			_offside(p, "run")
 			return
 
 

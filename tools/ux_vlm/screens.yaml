@@ -60,6 +60,7 @@ screens:
       - scripts/ui/team_select.gd
       - scripts/ui/picker_view.gd
       - scripts/ui/picker_view_layout.gd
+      - scripts/ui/leaf_text.gd
       - ui/components/picker_door.gd
       - ui/components/picker_card.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
@@ -72,6 +73,7 @@ screens:
       - scripts/ui/pre_match.gd
       - scripts/ui/pre_match_view.gd
       - scripts/ui/pre_match_side.gd
+      - scripts/ui/leaf_text.gd
       - scripts/ui/pre_match_host.gd
       - scripts/ui/pre_match_model.gd
       - scripts/ui/pre_match_pitch.gd
@@ -180,6 +182,14 @@ screens:
       # The one shared reading size and density floor for every non-match sheet
       # (#803): a change here moves the type on this surface.
       - scripts/ui/chrome_density.gd
+      # The cup cards and the hub fixture row ride it as well: both paint their
+      # leaves through the pooled text (leaf_text.gd).
+      - scripts/ui/cup_list.gd
+      - scripts/ui/cup_card.gd
+      - scripts/ui/cup_tie_list.gd
+      - scripts/ui/cup_tie_card.gd
+      - scripts/ui/leaf_text.gd
+      - ui/components/plan_row.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
   - id: league-table
     title: League table
@@ -198,6 +208,7 @@ screens:
       # The one shared reading size and density floor for every non-match sheet
       # (#803): a change here moves the type on this surface.
       - scripts/ui/chrome_density.gd
+      - scripts/ui/leaf_text.gd
     baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
   - id: league-calendar
     title: League calendar

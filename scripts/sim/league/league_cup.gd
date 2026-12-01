@@ -134,6 +134,14 @@ static func host_order(competition_id: String, round_id: String, a: String, b: S
 	return [a, b]
 
 
+static func is_neutral(competition_id: String, round_id: String) -> bool:
+	return str(round_rule(competition_id, round_id).get("host", "draw")) == "neutral"
+
+
+static func venue_of(competition_id: String, round_id: String) -> String:
+	return str(round_rule(competition_id, round_id).get("venue", ""))
+
+
 static func stage_of(competition_id: String) -> String:
 	var open := ""
 	for row in rounds(competition_id):
