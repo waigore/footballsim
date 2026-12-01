@@ -26,6 +26,19 @@ static func extra_time_second(rng, short_a: String, short_b: String) -> String:
 static func extra_time_break() -> String:
 	return "That is the end of the first period of extra time."
 
+
+static func abandoned(rng: Variant, short_a: String, short_b: String, score_a: int,
+		score_b: int, reason: String) -> String:
+	if reason == "void":
+		return "VOID · BOTH SIDES SHORT — %s %d-%d %s, no points." % [short_a, score_a,
+			score_b, short_b]
+	return _pick(rng, [
+		"FORFEIT · TOO FEW PLAYERS — the match is abandoned, %s %d-%d %s awarded." % [
+			short_a, score_a, score_b, short_b],
+		"FORFEIT · TOO FEW PLAYERS — %s cannot field seven, the match is awarded %d-%d." % [
+			short_a, score_a, score_b],
+	])
+
 static func shootout_start(rng, short_a: String) -> String:
 	return _pick(rng, [
 		"Still level — penalties decide it. %s first." % short_a,

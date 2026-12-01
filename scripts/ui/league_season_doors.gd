@@ -59,6 +59,9 @@ static func leave_results(screen: LeagueScreen) -> void:
 
 
 static func request_watch(screen, watch: Dictionary) -> void:
+	if bool(watch.get("short", false)):
+		screen.pages.show_report(str(watch["fixture_id"]))
+		return
 	screen.match_requested.emit(str(watch["home"]), str(watch["away"]), str(watch["fixture_id"]))
 
 

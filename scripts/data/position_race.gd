@@ -60,7 +60,7 @@ static func _played(competition: String) -> Array:
 		return PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, home_goals, away_goals, kickoff, kickoff_time "
 			+ "FROM league_fixture WHERE competition_id = ? AND status = 'played' "
-			+ "ORDER BY kickoff, kickoff_time, id;", [competition])
+			+ "AND result_kind <> 'void' ORDER BY kickoff, kickoff_time, id;", [competition])
 	return PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, home_goals, away_goals, kickoff, '' AS kickoff_time "
 		+ "FROM fixture WHERE competition_id = ? AND played = 1 ORDER BY kickoff, id;",

@@ -125,6 +125,8 @@ func _settle_header() -> void:
 	_show_name(_away, str(fx.get("away_name", "")), hx, HEAD_Y, interest, away_id)
 	var date := str(view.get("day", ""))
 	var label := FixtureCalendar.day_label(date)
+	if str(fx.get("result_kind", "")) != "":
+		label = MatchFloor.label(str(fx.get("result_kind", "")))
 	WikiText.fill(_date, label, Vector2(24.0, DATE_Y), maxf(size.x - 48.0, 0.0))
 	_date.visible = true
 	if date != "" and hints != null:

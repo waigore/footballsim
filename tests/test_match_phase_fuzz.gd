@@ -118,6 +118,11 @@ func _plant_cases() -> Array:
 	var possession_drift := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "kickoff", "team": 1, "pos": Vector2(52.5, 34.0),
 			"last_touch": -1}, "possession_team": 0}]
+	var short_plays_on := [{"phase": "play", "half": 1, "score": [0, 0],
+		"on_pitch": [6, 11], "abandoned": false}]
+	var wrong_award := [{"phase": "full_time", "half": 2, "score": [2, 1],
+		"finished": true, "on_pitch": [6, 11], "abandoned": true,
+		"abandon_reason": "forfeit", "abandon_live": [2, 1]}]
 	return [
 		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
 			"steps": illegal},
@@ -137,6 +142,10 @@ func _plant_cases() -> Array:
 			"steps": score_drift},
 		{"name": "sendoff_returns", "id": MatchPhaseConstraints.ID_SENDOFF,
 			"steps": returned},
+		{"name": "short_side_plays_on", "id": MatchPhaseConstraints.ID_FLOOR,
+			"steps": short_plays_on},
+		{"name": "abandon_keeps_short_lead", "id": MatchPhaseConstraints.ID_AWARD,
+			"steps": wrong_award},
 		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
 			"oracle": "offside"},
 		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,

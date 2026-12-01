@@ -160,3 +160,21 @@ func test_the_pools_are_reused_across_frames() -> void:
 	_open(DESKTOP, _roundup_view())
 	assert_eq(sheet.board._results.size(), pooled_results, "the result pool was rebuilt")
 	assert_eq(sheet.board._news.size(), pooled_news, "the news pool was rebuilt")
+
+
+func test_a_forfeit_report_names_the_reason() -> void:
+	for vp in VIEWPORTS:
+		var view := _single_view()
+		(view["fixture"] as Dictionary)["result_kind"] = "forfeit"
+		_open(vp, view)
+		assert_eq(sheet.board._date.text, "FORFEIT · TOO FEW PLAYERS",
+			"the header did not name the forfeit at %s" % vp)
+
+
+func test_a_void_report_names_both_sides_short() -> void:
+	for vp in VIEWPORTS:
+		var view := _single_view()
+		(view["fixture"] as Dictionary)["result_kind"] = "void"
+		_open(vp, view)
+		assert_eq(sheet.board._date.text, "VOID · BOTH SIDES SHORT",
+			"the header did not name the void at %s" % vp)

@@ -263,6 +263,8 @@ func _send_off_or_book(p, card: String, restart: String = "") -> void:
 	_credit_stoppage("card", restart)
 
 	manager.on_event("card", {"team": p.team, "red": card != "yellow"})
+	if card != "yellow":
+		check_floor()
 
 func _remove_body(p) -> void:
 	p.vel = Vector2.ZERO
@@ -271,3 +273,41 @@ func _remove_body(p) -> void:
 		ball.owner_id = -1
 	p.mark_id = -1
 	_add_involvement(p, "card", "Sent off", p.pos)
+
+func on_pitch_counts() -> Array:
+	return [team_players(0).size(), team_players(1).size()]
+
+
+func floor_breached() -> bool:
+	var counts := on_pitch_counts()
+	return MatchFloor.any_short(int(counts[0]), int(counts[1]))
+
+
+func check_floor() -> bool:
+	if abandoned or finished:
+		return false
+	var counts := on_pitch_counts()
+	if not MatchFloor.any_short(int(counts[0]), int(counts[1])):
+		return false
+	abandoned = true
+	abandon_count = counts.duplicate()
+	abandon_side = MatchFloor.offender(counts)
+	abandon_reason = MatchFloor.reason(counts)
+	var live := [int(score[0]), int(score[1])]
+	abandon_live = live.duplicate()
+	if abandon_reason == MatchFloor.REASON_SIDE:
+		var awarded := MatchFloor.award(live, abandon_side)
+		score = [int(awarded[0]), int(awarded[1])]
+	else:
+		score = MatchFloor.void_score()
+	teams[0]["score"] = score[0]
+	teams[1]["score"] = score[1]
+	_emit("abandoned", _narrate("abandoned",
+		{"a_short": str(teams[0]["data"]["short"]), "b_short": str(teams[1]["data"]["short"]),
+		"a_score": score[0], "b_score": score[1], "reason": abandon_reason}, 0), -1, null)
+	_abandon_award()
+	return true
+
+
+func _abandon_award() -> void:
+	pass

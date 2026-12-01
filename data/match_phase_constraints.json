@@ -67,6 +67,18 @@
       "text": "One whistle per phase: one player count, one team count, one restart, flags cleared.",
       "tiers": ["A", "B", "C"],
       "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-12",
+      "text": "When either side's on-pitch count drops below seven the match ends abandoned on that tick; no further play, extra time or shootout.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tick"
+    },
+    {
+      "id": "C-PHASE-13",
+      "text": "An abandoned result is 3-0 to the side still at or above seven, or the live score when its lead over the side at fault is already above 3-0; the short side never keeps a lead.",
+      "tiers": ["A", "B", "C"],
+      "scope": "full_time"
     }
   ]
 }

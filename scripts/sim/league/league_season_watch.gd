@@ -14,6 +14,14 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 	var stage := str(fx.get("stage", ""))
 	StrongestXI.apply(str(fx["home_club_id"]), cid, stage)
 	StrongestXI.apply(str(fx["away_club_id"]), cid, stage)
+	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]),
+		cid, stage)
+	if LeagueFloor.short_of(sizes):
+		var settled := LeagueFloor.resolve(season, fx, sizes)
+		return {"fixture_id": fixture_id, "home": str(fx["home_club_id"]),
+			"away": str(fx["away_club_id"]), "competition_id": cid,
+			"competition": PLRepository.shared().competition_name(cid),
+			"short": true, "report": settled}
 	season.watching_fixture = fixture_id
 	season.captured = []
 	return {
@@ -73,7 +81,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		tie_winner = str(LeagueUefaState.record_engine(season, fx, engine).get("winner", ""))
 	season.record.report.save_result(fixture_id, home, away,
 		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid,
-		pens.x, pens.y, extra_time, tie_winner)
+		pens.x, pens.y, extra_time, tie_winner, LeagueReport.abandoned_kind(engine))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),

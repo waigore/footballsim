@@ -11,6 +11,11 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 		return _cup_fixture(season, fx, seed)
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
+	var cid := str(fx.get("competition_id", ""))
+	var stage := str(fx.get("stage", ""))
+	var sizes := LeagueFloor.sizes(home, away, cid, stage)
+	if LeagueFloor.short_of(sizes):
+		return LeagueFloor.resolve(season, fx, sizes)
 	var score := PoissonModel.new(seed, home, away).sample()
 	_record(season, fx, score, seed)
 	PLRepository.shared().invalidate()
@@ -19,6 +24,11 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 
 static func _cup_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dictionary:
 	var fixture_id := str(fx["id"])
+	var cid := str(fx.get("competition_id", ""))
+	var stage := str(fx.get("stage", ""))
+	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]), cid, stage)
+	if LeagueFloor.short_of(sizes):
+		return LeagueFloor.resolve(season, fx, sizes)
 	var sim := LeagueCupTie.simulate(season, fx)
 	if sim.is_empty():
 		return {}
@@ -32,6 +42,10 @@ static func _cup_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dic
 static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dictionary:
 	var fixture_id := str(fx["id"])
 	var stage := str(fx.get("stage", ""))
+	var cid := str(fx.get("competition_id", ""))
+	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]), cid, stage)
+	if LeagueFloor.short_of(sizes):
+		return LeagueFloor.resolve(season, fx, sizes)
 	var score := Vector2i.ZERO
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"])).sample()
