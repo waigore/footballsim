@@ -338,3 +338,49 @@ func _dismiss(eng, team: int, count: int) -> void:
 		if p.team == team and not p.is_gk and not p.sent_off:
 			eng._send_off_or_book(p, "red")
 			sent += 1
+
+
+func test_the_floor_helpers_read_a_full_and_a_short_side() -> void:
+	var sizes := LeagueFloor.sizes(HOME, AWAY, COMP, "")
+	assert_eq(sizes, [11, 11], "a full pair did not read eleven each")
+	assert_false(LeagueFloor.short_of(sizes), "a full pair was read as short")
+	assert_true(LeagueFloor.short_of([11, 6]), "a six-bodied side was not short")
+
+
+func test_the_table_is_dropped_for_a_cup_and_a_continental_knockout() -> void:
+	assert_not_null(LeagueFloor._table_for(season, {"competition_id": COMP}),
+		"a league fixture lost its table")
+	assert_null(LeagueFloor._table_for(season, {"competition_id": "FAC", "stage": "R1"}),
+		"a cup fixture kept the league table")
+
+
+func test_a_tie_that_does_not_exist_writes_nothing() -> void:
+	var winner := LeagueFloor._tie_void_winner(season, {"id": "nope-FAC-R1-00-1",
+		"competition_id": "NOPE", "stage": "R1"})
+	assert_eq(winner, "", "a missing tie named a void winner")
+
+
+func test_a_mutual_void_cup_tie_still_names_a_winner() -> void:
+	var row := PLDatabase.row(
+		"SELECT f.id, f.home_club_id, f.away_club_id, f.competition_id, f.stage "
+		+ "FROM league_fixture f JOIN cup_tie t ON t.competition_id = f.competition_id "
+		+ "AND t.round_id = f.stage WHERE f.status = 'pending' AND f.stage <> '' LIMIT 1;")
+	if row.is_empty():
+		skip_test("the generated season installed no cup tie")
+		return
+	var competition_id := str(row["competition_id"])
+	var stage := str(row["stage"])
+	var tie_index := LeagueCupTie.tie_index_of(str(row["id"]))
+	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+		[competition_id, stage])
+	PLDatabase.execute(
+		"INSERT INTO cup_tie (competition_id, round_id, tie_index, home_club_id, away_club_id, "
+		+ "winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time) "
+		+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0);",
+		[competition_id, stage, tie_index, str(row["home_club_id"]),
+		 str(row["away_club_id"])])
+	var fx := season.record.fixtures.one(str(row["id"]))
+	var report := LeagueFloor.resolve(season, fx, [6, 6])
+	assert_eq(report["score"], [0, 0], "a mutual cup void was not nil-nil")
+	var tie := LeagueCupTie.one(competition_id, stage, tie_index)
+	assert_true(str(tie.get("winner_club_id", "")) != "", "a void cup tie named no winner")
