@@ -21,10 +21,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	if PLDatabase.get_db() == null:
 		return _finish(scope, [])
 	var found: Array = []
-	found.append_array(_aggregate_owned())
-	found.append_array(_rule_respected())
-	found.append_array(_readings_agree())
-	found.append_array(_auto_xi_law())
+	for part in [_aggregate_owned(), _rule_respected(), _readings_agree(), _auto_xi_law()]:
+		found.append_array(part)
 	return _finish(scope, found)
 
 
@@ -354,21 +352,18 @@ static func deferred() -> Array:
 
 static func registry_counts() -> Dictionary:
 	var out := {"total": 0, "checked": 0, "deferred": 0}
-	var text := FileAccess.get_file_as_string("res://data/knockout_constraints.json")
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		return out
-	for entry in (parsed as Dictionary).get("predicates", []):
-		if not entry is Dictionary:
-			continue
-		out["total"] = int(out["total"]) + 1
-		var tiers: Array = (entry as Dictionary).get("tiers", [])
-		var model_ahead := tiers.has("C") and not tiers.has("A") \
-			and (entry as Dictionary).get("deferred") is Dictionary
-		if tiers.is_empty() or model_ahead:
-			out["deferred"] = int(out["deferred"]) + 1
-		else:
-			out["checked"] = int(out["checked"]) + 1
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/knockout_constraints.json"))
+	if parsed is Dictionary:
+		for entry in (parsed as Dictionary).get("predicates", []):
+			if not entry is Dictionary:
+				continue
+			out["total"] = int(out["total"]) + 1
+			var tiers: Array = (entry as Dictionary).get("tiers", [])
+			var ahead := tiers.has("C") and not tiers.has("A") \
+				and (entry as Dictionary).get("deferred") is Dictionary
+			var key := "deferred" if tiers.is_empty() or ahead else "checked"
+			out[key] = int(out[key]) + 1
 	return out
 
 
@@ -383,11 +378,9 @@ static func _finish(scope: String, found: Array) -> Dictionary:
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "knockout constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
-	return {
-		"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
+	return {"ok": unique.is_empty(), "scope": scope, "checked": int(counts["checked"]),
 		"deferred": int(counts["deferred"]), "total": int(counts["total"]),
-		"breaches": unique, "count": unique.size(),
-	}
+		"breaches": unique, "count": unique.size()}
 
 
 static func _unique(found: Array) -> Array:
