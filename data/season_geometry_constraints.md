@@ -19,6 +19,7 @@ are the writers, and this domain only proves their result.
 | C-GEOM-03 | A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. | A, B, C |
 | C-GEOM-04 | A promotion and relegation pair swaps equal sizes. | A, C |
 | C-GEOM-05 | Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs. | A, C |
+| C-GEOM-06 | Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, and the FA Cup's first five proper rounds are marked draw. | A, B |
 
 Tiers name the proof that owns the predicate:
 

@@ -326,12 +326,12 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	var carabao := WikiCup.facts("EFLC", "PR", {})
 	assert_true(_fact(carabao, "EXTRA TIME") == "PENALTIES ONLY",
 		"the Carabao preliminary round claims extra time")
-	assert_eq(WikiCup.draw_note("EFLC", "PR"), "NORTH AND SOUTH POTS",
+	assert_eq(WikiCup.draw_note("EFLC", "PR"), "NORTH AND SOUTH POTS  ·  THE FIRST CLUB DRAWN HOSTS",
 		"the regional draw note is wrong")
-	assert_true(WikiCup.draw_note("FAC", "R1").contains("THE LOWER CLUB HOSTS"),
-		"the lower-club host note is missing")
+	assert_true(WikiCup.draw_note("FAC", "R1").contains("THE FIRST CLUB DRAWN HOSTS"),
+		"the first-drawn host note is missing")
 	assert_eq(WikiCup.draw_note("CS", "F"), "A NEUTRAL VENUE", "the Shield note is wrong")
-	assert_eq(WikiCup.draw_note("FAC", "QF"), "AN OPEN DRAW FROM THE SEASON SEED",
+	assert_eq(WikiCup.draw_note("FAC", "QF"), "THE FIRST CLUB DRAWN HOSTS",
 		"the open draw note is wrong")
 	assert_eq(WikiCup.subtitle("FAC", "", {}, true), "NOT DRAWN YET",
 		"an undrawn cup reads a stage")

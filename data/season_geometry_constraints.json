@@ -35,6 +35,13 @@
       "tiers": ["A", "C"],
       "scope": "cup",
       "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-06",
+      "text": "Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, and the FA Cup's first five proper rounds are marked draw.",
+      "tiers": ["A", "B"],
+      "scope": "cup",
+      "owner": "season-geometry"
     }
   ]
 }
