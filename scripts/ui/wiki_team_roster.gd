@@ -14,6 +14,7 @@ static func bars(p: Dictionary) -> Array:
 static func append_squad(out: Dictionary, club_id: String, mode: String, club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
+	var stand_in := stand_in_id(club_id)
 	var absences := WikiAbsence.statuses(club_id)
 	for p in squad:
 		var labels := CupTied.labels_at(club_id, str(p.get("id", "")))
@@ -39,7 +40,8 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 	]})
 	var squad_rows: Array = []
 	for p in squad:
-		var cells: Array = [str(p["number"]), str(p["name"]), str(p["pos"]), str(p["ovr"])]
+		var pos_text := "GK" if str(p.get("id", "")) == stand_in else str(p["pos"])
+		var cells: Array = [str(p["number"]), str(p["name"]), pos_text, str(p["ovr"])]
 		if full:
 			for bar in bars(p):
 				cells.append(str(bar))
@@ -52,31 +54,49 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 	var squad_text := [1, 2]
 	if full:
 		squad_head = ["#", "PLAYER", "POS", "OVR", "PAC", "SHO", "PAS", "DRI", "DEF", "PHY"]
-		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07]
+		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07]
 		squad_text = [1, 2]
+	var extras: Array = []
 	if not absences.is_empty():
-		squad_head.append("STATUS")
-		squad_widths = [0.07, 0.34, 0.13, 0.10, 0.36]
-		squad_text = [1, 2, 4]
-		for i in range(squad_rows.size()):
-			var row: Dictionary = squad_rows[i]
-			row["cells"].append(str(absences.get(str(squad[i]["id"]), "")))
+		extras.append("STATUS")
+	if stand_in != "" and absences.is_empty():
+		extras.append("STATUS")
 	if not registrations.is_empty():
-		squad_head.append("LIST")
-		if absences.is_empty():
-			squad_widths = [0.08, 0.46, 0.16, 0.13, 0.17]
-			squad_text = [1, 2, 4]
-		else:
-			squad_widths = [0.07, 0.30, 0.12, 0.09, 0.26, 0.16]
-			squad_text = [1, 2, 4, 5]
-		for i in range(squad_rows.size()):
-			var row: Dictionary = squad_rows[i]
-			row["cells"].append(str(registrations.get(str(squad[i]["id"]), "")))
+		extras.append("LIST")
+	for i in range(squad_rows.size()):
+		var row: Dictionary = squad_rows[i]
+		var pid := str(squad[i].get("id", ""))
+		if not absences.is_empty():
+			row["cells"].append(str(absences.get(pid, "")))
+		if stand_in != "" and absences.is_empty():
+			row["cells"].append("STAND-IN" if pid == stand_in else "")
+		if not registrations.is_empty():
+			row["cells"].append(str(registrations.get(pid, "")))
+	squad_head.append_array(extras)
+	if extras.size() == 1:
+		squad_widths = [0.08, 0.46, 0.16, 0.13, 0.17]
+		squad_text = [1, 2, 4]
+	elif extras.size() >= 2:
+		squad_widths = [0.07, 0.30, 0.12, 0.09, 0.26, 0.16]
+		squad_text = [1, 2, 4, 5]
 	out["blocks"].append({
 		"k": "table", "cols": squad_head,
 		"widths": squad_widths, "text_cols": squad_text,
 		"rows": squad_rows,
 	})
+
+
+static func stand_in_id(club_id: String) -> String:
+	var team := TeamData.get_team(club_id)
+	if team.is_empty():
+		return ""
+	var xi := LineupConstraints.saved_xi(team)
+	if xi.is_empty():
+		xi = StrongestXI.pick(team)
+	var picked: Variant = KeeperNomination.pick(xi)
+	if picked is Dictionary and not KeeperNomination.is_keeper(picked):
+		return str((picked as Dictionary).get("id", ""))
+	return ""
 
 
 static func append_registration(out: Dictionary, club_id: String) -> void:

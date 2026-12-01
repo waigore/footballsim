@@ -28,6 +28,7 @@ suites = [
   "test_engine_rules.gd",
   "test_match_stats.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The readings a match summary carries: the frame a shot struck, the pass a
@@ -524,6 +525,7 @@ suites = [
   "test_lineup_constraints.gd",
   "test_strongest_xi.gd",
   "test_season_availability.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -601,6 +603,7 @@ suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
+  "test_keeper_stand_in.gd",
 ]
 
 # The fixtures domain (#675): the unique key, the save-wide date exclusivity
@@ -1587,6 +1590,12 @@ domain = "goal_clips"
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
+
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
@@ -2656,6 +2665,12 @@ domain = "rollover_constraints"
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
+
+# The published keeper nomination order: the XI picker writes it, the lineup
+# oracle reads it and the watched engine puts the same body in goal.
+[[rules]]
+match = "scripts/sim/shared/keeper_nomination.gd*"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "tests/test_substitutions_constraints.gd*"
