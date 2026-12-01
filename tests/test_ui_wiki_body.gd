@@ -155,11 +155,13 @@ func test_a_scrolled_club_page_keeps_its_snapshot_and_chart() -> void:
 	await get_tree().process_frame
 	var before := _visible_node_text(body)
 	assert_gt(before.size(), 0, "the club page painted no rows")
-	while body.scroll < body.max_scroll():
-		body.scroll_by(40.0)
+	var travel := body.max_scroll()
+	assert_gt(travel, 0.0, "the club page has nowhere to scroll")
+	for step in [0.25, 0.5, 0.75, 1.0]:
+		body.scroll_to(travel * float(step))
 		await get_tree().process_frame
-	while body.scroll > 0.0:
-		body.scroll_by(-40.0)
+	for step in [0.75, 0.5, 0.25, 0.0]:
+		body.scroll_to(travel * float(step))
 		await get_tree().process_frame
 	var after := _visible_node_text(body)
 	assert_eq(after, before, "a scrolled club page kept stale snapshot text")
