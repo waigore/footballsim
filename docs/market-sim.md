@@ -42,7 +42,7 @@ plant id, name, scope or map drifts.
 | `clauses` | clause, sell-on, agent, solidarity | money beyond the fee |
 | `clearance` | a cross-association move | pending freeze, failure, a clear after the window shuts |
 | `register` | lists and permits | slots, homegrown, non-EU, U21, permit, freeze |
-| `ffp` | the rolling three-year measure | measure, commit cost, embargo, settle booking, apply by club |
+| `ffp` | the rolling measure | measure, commit cost, embargo, book, apply |
 | `youth` | ageing, retirement and intake for N seasons | intake shape, exit, names |
 | `news` | scripted deals build the rumour feed | rumour threshold, news kinds, cap |
 | `move` | a mid-season move across a played fixture | both clubs' lines, history |
