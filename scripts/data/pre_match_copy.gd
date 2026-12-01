@@ -82,38 +82,40 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 	var line := ""
 	var league := not bool(ctx.get("friendly", false))
 	var round := str(ctx.get("round", ""))
+	var venue := str(ctx.get("venue", ""))
+	if venue == "":
+		venue = str(home.get("stadium", ""))
 	if bool(ctx.get("derby", false)) and league:
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights, and three points that matter more than usual." % [
-			str(home.get("name", "")), str(away.get("name", "")), str(home.get("stadium", ""))]
+			str(home.get("name", "")), str(away.get("name", "")), venue]
 	elif bool(ctx.get("derby", false)):
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
-			str(home.get("name", "")), str(away.get("name", "")), str(home.get("stadium", ""))]
+			str(home.get("name", "")), str(away.get("name", "")), venue]
 	elif league and round != "":
 		line = "%s welcome %s to %s for the %s." % [
-			str(home.get("name", "")), str(away.get("name", "")),
-			str(home.get("stadium", "")), round]
+			str(home.get("name", "")), str(away.get("name", "")), venue, round]
 	elif league and int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
 			and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
 		title = NEWS_TITLE_TOP
 		line = "%s (%s) meet %s (%s) at %s — a top-four six-pointer on matchday %d." % [
 			str(home.get("name", "")), place(int(ctx["home_position"])), str(away.get("name", "")),
-			place(int(ctx["away_position"])), str(home.get("stadium", "")), int(ctx.get("matchday", 1))]
+			place(int(ctx["away_position"])), venue, int(ctx.get("matchday", 1))]
 	elif league and (int(ctx.get("home_position", 0)) >= 16 or int(ctx.get("away_position", 0)) >= 16):
 		title = NEWS_TITLE_BOTTOM
 		line = "Both sides need the points at %s. %s sit %s, %s %s." % [
-			str(home.get("stadium", "")), str(home.get("name", "")), place(int(ctx.get("home_position", 0))),
+			venue, str(home.get("name", "")), place(int(ctx.get("home_position", 0))),
 			str(away.get("name", "")), place(int(ctx.get("away_position", 0)))]
 	elif league:
 		line = "%s welcome %s to %s for matchday %d in the %s." % [
-			str(home.get("name", "")), str(away.get("name", "")),
-			str(home.get("stadium", "")), int(ctx.get("matchday", 1)),
+			str(home.get("name", "")), str(away.get("name", "")), venue,
+			int(ctx.get("matchday", 1)),
 			str(ctx.get("competition", "")) if str(ctx.get("competition", "")) != "" else "league"]
 	else:
 		title = NEWS_TITLE_FRIENDLY
 		line = "%s welcome %s to %s for a friendly: no table, no points, just the game." % [
-			str(home.get("name", "")), str(away.get("name", "")), str(home.get("stadium", ""))]
+			str(home.get("name", "")), str(away.get("name", "")), venue]
 	return {"title": title, "line": line}
 
 

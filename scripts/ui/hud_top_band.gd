@@ -108,8 +108,8 @@ func meta(p: HudPaint, c: CanvasItem, engine, game, touch: bool, mouse: Vector2,
 	p.panel(c, UiChrome.C_PANEL, Rect2(x, y, 286, 96), 10, Color(1, 1, 1, 0.07))
 	c.draw_rect(Rect2(x + 1, y + 12, 3, 30), UiChrome.C_GOLD)
 	var home: Dictionary = engine.teams[0]["data"]
-	var venue := str(home.get("stadium", "")).to_upper()
-	var city := str(home.get("city", "")).to_upper()
+	var venue: String = engine.venue().to_upper()
+	var city: String = engine.venue_city().to_upper()
 	UiChrome.wordmark(c, Vector2(x + 14, y + 16), 13, f_bold)
 	p.text(c, Vector2(x + 14, y + 33), "%s  ·  %s" % [venue, city], 13, UiChrome.C_TEXT, f_bold)
 	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_line(game, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)

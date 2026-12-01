@@ -57,8 +57,12 @@ func show_tie(tie: Dictionary) -> void:
 	_home.add_theme_color_override("font_color", home_ink)
 	_away.add_theme_color_override("font_color", away_ink)
 	var followed := not played and bool(tie.get("followed", false))
+	var venue := str(tie.get("venue", ""))
 	_to_play.visible = not played
-	_to_play.text = "FOLLOWED" if followed else "TO PLAY"
+	if venue != "":
+		_to_play.text = venue.to_upper()
+	else:
+		_to_play.text = "FOLLOWED" if followed else "TO PLAY"
 	_to_play.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if followed else UiTheme.color(&"dim"))
 	_home_score.visible = played

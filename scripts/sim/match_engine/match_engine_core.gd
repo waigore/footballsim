@@ -130,6 +130,8 @@ class Official:
 var rng = RandomNumberGenerator.new()
 var home_team := 0
 var home_advantage := 0.05
+var neutral_venue := false
+var venue_name := ""
 var seed_value = 4242
 var squad_sides: Dictionary = {}
 var directed := false
@@ -210,6 +212,18 @@ func _gk_of(t: int):
 		if p.team == t and p.is_gk and not p.sent_off:
 			return p
 	return null
+
+
+func venue() -> String:
+	if neutral_venue and venue_name != "":
+		return venue_name
+	return str(teams[0]["data"].get("stadium", ""))
+
+
+func venue_city() -> String:
+	if neutral_venue:
+		return ""
+	return str(teams[0]["data"].get("city", ""))
 
 
 func _last_kicker_name(not_team: int) -> String:
