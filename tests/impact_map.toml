@@ -183,6 +183,23 @@ suites = [
   "test_league_panel_ui.gd",
 ]
 
+# FA Cup first-ball home + named neutrals (#843): hosting rules, venue stamp,
+# neutral engine edge and the HUD/encyclopedia notes. Keeps tier 1 inside five
+# minutes while covering the engine and HUD lines the cup_ui domain alone misses.
+[domains.cup_hosting]
+suites = [
+  "test_knockout_constraints.gd",
+  "test_knockout_decider.gd",
+  "test_knockout_fuzz.gd",
+  "test_extra_time.gd",
+  "test_league_cups.gd",
+  "test_impact_map.gd",
+  "test_league_cup_ui.gd",
+  "test_engine_rules.gd",
+  "test_hud_chrome.gd",
+  "test_pre_match.gd",
+]
+
 # The League's stats screen as a Control tree (#514): the sheet, its board and
 # the suites that mount or click through it. Narrow so a stats edit does not
 # ride the whole 40-suite league domain and blow the tier-1 budget.
@@ -1096,6 +1113,89 @@ suites = [
   "test_market_constraints.gd",
   "test_squad_list.gd",
 ]
+
+# FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
+# engine home-edge edits off the league / wiki / match_engine / market_ffp
+# catch-alls so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/match_venue.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/cup_tie_card.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_banners_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_commentary.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/ui/hud_top_band.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_clock.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/knockout_hosting.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "cup_hosting"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "cup_hosting"
 
 # FFP sanctions surfaces (#775): ahead of market_ui / goal_clips / wiki /
 # squad_quota / youth_intake so a sanctions edit stays on market_ffp inside
