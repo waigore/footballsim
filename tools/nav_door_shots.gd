@@ -71,7 +71,7 @@ func _report(screen, pose: String) -> void:
 	var band := LeagueExtra.header_band(vp, UiChrome.fonts()["bold"], "Today's Fixtures",
 		"", cont.size.x + 12.0, false, screen.touch)
 	var crossing := 0
-	for item in screen.body.button_rects():
+	for item in screen.body.doors():
 		var r: Rect2 = item["rect"]
 		if Rect2(r.position + screen.body.position, r.size).intersects(door.grow(-0.5)):
 			crossing += 1

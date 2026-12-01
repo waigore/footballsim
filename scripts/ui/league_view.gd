@@ -19,7 +19,7 @@ static func pose_names() -> Dictionary:
 
 static func sheets() -> Dictionary:
 	return {
-		LeagueScreen.MODE_HUB: ["hub", "hub_layout", "draw_hub_body", "draw_hub_chrome"],
+		LeagueScreen.MODE_HUB: ["hub", "hub_layout", "", "draw_hub_chrome"],
 		LeagueScreen.MODE_WIZARD: ["start", "wizard_layout", "", "draw_wizard_chrome",
 			"start_layer"],
 		LeagueScreen.MODE_LOAD: ["start", "load_layout", "", "draw_load_chrome",
@@ -42,11 +42,12 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "", "draw_cups_chrome"],
 		LeagueScreen.MODE_CUP: ["cup", "cup_layout", "", "draw_cup_chrome"],
 		LeagueScreen.MODE_BRACKET: ["bracket", "bracket_layout", "", "draw_chrome"],
-		LeagueScreen.MODE_CUP_DRAW: ["draw", "draw_layout", "draw_body", "draw_chrome"],
-		LeagueScreen.MODE_TRANSFERS: ["transfers", "layout", "draw_body", "draw_chrome"],
-		LeagueScreen.MODE_DEAL: ["deal", "layout", "draw_body", "draw_chrome"],
-		LeagueScreen.MODE_WAR: ["war", "layout", "draw_body", "draw_chrome"],
-		LeagueScreen.MODE_NEWS: ["news", "layout", "draw_body", "draw_chrome"],
+		LeagueScreen.MODE_CUP_DRAW: ["draw", "draw_layout", "", "draw_chrome",
+			"body_board"],
+		LeagueScreen.MODE_TRANSFERS: ["transfers", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_DEAL: ["deal", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_WAR: ["war", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_NEWS: ["news", "layout", "", "draw_chrome", "body_board"],
 	}
 
 

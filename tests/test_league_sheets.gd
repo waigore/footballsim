@@ -648,7 +648,7 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 
 		body.scroll_to(400.0)
 		var door := _body_item(body.pinned, "back")
-		var row := _body_item(body.button_rects(), "back")
+		var row := _body_item(body.doors(), "back")
 		assert_eq(door["rect"], row["rect"], "the scroll carried BACK off its corner at %s" % vp)
 
 		var calendar: Array = LeagueBook.new().calendar_layout(vp, {
@@ -1532,7 +1532,7 @@ func test_a_portrait_phone_pans_to_the_last_table_column() -> void:
 	body.set_sheet(view.layout(vp, {"table": _table(), "rules": LeagueRules.defaults()}), vp, true)
 	assert_gt(body.max_hscroll(), 0.0, "the full table does not offer a sideways pan")
 	body.pan_by(Vector2(1000.0, 0.0))
-	var last := _item(body.button_rects(), "tbl:sort:away_ga")
+	var last := _item(body.doors(), "tbl:sort:away_ga")
 	assert_false(last.is_empty(), "the away goals column has no door")
 	assert_lte((last["rect"] as Rect2).end.x, vp.x + 0.5, "the last column is still off the window")
 	body.free()
@@ -1810,9 +1810,6 @@ func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
 
 func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	var body := _body(Vector2(913, 411))
-	var bound = func(_c: CanvasItem) -> void:
-		pass
-	body.painter = bound
 	var items: Array = LeagueStartSheet.new().wizard_layout(Vector2(913, 411),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
@@ -1824,7 +1821,6 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	assert_false(body.more_below(), "the cue outlived the last row")
 
 	var tall := _body(Vector2(1600, 900))
-	tall.painter = bound
 	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 900),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"}), Vector2(1600, 900), true, 0.0)
