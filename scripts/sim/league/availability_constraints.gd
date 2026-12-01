@@ -1,12 +1,11 @@
 class_name AvailabilityConstraints
-extends RefCounted
+extends ConstraintDomain
 
 
 const DEFERRED := []
 const SCOPES := ["ban", "injury", "out", "settle", "boundary", "yellow", "rehome"]
 const WORLD_SCOPES := ["settle", "boundary", "yellow", "rehome"]
 const DOMAIN := "availability"
-const CAP := ConstraintBreaches.CAP
 
 const KIND_INJURY := "injury"
 const KIND_SUSPENSION := "suspension"
@@ -91,19 +90,9 @@ static func clear() -> void:
 	ConstraintBreaches.clear_domain(DOMAIN)
 
 
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "availability constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _unique(found: Array) -> Array:
-	return ConstraintBreaches.unique(found)
-
-
 static func _record(found: Array) -> void:
 	ConstraintBreaches.record(DOMAIN, found)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)
