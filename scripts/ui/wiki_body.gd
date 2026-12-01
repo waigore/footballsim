@@ -234,12 +234,13 @@ func _sync() -> void:
 
 func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.followed = followed
-	var same: bool = node.content_epoch == _epoch and node.hovered == hovered \
-		and node.size == rect.size
+	var same: bool = is_same(node.row, row) and node.content_epoch == _epoch \
+		and node.hovered == hovered and node.size == rect.size
 	node.position = rect.position
 	node.visible = true
 	if same:
 		return
+	node.row = row
 	node.size = rect.size
 	node.content_epoch = _epoch
 	node.hovered = hovered
