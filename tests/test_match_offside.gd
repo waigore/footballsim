@@ -87,7 +87,7 @@ func test_a_defender_past_the_ball_is_the_second_last() -> void:
 
 func test_position_alone_never_whistles() -> void:
 	var eng := _eng(6003)
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var p = _outfield(eng, 0)
 	p.offside_flag = true
@@ -101,7 +101,7 @@ func test_position_alone_never_whistles() -> void:
 	eng._check_offside_involvement()
 	assert_eq(_events(eng, "offside"), 0, "a flagged player who did nothing was whistled")
 	assert_true(p.offside_flag, "the idle player lost his flag")
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 
 
 func test_a_challenge_on_the_carrier_whistles_and_names_him() -> void:
@@ -228,7 +228,7 @@ func test_the_offside_event_names_the_player() -> void:
 
 func test_the_oracle_is_silent_for_a_clean_marked_phase() -> void:
 	var eng := _eng(6020)
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var passer = _outfield(eng, 0)
 	var runner = _outfield(eng, 0)
@@ -244,12 +244,12 @@ func test_the_oracle_is_silent_for_a_clean_marked_phase() -> void:
 	assert_true(runner.offside_flag, "the phase did not flag the runner")
 	assert_eq(MatchPhaseOffside.breaches().size(), 0,
 		"the oracle faulted a clean marked phase: %s" % JSON.stringify(MatchPhaseOffside.breaches()))
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 
 
 func test_the_oracle_faults_a_flag_that_does_not_match_position() -> void:
 	var eng := _eng(6021)
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var passer = _outfield(eng, 0)
 	var runner = _outfield(eng, 0)
@@ -266,7 +266,7 @@ func test_the_oracle_faults_a_flag_that_does_not_match_position() -> void:
 	MatchPhaseOffside.audit(eng, "mark", {"kicker": passer.id})
 	assert_true(_breach_ids().has(MatchPhaseOffside.ID_POSITION),
 		"a flag against an onside position slipped")
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 
 
 func _breach_ids() -> Array:
@@ -278,7 +278,7 @@ func _breach_ids() -> Array:
 
 func test_the_oracle_faults_a_flag_kept_after_the_whistle() -> void:
 	var eng := _eng(6022)
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var p = _outfield(eng, 0)
 	p.offside_flag = true
@@ -288,24 +288,24 @@ func test_the_oracle_faults_a_flag_kept_after_the_whistle() -> void:
 		"a kept flag after the whistle slipped")
 	assert_true(_breach_ids().has(MatchPhaseOffside.ID_RESTART),
 		"a kept flag into a restart slipped")
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 
 
 func test_the_oracle_faults_a_claim_that_kept_the_phase() -> void:
 	var eng := _eng(6023)
-	MatchPhaseOffside.enabled = true
+	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
 	var defender = _outfield(eng, 1)
 	eng.offside_phase_team = 0
 	MatchPhaseOffside.audit(eng, "claim", {"claimant": defender.id, "phase_team": 0})
 	assert_true(_breach_ids().has(MatchPhaseOffside.ID_RESET),
 		"a defender's claim that kept the phase slipped")
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 
 
 func test_the_oracle_is_off_unless_enabled() -> void:
 	var eng := _eng(6024)
-	MatchPhaseOffside.enabled = false
+	MatchPhaseConstraints.enabled = false
 	MatchPhaseOffside.clear()
 	var p = _outfield(eng, 0)
 	p.offside_flag = true

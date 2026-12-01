@@ -10,8 +10,8 @@ func _update_restart(dt: float) -> void:
 	pass
 
 
-func _offside(p) -> void:
-	pass
+func _offside(p, reason: String = "play") -> void:
+	_vlog("offside %s (%s)" % [p.name, reason])
 
 
 func _injure(p) -> void:

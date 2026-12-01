@@ -113,6 +113,14 @@ func _clear_offside() -> void:
 	offside_active = false
 
 
+func offside_snapshot() -> Dictionary:
+	var flags: Array = []
+	for q in players:
+		if bool(q.offside_flag):
+			flags.append(int(q.id))
+	return {"phase_team": int(offside_phase_team), "flags": flags}
+
+
 func _closing_speed(a: Player, b: Player) -> float:
 	var gap: Vector2 = b.pos - a.pos
 	if gap.length() < 0.001:
