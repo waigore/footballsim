@@ -105,9 +105,15 @@ static func _planted(scope: String, plant: String, deal_id: String, out: Diction
 			return out
 	if bool(spec.get("month", false)):
 		_drive_month(deal_id, spec)
+	if plant_scope == "rollback":
+		MarketConstraints.arm_rollback()
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(plant_scope, deal_id,
-		MarketPlants.overrides(spec, deal_id))
+	var after: Dictionary
+	if plant_scope == "rollback":
+		after = MarketConstraints.after_rollback()
+	else:
+		after = MarketConstraints.scan(plant_scope, deal_id,
+			MarketPlants.overrides(spec, deal_id))
 	var first := ""
 	if not expected.is_empty():
 		first = str(expected[0])

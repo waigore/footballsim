@@ -101,11 +101,17 @@ func _probe(name: String) -> void:
 	if season_at >= 0:
 		season.save.set_season(season_at, season.save.season_label())
 	var scope := MarketPlants.scope(spec)
-	var clean := MarketConstraints.scan(scope, deal_id)
+	var clean := MarketConstraints.scan(scope, deal_id) if scope != "rollback" \
+		else {"ok": true, "breaches": []}
+	if scope == "rollback":
+		MarketConstraints.arm_rollback()
+		clean = MarketConstraints.after_rollback()
+		MarketConstraints.arm_rollback()
 	assert_true(bool(clean.get("ok", false)),
 		"the clean save reported %s before the plant" % str(_ids(clean)))
 	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
+	var after := MarketConstraints.after_rollback() if scope == "rollback" \
+		else MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
 	var found := _ids(after)
 	var expected := MarketPlants.expected(spec)
 	for raw_id in expected:
@@ -205,9 +211,9 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 70, "the registry should hold 70 predicates")
-	assert_eq(int(counts["checked"]), 70, "70 predicates carry a tier")
-	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MarketConstraints.checked_ids().size(), 70, "every tiered predicate needs a family")
+	assert_eq(int(counts["checked"]), 68, "68 predicates carry a live oracle tier")
+	assert_eq(int(counts["deferred"]), 2, "two UEFA cup-tied predicates are model-ahead")
+	assert_eq(MarketConstraints.checked_ids().size(), 68, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):

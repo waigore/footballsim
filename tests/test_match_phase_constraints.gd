@@ -42,8 +42,8 @@ func _breach_ids() -> Array:
 func test_the_registry_reads_eleven_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
-	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(int(counts["checked"]), 6, "six predicates carry a live oracle tier")
+	assert_eq(int(counts["deferred"]), 5, "five offside predicates are model-ahead")
 	assert_eq(MatchPhaseConstraints.checked_ids().size(), 6, "six predicates run at the oracle")
 
 

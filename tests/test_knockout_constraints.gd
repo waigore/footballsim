@@ -63,8 +63,8 @@ func _ids(report: Dictionary) -> Array:
 func test_the_clean_registry_reads_four_predicates() -> void:
 	var counts := KnockoutConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 4, "the registry should hold four predicates")
-	assert_eq(int(counts["checked"]), 4, "every predicate carries a tier")
-	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(int(counts["checked"]), 3, "three predicates carry a live oracle tier")
+	assert_eq(int(counts["deferred"]), 1, "the takers law is model-ahead until the oracle lands")
 	assert_eq(KnockoutConstraints.checked_ids().size(), 3,
 		"the oracle checks three predicates; the takers law rides fuzz and Alloy")
 
@@ -75,7 +75,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
 		"a real season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 4, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every live predicate")
 
 
 func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
@@ -140,7 +140,8 @@ func test_an_unknown_scope_fails_closed() -> void:
 
 
 func test_rollover_dispatches_the_knockout_domain() -> void:
-	assert_eq(KnockoutConstraints.deferred().size(), 0, "knockout defers nothing")
+	assert_eq(KnockoutConstraints.deferred().size(), 0,
+		"the oracle DEFERRED table stays empty for model-ahead gaps")
 	_fresh("oracle_dispatch")
 	var roll_assert := RolloverConstraints.assert_on_breach
 	var fix_assert := FixturesConstraints.assert_on_breach

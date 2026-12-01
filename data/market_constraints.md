@@ -51,8 +51,8 @@ deferred table may only name them.
 | C-ELIG-05 | EFL Cup: the two-club season cap and no two different clubs in the semi-final stage; the final stays open inside the cap. | A, B, C |
 | C-ELIG-06 | UEFA UCL/UEL/UECL are one pool: one fielded club unless qualifying-only or the post-league-phase List A exception applies. | A, B, C |
 | C-ELIG-07 | Selectable for competition c iff registered, not ineligible/unlisted, and not cup-tied for c (extends C-ELIG-01). | A |
-| C-ELIG-08 | Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied. | A, C |
-| C-ELIG-09 | A new season clears cup-ties; they do not carry the way bans can. | A, C |
+| C-ELIG-08 | Force never clears cup-tied; the XI still skips him and a deal may seal with the informational reason cup_tied. | C (A deferred #851) |
+| C-ELIG-09 | A new season clears cup-ties; they do not carry the way bans can. | C (A deferred #851) |
 | C-ELIG-10 | After any submission a list is at or under its ceiling, or `provisional` with a named blocking quota; it never reads `registered` while over the ceiling. | A, B |
 | C-ELIG-11 | Leaving a player off a list never breaks a quota the club met before it and never leaves fewer than two listed keepers unless it already had fewer. | A, B |
 | C-ELIG-12 | An unlisted player whose list has room and whose floors still hold is listed again at the next submission; no player stays unlisted for two submissions while his list has room. | A, B |
