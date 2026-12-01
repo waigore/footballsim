@@ -489,3 +489,72 @@ class _TickYes extends InterestHold:
 	func tick(_d: float) -> bool:
 		return true
 
+
+func test_clear_pending_asks_once_and_needs_a_confirm() -> void:
+	var sheet := ConfirmSheet.new()
+	add_child(sheet)
+	var host := _ClearScreen.new()
+	add_child(host)
+	var flow := WikiFfpClear.new()
+	flow.bind(sheet, host)
+	flow.ask("ENG-MUN1", 2)
+	assert_true(flow.is_open(), "the clear flow did not open a confirm")
+	assert_true(sheet.visible, "the confirm sheet is not showing")
+	assert_eq(flow.hit(sheet.rect_for("confirm").get_center()), "ffp_clear_yes",
+		"a confirm tap did not read yes")
+	assert_eq(flow.hit(sheet.rect_for("cancel").get_center()), "ffp_clear_no",
+		"a cancel tap did not read no")
+	flow.cancel(host)
+	assert_false(flow.is_open(), "cancelling left the flow open")
+	assert_false(sheet.visible, "cancelling left the sheet showing")
+	flow.clear()
+	sheet.queue_free()
+	host.queue_free()
+
+
+func test_a_clear_door_opens_the_confirm_without_a_save() -> void:
+	var fake := _ClearScreen.new()
+	fake.ffp_clear = WikiFfpClear.new()
+	fake.season = null
+	var input := WikiScreenInput.new(fake)
+	input.click("ffp_clear:ENG-MUN1")
+	assert_true(fake.ffp_clear.is_open(), "the clear door did not open the confirm")
+	assert_gte(fake.ffp_clear.season, 1, "the confirm asked for the wrong season")
+	fake.ffp_clear.clear()
+
+
+class _ClearScreen:
+	extends Control
+	var ffp_clear: WikiFfpClear = null
+	var season = null
+	var interest := _NoInterest.new()
+	var sync = null
+	var state: Dictionary = {}
+	var body = null
+	var buttons: Array = []
+	var names := InterestNames.new()
+	var strip := WikiPageStrip.new()
+	var ui_scale := 1.0
+	var drag_from := Vector2(-10000, -10000)
+	var touch := false
+
+	func refresh() -> void:
+		pass
+
+	func design_vp() -> Vector2:
+		return Vector2(1200.0, 800.0)
+
+	func back() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+	func push(_page: String, _id: String) -> void:
+		pass
+
+
+class _NoInterest:
+	extends RefCounted
+	func click(_id: String) -> bool:
+		return false

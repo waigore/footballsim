@@ -28,6 +28,7 @@
   ],
   "steps": [
     "settle",
+    "ffp_sanctions",
     "archive",
     "amortise",
     "calendar",
@@ -44,7 +45,7 @@
     "europe_entries",
     "cup_pools",
     "fixtures",
-    "ffp_sanctions",
+    "ffp_apply",
     "lists",
     "standings",
     "xi",

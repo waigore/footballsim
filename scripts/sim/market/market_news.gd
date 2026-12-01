@@ -17,6 +17,11 @@ const UNREGISTERED := "unregistered"
 const SHED := "shed"
 const RELISTED := "relisted"
 const RELEASED := "released"
+const FFP_EMBARGO := "ffp_embargo"
+const FFP_LIFT := "ffp_lift"
+const FFP_BOOK := "ffp_book"
+const FFP_CLEAR := "ffp_clear"
+const FFP_KINDS := [FFP_EMBARGO, FFP_LIFT, FFP_BOOK, FFP_CLEAR]
 const LISTING_KINDS := [SHED, RELISTED, RELEASED]
 const WAR_KINDS := [INTEREST_OPEN, BID_RAISED, BID_WITHDRAWN, WAR_RESOLVED, WAR_COLLAPSED,
 	WAR_BLOCKED]
@@ -62,6 +67,11 @@ static func registration(club_id: String, player_id: String, competition_id: Str
 static func listing(kind: String, club_id: String, player_id: String, competition_id: String,
 		date: String, detail: String = "") -> bool:
 	return MarketNewsWrite.listing(kind, club_id, player_id, competition_id, date, detail)
+
+
+static func ffp(kind: String, club_id: String, points: int, date: String,
+		season: int = -1) -> bool:
+	return MarketNewsWrite.ffp(kind, club_id, points, date, season)
 
 
 static func count(season_index: int = -1) -> int:
