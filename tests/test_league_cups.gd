@@ -5,8 +5,12 @@ var SAVE_DIR := TestScratch.dir("saves_test_cups_455")
 var CACHE_DIR := TestScratch.dir("cache_test_cups_455")
 const SEED := 4242
 const PRISTINE := "_pristine.sqlite"
+const SNAP_BARE := "_bare_cups.sqlite"
+const SNAP_WON := "_won_cups.sqlite"
 
 var season: LeagueSeason = null
+var seasons: Array = []
+var shared_slug := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -15,9 +19,16 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
+	shared_slug = season.save.slug
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
+	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_BARE)
+	_settle_first_rounds()
+	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_WON)
 
 func after_all() -> void:
+	for other in seasons:
+		(other as LeagueSeason).close()
+	seasons.clear()
 	if season != null:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
@@ -25,6 +36,40 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+
+func _settle_first_rounds() -> void:
+	var guard := 0
+	while LeagueCupState.winner("CS") == "" and guard < 12:
+		season.advance()
+		guard += 1
+	var rows := PLDatabase.rows(
+		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' "
+		+ "AND status = 'pending' ORDER BY id;")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for fx in rows:
+		LeagueSeasonSim.fixture(season, fx)
+	PLDatabase.transaction("COMMIT;")
+	PLRepository.shared().invalidate()
+
+func _restore(snap: String, name: String) -> LeagueSeason:
+	var other := TestSeasonMint.restore(SAVE_DIR, name, snap, season)
+	assert_not_null(other, "%s was not restored" % name)
+	seasons.append(other)
+	season = other
+	return other
+
+func _back_to_pristine() -> void:
+	PLDatabase.reset()
+	LeagueSave.close()
+	LeagueSeason.active = null
+	if FileAccess.file_exists(SAVE_DIR.path_join(PRISTINE)):
+		var dest := SAVE_DIR.path_join(shared_slug + LeagueSave.EXT)
+		var out := FileAccess.open(dest, FileAccess.WRITE)
+		out.store_buffer(FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE)))
+		out.close()
+	season = LeagueSeason.open(shared_slug)
+	assert_not_null(season, "the shared cup season did not return to pristine: %s %s"
+		% [LeagueSave.last_error, PLDatabase.current_path()])
 
 func test_the_cups_start_beside_the_league() -> void:
 	assert_not_null(season, "the season was not created")
@@ -95,6 +140,7 @@ func test_the_shared_helpers_dedupe_and_install_a_round() -> void:
 	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'TST';")
 
 func test_the_first_round_pairs_all_seventy_after_the_preliminary() -> void:
+	_restore(String(SNAP_BARE), "Carabao Preliminary")
 	var pr := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'PR' ORDER BY id;")
 	assert_eq(pr.size(), 2, "the Carabao preliminary round is not two ties")
@@ -115,7 +161,8 @@ func test_the_draw_is_deterministic() -> void:
 	assert_not_null(other, "the second season was not created")
 	var second := _fa_pairs(other)
 	other.close()
-	season.save.ensure_open()
+	season = LeagueSeason.open(shared_slug)
+	assert_not_null(season, "the shared cup season did not reopen")
 	PLRepository.shared().invalidate()
 	assert_eq(second.size(), first.size(), "the same seed drew a different number of ties")
 	for i in range(first.size()):
@@ -137,10 +184,12 @@ func test_a_serie_a_save_runs_italys_cups() -> void:
 		+ "AND role = 'R16';")
 	assert_eq(int(seeds["n"]), 8, "the Coppa round of sixteen is not eight seeded clubs")
 	italian.close()
-	season.save.ensure_open()
+	season = LeagueSeason.open(shared_slug)
+	assert_not_null(season, "the shared cup season did not reopen")
 	PLRepository.shared().invalidate()
 
 func test_the_shield_settles_on_its_day() -> void:
+	_restore(String(SNAP_BARE), "Cup Season Shield")
 	var shield := _fixture("CS", "F", 1)
 	assert_false(shield.is_empty(), "the Shield fixture is missing")
 	var date := str(shield["kickoff"])
@@ -157,6 +206,7 @@ func test_the_shield_settles_on_its_day() -> void:
 	assert_true(date <= str(season.save.current_date()), "the Shield settled after its date")
 
 func test_round_one_winners_make_round_two() -> void:
+	_restore(String(SNAP_BARE), "Cup Season Round One")
 	var rows := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' ORDER BY id;")
 	assert_eq(rows.size(), 40, "round one lost a tie")
@@ -177,6 +227,7 @@ func test_round_one_winners_make_round_two() -> void:
 	assert_eq(int(r3["n"]), 0, "round three was drawn before its entrants settled")
 
 func test_a_two_legged_tie_settles_on_aggregate() -> void:
+	_restore(String(SNAP_BARE), "Cup Season Copa")
 	var legs := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CDR' AND stage = 'PR' "
 		+ "ORDER BY id LIMIT 2;")
@@ -197,6 +248,7 @@ func test_a_two_legged_tie_settles_on_aggregate() -> void:
 		_sum_legs(legs), "the tie's aggregate does not add up the two legs")
 
 func test_cup_state_survives_a_reopen() -> void:
+	_restore(String(SNAP_WON), "Cup Season Reopen")
 	var rounds := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM cup_round WHERE competition_id = 'FAC';")
 	var before := int(rounds["n"])
@@ -210,6 +262,7 @@ func test_cup_state_survives_a_reopen() -> void:
 	assert_true(LeagueCupState.winner("CS") != "", "the reopen lost the Shield result")
 
 func test_a_cup_fixture_takes_a_watch_flag() -> void:
+	_back_to_pristine()
 	var fx := _pending_cup_fixture()
 	assert_false(fx.is_empty(), "no cup fixture is pending")
 	assert_true(season.set_watch(str(fx["id"]), true), "a cup fixture refused a watch flag")
@@ -219,7 +272,7 @@ func test_a_cup_fixture_takes_a_watch_flag() -> void:
 
 
 func test_a_watched_cup_tie_settles_through_the_engine() -> void:
-	var shared_slug := season.save.slug
+	_back_to_pristine()
 	var run := TestSeasonMint.restore(SAVE_DIR, "Watched Cup", PRISTINE)
 	assert_not_null(run, "the watched-cup season could not be restored")
 	PLRepository.shared().invalidate()
@@ -286,27 +339,25 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_not_null(season, "the shared cup season did not reopen")
 
 func test_a_cup_result_leaves_the_league_ledger_alone() -> void:
-	var fx := _pending_cup_fixture()
+	_back_to_pristine()
+	var fx := _fixture("CS", "F", 1)
 	assert_false(fx.is_empty(), "no cup fixture is pending")
-	var before := PLDatabase.row(
-		"SELECT SUM(played) AS n FROM league_table WHERE competition_id = 'PL';")
-	var apps := PLDatabase.row(
-		"SELECT SUM(apps) AS n FROM league_player_stat WHERE competition_id = 'PL';")
+	var table_sql := "SELECT SUM(played) AS n FROM league_table WHERE competition_id = 'PL';"
+	var apps_sql := "SELECT SUM(apps) AS n FROM league_player_stat WHERE competition_id = 'PL';"
+	var before := _sum_played(table_sql)
+	var apps := _sum_played(apps_sql)
 	LeagueSeasonSim.fixture(season, fx)
-	var after := PLDatabase.row(
-		"SELECT SUM(played) AS n FROM league_table WHERE competition_id = 'PL';")
-	var apps_after := PLDatabase.row(
-		"SELECT SUM(apps) AS n FROM league_player_stat WHERE competition_id = 'PL';")
-	assert_eq(int(after["n"]), int(before["n"]), "a cup tie moved the league table")
-	assert_eq(int(apps_after["n"]), int(apps["n"]), "a cup tie wrote league player stats")
+	assert_eq(_sum_played(table_sql), before, "a cup tie moved the league table")
+	assert_eq(_sum_played(apps_sql), apps, "a cup tie wrote league player stats")
 
 func test_the_hub_counts_a_played_cup_tie_on_the_ledger() -> void:
+	_back_to_pristine()
 	var state := season.state()
 	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
 	assert_gt(int(state["total"]), league_only, "the hub total left the cups out")
 	assert_eq(int(state["played"]), season.record.fixtures.played(),
 		"the hub played count is not the whole ledger")
-	var fx := _pending_cup_fixture()
+	var fx := _fixture("CS", "F", 1)
 	assert_false(fx.is_empty(), "no cup fixture is pending")
 	LeagueSeasonSim.fixture(season, fx)
 	var after := season.state()
@@ -314,6 +365,10 @@ func test_the_hub_counts_a_played_cup_tie_on_the_ledger() -> void:
 		"a played cup tie did not move the hub count")
 	assert_eq(int(after["total"]), int(state["total"]),
 		"playing a cup tie changed the season total")
+
+func _sum_played(sql: String) -> int:
+	var total = PLDatabase.row(sql).get("n")
+	return int(total) if total != null else 0
 
 func _fa_pairs(owner: LeagueSeason) -> Array:
 	var out: Array = []

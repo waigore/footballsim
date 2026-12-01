@@ -3,6 +3,11 @@ extends GdToolsTest
 
 var SAVE_DIR := TestScratch.dir("saves_test_cup_season_455")
 var CACHE_DIR := TestScratch.dir("cache_test_cup_season_455")
+const SNAP_EUROPE := "_europe_cups.sqlite"
+const SNAP_CUP_RUN := "_cup_run.sqlite"
+const SNAP_ITALIAN := "_italian_cups.sqlite"
+
+var seasons: Array = []
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -10,20 +15,34 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	_mint(String(SNAP_EUROPE), "Europe Cups", 77, ["PL", "LL", "BL", "BL2", "SA"])
+	_mint(String(SNAP_CUP_RUN), "Cup Run", 99, ["PL"])
+	_mint(String(SNAP_ITALIAN), "Italian Cups", 481, ["SA", "SB"])
 
 func after_all() -> void:
-	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
+	for season in seasons:
+		(season as LeagueSeason).close()
+	seasons.clear()
 	TestScratch.clear(SAVE_DIR)
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 
+func _mint(snap: String, name: String, seed: int, comps: Array) -> void:
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps, true)
+	assert_not_null(built, "the %s cup season was not created" % name)
+	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+	built.close()
+
+func _restore(snap: String, name: String) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, LeagueSeason.active)
+	assert_not_null(season, "%s was not restored" % name)
+	seasons.append(season)
+	return season
+
 func test_every_shipped_country_runs_its_cups() -> void:
-	var season := LeagueSeason.create("Europe Cups", "generated", "fixture_days", 77,
-		["PL", "LL", "BL", "BL2", "SA"], true)
-	assert_not_null(season, "the cup season was not created")
+	var season := _restore(String(SNAP_EUROPE), "Europe Cups")
 	assert_eq(LeagueCup.active_ids(season.save),
 		["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI"],
 		"a country's cups did not start")
@@ -33,11 +52,9 @@ func test_every_shipped_country_runs_its_cups() -> void:
 	assert_eq(_ties("CS", "F"), 1, "the Community Shield is not one match")
 	assert_eq(_ties("CI", "PR"), 4, "the Coppa preliminary round is not four ties")
 	assert_eq(_ties("SCI", "F"), 1, "the Supercoppa is not one match")
-	season.close()
 
 func test_a_full_cup_season_reaches_every_final() -> void:
-	var season := LeagueSeason.create("Cup Run", "generated", "fixture_days", 99, ["PL"], true)
-	assert_not_null(season, "the cup season was not created")
+	var season := _restore(String(SNAP_CUP_RUN), "Cup Run")
 	var guard := 0
 	while season.save.status() != "complete" and guard < 900:
 		TestSeasonMint.fast_advance(season)
@@ -56,12 +73,9 @@ func test_a_full_cup_season_reaches_every_final() -> void:
 		"the FA Cup winner names no European slot")
 	var summary := season.summary()
 	assert_eq((summary.get("cups", []) as Array).size(), 3, "the podium does not name three cups")
-	season.close()
 
 func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
-	var season := LeagueSeason.create("Italian Cups", "generated", "fixture_days", 481,
-		["SA", "SB"], true)
-	assert_not_null(season, "the Italian cup season was not created")
+	var season := _restore(String(SNAP_ITALIAN), "Italian Cups")
 	var ties := {"PR": 4, "R1": 16, "R2": 8, "R16": 8, "QF": 4, "SF": 2, "F": 1}
 	for round_id in ties:
 		var legs: int = 2 if round_id == "SF" else 1
@@ -106,7 +120,6 @@ func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
 	for cup in cups:
 		cup_ids.append(str((cup as Dictionary).get("id", "")))
 	assert_true(cup_ids.has("CI") and cup_ids.has("SCI"), "the podium lost an Italian cup")
-	season.close()
 
 func _ties(competition_id: String, round_id: String) -> int:
 	var row := PLDatabase.row(
