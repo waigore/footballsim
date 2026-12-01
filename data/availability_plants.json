@@ -3,78 +3,114 @@
   "plants": [
     {
       "name": "ban_unknown_competition",
-      "expected": ["C-AVAIL-01"],
+      "expected": [
+        "C-AVAIL-01"
+      ],
       "scope": "ban",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'ZZ', club_id, 'suspension', 'red', 0, 2, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "ban_leaks"}
+      "alloy": {
+        "broken": "ban_leaks"
+      }
     },
     {
       "name": "injury_scoped",
-      "expected": ["C-AVAIL-02"],
+      "expected": [
+        "C-AVAIL-02"
+      ],
       "scope": "injury",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '2026-08-22', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "injury_scoped"}
+      "alloy": {
+        "broken": "injury_scoped"
+      }
     },
     {
       "name": "out_unknown_kind",
-      "expected": ["C-AVAIL-03"],
+      "expected": [
+        "C-AVAIL-03"
+      ],
       "scope": "out",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'mystery', '', 5, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ]
     },
     {
       "name": "settle_zero_ban",
-      "expected": ["C-AVAIL-04"],
+      "expected": [
+        "C-AVAIL-04"
+      ],
       "scope": "settle",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', club_id, 'suspension', 'red', 0, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ]
     },
     {
       "name": "boundary_injury_survives",
-      "expected": ["C-AVAIL-05"],
+      "expected": [
+        "C-AVAIL-05"
+      ],
       "scope": "boundary",
-      "overrides": {"boundary": true},
+      "overrides": {
+        "boundary": true
+      },
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'knock', 7, 0, '2026-08-15', '2026-08-22', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "boundary_injury_survives"}
+      "alloy": {
+        "broken": "boundary_injury_survives"
+      }
     },
     {
       "name": "yellow_ban_outside_league",
-      "expected": ["C-AVAIL-06"],
+      "expected": [
+        "C-AVAIL-06"
+      ],
       "scope": "yellow",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'FAC', club_id, 'suspension', 'yellow', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "yellow_outside_league"}
+      "alloy": {
+        "broken": "yellow_outside_league"
+      }
     },
     {
       "name": "league_without_length",
-      "expected": ["C-AVAIL-07"],
+      "expected": [
+        "C-AVAIL-07"
+      ],
       "scope": "yellow",
       "sql": [
         {
@@ -84,69 +120,104 @@
           "sql": "DELETE FROM league_fixture WHERE competition_id = 'PL';"
         }
       ],
-      "alloy": {"broken": "fifteen_hardcoded"}
+      "alloy": {
+        "broken": "fifteen_hardcoded"
+      }
     },
     {
       "name": "control_noop",
-      "expected": ["C-AVAIL-01"],
+      "expected": [
+        "C-AVAIL-01"
+      ],
       "scope": "ban",
       "miss": true,
       "sql": [
         {
           "sql": "UPDATE player SET club_id = club_id WHERE club_id = ?;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ]
     },
     {
       "name": "ban_stranded",
-      "expected": ["C-AVAIL-08"],
+      "expected": [
+        "C-AVAIL-08"
+      ],
       "scope": "rehome",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'CH', club_id, 'suspension', 'red', 0, 2, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "ban_stranded"}
+      "alloy": {
+        "broken": "ban_stranded"
+      }
     },
     {
       "name": "accumulation_crosses_association",
-      "expected": ["C-AVAIL-11"],
+      "expected": [
+        "C-AVAIL-11"
+      ],
       "scope": "rehome",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'LL', club_id, 'suspension', 'yellow', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "accumulation_crosses_association"}
+      "alloy": {
+        "broken": "accumulation_crosses_association"
+      }
     },
     {
       "name": "ban_duplicated_family",
-      "expected": ["C-AVAIL-09"],
+      "expected": [
+        "C-AVAIL-09"
+      ],
       "scope": "rehome",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'CH', club_id, 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         },
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'L1', club_id, 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
-      ]
+      ],
+      "alloy": {
+        "broken": "ban_count_zero"
+      }
     },
     {
       "name": "ban_printed_not_served",
-      "expected": ["C-AVAIL-10"],
+      "expected": [
+        "C-AVAIL-10"
+      ],
       "scope": "rehome",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'PL', (SELECT id FROM club WHERE competition_id = 'PL' AND id <> ? AND stub = 0 ORDER BY id LIMIT 1), 'suspension', 'red', 0, 1, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
-          "binds": ["club", "club"]
+          "binds": [
+            "club",
+            "club"
+          ]
         }
-      ]
+      ],
+      "alloy": {
+        "broken": "ban_print_mismatch"
+      }
     }
   ]
 }

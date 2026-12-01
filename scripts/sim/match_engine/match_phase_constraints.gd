@@ -40,7 +40,10 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 	found.append_array(_gate(scope, prev, str(engine.phase), int(engine.half),
 		int(engine.score[0]), int(engine.score[1]), bool(engine.requires_winner),
 		bool(engine.extra_time_allowed), bool(engine.finished)))
-	found.append_array(_goal_kickoff(scope, prev, int(engine.kickoff_team)))
+	found.append_array(_goal_kickoff(scope, str(engine.phase), prev,
+		int(engine.kickoff_team)))
+	var restart_team := int(engine.restart.get("team", -1)) if scope == "restart" else -1
+	found.append_array(_possession_after(restart_team, int(engine.possession_team)))
 	found.append_array(_restart(scope, engine))
 	found.append_array(_score(engine))
 	found.append_array(_sendoff(prev, engine))
@@ -103,17 +106,33 @@ static func _gate(scope: String, prev: Dictionary, phase: String, half: int, hom
 				found.append(breach(ID_GATE, "extra time began at %d-%d, not level" % [home, away]))
 	if scope == "full_time" and phase == "full_time" and not finished:
 		found.append(breach(ID_GATE, "full time was recorded before the match finished"))
+	if scope == "half_time" and half != 1:
+		found.append(breach(ID_GATE, "half-time closed half %d, not the first" % half))
+	if scope == "et_break" and half != 2 and half != 3:
+		found.append(breach(ID_GATE, "the extra-time break closed half %d" % half))
+	if scope == "shootout" and half != 2 and half != 4:
+		found.append(breach(ID_GATE, "a shootout opened in half %d" % half))
 	return found
 
 
-static func _goal_kickoff(scope: String, prev: Dictionary, kickoff_team: int) -> Array:
-	if scope != "kickoff" or str(prev.get("phase", "")) != "goal":
+static func _goal_kickoff(scope: String, phase: String, prev: Dictionary,
+		kickoff_team: int) -> Array:
+	if str(prev.get("phase", "")) != "goal":
 		return []
+	if scope != "kickoff":
+		return [breach(ID_GOAL, "the event after a goal was a %s, not a kickoff" % phase)]
 	var conceded := int(prev.get("goal_conceded_by", -1))
 	if conceded < 0 or kickoff_team == conceded:
 		return []
 	return [breach(ID_GOAL, "the kickoff after a goal went to side %d, not the conceding side %d"
 		% [kickoff_team, conceded])]
+
+
+static func _possession_after(restart_team: int, owner: int) -> Array:
+	if restart_team < 0 or owner < 0 or owner == restart_team:
+		return []
+	return [breach(ID_RESTART, "the restart went to side %d but possession went to side %d"
+		% [restart_team, owner])]
 
 
 static func _restart(scope: String, engine: MatchEngine) -> Array:
@@ -222,12 +241,15 @@ static func replay(steps: Array) -> Dictionary:
 		found.append_array(_gate(scope, prev, phase, half, home, away,
 			bool(step.get("requires_winner", false)),
 			bool(step.get("extra_time_allowed", true)), bool(step.get("finished", true))))
-		found.append_array(_goal_kickoff(scope, prev, int(step.get("kickoff_team", -1))))
+		found.append_array(_goal_kickoff(scope, phase, prev,
+			int(step.get("kickoff_team", -1))))
 		if phase == "restart":
 			var restart: Dictionary = step.get("restart", {})
 			found.append_array(_restart_checks(str(restart.get("type", "")),
 				int(restart.get("team", -1)), restart.get("pos", FIELD_CENTER),
 				int(restart.get("last_touch", -1))))
+			found.append_array(_possession_after(int(restart.get("team", -1)),
+				int(step.get("possession_team", restart.get("team", -1)))))
 		found.append_array(_score_checks(home, away, int(step.get("goals_home", home)),
 			int(step.get("goals_away", away)), int(step.get("goal_sheet", home + away))))
 		var current_off: Array = step.get("sent_off", [])
@@ -293,7 +315,10 @@ static func registry_counts() -> Dictionary:
 		if not entry is Dictionary:
 			continue
 		out["total"] = int(out["total"]) + 1
-		if ((entry as Dictionary).get("tiers", []) as Array).is_empty():
+		var tiers: Array = (entry as Dictionary).get("tiers", [])
+		var model_ahead := tiers.has("C") and not tiers.has("A") \
+			and (entry as Dictionary).get("deferred") is Dictionary
+		if tiers.is_empty() or model_ahead:
 			out["deferred"] = int(out["deferred"]) + 1
 		else:
 			out["checked"] = int(out["checked"]) + 1

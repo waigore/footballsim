@@ -68,6 +68,24 @@
       "alloy": {"broken": "two_whistles"}
     },
     {
+      "name": "goal_before_its_kickoff",
+      "expected": ["C-PHASE-02"],
+      "scope": "goal",
+      "alloy": {"broken": "kickoff_not_next"}
+    },
+    {
+      "name": "half_gate_closes_wrong_half",
+      "expected": ["C-PHASE-03"],
+      "scope": "half_time",
+      "alloy": {"broken": "half_gate"}
+    },
+    {
+      "name": "possession_kept_after_restart",
+      "expected": ["C-PHASE-04"],
+      "scope": "restart",
+      "alloy": {"broken": "possession_wrong_side"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

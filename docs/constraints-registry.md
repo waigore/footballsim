@@ -32,6 +32,8 @@ rule, and knockout adds the watched decider.
 - `cites` names a fact another domain owns. It resolves against the ownership
   map, never against another registry, so a domain never blocks a sibling.
 - Empty `tiers` needs `deferred.unblocked_by`.
+- Tier `C` without `A` needs the same deferred block (model-ahead gap).
+- Every live tier-C id needs a non-miss plant with `alloy.broken`.
 
 ## Citations
 
