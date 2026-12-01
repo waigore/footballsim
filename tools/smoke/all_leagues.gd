@@ -15,8 +15,11 @@ extends SceneTree
 
 const SEED := 1200
 const WINDOW_DAYS := 21
-## The e2e-smoke job gives this leg its own wall allotment; exceeding it fails
-## here with a readable message instead of at the job timeout.
+## The e2e-smoke job is a 4-minute box shared by both legs and the import step.
+## This leg's allotment is 120 s (≈12 s on CI); the derby leg's is 130 s, so a
+## blown derby still leaves this leg its room and a readable failure message.
+## The budget is checked while the clock advances and once more on exit, so a
+## leg that overruns while settling the final day cannot report OK.
 const WALL_BUDGET_SEC := 120.0
 const MAX_STEPS := 400
 
@@ -93,6 +96,9 @@ func _init() -> void:
 			return
 
 	var end: String = season.save.current_date()
+	if _wall_exceeded():
+		season.close()
+		return
 	var advanced := FixtureCalendar.days_from(end) - FixtureCalendar.days_from(start)
 	if advanced < WINDOW_DAYS:
 		_fail("the clock moved %d calendar days, not %d" % [advanced, WINDOW_DAYS])
