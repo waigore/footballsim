@@ -34,6 +34,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Watched knockout; shootout + takers oracle | DR-20261130-02; #702; #848/#854 |
 | Added-time catalog; Law 14 penalty period; calendar-day healing; clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
 | Seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-11..12; #856/#865/#893/#894 |
+| Manager preferred shapes; matchday shape choice | DR-20261202-01; #958 |
 
 ## Remaining gaps (impact order)
 
@@ -42,14 +43,12 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
 | 2 | Native match hot loop | DR-20261123-02; GDScript; `playtests/census/census_lib.gd` |
 
-In flight, not merged: DR-20261202-01 shapes (PR #958).
-
 Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Painted cup bracket tree** — the rail ships; the tree is the only gap a
-player can see.
+**Painted cup bracket tree** — the rail ships; the tree is the only player
+gap.
 
 ## Out of scope / blocked
 
