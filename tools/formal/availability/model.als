@@ -46,8 +46,8 @@ sig Boundary {
 }
 
 sig Heal {
-  before: set Absence,
-  after: set Absence,
+  beforeTick: set Absence,
+  afterTick: set Absence,
   stale: set Absence,
   dueReached: set Absence
 }
@@ -124,10 +124,10 @@ fact accumulationAssoc {
 }
 
 // C-AVAIL-12 and C-AVAIL-13
-fact someHeal { some h: Heal | some h.before }
-fact healSurvivors { all h: Heal | h.after in h.before and h.dueReached in h.before }
+fact someHeal { some h: Heal | some h.beforeTick }
+fact healSurvivors { all h: Heal | h.afterTick in h.beforeTick and h.dueReached in h.beforeTick }
 fact heal12 { all h: Heal | no h.stale }
-fact heal13 { all h: Heal | no (h.dueReached & h.after) }
+fact heal13 { all h: Heal | no (h.dueReached & h.afterTick) }
 
 // C-AVAIL-01
 assert C_AVAIL_01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
@@ -145,7 +145,7 @@ assert C_AVAIL_05 {
 assert C_AVAIL_12 { all h: Heal | no h.stale }
 
 // C-AVAIL-13
-assert C_AVAIL_13 { all h: Heal | no (h.dueReached & h.after) }
+assert C_AVAIL_13 { all h: Heal | no (h.dueReached & h.afterTick) }
 
 // C-AVAIL-06
 assert C_AVAIL_06 { all d: Discipline | d.competition in League }

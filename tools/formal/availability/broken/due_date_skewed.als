@@ -7,13 +7,13 @@ module availability_broken_due_date_skewed
 sig Absence {}
 
 sig Heal {
-  after: set Absence,
+  afterTick: set Absence,
   dueReached: set Absence
 }
 
-fact someReachedSurvivor { some h: Heal | some (h.dueReached & h.after) }
+fact someReachedSurvivor { some h: Heal | some (h.dueReached & h.afterTick) }
 
 // C-AVAIL-13
-assert C_AVAIL_13 { all h: Heal | no (h.dueReached & h.after) }
+assert C_AVAIL_13 { all h: Heal | no (h.dueReached & h.afterTick) }
 
 check C_AVAIL_13 for 3 Absence, 2 Heal
