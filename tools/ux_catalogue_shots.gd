@@ -21,6 +21,12 @@ func _initialize() -> void:
 	scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await _frames(3)
+	scene.paused = true
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	league = scene.menus.league
 	await _maybe("main-menu", _menu)
 	await _maybe("settings", _settings)
