@@ -85,6 +85,23 @@ func test_every_header_cell_and_group_caption_lands_on_its_rect() -> void:
 			assert_eq(head.size, rect.size, "header %d lost its size at %s" % [i, vp])
 
 
+func test_every_group_caption_sits_over_its_own_columns() -> void:
+	for vp in [DESKTOP, PHONE, Vector2(2560, 1440)]:
+		var items := _open(vp)
+		var specs := _of_kind(items, "caption")
+		var shown := _shown(view.board._captions)
+		assert_eq(shown.size(), specs.size(), "a group caption lost its Control at %s" % vp)
+		for i in range(specs.size()):
+			var spec: Dictionary = specs[i]
+			var rect: Rect2 = spec["rect"]
+			var caption := shown[i] as Label
+			assert_eq(caption.text, str(spec["label"]),
+				"a group caption lost its label at %s" % vp)
+			assert_true(rect.encloses(caption.get_rect()),
+				"the %s caption left its band at %s: %s vs %s" % [
+					str(spec["label"]), vp, caption.get_rect(), rect])
+
+
 func test_a_row_reads_its_place_its_club_and_its_numeric_columns() -> void:
 	var items := _open(DESKTOP, LeagueTableView.COMPACT)
 	var row: Dictionary = (_of_kind(items, "table_row")[0] as Dictionary)
@@ -204,6 +221,7 @@ func test_the_board_stays_inside_both_viewports() -> void:
 		var controls: Array = []
 		controls.append_array(_shown(view.board._rows))
 		controls.append_array(_shown(view.board._heads))
+		controls.append_array(_shown(view.board._captions))
 		for node in controls:
 			var rect: Rect2 = (node as Control).get_rect()
 			assert_true(rect.position.x >= 0.0 and rect.end.x <= vp.x + 0.5,
