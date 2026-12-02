@@ -80,10 +80,10 @@ func _gk_claim(gk, d: float) -> void:
 	gk.cooldown = 0.4
 	if rng.randf() < catch_chance:
 		ball.owner_id = gk.id
-		ball.pos = gk.pos + Vector2(teams[gk.team]["dir"], 0.0) * 0.35
+		ball.pos = gk.pos + Vector2(attacking_dir(gk.team), 0.0) * 0.35
 		ball.pos.x = clampf(ball.pos.x, 0.45, L - 0.45)
 		ball.pos.y = clampf(ball.pos.y, 0.45, W - 0.45)
-		gk.facing = Vector2(teams[gk.team]["dir"], 0.0)
+		gk.facing = Vector2(attacking_dir(gk.team), 0.0)
 		ball.vel = Vector2.ZERO
 		ball.z = 0.0
 		ball.vz = 0.0
@@ -103,7 +103,7 @@ func _gk_claim(gk, d: float) -> void:
 		gk.action_t = 0.8
 		gk.state = "gk_hold"
 	else:
-		var away = Vector2(teams[gk.team]["dir"], 0.85 * (1.0 if ball.pos.y < W * 0.5 else -1.0)).normalized()
+		var away = Vector2(attacking_dir(gk.team), 0.85 * (1.0 if ball.pos.y < W * 0.5 else -1.0)).normalized()
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
 		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
 		ball.vz = 1.6

@@ -202,10 +202,7 @@ func _ball_interactions(dt: float) -> void:
 			_after_owner_checks()
 			return
 
-	var def_team := 0
-	for t in range(2):
-		if (teams[t]["dir"] == 1) == (ball.pos.x < L * 0.5):
-			def_team = t
+	var def_team := defending_team(ball.pos)
 	var kgk = _gk_of(def_team)
 	var keeper_guard: bool = clip_guard >= 0 and def_team != clip_guard
 	if kgk != null and not kgk.sent_off and kgk.cooldown <= 0.0 and ball.owner_id < 0 \
@@ -229,7 +226,7 @@ func _ball_interactions(dt: float) -> void:
 				var phase: Dictionary = offside_keep_snapshot()
 				var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
 				if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
-					defl = Vector2(teams[q.team]["dir"], rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
+					defl = Vector2(attacking_dir(q.team), rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
 				ball.vel = defl
 				ball.vz = rng.randf_range(0.5, 2.0)
 				ball.z = maxf(ball.z, 0.3)
@@ -346,10 +343,7 @@ func _offside_blocks_run(p: Player, t: int) -> bool:
 
 
 func _smother_carrier() -> void:
-	var def_team := 0
-	for t in range(2):
-		if (teams[t]["dir"] == 1) == (ball.pos.x < L * 0.5):
-			def_team = t
+	var def_team := defending_team(ball.pos)
 	var gk = _gk_of(def_team)
 	if gk == null or gk.sent_off or gk.cooldown > 0.0:
 		return

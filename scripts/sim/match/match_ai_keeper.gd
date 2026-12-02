@@ -33,7 +33,7 @@ func shape(gk: Variant) -> void:
 
 
 func _dive(gk: Variant, own: Vector2, ball: Variant, dist: float) -> bool:
-	var toward_goal: bool = ball.vel.dot(Vector2(-float(e.teams[gk.team]["dir"]), 0.0)) > 2.0
+	var toward_goal: bool = ball.vel.dot(Vector2(-float(e.attacking_dir(gk.team)), 0.0)) > 2.0
 	if not toward_goal or dist >= 34.0 or ball.vel.length() <= 9.0:
 		return false
 	var t_cross: float = (own.x - ball.pos.x) / maxf(absf(ball.vel.x), 0.1) * signf(ball.vel.x)

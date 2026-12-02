@@ -8,7 +8,6 @@ const LEAD := 11.0
 const PENALTY_TICK := 180
 const GUARD_TICK := 440
 
-const GOAL_LINE := 105.0
 const PITCH_W := 68.0
 
 var engine = null
@@ -102,11 +101,11 @@ func result() -> Dictionary:
 
 
 func _dir() -> int:
-	return int(engine.teams[team]["dir"])
+	return engine.attacking_dir(team)
 
 
 func _goal_x() -> float:
-	return GOAL_LINE if _dir() == 1 else 0.0
+	return engine.target_goal_pos(team).x
 
 
 func _find(key: String):
