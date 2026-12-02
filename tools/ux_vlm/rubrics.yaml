@@ -35,9 +35,30 @@ rubrics:
   - id: spacing
     title: Spacing
     prompt: >-
-      Fail if gaps look crushed (controls touching) or wildly uneven for a
-      finished layout, or if columns/rows collide. Pass if spacing looks
-      intentional and readable.
+      NON-MATCH CHROME ONLY (a menu, a sheet, a table, a report). Fail if two
+      stacked bands sit on each other, or if the gaps are wildly uneven for a
+      finished layout. The published floors are: at least 8 design units clear
+      between two stacked glyph boxes, a row pitch of at least its label box
+      plus 4, and a control's inner inset of at least 8 units left/right and 4
+      units top/bottom. Concrete failures: a date or caption sitting on the
+      scoreline above it, a hint touching the label it explains, a row shorter
+      than the text it paints, a cramped header under a tall stack, or columns
+      and rows that collide. Pass when every band clears the one above it and
+      the gaps read as one deliberate rhythm. On a live match overlay (the
+      broadcast HUD) this rubric judges only that the chrome does not collide —
+      the overlay keeps its own sizing and is out of the floors.
+  - id: density
+    title: Type density
+    prompt: >-
+      NON-MATCH CHROME ONLY. Fail when one screen mixes type sizes so it reads
+      as a broken scale: a densified header over hairline body rows, a body row
+      whose text is larger than the header that introduces it, or a screen whose
+      chrome and its own content clearly use two different scales. Also fail
+      when a chip, tab, sort header or door label is visibly cut off, ellipsised
+      for no reason, or painted past its plate/panel edge. Pass when the header
+      and the body rows it introduces read as one scale, and every chip or door
+      label is painted whole inside its control. On a live match overlay this
+      passes: the broadcast HUD keeps its own per-device scale.
   - id: pitch-action
     title: Pitch action
     prompt: >-
