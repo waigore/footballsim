@@ -34,12 +34,14 @@ func _initialize() -> void:
 	screen.click("cupround:FAC:QF")
 	await _shot("cup_bracket_qf", _plain.bind(screen))
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	screen.click("cupdraw:FAC:R1")
 	await _frames(30)
 	await _shot("cup_draw", _plain.bind(screen))
 	screen.click("skiptodraw")
 	await _shot("cup_draw_settled", _plain.bind(screen))
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	await _shot("cup_revealed", _plain.bind(screen))
 	_play_round(screen, "FAC", "R1")
 	screen.pages.open_season(season)
@@ -50,6 +52,7 @@ func _initialize() -> void:
 	screen.click("calendar")
 	await _shot("cup_calendar", _calendar.bind(screen))
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	var guard := 0
 	while season.matches_remaining() > 0 and guard < 200:
 		season.advance()

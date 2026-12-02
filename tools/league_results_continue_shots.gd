@@ -40,6 +40,7 @@ func _initialize() -> void:
 	league.screen.refresh()
 	await _shot("issue-180-results-phone")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	await _shot("issue-180-hub-phone")
 
 	# A design space narrower than a phone: the title has to fit the lane the

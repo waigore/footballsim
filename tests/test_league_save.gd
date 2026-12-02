@@ -226,12 +226,25 @@ func _columns(table: String = "league_table") -> Dictionary:
 		out[str(row["name"])] = true
 	return out
 
+func test_the_ddl_module_owns_every_table_statement() -> void:
+	assert_false(LeagueSaveDdl.TABLES.is_empty(), "the DDL module lists no tables")
+	for sql in LeagueSaveDdl.TABLES:
+		assert_true(str(sql).begins_with("CREATE TABLE IF NOT EXISTS "),
+			"a DDL entry is not a table statement: %s" % sql)
+	assert_true(LeagueSaveDdl.create_sql("league_table").contains("CREATE TABLE"),
+		"the DDL module cannot name its league_table statement")
+	assert_eq(LeagueSaveDdl.create_sql("no_such_table"), "",
+		"an unknown table returned a statement")
+	assert_true(LeagueSaveDdl.player_stat_table().contains("league_player_stat"),
+		"the player stat table lost its statement")
+
+
 func test_the_league_table_keeps_home_and_away_aggregates() -> void:
 	var save := _fresh("Side Split")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
 	var columns := _columns()
 	assert_true(columns.has("home_played"), "the table has no home record")
-	for column in LeagueSaveSchema.SIDE_COLUMNS:
+	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		assert_true(columns.has(column), "the table is missing %s" % column)
 
 
@@ -280,6 +293,36 @@ func test_an_older_absence_and_discipline_gain_competition_keys() -> void:
 		"discipline still needs a competition key after migrate")
 
 
+func test_a_single_key_league_table_is_rebuilt_on_the_pair() -> void:
+	var save := _fresh("Pair Rebuild")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	PLDatabase.execute("DROP TABLE league_table;")
+	PLDatabase.execute(
+		"CREATE TABLE league_table (club_id TEXT PRIMARY KEY, "
+		+ "competition_id TEXT NOT NULL DEFAULT 'PL', "
+		+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
+		+ "drawn INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, "
+		+ "gf INTEGER NOT NULL DEFAULT 0, ga INTEGER NOT NULL DEFAULT 0, "
+		+ "points INTEGER NOT NULL DEFAULT 0, home_played INTEGER NOT NULL DEFAULT 0);")
+	PLDatabase.execute(
+		"INSERT INTO league_table (club_id, played, points) "
+		+ "SELECT id, 4, 9 FROM club LIMIT 1;")
+	LeagueSaveMigrate.run()
+	var sql := str(PLDatabase.row(
+		"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'league_table';")
+		.get("sql", ""))
+	assert_true(sql.contains("PRIMARY KEY (club_id, competition_id)"),
+		"the single-key table kept its old key")
+	var index := PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'league_table_pair_idx';")
+	assert_false(index.is_empty(), "the pair index went missing after the rebuild")
+	var row := PLDatabase.row(
+		"SELECT played, points, home_played FROM league_table WHERE played = 4;")
+	assert_false(row.is_empty(), "the rebuild did not carry its rows across")
+	assert_eq(int(row["points"]), 9, "the rebuild lost the carried points")
+	assert_eq(int(row["home_played"]), 0, "the rebuild did not start the side columns on zero")
+
+
 func test_an_older_save_gains_the_side_columns_when_it_opens() -> void:
 	var save := _fresh("Old Table")
 	PLDatabase.execute("DROP TABLE league_table;")
@@ -294,7 +337,7 @@ func test_an_older_save_gains_the_side_columns_when_it_opens() -> void:
 	var reopened := LeagueSave.open(save.slug)
 	assert_not_null(reopened, "the older save did not open")
 	var upgraded := _columns()
-	for column in LeagueSaveSchema.SIDE_COLUMNS:
+	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		assert_true(upgraded.has(column), "opening an older save did not add %s" % column)
 	var row := PLDatabase.row("SELECT home_played, away_ga FROM league_table LIMIT 1;")
 	assert_eq(int(row["home_played"]), 0, "a migrated row should start on zero")

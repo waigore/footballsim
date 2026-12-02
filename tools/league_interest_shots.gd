@@ -38,6 +38,7 @@ func _initialize() -> void:
 	league.screen.click("table")
 	await _shot("interest_table")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.click("club:" + CLUB)
 	await _frames(4)
 	await _shot("interest_team_page")

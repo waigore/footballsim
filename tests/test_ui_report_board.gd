@@ -73,25 +73,27 @@ func test_the_header_reads_the_scoreline_and_names_both_clubs() -> void:
 		assert_eq(sheet.board._away.text, "Chelsea", "the away name moved at %s" % vp)
 		assert_eq(sheet.board._score.text, "2 – 0", "the scoreline read wrong at %s" % vp)
 		var clubs: Array = []
-		for zone in sheet.board.strip.name_zones():
+		for zone in sheet.names.zones:
 			clubs.append(str(zone["club_id"]))
 		assert_true(clubs.has("ARS"), "the home club has no name zone at %s" % vp)
 		assert_true(clubs.has("CFC"), "the away club has no name zone at %s" % vp)
 
 
-func test_each_event_lands_one_card_on_its_layout_rect() -> void:
+func test_each_event_lands_one_line_on_its_layout_rect() -> void:
 	for vp in VIEWPORTS:
 		var items := _open(vp, _single_view())
 		var events: Array = []
 		for item in items:
 			if str(item.get("kind", "")) == "event":
 				events.append(item)
-		var cards := _shown(sheet.board.strip._cards)
-		assert_eq(cards.size(), events.size(), "an event lost its card at %s" % vp)
+		var lines := _shown(sheet.board.strip._lines)
+		assert_eq(lines.size(), events.size(), "an event lost its line at %s" % vp)
 		for i in range(events.size()):
 			var rect: Rect2 = (events[i] as Dictionary)["rect"]
-			var card := cards[i] as Control
-			assert_eq(card.position, rect.position, "card %d left its rect at %s" % [i, vp])
+			var line := lines[i] as Control
+			assert_eq(line.position.x, rect.position.x, "line %d left its rect at %s" % [i, vp])
+			assert_true(line.position.y >= rect.position.y and line.get_rect().end.y <= rect.end.y,
+				"line %d left its row at %s" % [i, vp])
 
 
 func test_a_roundup_row_lands_on_its_layout_rect() -> void:
