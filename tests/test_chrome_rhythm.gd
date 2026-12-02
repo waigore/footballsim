@@ -318,3 +318,28 @@ func test_a_chip_drops_its_mark_before_it_cuts_the_word() -> void:
 	assert_eq(ChromeRhythm.mark("play"), ChromeRhythm.PLAY, "the play mark moved")
 	assert_eq(ChromeRhythm.mark("pending"), ChromeRhythm.PENDING, "the busy mark moved")
 	assert_eq(ChromeRhythm.mark(""), "", "a plain door invented a mark")
+
+
+func test_the_table_bar_stacks_its_hint_and_legend_clear_of_each_other() -> void:
+	var bold := _bold()
+	for vp in VIEWPORTS:
+		var sentence: Rect2 = LeagueTableChrome.sentence_rect(vp)
+		var legend: Rect2 = LeagueTableChrome.legend_rect(vp)
+		var hint_ink: float = legend.position.y - ChromeRhythm.ascent(bold,
+			LeagueTableChrome.LEGEND_SIZE)
+		if sentence == Rect2():
+			assert_eq(LeagueTableChrome.narrow(vp) or vp.x < LeagueTableChrome.SENTENCE_VP,
+				true, "a wide table lost its sort hint at %s" % vp)
+			continue
+		assert_true(vp.y - LeagueChrome.BAR_H <= sentence.position.y + 0.01,
+			"the sort hint starts above the table's own bar at %s" % vp)
+		assert_lte(sentence.end.y, vp.y - 0.01,
+			"the sort hint runs off the window at %s" % vp)
+		assert_gte(hint_ink - sentence.end.y, ChromeRhythm.CLEAR,
+			"the colour legend sits on the sort hint at %s: %.1f (need %.1f)" % [
+				vp, hint_ink - sentence.end.y, ChromeRhythm.CLEAR])
+		assert_lte(legend.position.y + ChromeRhythm.descent(bold, LeagueTableChrome.LEGEND_SIZE),
+			vp.y - 0.01, "the colour legend runs off the window at %s" % vp)
+		assert_gte(LeagueTableChrome.legend_width(bold,
+			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
+			LeagueTableChrome.LEGEND_SIZE), 0.0, "the legend measured empty at %s" % vp)
