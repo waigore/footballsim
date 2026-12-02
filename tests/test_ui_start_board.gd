@@ -175,3 +175,28 @@ func test_a_centered_label_stays_inside_its_rect() -> void:
 			"a centered choice label started left of its control")
 		assert_lte(ink.end.x, rect.end.x + 1.0,
 			"a centered choice label ran off its control")
+
+
+func _label_ink(label: Label, origin: Vector2) -> Rect2:
+	var width := UiTheme.bold().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, label.get_theme_font_size("font_size")).x
+	return Rect2(origin + label.position, Vector2(width, label.size.y))
+
+
+func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
+	for vp in VIEWPORTS:
+		sheet.wizard_layout(vp, _wizard_view())
+		var field := _shown(sheet.wizard_board._fields)[0] as Panel
+		var caption := _label_ink(field.get_node("Caption") as Label, field.position)
+		assert_eq((field.get_node("Caption") as Label).text, "SAVE NAME",
+			"the field lost its caption at %s" % vp)
+		assert_lte(caption.end.y, field.position.y,
+			"the name caption ran into its field at %s" % vp)
+		var leagues := _shown(sheet.wizard_board._captions)[0] as Label
+		var leagues_ink := _label_ink(leagues, Vector2.ZERO)
+		assert_false(caption.intersects(leagues_ink),
+			"the name caption stacked on the LEAGUES heading at %s" % vp)
+		var england := _shown(sheet.wizard_board._countries)[0] as Label
+		var england_ink := _label_ink(england, Vector2.ZERO)
+		assert_false(caption.intersects(england_ink),
+			"the name caption stacked on the ENGLAND heading at %s" % vp)

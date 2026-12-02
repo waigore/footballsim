@@ -291,6 +291,11 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 
 func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
+	if c is LeagueChromeView:
+		for child in (c as LeagueChromeView).get_children():
+			if child is ColorRect and (child as ColorRect).size.is_equal_approx(vp):
+				(child as ColorRect).color = Color(0.008, 0.014, 0.018, 1.0)
+				break
 	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
 		bool(view.get("touch", false)), false)
 
