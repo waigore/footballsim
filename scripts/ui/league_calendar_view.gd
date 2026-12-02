@@ -123,7 +123,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"info": info, "selected": str(view.get("day", "")) == date,
 			"rect": Rect2(24.0 + float(col) * cw, top + float(row) * ch, cw - 2.0, ch - 2.0),
 		})
-	var y := top + 6.0 * ch + 10.0
+	var rows := int(ceil(float(first + count) / 7.0))
+	var y := top + float(rows) * ch + 10.0
 	var last_comp := ""
 	for fx in view.get("day_fixtures", []):
 		var comp := str(fx.get("competition_id", ""))

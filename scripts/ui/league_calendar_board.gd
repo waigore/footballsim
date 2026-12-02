@@ -132,14 +132,14 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var ink: Color = UiTheme.color(&"ink") if selected else (
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
-	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(rect.position.x + 4.0,
-		rect.position.y + 12.0), maxf(rect.size.x - 8.0, 0.0))
+	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0, 12.0),
+		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
 	var count := cell["count"] as Label
 	var done := int(info.get("played", 0))
 	var count_ink: Color = ink if selected else (
 		UiTheme.color(&"live") if done == total else UiTheme.color(&"gold"))
-	WikiText.right(count, "%d/%d" % [done, total], rect.end.x - 3.0, rect.end.y - 4.0)
+	WikiText.right(count, "%d/%d" % [done, total], rect.size.x - 3.0, rect.size.y - 4.0)
 	WikiText.fill_color(count, count_ink)
 	count.visible = has
 	_marks_at(cell, rect, info, ink, selected)
@@ -170,7 +170,7 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, offset: float, text: St
 		ink: Color) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
-	WikiText.fill(label, text, Vector2(rect.position.x + 4.0 + offset, rect.end.y - 4.0),
+	WikiText.fill(label, text, Vector2(4.0 + offset, rect.size.y - 4.0),
 		maxf(rect.size.x - 8.0 - offset, 0.0))
 	WikiText.fill_color(label, ink)
 
