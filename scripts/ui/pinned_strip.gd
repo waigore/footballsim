@@ -4,7 +4,6 @@ extends Control
 const BUTTON_SIZE := 15
 const SWITCH_SIZE := 12
 const CHIP_SIZE := 13
-const RISE := 5.0
 
 var _ground: ColorRect = null
 var _ground_edge: ColorRect = null
@@ -62,15 +61,17 @@ func _door_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"ink") if on else UiTheme.color(&"soft"))
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
-		WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-			rect.size.y * 0.5 + RISE)
+		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
+			SWITCH_SIZE, rect), rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE))
 	elif kind == "chip":
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(UiTheme.color(&"panel_light"), 5,
 			Color(0, 0, 0, 0), 0))
 		label.add_theme_color_override("font_color", UiTheme.color(&"text"))
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
-		WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-			rect.size.y * 0.5 + RISE)
+		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
+			CHIP_SIZE, rect), rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE))
 	else:
 		_paint_button(panel, rect, item, label)
 	label.visible = true
@@ -93,8 +94,9 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 			1 if primary else 0))
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
-	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-		rect.size.y * 0.5 + RISE)
+	WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
+		BUTTON_SIZE, rect), rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), BUTTON_SIZE))
 
 
 func _door(index: int) -> Panel:

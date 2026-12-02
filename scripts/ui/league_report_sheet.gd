@@ -4,12 +4,8 @@ extends RefCounted
 
 const HEADER := 58.0
 
-
-const CAPTION_Y := HEADER + 72.0
-const EVENTS_TOP := HEADER + 84.0
-
 const PLAY_W := 44.0
-const PLAY_H := 26.0
+const PLAY_H := ReportBoard.PLAY_H
 const GUTTER := 16.0
 
 const COMPACT_H := LeagueReportCompact.COMPACT_H
@@ -17,11 +13,23 @@ const MIN_COL := LeagueReportCompact.MIN_COL
 const GRID_EDGE := LeagueReportCompact.GRID_EDGE
 const NAME_INSET := LeagueReportCompact.NAME_INSET
 
-const ROW_H := 20.0
-const CLIP_H := 40.0
-
 const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
+
+static func caption_y() -> float:
+	return ReportBoard.caption_y()
+
+
+static func events_top() -> float:
+	return ReportBoard.events_top()
+
+
+static func row_h() -> float:
+	return ChromeRhythm.pitch(ReportBoard.ROW_H, UiTheme.bold(), ReportBoard.RESULT_SIZE)
+
+
+static func clip_h() -> float:
+	return maxf(ReportBoard.CLIP_H, row_h())
 
 var hints := DateHints.new()
 
@@ -100,12 +108,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 
 	var places := columns(vp)
-	var cursors := {"home": EVENTS_TOP, "away": EVENTS_TOP}
+	var top := events_top()
+	var cursors := {"home": top, "away": top}
+	var row_h := row_h()
+	var clip_h := clip_h()
 	for item in numbered:
 		var e: Dictionary = item["event"]
 		var side := LeagueRoundup.side_of(report["fixture"], e)
 		var clip: Dictionary = clips.get(int(item["goal"]), {}) if int(item["goal"]) >= 0 else {}
-		var h := CLIP_H if not clip.is_empty() else ROW_H
+		var h := clip_h if not clip.is_empty() else row_h
 		var x := float(places["home_x"]) if side == "home" else float(places["away_x"])
 		var line := Rect2(x, float(cursors[side]), float(places["w"]), h)
 		items.append({"id": "", "kind": "event", "event": e, "side": side,
@@ -113,7 +124,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		if not clip.is_empty():
 			items.append({"id": "goal:%d" % int(item["goal"]), "kind": "play", "clip": clip,
 				"loading": bool(view.get("clip_loading", false)),
-				"rect": Rect2(line.end.x - PLAY_W, line.position.y + 1.0, PLAY_W, PLAY_H)})
+				"rect": ReportBoard.play_rect(line)})
 		cursors[side] = float(cursors[side]) + h + 1.0
 	board.settle(items, vp)
 	return items

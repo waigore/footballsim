@@ -1571,18 +1571,18 @@ func test_the_report_columns_start_below_their_club_captions() -> void:
 			if str(item["kind"]) != "event":
 				continue
 			var rect: Rect2 = item["rect"]
-			assert_gte(rect.position.y, LeagueReportSheet.CAPTION_Y + 12.0,
+			assert_gte(rect.position.y, LeagueReportSheet.caption_y() + 12.0,
 				"a %s row shares the club caption's line at %s" % [item["side"], vp])
 			(rows[str(item["side"])] as Array).append(rect.position.y)
-		assert_eq(float((rows["home"] as Array)[0]), LeagueReportSheet.EVENTS_TOP,
+		assert_eq(float((rows["home"] as Array)[0]), LeagueReportSheet.events_top(),
 			"the home column did not start on its first row at %s" % vp)
-		assert_eq(float((rows["away"] as Array)[0]), LeagueReportSheet.EVENTS_TOP,
+		assert_eq(float((rows["away"] as Array)[0]), LeagueReportSheet.events_top(),
 			"the away column did not start on its first row at %s" % vp)
 		var away: Array = rows["away"]
 		assert_eq(away.size(), 2, "a card row was lost at %s" % vp)
 		assert_ne(float(away[0]), float(away[1]),
 			"two cards at the same minute shared a row at %s" % vp)
-		assert_gte(float(away[1]) - float(away[0]), LeagueReportSheet.ROW_H,
+		assert_gte(float(away[1]) - float(away[0]), LeagueReportSheet.row_h(),
 			"two card rows crowd each other at %s" % vp)
 
 
