@@ -167,7 +167,7 @@ func test_a_scrolled_club_page_keeps_its_snapshot_and_chart() -> void:
 	assert_eq(after, before, "a scrolled club page kept stale snapshot text")
 	var flat := str(after)
 	assert_eq(flat.count("CAPACITY"), 1, "the snapshot repeated CAPACITY after a scroll")
-	assert_eq(flat.count("FORMATION"), 1, "the snapshot repeated FORMATION after a scroll")
+	assert_eq(flat.count("PREFERRED"), 1, "the snapshot repeated PREFERRED after a scroll")
 	assert_true(flat.contains("19th"), "the position chart went blank after a scroll")
 	body.queue_free()
 
