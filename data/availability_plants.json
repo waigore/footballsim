@@ -86,6 +86,35 @@
       }
     },
     {
+      "name": "boundary_wiped_injury",
+      "expected": [
+        "C-AVAIL-05"
+      ],
+      "scope": "boundary",
+      "overrides": {
+        "snapshot_prior": true
+      },
+      "pre_sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, '', club_id, 'injury', 'muscle', 30, 0, '2026-08-15', '', 1.0 FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord LIMIT 1;",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "sql": [
+        {
+          "sql": "DELETE FROM league_absence WHERE kind = 'injury' AND club_id = ?;",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "boundary_wipes_injury"
+      }
+    },
+    {
       "name": "injury_return_date_stale",
       "expected": [
         "C-AVAIL-13"

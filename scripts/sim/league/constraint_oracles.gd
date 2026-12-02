@@ -18,7 +18,7 @@ static func after(commit: String, ctx: Dictionary = {}) -> Dictionary:
 	var reports: Array = []
 	var breached: Array = []
 	for domain in REGISTRY.get(commit, []):
-		var report := _scan(str(domain), ctx)
+		var report := _scan(str(domain), ctx, commit)
 		if report.is_empty():
 			continue
 		reports.append({"domain": str(domain), "report": report})
@@ -28,7 +28,7 @@ static func after(commit: String, ctx: Dictionary = {}) -> Dictionary:
 		"reports": reports}
 
 
-static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
+static func _scan(domain: String, ctx: Dictionary, commit: String = "") -> Dictionary:
 	match domain:
 		"lineup":
 			var script: Script = load("res://scripts/sim/league/lineup_constraints.gd")
@@ -54,6 +54,8 @@ static func _scan(domain: String, ctx: Dictionary) -> Dictionary:
 			return script.after_draw(ctx.get("pack", {}), ctx.get("request", {}))
 		"availability":
 			var script: Script = load("res://scripts/sim/league/availability_constraints.gd")
+			if commit == "rollover":
+				return script.after_boundary()
 			return script.after_move()
 	return {}
 
