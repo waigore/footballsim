@@ -1,9 +1,5 @@
 extends GdToolsTest
 
-## The report's first-open wait (#818): a cold row starts a build behind the
-## loading door, `tick` spends a bounded slice of it and then plays, a cached
-## row skips the door entirely, and leaving the report drops the build without
-## storing a pack.
 
 var SAVE_DIR := TestScratch.dir("saves_test_clip_wait")
 var CACHE_DIR := TestScratch.dir("cache_test_clip_wait")
