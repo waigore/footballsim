@@ -1953,6 +1953,12 @@ domain = "goal_clips"
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "goal_clips"
 
+# The pure regulation clock windows: board due and period-end due. Same lane as
+# the clock suite that proves the half length, board and extension rules.
+[[rules]]
+match = "scripts/sim/match_engine/match_clock_windows.gd*"
+domain = "match_clock_constraints"
+
 # Extra time and shootouts: the shootout lane and the decider that opens it ride
 # the clock they extend. The watched decider (#702) owns the engine lane so a
 # change here runs the knockout oracle and its parity suites.
