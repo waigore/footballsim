@@ -4,6 +4,8 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_league_chunked")
 var CACHE_DIR := TestScratch.dir("cache_test_league_chunked")
 const SEED := 875
+const ADVANCE_SNAP := "_chunked_advance.sqlite"
+const RESUME_SNAP := "_chunked_resume.sqlite"
 
 
 func before_all() -> void:
@@ -75,12 +77,13 @@ func test_a_stepped_create_matches_a_synchronous_one() -> void:
 func test_a_stepped_advance_matches_a_synchronous_one() -> void:
 	var sync := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
 	assert_not_null(sync, "the synchronous season was not created")
+	TestSeasonMint.snapshot(sync, SAVE_DIR, ADVANCE_SNAP)
 	var result: Dictionary = sync.advance()
 	assert_true((result.get("played", []) as Array).size() > 0, "the synchronous day played nothing")
 	var wanted := _snapshot(sync)
 	_close()
-	var stepped := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
-	assert_not_null(stepped, "the stepped season was not created")
+	var stepped := TestSeasonMint.restore(SAVE_DIR, "Stepped Advance Stepped", ADVANCE_SNAP)
+	assert_not_null(stepped, "the stepped season was not restored")
 	var job := LeagueSeasonAdvance.begin(stepped)
 	assert_not_null(job, "the stepped advance returned no job")
 	var guard := 0
@@ -106,11 +109,12 @@ func test_a_stepped_advance_matches_a_synchronous_one() -> void:
 func test_an_interrupted_advance_resumes_the_same_day() -> void:
 	var whole := LeagueSeason.create("Resume Whole", "generated", "fixture_days", SEED + 2)
 	assert_not_null(whole, "the whole season was not created")
+	TestSeasonMint.snapshot(whole, SAVE_DIR, RESUME_SNAP)
 	whole.advance()
 	var wanted := _snapshot(whole)
 	_close()
-	var part := LeagueSeason.create("Resume Part", "generated", "fixture_days", SEED + 2)
-	assert_not_null(part, "the part season was not created")
+	var part := TestSeasonMint.restore(SAVE_DIR, "Resume Part", RESUME_SNAP)
+	assert_not_null(part, "the part season was not restored")
 	var slug := str(part.save.slug)
 	var job := LeagueSeasonAdvance.begin(part)
 	job.step(1)

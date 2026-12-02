@@ -6,9 +6,11 @@ var CACHE_DIR := TestScratch.dir("cache_match_report_690")
 const PLANT_PATH := "res://data/match_report_plants.json"
 const SEED := 6690
 const DATE := "2026-08-20"
+const PLAYED_SNAP := "_report_played.sqlite"
 
 var opened: Array = []
 var pristine_ready := false
+var played_ready := false
 
 
 func before_all() -> void:
@@ -24,6 +26,12 @@ func before_all() -> void:
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	pristine_ready = true
+	var settled := TestSeasonMint.restore(SAVE_DIR, "_report_settled")
+	assert_not_null(settled, "the report settled season was not restored")
+	settled.advance()
+	TestSeasonMint.snapshot(settled, SAVE_DIR, PLAYED_SNAP)
+	settled.close()
+	played_ready = true
 
 
 func after_all() -> void:
@@ -47,6 +55,14 @@ func _clean() -> void:
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the report pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _fresh_played(name: String) -> LeagueSeason:
+	assert_true(played_ready, "the report settled season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name, PLAYED_SNAP, LeagueSeason.active)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -537,8 +553,7 @@ func test_the_clip_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
 func _probe_clip(name: String) -> void:
 	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
-	var season := _fresh("clip_probe_" + name)
-	season.advance()
+	var season := _fresh_played("clip_probe_" + name)
 	var scope := TestPlants.scope(spec, "report")
 	var expected := TestPlants.expected(spec)
 	var pre := _ids(MatchReportConstraints.scan(scope))
