@@ -311,6 +311,24 @@ func test_a_still_pack_trips_the_motion_oracle() -> void:
 		"a frozen cast passed the motion oracle (got %s)" % str(ids))
 
 
+func test_a_two_centimetre_drift_does_not_count_as_last_second_motion() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var frames: Array = clip["frames"]
+	var goal_frame := int((clip["goal"] as Dictionary).get("goal_frame", -1))
+	var window := int(round(1.0 / MatchReportClips.SAMPLE_DT))
+	assert_gt(goal_frame, window, "the clip is too short to test the last second")
+	var start := maxi(1, goal_frame - window + 1)
+	var base: Array = (frames[start - 1]["p"] as Array).duplicate()
+	for f in range(start, goal_frame + 1):
+		var drift: Array = base.duplicate()
+		for i in range(drift.size()):
+			drift[i] = float(drift[i]) + 0.03 * float(f - start + 1)
+		(frames[f] as Dictionary)["p"] = drift
+	var ids := _breach_ids(MatchReportClips.pack_checks(clip, GoalHighlight.request_of(goal)))
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_MOTION),
+		"a pack drifting under 8 cm in the last second passed the motion oracle (got %s)" % str(ids))
+
 func test_a_pack_without_its_goal_trips_the_inevitability_oracle() -> void:
 	var goal := _goal(34)
 	var clip := _clip(goal, _sides(), 1)
@@ -961,6 +979,8 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 		[GoalHighlight.pack(legacy), fx])
 	assert_true(season.record.clips.pack(fx, 0).is_empty(),
 		"a retired watch row was redrawn as an AUTO clip")
+	assert_true(season.record.clips.begin_build(fx, 0) == null,
+		"the play path started an AUTO build for a retired watch row")
 	season.record.clips.clear(fx)
 	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
 		"minute": 34, "source": "auto", "home_club_id": home,
@@ -971,6 +991,9 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	var drawn := season.record.clips.pack(fx, 0)
 	assert_false(drawn.is_empty(), "a stale auto row did not redraw")
 	assert_eq(int(drawn.get("version", 0)), GoalHighlight.VERSION, "the redraw kept the old version")
+	var build := season.record.clips.begin_build(fx, 0)
+	assert_not_null(build, "the play path refused to rebuild a stale auto row")
+	build = null
 	season.record.clips.clear(fx)
 
 func test_the_schema_migrates_an_older_save() -> void:

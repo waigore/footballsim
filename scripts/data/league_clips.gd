@@ -136,7 +136,7 @@ func begin_build(fixture_id: String, goal_index: int) -> Object:
 		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
 		[fixture_id, goal_index],
 	)
-	if row.is_empty():
+	if row.is_empty() or str(row.get("source", "auto")) != "auto":
 		return null
 	var recipe := _prepare(row)
 	if recipe.is_empty():
@@ -152,7 +152,7 @@ func finish_build(fixture_id: String, goal_index: int, build: Object) -> bool:
 		"SELECT * FROM goal_highlight WHERE fixture_id = ? AND goal_index = ?;",
 		[fixture_id, goal_index],
 	)
-	if row.is_empty() or build == null:
+	if row.is_empty() or build == null or str(row.get("source", "auto")) != "auto":
 		return false
 	var recipe := _prepare(row)
 	if recipe.is_empty():
