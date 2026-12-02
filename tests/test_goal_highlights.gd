@@ -1076,6 +1076,23 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	build = null
 	season.record.clips.clear(fx)
 
+func test_a_first_open_builds_in_bounded_slices() -> void:
+	var clips: LeagueClips = season.record.clips
+	var build = clips.begin_build(str((season.record.fixtures.all()[0] as Dictionary)["id"]), 0)
+	assert_not_null(build, "the play path refused to start an AUTO build")
+	assert_false(build.advance(LeagueWatch.BUILD_TICKS),
+		"one slice drew the whole 600-tick run, so the wait would block a frame")
+	var slices := 1
+	var guard := 0
+	while not build.advance(LeagueWatch.BUILD_TICKS) and guard < 200:
+		slices += 1
+		guard += 1
+	assert_gt(slices, 1, "the build finished in one slice")
+	assert_gt(LeagueWatch.BUILD_SLICE_USEC, 0,
+		"a zero slice budget would block every frame until the run ended")
+	assert_lt(LeagueWatch.BUILD_SLICE_USEC, 100000,
+		"a slice this long would hold the frame for a visible stall before yielding")
+
 func test_the_schema_migrates_an_older_save() -> void:
 	var save := LeagueSave.create("Migrating", LeagueRules.defaults())
 	assert_not_null(save, "the save was not created")
