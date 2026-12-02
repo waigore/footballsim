@@ -49,6 +49,9 @@ func test_repository_serves_the_engine_shape() -> void:
 		assert_true(team["color"] is Color, "%s has no kit colour" % id)
 		assert_has(team["style"], "possession", "%s has no style profile" % id)
 		assert_true(TeamData.FORMATIONS.has(str(team["formation"])), "%s prefers an unknown formation" % id)
+		assert_true(TeamData.is_catalogue(str(team["preferred_formation"])),
+			"%s carries an off-catalogue preferred shape" % id)
+		assert_ne(str(team["formation_source"]), "", "%s carries no shape source" % id)
 
 
 func test_the_seed_ships_the_multi_competition_set() -> void:

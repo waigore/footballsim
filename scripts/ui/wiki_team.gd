@@ -43,7 +43,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 			["GOALS FOR", or_dash(table, "gf"), false],
 			["GOALS AGAINST", or_dash(table, "ga"), false],
 			["CAPACITY", WikiTeamFinance.thousands(int(club["capacity"])), false],
-			["FORMATION", str(club["formation"]), false],
+			["PREFERRED", preferred_formation(club), false],
 		],
 	})
 	WikiTeamFinance.append_blocks(out, club_id)
@@ -71,6 +71,13 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))
 	return out
+
+
+static func preferred_formation(club: Dictionary) -> String:
+	var preferred := str(club.get("preferred_formation", ""))
+	if preferred != "" and TeamData.is_catalogue(preferred):
+		return preferred
+	return str(club.get("formation", ""))
 
 
 static func or_dash(table: Dictionary, key: String) -> String:

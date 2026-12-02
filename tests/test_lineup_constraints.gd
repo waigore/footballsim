@@ -100,12 +100,12 @@ func _saved(club: String) -> Array:
 	return out
 
 
-func test_the_clean_registry_reads_five_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_eleven_predicates_with_no_deferral() -> void:
 	var counts := LineupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LineupConstraints.checked_ids().size(), 5, "every tiered predicate needs a check")
+	assert_eq(LineupConstraints.checked_ids().size(), 11, "every tiered predicate needs a check")
 
 
 func test_the_clean_xi_is_green() -> void:
@@ -116,7 +116,7 @@ func test_the_clean_xi_is_green() -> void:
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(bool(report.get("ok", false)),
 		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 5, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 11, "the clean scan did not run every predicate")
 
 
 func test_an_ineligible_player_is_never_fielded_when_short() -> void:
@@ -238,6 +238,19 @@ func test_a_saved_xi_drift_is_reported() -> void:
 	assert_true(_report_ids(report).has("C-LINEUP-04"), "a drifted saved XI was not reported")
 
 
+func test_an_off_catalogue_shape_is_reported_but_a_catalogue_one_is_not() -> void:
+	var season := _fresh("off_catalogue")
+	var club := _club()
+	assert_true(StrongestXI.apply(club, COMP), "the XI was not saved")
+	PLRepository.shared().invalidate()
+	assert_false(_report_ids(LineupConstraints.scan("xi", club, COMP)).has("C-LINEUP-08"),
+		"a catalogue shape was reported off the catalogue")
+	PLDatabase.execute("UPDATE club SET formation = '9-9-9' WHERE id = ?;", [club])
+	PLRepository.shared().invalidate()
+	var report := LineupConstraints.scan("xi", club, COMP)
+	assert_true(_report_ids(report).has("C-LINEUP-08"), "an off-catalogue shape was not reported")
+
+
 func _probe(name: String) -> void:
 	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
@@ -266,7 +279,8 @@ func _probe(name: String) -> void:
 
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
-	for name in ["field_ineligible", "field_unavailable", "two_keepers", "saved_xi_drift"]:
+	for name in ["field_ineligible", "field_unavailable", "two_keepers", "saved_xi_drift",
+			"off_catalogue_shape"]:
 		_probe(name)
 
 

@@ -88,8 +88,20 @@ func test_the_club_page_shows_the_agreed_sections() -> void:
 	assert_has(kinds, "bars", "no tactical profile on the club page")
 	assert_gte(_rows_in(page, "SQUAD"), 18, "the squad list is short")
 	assert_gte(_rows_in(page, "RESULTS  ·  SNAPSHOT"), 5, "no club results")
+	assert_true(_kv_has(page, "PREFERRED"), "the club page hides the preferred shape")
+	assert_false(_kv_has(page, "FORMATION"), "the club page still labels the shape FORMATION")
 	for target in _targets(page):
 		assert_true(WikiModel.has_page(str(target["page"]), str(target["id"])), "dead link %s" % str(target))
+
+
+func _kv_has(page: Dictionary, label: String) -> bool:
+	for block in page.get("blocks", []):
+		if str((block as Dictionary).get("k", "")) != "kv":
+			continue
+		for item in block.get("items", []):
+			if str((item as Array)[0]) == label:
+				return true
+	return false
 
 func test_the_player_page_shows_ability_real_and_sim_numbers() -> void:
 	var page := WikiModel.page(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))

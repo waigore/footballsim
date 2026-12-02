@@ -4,37 +4,129 @@
     {
       "id": "C-LINEUP-01",
       "text": "The XI never holds a player ineligible for that competition (registration, list or cup-tied), with no exception.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "xi",
       "owner": "lineup",
-      "cites": ["C-ELIG-01", "C-ELIG-07", "C-ELIG-08"]
+      "cites": [
+        "C-ELIG-01",
+        "C-ELIG-07",
+        "C-ELIG-08"
+      ]
     },
     {
       "id": "C-LINEUP-02",
       "text": "The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short, but never with fewer than seven.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "xi",
       "owner": "lineup",
-      "cites": ["C-AVAIL-01", "C-AVAIL-02", "C-AVAIL-03"]
+      "cites": [
+        "C-AVAIL-01",
+        "C-AVAIL-02",
+        "C-AVAIL-03"
+      ]
     },
     {
       "id": "C-LINEUP-03",
       "text": "Exactly one keeper when a keeper is eligible and available; with none, an outfield player takes the slot.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "xi",
       "owner": "lineup"
     },
     {
       "id": "C-LINEUP-04",
       "text": "The saved XI is the XI both outcome paths field.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "xi",
       "owner": "lineup"
     },
     {
       "id": "C-LINEUP-05",
       "text": "A side never kicks off with between one and six able bodies; below seven it forfeits 0-3, and both sides short is a 0-0 void with no points.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-08",
+      "text": "The shape a side fields is one of the closed catalogue's twelve ids, and so is every property a manager may name; an unknown label is never fielded as a shape.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-06",
+      "text": "A shirt is scored overall plus twelve for an exact job and five for one in the same family; the eleven shirts are filled best-first in the published order.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-07",
+      "text": "No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-09",
+      "text": "The preferred shape survives matchday selection unless the best alternative clears the stubbornness bar, and equality keeps the preferred.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-10",
+      "text": "The chosen shape and XI are a pure function of the profile and the day's pool: the same squad gives the same shape and the same eleven.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "xi",
+      "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-11",
+      "text": "The shape the briefing shows, the shape the head-up display shows and the shape the engine fields are one value per fixture.",
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "xi",
       "owner": "lineup"
     }
