@@ -32,6 +32,11 @@ Tiers name the proof that owns the predicate:
 | C-LINEUP-04 | The XI saved against the competition is the XI both outcome paths field, keeper slot included; the stand-in saved is the body the watched engine puts in goal. | A, B, C |
 | C-LINEUP-05 | A side never kicks off with between one and six able bodies; below seven it forfeits 0-3, and both sides short is a 0-0 void with no points. | A, B, C |
 | C-LINEUP-08 | The shape a side fields is one of the closed catalogue's twelve ids, and so is every property a manager may name; an unknown label is never fielded as a shape. | A, B, C |
+| C-LINEUP-06 | A shirt is scored overall plus twelve for an exact job and five for one in the same family; the eleven shirts are filled best-first in the published order. | A, B, C |
+| C-LINEUP-07 | No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change. | A, B, C |
+| C-LINEUP-09 | The preferred shape survives matchday selection unless the best alternative clears the stubbornness bar, and equality keeps the preferred. | A, B, C |
+| C-LINEUP-10 | The chosen shape and XI are a pure function of the profile and the day's pool: the same squad gives the same shape and the same eleven. | A, B, C |
+| C-LINEUP-11 | The shape the briefing shows, the shape the head-up display shows and the shape the engine fields are one value per fixture. | A, B |
 
 ## The defect this domain fixes
 
