@@ -33,7 +33,8 @@ static func page(club_id: String) -> Dictionary:
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "kv", "items": [
-		["FORMATION", board.formation, true],
+		["PREFERRED", WikiTeam.preferred_formation(club), true],
+		["TODAY", board.formation, true],
 		["MENTALITY", mentality(board), true],
 	]})
 	if ManagerData.has_persona(club_id):
