@@ -56,9 +56,13 @@ func test_the_shared_name_fitter_rides_its_own_consumers() -> void:
 		"a name-fitter edit lost the sheet suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_ui_report_board.gd"),
 		"a name-fitter edit lost the results-board suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_ui_table_board.gd"),
+		"a name-fitter edit lost the table board suite: %s" % JSON.stringify(suites))
 	assert_true(suites.size() <= 10,
 		"a name-fitter edit expanded to %d suites; every screen shortens through it, " % suites.size()
 		+ "so it rides its own consumers rather than the league group")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a name-fitter edit rode the season engine: %s" % JSON.stringify(suites))
 
 
 func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
@@ -192,14 +196,3 @@ func test_host_doors_stay_off_the_engine_and_season_groups() -> void:
 		% pre.size() + "season engine so tier 1 fits five minutes")
 
 
-func test_column_fit_stays_off_the_league_catch_all() -> void:
-	var suites := _lines(_selection("scripts/ui/league_columns.gd"))
-	assert_true(suites.has("tests/test_league_sheets.gd"),
-		"a column edit lost the sheets suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_ui_table_board.gd"),
-		"a column edit lost the table board suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 8,
-		"a column edit expanded to %d suites; column geometry must stay on table_ui "
-		% suites.size() + "so tier 1 fits five minutes")
-	assert_false(suites.has("tests/test_league_season.gd"),
-		"a column edit rode the season engine: %s" % JSON.stringify(suites))
