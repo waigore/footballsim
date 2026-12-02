@@ -1709,12 +1709,6 @@ domain = "report_ui"
 match = "scripts/ui/start_board.gd*"
 domain = "start_ui"
 
-# The shared board pool grew the pool/at/text plate grammar: every board that
-# draws through it keeps its own suite.
-[[rules]]
-match = "scripts/ui/board_pool.gd*"
-domains = ["start_ui", "league_ui"]
-
 [[rules]]
 match = "scripts/ui/league_start_sheet.gd*"
 domain = "start_ui"
