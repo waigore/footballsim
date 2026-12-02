@@ -116,7 +116,7 @@ func test_the_wizard_lays_out_both_choices_and_the_doors() -> void:
 			for item in items:
 				if str(item["id"]).begins_with("wcups:"):
 					cups += 1
-			assert_eq(items.size(), 25 + cups, "the wizard is missing a control")
+			assert_eq(items.size(), 27 + cups, "the wizard is missing a control")
 			assert_eq(cups, 1, "a Premier League form did not offer England's domestic cups")
 
 
