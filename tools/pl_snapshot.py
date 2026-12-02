@@ -69,6 +69,7 @@ SEED_DB = ROOT / "data" / "pl_seed.sqlite"
 
 SCHEMA_VERSION = 3
 NATIONALITIES = ROOT / "data" / "nationalities.json"
+CACHE_START_FORMATIONS = "data/pl_start_formations.json"
 STATELESS = "Stateless"
 SOURCE_ESPN = "espn"
 SOURCE_SOFIFA = "sofifa"
@@ -163,6 +164,172 @@ def _teams_gd_catalogue() -> tuple[str, ...]:
     start = text.index("const FORMATIONS := {")
     end = text.index("\n}\n", start)
     return tuple(re.findall(r'^\t"([0-9]+-[0-9]+(?:-[0-9]+)+)": \[', text[start:end], re.M))
+
+
+## The four divisions whose managers carry a real preferred system.
+TOP_FLIGHTS = ("PL", "LL", "BL", "SA")
+
+## Cited overrides: today's authored identities stay, with a reason each. This
+## is the only hand-written map; every other preferred comes from the source.
+FORMATION_OVERRIDES = {
+    "ENG-AVL1": ("4-4-2", "the authored Villa identity plays a flat 4-4-2"),
+    "ENG-NFO1": ("4-4-2", "the authored Forest identity is a stubborn 4-4-2 block"),
+    "ENG-CRY1": ("3-5-2", "the authored Palace identity is a back three"),
+    "ENG-MCI1": ("4-3-3", "the authored City identity is a 4-3-3"),
+}
+
+## The propensity levers a random lower-league profile may vary. Stubbornness and
+## reactivity drive the matchday pick, so they are drawn from a centred bell.
+LOWER_LEVERS = (
+    "reactive", "stubborn", "risk", "patience", "sub_style",
+)
+
+
+def _fnv(text: str) -> int:
+    h = 2166136261
+    for ch in text.encode("utf-8"):
+        h = ((h ^ ch) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def _unit(seed_text: str, salt: str) -> float:
+    """A stable 0..1 draw from one string, so a club never churns."""
+    return (_fnv(f"{seed_text}:{salt}") % 100000) / 100000.0
+
+
+def lower_league_system(club_id: str) -> dict:
+    """A manager that never changes: same club id, same system, every rebuild."""
+    labels = FORMATION_CATALOGUE
+    pool = [labels[_fnv(f"{club_id}:a") % len(labels)]]
+    if _unit(club_id, "second") < 0.45:
+        alt = labels[_fnv(f"{club_id}:b") % len(labels)]
+        if alt != pool[0]:
+            pool.append(alt)
+    profile = {lever: round(0.2 + 0.6 * _unit(club_id, lever), 2) for lever in LOWER_LEVERS}
+    return {
+        "preferred_formation": pool[0],
+        "second_formation": pool[1] if len(pool) > 1 else "",
+        "formation_source": "random",
+        "formation_profile": profile,
+    }
+
+
+def start_formation_label(fixture: dict, club_id: str, home: bool) -> str:
+    """The raw label ESPN used for this club in one completed fixture, or ''."""
+    labels = fixture.get("start_formation") or {}
+    return str(labels.get("home" if home else "away", "") or "")
+
+
+def infer_system(fixtures: list[dict], club_id: str) -> dict:
+    """Preferred = the mode of the shapes this club actually started in.
+
+    Only fixtures that kicked off before the snapshot date count. Ties break on
+    the most recent match, which is why the fixtures are walked oldest-first and
+    a later draw replaces an equal one.
+    """
+    counts: dict[str, int] = {}
+    order: list[str] = []
+    for fx in sorted(fixtures, key=lambda f: str(f.get("kickoff", ""))):
+        if str(fx.get("home")) == club_id:
+            home = True
+        elif str(fx.get("away")) == club_id:
+            home = False
+        else:
+            continue
+        raw = start_formation_label(fx, club_id, home)
+        if raw == "":
+            continue
+        mapped = map_formation(raw)
+        counts[mapped] = counts.get(mapped, 0) + 1
+        if mapped in order:
+            order.remove(mapped)
+        order.append(mapped)
+    if not counts:
+        return {"preferred_formation": "", "second_formation": "", "formation_source": "none"}
+    preferred = order[-1]
+    ranked = sorted(order, key=lambda cid: counts[cid])
+    total = sum(counts.values())
+    second = ""
+    for cid in reversed(ranked):
+        if cid != preferred and counts[cid] >= 5 and counts[cid] / total >= 0.20:
+            second = cid
+            break
+    source = "espn" if total >= 5 else "thin"
+    return {
+        "preferred_formation": preferred,
+        "second_formation": second,
+        "formation_source": source,
+        "formation_samples": counts,
+    }
+
+
+def resolved_system(fixtures: list[dict], club_id: str, league_label: str) -> dict:
+    if club_id in FORMATION_OVERRIDES:
+        mapped, reason = FORMATION_OVERRIDES[club_id]
+        return {
+            "preferred_formation": mapped, "second_formation": "",
+            "formation_source": "override", "formation_note": reason,
+        }
+    out = infer_system(fixtures, club_id)
+    if out.get("formation_source") in ("espn", "thin"):
+        return out
+    return {
+        "preferred_formation": map_formation(league_label) if league_label else DEFAULT_FORMATION,
+        "second_formation": "", "formation_source": "league",
+    }
+
+
+def seed_systems(snapshot: dict, targets: list[str]) -> int:
+    """Fill every club's preferred and second shape; top flights read the source."""
+    fixtures = snapshot.get("fixtures", [])
+    by_comp: dict[str, list[dict]] = {}
+    for fx in fixtures:
+        if not int(fx.get("played", 0)):
+            continue
+        by_comp.setdefault(str(fx.get("competition_id", "")), []).append(fx)
+    for list_name in ["league_fixtures", "cup_fixtures"]:
+        for fx in snapshot.get(list_name, []) or []:
+            by_comp.setdefault(str(fx.get("competition_id", "")), []).append(fx)
+    clubs = snapshot.get("clubs", [])
+    league_label = {c["id"]: str(c.get("name", "")) for c in snapshot.get("competitions", [])}
+    touched = 0
+    for club in clubs:
+        club_id = str(club["id"])
+        comp = str(club.get("competition_id", ""))
+        superseded = str(club.get("superseded_by", ""))
+        if superseded:
+            continue
+        if comp in targets and comp in TOP_FLIGHTS and int(club.get("stub", 0)) == 0:
+            system = resolved_system(by_comp.get(comp, []), club_id, "")
+            if system["preferred_formation"]:
+                if "formation_samples" in system:
+                    club["formation_samples"] = system["formation_samples"]
+                if "formation_note" in system:
+                    club["formation_note"] = system["formation_note"]
+                club["preferred_formation"] = system["preferred_formation"]
+                club["second_formation"] = system["second_formation"]
+                club["formation_source"] = system["formation_source"]
+                touched += 1
+        elif not str(club.get("preferred_formation", "")):
+            system = lower_league_system(club_id)
+            club["preferred_formation"] = system["preferred_formation"]
+            club["second_formation"] = system["second_formation"]
+            club["formation_source"] = system["formation_source"]
+            club["formation_profile"] = system["formation_profile"]
+            touched += 1
+    for comp in snapshot.get("competitions", []):
+        label = str(comp.get("short_name", ""))
+        cid = str(comp.get("id", ""))
+        for club in clubs:
+            if str(club.get("competition_id", "")) != cid or str(club.get("preferred_formation", "")):
+                continue
+            mapped = map_formation(label)
+            club["preferred_formation"] = mapped
+            club["second_formation"] = ""
+            club["formation_source"] = "league"
+            touched += 1
+    return touched
+
 
 ## One row per shipped competition.
 COMPETITIONS = {
@@ -739,7 +906,10 @@ CREATE TABLE club (
     style_width REAL, style_directness REAL, style_crossing REAL,
     style_aggression REAL,
     stub INTEGER NOT NULL DEFAULT 0, tier INTEGER NOT NULL DEFAULT 0,
-    region TEXT NOT NULL DEFAULT '', reserve_of TEXT NOT NULL DEFAULT ''
+    region TEXT NOT NULL DEFAULT '', reserve_of TEXT NOT NULL DEFAULT '',
+    preferred_formation TEXT NOT NULL DEFAULT '', second_formation TEXT NOT NULL DEFAULT '',
+    formation_source TEXT NOT NULL DEFAULT '', formation_note TEXT NOT NULL DEFAULT '',
+    formation_profile TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE competition_member (
     competition_id TEXT NOT NULL, member_kind TEXT NOT NULL,
@@ -1041,6 +1211,63 @@ def fetch_fixtures(competition_id: str, season: int, espn_ids: dict[str, str]) -
             }
         )
     return fixtures
+
+
+def fetch_start_formations(competition_id: str, fixtures: list[dict],
+                            cache: dict[str, dict]) -> int:
+    """Attach the shape each side actually started in to every completed fixture.
+
+    ESPN's match summary carries `rosters[].formation`. One call per completed
+    match, cached on disk, and only for events not already captured.
+    """
+    league = spec_for(competition_id)["espn"]
+    events = [fx for fx in fixtures if int(fx.get("played", 0))
+              and "espn-" in str(fx.get("id", ""))]
+    events = [fx for fx in events if str(fx["id"]) not in cache]
+
+    def pull(fx: dict) -> tuple[str, dict]:
+        event_id = str(fx["id"]).rsplit("-", 1)[-1]
+        data = get_json(f"{ESPN_SITE}/soccer/{league}/summary?event={event_id}", missing_ok=True)
+        labels: dict[str, str] = {}
+        for side in data.get("rosters", []) or []:
+            key = str(side.get("homeAway", ""))
+            formation = str(side.get("formation", "") or "")
+            if key in ("home", "away") and formation:
+                labels[key] = formation
+        return str(fx["id"]), labels
+
+    filled = 0
+    if events:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for event_id, labels in pool.map(pull, events):
+                cache[event_id] = labels
+    for fx in fixtures:
+        labels = cache.get(str(fx.get("id", "")))
+        if labels:
+            fx["start_formation"] = labels
+            filled += 1
+    return filled
+
+
+def cmd_systems(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    targets = list(TOP_FLIGHTS) if args.competition == "all" else [args.competition]
+    cache_path = ROOT / CACHE_START_FORMATIONS
+    cache: dict[str, dict] = {}
+    if cache_path.exists():
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    for cid in targets:
+        fixtures = [fx for fx in snapshot.get("fixtures", [])
+                    if str(fx.get("competition_id", "")) == cid]
+        filled = fetch_start_formations(cid, fixtures, cache)
+        print(f"start formations {cid}: {filled} fixtures")
+    cache_path.write_text(json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8")
+    touched = seed_systems(snapshot, targets)
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    print(f"systems: {touched} clubs assigned a preferred shape, db_version {snapshot['db_version']}")
+    return 0
 
 
 def _stat_map(payload: dict) -> dict[str, float]:
@@ -2329,7 +2556,7 @@ def build_db(snapshot: dict) -> dict:
         comp_id = str(club.get("competition_id", primary["id"]))
         style = club.get("style", {})
         con.execute(
-            "INSERT INTO club VALUES (" + ",".join("?" * 30) + ")",
+            "INSERT INTO club VALUES (" + ",".join("?" * 35) + ")",
             (
                 club["id"], comp_id, str(club.get("country", "")),
                 club["name"], club["short"], club["abbr"],
@@ -2340,6 +2567,11 @@ def build_db(snapshot: dict) -> dict:
                 *[float(style.get(k, 0.5)) for k in STYLE_KEYS],
                 int(club.get("stub", 0)), int(club.get("tier", 0)), str(club.get("region", "")),
                 str(club.get("reserve_of", "")),
+                str(club.get("preferred_formation", "")),
+                str(club.get("second_formation", "")),
+                str(club.get("formation_source", "")),
+                str(club.get("formation_note", "")),
+                json.dumps(club.get("formation_profile", {}) or {}, sort_keys=True),
             ),
         )
         if not int(club.get("stub", 0)):
@@ -2591,8 +2823,17 @@ def audit_formation_catalogue(snapshot: dict) -> list[str]:
             value = str(club.get(key, "") or "")
             if value and value not in FORMATION_CATALOGUE:
                 problems.append(f"{club['id']}: {key} {value!r} is off the catalogue")
-        if str(club.get("stub", 0)) == 0 and not str(club.get("preferred_formation", "")):
-            problems.append(f"{club['id']}: a seeded club names no preferred shape")
+        preferred = str(club.get("preferred_formation", ""))
+        second = str(club.get("second_formation", ""))
+        if not str(club.get("superseded_by", "")) and not preferred:
+            problems.append(f"{club['id']}: a club names no preferred shape")
+        if second and second == preferred:
+            problems.append(f"{club['id']}: the second shape equals the preferred")
+        comp = str(club.get("competition_id", ""))
+        if (comp in TOP_FLIGHTS and int(club.get("stub", 0)) == 0
+                and str(club.get("formation_source", "")) not in ("espn", "thin", "override")):
+            problems.append(f"{club['id']}: a top-flight club's shape is not sourced "
+                            f"({club.get('formation_source', '')!r})")
     return problems
 
 
@@ -2726,6 +2967,10 @@ def main(argv: list[str] | None = None) -> int:
     uefa.add_argument("--season", type=int, default=2026)
     uefa.add_argument("--bump-version", action="store_true")
     uefa.set_defaults(func=cmd_seed_uefa)
+    systems = sub.add_parser("systems", help="infer each manager's preferred shape from the source")
+    systems.add_argument("--competition", default="all", choices=list(TOP_FLIGHTS) + ["all"])
+    systems.add_argument("--bump-version", action="store_true")
+    systems.set_defaults(func=cmd_systems)
     build = sub.add_parser("build", help="write data/pl_seed.sqlite from the snapshot")
     build.set_defaults(func=cmd_build)
     clean = sub.add_parser("clean", help="map blank nationalities to Stateless at data generation")

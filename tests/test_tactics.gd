@@ -10,7 +10,11 @@ func test_defaults_match_club_style() -> void:
 		var t := Tactics.from_team(data, ManagerData.profile(id))
 		var s: Dictionary = t.style()
 		for k in ["possession", "tempo", "press", "line", "width", "directness", "crossing"]:
-			assert_almost_eq(float(s[k]), float(data["style"][k]), 0.0001, "%s drifted on %s" % [id, k])
+			var shift := 0.0
+			if str(t.mentality) != Tactics.NEUTRAL:
+				shift = float(Tactics.MENTALITY_SHIFT[t.mentality].get(k, 0.0))
+			assert_almost_eq(float(s[k]), float(data["style"][k]) + shift, 0.0001,
+				"%s drifted on %s" % [id, k])
 
 func test_every_formation_slots_the_whole_xi() -> void:
 	assert_gte(TeamData.FORMATIONS.size(), 4, "the formation catalog never grew")
