@@ -135,16 +135,13 @@ func _resolve_period_owner() -> void:
 
 
 func _resolve_period_goal_line() -> void:
-	var at_left: bool = ball.pos.x <= 0.0
-	var goal_team := -1
-	for tt in range(2):
-		if (teams[tt]["dir"] == 1) == at_left:
-			goal_team = tt
+	var goal_team: int = defending_team(ball.pos)
 	if goal_team < 0:
 		_complete_period_penalty("out")
 		return
+	var keeper_line: float = own_goal_pos(goal_team).x
 	if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H and ball.z >= -0.1:
-		if not ball.planned_goal and _parry_period_kick(goal_team, at_left):
+		if not ball.planned_goal and _parry_period_kick(goal_team, keeper_line):
 			return
 		period_goal_by_taker = ball.last_touch_id == period_penalty_taker_id
 		period_completion = "goal"
@@ -155,19 +152,18 @@ func _resolve_period_goal_line() -> void:
 	_complete_period_penalty("out")
 
 
-func _parry_period_kick(goal_team: int, at_left: bool) -> bool:
+func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	var gk = _gk_of(goal_team)
 	if gk == null or gk.sent_off:
 		return false
 	var cross_y: float = MatchStats.goal_plane_point(
-		ball.pos, ball.vel, ball.z, ball.vz, 0.0 if at_left else L).x
+		ball.pos, ball.vel, ball.z, ball.vz, keeper_line).x
 	var save_p: float = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 	if save_p <= 0.0 or rng.randf() >= save_p:
 		return false
 	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
-	var push: Vector2 = Vector2(teams[goal_team]["dir"], rng.randf_range(-1.0, 1.0)).normalized()
-	ball.pos = Vector2(0.7 if own_goal_pos(goal_team).x < 1.0 else L - 0.7,
-		clampf(ball.pos.y, 1.0, W - 1.0))
+	var push: Vector2 = Vector2(attacking_dir(goal_team), rng.randf_range(-1.0, 1.0)).normalized()
+	ball.pos = Vector2(pitch_x(goal_team, 0.7), clampf(ball.pos.y, 1.0, W - 1.0))
 	ball.vel = push * rng.randf_range(7.0, 13.0)
 	ball.z = 0.3
 	ball.vz = 1.8

@@ -37,14 +37,12 @@ func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
 	var world_y: float = p.pos.y
 	if p.role == "ST":
 		world_y = lerpf(world_y, 34.0, 0.35)
-	if e.teams[p.team]["dir"] == 1:
-		return Vector2(run_x, world_y)
-	return Vector2(e.L - run_x, world_y)
+	return Vector2(e.pitch_x(p.team, run_x), world_y)
 
 
 func _support(p: Variant, target: Vector2) -> Vector2:
 	var ahead: Vector2 = target
-	ahead.x += e.teams[p.team]["dir"] * 2.0
+	ahead.x += e.attacking_dir(p.team) * 2.0
 	return target.lerp(ahead, 0.25)
 
 
@@ -63,5 +61,5 @@ func _cap_at_offside(p: Variant, target: Vector2, ball: Variant) -> Vector2:
 		return target
 	var capped: float = maxf(cap, ball_ax) if ball_ax > e.L * 0.5 else cap
 	var out := target
-	out.x = capped if e.teams[p.team]["dir"] == 1 else e.L - capped
+	out.x = e.pitch_x(p.team, capped)
 	return out

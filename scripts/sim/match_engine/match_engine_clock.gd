@@ -83,15 +83,10 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	restart_timer = 1.6
 	for p in players:
 		p.pos = to_world(p.team, p.base)
-
-		var own_half_x = L * 0.5
-		if teams[p.team]["dir"] == 1:
-			p.pos.x = minf(p.pos.x, own_half_x - 1.0)
-		else:
-			p.pos.x = maxf(p.pos.x, own_half_x + 1.0)
+		p.pos.x = pitch_x(p.team, minf(attacking_x(p.team, p.pos), L * 0.5 - 1.0))
 		p.vel = Vector2.ZERO
 		p.target = p.pos
-		p.facing = Vector2(teams[p.team]["dir"], 0)
+		p.facing = Vector2(attacking_dir(p.team), 0)
 		p.has_ball = false
 		p.cooldown = 0.0
 		p.state = "idle"
@@ -104,12 +99,12 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 			if dc < 9.15:
 				var away: Vector2 = (p.pos - CENTER).normalized()
 				if away.length() < 0.1:
-					away = Vector2(-teams[p.team]["dir"], 0.0)
+					away = Vector2(-attacking_dir(p.team), 0.0)
 				p.pos = CENTER + away * 9.6
 
 	var taker = _nearest_teammate_to(CENTER, kicking_team, true)
 	if taker != null:
-		taker.pos = CENTER + Vector2(-0.7 * teams[kicking_team]["dir"], 0.0)
+		taker.pos = CENTER + Vector2(-0.7 * attacking_dir(kicking_team), 0.0)
 		ball.owner_id = taker.id
 		ball.last_touch_id = taker.id
 		ball.last_touch_team = kicking_team
