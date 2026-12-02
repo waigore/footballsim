@@ -93,7 +93,10 @@ static func text(panel: Panel, node_name: String, value: String, ink: Color,
 	var label := panel.get_node(node_name) as Label
 	WikiText.fill_color(label, ink)
 	if centre:
-		WikiText.center(label, value, panel.size.x * 0.5, panel.size.y * 0.5)
+		var font: Font = label.get_theme_font("font")
+		var px: int = label.get_theme_font_size("font_size")
+		WikiText.center(label, value, panel.size.x * 0.5,
+			ChromeRhythm.row_baseline(panel.size.y, font, px))
 	else:
 		WikiText.fill(label, value, Vector2.ZERO, panel.size.x)
 	label.visible = true

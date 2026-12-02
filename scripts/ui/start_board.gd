@@ -17,6 +17,7 @@ const FIELD_BASELINE := 25.0
 const CHOICE_RISE := 5.0
 const ROW_RISE := 5.0
 const STRIPE_W := 3.0
+const STRIPE_PAD := 8.0
 const SWITCH_INSET := 14.0
 const TRACK_W := 46.0
 const TRACK_H := 20.0
@@ -179,13 +180,14 @@ func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var panel := BoardPool.at(_panel(index, "switch", "Switch", _build_switch), rect,
 		UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
 	var stripe := panel.get_node("Stripe") as ColorRect
-	stripe.position = Vector2.ZERO
-	stripe.size = Vector2(STRIPE_W, rect.size.y)
+	stripe.position = Vector2(0.0, STRIPE_PAD)
+	stripe.size = Vector2(STRIPE_W, maxf(rect.size.y - STRIPE_PAD * 2.0, 0.0))
 	stripe.color = UiTheme.color(&"gold")
 	var label := panel.get_node("Text") as Label
 	WikiText.fill_color(label, UiTheme.color(&"text"))
 	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(SWITCH_INSET, rect.size.y * 0.5 + 4.0),
+		Vector2(SWITCH_INSET, ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
+			SWITCH_SIZE)),
 		maxf(rect.size.x - SWITCH_INSET - TRACK_W - 16.0, 0.0))
 	label.visible = true
 	var track := panel.get_node("Track") as Panel

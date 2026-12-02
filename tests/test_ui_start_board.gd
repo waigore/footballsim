@@ -186,6 +186,33 @@ func _ink(label: Label) -> Rect2:
 	return Rect2(label.position, Vector2(width, label.size.y))
 
 
+func test_every_choice_label_reads_vertically_centred() -> void:
+	for vp in VIEWPORTS:
+		sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
+		var shown := _shown(sheet.wizard_board.controls("choice"))
+		assert_true(not shown.is_empty(), "the wizard laid out no choice at %s" % vp)
+		for node in shown:
+			var panel := node as Panel
+			var label := panel.get_node("Text") as Label
+			var box: float = ChromeRhythm.box_h(UiTheme.bold(),
+				label.get_theme_font_size("font_size"))
+			var ink_mid := label.position.y + box * 0.5
+			assert_almost_eq(ink_mid, panel.size.y * 0.5, 1.0,
+				"choice %s sat off-centre in its plate at %s" % [label.text, vp])
+
+
+func test_the_cups_stripe_clears_the_plate_corners() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var panel := _shown(sheet.wizard_board.controls("switch"))[0] as Panel
+	var stripe := panel.get_node("Stripe") as ColorRect
+	var radius := (panel.get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_top_left
+	assert_gte(stripe.position.y, float(radius), "the cups stripe bit into the top corner")
+	assert_lte(stripe.position.y + stripe.size.y, panel.size.y - float(radius),
+		"the cups stripe bit into the bottom corner")
+	assert_eq(stripe.position.x, 0.0, "the cups stripe left the plate edge")
+	assert_eq(stripe.size.x, StartBoard.STRIPE_W, "the cups stripe lost its width")
+
+
 func test_the_wide_wizard_uses_more_than_two_columns() -> void:
 	var wide := Vector2(1600, 900)
 	var items: Array = sheet.wizard_layout(wide, _wizard_view())
