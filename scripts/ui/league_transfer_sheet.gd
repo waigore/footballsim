@@ -97,23 +97,27 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + GAP
 	y += 6.0
-	items.append({"id": "", "kind": "caption", "label": "FREE AGENTS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
-	for item in view.get("free_agents", []):
-		var row: Dictionary = item
-		items.append({"id": "player:" + str(row.get("id", "")), "kind": "free_agent",
-			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + GAP
-	y += 6.0
-	items.append({"id": "", "kind": "caption", "label": "TOP MOVERS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
-	for item in view.get("movers", []):
-		var row: Dictionary = item
-		items.append({"id": "deal:" + str(row.get("id", "")), "kind": "mover",
-			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + GAP
+	var free_agents: Array = view.get("free_agents", [])
+	if not free_agents.is_empty():
+		items.append({"id": "", "kind": "caption", "label": "FREE AGENTS",
+			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
+		y += 24.0
+		for item in free_agents:
+			var row: Dictionary = item
+			items.append({"id": "player:" + str(row.get("id", "")), "kind": "free_agent",
+				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			y += row_h + GAP
+		y += 6.0
+	var movers: Array = view.get("movers", [])
+	if not movers.is_empty():
+		items.append({"id": "", "kind": "caption", "label": "TOP MOVERS",
+			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
+		y += 24.0
+		for item in movers:
+			var row: Dictionary = item
+			items.append({"id": "deal:" + str(row.get("id", "")), "kind": "mover",
+				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			y += row_h + GAP
 	return items
 
 

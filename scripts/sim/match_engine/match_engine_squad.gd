@@ -111,9 +111,10 @@ func _build_squads() -> void:
 		var keeper_key := ""
 		if nominated is Dictionary:
 			keeper_key = str((nominated as Dictionary).get("id", ""))
+		var formation := str(data.get("formation", TeamData.DEFAULT_FORMATION))
 		var i = 0
 		for pd in source:
-			var p = _make_player(pd, t, t * 100 + i, str(pd.get("id", "")) == keeper_key)
+			var p = _make_player(pd, t, t * 100 + i, str(pd.get("id", "")) == keeper_key, formation)
 			players.append(p)
 			appeared.append(p)
 			by_id[p.id] = p
@@ -138,7 +139,8 @@ func sides_dict() -> Dictionary:
 			out["away"].append(pd)
 	return out
 
-func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false) -> Player:
+func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
+		formation: String = "") -> Player:
 	var p = Player.new()
 	p.id = id_in
 	p.key = str(pd.get("id", ""))
@@ -155,7 +157,11 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false) -> P
 	p.is_gk = keeper or p.role == "GK"
 	if keeper:
 		p.pos_label = "GK"
-	p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)
+	p.shirt = int(pd.get("shirt", 0))
+	if formation != "" and p.shirt > 0:
+		p.base = TeamData.slot_at(formation, p.shirt - 1)
+	else:
+		p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)
 	p.target = Vector2.ZERO
 	_fill_attr_cache(p)
 	return p

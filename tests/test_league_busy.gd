@@ -67,7 +67,7 @@ func test_create_flips_its_door_and_blocks_the_hub() -> void:
 	assert_true(screen.busy, "Create did not take the busy door")
 	assert_eq(screen.busy_door, "create", "Create took the wrong busy door")
 	var door := _door("create")
-	assert_eq(str(door.get("label", "")), "◌ CREATING", "Create did not flip its label")
+	assert_eq(str(door.get("label", "")), "%s CREATING" % ChromeRhythm.PENDING, "Create did not flip its label")
 	assert_true(bool(door.get("disabled", false)), "Create stayed live while it worked")
 	screen.click("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "BACK cut in front of a working Create")
@@ -84,7 +84,7 @@ func test_continue_flips_and_holds_off_a_second_press() -> void:
 	var before := str(season.state()["date"])
 	screen.click("continue")
 	assert_true(screen.busy, "Continue did not take the busy door")
-	assert_eq(str(_door("continue").get("label", "")), "◌ CONTINUING",
+	assert_eq(str(_door("continue").get("label", "")), "%s CONTINUING" % ChromeRhythm.PENDING,
 		"Continue did not flip its label")
 	var held := screen.mode
 	screen.click("continue")
@@ -103,7 +103,7 @@ func test_back_flips_its_door_then_walks_the_page_off() -> void:
 	assert_true(screen.busy, "BACK did not take the busy door")
 	assert_eq(screen.busy_door, "back", "BACK took the wrong busy door")
 	var door := _door("back")
-	assert_eq(str(door.get("label", "")), "◌ WAITING", "BACK did not flip its label")
+	assert_eq(str(door.get("label", "")), "%s WAITING" % ChromeRhythm.PENDING, "BACK did not flip its label")
 	assert_true(bool(door.get("disabled", false)), "BACK stayed live while it navigated")
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "BACK navigated before its label painted")
 	assert_eq(screen.button_at(screen.design_vp() * 0.5), "", "the screen stayed hit-hot during BACK")
@@ -157,7 +157,7 @@ func test_a_repaint_keeps_the_flipped_door() -> void:
 	_hub()
 	screen.click("continue")
 	screen.refresh()
-	assert_eq(str(_door("continue").get("label", "")), "◌ CONTINUING",
+	assert_eq(str(_door("continue").get("label", "")), "%s CONTINUING" % ChromeRhythm.PENDING,
 		"a repaint lost the busy label")
 	await _settle()
 	assert_false(screen.busy, "Continue never released the busy door")
@@ -175,7 +175,7 @@ func test_a_chunked_day_pumps_across_frames_and_still_restores() -> void:
 	assert_true(screen.busy, "a whole day finished on one tick")
 	assert_true(screen.busy_job != null, "Continue did not publish its job")
 	assert_true(screen.busy_done > 0, "the first tick played no fixture")
-	assert_true(str(_door("continue").get("label", "")).begins_with("◌ CONTINUING"),
+	assert_true(str(_door("continue").get("label", "")).begins_with("%s CONTINUING" % ChromeRhythm.PENDING),
 		"the chunked Continue lost its busy label")
 	var guard := 0
 	while screen.busy and guard < 600:

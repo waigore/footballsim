@@ -76,11 +76,12 @@ func _insert_absence(player_id: String, competition_id: String, club: String, ki
 
 
 func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionary:
-	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 	var injuries: Array = []
 	var league_bans: Array = []
 	var cup_bans: Array = []
 	var yellow_bans: Array = []
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 	for id in roster:
 		if rng.randf() < 0.25:
 			injuries.append(id)
@@ -94,6 +95,7 @@ func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionar
 		if rng.randf() < 0.15:
 			cup_bans.append(id)
 			_insert_absence(id, CUP, club, "suspension", "red", 0, rng.randi_range(1, 3))
+	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return {"injuries": injuries, "league_bans": league_bans, "cup_bans": cup_bans,
 		"yellow_bans": yellow_bans}

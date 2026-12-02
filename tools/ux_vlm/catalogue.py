@@ -223,6 +223,21 @@ def is_ui_path(path: str) -> bool:
     return any(norm == p[:-1] or norm.startswith(p) for p in UI_PATH_PREFIXES)
 
 
+def companion_path(path: str) -> str:
+    """A Godot-written `<script>.gd.uid` maps as the script it names.
+
+    Godot writes a `.uid` beside every new script, so a PR that adds a UI
+    module carries both files. Mapping the companion as the script keeps the
+    catalogue's completeness and screen rules honest instead of calling the
+    `.uid` an orphan (and a `.uid` for a script that is not on a screen would
+    still fail through its own name).
+    """
+    norm = path.replace("\\", "/").lstrip("./")
+    if norm.endswith(".gd.uid"):
+        return norm[: -len(".uid")]
+    return norm
+
+
 def _match_glob(path: str, pattern: str) -> bool:
     norm = path.replace("\\", "/").lstrip("./")
     pat = pattern.replace("\\", "/")
@@ -277,7 +292,7 @@ def screens_for_paths(
 
     found: dict[str, dict[str, Any]] = {}
     for path in gradeable:
-        norm = path.replace("\\", "/").lstrip("./")
+        norm = companion_path(path)
         for screen in script_to_screens.get(norm, []):
             found[str(screen["id"])] = screen
         if norm.startswith("scripts/ui/"):
@@ -301,7 +316,7 @@ def unmapped_changed_paths(
     for path in changed_paths:
         if not is_ui_path(path):
             continue
-        norm = path.replace("\\", "/").lstrip("./")
+        norm = companion_path(path)
         if any(_match_glob(norm, pat) for pat in shared_paths):
             continue
         if is_support_path(norm, support_paths):
@@ -310,7 +325,7 @@ def unmapped_changed_paths(
             continue
         # ui/components etc. under shared ui/** already handled; leftover scripts/ui
         if norm.startswith("scripts/ui/"):
-            out.append(norm)
+            out.append(path.replace("\\", "/").lstrip("./"))
     return out
 
 

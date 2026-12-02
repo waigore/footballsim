@@ -136,10 +136,15 @@ func key(code: int) -> bool:
 
 
 static func strip_line(team: Dictionary, position: int, form: String) -> String:
+	return shape_line(str(team.get("formation", "")), "", position, form)
+
+
+static func shape_line(preferred: String, today: String, position: int, form: String) -> String:
 	var parts: Array = []
-	var shape := str(team.get("formation", ""))
-	if shape != "":
-		parts.append(shape)
+	if preferred != "":
+		parts.append("PREFERRED " + preferred)
+	if today != "" and today != preferred:
+		parts.append("TODAY " + today)
 	if position > 0:
 		parts.append(PreMatchCopy.place(position).to_upper())
 	if form != "":
