@@ -3,6 +3,8 @@ extends RefCounted
 
 
 const BUDGET_USEC := 30000
+const BUILD_TICKS := 15
+const BUILD_SLICE_USEC := 50000
 
 var host = null
 var port: HudPort = null
@@ -154,8 +156,12 @@ func _step_build() -> void:
 	if host == null or host.screen == null or host.screen.mode != host.screen.MODE_REPORT:
 		abort_build()
 		return
-	if not building.advance(60):
-		return
+	var started := Time.get_ticks_usec()
+	while true:
+		if float(Time.get_ticks_usec() - started) >= BUILD_SLICE_USEC:
+			return
+		if building.advance(BUILD_TICKS):
+			break
 	var build = building
 	var fixture := build_fixture
 	var index := build_index
