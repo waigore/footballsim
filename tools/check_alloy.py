@@ -6,9 +6,12 @@ must be satisfiable. Each broken variant must produce a counterexample; a
 variant that yields none fails the job.
 
 Usage:
-    python tools/check_alloy.py --jar /path/to/alloy.jar \\
-        --model tools/formal/market/model.als \\
-        --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als
+    python tools/check_alloy.py --model tools/formal/market/model.als \\
+        --broken-from data/market_plants.json
+
+Defaults: jar at .gd-tools/alloy.jar (or ALLOY_JAR); Java 21 via JAVA_BIN /
+/opt/homebrew/opt/openjdk@21/bin/java / PATH. Refresh the jar with
+tools/setup_alloy.sh.
 """
 
 from __future__ import annotations
@@ -23,6 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT_S = 600
 BROKEN_DIR = ROOT / "tools" / "formal" / "market" / "broken"
+DEFAULT_JAR = ROOT / ".gd-tools" / "alloy.jar"
+HOMEBREW_JAVA_21 = Path("/opt/homebrew/opt/openjdk@21/bin/java")
 
 
 def _broken_dir(model: Path | None) -> Path:
@@ -59,7 +64,21 @@ def broken_from_corpus(path: Path, model: Path | None = None) -> list[str]:
 
 
 def _java() -> str:
-    return os.environ.get("JAVA_BIN", "java")
+    override = os.environ.get("JAVA_BIN")
+    if override:
+        return override
+    if HOMEBREW_JAVA_21.is_file():
+        return str(HOMEBREW_JAVA_21)
+    return "java"
+
+
+def _default_jar() -> Path | None:
+    override = os.environ.get("ALLOY_JAR")
+    if override:
+        return Path(override)
+    if DEFAULT_JAR.is_file():
+        return DEFAULT_JAR
+    return None
 
 
 def _solve(jar: Path, model: Path, command: str | None = None) -> tuple[int, list, str]:
@@ -73,6 +92,8 @@ def _solve(jar: Path, model: Path, command: str | None = None) -> tuple[int, lis
     try:
         process = subprocess.run(call, cwd=ROOT, text=True, capture_output=True,
                                  timeout=TIMEOUT_S)
+    except FileNotFoundError:
+        return 1, [], f"java not found ({_java()})"
     except subprocess.TimeoutExpired:
         return 1, [], f"alloy timed out after {TIMEOUT_S}s"
     if process.returncode != 0:
@@ -99,8 +120,7 @@ def _fail(problems: list[str], payload: dict, fail_file: Path | None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--jar", type=Path,
-                        default=Path(os.environ.get("ALLOY_JAR", "")) if os.environ.get("ALLOY_JAR") else None)
+    parser.add_argument("--jar", type=Path, default=_default_jar())
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--broken", action="append", default=[],
                         help="name=path; each must produce a counterexample")
@@ -109,7 +129,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-file", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.jar is None or not args.jar.exists():
-        return _fail(["the Alloy jar is missing"], {"assert": "alloy"}, args.fail_file)
+        return _fail(
+            ["the Alloy jar is missing (run tools/setup_alloy.sh or set ALLOY_JAR)"],
+            {"assert": "alloy"},
+            args.fail_file,
+        )
     if not args.model.exists():
         return _fail([f"{args.model} is missing"], {"assert": "model"}, args.fail_file)
     broken = list(args.broken)

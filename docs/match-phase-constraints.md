@@ -12,8 +12,12 @@ requires. The score equals the goal events, and shootout kicks never touch it. A
 sent-off player never returns. The offside sub-state models position,
 involvement, deliberate play, restart exemption and one whistle per phase.
 
-`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..11` are proved in
-the model, the engine oracle (`MatchPhaseOffside`) and the fuzz.
+`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..13` are proved in
+the model, the engine oracle (`MatchPhaseOffside`, and the abandon checks) and
+the fuzz. `C-PHASE-12` ends the match the tick a side drops below seven on the
+pitch; `C-PHASE-13` writes 3–0 to the side still at seven, or keeps a live lead
+already above 3–0, and never lets the short side keep a lead. A void, both sides
+short, is 0–0 ([DR-20261201-11](https://github.com/waigore/footballsim/wiki/dr-20261201-11)).
 
 The model spans the whole machine: a `Half` row (regulation's two, extra time's
 two) that each gate names, a `Possession` row whose owner follows the event that

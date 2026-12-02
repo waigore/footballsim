@@ -11,6 +11,8 @@ const ID_INELIGIBLE := "C-LINEUP-01"
 const ID_UNAVAILABLE := "C-LINEUP-02"
 const ID_KEEPER := "C-LINEUP-03"
 const ID_SAVED := "C-LINEUP-04"
+const ID_FLOOR := "C-LINEUP-05"
+const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -25,9 +27,11 @@ static func scan(scope: String, club_id: String, competition_id: String = "",
 		return {"ok": false, "reason": "no_club", "scope": scope, "breaches": [], "count": 0}
 	var xi := saved_xi(team)
 	var found := evaluate(team, competition_id, stage, xi)
-	if bool(overrides.get("check_saved", false)) \
-			and not saved_matches(club_id, competition_id, stage):
-		found.append(breach(ID_SAVED, "the saved XI is not the composed XI"))
+	if bool(overrides.get("check_saved", false)):
+		if not saved_matches(club_id, competition_id, stage):
+			found.append(breach(ID_SAVED, "the saved XI is not the composed XI"))
+		elif not _saved_names_keeper(team, competition_id, stage):
+			found.append(breach(ID_SAVED, "the saved XI names a different keeper"))
 	return _finish(scope, found)
 
 
@@ -56,7 +60,18 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 	var keepers_fit := _keepers_fit(pool, ineligible, unavailable)
 	if keepers_fit > 0 and _keepers_in(xi) != 1:
 		found.append(breach(ID_KEEPER, "the XI holds %d keepers" % _keepers_in(xi)))
+	elif keepers_fit == 0 and xi.size() >= WINDOW_MIN \
+			and not _nominated_first(xi, unavailable):
+		found.append(breach(ID_KEEPER, "the keeper slot is not the nominated stand-in"))
+	found.append_array(_floor(xi.size()))
 	return found
+
+
+static func _floor(size: int) -> Array:
+	if size == 0 or size >= MIN_PLAYERS:
+		return []
+	return [breach(ID_FLOOR, "the XI carries %d bodies, below the floor of %d"
+		% [size, MIN_PLAYERS])]
 
 
 static func saved_xi(team: Dictionary) -> Array:
@@ -97,12 +112,19 @@ static func after_xi(team: Dictionary, competition_id: String, stage: String,
 	return _finish("xi", evaluate(team, competition_id, stage, saved_xi(team)))
 
 
+static func keeper_id(xi: Array) -> String:
+	var picked: Variant = KeeperNomination.pick(xi)
+	if picked is Dictionary:
+		return str((picked as Dictionary).get("id", ""))
+	return ""
+
+
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("lineup")
 
 
 static func checked_ids() -> Array:
-	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED]
+	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR]
 
 
 static func breaches() -> Array:
@@ -149,6 +171,36 @@ static func _keepers_fit(pool: Array, ineligible: Dictionary,
 			continue
 		count += 1
 	return count
+
+
+static func _nominated_first(xi: Array, unavailable: Dictionary) -> bool:
+	var fit_outfield: Array = []
+	for p in xi:
+		if str(p.get("role", "")) == "GK":
+			continue
+		if unavailable.has(str(p.get("id", ""))):
+			continue
+		fit_outfield.append(p)
+	var nominated: Variant = KeeperNomination.stand_in(fit_outfield)
+	if nominated == null:
+		nominated = KeeperNomination.stand_in(xi)
+	if nominated == null:
+		return true
+	return str((xi[0] as Dictionary).get("id", "")) == str((nominated as Dictionary)["id"])
+
+
+static func _saved_names_keeper(team: Dictionary, competition_id: String,
+		stage: String) -> bool:
+	var picked := StrongestXI.pick(team, competition_id, stage)
+	var saved := saved_xi(team)
+	if picked.is_empty() or saved.is_empty():
+		return true
+	if keeper_id(picked) != keeper_id(saved):
+		return false
+	var nominee: Variant = KeeperNomination.pick(saved)
+	if nominee == null:
+		return true
+	return str((saved[0] as Dictionary).get("id", "")) == str((nominee as Dictionary)["id"])
 
 
 static func _keepers_in(xi: Array) -> int:

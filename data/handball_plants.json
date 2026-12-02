@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "box_mark_missed",
+      "expected": ["C-HANDBALL-01"],
+      "scope": "handball",
+      "overrides": {"keeper": false, "in_box": true, "awarded": true,
+        "restart": "penalty", "pos_x": 20.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": false, "sent_off": false, "defending_dir": 1},
+      "alloy": {"broken": "penalty_off_mark"}
+    },
+    {
+      "name": "box_contact_restart",
+      "expected": ["C-HANDBALL-01"],
+      "scope": "handball",
+      "overrides": {"keeper": false, "in_box": true, "awarded": true,
+        "restart": "free_kick", "pos_x": 11.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": false, "sent_off": false, "defending_dir": 1}
+    },
+    {
+      "name": "box_book_missed",
+      "expected": ["C-HANDBALL-02"],
+      "scope": "handball",
+      "overrides": {"keeper": false, "in_box": true, "awarded": true,
+        "restart": "penalty", "pos_x": 11.0, "pos_y": 34.0, "card": "",
+        "already_booked": false, "sent_off": false, "defending_dir": 1},
+      "alloy": {"broken": "box_no_card"}
+    },
+    {
+      "name": "second_yellow_kept_on",
+      "expected": ["C-HANDBALL-02"],
+      "scope": "handball",
+      "overrides": {"keeper": false, "in_box": true, "awarded": true,
+        "restart": "penalty", "pos_x": 11.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": true, "sent_off": false, "defending_dir": 1},
+      "alloy": {"broken": "second_yellow_no_red"}
+    },
+    {
+      "name": "outside_box_booked",
+      "expected": ["C-HANDBALL-02"],
+      "scope": "handball",
+      "overrides": {"keeper": false, "in_box": false, "awarded": true,
+        "restart": "free_kick", "pos_x": 60.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": false, "sent_off": false, "defending_dir": 1},
+      "alloy": {"broken": "outside_box_card"}
+    },
+    {
+      "name": "keeper_punished",
+      "expected": ["C-HANDBALL-03"],
+      "scope": "handball",
+      "overrides": {"keeper": true, "in_box": true, "awarded": true,
+        "restart": "penalty", "pos_x": 11.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": false, "sent_off": false, "defending_dir": 1},
+      "alloy": {"broken": "keeper_punished"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-HANDBALL-01"],
+      "scope": "handball",
+      "miss": true,
+      "overrides": {"keeper": false, "in_box": true, "awarded": true,
+        "restart": "penalty", "pos_x": 11.0, "pos_y": 34.0, "card": "yellow",
+        "already_booked": false, "sent_off": false, "defending_dir": 1}
+    }
+  ]
+}

@@ -66,7 +66,7 @@ func _initialize() -> void:
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("issue209_card_league")
-	print("CARD    league=", HudTopBand.billing_name(scene, scene.engine))
+	print("CARD    league=", HudTopBand.billing_name((scene.get("billing") if scene != null else null), scene.engine))
 
 	# The picker's match: a friendly on every surface.
 	scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
@@ -80,7 +80,7 @@ func _initialize() -> void:
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("issue209_card_friendly")
-	print("CARD    friendly=", HudTopBand.billing_name(scene, scene.engine))
+	print("CARD    friendly=", HudTopBand.billing_name((scene.get("billing") if scene != null else null), scene.engine))
 
 	# The place, as the strip prints it.
 	print("STRIP   ", PreMatchScreen.strip_line(TeamData.get_team(home), 2, "W D L W W"))

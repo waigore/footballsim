@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"]) -> LeagueSave:
+		competitions: Array = ["PL"], status: String = "in_progress") -> LeagueSave:
 	if not FileAccess.file_exists(PLDatabase.SEED_PATH):
 		LeagueSave.last_error = "the shipped seed is missing"
 		return null
@@ -15,17 +15,19 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	var out := FileAccess.open(save.path, FileAccess.WRITE)
 	if out == null or bytes.is_empty():
 		LeagueSave.last_error = "cannot write %s" % save.path
+		_discard(save.path)
 		return null
 	out.store_buffer(bytes)
 	out.close()
 	if not PLDatabase.open_path(save.path):
 		LeagueSave.last_error = "cannot open %s" % save.path
+		_discard(save.path)
 		return null
 	LeagueSaveSchema.migrate()
 	save.meta = {}
 	save.put_meta("name", name.strip_edges() if name.strip_edges() != "" else "New League")
 	save.put_meta("created_at", Time.get_datetime_string_from_system(true, true))
-	save.put_meta("status", "in_progress")
+	save.put_meta("status", status)
 	save.put_meta("seed", str(seed))
 	save.put_meta("matchday", "1")
 	save.put_meta("db_version", str(LeagueSave.SCHEMA_VERSION))
@@ -52,18 +54,26 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	var contracts := MarketContracts.bootstrap(save, str(primary_rules.get("season_start", "")))
 	if not bool(contracts.get("ok", false)):
 		LeagueSave.last_error = "the contracts could not be written"
-		PLDatabase.reset()
+		_discard(save.path)
 		return null
 	LeagueSave.current = save
 	var money := MarketFinance.bootstrap(save)
 	if not bool(money.get("ok", false)):
 		LeagueSave.last_error = "the club finances could not be written"
-		PLDatabase.reset()
-		LeagueSave.current = null
+		_discard(save.path)
 		return null
 	save.put_meta(MarketTick.AI_KEY, "on")
 	MarketConstraints.after_bootstrap()
 	return save
+
+
+static func _discard(path: String) -> void:
+	PLDatabase.reset()
+	if LeagueSave.current != null and LeagueSave.current.path == path:
+		LeagueSave.current = null
+	PLRepository.shared().invalidate()
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 static func _rules_for_input(rules: Dictionary, competition_id: String) -> Dictionary:

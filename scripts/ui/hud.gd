@@ -131,12 +131,13 @@ func _read_followed() -> void:
 func _draw() -> void:
 	if game == null or engine == null:
 		return
+	var model := HudMatchContext.read_scene(game)
 	chrome.buttons.clear()
 	var vp := design_vp()
 	var p := HudPaint.new(chrome, vp)
 
 
-	var held: bool = str(engine.phase) == "full_time" and bool(game.result_hold)
+	var held: bool = str(engine.phase) == "full_time" and model.result_hold
 	if not held:
 		chrome.add_button("hud", HudLayout.hud_toggle_rect(vp, touch), toggle_label(), "U")
 	p.followed = followed
@@ -148,12 +149,12 @@ func _draw() -> void:
 
 	banners_band.chrome_hidden = not hud_visible and slide <= 0.0
 	var lift: float = 1.0 - slide
-	roster_band.world_labels(p, self, engine, game, f_bold, HudLayout.marker_block(vp, touch, lift))
+	roster_band.world_labels(p, self, engine, model, f_bold, HudLayout.marker_block(vp, touch, lift))
 	if lift < 1.0:
 
 
 		draw_set_transform(Vector2(0.0, -HudLayout.HUD_SLIDE_TOP * lift))
-		top_band.meta(p, self, engine, game, touch, mouse, f_bold, f_med)
+		top_band.meta(p, self, engine, model, touch, mouse, f_bold, f_med)
 		roster_band.stats(p, self, engine, f_bold, f_med)
 		if manager_card != null:
 			manager_card.draw(self, vp, f_bold, f_med, engine)
@@ -161,7 +162,7 @@ func _draw() -> void:
 		controls_band.controls(p, self, game, touch, mouse, f_bold, f_med, str(engine.phase))
 		if ticker != null:
 			ticker.draw(self, vp, f_bold, f_med, game)
-		roster_band.status(p, self, game, controls_band.speed_label(game), f_bold, f_med, str(engine.phase))
+		roster_band.status(p, self, model, controls_band.speed_label(game), f_bold, f_med, str(engine.phase))
 
 
 		if hud_visible and card != null:
@@ -180,15 +181,15 @@ func _draw() -> void:
 					chrome.add_button("attrs:FULL",
 						Rect2(door.position + Vector2(half + 6.0, 0.0), Vector2(half, door.size.y)),
 						"FULL", "")
-			roster_band.tooltip(p, self, engine, game, f_bold, f_med)
+			roster_band.tooltip(p, self, engine, model, f_bold, f_med)
 		draw_set_transform(Vector2.ZERO)
 
 
-	top_band.scoreboard(p, self, engine, game, f_bold, f_med)
-	top_band.flags(p, self, game, touch, f_bold, str(engine.phase))
-	banners_band.events(p, self, engine, game, f_bold, f_med)
-	banners_band.intro(p, self, engine, game, f_bold, f_med)
-	banners_band.paused(p, self, engine, game, f_bold, f_med)
+	top_band.scoreboard(p, self, engine, model, f_bold, f_med)
+	top_band.flags(p, self, model, touch, f_bold, str(engine.phase))
+	banners_band.events(p, self, engine, model, f_bold, f_med)
+	banners_band.intro(p, self, engine, model, f_bold, f_med)
+	banners_band.paused(p, self, engine, model, f_bold, f_med)
 	banners_band.vignette(p, self)
 	_draw_toggle(p, vp, held)
 

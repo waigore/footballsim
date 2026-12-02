@@ -85,16 +85,16 @@ func settle(items: Array, live: bool) -> void:
 			"inline":
 				_inline_at(used["inline"], rect, item)
 				used["inline"] += 1
-	_hide_from(_countries, used["country"])
-	_hide_from(_country_rules, used["country"])
-	_hide_from(_captions, used["caption"])
-	_hide_from(_fields, used["field"])
-	_hide_from(_choices, used["choice"])
-	_hide_from(_buttons, used["button"])
-	_hide_from(_switches, used["switch"])
-	_hide_from(_save_rows, used["save_row"])
-	_hide_from(_deletes, used["delete"])
-	_hide_from(_inline, used["inline"])
+	BoardPool.hide_tail(_countries, used["country"])
+	BoardPool.hide_tail(_country_rules, used["country"])
+	BoardPool.hide_tail(_captions, used["caption"])
+	BoardPool.hide_tail(_fields, used["field"])
+	BoardPool.hide_tail(_choices, used["choice"])
+	BoardPool.hide_tail(_buttons, used["button"])
+	BoardPool.hide_tail(_switches, used["switch"])
+	BoardPool.hide_tail(_save_rows, used["save_row"])
+	BoardPool.hide_tail(_deletes, used["delete"])
+	BoardPool.hide_tail(_inline, used["inline"])
 
 
 func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -220,7 +220,7 @@ func _save_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		Vector2(ROW_INSET, rect.size.y * 0.5 - 3.0), maxf(rect.size.x - ROW_INSET * 2.0, 0.0))
 	var current := str(save.get("current_date", ""))
 	var dated: String = FixtureCalendar.day_label(current)
-	var leagues := LeagueStartSheet._league_badge(str(save.get("competitions", "PL")),
+	var leagues := BoardPool.league_badges(str(save.get("competitions", "PL")),
 		str(save.get("uefa", "off")))
 	var status := LeagueStartSheet.status_label(str(save.get("status", "")))
 	var line: String = "%s · %s · %s" % [dated, status, leagues] if dated != "" \
@@ -380,8 +380,3 @@ func _delete(index: int) -> Panel:
 		add_child(panel)
 		_deletes.append(panel)
 	return _deletes[index] as Panel
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false

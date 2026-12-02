@@ -132,3 +132,50 @@ func test_interest_controls_stay_off_the_league_catch_all() -> void:
 		% sheet.size() + "interest_ui so tier 1 fits five minutes")
 	assert_false(sheet.has("tests/test_league_season.gd"),
 		"a shortlist sheet edit rode the season engine: %s" % JSON.stringify(sheet))
+
+
+func test_the_busy_door_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_busy.gd"))
+	assert_true(suites.has("tests/test_league_busy.gd"),
+		"a busy-door edit lost its suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_doors.gd"),
+		"a busy-door edit lost the door suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_chunked_work.gd"),
+		"a busy-door edit lost the chunked-work suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 5,
+		"a busy-door edit expanded to %d suites; the gate must stay off the league "
+		% suites.size() + "domain so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a busy-door edit rode the season engine: %s" % JSON.stringify(suites))
+
+
+func test_host_doors_stay_off_the_engine_and_season_groups() -> void:
+	var banners := _lines(_selection("scripts/ui/hud_banners_band.gd"))
+	assert_true(banners.has("tests/test_hud_chrome.gd"),
+		"a banner edit lost the chrome suite: %s" % JSON.stringify(banners))
+	assert_false(banners.has("tests/test_match_laws.gd"),
+		"a banner edit rode the match engine: %s" % JSON.stringify(banners))
+	assert_true(banners.size() <= 12,
+		"a banner edit expanded to %d suites; the bands must stay on hud_chrome "
+		% banners.size() + "so tier 1 fits five minutes")
+	var top := _lines(_selection("scripts/ui/hud_top_band.gd"))
+	assert_false(top.has("tests/test_match_laws.gd"),
+		"a top-band edit rode the match engine: %s" % JSON.stringify(top))
+	var wiki := _lines(_selection("scripts/ui/wiki_host.gd"))
+	assert_true(wiki.has("tests/test_wiki_screen.gd"),
+		"an encyclopedia door edit lost the screen suite: %s" % JSON.stringify(wiki))
+	assert_true(wiki.has("tests/test_wiki_entry.gd"),
+		"an encyclopedia door edit lost the entry suite: %s" % JSON.stringify(wiki))
+	assert_false(wiki.has("tests/test_fc_ratings.gd"),
+		"an encyclopedia door edit rode the ratings suite: %s" % JSON.stringify(wiki))
+	assert_true(wiki.size() <= 6,
+		"an encyclopedia door edit expanded to %d suites; the host must stay off "
+		% wiki.size() + "the full encyclopedia group so tier 1 fits five minutes")
+	var pre := _lines(_selection("scripts/ui/pre_match_host.gd"))
+	assert_true(pre.has("tests/test_pre_match.gd"),
+		"a briefing door edit lost its suite: %s" % JSON.stringify(pre))
+	assert_false(pre.has("tests/test_league_season.gd"),
+		"a briefing door edit rode the season engine: %s" % JSON.stringify(pre))
+	assert_true(pre.size() <= 2,
+		"a briefing door edit expanded to %d suites; the host must stay off the "
+		% pre.size() + "season engine so tier 1 fits five minutes")

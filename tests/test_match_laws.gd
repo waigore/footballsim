@@ -51,7 +51,7 @@ func test_handball_outside_the_box_is_a_free_kick() -> void:
 	assert_eq(int(eng.restart["team"]), 1, "the free kick went to the wrong side")
 	assert_eq(int(eng.stats[0]["handballs"]), 1, "the handball was not recorded")
 
-func test_handball_inside_the_box_is_a_penalty() -> void:
+func test_handball_inside_the_box_is_a_penalty_on_the_mark() -> void:
 	var eng := MatchEngine.new(14)
 	eng.phase = "play"
 	var d = _outfield(eng, 0)
@@ -61,6 +61,129 @@ func test_handball_inside_the_box_is_a_penalty() -> void:
 	eng._award_handball(d)
 	assert_eq(str(eng.restart["type"]), "penalty", "handball in the box should be a penalty")
 	assert_eq(int(eng.restart["team"]), 1, "the penalty went to the wrong side")
+	var mark := Vector2(eng.L - eng.PEN_D if eng.teams[1]["dir"] == 1 else eng.PEN_D, eng.W * 0.5)
+	assert_almost_eq(Vector2(eng.restart["pos"]).x, mark.x, 0.01,
+		"the penalty was not placed on the mark")
+	assert_almost_eq(Vector2(eng.restart["pos"]).y, mark.y, 0.01,
+		"the penalty was not placed on the mark")
+
+
+func test_handball_in_the_box_books_the_offender() -> void:
+	var eng := MatchEngine.new(140)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	var own: Vector2 = eng.own_goal_pos(0)
+	d.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	eng._award_handball(d)
+	assert_eq(int(d.yellow), 1, "the box handball did not book the offender")
+	assert_eq(int(eng.stats[0]["yellow"]), 1, "the card did not reach the team book")
+	assert_false(d.red, "a first handball booking was a red")
+	assert_false(d.sent_off, "a first handball booking sent the man off")
+
+
+func test_a_second_handball_yellow_sends_the_offender_off() -> void:
+	var eng := MatchEngine.new(141)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	d.yellow = 1
+	var own: Vector2 = eng.own_goal_pos(0)
+	d.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	eng._award_handball(d)
+	assert_true(d.sent_off, "a second handball yellow did not send the offender off")
+	assert_true(d.red, "a second handball yellow was not a red")
+	assert_eq(str(eng.restart["type"]), "penalty", "the send-off lost the penalty")
+
+
+func test_handball_outside_the_box_shows_no_card() -> void:
+	var eng := MatchEngine.new(142)
+	eng.phase = "play"
+	var d = _outfield(eng, 0)
+	d.pos = Vector2(60.0, 34.0)
+	eng._award_handball(d)
+	assert_eq(int(d.yellow), 0, "an outside-box handball booked the offender")
+	assert_eq(str(eng.restart["type"]), "free_kick", "an outside-box handball should be a free kick")
+
+
+func test_a_keeper_handling_in_his_own_area_is_not_a_handball() -> void:
+	var eng := MatchEngine.new(143)
+	eng.phase = "play"
+	var gk = null
+	for p in eng.players:
+		if p.team == 0 and p.is_gk:
+			gk = p
+			break
+	assert_not_null(gk, "the fixture has no keeper")
+	var own: Vector2 = eng.own_goal_pos(0)
+	gk.pos = Vector2(own.x + (8.0 if own.x < eng.L * 0.5 else -8.0), 34.0)
+	assert_true(eng.in_penalty_box(gk.pos, 0), "fixture did not place the keeper in his own box")
+	eng._award_handball(gk)
+	assert_eq(eng.phase, "play", "a keeper's own-area handling stopped play")
+	assert_eq(int(gk.yellow), 0, "a keeper's own-area handling booked him")
+	assert_eq(int(eng.stats[0]["handballs"]), 0, "a keeper's own-area handling was counted")
+
+
+func test_a_last_man_foul_outside_the_box_is_a_straight_red() -> void:
+	var eng := MatchEngine.new(144)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	var victim = _outfield(eng, 1)
+	var dir: int = eng.teams[1]["dir"]
+	victim.pos = Vector2(eng.L * 0.80 if dir == 1 else eng.L * 0.20, eng.W * 0.5)
+	fouler.pos = victim.pos - Vector2(float(dir) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		p.pos = victim.pos - Vector2(float(dir) * 8.0, 0.0) if not p.is_gk \
+			else victim.pos + Vector2(float(dir) * 2.0, 0.0)
+	assert_false(eng.in_penalty_box(victim.pos, 0), "fixture placed the foul in the box")
+	eng._award_foul(fouler, victim)
+	assert_true(fouler.red, "a last-man foul outside the box was not a straight red")
+	assert_true(fouler.sent_off, "a last-man straight red did not send the man off")
+	assert_eq(str(eng.restart["type"]), "free_kick", "a last-man foul outside the box was not a free kick")
+	assert_eq(int(eng.stats[0]["red"]), 1, "the straight red did not reach the team book")
+
+
+func test_a_last_man_foul_inside_the_box_is_a_yellow_and_a_penalty() -> void:
+	var eng := MatchEngine.new(145)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	var victim = _outfield(eng, 1)
+	var own: Vector2 = eng.own_goal_pos(0)
+	victim.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	fouler.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		if p.is_gk:
+			p.pos = victim.pos + Vector2(float(eng.teams[1]["dir"]) * 2.0, 0.0)
+		else:
+			p.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 8.0, 0.0)
+	assert_true(eng.in_penalty_box(victim.pos, 0), "fixture did not place the foul in the box")
+	eng._award_foul(fouler, victim)
+	assert_eq(int(fouler.yellow), 1, "a box last-man foul did not book a yellow")
+	assert_false(fouler.sent_off, "a first box last-man yellow sent the man off")
+	assert_eq(str(eng.restart["type"]), "penalty", "a box last-man foul did not give a penalty")
+
+
+func test_a_second_box_last_man_foul_sends_the_man_off() -> void:
+	var eng := MatchEngine.new(146)
+	eng.phase = "play"
+	var fouler = _outfield(eng, 0)
+	fouler.yellow = 1
+	var victim = _outfield(eng, 1)
+	var own: Vector2 = eng.own_goal_pos(0)
+	victim.pos = Vector2(own.x + (10.0 if own.x < eng.L * 0.5 else -10.0), 34.0)
+	fouler.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 0.8, 0.0)
+	for p in eng.players:
+		if p.team != 0 or p == fouler:
+			continue
+		if p.is_gk:
+			p.pos = victim.pos + Vector2(float(eng.teams[1]["dir"]) * 2.0, 0.0)
+		else:
+			p.pos = victim.pos - Vector2(float(eng.teams[1]["dir"]) * 8.0, 0.0)
+	eng._award_foul(fouler, victim)
+	assert_true(fouler.sent_off, "a second box last-man yellow did not send the man off")
+	assert_eq(str(eng.restart["type"]), "penalty", "the send-off lost the penalty")
 
 
 func test_injury_costs_a_change_and_is_replaced() -> void:
@@ -290,3 +413,80 @@ func test_the_scorer_cannot_assist_himself() -> void:
 		"a solo goal credited the scorer with his own assist")
 	var rows := LeagueHighlights.engine_events(eng, "fx")
 	assert_eq(rows.size(), 1, "a solo goal grew an assist row")
+
+
+func test_a_booked_foul_credits_the_board_once() -> void:
+	var eng := MatchEngine.new(61)
+	eng.stoppage_events = 0
+	var fouler = _outfield(eng, 0)
+	eng._send_off_or_book(fouler, "yellow", "free_kick")
+	eng._start_restart("free_kick", 1, Vector2(60.0, 34.0))
+	assert_eq(int(eng.stoppage_events), 1,
+		"a booked foul credited the card and its free kick separately")
+
+
+func test_a_routine_restart_never_credits_the_board() -> void:
+	var eng := MatchEngine.new(62)
+	eng.stoppage_events = 0
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0))
+	eng._start_restart("corner", 1, Vector2(eng.L, 0.0))
+	eng._start_restart("goal_kick", 1, Vector2(5.5, eng.W * 0.5))
+	assert_eq(int(eng.stoppage_events), 0, "a routine restart moved the board")
+
+
+func test_a_goal_credits_once_and_its_kickoff_none() -> void:
+	var eng := MatchEngine.new(63)
+	eng.stoppage_events = 0
+	eng.phase = "play"
+	eng._score_goal(0)
+	eng.setup_kickoff(1, false)
+	assert_eq(int(eng.stoppage_events), 1, "a goal and its kickoff earned more than one credit")
+
+
+func test_an_injury_credits_the_board_once() -> void:
+	var eng := MatchEngine.new(64)
+	eng.stoppage_events = 0
+	eng._injure(_outfield(eng, 1))
+	assert_eq(int(eng.stoppage_events), 1, "an injury did not credit exactly once")
+
+
+func test_a_substitution_credits_the_board_once() -> void:
+	var eng := MatchEngine.new(65)
+	eng.stoppage_events = 0
+	var off = eng._most_tired_outfield(0)
+	assert_true(eng._bring_on(0, off, false, false, {"reason": "tired"}),
+		"the fixture could not make a substitution")
+	assert_eq(int(eng.stoppage_events), 1, "a substitution did not credit exactly once")
+
+
+func test_the_first_half_board_uses_the_credit_count_and_cap() -> void:
+	var eng := MatchEngine.new(66)
+	eng.phase = "play"
+	eng.stoppage_events = 100
+	eng.clock = 2701.0
+	eng.tick()
+	var board := float(eng.added[0])
+	assert_true(board >= 120.0 and board <= 170.0,
+		"a busy half put the board at %.2f, outside the capped band" % board)
+
+
+func test_the_second_half_board_uses_only_its_own_credits() -> void:
+	var quiet := MatchEngine.new(67)
+	quiet.half = 2
+	quiet.phase = "play"
+	quiet.stoppage_events = 0
+	quiet.added[1] = -1.0
+	quiet.clock = 5401.0
+	quiet.tick()
+	assert_true(float(quiet.added[1]) >= 90.0 and float(quiet.added[1]) <= 180.0,
+		"a quiet second half put the board at %.2f" % float(quiet.added[1]))
+
+	var busy := MatchEngine.new(68)
+	busy.half = 2
+	busy.phase = "play"
+	busy.stoppage_events = 100
+	busy.added[1] = -1.0
+	busy.clock = 5401.0
+	busy.tick()
+	assert_true(float(busy.added[1]) >= 210.0 and float(busy.added[1]) <= 300.0,
+		"a busy second half put the board at %.2f" % float(busy.added[1]))

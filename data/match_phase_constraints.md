@@ -28,6 +28,8 @@ cites them.
 | C-PHASE-09 | Deliberate play resets the offside phase; a deflection or a save does not. | A, B, C |
 | C-PHASE-10 | A direct goal kick, throw-in or corner does not create an offside offence. | A, B, C |
 | C-PHASE-11 | One whistle per phase: one player count, one team count, one restart, flags cleared. | A, B, C |
+| C-PHASE-12 | When either side's on-pitch count drops below seven the match ends abandoned on that tick; no further play, extra time or shootout. | A, B, C |
+| C-PHASE-13 | An abandoned result is 3-0 to the side still at or above seven, or the live score when its lead over the side at fault is already above 3-0; the short side never keeps a lead. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 

@@ -16,6 +16,8 @@ began.
 | C-SUB-03 | Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free. | A, C |
 | C-SUB-04 | An injury substitution spends one change and one window; with either exhausted the injured player leaves and the side plays short. | A |
 | C-SUB-05 | The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra. | A, C |
+| C-SUB-06 | At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal. | A, C |
+| C-SUB-07 | A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window. | A, C |
 
 ## Checker
 
@@ -29,7 +31,7 @@ python tools/check_substitutions_constraints.py --alloy tools/formal/substitutio
 ## For agents
 
 - Registry: `data/substitutions_constraints.json`; mirror: this page.
-- Tier A: `SubstitutionsConstraints.audit(scope, state)` at kickoff, full time
-  and the extra-time grant.
+- Tier A: `SubstitutionsConstraints.audit(scope, state)` at kickoff, full time,
+  the extra-time grant and every keeper cover.
 - Tier C: `tools/formal/substitutions/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

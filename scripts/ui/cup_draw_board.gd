@@ -41,9 +41,9 @@ func settle(items: Array, vp: Vector2, settled := "") -> void:
 			"pair":
 				_pair_at(_pair(pairs), rect, item.get("pair", {}))
 				pairs += 1
-	_hide_from(_chips, chips)
-	_hide_from(_pairs, pairs)
-	_hide_from(_notes, notes)
+	BoardPool.hide_tail(_chips, chips)
+	BoardPool.hide_tail(_pairs, pairs)
+	BoardPool.hide_tail(_notes, notes)
 	_settle_footer(settled)
 
 
@@ -113,11 +113,6 @@ func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: flo
 func _note_at(label: Label, rect: Rect2, text: String) -> void:
 	label.visible = true
 	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _chip(index: int) -> Control:

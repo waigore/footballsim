@@ -90,12 +90,12 @@ func _absence_rows(club: String) -> Array:
 		+ "FROM league_absence WHERE club_id = ? ORDER BY player_id, competition_id;", [club])
 
 
-func test_the_clean_registry_reads_eleven_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_thirteen_predicates_with_no_deferral() -> void:
 	var counts := AvailabilityConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(AvailabilityConstraints.checked_ids().size(), 11,
+	assert_eq(AvailabilityConstraints.checked_ids().size(), 13,
 		"every tiered predicate needs a check")
 
 
@@ -106,7 +106,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := AvailabilityConstraints.scan(str(scope), club)
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 11, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 13, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -220,7 +220,7 @@ func _other_club() -> String:
 	return ""
 
 
-func test_the_boundary_keeps_bans_and_clears_injuries_and_discipline() -> void:
+func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
 	var season := _fresh("boundary")
 	var club := _club()
 	var banned := _bench_player(club)
@@ -241,14 +241,45 @@ func test_the_boundary_keeps_bans_and_clears_injuries_and_discipline() -> void:
 		"the boundary reported %s" % JSON.stringify(report.get("breaches")))
 	var kinds := {}
 	var left := {}
+	var days := {}
 	for row in _absence_rows(club):
 		kinds[str(row.get("player_id", ""))] = str(row.get("kind", ""))
 		left[str(row.get("player_id", ""))] = int(row.get("matches_left", 0))
+		days[str(row.get("player_id", ""))] = int(row.get("days_left", 0))
 	assert_eq(str(kinds.get(banned, "")), "suspension", "the suspension did not survive")
 	assert_eq(int(left.get(banned, 0)), 2, "the suspension lost its matches")
-	assert_false(kinds.has(hurt), "the injury survived the boundary")
+	assert_eq(str(kinds.get(hurt, "")), "injury", "the injury was wiped at the boundary")
+	assert_eq(int(days.get(hurt, 0)), 7, "the injury lost its remaining days")
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM league_discipline;").get("n", 0)), 0,
 		"the discipline tally survived the boundary")
+
+
+func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
+	var season := _fresh("heal_tick")
+	var club := _club()
+	var player := _bench_player(club)
+	var today := str(season.save.current_date())
+	assert_true(player != "" and today != "", "the save needs a bench player and a date")
+	SeasonAvailability.injure(player, club, today, "knock", 6, 1.0)
+	var after_three := FixtureCalendar.add_days(today, 3)
+	SeasonAvailability.day_tick(today, after_three)
+	season.save.set_date(after_three)
+	var report := AvailabilityConstraints.scan("heal")
+	assert_true(bool(report.get("ok", false)),
+		"the mid-recovery heal scan reported %s" % JSON.stringify(report.get("breaches")))
+	var row := PLDatabase.row(
+		"SELECT days_left, due_on FROM league_absence WHERE player_id = ?;", [player])
+	assert_eq(int(row.get("days_left", 0)), 3, "the tick did not take the elapsed days")
+	assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(after_three, 3),
+		"the return date did not follow the days left")
+	var back := str(row.get("due_on", ""))
+	SeasonAvailability.day_tick(after_three, back)
+	assert_true(PLDatabase.row(
+		"SELECT 1 AS n FROM league_absence WHERE player_id = ?;", [player]).is_empty(),
+		"the injury row survived its return day")
+	report = AvailabilityConstraints.scan("heal")
+	assert_true(bool(report.get("ok", false)),
+		"the healed scan reported %s" % JSON.stringify(report.get("breaches")))
 
 
 func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
@@ -507,9 +538,10 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
-			"settle_zero_ban", "boundary_injury_survives", "yellow_ban_outside_league",
-			"league_without_length", "ban_stranded", "accumulation_crosses_association",
-			"ban_duplicated_family", "ban_printed_not_served"]:
+			"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
+			"yellow_ban_outside_league", "league_without_length", "ban_stranded",
+			"accumulation_crosses_association", "ban_duplicated_family",
+			"ban_printed_not_served"]:
 		_probe(name)
 
 
@@ -571,6 +603,8 @@ func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
 	assert_true(bool(idle.get("skipped", false)), "the idle settle audit did not skip")
 	var idle_boundary := AvailabilityConstraints.after_boundary()
 	assert_true(bool(idle_boundary.get("skipped", false)), "the idle boundary audit did not skip")
+	var idle_move := AvailabilityConstraints.after_move()
+	assert_true(bool(idle_move.get("skipped", false)), "the idle heal audit did not skip")
 	var idle_yellow := AvailabilityConstraints.after_yellow()
 	assert_true(bool(idle_yellow.get("skipped", false)), "the idle yellow audit did not skip")
 	AvailabilityConstraints.audit_enabled = true
@@ -581,6 +615,9 @@ func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
 	var boundary := AvailabilityConstraints.after_boundary()
 	assert_true(bool(boundary.get("ok", false)),
 		"a clean boundary reported %s" % JSON.stringify(boundary.get("breaches")))
+	var move := AvailabilityConstraints.after_move()
+	assert_true(bool(move.get("ok", false)),
+		"a clean heal reported %s" % JSON.stringify(move.get("breaches")))
 	var yellow := AvailabilityConstraints.after_yellow()
 	assert_true(bool(yellow.get("ok", false)),
 		"a clean yellow reported %s" % JSON.stringify(yellow.get("breaches")))

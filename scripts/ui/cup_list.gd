@@ -48,13 +48,8 @@ func settle(items: Array) -> void:
 				chip.size = rect.size
 				chip.show_text(str(item.get("label", "")))
 	_note.visible = noted
-	_hide_from(_cards, cards)
-	_hide_from(_chips, chips)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+	BoardPool.hide_tail(_cards, cards)
+	BoardPool.hide_tail(_chips, chips)
 
 
 func _card(index: int) -> CupCard:

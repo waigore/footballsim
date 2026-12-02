@@ -135,6 +135,8 @@ var venue_name := ""
 var seed_value = 4242
 var squad_sides: Dictionary = {}
 var directed := false
+var clip_ai := false
+var clip_guard := -1
 
 var teams: Array = []
 var players: Array = []
@@ -155,7 +157,7 @@ var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
 
-var added: Array = [0.0, 0.0, 0.0, 0.0]
+var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
 
 var requires_winner := false
@@ -174,17 +176,79 @@ var sim_tick = 0
 var goal_timer = 0.0
 var last_goal: Dictionary = {}
 var finished = false
+var abandoned := false
+var abandon_side := -1
+var abandon_reason := ""
+var abandon_count: Array = []
+var abandon_live: Array = []
+var _sub_short_at_kickoff := false
 var half_break_timer = 0.0
 var momentum: Array = [0.0, 0.0]
 var last_pass_time = 0.0
 var flash = 0.0
 var stoppage_events = 0
+var second_half_jitter := 0.0
 var injury_timer := 45.0
 var commentary_key = 0
 var verbose := false
 var record_trails := true
 var shot_buckets := {}
 var gk_debug := []
+
+
+var penalty_awarded_period := false
+var penalty_taken_period := false
+var period_extension := false
+var period_extension_added := 0.0
+var end_of_period_kick := false
+var period_completion := ""
+var period_penalty_take_clock := -1.0
+var period_penalty_team := -1
+var period_penalty_taker_id := -1
+var period_goal_by_taker := false
+var kickoff_after_period_goal := false
+var taker_second_touch := false
+var penalty_double_pending := false
+
+var penalty_live := false
+var penalty_live_taker_id := -1
+var penalty_live_team := -1
+
+
+func _period_added() -> float:
+	return float(added[clampi(half - 1, 0, 3)])
+
+
+func _period_limit() -> float:
+	match half:
+		1:
+			return 2700.0 + float(added[0])
+		2:
+			return 5400.0 + float(added[1])
+		3:
+			return 6300.0 + float(added[2])
+	return 7200.0 + float(added[3])
+
+
+func penalty_taker_score(p: Player) -> float:
+	return float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
+
+
+func _penalty_touch_by(p: Player) -> bool:
+	if not penalty_live or p == null:
+		return false
+	if p.id != penalty_live_taker_id:
+		penalty_live = false
+		return false
+	penalty_live = false
+	taker_second_touch = true
+	penalty_double_pending = true
+	p.has_ball = false
+	ball.owner_id = -1
+	ball.vel = Vector2.ZERO
+	ball.vz = 0.0
+	ball.z = 0.0
+	return true
 
 
 var _sep_x := PackedFloat64Array()
@@ -195,6 +259,15 @@ var _sep_count := 0
 var _squad_rev := 0
 var _team_cache := [[], []]
 var _team_cache_rev := -1
+
+
+func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
+	var credited: bool = AddedTimeConstraints.catalog_has(cause)
+	if credited:
+		stoppage_events += 1
+	if AddedTimeConstraints.enabled:
+		AddedTimeConstraints.audit("credit",
+			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
 
 
 func _fill_attr_cache(p: Player) -> void:

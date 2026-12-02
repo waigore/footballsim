@@ -6,8 +6,8 @@ Tests and headless e2e smoke; two tiers, hard budgets.
 
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
-| **1 (PR)** | Code/test path PRs | Impacted suites + **80% patch**; e2e smoke; UX VLM on UI paths | tests **≤5 min**; smoke **≤4 min**; ux-vlm **≤1 min**/10 |
-| **2 (trunk)** | Every **8 hours** on `main` (+ manual) | Full suite, four `--shard K/4` runners; merged **90%**; Poisson census; catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤10 min** |
+| **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; e2e smoke; UX VLM (complete + live + SHA-256) | tests **≤5 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
+| **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/4`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 

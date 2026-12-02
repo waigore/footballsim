@@ -147,7 +147,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
 		"rect": Rect2(24.0 + w * 0.52, advanced_y, w * 0.48, toggle_h),
 		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
-	var door := create_item(vp, door_y, w, touch, bar)
+	var door := create_item(view, vp, door_y, w, touch, bar)
 	if pinned:
 		items.append(door)
 	items.append_array(tail)
@@ -172,17 +172,21 @@ static func cup_ready(view: Dictionary, country: String) -> bool:
 	return false
 
 
-static func create_item(vp: Vector2, y: float, w: float, touch: bool, bar: float = 0.0) -> Dictionary:
+static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch: bool,
+		bar: float = 0.0) -> Dictionary:
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var door_w: float = minf(CREATE_W, w)
+	var busy := str(view.get("busy", "")) == "create"
+	var label := LeagueBusy.loading(LeagueBusy.CREATE, int(view.get("busy_count", 0))) if busy \
+		else "CREATE SEASON"
 	if bar <= 0.0 and y + door_h <= vp.y - CREATE_EDGE:
-		return {"id": "create", "kind": "button", "label": "CREATE SEASON",
+		return {"id": "create", "kind": "button", "label": label, "disabled": busy,
 			"rect": Rect2(24.0, y, door_w, door_h), "primary": true}
 	var reserved: float = bar_h(touch) if bar <= 0.0 else bar
 	var top: float = vp.y - TAIL_LIP - door_h
 	if bar <= 0.0:
 		top = vp.y - reserved + (reserved - door_h) * 0.5
-	return {"id": "create", "kind": "button", "label": "CREATE SEASON", "primary": true,
+	return {"id": "create", "kind": "button", "label": label, "disabled": busy, "primary": true,
 		"pinned": true, "bar": reserved, "rect": Rect2(24.0, top, door_w, door_h)}
 
 
@@ -234,18 +238,6 @@ static func _field_live(view: Dictionary) -> bool:
 
 func start_layer() -> Control:
 	return board
-
-
-static func _league_badge(csv: String, uefa: String = "off") -> String:
-	var names: Array = []
-	for cid in csv.split(",", false):
-		if cid == "":
-			continue
-		names.append(PLRepository.shared().competition_name(str(cid)))
-	if uefa == "on":
-		for cid in LeagueUefa.IDS:
-			names.append(str(cid))
-	return " + ".join(PackedStringArray(names)) if not names.is_empty() else "PL"
 
 
 static func status_label(status: String) -> String:

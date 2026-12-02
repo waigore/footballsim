@@ -2,7 +2,8 @@
 
 One schema, one checker, one owner per shared fact (#676). The market stack is
 the template; the six season domains reuse it, interest adds the follow
-rule, and knockout adds the watched decider.
+rule, knockout adds the watched decider, match-phase the phase machine and
+match-clock the end-of-period penalty extension.
 
 ## Files
 

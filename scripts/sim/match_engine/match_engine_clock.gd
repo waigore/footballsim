@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_bench.gd"
+extends "res://scripts/sim/match_engine/match_engine_period_penalty.gd"
 
 
 func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = "ENG-MCI1",
@@ -34,12 +34,34 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 		venue_name = str(bench_rules.get("venue", ""))
 	_calibrate_finishing()
 	_build_squads()
+	_sub_short_at_kickoff = MatchFloor.any_short(int(team_players(0).size()),
+		int(team_players(1).size()))
 	for t in range(2):
 		SubstitutionsConstraints.audit("kickoff",
-			SubstitutionsConstraints.state_of(teams[t], bench_rules))
+			SubstitutionsConstraints.state_of(teams[t], bench_rules,
+				{"keeper_on": _gk_of(t) != null}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
+	if _sub_short_at_kickoff:
+		if directed:
+			abandoned = true
+			abandon_count = on_pitch_counts()
+			abandon_side = MatchFloor.offender(abandon_count)
+			abandon_reason = MatchFloor.reason(abandon_count)
+			abandon_live = [0, 0]
+			score = MatchFloor.void_score()
+			if abandon_reason == MatchFloor.REASON_SIDE:
+				score = MatchFloor.award([0, 0], abandon_side)
+			phase = "full_time"
+			finished = true
+			return
+		check_floor()
+		return
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
+
+
+func short_at_kickoff() -> bool:
+	return _sub_short_at_kickoff
 
 func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	if swap:
@@ -94,6 +116,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 		taker.has_ball = true
 	brain.on_kickoff()
 	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
+	_credit_stoppage("kickoff")
 	MatchPhaseConstraints.audit("kickoff", self)
 
 func start() -> void:
@@ -110,8 +133,19 @@ func tick() -> void:
 	clock += DT
 	flash = maxf(0.0, flash - DT * 2.0)
 	_update_referee(DT)
+	if phase == "restart" or phase == "goal" or phase == "half_time" \
+			or phase == "et_break" or phase == "shootout":
+		for t in range(2):
+			_cover_goal(t)
 	if not directed:
 		manager.tick(DT)
+
+	if end_of_period_kick:
+		_tick_period_penalty(DT)
+		return
+
+	if penalty_double_pending:
+		_flush_penalty_double_touch()
 
 	if phase != "goal":
 		if not directed:
@@ -138,7 +172,7 @@ func tick() -> void:
 		return
 
 
-	if not directed:
+	if not directed or clip_ai:
 		brain.update(DT)
 	_move_players(DT)
 	_ball_physics(DT)
@@ -153,15 +187,50 @@ func tick() -> void:
 
 func _tick_clock_end() -> void:
 	if half == 1:
-		if added[0] <= 0.0 and clock >= 2700.0:
-			added[0] = 20.0 + rng.randf_range(0.0, 50.0) + minf(100.0, stoppage_events * 4.0)
-		if clock >= 2700.0 + added[0]:
+		if added[0] < 0.0 and clock >= 2700.0:
+			_add_first_half_board()
+		if clock >= 2700.0 + maxf(float(added[0]), 0.0):
+			if _period_holds_open():
+				_arm_period_extension()
+				return
 			_end_first_half()
 	elif half == 2:
-		if clock >= 5400.0 + added[1]:
+		if added[1] < 0.0 and clock >= 5400.0:
+			_add_second_half_board()
+		if clock >= 5400.0 + maxf(float(added[1]), 0.0):
+			if _period_holds_open():
+				_arm_period_extension()
+				return
 			_second_half_over()
 	else:
 		_tick_extra_time_period()
+
+
+func _close_period() -> void:
+	if half == 1:
+		_end_first_half()
+	elif half == 2:
+		_second_half_over()
+	else:
+		_tick_extra_time_period()
+
+
+func _add_first_half_board() -> void:
+	var jitter := rng.randf_range(0.0, AddedTimeConstraints.FIRST_RAND)
+	added[0] = AddedTimeConstraints.board_of(1, stoppage_events, jitter)
+	_audit_board(1, stoppage_events, jitter, added[0])
+
+
+func _add_second_half_board() -> void:
+	added[1] = AddedTimeConstraints.board_of(2, stoppage_events, second_half_jitter)
+	_audit_board(2, stoppage_events, second_half_jitter, added[1])
+
+
+func _audit_board(half_in: int, count: int, jitter: float, board: float) -> void:
+	if not AddedTimeConstraints.enabled:
+		return
+	AddedTimeConstraints.audit("board",
+		{"half": half_in, "count": count, "random": jitter, "added": board})
 
 func _end_first_half() -> void:
 	phase = "half_time"
@@ -178,7 +247,8 @@ func blackout() -> void:
 func begin_second_half() -> void:
 	if phase != "half_time":
 		return
-	added[1] = 90.0 + rng.randf_range(0.0, 90.0) + minf(120.0, stoppage_events * 8.0)
+	second_half_jitter = rng.randf_range(0.0, AddedTimeConstraints.SECOND_RAND)
+	added[1] = -1.0
 
 	stoppage_events = 0
 	injury_timer = 45.0
@@ -188,8 +258,14 @@ func begin_second_half() -> void:
 				p.stamina = minf(1.0, p.stamina + 0.06)
 	half = 2
 	phase = "restart"
+	_reset_period_tracking()
 	setup_kickoff(1 - kickoff_team, true)
 	manager.on_second_half()
+
+func _abandon_award() -> void:
+	_end_match()
+	MatchPhaseConstraints.audit("abandoned", self)
+
 
 func _end_match() -> void:
 	phase = "full_time"
@@ -197,7 +273,7 @@ func _end_match() -> void:
 	for t in range(2):
 		SubstitutionsConstraints.audit("full_time",
 			SubstitutionsConstraints.state_of(teams[t], bench_rules,
-				{"extra_time": et_grant_done}))
+				{"extra_time": et_grant_done, "keeper_on": _gk_of(t) != null}))
 	if winner < 0 and int(score[0]) != int(score[1]):
 		winner = 0 if int(score[0]) > int(score[1]) else 1
 

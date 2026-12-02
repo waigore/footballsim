@@ -4,6 +4,7 @@ extends RefCounted
 
 var e = null
 var pq = null
+var intent = null
 var decide_cd = {}
 var last_shot := [-10.0, -10.0]
 var pass_chain = [[], []]
@@ -56,6 +57,8 @@ func _gk_distribute(gk) -> void:
 func decide(p) -> void:
 	if not _due(p):
 		return
+	if intent != null and intent.decide(p):
+		return
 	var pressure: float = e.pressure_on(p)
 	var goal: Vector2 = e.target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
@@ -97,6 +100,8 @@ func _due(p) -> bool:
 	return true
 
 func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool) -> bool:
+	if intent != null:
+		return false
 	if not (dist < 27.0 and angle > 0.04 and p.cooldown <= 0.0 and p.attr["sho"] >= 40.0 and e.clock - last_shot[p.team] > 5.0):
 		return false
 	var goal: Vector2 = e.target_goal_pos(p.team)
@@ -138,6 +143,8 @@ func _blocked_lanes(p, goal: Vector2) -> float:
 
 
 func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
+	if intent != null:
+		return false
 	if not (dist >= 19.0 and dist < 30.0 and pressure < 0.55 and angle > 0.10 and p.cooldown <= 0.0):
 		return false
 	if p.attr["sho"] > 68.0 and e.rng.randf() < 0.010:
@@ -265,7 +272,7 @@ func _dribble(p, goal: Vector2, pressure: float) -> void:
 	p.speed_scale = 1.0
 	p.state = "dribble"
 
-	if pressure > 1.0 and e.rng.randf() < 0.012:
+	if intent == null and pressure > 1.0 and e.rng.randf() < 0.012:
 		var loose_dir: Vector2 = dirv.rotated(e.rng.randf_range(-0.8, 0.8))
 		e.ball.owner_id = -1
 		e.ball.vel = loose_dir * e.rng.randf_range(2.0, 4.5)

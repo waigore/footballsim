@@ -132,20 +132,30 @@ func _award_foul(fouler, victim) -> void:
 	stats[fouler.team]["fouls"] += 1
 	fouler.stats["fouls"] += 1
 
-	var dogso = false
-	var ax = attacking_x(victim.team, victim.pos)
-	if ax > L * 0.62 and not box:
-		var defenders_behind = 0
-		for q in players:
-			if q.team == fouler.team and not q.sent_off and not q.is_gk:
-				if attacking_x(victim.team, q.pos) < ax:
-					defenders_behind += 1
-		dogso = defenders_behind <= 1
-	var card = ""
-	var r = rng.randf()
-	if dogso and r < 0.10:
+	var already: bool = fouler.yellow > 0
+	var ax: float = attacking_x(victim.team, victim.pos)
+	var advanced: bool = ax > L * FoulConstraints.DOGSO_PROGRESS
+	var cover_outfield := 0
+	var keeper_goal_side := false
+	for q in players:
+		if q == fouler or q.team != fouler.team or q.sent_off:
+			continue
+		if attacking_x(victim.team, q.pos) <= ax:
+			continue
+		if q.is_gk:
+			keeper_goal_side = true
+		else:
+			cover_outfield += 1
+	var cover: int = cover_outfield + (1 if keeper_goal_side else 0)
+	var dogso: bool = advanced and cover <= 1
+
+	var roll: float = rng.randf()
+	var card := ""
+	if dogso and not box:
 		card = "red"
-	elif r < 0.11:
+	elif dogso:
+		card = "yellow"
+	elif roll < FoulConstraints.YELLOW_P:
 		card = "yellow"
 	if card == "yellow":
 		fouler.yellow += 1
@@ -155,7 +165,7 @@ func _award_foul(fouler, victim) -> void:
 	elif card == "red":
 		stats[fouler.team]["red"] += 1
 	if card != "":
-		_send_off_or_book(fouler, card)
+		_send_off_or_book(fouler, card, "penalty" if box else "free_kick")
 	var spot = victim.pos
 	if box:
 		spot = Vector2(PEN_D if fouler.team == 1 else L - PEN_D, W * 0.5)
@@ -164,6 +174,12 @@ func _award_foul(fouler, victim) -> void:
 	else:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
 		_start_restart("free_kick", victim.team, spot, 2.6)
+	var at: Vector2 = restart.get("pos", Vector2.ZERO)
+	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
+		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,
+		"dogso": dogso, "in_box": box, "restart": str(restart.get("type", "")),
+		"pos_x": at.x, "pos_y": at.y, "card": card, "already_booked": already,
+		"sent_off": bool(fouler.sent_off)})
 	_flash(0.4)
 
 	if rng.randf() < 0.05:
@@ -172,6 +188,13 @@ func _award_foul(fouler, victim) -> void:
 
 func _award_handball(q) -> void:
 	var box: bool = in_penalty_box(q.pos, q.team)
+	var keeper: bool = bool(q.is_gk)
+	var already: bool = q.yellow > 0
+	if keeper and box:
+		_audit_handball(q, {"keeper": true, "in_box": true, "awarded": false,
+			"restart": "", "pos_x": q.pos.x, "pos_y": q.pos.y, "card": "",
+			"already_booked": already, "sent_off": false})
+		return
 	var attack: int = 1 - q.team
 	stats[q.team]["handballs"] += 1
 	q.stats["handballs"] = int(q.stats.get("handballs", 0)) + 1
@@ -180,14 +203,47 @@ func _award_handball(q) -> void:
 	ball.last_touch_team = q.team
 	possession_team = attack
 	_flash(0.4)
+	var card := ""
+	if box:
+		card = _book_handball(q)
 	_emit("handball", _narrate("handball", {"player": q.name, "penalty": box}), attack, q)
 	_add_involvement(q, "handball", "Handball", q.pos)
 	if box:
-		_start_restart("penalty", attack, q.pos, 3.6)
+		var spot := Vector2(L - PEN_D if teams[attack]["dir"] == 1 else PEN_D, W * 0.5)
+		_start_restart("penalty", attack, spot, 3.6)
 	else:
 		_start_restart("free_kick", attack, q.pos, 2.6)
+	var at: Vector2 = restart.get("pos", Vector2.ZERO)
+	_audit_handball(q, {"keeper": keeper, "in_box": box, "awarded": true,
+		"restart": str(restart.get("type", "")), "pos_x": at.x, "pos_y": at.y,
+		"card": card, "already_booked": already, "sent_off": bool(q.sent_off)})
 
-func _send_off_or_book(p, card: String) -> void:
+
+func _book_handball(q: Player) -> String:
+	q.yellow += 1
+	stats[q.team]["yellow"] += 1
+	var card := "yellow"
+	if q.yellow >= 2:
+		card = "red_second"
+	_send_off_or_book(q, card, "penalty")
+	return card
+
+
+func _audit_handball(q: Player, record: Dictionary) -> void:
+	if not HandballConstraints.enabled:
+		return
+	record["defending_dir"] = int(teams[q.team]["dir"])
+	HandballConstraints.audit("handball", record)
+
+
+func _audit_foul(fouler: Player, record: Dictionary) -> void:
+	if not FoulConstraints.enabled:
+		return
+	record["defending_dir"] = int(teams[fouler.team]["dir"])
+	FoulConstraints.audit("foul", record)
+
+
+func _send_off_or_book(p, card: String, restart: String = "") -> void:
 	var line: String = _narrate("card", {"player": p.name, "card": card})
 	if card == "yellow":
 		_emit("card", line, p.team, p)
@@ -204,9 +260,11 @@ func _send_off_or_book(p, card: String) -> void:
 		_touch_squad()
 		_emit("card", line, p.team, p)
 		_remove_body(p)
-	stoppage_events += 1
+	_credit_stoppage("card", restart)
 
 	manager.on_event("card", {"team": p.team, "red": card != "yellow"})
+	if card != "yellow":
+		check_floor()
 
 func _remove_body(p) -> void:
 	p.vel = Vector2.ZERO
@@ -215,3 +273,41 @@ func _remove_body(p) -> void:
 		ball.owner_id = -1
 	p.mark_id = -1
 	_add_involvement(p, "card", "Sent off", p.pos)
+
+func on_pitch_counts() -> Array:
+	return [team_players(0).size(), team_players(1).size()]
+
+
+func floor_breached() -> bool:
+	var counts := on_pitch_counts()
+	return MatchFloor.any_short(int(counts[0]), int(counts[1]))
+
+
+func check_floor() -> bool:
+	if abandoned or finished:
+		return false
+	var counts := on_pitch_counts()
+	if not MatchFloor.any_short(int(counts[0]), int(counts[1])):
+		return false
+	abandoned = true
+	abandon_count = counts.duplicate()
+	abandon_side = MatchFloor.offender(counts)
+	abandon_reason = MatchFloor.reason(counts)
+	var live := [int(score[0]), int(score[1])]
+	abandon_live = live.duplicate()
+	if abandon_reason == MatchFloor.REASON_SIDE:
+		var awarded := MatchFloor.award(live, abandon_side)
+		score = [int(awarded[0]), int(awarded[1])]
+	else:
+		score = MatchFloor.void_score()
+	teams[0]["score"] = score[0]
+	teams[1]["score"] = score[1]
+	_emit("abandoned", _narrate("abandoned",
+		{"a_short": str(teams[0]["data"]["short"]), "b_short": str(teams[1]["data"]["short"]),
+		"a_score": score[0], "b_score": score[1], "reason": abandon_reason}, 0), -1, null)
+	_abandon_award()
+	return true
+
+
+func _abandon_award() -> void:
+	pass

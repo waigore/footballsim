@@ -8,7 +8,11 @@ module lineup
 sig Player {
   eligible: one Bool,
   available: one Bool,
-  keeper: one Bool
+  keeper: one Bool,
+  def: one Int,
+  phy: one Int,
+  ovr: one Int,
+  number: one Int
 }
 
 abstract sig Bool {}
@@ -17,7 +21,16 @@ one sig False extends Bool {}
 
 sig Lineup {
   saved: set Player,
-  fielded: set Player
+  fielded: set Player,
+  glove: lone Player
+}
+
+pred better[a, b: Player] {
+  a.def > b.def or
+  (a.def = b.def and
+    (a.phy > b.phy or
+      (a.phy = b.phy and
+        (a.ovr > b.ovr or (a.ovr = b.ovr and a.number < b.number)))))
 }
 
 // The squad the picker may read: at least one player is fit and eligible.
@@ -44,9 +57,22 @@ fact lineup03 {
       (#{ p: l.fielded | p.keeper = True } = 1)
 }
 
+// C-LINEUP-03, no fit keeper
+fact lineup03b {
+  all l: Lineup |
+    (no p: Player | p.keeper = True and p.eligible = True and p.available = True) implies
+      (one l.glove and l.glove in l.fielded and l.glove.keeper = False and
+        (all q: l.fielded | q.keeper = False implies (q = l.glove or not better[q, l.glove])))
+}
+
 // C-LINEUP-04
 fact lineup04 {
   all l: Lineup | l.saved = l.fielded and #l.fielded <= 11
+}
+
+// C-LINEUP-05
+fact lineup05 {
+  all l: Lineup | #l.fielded = 0 or #l.fielded >= 7
 }
 
 // C-LINEUP-01
@@ -64,16 +90,23 @@ assert C_LINEUP_02 {
 // C-LINEUP-03
 assert C_LINEUP_03 {
   all l: Lineup |
-    (some p: Player | p.keeper = True and p.eligible = True and p.available = True) implies
-      (#{ p: l.fielded | p.keeper = True } = 1)
+    ((some p: Player | p.keeper = True and p.eligible = True and p.available = True) implies
+      (#{ p: l.fielded | p.keeper = True } = 1)) and
+    ((no p: Player | p.keeper = True and p.eligible = True and p.available = True) implies
+      (one l.glove and l.glove in l.fielded and l.glove.keeper = False and
+        (all q: l.fielded | q.keeper = False implies (q = l.glove or not better[q, l.glove]))))
 }
 
 // C-LINEUP-04
 assert C_LINEUP_04 { all l: Lineup | l.saved = l.fielded and #l.fielded <= 11 }
 
+// C-LINEUP-05
+assert C_LINEUP_05 { all l: Lineup | #l.fielded = 0 or #l.fielded >= 7 }
+
 check C_LINEUP_01 for 6 Player, 2 Lineup
 check C_LINEUP_02 for 14 Player, 2 Lineup
 check C_LINEUP_03 for 6 Player, 2 Lineup
 check C_LINEUP_04 for 6 Player, 2 Lineup
+check C_LINEUP_05 for 6 Player, 2 Lineup
 
 run sanity { } for 6 Player, 2 Lineup

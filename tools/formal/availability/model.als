@@ -45,6 +45,13 @@ sig Boundary {
   remainingDiscipline: set Discipline
 }
 
+sig Heal {
+  before: set Absence,
+  after: set Absence,
+  stale: set Absence,
+  dueReached: set Absence
+}
+
 sig Assoc {}
 
 abstract sig Class {}
@@ -84,7 +91,7 @@ fact avail04 { all s: Settle | s.auto = s.watch }
 // C-AVAIL-05
 fact avail05 {
   all b: Boundary |
-    b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
+    b.survivors = b.starting and no b.remainingDiscipline
 }
 
 // C-AVAIL-06
@@ -116,6 +123,12 @@ fact accumulationAssoc {
   all b: Ban | b.pending = True and b.accumulation = True implies b.assoc = b.owner.assoc
 }
 
+// C-AVAIL-12 and C-AVAIL-13
+fact someHeal { some h: Heal | some h.before }
+fact healSurvivors { all h: Heal | h.after in h.before and h.dueReached in h.before }
+fact heal12 { all h: Heal | no h.stale }
+fact heal13 { all h: Heal | no (h.dueReached & h.after) }
+
 // C-AVAIL-01
 assert C_AVAIL_01 { all a: Absence | a.kind = Suspension implies (one a.competition) }
 
@@ -125,8 +138,14 @@ assert C_AVAIL_02 { all a: Absence | a.kind = Injury implies no a.competition }
 // C-AVAIL-05
 assert C_AVAIL_05 {
   all b: Boundary |
-    b.survivors = { a: b.starting | a.kind = Suspension } and no b.remainingDiscipline
+    b.survivors = b.starting and no b.remainingDiscipline
 }
+
+// C-AVAIL-12
+assert C_AVAIL_12 { all h: Heal | no h.stale }
+
+// C-AVAIL-13
+assert C_AVAIL_13 { all h: Heal | no (h.dueReached & h.after) }
 
 // C-AVAIL-06
 assert C_AVAIL_06 { all d: Discipline | d.competition in League }
@@ -157,14 +176,16 @@ assert C_AVAIL_11 {
   all b: Ban | b.pending = True and b.accumulation = True implies b.assoc = b.owner.assoc
 }
 
-check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_08 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_09 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_10 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
-check C_AVAIL_11 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_01 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_02 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_05 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_06 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_07 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_08 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_09 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_10 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_11 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_12 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+check C_AVAIL_13 for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
 
-run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int
+run sanity { } for 5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal, 2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 8 Int

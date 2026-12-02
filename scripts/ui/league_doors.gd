@@ -10,13 +10,16 @@ const EDGE := 1.0e7
 
 
 static func key(screen, code: int) -> bool:
+	if LeagueBusy.busy(screen):
+		return true
 	if _typed(screen, code):
 		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-		back(screen)
+		go_back(screen)
 		return true
 	if screen.mode == screen.MODE_HUB and (code == KEY_ENTER or code == KEY_KP_ENTER):
-		LeagueSeasonDoors.continue_day(screen)
+		LeagueBusy.next(screen, LeagueBusy.CONTINUE,
+			func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
 		return true
 	var page: float = screen.body.size.y * PAGE if screen.body != null else 0.0
 	match code:
@@ -82,6 +85,11 @@ static func _edit(state: Dictionary, code: int, ch: String) -> bool:
 
 static func press(screen, id: String) -> void:
 	if id == "":
+		return
+	if LeagueBusy.busy(screen):
+		return
+	if LeagueBusy.gated(id):
+		_slow(screen, id)
 		return
 
 
@@ -165,8 +173,6 @@ static func press(screen, id: String) -> void:
 		_set_interest(screen, id.substr(16), false)
 	elif id.begins_with("sys:"):
 		LeagueSystemActions.act(screen, id)
-	elif id == "back":
-		back(screen)
 	elif id == "menu":
 		screen.pages.close()
 	elif id == "table":
@@ -175,8 +181,6 @@ static func press(screen, id: String) -> void:
 		open_calendar(screen)
 	elif id == "podium":
 		read_podium(screen)
-	elif id == "continue":
-		LeagueSeasonDoors.continue_day(screen)
 	elif id == "suggest":
 		screen.season.suggest()
 		screen.refresh()
@@ -184,8 +188,22 @@ static func press(screen, id: String) -> void:
 		LeagueSystemActions.open(screen)
 	elif id == "season:new":
 		LeagueSaveDoors.start_season(screen)
-	elif id == "create":
-		LeagueSaveDoors.create(screen)
+
+
+static func _slow(screen: LeagueScreen, id: String) -> void:
+	screen.focus.blur()
+	if id == LeagueBusy.BACK:
+		go_back(screen)
+		return
+	if id == LeagueBusy.CREATE:
+		LeagueBusy.next(screen, id, func() -> LeagueBusyJob: return LeagueSaveDoors.create(screen))
+		return
+	LeagueBusy.next(screen, id,
+		func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
+
+
+static func go_back(screen: LeagueScreen) -> void:
+	LeagueBusy.hold(screen, LeagueBusy.BACK, func() -> void: back(screen))
 
 
 static func back(screen) -> void:

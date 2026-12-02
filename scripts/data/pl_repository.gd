@@ -161,10 +161,8 @@ func team(club_id: String) -> Dictionary:
 			"id": p["id"], "name": p["name"], "number": p["number"], "role": p["role"],
 			"pos": p["pos"], "ovr": p["ovr"], "pac": p["pac"], "sho": p["sho"],
 			"pas": p["pas"], "dri": p["dri"], "def": p["def"], "phy": p["phy"],
-			"height": p["height"],
+			"height": p["height"], "gk": p.get("gk", {}),
 		}
-		if str(p["role"]) == "GK":
-			item["gk"] = p["gk"]
 		if str(p["squad"]) == "bench":
 			bench.append(item)
 		else:

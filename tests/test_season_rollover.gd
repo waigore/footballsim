@@ -217,8 +217,13 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	assert_false(row.is_empty(), "the save has no young contracted player")
 	var id := str(row["id"])
 	var club := str(row["club_id"])
+	var last := str(PLDatabase.row(
+		"SELECT MAX(kickoff) AS day FROM league_fixture;").get("day", ""))
+	if last != "":
+		season.save.set_date(last)
+	var heal_from := str(season.save.current_date())
 	SeasonAvailability.suspend(id, club, 2, "red", "2027-05-01")
-	SeasonAvailability.injure(id, club, "2027-05-01", "knock", 5, 1.0)
+	SeasonAvailability.injure(id, club, heal_from, "severe", 200, 1.0)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
 		+ "yellow_mark) VALUES (?, ?, ?, 7, 5);", [id, SeasonAvailability.league_of(club), club])
@@ -230,8 +235,15 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 	assert_false(ban.is_empty(), "the unserved ban was wiped at the season boundary")
 	assert_eq(int(ban.get("matches_left", 0)), 2, "the carried ban lost its length")
 	var injury := PLDatabase.row(
-		"SELECT 1 AS n FROM league_absence WHERE player_id = ? AND kind = 'injury';", [id])
-	assert_true(injury.is_empty(), "an old injury crossed the season boundary")
+		"SELECT days_left, due_on FROM league_absence WHERE player_id = ? AND kind = 'injury';",
+		[id])
+	assert_false(injury.is_empty(), "an open injury was wiped at the season boundary")
+	var heal_to := str(season.save.current_date())
+	var elapsed := maxi(FixtureCalendar.days_from(heal_to) - FixtureCalendar.days_from(heal_from), 0)
+	var left := int(injury.get("days_left", 0))
+	assert_eq(left, 200 - elapsed, "the crossing tick did not take the elapsed days")
+	assert_eq(str(injury.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+		"the carried injury's return date does not match its days left")
 	var tally := PLDatabase.row(
 		"SELECT 1 AS n FROM league_discipline WHERE player_id = ?;", [id])
 	assert_true(tally.is_empty(), "the yellow tally crossed the season boundary")

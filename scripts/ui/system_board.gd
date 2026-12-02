@@ -67,13 +67,8 @@ func settle(items: Array, live: bool) -> void:
 				doors += 1
 	_field.visible = fielded
 	_caption.visible = fielded
-	_hide_from(_rows, rows)
-	_hide_from(_doors, doors)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+	BoardPool.hide_tail(_rows, rows)
+	BoardPool.hide_tail(_doors, doors)
 
 
 func _row_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
@@ -81,7 +76,7 @@ func _row_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.add_theme_stylebox_override("panel",
-		_box(UiTheme.color(&"panel"), ROW_RADIUS, UiTheme.color(&"border")))
+		BoardPool.plate(UiTheme.color(&"panel"), ROW_RADIUS, UiTheme.color(&"border")))
 	WikiText.fill(panel.get_node("Label") as Label, str(item.get("label", "")),
 		Vector2(14.0, 20.0), maxf(rect.size.x - 28.0, 0.0))
 	WikiText.fill(panel.get_node("Hint") as Label, str(item.get("hint", "")),
@@ -93,7 +88,7 @@ func _door_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	var primary := bool(item.get("primary", false))
-	panel.add_theme_stylebox_override("panel", _box(
+	panel.add_theme_stylebox_override("panel", BoardPool.plate(
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), DOOR_RADIUS,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"border")))
 	var label := panel.get_node("Text") as Label
@@ -107,7 +102,7 @@ func _field_at(rect: Rect2, item: Dictionary, live: bool) -> void:
 	_field.position = rect.position
 	_field.size = rect.size
 	_field.add_theme_stylebox_override("panel",
-		_box(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
+		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
 	var typed := str(item.get("value", ""))
 	WikiText.fill(_value, typed, Vector2(FIELD_INSET, FIELD_BASELINE),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
@@ -147,12 +142,3 @@ func _door(index: int) -> Panel:
 		add_child(panel)
 		_doors.append(panel)
 	return _doors[index] as Panel
-
-
-static func _box(fill: Color, radius: int, edge: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	box.border_color = edge
-	box.set_border_width_all(1)
-	return box

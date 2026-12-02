@@ -19,6 +19,8 @@ var shootout_done := false
 
 
 func _begin_shootout() -> void:
+	if _period_holds_open() or abandoned:
+		return
 	phase = "shootout"
 	shootout_timer = SHOOTOUT_START
 	shootout = []
@@ -58,6 +60,7 @@ func _build_shootout_order() -> void:
 
 static func _pen_score(p: Player) -> float:
 	return float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
+
 
 func _take_shootout_kick() -> void:
 	var t: int = shootout.size() % 2
