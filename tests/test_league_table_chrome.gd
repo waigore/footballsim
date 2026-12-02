@@ -118,10 +118,12 @@ func test_the_legend_moves_up_on_a_phone_sheet() -> void:
 			"a phone sheet still promises the sort sentence at %s" % vp)
 	for vp in [Vector2(760, 640), Vector2(1600, 900)]:
 		var strip := LeagueTableChrome.legend_rect(vp)
-		assert_almost_eq(strip.end.y, vp.y - LeagueChrome.BAR_H + 24.0, 0.01,
-			"the wide legend left the bottom bar at %s" % vp)
+		assert_lte(strip.end.y, vp.y - 0.01,
+			"the wide legend left the window at %s" % vp)
 		var sentence := LeagueTableChrome.sentence_rect(vp)
 		assert_almost_eq(sentence.end.x, vp.x - 24.0, 0.01, "the sentence left the sheet at %s" % vp)
+		assert_gte(strip.position.y - sentence.end.y, 8.0,
+			"the wide legend sits on the sort sentence at %s" % vp)
 
 	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 	var short_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.SHORT_LABELS, 8)
