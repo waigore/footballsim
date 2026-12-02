@@ -124,8 +124,8 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 	WikiText.style_panel(field, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"), 1)
 	var caption := field.get_node("Caption") as Label
 	WikiText.fill_color(caption, UiTheme.color(&"dim"))
-	WikiText.fill(caption, "SAVE NAME", Vector2(rect.position.x,
-		rect.position.y - FIELD_LABEL_DROP), maxf(rect.size.x, 0.0))
+	WikiText.fill(caption, "SAVE NAME", Vector2(0.0, -FIELD_LABEL_DROP),
+		maxf(rect.size.x, 0.0))
 	caption.visible = true
 	var typed := str(item.get("value", ""))
 	typed = typed if typed != "" else LeagueStartSheet.SAVE_NAME
