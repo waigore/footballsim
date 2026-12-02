@@ -81,12 +81,8 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.visible = true
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiTheme.color(&"panel_light")
-	box.set_corner_radius_all(6)
-	box.border_color = UiTheme.color(&"gold")
-	box.set_border_width_all(1)
-	panel.add_theme_stylebox_override("panel", box)
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel_light"), 6, UiTheme.color(&"gold")))
 	WikiText.center(panel.get_node("Text") as Label, text, rect.size.x * 0.5,
 		rect.size.y * 0.5 + 4.0)
 

@@ -131,12 +131,8 @@ func _chip_box(parent: Control, width: float) -> Panel:
 	var panel := Panel.new()
 	panel.name = "Chip%.0f" % width
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiTheme.color(&"panel_light")
-	box.set_corner_radius_all(4)
-	box.border_color = UiTheme.color(&"border")
-	box.set_border_width_all(1)
-	panel.add_theme_stylebox_override("panel", box)
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel_light"), 4, UiTheme.color(&"border")))
 	parent.add_child(panel)
 	var label := WikiText.label(panel, "Text", CHIP_SIZE, true, UiTheme.color(&"gold"))
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP

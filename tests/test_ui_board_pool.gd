@@ -19,6 +19,7 @@ const BOARDS := [
 	"scripts/ui/result_card.gd",
 	"scripts/ui/result_event_list.gd",
 	"scripts/ui/start_board.gd",
+	"scripts/ui/start_plate.gd",
 	"scripts/ui/stats_board.gd",
 	"scripts/ui/system_board.gd",
 	"scripts/ui/table_board.gd",
@@ -42,6 +43,14 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		assert_false(board.is_empty(), "%s did not load" % path)
 		for helper in ["func _hide_from(", "func _box(", "func _text(", "_league_badge"]:
 			assert_eq(board.find(helper), -1, "%s still copies %s" % [path, helper])
+
+
+func test_no_board_builds_its_own_flat_style_box() -> void:
+	for path in BOARDS:
+		var board := FileAccess.get_file_as_string(path)
+		assert_eq(board.find("StyleBoxFlat.new("), -1,
+			"%s still builds its own plate; go through BoardPool.plate or WikiText.style_panel"
+				% path)
 
 
 func test_the_league_badges_join_names_behind_a_uefa_toggle() -> void:

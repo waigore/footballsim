@@ -162,13 +162,7 @@ func _door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
 		edge = Color(UiTheme.color(&"gold"), 0.85)
 		width = 1
 		ink = UiTheme.color(&"ink")
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(7)
-	if width > 0:
-		box.border_color = edge
-		box.set_border_width_all(width)
-	door.add_theme_stylebox_override("panel", box)
+	door.add_theme_stylebox_override("panel", BoardPool.plate(fill, 7, edge, width))
 	var label := door.get_node("Text") as Label
 	label.visible = true
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(15 if primary else 12))

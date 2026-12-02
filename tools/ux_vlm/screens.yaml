@@ -179,6 +179,7 @@ screens:
   scripts:
   - scripts/ui/league_start_sheet.gd
   - scripts/ui/start_board.gd
+  - scripts/ui/start_plate.gd
   - scripts/ui/pinned_strip.gd
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_field_focus.gd
@@ -194,6 +195,7 @@ screens:
   scripts:
   - scripts/ui/league_start_sheet.gd
   - scripts/ui/start_board.gd
+  - scripts/ui/start_plate.gd
   - scripts/ui/league_save_doors.gd
   - scripts/ui/league_delete.gd
   - scripts/ui/league_extra.gd

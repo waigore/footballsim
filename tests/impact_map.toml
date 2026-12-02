@@ -1710,6 +1710,10 @@ match = "scripts/ui/start_board.gd*"
 domain = "start_ui"
 
 [[rules]]
+match = "scripts/ui/start_plate.gd*"
+domain = "start_ui"
+
+[[rules]]
 match = "scripts/ui/league_start_sheet.gd*"
 domain = "start_ui"
 
