@@ -166,6 +166,19 @@ func test_a_planted_taker_breach_trips_its_predicate() -> void:
 		"a repeated taker went unreported (got %s)" % str(_ids(report)))
 
 
+func test_the_takers_law_answers_for_itself() -> void:
+	var state := _taker_state()
+	var clean := KnockoutTakersLaw.shootout_findings(state)
+	assert_true(clean.is_empty(), "a lawful shootout tripped %s" % str(clean))
+	var kicks: Array = state.get("kicks", [])
+	assert_gte(kicks.size(), 3, "the engine shootout took too few kicks")
+	(kicks[2] as Dictionary)["player_id"] = int((kicks[0] as Dictionary)["player_id"])
+	var breached := KnockoutTakersLaw.shootout_findings(state)
+	assert_eq(breached.size(), 1, "a repeated taker went unreported by the law itself")
+	var item := breached[0] as Dictionary
+	assert_eq(str(item.get("id", "")), "C-KO-04", "the law named another breach id")
+
+
 func test_rollover_dispatches_the_knockout_domain() -> void:
 	assert_eq(KnockoutConstraints.deferred().size(), 0, "knockout defers nothing")
 	_fresh("oracle_dispatch")

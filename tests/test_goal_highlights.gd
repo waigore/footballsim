@@ -257,6 +257,21 @@ func test_after_draw_is_gated_and_records_a_breach() -> void:
 	MatchReportConstraints.clear()
 	MatchReportConstraints.assert_on_breach = true
 
+func test_the_cast_stage_carries_the_build_beats() -> void:
+	var seed := GoalHighlight.seed_for(SEED, "gw01-MUN-MCI", 1)
+	var build := GoalClipBuild.new()
+	build.begin(GoalHighlight.request_of(_goal()), _sides(), seed)
+	var stage: GoalClipStage = build.cast
+	assert_not_null(stage, "the build never staged its cast")
+	assert_eq(stage.engine, build.engine, "the stage played on another engine")
+	assert_eq(stage.team, build.team, "the stage played for the other side")
+	assert_eq(stage.penalty, build.penalty, "the stage misread the penalty flag")
+	assert_not_null(stage.scorer, "the stage lost the reported scorer")
+	assert_eq(str(stage.scorer.key), str(_goal()["player_id"]),
+		"the stage staged the wrong scorer")
+	assert_not_null(stage.assister, "the stage lost the reported assister")
+
+
 func test_the_director_is_gone() -> void:
 	for gone in ["goal_vignette", "goal_clip_director", "goal_clip_drive", "goal_clip_cast"]:
 		assert_false(FileAccess.file_exists("res://scripts/sim/goal/%s.gd" % gone),

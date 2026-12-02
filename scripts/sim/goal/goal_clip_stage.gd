@@ -12,7 +12,7 @@ var assister = null
 var intent = null
 
 
-func begin(clip_engine, clip_team: int, req: Dictionary, clip_penalty: bool) -> void:
+func begin(clip_engine: MatchEngine, clip_team: int, req: Dictionary, clip_penalty: bool) -> void:
 	engine = clip_engine
 	team = clip_team
 	penalty = clip_penalty
