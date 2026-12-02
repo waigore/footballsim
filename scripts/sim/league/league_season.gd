@@ -120,7 +120,6 @@ func advance() -> Dictionary:
 	save.reload()
 	rules_by = save.rules_by
 	rules = save.rules
-	PoissonModel.reset_means()
 	if save.status() == "complete" or record.fixtures.unplayed() == 0:
 		save.set_status("complete")
 		SeasonSettle.apply(self)
