@@ -343,3 +343,28 @@ func test_the_table_bar_stacks_its_hint_and_legend_clear_of_each_other() -> void
 		assert_gte(LeagueTableChrome.legend_width(bold,
 			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
 			LeagueTableChrome.LEGEND_SIZE), 0.0, "the legend measured empty at %s" % vp)
+
+
+func test_an_empty_market_section_prints_no_heading() -> void:
+	var sheet := LeagueTransferSheet.new()
+	var view := {"windows": [], "news": [], "free_agents": [], "movers": []}
+	for vp in VIEWPORTS:
+		var labels: Array = []
+		for item in sheet.layout(vp, view):
+			if str(item.get("kind", "")) == "caption":
+				labels.append(str(item.get("label", "")))
+		assert_false(labels.has("FREE AGENTS"),
+			"an empty FREE AGENTS section kept its heading at %s" % vp)
+		assert_false(labels.has("TOP MOVERS"),
+			"an empty TOP MOVERS section kept its heading at %s" % vp)
+		assert_true(labels.has("NEWS"), "the trades sheet lost its news heading at %s" % vp)
+	var funded := {"windows": [], "news": [],
+		"free_agents": [{"id": "p1", "name": "Free Agent"}],
+		"movers": [{"id": "d1", "player_name": "Mover"}]}
+	for vp in VIEWPORTS:
+		var labels: Array = []
+		for item in sheet.layout(vp, funded):
+			if str(item.get("kind", "")) == "caption":
+				labels.append(str(item.get("label", "")))
+		assert_true(labels.has("FREE AGENTS"), "a funded section lost its heading at %s" % vp)
+		assert_true(labels.has("TOP MOVERS"), "a funded section lost its heading at %s" % vp)
