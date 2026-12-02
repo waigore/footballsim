@@ -46,8 +46,6 @@ func _draw() -> void:
 	for p in engine.players:
 		if p.sent_off:
 			continue
-		if p.celebrate > 0.0:
-			pass
 		var off := Vector2(0.26, 0.48)
 		draw_circle(p.pos + off, 0.94 * token_scale, Color(0, 0, 0, 0.26))
 		draw_circle(p.pos + off * 1.6, 0.86 * token_scale, Color(0, 0, 0, 0.14))
@@ -76,7 +74,10 @@ func _draw_player(p, own_ball: bool) -> void:
 		base = team["gk_color"]
 		shorts = base.darkened(0.45)
 	var ts: float = token_scale
-	var pos: Vector2 = p.pos - Vector2(0, p.z * 0.55)
+	var hop := 0.0
+	if p.celebrate > 0.0:
+		hop = absf(sin(p.celebrate * 11.0)) * 0.28 * ts
+	var pos: Vector2 = p.pos - Vector2(0, p.z * 0.55 + hop)
 	var r := 0.86 * ts
 
 	if p.id == focus_id:

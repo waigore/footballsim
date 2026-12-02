@@ -126,9 +126,7 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 		"minute": minute_of(clock)}, 0 if own_goal else 1), scoring_team, scorer,
 		goal_extra)
 	flash = 1.0
-	for p in players:
-		if p.team == scoring_team:
-			p.celebrate = 2.6
+	_begin_celebration(scoring_team, scorer, own_goal)
 	_flash(1.0)
 
 	if not directed:
@@ -139,6 +137,34 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	if end_period:
 		kickoff_after_period_goal = false
 	MatchPhaseConstraints.audit("goal", self)
+
+
+func _begin_celebration(scoring_team: int, scorer: Variant, own_goal: bool) -> void:
+	var hub: Vector2 = ball.pos
+	if scorer != null and not own_goal:
+		hub = scorer.pos
+	for p in players:
+		if p.sent_off:
+			continue
+		if p.team != scoring_team:
+			p.target = p.pos
+			p.vel *= 0.2
+			p.run_until = 0.0
+			continue
+		var is_scorer: bool = scorer != null and p.id == scorer.id
+		p.celebrate = 3.0 if is_scorer else 2.6
+		p.speed_scale = 0.58
+		if p.is_gk:
+			p.target = p.pos
+			p.vel *= 0.35
+			continue
+		if is_scorer:
+			p.target = hub
+			continue
+		var ang := float((p.id * 47) % 360) * TAU / 360.0
+		var rad := 1.8 + float(p.id % 5) * 0.65
+		p.target = hub + Vector2(cos(ang), sin(ang)) * rad
+		p.run_until = 0.0
 
 
 func _assister_for(scorer: Variant, scoring_team: int) -> Variant:

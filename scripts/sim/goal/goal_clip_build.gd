@@ -7,8 +7,10 @@ const TOTAL_TICKS := 600
 const LEAD := 11.0
 const PENALTY_TICK := 180
 const GUARD_TICK := 440
+const TAIL_TICKS := 90
 
 const PITCH_W := 68.0
+const PITCH_L := 105.0
 
 var engine = null
 var request: Dictionary = {}
@@ -62,11 +64,13 @@ func begin(req: Dictionary, side_arrays: Dictionary, clip_seed: int) -> void:
 	engine.teams[0]["score"] = int(before[0])
 	engine.teams[1]["score"] = int(before[1])
 	var minute := int(req.get("minute", 1))
-	engine.clock = float(minute) * 60.0 - 10.0
+	engine.clock = float(maxi(minute, 1)) * 60.0 - (LEAD + 1.0)
 	engine.half = 1 if engine.clock < 2700.0 else 2
 	engine.phase = "play"
 	engine.restart = {}
 	engine.restart_timer = 0.0
+	if engine.brain != null:
+		engine.brain.kickoff_lock = 0.0
 	scorer = _find(str(req.get("scorer_id", "")))
 	if scorer == null:
 		scorer = _fallback_scorer()
@@ -129,6 +133,7 @@ func _scatter() -> void:
 	var goal := _goal_x()
 	var deep: float = 2.0 * engine.rng.randf_range(0.0, 1.0) + 0.10
 	var channel: float = engine.rng.randf_range(-2.0, 2.0)
+	_place_cast(facing, goal)
 	if scorer != null:
 		var keep: float = goal - float(facing) * (11.0 if penalty else (18.0 + deep * 3.0))
 		var side: float = clampf(PITCH_W * 0.5 + channel * 4.0, 12.0, PITCH_W - 12.0)
@@ -137,7 +142,7 @@ func _scatter() -> void:
 		scorer.facing = Vector2(facing, 0)
 		scorer.target = scorer.pos
 	if assister != null and assister != scorer:
-		var out: float = goal - float(facing) * (46.0 + deep * 6.0)
+		var out: float = goal - float(facing) * (38.0 + deep * 4.0)
 		var lane: float = clampf(PITCH_W * 0.5 + channel * 8.0, 10.0, PITCH_W - 10.0)
 		assister.pos = Vector2(out, lane)
 		assister.vel = Vector2.ZERO
@@ -146,6 +151,8 @@ func _scatter() -> void:
 	var carrier = assister if assister != null else scorer
 	if carrier == null:
 		return
+	for p in engine.players:
+		p.has_ball = false
 	engine.ball.pos = carrier.pos + carrier.facing * 0.45
 	engine.ball.vel = Vector2.ZERO
 	engine.ball.z = 0.11
@@ -164,6 +171,38 @@ func _scatter() -> void:
 	engine.possession_loose = false
 
 
+func _place_cast(facing: int, goal: float) -> void:
+	for p in engine.players:
+		var rest: Vector2 = engine.to_world(p.team, p.base)
+		var y := clampf(rest.y + engine.rng.randf_range(-1.2, 1.2), 3.0, PITCH_W - 3.0)
+		var depth: float
+		if p.team == team:
+			if p.is_gk:
+				depth = 72.0
+			else:
+				var slot := clampf(engine.attacking_x(team, rest) / PITCH_L, 0.0, 1.0)
+				depth = lerpf(46.0, 16.0, slot)
+			p.pos = Vector2(goal - float(facing) * depth, y)
+			p.facing = Vector2(facing, 0)
+		else:
+			if p.is_gk:
+				depth = 1.2
+				y = PITCH_W * 0.5
+			else:
+				var slot := clampf(engine.attacking_x(1 - team, rest) / PITCH_L, 0.0, 1.0)
+				depth = lerpf(8.0, 28.0, 1.0 - slot)
+			p.pos = Vector2(goal - float(facing) * depth, y)
+			p.facing = Vector2(-facing, 0)
+		p.vel = Vector2.ZERO
+		p.target = p.pos
+		p.has_ball = false
+		p.cooldown = 0.0
+		p.celebrate = 0.0
+		p.offside_flag = false
+		p.state = "idle"
+		p.mark_id = -1
+
+
 func _intent() -> void:
 	if penalty or scorer == null:
 		return
@@ -175,21 +214,42 @@ func _tick_once() -> void:
 	tick_count += 1
 	_pin_striker()
 	if penalty:
+		if not shot:
+			_hold_penalty()
 		if not shot and tick_count >= PENALTY_TICK:
 			shot = true
 			_penalty_kick()
 	elif tick_count == GUARD_TICK and goal_tick < 0:
 		_guard_finish()
+	if goal_tick >= 0 or engine.phase == "goal":
+		_freeze_after_goal()
 	engine.tick()
 	if goal_tick < 0 and engine.phase == "goal":
 		goal_tick = tick_count
+		_freeze_after_goal()
+	if goal_tick >= 0 and engine.phase == "restart":
+		done = true
+		return
 	if tick_count % TICK_PER_SAMPLE == 0:
 		_sample()
-	if tick_count >= TOTAL_TICKS:
+	if goal_tick >= 0 and tick_count >= goal_tick + TAIL_TICKS:
+		done = true
+	elif tick_count >= TOTAL_TICKS:
 		done = true
 
 
-func _penalty_kick() -> void:
+func _freeze_after_goal() -> void:
+	for p in engine.players:
+		if p.celebrate > 0.0:
+			continue
+		p.target = p.pos
+		p.vel = Vector2.ZERO
+		p.run_until = 0.0
+		p.speed_scale = 1.0
+		p.state = "idle"
+
+
+func _hold_penalty() -> void:
 	if scorer == null:
 		return
 	engine.phase = "play"
@@ -198,15 +258,31 @@ func _penalty_kick() -> void:
 	var goal: Vector2 = engine.target_goal_pos(team)
 	var spot: Vector2 = goal - Vector2(float(_dir()) * 11.0, 0.0)
 	scorer.pos = spot
+	scorer.vel = Vector2.ZERO
 	scorer.facing = Vector2(_dir(), 0)
 	scorer.target = spot
 	scorer.cooldown = 0.0
+	for p in engine.players:
+		p.has_ball = false
 	engine.ball.owner_id = scorer.id
 	engine.ball.pos = spot + scorer.facing * 0.45
 	engine.ball.vel = Vector2.ZERO
 	engine.ball.z = 0.11
 	engine.ball.vz = 0.0
 	engine.ball.spin = 0.0
+	engine.ball.last_touch_id = scorer.id
+	engine.ball.last_touch_team = team
+	engine.ball.shot_team = -1
+	engine.ball.planned_goal = false
+	scorer.has_ball = true
+	engine.possession_team = team
+	engine.possession_loose = false
+
+
+func _penalty_kick() -> void:
+	if scorer == null:
+		return
+	_hold_penalty()
 	engine.shoot_ball(scorer, 0.0, 0.7, 1.0, "penalty", true)
 
 
