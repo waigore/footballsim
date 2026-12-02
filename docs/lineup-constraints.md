@@ -22,11 +22,12 @@ The lineup's named invariants live in one machine-readable registry,
   Citations resolve against `data/constraint_ownership.json` (#676); an absent
   owner registry is `pending` until it lands.
 
-The domain has five predicates: never field an ineligible player
+The domain has six predicates: never field an ineligible player
 (`C-LINEUP-01`), field nobody unavailable unless fewer than eleven are fit
 (`C-LINEUP-02`), exactly one keeper when one is fit (`C-LINEUP-03`), the
-saved XI is the XI both paths field (`C-LINEUP-04`), and never kick off with
-between one and six able bodies (`C-LINEUP-05`, forfeit or void).
+saved XI is the XI both paths field (`C-LINEUP-04`), never kick off with
+between one and six able bodies (`C-LINEUP-05`, forfeit or void), and never
+field a shape outside the closed catalogue (`C-LINEUP-08`).
 
 ## Tiers
 

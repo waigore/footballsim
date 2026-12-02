@@ -36,7 +36,8 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 			fallback.append(p)
 		else:
 			fit.append(p)
-	var slots: Array = TeamData.slots(str(team.get("formation", "4-2-3-1"))).keys()
+	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	var slots: Array = TeamData.jobs(formation)
 	var used := {}
 	var chosen := {}
 	_fill(chosen, used, fit, slots)
@@ -62,7 +63,9 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 	var out: Array = []
 	for i in range(slots.size()):
 		if chosen.has(i):
-			out.append(chosen[i])
+			var pd: Dictionary = (chosen[i] as Dictionary).duplicate()
+			pd["shirt"] = i + 1
+			out.append(pd)
 	return out
 
 

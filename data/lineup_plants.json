@@ -100,6 +100,18 @@
           "binds": ["club"]
         }
       ]
+    },
+    {
+      "name": "off_catalogue_shape",
+      "expected": ["C-LINEUP-08"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE club SET formation = '9-9-9' WHERE id = ?;",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "off_catalogue_shape"}
     }
   ]
 }

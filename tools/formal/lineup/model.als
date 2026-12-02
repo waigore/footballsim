@@ -22,7 +22,9 @@ one sig False extends Bool {}
 sig Lineup {
   saved: set Player,
   fielded: set Player,
-  glove: lone Player
+  glove: lone Player,
+  shapeInCatalogue: one Bool,
+  preferredInCatalogue: one Bool
 }
 
 pred better[a, b: Player] {
@@ -75,6 +77,11 @@ fact lineup05 {
   all l: Lineup | #l.fielded = 0 or #l.fielded >= 7
 }
 
+// C-LINEUP-08
+fact lineup08 {
+  all l: Lineup | l.shapeInCatalogue = True and l.preferredInCatalogue = True
+}
+
 // C-LINEUP-01
 assert C_LINEUP_01 {
   all l: Lineup, p: l.fielded | p.eligible = True
@@ -103,10 +110,16 @@ assert C_LINEUP_04 { all l: Lineup | l.saved = l.fielded and #l.fielded <= 11 }
 // C-LINEUP-05
 assert C_LINEUP_05 { all l: Lineup | #l.fielded = 0 or #l.fielded >= 7 }
 
+// C-LINEUP-08
+assert C_LINEUP_08 {
+  all l: Lineup | l.shapeInCatalogue = True and l.preferredInCatalogue = True
+}
+
 check C_LINEUP_01 for 6 Player, 2 Lineup
 check C_LINEUP_02 for 14 Player, 2 Lineup
 check C_LINEUP_03 for 6 Player, 2 Lineup
 check C_LINEUP_04 for 6 Player, 2 Lineup
 check C_LINEUP_05 for 6 Player, 2 Lineup
+check C_LINEUP_08 for 6 Player, 2 Lineup
 
 run sanity { } for 6 Player, 2 Lineup

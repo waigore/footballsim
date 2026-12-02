@@ -14,12 +14,13 @@ The Tier C proof for the lineup constraint registry. The model lives here, at
 | C-LINEUP-03 | `lineup03`, `C_LINEUP_03` |
 | C-LINEUP-04 | `lineup04`, `C_LINEUP_04` |
 | C-LINEUP-05 | `lineup05`, `C_LINEUP_05` |
+| C-LINEUP-08 | `lineup08`, `C_LINEUP_08` |
 
 Signatures: `Player` (eligible / available / keeper bits plus the `def`, `phy`,
 `ovr` and `number` the stand-in order reads), `Bool`, `Lineup` (saved and
-fielded sets plus the `glove` slot). The model runs at `6 Player, 2 Lineup`, except
-`C_LINEUP_02`, which needs `14 Player` so eleven fit players and an unavailable
-one can coexist. Raise a bound only when a predicate needs it, and record the
+fielded sets, the `glove` slot, and the fielded and preferred catalogue bits).
+The model runs at `6 Player, 2 Lineup`, except `C_LINEUP_02`, which needs
+`14 Player` so eleven fit players and an unavailable one can coexist. Raise a bound only when a predicate needs it, and record the
 reason here.
 
 ## Broken variants
@@ -34,6 +35,7 @@ counterexample fails the job.
 | `broken/two_keepers.als` | C-LINEUP-03 |
 | `broken/keeperless.als` | C-LINEUP-03 |
 | `broken/short_kickoff.als` | C-LINEUP-05 |
+| `broken/off_catalogue_shape.als` | C-LINEUP-08 |
 
 ## Tier B
 

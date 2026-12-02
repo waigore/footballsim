@@ -31,16 +31,17 @@ func test_the_xi_is_eleven_distinct_players() -> void:
 func test_every_slot_is_filled_by_its_own_line() -> void:
 	var team := TeamData.get_team("ENG-MUN1")
 	var xi := StrongestXI.pick(team)
-	var slots: Array = TeamData.slots(str(team["formation"])).keys()
-	assert_eq(xi.size(), slots.size(), "the XI does not cover the formation")
-	for i in range(slots.size()):
-		var slot := str(slots[i])
+	var jobs: Array = TeamData.jobs(str(team["formation"]))
+	assert_eq(xi.size(), jobs.size(), "the XI does not cover the formation")
+	for i in range(jobs.size()):
+		var slot := str(jobs[i])
 		var role := str(xi[i]["role"])
 		if slot == "GK":
 			assert_eq(role, "GK", "an outfielder is in goal")
 		else:
 			assert_true(str(StrongestXI.FAMILY.get(role, role)) == str(StrongestXI.FAMILY.get(slot, slot)),
 				"%s is not covered by a %s player" % [slot, role])
+		assert_eq(int(xi[i]["shirt"]), i + 1, "the XI does not carry its shirt index")
 
 func test_the_best_player_in_a_role_starts() -> void:
 	var team := TeamData.get_team("ENG-LIV1")

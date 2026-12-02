@@ -12,6 +12,7 @@ const ID_UNAVAILABLE := "C-LINEUP-02"
 const ID_KEEPER := "C-LINEUP-03"
 const ID_SAVED := "C-LINEUP-04"
 const ID_FLOOR := "C-LINEUP-05"
+const ID_CATALOGUE := "C-LINEUP-08"
 const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
@@ -47,6 +48,7 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 		if id != "" and not ineligible.has(id) and not unavailable.has(id):
 			fit += 1
 	var found: Array = []
+	found.append_array(_catalogue(team))
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
@@ -72,6 +74,18 @@ static func _floor(size: int) -> Array:
 		return []
 	return [breach(ID_FLOOR, "the XI carries %d bodies, below the floor of %d"
 		% [size, MIN_PLAYERS])]
+
+
+static func _catalogue(team: Dictionary) -> Array:
+	var found: Array = []
+	var chosen := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	if not TeamData.is_catalogue(chosen):
+		found.append(breach(ID_CATALOGUE, "the club fields %s, which is off the catalogue" % chosen))
+	for key in ["preferred_formation", "second_formation"]:
+		var named := str(team.get(key, ""))
+		if named != "" and not TeamData.is_catalogue(named):
+			found.append(breach(ID_CATALOGUE, "%s names %s, which is off the catalogue" % [key, named]))
+	return found
 
 
 static func saved_xi(team: Dictionary) -> Array:
@@ -124,7 +138,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR]
+	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR, ID_CATALOGUE]
 
 
 static func breaches() -> Array:

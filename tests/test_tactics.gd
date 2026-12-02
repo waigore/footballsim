@@ -15,10 +15,15 @@ func test_defaults_match_club_style() -> void:
 func test_every_formation_slots_the_whole_xi() -> void:
 	assert_gte(TeamData.FORMATIONS.size(), 4, "the formation catalog never grew")
 	for f in TeamData.FORMATIONS.keys():
-		var slots: Dictionary = TeamData.slots(f)
-		assert_eq(slots.size(), 11, "%s does not list eleven slots" % f)
-		for role in TeamData.CANONICAL_ROLES:
-			assert_true(slots.has(role), "%s has no slot for %s" % [f, role])
+		var shirts: Array = TeamData.shirts(f)
+		assert_eq(shirts.size(), 11, "%s does not list eleven shirts" % f)
+		var keepers := 0
+		for shirt in shirts:
+			var job := str(shirt["job"])
+			assert_true(TeamData.CANONICAL_ROLES.has(job), "%s fields a non-canonical %s" % [f, job])
+			if job == "GK":
+				keepers += 1
+		assert_eq(keepers, 1, "%s does not hold exactly one keeper shirt" % f)
 
 func test_formation_change_reslots_the_engine() -> void:
 	var eng := MatchEngine.new(31)

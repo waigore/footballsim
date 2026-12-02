@@ -99,6 +99,71 @@ PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 ## ESPN athlete mints the same id without ever embedding a club.
 PLAYER_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/waigore/footballsim/player")
 
+## The closed v1 formation catalogue. The ids and their line counts must match
+## `TeamData.FORMATIONS` in scripts/data/teams.gd; `verify` fails otherwise.
+FORMATION_CATALOGUE = (
+    "4-2-3-1", "4-3-3", "4-4-2", "4-1-4-1", "3-5-2", "5-3-2",
+    "3-4-2-1", "3-4-3", "3-4-1-2", "4-2-2-2", "4-3-2-1", "4-3-1-2",
+)
+DEFAULT_FORMATION = "4-2-3-1"
+
+## External/FIFA/FM labels mapped onto catalogue ids. Values must be catalogue
+## ids or `verify` fails; a label not listed here takes the nearest shape by
+## line counts and keeps its raw string on the club row for audit.
+FORMATION_LABELS = {
+    "4-2-3-1": "4-2-3-1", "4-2-3-1 wide": "4-2-3-1", "4-2-3-1 narrow": "4-2-3-1",
+    "4-3-3": "4-3-3", "4-3-3 attacking": "4-3-3", "4-3-3 defending": "4-3-3",
+    "4-3-3 false 9": "4-3-3",
+    "4-4-2": "4-4-2", "4-4-2 classic": "4-4-2", "4-4-2 flat": "4-4-2",
+    "4-1-4-1": "4-1-4-1", "4-1-4-1 attacking": "4-1-4-1",
+    "3-5-2": "3-5-2", "3-5-2 flat": "3-5-2", "3-5-2 attacking": "3-5-2",
+    "5-3-2": "5-3-2", "5-3-2 flat": "5-3-2",
+    "3-4-2-1": "3-4-2-1", "3-4-2-1 narrow": "3-4-2-1",
+    "3-4-3": "3-4-3", "3-4-3 wide": "3-4-3",
+    "3-4-1-2": "3-4-1-2",
+    "4-2-2-2": "4-2-2-2", "4-2-2-2 narrow": "4-2-2-2",
+    "4-3-2-1": "4-3-2-1", "4-3-1-2": "4-3-1-2",
+}
+
+
+def line_counts(label: str) -> tuple[int, int, int] | None:
+    parts = label.split("-")
+    if len(parts) < 3:
+        return None
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return None
+    if sum(nums) != 10:
+        return None
+    return nums[0], sum(nums[1:-1]), nums[-1]
+
+
+def map_formation(raw: str) -> str:
+    label = raw.strip().lower()
+    if label in FORMATION_LABELS:
+        return FORMATION_LABELS[label]
+    if label in FORMATION_CATALOGUE:
+        return label
+    want = line_counts(label)
+    if want is None:
+        return DEFAULT_FORMATION
+    best, best_gap = DEFAULT_FORMATION, 1 << 30
+    for cid in FORMATION_CATALOGUE:
+        have = line_counts(cid)
+        gap = sum(abs(a - b) for a, b in zip(have, want))
+        if gap < best_gap:
+            best, best_gap = cid, gap
+    return best
+
+
+def _teams_gd_catalogue() -> tuple[str, ...]:
+    """Read the catalogue ids straight out of TeamData.FORMATIONS in teams.gd."""
+    text = (ROOT / "scripts" / "data" / "teams.gd").read_text(encoding="utf-8")
+    start = text.index("const FORMATIONS := {")
+    end = text.index("\n}\n", start)
+    return tuple(re.findall(r'^\t"([0-9]+-[0-9]+(?:-[0-9]+)+)": \[', text[start:end], re.M))
+
 ## One row per shipped competition.
 COMPETITIONS = {
     "PL": {
@@ -2511,11 +2576,32 @@ def _audit_card(club_id: str, player: dict) -> list[str]:
     return problems
 
 
+def audit_formation_catalogue(snapshot: dict) -> list[str]:
+    problems: list[str] = []
+    gd = _teams_gd_catalogue()
+    if tuple(sorted(gd)) != tuple(sorted(FORMATION_CATALOGUE)):
+        problems.append(
+            "the seed catalogue does not match TeamData.FORMATIONS "
+            f"(seed {sorted(FORMATION_CATALOGUE)} vs gd {sorted(gd)})")
+    for label, mapped in FORMATION_LABELS.items():
+        if mapped not in FORMATION_CATALOGUE:
+            problems.append(f"label {label!r} maps to {mapped!r}, which is off the catalogue")
+    for club in snapshot.get("clubs", []):
+        for key in ("formation", "preferred_formation", "second_formation"):
+            value = str(club.get(key, "") or "")
+            if value and value not in FORMATION_CATALOGUE:
+                problems.append(f"{club['id']}: {key} {value!r} is off the catalogue")
+        if str(club.get("stub", 0)) == 0 and not str(club.get("preferred_formation", "")):
+            problems.append(f"{club['id']}: a seeded club names no preferred shape")
+    return problems
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     snapshot = load(args.snapshot)
     table = load_nationalities()
     problems: list[str] = []
     problems.extend(audit_nationalities(snapshot, table))
+    problems.extend(audit_formation_catalogue(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)

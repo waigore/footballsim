@@ -37,6 +37,13 @@
       "tiers": ["A", "B", "C"],
       "scope": "xi",
       "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-08",
+      "text": "The shape a side fields is one of the closed catalogue's twelve ids, and so is every property a manager may name; an unknown label is never fielded as a shape.",
+      "tiers": ["A", "B", "C"],
+      "scope": "xi",
+      "owner": "lineup"
     }
   ]
 }

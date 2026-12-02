@@ -31,6 +31,7 @@ Tiers name the proof that owns the predicate:
 | C-LINEUP-03 | Exactly one keeper when a keeper is eligible and available; with none, the keeper slot holds the highest-`def` fit outfielder in the named XI (ties `phy`, `overall`, shirt number) and the saved XI names him. | A, B, C |
 | C-LINEUP-04 | The XI saved against the competition is the XI both outcome paths field, keeper slot included; the stand-in saved is the body the watched engine puts in goal. | A, B, C |
 | C-LINEUP-05 | A side never kicks off with between one and six able bodies; below seven it forfeits 0-3, and both sides short is a 0-0 void with no points. | A, B, C |
+| C-LINEUP-08 | The shape a side fields is one of the closed catalogue's twelve ids, and so is every property a manager may name; an unknown label is never fielded as a shape. | A, B, C |
 
 ## The defect this domain fixes
 
