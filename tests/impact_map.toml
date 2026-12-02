@@ -260,6 +260,8 @@ suites = [
   "test_ui_system_board.gd",
   "test_league_busy.gd",
   "test_league_sheets.gd",
+  "test_ui_start_board.gd",
+  "test_league_panel_ui.gd",
 ]
 
 # The League table as a Control tree (#514): the board, its rows and headers,
@@ -1641,9 +1643,13 @@ domain = "market_ffp"
 match = "scripts/ui/league_transfer_sheet.gd*"
 domain = "market_ffp"
 
+# The report sheet's header stack and event pitch (issue #945). It rides
+# report_ui, not the market_ffp domain it sat under: the sheet shows market
+# prize/news rows, but the suites that mount it are the report ones, and
+# market_ffp drags the 82 s season-rollover case past the tier-1 five minutes.
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "market_ffp"
+domain = "report_ui"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
@@ -1737,10 +1743,12 @@ match = "tests/test_ui_start_board.gd*"
 domain = "start_ui"
 
 # The pinned-door strip as a Control tree (#817): the bar's ground and the
-# pinned doors' fill, chip and button grammar. Rides the league domain.
+# pinned doors' fill, chip and button grammar. Rides chrome_rhythm with the
+# three suites that mount it, not the 20-suite league domain: the strip paints
+# chips and buttons, which is what that domain's own suites pin.
 [[rules]]
 match = "scripts/ui/pinned_strip.gd*"
-domain = "league_ui"
+domain = "chrome_rhythm"
 
 [[rules]]
 match = "scripts/ui/league_pinned.gd*"
