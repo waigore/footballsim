@@ -981,6 +981,17 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 		"a retired watch row was redrawn as an AUTO clip")
 	assert_true(season.record.clips.begin_build(fx, 0) == null,
 		"the play path started an AUTO build for a retired watch row")
+	assert_false(season.record.clips.finish_build(fx, 0, GoalClipBuild.new()),
+		"the play path redrew a retired watch row")
+	var kept := PLDatabase.row(
+		"SELECT version FROM goal_highlight WHERE fixture_id = ? AND goal_index = 0;",
+		[fx])
+	assert_eq(int(kept.get("version", -1)), 1,
+		"finishing a watch row rewrote the stored clip")
+	assert_true(season.record.clips.begin_build(fx, 4) == null,
+		"the play path built a goal that was never stored")
+	assert_false(season.record.clips.finish_build(fx, 4, null),
+		"the play path stored a goal that was never recorded")
 	season.record.clips.clear(fx)
 	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
 		"minute": 34, "source": "auto", "home_club_id": home,
