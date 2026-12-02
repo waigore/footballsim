@@ -393,6 +393,76 @@ func test_sided_roles_share_a_bench_family() -> void:
 	assert_eq(eng._role_family("ST"), "ST", "a plain role was rewritten")
 
 
+func test_settling_possession_reads_the_owner() -> void:
+	var eng := _eng(70)
+	var owner = _outfield(eng, 0)
+	for q in eng.players:
+		if q.id != owner.id:
+			q.pos = Vector2(85.0, 5.0)
+	owner.pos = Vector2(40.0, 34.0)
+	eng.ball.pos = owner.pos
+	eng.ball.owner_id = owner.id
+	eng.ball.loose_t = 5.0
+	assert_true(eng._settle_possession(0.016), "a held ball did not settle as owned")
+	assert_eq(int(eng.ball.owner_id), owner.id, "settling dropped a live carrier")
+	assert_eq(eng.ball.loose_t, 0.0, "a held ball kept its loose timer")
+	eng.ball.owner_id = -1
+	eng.ball.loose_t = 0.0
+	assert_false(eng._settle_possession(0.5), "an unowned ball settled as owned")
+	assert_almost_eq(eng.ball.loose_t, 0.5, 0.0001, "the loose timer did not advance")
+
+func test_a_shot_in_flight_skips_loose_control() -> void:
+	var eng := _eng(71)
+	var runner = _outfield(eng, 0)
+	eng.ball.owner_id = -1
+	eng.ball.pos = runner.pos
+	eng.ball.z = 0.0
+	eng.ball.vel = Vector2(20.0, 0.0)
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock - 1.0
+	eng._ball_interactions(0.016)
+	assert_eq(int(eng.ball.owner_id), -1, "a ball in flight was controlled")
+
+func test_a_loose_crowd_scatters_the_ball() -> void:
+	var eng := _eng(72)
+	eng.ball.owner_id = -1
+	eng.ball.loose_t = 2.0
+	eng.ball.pos = Vector2(50.0, 34.0)
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.0
+	var near := 0
+	for p in eng.players:
+		if p.sent_off:
+			continue
+		if near < 3:
+			p.pos = eng.ball.pos + Vector2(0.5, 0.0)
+			p.cooldown = 1.0
+			near += 1
+		else:
+			p.pos = Vector2(95.0, 5.0)
+	eng._scatter_loose_crowd()
+	assert_eq(eng.ball.loose_t, 0.0, "a loose crowd left the timer running")
+	assert_gt(eng.ball.vel.length(), 4.0, "a loose crowd did not knock the ball clear")
+
+func test_an_aerial_ball_goes_to_a_header() -> void:
+	var eng := _eng(73)
+	eng.ball.owner_id = -1
+	eng.ball.pos = Vector2(50.0, 34.0)
+	eng.ball.z = 1.5
+	eng.ball.vz = 0.0
+	eng.ball.vel = Vector2.ZERO
+	var winner = _outfield(eng, 0)
+	for p in eng.players:
+		if p.sent_off:
+			continue
+		p.pos = Vector2(95.0, 5.0)
+		p.cooldown = 1.0
+	winner.pos = eng.ball.pos + Vector2(0.5, 0.0)
+	winner.cooldown = 0.0
+	eng._resolve_aerial()
+	assert_eq(int(eng.ball.last_touch_id), winner.id, "the aerial ball was not headed")
+	assert_true(winner.jump_t > 0.0, "the header never left the ground")
+
 func test_auto_sim_skips_paint_trails() -> void:
 	var painted := _eng(64)
 	for _i in range(70):
