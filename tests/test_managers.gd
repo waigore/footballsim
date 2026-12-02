@@ -12,10 +12,32 @@ func test_every_club_has_its_real_manager_and_a_profile() -> void:
 		for k in ["reactive", "stubborn", "risk", "patience", "sub_style"]:
 			assert_between(float(p[k]), 0.0, 1.0, "%s %s out of range" % [id, k])
 		assert_gte((p["levers"] as Array).size(), 1, "%s has no preferred levers" % id)
-		assert_true(TeamData.FORMATIONS.has(str(p["formation"])), "%s prefers an unknown formation" % id)
+		assert_true(TeamData.is_catalogue(str(p["formation"])), "%s prefers an unknown formation" % id)
+		assert_true(TeamData.is_catalogue(str(p["preferred_formation"])),
+			"%s carries an off-catalogue preferred shape" % id)
 		assert_true(Tactics.MENTALITIES.has(str(p["mentality"])), "%s prefers an unknown mentality" % id)
 		reacts[snappedf(float(p["reactive"]), 0.05)] = true
 	assert_gte(reacts.size(), 8, "manager profiles are not distinct enough to feel different")
+
+
+func test_top_flight_managers_do_not_all_share_one_shape() -> void:
+	var shapes := {}
+	for cid in ["PL", "LL", "BL", "SA"]:
+		for id in TeamData.team_ids(cid):
+			shapes[str(ManagerData.profile(id)["preferred_formation"])] = true
+	assert_gte(shapes.size(), 6, "the top flights still line up in too few shapes: %s" % str(shapes.keys()))
+
+
+func test_the_lower_leagues_draw_a_stable_system() -> void:
+	var first := {}
+	for id in TeamData.team_ids("CH"):
+		var p := ManagerData.profile(id)
+		first[id] = str(p["preferred_formation"])
+		assert_ne(str(p["formation_source"]), "", "%s carries no source for its shape" % id)
+	PLRepository.shared().invalidate()
+	for id in TeamData.team_ids("CH"):
+		assert_eq(str(ManagerData.profile(id)["preferred_formation"]), str(first[id]),
+			"%s changed shape on a cache rebuild" % id)
 
 func test_only_the_authored_clubs_carry_a_persona() -> void:
 	for id in ManagerData.PROFILES.keys():

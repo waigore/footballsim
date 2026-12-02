@@ -27,6 +27,9 @@ Thumbs.db
 
 # Debug captures
 shots/
+
+# Authoring-time ESPN summary cache (see docs/data.md)
+data/pl_start_formations.json
 # Godot's CSV sidecar for the ratings sheet is generated on import
 data/*.csv.import
 
