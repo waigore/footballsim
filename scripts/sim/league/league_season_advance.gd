@@ -21,6 +21,7 @@ static func _reload(ctx: Dictionary) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
+	PoissonModel.reset_means()
 	if season.save.status() == "complete" or season.record.fixtures.unplayed() == 0:
 		ctx["settling"] = true
 	return {"ok": true}
