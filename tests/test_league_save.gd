@@ -226,12 +226,25 @@ func _columns(table: String = "league_table") -> Dictionary:
 		out[str(row["name"])] = true
 	return out
 
+func test_the_ddl_module_owns_every_table_statement() -> void:
+	assert_false(LeagueSaveDdl.TABLES.is_empty(), "the DDL module lists no tables")
+	for sql in LeagueSaveDdl.TABLES:
+		assert_true(str(sql).begins_with("CREATE TABLE IF NOT EXISTS "),
+			"a DDL entry is not a table statement: %s" % sql)
+	assert_true(LeagueSaveDdl.create_sql("league_table").contains("CREATE TABLE"),
+		"the DDL module cannot name its league_table statement")
+	assert_eq(LeagueSaveDdl.create_sql("no_such_table"), "",
+		"an unknown table returned a statement")
+	assert_true(LeagueSaveDdl.player_stat_table().contains("league_player_stat"),
+		"the player stat table lost its statement")
+
+
 func test_the_league_table_keeps_home_and_away_aggregates() -> void:
 	var save := _fresh("Side Split")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
 	var columns := _columns()
 	assert_true(columns.has("home_played"), "the table has no home record")
-	for column in LeagueSaveSchema.SIDE_COLUMNS:
+	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		assert_true(columns.has(column), "the table is missing %s" % column)
 
 
@@ -294,7 +307,7 @@ func test_an_older_save_gains_the_side_columns_when_it_opens() -> void:
 	var reopened := LeagueSave.open(save.slug)
 	assert_not_null(reopened, "the older save did not open")
 	var upgraded := _columns()
-	for column in LeagueSaveSchema.SIDE_COLUMNS:
+	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		assert_true(upgraded.has(column), "opening an older save did not add %s" % column)
 	var row := PLDatabase.row("SELECT home_played, away_ga FROM league_table LIMIT 1;")
 	assert_eq(int(row["home_played"]), 0, "a migrated row should start on zero")
