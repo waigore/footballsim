@@ -293,6 +293,36 @@ func test_an_older_absence_and_discipline_gain_competition_keys() -> void:
 		"discipline still needs a competition key after migrate")
 
 
+func test_a_single_key_league_table_is_rebuilt_on_the_pair() -> void:
+	var save := _fresh("Pair Rebuild")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	PLDatabase.execute("DROP TABLE league_table;")
+	PLDatabase.execute(
+		"CREATE TABLE league_table (club_id TEXT PRIMARY KEY, "
+		+ "competition_id TEXT NOT NULL DEFAULT 'PL', "
+		+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
+		+ "drawn INTEGER NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0, "
+		+ "gf INTEGER NOT NULL DEFAULT 0, ga INTEGER NOT NULL DEFAULT 0, "
+		+ "points INTEGER NOT NULL DEFAULT 0, home_played INTEGER NOT NULL DEFAULT 0);")
+	PLDatabase.execute(
+		"INSERT INTO league_table (club_id, played, points) "
+		+ "SELECT id, 4, 9 FROM club LIMIT 1;")
+	LeagueSaveMigrate.run()
+	var sql := str(PLDatabase.row(
+		"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'league_table';")
+		.get("sql", ""))
+	assert_true(sql.contains("PRIMARY KEY (club_id, competition_id)"),
+		"the single-key table kept its old key")
+	var index := PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'league_table_pair_idx';")
+	assert_false(index.is_empty(), "the pair index went missing after the rebuild")
+	var row := PLDatabase.row(
+		"SELECT played, points, home_played FROM league_table WHERE played = 4;")
+	assert_false(row.is_empty(), "the rebuild did not carry its rows across")
+	assert_eq(int(row["points"]), 9, "the rebuild lost the carried points")
+	assert_eq(int(row["home_played"]), 0, "the rebuild did not start the side columns on zero")
+
+
 func test_an_older_save_gains_the_side_columns_when_it_opens() -> void:
 	var save := _fresh("Old Table")
 	PLDatabase.execute("DROP TABLE league_table;")
