@@ -14,6 +14,21 @@ func _outfield(eng, t: int):
 			return p
 	return null
 
+func _outfielders(eng, t: int) -> Array:
+	var found: Array = []
+	for p in eng.players:
+		if p.team == t and not p.is_gk:
+			found.append(p)
+	return found
+
+func _park(eng) -> void:
+	for p in eng.players:
+		p.pos = Vector2(96.0, 6.0)
+		p.cooldown = 1.0
+		p.sent_off = false
+		p.offside_flag = false
+		p.has_ball = false
+
 func _events(eng, kind: String) -> int:
 	var n := 0
 	for e in eng.events:
@@ -431,6 +446,7 @@ func test_a_loose_crowd_scatters_the_ball() -> void:
 	eng.ball.vel = Vector2.ZERO
 	eng.ball.z = 0.0
 	var near := 0
+	var marked := false
 	for p in eng.players:
 		if p.sent_off:
 			continue
@@ -440,6 +456,9 @@ func test_a_loose_crowd_scatters_the_ball() -> void:
 			near += 1
 		else:
 			p.pos = Vector2(95.0, 5.0)
+			if not marked:
+				p.sent_off = true
+				marked = true
 	eng._scatter_loose_crowd()
 	assert_eq(eng.ball.loose_t, 0.0, "a loose crowd left the timer running")
 	assert_gt(eng.ball.vel.length(), 4.0, "a loose crowd did not knock the ball clear")
@@ -459,9 +478,186 @@ func test_an_aerial_ball_goes_to_a_header() -> void:
 		p.cooldown = 1.0
 	winner.pos = eng.ball.pos + Vector2(0.5, 0.0)
 	winner.cooldown = 0.0
+	var banned = _outfield(eng, 1)
+	banned.sent_off = true
+	banned.cooldown = 0.0
+	banned.pos = eng.ball.pos
+	banned.attr["height"] = 210
+	banned.attr["phy"] = 99
 	eng._resolve_aerial()
 	assert_eq(int(eng.ball.last_touch_id), winner.id, "the aerial ball was not headed")
 	assert_true(winner.jump_t > 0.0, "the header never left the ground")
+	eng.ball.owner_id = -1
+	eng.ball.pos = Vector2(50.0, 34.0)
+	eng.ball.z = 1.5
+	eng.ball.vel = Vector2.ZERO
+	eng.clip_guard = 0
+	winner.cooldown = 0.0
+	winner.pos = eng.ball.pos + Vector2(0.4, 0.0)
+	winner.attr["height"] = 165
+	winner.attr["phy"] = 30
+	banned.sent_off = false
+	banned.cooldown = 0.0
+	banned.pos = eng.ball.pos
+	eng._resolve_aerial()
+	assert_eq(int(eng.ball.last_touch_id), winner.id, "a guarded rival won the header")
+	eng.clip_guard = -1
+
+func _offer_loose(eng, p, spot: Vector2) -> void:
+	eng.ball.owner_id = -1
+	eng.ball.pos = spot
+	eng.ball.z = 0.0
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.shot_team = -1
+	eng.ball.last_touch_id = -1
+	eng.ball.last_touch_team = -1
+	p.pos = spot
+	p.cooldown = 0.0
+	p.sent_off = false
+	p.offside_flag = false
+	p.has_ball = false
+
+func _took_the_loose_ball(eng, p) -> bool:
+	return int(eng.ball.owner_id) == p.id or int(eng.ball.last_touch_id) == p.id
+
+func test_loose_control_skips_a_guarded_touch() -> void:
+	var eng := _eng(74)
+	var mates: Array = _outfielders(eng, 1)
+	var rival = mates[0]
+	var ruled_out = mates[1]
+	var spot := Vector2(40.0, 34.0)
+	_park(eng)
+	ruled_out.sent_off = true
+	ruled_out.cooldown = 0.0
+	_offer_loose(eng, rival, spot)
+	eng.clip_guard = -1
+	eng._try_loose_control(false)
+	assert_true(_took_the_loose_ball(eng, rival), "an open loose ball was left")
+	_offer_loose(eng, rival, spot)
+	eng.clip_guard = rival.team
+	eng.ball.last_touch_team = 0
+	eng._try_loose_control(false)
+	assert_true(_took_the_loose_ball(eng, rival), "a player on the guarded side could not take the ball")
+	_offer_loose(eng, rival, spot)
+	eng.clip_guard = 0
+	eng.ball.last_touch_team = rival.team
+	eng._try_loose_control(false)
+	assert_true(_took_the_loose_ball(eng, rival), "a touch from the other side was still guarded")
+	_offer_loose(eng, rival, spot)
+	eng.clip_guard = 0
+	eng.ball.last_touch_team = 0
+	eng._try_loose_control(false)
+	assert_lt(int(eng.ball.owner_id), 0, "a guarded opponent took the loose ball")
+	assert_eq(rival.cooldown, 0.0, "a guarded opponent still reached for the ball")
+	eng.clip_guard = -1
+
+func _bunch_around(eng, at: Vector2) -> void:
+	eng.ball.owner_id = -1
+	eng.ball.loose_t = 2.0
+	eng.ball.pos = at
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.0
+	var near := 0
+	var marked := false
+	for p in eng.players:
+		p.sent_off = false
+		p.cooldown = 0.0
+		if near < 3:
+			p.pos = at + Vector2(0.4, 0.0)
+			near += 1
+		else:
+			p.pos = Vector2(52.0, 2.0)
+			if not marked:
+				p.sent_off = true
+				marked = true
+
+func test_a_loose_crowd_leaves_both_touchlines() -> void:
+	var eng := _eng(75)
+	_bunch_around(eng, Vector2(6.0, 34.0))
+	eng._scatter_loose_crowd()
+	assert_gt(eng.ball.vel.x, 0.0, "a crowd on the left touchline did not play the ball infield")
+	_bunch_around(eng, Vector2(100.0, 34.0))
+	eng._scatter_loose_crowd()
+	assert_lt(eng.ball.vel.x, 0.0, "a crowd on the right touchline did not play the ball infield")
+
+func test_a_loose_ball_stays_when_it_is_held_or_the_crowd_is_thin() -> void:
+	var eng := _eng(76)
+	var holder = _outfield(eng, 0)
+	_park(eng)
+	eng.ball.owner_id = holder.id
+	eng.ball.loose_t = 4.0
+	eng.ball.pos = Vector2(50.0, 34.0)
+	eng.ball.vel = Vector2.ZERO
+	eng._scatter_loose_crowd()
+	assert_eq(eng.ball.loose_t, 4.0, "a held ball was scattered")
+	assert_eq(eng.ball.vel, Vector2.ZERO, "a held ball was kicked away")
+	eng.ball.owner_id = -1
+	eng.ball.loose_t = 3.0
+	holder.pos = eng.ball.pos
+	eng._scatter_loose_crowd()
+	assert_eq(eng.ball.loose_t, 3.0, "a thin crowd still scattered the ball")
+	assert_eq(eng.ball.vel, Vector2.ZERO, "a thin crowd still kicked the ball")
+
+func _arm_shot(eng, blocker, at: Vector2) -> void:
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	eng.ball.planned_goal = false
+	eng.ball.pos = at
+	eng.ball.z = 0.4
+	eng.ball.vz = 0.0
+	eng.ball.vel = Vector2(24.0, 0.0)
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock
+	eng.ball.last_touch_team = 0
+	eng.ball.last_touch_id = -1
+	blocker.pos = at
+	blocker.cooldown = 0.0
+	blocker.sent_off = false
+
+func test_a_defender_blocks_a_shot_or_gives_a_handball() -> void:
+	var eng := _eng(81)
+	var mates: Array = _outfielders(eng, 1)
+	var blocker = mates[0]
+	var held = mates[1]
+	var winded = mates[2]
+	var handballs := 0
+	var cleared := 0
+	var midfield := 0
+	for _i in range(160):
+		if handballs > 0 and cleared > 0 and midfield > 0:
+			break
+		var at := Vector2(90.0, 34.0)
+		if handballs > 0 and cleared > 0:
+			at = Vector2(50.0, 34.0)
+		for p in eng.players:
+			p.pos = Vector2(8.0, 6.0)
+			p.cooldown = 0.0
+			p.sent_off = false
+		held.sent_off = true
+		winded.cooldown = 1.0
+		_arm_shot(eng, blocker, at)
+		var before_h: int = int(eng.stats[1]["handballs"])
+		var before_b: int = _events(eng, "block")
+		var audit := cleared == 0
+		if audit:
+			MatchPhaseOffside.enabled = true
+			eng.offside_phase_team = 1
+		eng._resolve_shot_block()
+		if audit:
+			MatchPhaseOffside.enabled = false
+			eng.offside_phase_team = -1
+		if int(eng.stats[1]["handballs"]) > before_h:
+			handballs += 1
+		elif _events(eng, "block") > before_b:
+			if at.x > 80.0 and eng.ball.vel.x < 0.0:
+				cleared += 1
+			if at.x < 60.0:
+				midfield += 1
+	MatchPhaseOffside.enabled = false
+	assert_gt(handballs, 0, "a defender in the shot lane never handled the ball")
+	assert_gt(cleared, 0, "a block in front of goal never turned the ball away")
+	assert_gt(midfield, 0, "a block in midfield never took the pace off the shot")
 
 func test_auto_sim_skips_paint_trails() -> void:
 	var painted := _eng(64)
