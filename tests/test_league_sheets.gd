@@ -344,6 +344,22 @@ func test_a_long_club_name_is_shortened_instead_of_overlapping() -> void:
 		"a missing font must not drop the name")
 
 
+func test_a_dense_window_shortens_by_the_size_it_paints_not_the_design_size() -> void:
+	var font: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	var longest := "Hamburg-Eimsbütteler Ballspiel-Club"
+	var room := 187.0
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_eq(LeagueColumns.fit_name(longest, font, 12, room), longest,
+		"a stock window shortened a name that fits at its painted size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var dense := LeagueColumns.fit_name(longest, font, 12, room)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_ne(dense, longest, "a retina window drew a name wider than its band")
+	assert_true(dense.ends_with("…"), "a shortened name in a dense window needs an ellipsis")
+	assert_lte(UiChrome.text_width(font, dense, 12), room,
+		"the shortened name still overflows its band at the painted size")
+
+
 func test_a_venue_caption_is_fitted_to_its_centre_column() -> void:
 	var font: Font = load("res://fonts/BarlowCondensed-Medium.ttf")
 

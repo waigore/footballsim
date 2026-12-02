@@ -144,13 +144,14 @@ static func text(row: Dictionary, key: String) -> String:
 static func fit_name(s: String, font: Font, size: int, max_w: float) -> String:
 	if font == null or max_w <= 0.0:
 		return s
-	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_w:
+	var px := ChromeDensity.read_size(size)
+	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_w:
 		return s
 	var cut := s
 	while cut.length() > 1:
 		cut = cut.substr(0, cut.length() - 1).strip_edges()
 		var probe := cut + "…"
-		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_w:
+		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_w:
 			return probe
 	return "…"
 
@@ -158,4 +159,4 @@ static func fit_name(s: String, font: Font, size: int, max_w: float) -> String:
 static func fit_caption(s: String, font: Font, size: int, room: float) -> String:
 	if s == "" or room <= 0.0:
 		return ""
-	return fit_name(s, font, ChromeDensity.read_size(size), room)
+	return fit_name(s, font, size, room)
