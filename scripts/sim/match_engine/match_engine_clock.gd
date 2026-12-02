@@ -181,24 +181,22 @@ func tick() -> void:
 		_tick_injuries(DT)
 
 func _tick_clock_end() -> void:
-	if half == 1:
-		if added[0] < 0.0 and clock >= 2700.0:
-			_add_first_half_board()
-		if clock >= 2700.0 + maxf(float(added[0]), 0.0):
-			if _period_holds_open():
-				_arm_period_extension()
-				return
-			_end_first_half()
-	elif half == 2:
-		if added[1] < 0.0 and clock >= 5400.0:
-			_add_second_half_board()
-		if clock >= 5400.0 + maxf(float(added[1]), 0.0):
-			if _period_holds_open():
-				_arm_period_extension()
-				return
-			_second_half_over()
-	else:
+	if half != 1 and half != 2:
 		_tick_extra_time_period()
+		return
+	var half_added: float = float(added[half - 1])
+	if MatchClockWindows.board_due(half, clock, half_added):
+		if half == 1:
+			_add_first_half_board()
+		else:
+			_add_second_half_board()
+		half_added = float(added[half - 1])
+	if not MatchClockWindows.end_due(half, clock, half_added):
+		return
+	if _period_holds_open():
+		_arm_period_extension()
+		return
+	_close_period()
 
 
 func _close_period() -> void:
