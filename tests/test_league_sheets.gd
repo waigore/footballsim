@@ -1469,7 +1469,7 @@ func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
 	assert_true(bool(door.get("pinned", false)), "the short wizard did not pin CREATE SEASON")
 	assert_gt(float(door.get("bar", 0.0)), 0.0, "the pinned door carries no bar to paint")
 	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
 	var strip := PinnedStrip.new()
 	strip.size = vp
 	add_child(strip)
@@ -1788,10 +1788,10 @@ func test_a_short_new_league_pins_create_above_the_scroll() -> void:
 		assert_lte(rect.end.y, vp.y + 0.01, "CREATE SEASON runs off the sheet at %s" % vp)
 		assert_gte(rect.position.y, vp.y - LeagueStartSheet.bar_h(true),
 			"CREATE SEASON left the bar it is pinned to at %s" % vp)
-		var bar: float = LeagueStartSheet.bar_of(items)
-		assert_gt(bar, 0.0, "the wizard reserved no bar for its own door at %s" % vp)
+		var inset: float = LeagueStartSheet.inset_of(items)
+		assert_gt(inset, 0.0, "the wizard reserved no bar for its own door at %s" % vp)
 		var body := _body(vp)
-		body.set_sheet(items, vp, true, bar)
+		body.set_sheet(items, vp, true, inset)
 		assert_lte(body.position.y + body.size.y, rect.position.y + 0.01,
 			"the scrolling list runs under CREATE SEASON at %s" % vp)
 		assert_true(body.can_scroll(), "the wizard's rows are not scrollable at %s" % vp)
@@ -1813,7 +1813,7 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	var items: Array = LeagueStartSheet.new().wizard_layout(Vector2(913, 411),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
-	body.set_sheet(items, Vector2(913, 411), true, LeagueStartSheet.bar_of(items))
+	body.set_sheet(items, Vector2(913, 411), true, LeagueStartSheet.inset_of(items))
 	body.cue = true
 	assert_true(body.can_scroll(), "the wizard does not overflow a 411-unit sheet")
 	assert_true(body.more_below(), "a clipped wizard drew no cue that it continues")
@@ -1834,12 +1834,12 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 		var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 			{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 				"advance_mode": "fixture_days", "touch": touch})
-		var bar: float = LeagueStartSheet.bar_of(items)
+		var inset: float = LeagueStartSheet.inset_of(items)
 		var door: Rect2 = _item_rect(items, "create")
 		var body := _body(vp)
-		body.set_sheet(items, vp, true, bar)
+		body.set_sheet(items, vp, true, inset)
 		var window := Rect2(body.position, body.size)
-		assert_true(bar > 0.0, "the wizard reserved no bar at %s" % vp)
+		assert_true(inset > 0.0, "the wizard reserved no bar at %s" % vp)
 		for item in items:
 			var id := str(item["id"])
 			if id == "" or id == "create" or id == "back":
@@ -1856,6 +1856,9 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 				assert_eq(body.hit(rect.get_center()), id,
 					"a press on pinned %s answers another door at %s" % [id, vp])
 				continue
+			assert_true(not rect.intersects(window) or window.encloses(rect)
+				or LeagueStartSheet.bar_of(items) <= LeagueStartSheet.bar_h(touch),
+				"%s is cut by the scrolling window at %s" % [id, vp])
 			body.scroll_to(clampf(rect.get_center().y - window.get_center().y,
 				0.0, body.max_scroll()))
 			var at := Vector2(rect.get_center().x, rect.get_center().y - body.scroll)
@@ -1869,7 +1872,7 @@ func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
 	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
 	var pressed: String = body.hit(_item_rect(items, "mode:real").get_center())
 	assert_eq(pressed, "mode:real", "a press on REAL FIXTURES answered CREATE SEASON")
 	var screen := FakeWizard.new()
@@ -1887,7 +1890,7 @@ func test_advance_answers_its_own_chip_on_a_desktop_wizard() -> void:
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
 	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.bar_of(items))
+	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
 	var screen := FakeWizard.new()
 	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated",
 		"advance_mode": "fixture_days"}
