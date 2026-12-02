@@ -3,115 +3,254 @@
   "plants": [
     {
       "name": "field_ineligible",
-      "expected": ["C-LINEUP-01"],
+      "expected": [
+        "C-LINEUP-01"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, state) SELECT id, 'PL', club_id, 'ineligible' FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         },
         {
           "sql": "UPDATE player SET squad = 'starters', ord = 90 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "ineligible_fielded"}
+      "alloy": {
+        "broken": "ineligible_fielded"
+      }
     },
     {
       "name": "field_unavailable",
-      "expected": ["C-LINEUP-02"],
+      "expected": [
+        "C-LINEUP-02"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left) SELECT id, 'PL', club_id, 'injury', 'knock', 5, 0 FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         },
         {
           "sql": "UPDATE player SET squad = 'starters', ord = 91 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role <> 'GK' ORDER BY ord LIMIT 1);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "unavailable_fielded"}
+      "alloy": {
+        "broken": "unavailable_fielded"
+      }
     },
     {
       "name": "two_keepers",
-      "expected": ["C-LINEUP-03"],
+      "expected": [
+        "C-LINEUP-03"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "UPDATE player SET squad = 'starters', ord = 92 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'bench' AND role = 'GK' ORDER BY ord LIMIT 1);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "two_keepers"}
+      "alloy": {
+        "broken": "two_keepers"
+      }
     },
     {
       "name": "saved_xi_drift",
-      "expected": ["C-LINEUP-04"],
+      "expected": [
+        "C-LINEUP-04"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "UPDATE player SET squad = 'bench' WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' ORDER BY ord DESC LIMIT 1);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "overrides": {"check_saved": true}
+      "overrides": {
+        "check_saved": true
+      }
     },
     {
       "name": "keeperless_slot_drift",
-      "expected": ["C-LINEUP-03"],
+      "expected": [
+        "C-LINEUP-03"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left) SELECT id, 'PL', club_id, 'injury', 'knock', 10, 0 FROM player WHERE club_id = ? AND role = 'GK';",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         },
         {
           "sql": "UPDATE player SET ord = 1000 WHERE club_id = ? AND role = 'GK';",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         },
         {
           "sql": "UPDATE player SET ord = 999 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' ORDER BY def ASC LIMIT 1);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "keeperless"}
+      "alloy": {
+        "broken": "keeperless"
+      }
     },
     {
       "name": "short_kickoff",
-      "expected": ["C-LINEUP-05"],
+      "expected": [
+        "C-LINEUP-05"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "UPDATE player SET squad = 'bench' WHERE id IN (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord DESC LIMIT 5);",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "short_kickoff"}
+      "alloy": {
+        "broken": "short_kickoff"
+      }
+    },
+    {
+      "name": "no_alternative_switch",
+      "expected": [
+        "C-LINEUP-09"
+      ],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE club SET preferred_formation = second_formation WHERE id = ? AND second_formation <> '';",
+          "binds": [
+            "club"
+          ]
+        },
+        {
+          "sql": "UPDATE club SET formation = second_formation WHERE id = ? AND second_formation <> '';",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "overfilled_shirts"
+      }
+    },
+    {
+      "name": "board_disagrees",
+      "expected": [
+        "C-LINEUP-06",
+        "C-LINEUP-07"
+      ],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'bench' WHERE club_id = ?;",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "shared_shirt"
+      }
+    },
+    {
+      "name": "forced_switch",
+      "expected": [
+        "C-LINEUP-09"
+      ],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE club SET preferred_formation = second_formation WHERE id = ? AND second_formation <> '';",
+          "binds": [
+            "club"
+          ]
+        },
+        {
+          "sql": "UPDATE club SET formation = second_formation WHERE id = ? AND second_formation <> '';",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "forced_switch"
+      }
+    },
+    {
+      "name": "impure_pick",
+      "expected": [
+        "C-LINEUP-10"
+      ],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'bench' WHERE club_id = ?;",
+          "binds": [
+            "club"
+          ]
+        }
+      ],
+      "alloy": {
+        "broken": "impure_pick"
+      }
     },
     {
       "name": "control_noop",
-      "expected": ["C-LINEUP-01"],
+      "expected": [
+        "C-LINEUP-01"
+      ],
       "scope": "xi",
       "miss": true,
       "sql": [
         {
           "sql": "UPDATE player SET extras = extras WHERE club_id = ?;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ]
     },
     {
       "name": "off_catalogue_shape",
-      "expected": ["C-LINEUP-08"],
+      "expected": [
+        "C-LINEUP-08"
+      ],
       "scope": "xi",
       "sql": [
         {
           "sql": "UPDATE club SET formation = '9-9-9' WHERE id = ?;",
-          "binds": ["club"]
+          "binds": [
+            "club"
+          ]
         }
       ],
-      "alloy": {"broken": "off_catalogue_shape"}
+      "alloy": {
+        "broken": "off_catalogue_shape"
+      }
     }
   ]
 }

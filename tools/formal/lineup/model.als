@@ -27,6 +27,17 @@ sig Lineup {
   preferredInCatalogue: one Bool
 }
 
+sig Pick {
+  filled: one Int,
+  seats: one Int,
+  bar: one Int,
+  gap: one Int,
+  chosePreferred: one Bool,
+  briefed: one Bool,
+  hud: one Bool,
+  fielded: one Bool
+}
+
 pred better[a, b: Player] {
   a.def > b.def or
   (a.def = b.def and
@@ -115,11 +126,65 @@ assert C_LINEUP_08 {
   all l: Lineup | l.shapeInCatalogue = True and l.preferredInCatalogue = True
 }
 
-check C_LINEUP_01 for 6 Player, 2 Lineup
-check C_LINEUP_02 for 14 Player, 2 Lineup
-check C_LINEUP_03 for 6 Player, 2 Lineup
-check C_LINEUP_04 for 6 Player, 2 Lineup
-check C_LINEUP_05 for 6 Player, 2 Lineup
-check C_LINEUP_08 for 6 Player, 2 Lineup
+check C_LINEUP_01 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_02 for 14 Player, 2 Lineup, 2 Pick
+check C_LINEUP_03 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_04 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_05 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_08 for 6 Player, 2 Lineup, 2 Pick
 
-run sanity { } for 6 Player, 2 Lineup
+run sanity { } for 6 Player, 2 Lineup, 2 Pick
+
+// The shirt and selection facts, modelled without a second signature: the
+// count of filled shirts, the bar and the gap are Ints, and the shape bits are
+// Booleans. A pick is pure when two picks with the same inputs name one shape.
+
+// C-LINEUP-06
+fact lineup06 {
+  all k: Pick | k.filled >= 0 and k.filled <= 11
+}
+
+// C-LINEUP-07
+fact lineup07 {
+  all k: Pick | k.filled = k.seats
+}
+
+// C-LINEUP-09
+fact lineup09 {
+  all k: Pick | k.chosePreferred = True implies k.gap <= k.bar
+}
+
+// C-LINEUP-11
+fact lineup11 {
+  all k: Pick | k.briefed = k.fielded and k.hud = k.fielded
+}
+
+// C-LINEUP-06
+assert C_LINEUP_06 { all k: Pick | k.filled >= 0 and k.filled <= 11 }
+
+// C-LINEUP-07
+assert C_LINEUP_07 { all k: Pick | k.filled = k.seats }
+
+// C-LINEUP-09
+assert C_LINEUP_09 { all k: Pick | k.chosePreferred = True implies k.gap <= k.bar }
+
+// C-LINEUP-10
+assert C_LINEUP_10 {
+  all k, k2: Pick |
+    (k.filled = k2.filled and k.bar = k2.bar and k.gap = k2.gap
+      and k.seats = k2.seats)
+      implies (k.chosePreferred = k2.chosePreferred)
+}
+
+// C-LINEUP-11
+assert C_LINEUP_11 {
+  all k: Pick | k.briefed = k.fielded and k.hud = k.fielded
+}
+
+check C_LINEUP_06 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_07 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_09 for 6 Player, 2 Lineup, 2 Pick
+check C_LINEUP_10 for 6 Player, 2 Lineup, 4 Pick
+check C_LINEUP_11 for 6 Player, 2 Lineup, 2 Pick
+
+run picks { some k: Pick | k.filled = 11 and k.seats = 11 } for 6 Player, 2 Lineup, 2 Pick

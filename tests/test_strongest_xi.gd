@@ -78,6 +78,58 @@ func test_an_unknown_club_is_not_applied() -> void:
 	assert_false(StrongestXI.apply("NOPE"), "an unknown club got an XI")
 	assert_eq(StrongestXI.pick({}).size(), 0, "an empty team produced players")
 
+
+func test_the_bar_matches_the_agreed_reference_values() -> void:
+	assert_almost_eq(StrongestXI.stubbornness_bar({"stubborn": 0.68, "reactive": 0.40, "risk": 0.36}),
+		12.56, 0.01, "the Forest bar drifted")
+	assert_almost_eq(StrongestXI.stubbornness_bar({"stubborn": 0.5, "reactive": 0.5, "risk": 0.5}),
+		9.0, 0.01, "the neutral bar drifted")
+	assert_eq(StrongestXI.stubbornness_bar({"stubborn": 0.0, "reactive": 1.0, "risk": 1.0}), 0.0,
+		"the bar does not clamp at zero")
+	assert_gt(StrongestXI.stubbornness_bar({"stubborn": 0.68, "reactive": 0.40, "risk": 0.36}),
+		StrongestXI.stubbornness_bar({"stubborn": 0.34, "reactive": 0.70, "risk": 0.60}),
+		"the stubborn manager's bar is not the wider one")
+
+
+func test_a_stubborn_manager_keeps_his_shape_and_a_flexible_one_switches() -> void:
+	var fires := 0
+	var stubborn := 0
+	for club_id in TeamData.team_ids():
+		var team := TeamData.get_team(club_id)
+		var profile := ManagerData.profile(club_id)
+		var preferred := str(team.get("preferred_formation", ""))
+		var second := str(team.get("second_formation", ""))
+		if preferred == "" or second == "" or second == preferred:
+			continue
+		var choice := StrongestXI.choose(team, "", "")
+		var gap := StrongestXI.shirt_score_sum(StrongestXI.pick_in(team, second)) \
+			- StrongestXI.shirt_score_sum(StrongestXI.pick_in(team, preferred))
+		if int(choice["chosen"]) == int(preferred):
+			assert_true(gap <= StrongestXI.stubbornness_bar(profile) or gap == 0.0,
+				"%s kept its shape though the gap clears the bar" % club_id)
+			stubborn += 1
+		else:
+			assert_true(gap > StrongestXI.stubbornness_bar(profile),
+				"%s switched inside its bar" % club_id)
+			fires += 1
+		assert_eq(str(choice["chosen"]), str(StrongestXI.choose(team, "", "")["chosen"]),
+			"%s is not a pure pick" % club_id)
+
+
+func test_the_shirt_score_reads_overall_and_the_fill_is_stable() -> void:
+	var team := TeamData.get_team("ENG-MUN1")
+	var first := StrongestXI.pick_in(team, "4-4-2")
+	var again := StrongestXI.pick_in(team, "4-4-2")
+	assert_eq(first.size(), 11, "a catalogue shape did not fill eleven shirts")
+	assert_eq(StrongestXI.shirt_score_sum(first), StrongestXI.shirt_score_sum(again),
+		"the same squad scored two shapes differently")
+	var total := 0.0
+	for p in first:
+		total += float(p.get("ovr", 0))
+	assert_almost_eq(total, StrongestXI.shirt_score_sum(first), 0.0001,
+		"the shirt score does not sum the picked overalls")
+
+
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)

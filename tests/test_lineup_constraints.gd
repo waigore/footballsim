@@ -100,12 +100,12 @@ func _saved(club: String) -> Array:
 	return out
 
 
-func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_eleven_predicates_with_no_deferral() -> void:
 	var counts := LineupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
-	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LineupConstraints.checked_ids().size(), 6, "every tiered predicate needs a check")
+	assert_eq(LineupConstraints.checked_ids().size(), 11, "every tiered predicate needs a check")
 
 
 func test_the_clean_xi_is_green() -> void:
@@ -116,7 +116,7 @@ func test_the_clean_xi_is_green() -> void:
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(bool(report.get("ok", false)),
 		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 6, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 11, "the clean scan did not run every predicate")
 
 
 func test_an_ineligible_player_is_never_fielded_when_short() -> void:
