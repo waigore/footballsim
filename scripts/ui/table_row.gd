@@ -37,11 +37,16 @@ func _init() -> void:
 	add_child(_empty)
 
 
+static func club_px(reading: String) -> int:
+	return CLUB_COMPACT if reading == LeagueTableLayout.COMPACT else CLUB_WIDE
+
+
 func show_row(item: Dictionary, reading: String) -> void:
 	var rect: Rect2 = item["rect"]
 	var origin := rect.position
 	var row: Dictionary = item["row"]
 	_club_id = str(row.get("club_id", ""))
+	var base: float = ChromeRhythm.row_baseline(size.y, UiTheme.bold(), club_px(reading))
 	var band := str(item.get("zone", ""))
 	_band.visible = band != ""
 	if _band.visible:
@@ -49,21 +54,20 @@ func show_row(item: Dictionary, reading: String) -> void:
 		_band.position = Vector2(0.0, 2.0)
 		_band.size = Vector2(BAND_W, maxf(size.y - 4.0, 0.0))
 	var places: Dictionary = item["places"]
-	var base := size.y * 0.5 + 4.0
 	WikiText.fill(_pos, "%d" % int(row.get("position", 0)),
 		Vector2(float(places["pos_x"]) - origin.x, base), 40.0)
-	var club_px: int = CLUB_COMPACT if reading == LeagueTableLayout.COMPACT else CLUB_WIDE
+	var club: int = club_px(reading)
 	var bold := UiTheme.bold()
-	var name: String = LeagueColumns.fit_name(LeagueColumns.club_label(row), bold, club_px,
+	var name: String = LeagueColumns.fit_name(LeagueColumns.club_label(row), bold, club,
 		float(places["club_w"]))
-	_club.add_theme_font_size_override("font_size", ChromeDensity.read_size(club_px))
+	_club.add_theme_font_size_override("font_size", ChromeDensity.read_size(club))
 	WikiText.fill_color(_club, UiTheme.color(&"gold") if bool(item.get("interested", false))
 		else UiTheme.color(&"text"))
 	WikiText.fill(_club, name, Vector2(float(places["club_x"]) - origin.x, base),
 		float(places["club_w"]))
-	var px := ChromeDensity.read_size(club_px)
+	var px := ChromeDensity.read_size(club)
 	_zone = Rect2(float(places["club_x"]) - origin.x, base - float(px),
-		maxf(InterestNames.width(bold, name, club_px), 12.0), float(px) + 4.0)
+		maxf(InterestNames.width(bold, name, club), 12.0), float(px) + 4.0)
 	_place_nums(row, places, base, origin)
 	_place_form(item, places, base, origin)
 

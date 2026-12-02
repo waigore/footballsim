@@ -37,6 +37,17 @@ network: this skill runs at authoring time in the repo.
    (age / nationality / date of birth) and per-player season + career figures
    from ESPN, and stamps `source`, `season_label` and `snapshot_date`.
    For a new season pass the starting year (`--season 2026` for 2026–27).
+2b. **Refresh the manager systems.** After `fetch`, infer each top-flight
+   manager's preferred shape from the ESPN match summaries (cached in
+   `data/pl_start_formations.json`, never committed):
+
+   ```bash
+   python tools/pl_snapshot.py systems --competition all --bump-version
+   ```
+
+   `FORMATION_OVERRIDES` in `tools/pl_snapshot.py` is the only hand-written map;
+   every other preferred comes from the source. Lower leagues draw a stable
+   system from the club id.
 3. **Check the diff.** `data/pl_snapshot.json` should show the new table,
    fixtures and figures and an incremented `db_version`. Abort if the source
    changed under you mid-run (mixed seasons) — re-run once rather than patching.

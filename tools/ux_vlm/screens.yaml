@@ -25,6 +25,7 @@ support_paths:
 - scripts/ui/wiki_text.gd
 - scripts/ui/ui_theme.gd
 - scripts/ui/ui_chrome.gd
+- scripts/ui/chrome_rhythm.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd

@@ -420,3 +420,20 @@ func test_the_corpus_matches_the_registry() -> void:
 		if not MatchClockConstraints.SCOPES.has(TestPlants.scope(plant)):
 			problems.append("%s: unknown scope" % name)
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
+
+
+func test_the_clock_window_holds_the_half_to_its_board() -> void:
+	assert_false(MatchClockWindows.board_due(1, 2699.0, -1.0), "the board opened early")
+	assert_true(MatchClockWindows.board_due(1, 2700.0, -1.0), "the board never opened")
+	assert_false(MatchClockWindows.board_due(1, 2710.0, 2.0), "the board opened twice")
+	assert_false(MatchClockWindows.board_due(3, 6300.0, -1.0), "a regulation board opened in extra time")
+
+
+func test_the_clock_window_ends_a_half_on_time_plus_its_board() -> void:
+	assert_false(MatchClockWindows.end_due(1, 2699.0, 45.0), "the first half ended early")
+	assert_true(MatchClockWindows.end_due(1, 2745.0, 45.0), "the first half never ended")
+	assert_false(MatchClockWindows.end_due(2, 5399.0, 0.0), "the second half ended early")
+	assert_true(MatchClockWindows.end_due(2, 5400.0, -1.0), "a negative board still delayed the end")
+	assert_false(MatchClockWindows.end_due(3, 9000.0, 0.0), "a regulation window closed extra time")
+	assert_almost_eq(MatchClockWindows.regulation_end(2), 5400.0, 0.001)
+	assert_almost_eq(MatchClockWindows.regulation_end(4), 0.0, 0.001)
