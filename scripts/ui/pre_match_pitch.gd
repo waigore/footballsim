@@ -48,8 +48,11 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 	var shirt: Color = team.get("color", UiChrome.C_GOLD)
 	var ink := Kits.ink(shirt)
 	var bold: Font = fonts["bold"]
+	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	for p in xi:
-		var slot := TeamData.formation_slot(team, str(p.get("role", "")))
+		var index := int(p.get("shirt", 0))
+		var slot := TeamData.slot_at(formation, index - 1) if index > 0 \
+			else TeamData.formation_slot(team, str(p.get("role", "")))
 		var x := 1.0 - slot.x if mirror else slot.x
 		var at := Vector2(rect.position.x + x * rect.size.x, rect.position.y + slot.y * rect.size.y)
 		at.x = clampf(at.x, rect.position.x + radius, rect.end.x - radius)

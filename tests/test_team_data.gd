@@ -25,30 +25,73 @@ func test_every_club_has_a_full_squad() -> void:
 func test_starters_cover_every_role_in_their_formation() -> void:
 	for id in TeamData.team_ids():
 		var team: Dictionary = TeamData.get_team(id)
+		var formation := str(team["formation"])
+		var jobs := TeamData.jobs(formation)
 		var played := {}
 		for pd in team["starters"]:
 			var role := str(pd["role"])
-			assert_false(played.has(role), "%s starts two %s" % [id, role])
-			played[role] = true
+			assert_true(jobs.has(role), "%s starts a %s its shape has no shirt for" % [id, role])
 			var slot: Vector2 = TeamData.formation_slot(team, role)
 			assert_between(slot.x, 0.0, 1.0, "%s %s slot x is off the pitch" % [id, role])
 			assert_between(slot.y, 0.0, 1.0, "%s %s slot y is off the pitch" % [id, role])
-		assert_eq(played.size(), 11, "%s does not field eleven distinct roles" % id)
+			played[role] = int(played.get(role, 0)) + 1
+		assert_eq(played.size(), jobs.size(), "%s does not field one player per shirt" % id)
 		assert_true(played.has("GK"), "%s starts without a keeper" % id)
 
 func test_formation_slots_are_inside_the_pitch_for_every_shape() -> void:
 	for formation in TeamData.FORMATIONS.keys():
-		var slots: Dictionary = TeamData.slots(formation)
-		assert_eq(slots.size(), 11, "%s does not place eleven players" % formation)
-		for role in slots.keys():
-			var slot: Vector2 = slots[role]
-			assert_between(slot.x, 0.0, 1.0, "%s %s slot x is off the pitch" % [formation, role])
-			assert_between(slot.y, 0.0, 1.0, "%s %s slot y is off the pitch" % [formation, role])
+		var shirts: Array = TeamData.shirts(formation)
+		assert_eq(shirts.size(), 11, "%s does not place eleven players" % formation)
+		for shirt in shirts:
+			var slot: Vector2 = shirt["pos"]
+			assert_between(slot.x, 0.0, 1.0, "%s %s slot x is off the pitch" % [formation, shirt["job"]])
+			assert_between(slot.y, 0.0, 1.0, "%s %s slot y is off the pitch" % [formation, shirt["job"]])
+
+func test_the_catalogue_holds_the_agreed_twelve_shapes() -> void:
+	var want := [
+		"4-2-3-1", "4-3-3", "4-4-2", "4-1-4-1", "3-5-2", "5-3-2",
+		"3-4-2-1", "3-4-3", "3-4-1-2", "4-2-2-2", "4-3-2-1", "4-3-1-2",
+	]
+	assert_eq(TeamData.FORMATIONS.size(), want.size(), "the catalogue is not the closed v1 list")
+	for id in want:
+		assert_true(TeamData.is_catalogue(str(id)), "%s is missing from the catalogue" % id)
+
+func test_every_shape_fills_from_one_squad_with_distinct_bodies() -> void:
+	var team: Dictionary = TeamData.get_team("ENG-MUN1")
+	var base := str(team["formation"])
+	for formation in TeamData.FORMATIONS.keys():
+		team["formation"] = formation
+		var xi := StrongestXI.pick(team)
+		assert_eq(xi.size(), 11, "%s does not fill eleven shirts from the squad" % formation)
+		var ids := {}
+		var seats := {}
+		for p in xi:
+			var id := str(p["id"])
+			assert_false(ids.has(id), "%s fielded %s twice" % [formation, id])
+			ids[id] = true
+			var shirt := int(p["shirt"])
+			assert_between(shirt, 1, 11, "%s carries an off-pitch shirt index" % formation)
+			assert_false(seats.has(shirt), "%s seated two bodies in shirt %d" % [formation, shirt])
+			seats[shirt] = true
+	team["formation"] = base
+
+func test_the_label_table_maps_every_common_alias() -> void:
+	var aliases := {
+		"4-2-3-1": "4-2-3-1", "4-3-3 False 9": "4-3-3", "4-4-2 classic": "4-4-2",
+		"3-5-2 flat": "3-5-2", "4-2-3-1 wide": "4-2-3-1", "4-1-4-1 attacking": "4-1-4-1",
+	}
+	for raw in aliases.keys():
+		assert_eq(TeamData.map_label(str(raw)), str(aliases[raw]),
+			"%s did not map into the catalogue" % raw)
+	assert_true(TeamData.is_catalogue(TeamData.map_label("4-5-1")),
+		"an unlisted but well-formed label did not take a nearest shape")
+	assert_eq(TeamData.map_label("NONSENSE"), TeamData.DEFAULT_FORMATION,
+		"an unreadable label did not fall back to the default shape")
 
 func test_unknown_formation_falls_back_to_the_default_shape() -> void:
-	var fallback: Dictionary = TeamData.slots("9-9-9")
+	var fallback: Array = TeamData.shirts("9-9-9")
 	assert_eq(fallback.size(), 11, "an unknown formation does not fall back to a legal shape")
-	assert_eq(fallback, TeamData.FORMATIONS["4-2-3-1"], "the fallback is not the default shape")
+	assert_eq(fallback, TeamData.FORMATIONS[TeamData.DEFAULT_FORMATION], "the fallback is not the default shape")
 
 func test_bench_roles_fall_back_to_a_sensible_line() -> void:
 
@@ -72,7 +115,7 @@ func test_bench_roles_fall_back_to_a_sensible_line() -> void:
 
 func test_named_slot_wins_over_the_fallback() -> void:
 	var slot: Vector2 = TeamData.formation_slot_for("4-2-3-1", "ST")
-	assert_eq(slot, (TeamData.FORMATIONS["4-2-3-1"] as Dictionary)["ST"],
+	assert_eq(slot, TeamData.role_slot("4-2-3-1", "ST"),
 		"a formation's own slot was ignored in favour of the fallback")
 
 func test_other_club_is_the_fixture_opponent() -> void:

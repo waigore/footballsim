@@ -4,6 +4,8 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_multi_league")
 var CACHE_DIR := TestScratch.dir("cache_test_multi_league")
 const SEED := 4242
+const PRISTINE := "_pristine.sqlite"
+const PL_ONLY := "_pl_only.sqlite"
 
 var season: LeagueSeason = null
 
@@ -14,6 +16,12 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Two Leagues", "generated", "fixture_days", SEED, ["PL", "LL"])
+	assert_not_null(season, "the multi-league season was not created")
+	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
+	var solo := LeagueSeason.create("Old World", "generated", "fixture_days", SEED + 1)
+	assert_not_null(solo, "the PL-only calendar was not minted")
+	TestSeasonMint.snapshot(solo, SAVE_DIR, PL_ONLY)
+	solo.close()
 
 func after_all() -> void:
 	if season != null:
@@ -160,9 +168,8 @@ func test_the_interest_filter_keeps_only_followed_clubs() -> void:
 	assert_eq(notes, 1, "an empty filtered roundup said nothing")
 
 func test_the_screen_presses_the_chips_into_a_short_list() -> void:
-	var world := LeagueSeason.create("Chip World", "generated", "fixture_days", SEED + 9,
-		["PL", "LL"])
-	assert_not_null(world, "the chip season was not created")
+	var world := TestSeasonMint.restore(SAVE_DIR, "Chip World", PRISTINE, LeagueSeason.active)
+	assert_not_null(world, "the chip world was not restored")
 	var chip_screen := LeagueScreen.new()
 	add_child(chip_screen)
 	chip_screen.season = world
@@ -309,8 +316,8 @@ func test_the_boot_orders_and_closes_competitions() -> void:
 		"an empty pick did not fall back to a known competition")
 
 func test_a_pl_only_save_still_opens_as_pl_active() -> void:
-	var single := LeagueSeason.create("Old World", "generated", "fixture_days", SEED + 1)
-	assert_not_null(single, "the single-league save was not created")
+	var single := TestSeasonMint.restore(SAVE_DIR, "Old World", PL_ONLY, LeagueSeason.active)
+	assert_not_null(single, "the PL-only save was not restored")
 	assert_eq(single.save.competition_ids(), ["PL"], "a default save is not PL-only")
 	assert_eq(int(single.state()["total"]), 380, "a PL-only save is not one calendar")
 	var slug := str(single.save.slug)
@@ -331,8 +338,8 @@ func test_the_per_competition_rules_are_templates() -> void:
 		"the two competitions share one calendar template")
 
 func test_a_pre_multi_save_is_migrated_on_open() -> void:
-	var season := LeagueSeason.create("Legacy World", "generated", "fixture_days", SEED + 2)
-	assert_not_null(season, "the legacy save was not created")
+	var season := TestSeasonMint.restore(SAVE_DIR, "Legacy World", PL_ONLY, LeagueSeason.active)
+	assert_not_null(season, "the legacy save was not restored")
 	var save: LeagueSave = season.save
 	var slug := str(save.slug)
 
