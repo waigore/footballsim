@@ -50,6 +50,17 @@ func test_the_amortisation_module_stays_on_its_own_suite() -> void:
 		"an amortisation edit expanded past its suite: %s" % JSON.stringify(suites))
 
 
+func test_the_shared_name_fitter_rides_its_own_consumers() -> void:
+	var suites := _lines(_selection("scripts/ui/league_columns.gd"))
+	assert_true(suites.has("tests/test_league_sheets.gd"),
+		"a name-fitter edit lost the sheet suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_ui_report_board.gd"),
+		"a name-fitter edit lost the results-board suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 10,
+		"a name-fitter edit expanded to %d suites; every screen shortens through it, " % suites.size()
+		+ "so it rides its own consumers rather than the league group")
+
+
 func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
 	assert_true(suites.has("tests/test_cup_settle.gd"),
