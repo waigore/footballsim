@@ -174,7 +174,9 @@ func apply(first: bool) -> void:
 		player.vel = Vector2.ZERO if first else vel
 		if vel.length() > 0.35:
 			player.facing = vel.normalized()
-		player.celebrate = 1.0 if int(a.get("g", 0)) == 1 else 0.0
+		var scored := int(a.get("g", 0)) == 1
+		var scoring_team := 0 if str(pack.get("club_id", "")) == str(pack.get("home", "")) else 1
+		player.celebrate = 1.0 if scored and player.team == scoring_team else 0.0
 	var ball: Array = pose.get("b", [0.0, 0.0, 0.0])
 	var bp := Vector2(float(ball[0]), float(ball[1]))
 	engine.ball.vel = (bp - engine.ball.pos) / dt
