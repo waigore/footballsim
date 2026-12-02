@@ -12,9 +12,12 @@ and runs on CI tier 2 only.
 | C-SUB-03 | `sub03`, `C_SUB_03` |
 | C-SUB-04 | `C_SUB_04` |
 | C-SUB-05 | `sub05`, `C_SUB_05` |
+| C-SUB-06 | `sub06`, `C_SUB_06` |
+| C-SUB-07 | `sub07`, `C_SUB_07` |
 
-`Team` carries the named-bench, change and window counters, plus the
-extra-time grant. `Bool` distinguishes extra time from its grant.
+`Team` carries the named-bench, change and window counters, the extra-time
+grant, the keeper-slot flag and the keeper-cover counters. `Bool` distinguishes
+extra time from its grant; `Cover` names which body filled the gloves.
 
 ## Broken variants
 
@@ -24,6 +27,8 @@ extra-time grant. `Bool` distinguishes extra time from its grant.
 | `broken/sixth_change.als` | C-SUB-02 |
 | `broken/extra_window.als` | C-SUB-03 |
 | `broken/et_grant_too_big.als` | C-SUB-05 |
+| `broken/keeperless.als` | C-SUB-06 |
+| `broken/cover_spend.als` | C-SUB-07 |
 
 ## Run
 

@@ -70,24 +70,25 @@ func _base() -> Dictionary:
 		"et_grant_changes": 0, "et_grant_windows": 0,
 		"injuries": 0, "injury_subs": 0, "players_on": 11,
 		"emergency_gk_window": false, "concussion_extra": false,
+		"keeper_on": true, "cover_kind": "", "cover_changes": 0, "cover_windows": 0,
 	}
 
 
-func test_the_clean_registry_reads_five_predicates() -> void:
+func test_the_clean_registry_reads_seven_predicates() -> void:
 	var counts := SubstitutionsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SubstitutionsConstraints.checked_ids().size(), 5,
+	assert_eq(SubstitutionsConstraints.checked_ids().size(), 7,
 		"every tiered predicate needs a check")
 
 
 func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
-	for scope in ["kickoff", "full_time", "et_start"]:
+	for scope in ["kickoff", "full_time", "et_start", "removal"]:
 		var report := SubstitutionsConstraints.audit(scope, _base())
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 5, "%s did not run every predicate" % scope)
+		assert_eq(int(report.get("checked", 0)), 7, "%s did not run every predicate" % scope)
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -106,7 +107,8 @@ func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
 
 func test_a_planted_counter_breach_trips_its_predicate() -> void:
 	for name in ["bench_over_cap", "sixth_change", "extra_window", "double_window_stoppage",
-			"injury_left_on", "et_grant_too_big", "emergency_gk_window"]:
+			"injury_left_on", "et_grant_too_big", "emergency_gk_window", "keeperless_goal",
+			"stand_in_change", "bench_keeper_window"]:
 		_probe(name)
 
 

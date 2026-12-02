@@ -130,7 +130,7 @@ func _print_door(label: String) -> void:
 			door = str(specs[i][1])
 			hint = str(specs[i][2])
 			door_rect = r
-	var line: String = scene.hud.roster_band.state_label(scene, scene.hud.controls_band.speed_label(scene))
+	var line: String = scene.hud.roster_band.state_label(HudMatchContext.read_scene(scene), scene.hud.controls_band.speed_label(scene))
 	print("DOOR %s: door=%s hint='%s' status=%s rect=%s vp=%s" % [label, door, hint, line,
 		door_rect, p.vp])
 

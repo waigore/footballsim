@@ -431,23 +431,23 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 	var hud := _hud(eng)
 
 
-	assert_eq(HudTopBand.billing_name(BareScene.new(), eng), "PREMIER LEAGUE",
+	assert_eq(HudTopBand.billing_name(null, eng), "PREMIER LEAGUE",
 		"the card lost the home club's competition")
 
 	var game := FakeGame.new()
 	game.engine = eng
-	assert_eq(HudTopBand.billing_name(game, eng), "FRIENDLY", "a friendly's card claims a league")
+	assert_eq(HudTopBand.billing_name(game.billing, eng), "FRIENDLY", "a friendly's card claims a league")
 
 
 	MatchBilling.bind_scene(game, "ENG-MUN1", {"matchday": 5})
-	assert_eq(HudTopBand.billing_name(game, eng), game.billing.chrome_name(),
+	assert_eq(HudTopBand.billing_name(game.billing, eng), game.billing.chrome_name(),
 		"the card disagrees with the briefing about the competition")
 	assert_eq(game.billing.caption(), "PREMIER LEAGUE · GW 5",
 		"the briefing lost its round")
 	assert_eq(game.billing.round_label(), "GW 5", "the round label changed shape")
 	var hub_head := LeagueExtra.league_head_text("PL", 5)
 	var briefing := game.billing.caption()
-	var hud_line := HudTopBand.billing_line(game, eng)
+	var hud_line := HudTopBand.billing_line(game.billing, eng)
 	assert_eq(hub_head, "PREMIER LEAGUE  ·  GW 5",
 		"the hub names a league round with a word of its own")
 	assert_eq(hud_line, "PREMIER LEAGUE  ·  GW 5",
@@ -468,7 +468,7 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
 	var game := FakeGame.new()
 	game.billing = CupRoundBilling.new()
-	var line := HudTopBand.billing_line(game, game.engine)
+	var line := HudTopBand.billing_line(game.billing, game.engine)
 	assert_eq(line, "CHAMPIONS LEAGUE  ·  Q1 · 1ST LEG",
 		"the HUD dropped the round the briefing names")
 	assert_true(line.contains("1ST LEG"), "the HUD lost the leg the hub row marks")
@@ -485,10 +485,6 @@ class CupRoundBilling extends MatchBilling:
 
 	func caption() -> String:
 		return "CHAMPIONS LEAGUE · Q1 · 1ST LEG"
-
-
-class BareScene extends RefCounted:
-	pass
 
 
 func test_every_whistle_hint_names_a_door_the_player_can_reach() -> void:
@@ -657,7 +653,7 @@ func test_a_finished_match_offers_no_play_doors() -> void:
 			break
 	assert_eq(str(restart_spec[1]), "PLAY AGAIN",
 		"a finished match kept the live RESTART caption instead of PLAY AGAIN")
-	assert_eq(hud.roster_band.state_label(hud.game, "SIM", "full_time"), "FULL TIME  ·  MATCH OVER",
+	assert_eq(hud.roster_band.state_label(HudMatchContext.read_scene(hud.game), "SIM", "full_time"), "FULL TIME  ·  MATCH OVER",
 		"the state line still calls a finished match live")
 	hud.queue_free()
 
@@ -752,3 +748,21 @@ func test_the_marker_block_follows_the_control_bar_and_clears_it_when_hidden() -
 		assert_gt(half.position.y, bar.position.y, "the sliding bar left its block at %s" % vp)
 		assert_false(HudLayout.marker_block(vp, false, 1.0).has_area(),
 			"a hidden bar kept blocking markers at %s" % vp)
+
+func test_an_abandoned_whistle_card_reads_abandoned() -> void:
+	var eng := MatchEngine.new(4101)
+	eng.phase = "full_time"
+	eng.finished = true
+	eng.abandoned = true
+	eng.abandon_reason = "forfeit"
+	eng.score = [3, 0]
+	var hud := _hud(eng)
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 900.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(HudBannersBand.break_title("full_time", "forfeit"), "ABANDONED",
+		"an abandoned match kept the full-time title")
+	assert_eq(HudBannersBand.break_title("full_time", ""), "FULL TIME",
+		"a normal whistle lost its title")
+	assert_true(hud.is_queued_for_deletion() or is_instance_valid(hud), "the hud was lost")
+	hud.queue_free()

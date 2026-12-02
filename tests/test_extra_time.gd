@@ -27,6 +27,7 @@ func test_a_level_tie_goes_to_extra_time() -> void:
 	eng.half = 2
 	eng.phase = "play"
 	eng.clock = 5401.0
+	eng.added[1] = 0.0
 	eng.tick()
 	assert_eq(eng.phase, "et_break", "a level tie needing a winner did not stop for extra time")
 	assert_eq(eng.half, 2, "extra time started before the break")
@@ -38,6 +39,7 @@ func test_a_decisive_match_ends_at_ninety() -> void:
 	eng.phase = "play"
 	eng.score = [2, 1]
 	eng.clock = 5401.0
+	eng.added[1] = 0.0
 	eng.tick()
 	assert_eq(eng.phase, "full_time", "a decisive tie played extra time anyway")
 	assert_eq(int(eng.winner), 0, "the winner was not the side ahead")
@@ -48,6 +50,7 @@ func test_a_level_tie_without_a_winner_rule_ends_at_ninety() -> void:
 	eng.half = 2
 	eng.phase = "play"
 	eng.clock = 5401.0
+	eng.added[1] = 0.0
 	eng.tick()
 	assert_eq(eng.phase, "full_time", "a league draw was forced into extra time")
 	assert_eq(int(eng.winner), -1, "a draw named a winner")

@@ -11,6 +11,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Match lifecycle, open play, restarts, ET/pens | `scripts/sim/`; DR-20261126-12 |
 | Added time; ET benches; injuries; bans; re-scope | DR-20261122-03..30-05; #492/#721 |
 | Live tactics + IFAB substitutions | DR-20261122-05 |
+| Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06; #792/#876 |
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
 | PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
 | Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01..26-17 |
@@ -27,6 +28,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Registration; permits; repair; FFP sanctions; U21 | DR-20261128-41..30-04; DR-20261201-02; #713/#677/#775 |
 | Constraint registry; amortisation; season + match-phase | DR-20261129-04; #587–#832 |
 | Offside law; C-PHASE-07..11 A/B/C | DR-20261201-03; #806/#846 |
+| Box handball + penalty mark; C-HANDBALL-01..03 | DR-20261201-05; #825 |
 | Cup-tied + oracle; cup AUTO cards / availability | #622; DR-20261129-10; #851/#857 |
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
@@ -36,15 +38,15 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
-| 2 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
+| 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
+| 2 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
 
 Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02) — keep the watched tick in
-GDScript until a native path can hold the census floor.
+**Painted cup bracket tree** — the cup page already lists each round in
+columns; the tree is the only gap a player can see.
 
 ## Out of scope / blocked
 

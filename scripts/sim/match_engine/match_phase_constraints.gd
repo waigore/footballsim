@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
-	"shootout", "play", "tick"]
+	"shootout", "play", "tick", "abandoned"]
 
 const DOMAIN := "match-phase"
 const FIELD_L := 105.0
@@ -21,6 +21,8 @@ const ID_GATE := "C-PHASE-03"
 const ID_RESTART := "C-PHASE-04"
 const ID_SCORE := "C-PHASE-05"
 const ID_SENDOFF := "C-PHASE-06"
+const ID_FLOOR := "C-PHASE-12"
+const ID_AWARD := "C-PHASE-13"
 
 static var enabled := false:
 	set(value):
@@ -49,7 +51,12 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 	found.append_array(_possession_after(restart_team, int(engine.possession_team)))
 	found.append_array(_restart(scope, engine))
 	found.append_array(_score(engine))
-	found.append_array(_sendoff(prev, engine))
+	found.append_array(MatchPhaseEnd.sentoff(prev, engine))
+	var counts: Array = engine.on_pitch_counts()
+	found.append_array(MatchPhaseEnd.floor_check(counts, bool(engine.abandoned), str(engine.phase)))
+	if bool(engine.abandoned):
+		found.append_array(MatchPhaseEnd.award_check(counts, engine.abandon_live.duplicate(),
+			[int(engine.score[0]), int(engine.score[1])], str(engine.abandon_reason), true))
 	_remember(scope, prev, engine)
 	return _finish(scope, found)
 
@@ -70,13 +77,12 @@ static func _legal(from: String, to: String) -> bool:
 		"restart":
 			return to in ["play", "restart", "half_time", "et_break", "shootout", "full_time"]
 		"goal", "half_time", "et_break":
-			return to == "restart"
+			return to == "restart" or to in ["half_time", "full_time", "et_break"]
 		"shootout":
 			return to == "full_time"
 		"full_time":
 			return to == "full_time"
 	return false
-
 
 static func _goal_once(scope: String, prev: Dictionary, home: int, away: int) -> Array:
 	if scope != "goal" or prev.is_empty():
@@ -187,6 +193,8 @@ static func _restart_checks(kind: String, team: int, pos: Vector2, last_touch: i
 
 
 static func _score(engine: MatchEngine) -> Array:
+	if bool(engine.abandoned):
+		return []
 	return _score_checks(int(engine.score[0]), int(engine.score[1]),
 		int(engine.stats[0]["goals"]), int(engine.stats[1]["goals"]), engine.goal_sheet.size())
 
@@ -203,25 +211,6 @@ static func _score_checks(home: int, away: int, goals_home: int, goals_away: int
 	if sheet != home + away:
 		found.append(breach(ID_SCORE, "the goal sheet holds %d events but the score totals %d"
 			% [sheet, home + away]))
-	return found
-
-
-static func _sendoff(prev: Dictionary, engine: MatchEngine) -> Array:
-	var sent: Array = []
-	for p in engine.players:
-		if bool(p.sent_off):
-			sent.append(int(p.id))
-	return _sendoff_checks(prev.get("sent_off", []), sent, int(engine.ball.owner_id))
-
-
-static func _sendoff_checks(prev_off: Array, current_off: Array, ball_owner: int) -> Array:
-	var found: Array = []
-	for raw in prev_off:
-		if not current_off.has(int(raw)):
-			found.append(breach(ID_SENDOFF, "a sent-off player (%d) returned to the match" % int(raw)))
-	for raw in current_off:
-		if int(raw) == ball_owner:
-			found.append(breach(ID_SENDOFF, "a sent-off player (%d) held the ball" % int(raw)))
 	return found
 
 
@@ -256,8 +245,15 @@ static func replay(steps: Array) -> Dictionary:
 		found.append_array(_score_checks(home, away, int(step.get("goals_home", home)),
 			int(step.get("goals_away", away)), int(step.get("goal_sheet", home + away))))
 		var current_off: Array = step.get("sent_off", [])
-		found.append_array(_sendoff_checks(prev.get("sent_off", []), current_off,
+		found.append_array(MatchPhaseEnd.sentoff_checks(prev.get("sent_off", []), current_off,
 			int(step.get("ball_owner", -2))))
+		if step.has("on_pitch"):
+			found.append_array(MatchPhaseEnd.floor_check(step["on_pitch"],
+				bool(step.get("abandoned", false)), phase))
+		if step.has("abandon_reason"):
+			found.append_array(MatchPhaseEnd.award_check(step.get("on_pitch", [11, 11]),
+				step.get("abandon_live", [0, 0]), [home, away],
+				str(step["abandon_reason"]), bool(step.get("abandoned", false))))
 		var conceded := int(step.get("goal_conceded_by", prev.get("goal_conceded_by", -1)))
 		if phase == "goal":
 			conceded = int(step.get("goal_conceded_by", -1))
@@ -285,16 +281,13 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 	}
 	if scope == "goal":
 		snap["goal_conceded_by"] = int(engine.last_goal.get("conceded_by", -1))
-	var sent: Array = []
-	for p in engine.players:
-		if bool(p.sent_off):
-			sent.append(int(p.id))
-	snap["sent_off"] = sent
+	snap["sent_off"] = MatchPhaseEnd.sent_off_ids(engine)
 	engine.phase_audit = snap
 
 
 static func checked_ids() -> Array:
-	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
+	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF, ID_FLOOR,
+		ID_AWARD,
 		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
 		MatchPhaseOffside.ID_RESET, MatchPhaseOffside.ID_RESTART,
 		MatchPhaseOffside.ID_ONE_WHISTLE]

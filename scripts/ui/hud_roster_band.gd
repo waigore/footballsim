@@ -13,13 +13,13 @@ func w2s(p: HudPaint, c: CanvasItem, pos: Vector2) -> Vector2:
 static func label_blocked(box: Rect2, block: Rect2) -> bool:
 	return block.has_area() and box.intersects(block)
 
-func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, block := Rect2()) -> void:
+func world_labels(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, block := Rect2()) -> void:
 	var canvas := c.get_viewport().get_canvas_transform()
 	var zoom: float = canvas.get_scale().x
 	var s: float = maxf(ui_scale, 0.001)
-	var show_names: bool = game.names_visible and (not p.compact() or zoom > 14.0)
+	var show_names: bool = model.names_visible and (not p.compact() or zoom > 14.0)
 	var ball_pos: Vector2 = engine.ball.pos
-	var r: float = 0.86 * zoom * game.token_scale / s
+	var r: float = 0.86 * zoom * model.token_scale / s
 	var ns: int = clampi(int(r * 0.95), 10, 24)
 
 
@@ -27,7 +27,7 @@ func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, block 
 	for pl in engine.players:
 		if pl.sent_off:
 			continue
-		var near: bool = pl.pos.distance_to(ball_pos) < 26.0 or pl.id == game.focus_id or pl.id == game.hover_id
+		var near: bool = pl.pos.distance_to(ball_pos) < 26.0 or pl.id == model.focus_id or pl.id == model.hover_id
 		var sp: Vector2 = w2s(p, c, pl.pos - Vector2(0, pl.z * 0.55))
 		if sp.x < -40 or sp.x > p.vp.x + 40 or sp.y < -40 or sp.y > p.vp.y + 40:
 			continue
@@ -46,7 +46,7 @@ func world_labels(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, block 
 		if not label_blocked(num_box, block):
 			p.text(c, Vector2(sp.x - nw * 0.5, sp.y + ns * 0.36), num, ns, ncol, f_bold, 2, Color(0, 0, 0, 0.35))
 
-		if show_names and near and pl.id != game.focus_id:
+		if show_names and near and pl.id != model.focus_id:
 			var fs: int = clampi(int(zoom / s * 1.02), 9, 15)
 			var sw: float = f_bold.get_string_size(pl.surname_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var ny: float = sp.y + r + fs * 0.95
@@ -124,19 +124,19 @@ func momentum(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> 
 	p.text_r(c, box.end.x - 14, label_y, label, 9, col, font)
 
 
-func status(p: HudPaint, c: CanvasItem, game, speed_label: String, f_bold: Font, f_med: Font, phase: String = "") -> void:
+func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: String, f_bold: Font, f_med: Font, phase: String = "") -> void:
 	var y := p.vp.y - 72.0
-	var label := state_label(game, speed_label, phase)
+	var label := state_label(model, speed_label, phase)
 	var col := UiChrome.C_DIM
-	if game.paused:
+	if model.paused:
 		col = UiChrome.C_GOLD
-	elif game.get("skip_armed") == true:
+	elif model.skip_armed:
 		col = UiChrome.C_LIVE
-	elif is_over(phase):
+	elif model.over(phase):
 		col = UiChrome.C_DIM
-	elif game.mode != "full" and game.fast_mode:
+	elif model.mode != "full" and model.fast:
 		col = Color(0.55, 0.82, 0.86)
-	elif game.mode != "full":
+	elif model.mode != "full":
 		col = Color(0.62, 0.88, 0.66)
 	if p.compact():
 
@@ -151,17 +151,17 @@ static func is_over(phase: String) -> bool:
 	return phase == "full_time"
 
 
-func state_label(game, speed_label: String, phase: String = "") -> String:
-	if game.paused:
+static func state_label(model: HudMatchContext, speed_label: String, phase: String = "") -> String:
+	if model.paused:
 		return "PAUSED"
-	if game.get("skip_armed") == true:
-		return skip_label(game.engine)
+	if model.skip_armed:
+		return skip_label(model.engine)
 	if is_over(phase):
 		return "FULL TIME  ·  MATCH OVER"
-	if game.mode != "full" and game.fast_mode:
-		return "%s  ·  SIMMING 24x" % Prefs.mode_label(game.mode)
-	if game.mode != "full":
-		return "%s  ·  LIVE" % Prefs.mode_label(game.mode)
+	if model.mode != "full" and model.fast:
+		return "%s  ·  SIMMING 24x" % Prefs.mode_label(model.mode)
+	if model.mode != "full":
+		return "%s  ·  LIVE" % Prefs.mode_label(model.mode)
 	return "FULL MATCH  ·  %s" % speed_label
 
 
@@ -170,10 +170,10 @@ static func skip_label(engine: MatchEngine) -> String:
 	return "SKIPPING  ·  TO %s" % target
 
 
-func tooltip(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
-	if game.hover_id < 0 or game.focus_id == game.hover_id:
+func tooltip(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
+	if model.hover_id < 0 or model.focus_id == model.hover_id:
 		return
-	var pl = engine.by_id.get(game.hover_id, null)
+	var pl = engine.by_id.get(model.hover_id, null)
 	if pl == null:
 		return
 	var w := 258.0

@@ -1,37 +1,60 @@
 extends SceneTree
 
-## The eleven UX VLM catalogue screens, shot once each on the real scene with
-## `TypeDensity` active, so the ux-vlm PR gate has a desktop wiki image per
-## screen this change touches. Type density is a raster rule that reaches every
-## text surface, which is why the whole catalogue is shot rather than one screen.
+## UX VLM catalogue captures: one 1600x900 PNG per catalogue screen id under
+## `shots/ux_vlm/<id>.png`. Pass `--screens=id,id` to shoot a subset (PR gate);
+## omit it to shoot the full catalogue (tier-2).
 ##
 ##   xvfb-run -a --server-args="-screen 0 1920x1080x24" \
-##     godot --path . --resolution 1600x900 --script res://tools/ux_catalogue_shots.gd
-##
-## Writes `shots/ux337_<screen>.png` (git-ignored) and prints each pose's density.
+##     godot --path . --resolution 1600x900 \
+##       --script res://tools/ux_catalogue_shots.gd -- --screens=new-league,league-hub
 
 const SEED := 3370
+const OUT_DIR := "res://shots/ux_vlm"
 
 var scene = null
 var league: LeagueHost = null
+var want: Dictionary = {}
 
 func _initialize() -> void:
+	_parse_want()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await _frames(3)
 	league = scene.menus.league
-	await _menu()
-	await _settings()
-	await _quit_confirm()
-	await _picker()
-	await _pre_match()
-	await _match_hud()
-	await _match_hud_hidden()
-	await _league()
-	await _wiki()
-	print("EXIT density=%s window=%s" % [
-		str(root.oversampling_override), str(DisplayServer.window_get_size())])
+	await _maybe("main-menu", _menu)
+	await _maybe("settings", _settings)
+	await _maybe("quit-confirm", _quit_confirm)
+	await _maybe("fixture-picker", _picker)
+	await _maybe("pre-match", _pre_match)
+	await _maybe("match-hud", _match_hud)
+	await _maybe("match-hud-hidden", _match_hud_hidden)
+	await _season_block()
+	await _maybe("encyclopedia", _wiki)
+	print("EXIT density=%s window=%s want=%d" % [
+		str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
 	quit()
+
+func _parse_want() -> void:
+	want.clear()
+	for arg in OS.get_cmdline_user_args():
+		if not str(arg).begins_with("--screens="):
+			continue
+		var raw := str(arg).substr(10).strip_edges()
+		if raw == "" or raw == "*":
+			return
+		for token in raw.split(","):
+			var id := str(token).strip_edges()
+			if id != "":
+				want[id] = true
+		return
+
+func _needed(screen_id: String) -> bool:
+	return want.is_empty() or want.has(screen_id)
+
+func _maybe(screen_id: String, fn: Callable) -> void:
+	if _needed(screen_id):
+		await fn.call()
 
 func _menu() -> void:
 	scene.menus.close()
@@ -80,19 +103,94 @@ func _match_hud_hidden() -> void:
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 
-func _league() -> void:
+func _season_block() -> void:
+	var need_season := false
+	for id in [
+		"league-hub", "league-table", "league-calendar", "new-league", "load-league",
+		"match-report", "league-podium", "league-system", "league-stats",
+		"league-interest", "league-europe", "league-cups", "league-transfers",
+		"league-news",
+	]:
+		if _needed(id):
+			need_season = true
+			break
+	if not need_season:
+		return
+	await _maybe("new-league", _new_league)
+	await _maybe("load-league", _load_league)
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED)
 	if season == null:
-		print("SKIP league (no season)")
+		print("SKIP season sheets (no season)")
 		return
 	league.show_season(season)
-	await _shot("league-hub")
-	LeagueDoors.open_table(league.screen)
-	await _shot("league-table")
-	LeagueDoors.open_calendar(league.screen)
-	await _shot("league-calendar")
+	await _frames(3)
+	await _maybe("league-hub", func() -> void: await _shot("league-hub"))
+	await _maybe("league-table", func() -> void:
+		LeagueDoors.open_table(league.screen)
+		await _shot("league-table"))
+	await _maybe("league-calendar", func() -> void:
+		LeagueDoors.open_calendar(league.screen)
+		await _shot("league-calendar"))
+	await _maybe("match-report", _match_report.bind(season))
+	await _maybe("league-podium", func() -> void:
+		LeagueDoors.read_podium(league.screen)
+		await _shot("league-podium"))
+	await _maybe("league-system", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "system")
+		await _shot("league-system"))
+	await _maybe("league-stats", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "stats")
+		await _shot("league-stats"))
+	await _maybe("league-interest", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "interest")
+		await _shot("league-interest"))
+	await _maybe("league-europe", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "europe")
+		await _shot("league-europe"))
+	await _maybe("league-cups", func() -> void:
+		LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
+		league.screen.refresh()
+		await _shot("league-cups"))
+	await _maybe("league-transfers", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "transfers")
+		await _shot("league-transfers"))
+	await _maybe("league-news", func() -> void:
+		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
+		league.screen.refresh()
+		await _shot("league-news"))
 	league.close()
 	await _frames(2)
+
+func _new_league() -> void:
+	scene.menus.close()
+	league.open_wizard()
+	await _frames(4)
+	await _shot("new-league")
+	league.close()
+	await _frames(2)
+
+func _load_league() -> void:
+	scene.menus.close()
+	league.open_load()
+	await _frames(4)
+	await _shot("load-league")
+	league.close()
+	await _frames(2)
+
+func _match_report(season: LeagueSeason) -> void:
+	LeagueDoors.open_hub(league.screen)
+	await _frames(2)
+	var fx := ""
+	for row in season.record.fixtures.all():
+		fx = str((row as Dictionary).get("id", ""))
+		if fx != "":
+			break
+	if fx == "":
+		print("SKIP match-report (no fixture)")
+		return
+	league.screen.pages.show_report(fx)
+	await _frames(4)
+	await _shot("match-report")
 
 func _wiki() -> void:
 	scene.menus.close()
@@ -102,6 +200,8 @@ func _wiki() -> void:
 	await _frames(2)
 
 func _shot(screen_id: String) -> void:
+	if not _needed(screen_id):
+		return
 	scene.view.sync_type_density()
 	await _frames(5)
 	RenderingServer.force_draw(false)
@@ -113,9 +213,10 @@ func _shot(screen_id: String) -> void:
 	if img == null:
 		print("SHOT %s skipped (no image)" % screen_id)
 		return
-	img.save_png("res://shots/ux337_%s.png" % screen_id)
-	print("SHOT %-18s %s density=%.2f" % [
-		screen_id, str(img.get_size()), root.oversampling_override])
+	var path := "%s/%s.png" % [OUT_DIR, screen_id]
+	img.save_png(path)
+	print("SHOT %-18s %s density=%.2f path=%s" % [
+		screen_id, str(img.get_size()), root.oversampling_override, path])
 
 func _frames(count: int) -> void:
 	for i in range(count):

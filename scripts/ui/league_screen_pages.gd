@@ -152,6 +152,7 @@ func refresh() -> void:
 	for item in items:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back
+	LeagueBusy.mark(screen, items)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
 	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
 	screen.body.layout_cue()
@@ -168,7 +169,7 @@ func refresh() -> void:
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
-	screen.body.frozen = screen.delete_confirm_open()
+	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)

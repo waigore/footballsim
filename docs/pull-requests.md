@@ -29,25 +29,25 @@ Base rules for opening and landing PRs (humans and agents).
 | `data-ids` | [CI](../.github/workflows/ci.yml) | No club-by-abbr; UUID players |
 | `skills-isolation` | [CI](../.github/workflows/ci.yml) | Fail if code **and** skills both change |
 | `ai-bench-report` | [CI](../.github/workflows/ci.yml) | PR AI paths: hills ≥ baseline; else no-op |
-| `ux-vlm` | [CI](../.github/workflows/ci.yml) | UI paths: desktop wiki shots; VLM; no-op if no UI |
+| `ux-vlm` | [CI](../.github/workflows/ci.yml) | UI paths: completeness; live capture; Evidence SHA-256; VLM |
 | `pr-closing-keywords` | [workflow](../.github/workflows/pr-closing-keywords.yml) | Ban closing keywords + issue ref in title/body |
 
 Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e_smoke.gd`, `tools/smoke/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Docs-only / skills-only OK.
 
-**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. One desktop wiki URL per affected screen (max 11):
+**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` → fail (t1+t2). Evidence URL per screen (`screen_id` in path; ≠ `baseline_url`; SHA-256 = `shots/ux_vlm/<id>.png`):
 
 ```markdown
 ## UX screenshots
 | screen | url |
 |--------|-----|
-| league-hub | https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/… |
+| new-league | https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-prN-new-league.png |
 ```
 
-Missing links or VLM fail → fail. Rubrics: [wiki](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics); YAML `tools/ux_vlm/`.
+Upload CI `ux-vlm-shots` to wiki. Missing/hash/VLM fail → fail. [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics); `tools/ux_vlm/`.
 
-**Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): every **8h** — full suite + 90% + catalogue UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
+**Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **8h** — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
 
-Budgets ([testing.md](testing.md)): `tests` ≤5 min; smoke ≤4 min; `ux-vlm` ≤1 min/10. Squash only; delete branches.
+Budgets ([testing.md](testing.md)): tests ≤5 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; delete branches.
 
 ### Respecting checks
 

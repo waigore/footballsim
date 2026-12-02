@@ -44,6 +44,8 @@ func scoreboard(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: F
 		half_txt = "HALF TIME"
 	elif engine.phase == "full_time":
 		half_txt = "FULL TIME"
+		if bool(engine.abandoned):
+			half_txt = "ABANDONED"
 	elif engine.phase == "et_break":
 		half_txt = "EXTRA TIME"
 	elif engine.phase == "shootout":
@@ -64,16 +66,16 @@ func _possession(p: HudPaint, c: CanvasItem, engine, bar_r: Rect2, panel_bottom:
 	p.text_r(c, bar_r.position.x + bar_r.size.x, panel_bottom + 26, "%d%%" % (100 - pct_a), 11, UiChrome.C_DIM, f_bold)
 
 
-func flags(p: HudPaint, c: CanvasItem, game, touch: bool, f_bold: Font, phase: String = "") -> void:
-	if chip_shown(game.mode, game.fast_mode, game.paused, game.match_time, phase):
+func flags(p: HudPaint, c: CanvasItem, model: HudMatchContext, touch: bool, f_bold: Font, phase: String = "") -> void:
+	if chip_shown(model.mode, model.fast, model.paused, model.match_time, phase):
 		var band := HudLayout.pitch_band(p.vp, touch)
 		var chip_y: float = band.position.y + 6.0 if p.compact() else p.vp.y - 156.0
 		var sw := 226.0
 		var sx := p.vp.x * 0.5 - sw * 0.5
 		var pulse := 0.55 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
 		p.panel(c, Color(0.03, 0.05, 0.06, 0.82), Rect2(sx, chip_y, sw, 26), 6, Color(1, 1, 1, 0.10))
-		p.text_c(c, p.vp.x * 0.5, chip_y + 18.0, sim_chip_label(game.mode), 11, Color(0.62, 0.82, 0.86, pulse), f_bold)
-	if game.replay_banner > 0.0:
+		p.text_c(c, p.vp.x * 0.5, chip_y + 18.0, sim_chip_label(model.mode), 11, Color(0.62, 0.82, 0.86, pulse), f_bold)
+	if model.replay_banner > 0.0:
 		var ry: float = HudLayout.scoreboard_rect(p.vp).end.y + 34
 		var rw := 126.0
 		var rxp := p.vp.x * 0.5 - rw * 0.5
@@ -100,7 +102,7 @@ func _badge(p: HudPaint, c: CanvasItem, engine, r: Rect2, t: int, f_bold: Font) 
 	p.text(c, Vector2(r.position.x + r.size.x * 0.5 - w * 0.5, r.position.y + r.size.y * 0.62), code, 17, col, f_bold)
 
 
-func meta(p: HudPaint, c: CanvasItem, engine, game, touch: bool, mouse: Vector2, f_bold: Font, f_med: Font) -> void:
+func meta(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, touch: bool, mouse: Vector2, f_bold: Font, f_med: Font) -> void:
 	if touch or p.compact():
 		return
 	var x := 24.0
@@ -112,11 +114,12 @@ func meta(p: HudPaint, c: CanvasItem, engine, game, touch: bool, mouse: Vector2,
 	var city: String = engine.venue_city().to_upper()
 	UiChrome.wordmark(c, Vector2(x + 14, y + 16), 13, f_bold)
 	p.text(c, Vector2(x + 14, y + 33), "%s  ·  %s" % [venue, city], 13, UiChrome.C_TEXT, f_bold)
-	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_line(game, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)
+	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_line(model.billing, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)
 	p.text(c, Vector2(x + 14, y + 60), "REFEREE", 9, UiChrome.C_DIM, f_bold)
 	p.text(c, Vector2(x + 70, y + 60), engine.referee_name, 10, UiChrome.C_TEXT, f_bold)
 	var btn := Rect2(x + 12, y + 68, 262, 20)
-	var dead: bool = MatchBilling.league_watch(game)
+	var dead: bool = model.billing is MatchBilling \
+		and not (model.billing as MatchBilling).friendly
 	var hovered := not dead and btn.has_point(mouse)
 	var fill: Color = UiChrome.C_PANEL_LIGHT if hovered else Color(0.05, 0.07, 0.09, 0.92)
 	if dead:
@@ -132,18 +135,16 @@ func meta(p: HudPaint, c: CanvasItem, engine, game, touch: bool, mouse: Vector2,
 		p.add_button("teams", btn, "CHANGE TEAMS", "T")
 
 
-static func billing_name(game, engine) -> String:
-	var binding = game.get("billing") if game != null else null
+static func billing_name(binding: Variant, engine: MatchEngine) -> String:
 	if binding is MatchBilling:
 		return (binding as MatchBilling).chrome_name()
 	var home: Dictionary = engine.teams[0]["data"]
 	return str(home.get("competition_short", MatchBilling.FRIENDLY))
 
 
-static func billing_line(game: Variant, engine: Variant) -> String:
-	var binding = game.get("billing") if game != null else null
+static func billing_line(binding: Variant, engine: MatchEngine) -> String:
 	if not (binding is MatchBilling):
-		return billing_name(game, engine)
+		return billing_name(binding, engine)
 	var round := (binding as MatchBilling).round_label()
 	var name := (binding as MatchBilling).chrome_name()
 	return name if round == "" else "%s  ·  %s" % [name, round]

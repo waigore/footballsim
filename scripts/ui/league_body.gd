@@ -181,7 +181,7 @@ func _settle_doors() -> void:
 		var rect: Rect2 = item["rect"]
 		_door_at(_door(used), Rect2(rect.position, rect.size), item)
 		used += 1
-	_hide_from(_doors, used)
+	BoardPool.hide_tail(_doors, used)
 	used = 0
 	for item in pinned:
 		var rect: Rect2 = item["rect"]
@@ -189,7 +189,7 @@ func _settle_doors() -> void:
 		pin["pinned"] = true
 		_door_at(_pinned_door(used), Rect2(rect.position - position, rect.size), pin)
 		used += 1
-	_hide_from(_pinned_doors, used)
+	BoardPool.hide_tail(_pinned_doors, used)
 	_sync_layer()
 
 
@@ -298,8 +298,3 @@ func _pinned_door(index: int) -> Control:
 		add_child(door)
 		_pinned_doors.append(door)
 	return _pinned_doors[index] as Control
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false

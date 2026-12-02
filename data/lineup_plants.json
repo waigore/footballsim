@@ -58,6 +58,38 @@
       "overrides": {"check_saved": true}
     },
     {
+      "name": "keeperless_slot_drift",
+      "expected": ["C-LINEUP-03"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left) SELECT id, 'PL', club_id, 'injury', 'knock', 10, 0 FROM player WHERE club_id = ? AND role = 'GK';",
+          "binds": ["club"]
+        },
+        {
+          "sql": "UPDATE player SET ord = 1000 WHERE club_id = ? AND role = 'GK';",
+          "binds": ["club"]
+        },
+        {
+          "sql": "UPDATE player SET ord = 999 WHERE id = (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' ORDER BY def ASC LIMIT 1);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "keeperless"}
+    },
+    {
+      "name": "short_kickoff",
+      "expected": ["C-LINEUP-05"],
+      "scope": "xi",
+      "sql": [
+        {
+          "sql": "UPDATE player SET squad = 'bench' WHERE id IN (SELECT id FROM player WHERE club_id = ? AND squad = 'starters' ORDER BY ord DESC LIMIT 5);",
+          "binds": ["club"]
+        }
+      ],
+      "alloy": {"broken": "short_kickoff"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-LINEUP-01"],
       "scope": "xi",

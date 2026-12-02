@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "pending_penalty_ends",
+      "expected": [
+        "C-CLOCK-01"
+      ],
+      "scope": "tick",
+      "overrides": {
+        "phase": "half_time",
+        "awarded": true,
+        "taken": false,
+        "end_kick": true
+      },
+      "alloy": {
+        "broken": "pending_penalty_ends"
+      }
+    },
+    {
+      "name": "award_never_taken",
+      "expected": [
+        "C-CLOCK-01"
+      ],
+      "scope": "tick",
+      "overrides": {
+        "phase": "full_time",
+        "awarded": true,
+        "taken": false,
+        "end_kick": false
+      },
+      "alloy": {
+        "broken": "award_never_taken"
+      }
+    },
+    {
+      "name": "extension_moves_board",
+      "expected": [
+        "C-CLOCK-02"
+      ],
+      "scope": "tick",
+      "overrides": {
+        "extension": true,
+        "clock": 2760.0,
+        "limit": 2750.0,
+        "added": 50.0,
+        "extension_added": 40.0
+      },
+      "alloy": {
+        "broken": "extension_moves_board"
+      }
+    },
+    {
+      "name": "extension_ends_early",
+      "expected": [
+        "C-CLOCK-02"
+      ],
+      "scope": "tick",
+      "overrides": {
+        "extension": true,
+        "clock": 2740.0,
+        "limit": 2750.0,
+        "added": 40.0,
+        "extension_added": 40.0
+      }
+    },
+    {
+      "name": "rebound_goal",
+      "expected": [
+        "C-CLOCK-03"
+      ],
+      "scope": "period_end",
+      "overrides": {
+        "phase": "full_time",
+        "taken": true,
+        "completion": "touch",
+        "goal_by_taker": true,
+        "kickoff_after": false
+      },
+      "alloy": {
+        "broken": "rebound_goal"
+      }
+    },
+    {
+      "name": "kickoff_after_goal",
+      "expected": [
+        "C-CLOCK-03"
+      ],
+      "scope": "period_end",
+      "overrides": {
+        "phase": "half_time",
+        "taken": true,
+        "completion": "goal",
+        "goal_by_taker": true,
+        "kickoff_after": true
+      },
+      "alloy": {
+        "broken": "kickoff_after_goal"
+      }
+    },
+    {
+      "name": "no_completion",
+      "expected": [
+        "C-CLOCK-03"
+      ],
+      "scope": "period_end",
+      "overrides": {
+        "phase": "full_time",
+        "taken": true,
+        "completion": ""
+      }
+    },
+    {
+      "name": "second_touch_goal",
+      "expected": [
+        "C-CLOCK-04"
+      ],
+      "scope": "period_end",
+      "overrides": {
+        "phase": "full_time",
+        "taken": true,
+        "second_touch": true,
+        "completion": "goal",
+        "goal_by_taker": true
+      },
+      "alloy": {
+        "broken": "second_touch_goal"
+      }
+    },
+    {
+      "name": "control_noop",
+      "expected": [
+        "C-CLOCK-01"
+      ],
+      "scope": "tick",
+      "miss": true,
+      "overrides": {}
+    }
+  ]
+}

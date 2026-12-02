@@ -167,3 +167,17 @@ func _visible_lines(card: ResultCard) -> Array:
 		if (node as Control).visible:
 			out.append(node)
 	return out
+
+func test_a_forfeit_result_card_names_the_forfeit() -> void:
+	var fx := _fixture(true)
+	fx["result_kind"] = "forfeit"
+	var card := ResultCard.new()
+	add_child(card)
+	card.show_result(fx, fx.get("events", []))
+	assert_eq((card._kick as Label).text, "FORFEIT", "the card kept the full-time kick label")
+	var plain := ResultCard.new()
+	add_child(plain)
+	plain.show_result(_fixture(true), _fixture(true).get("events", []))
+	assert_eq((plain._kick as Label).text, "FT", "a normal result lost its whistle label")
+	card.queue_free()
+	plain.queue_free()

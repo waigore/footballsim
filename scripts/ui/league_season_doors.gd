@@ -2,14 +2,23 @@ class_name LeagueSeasonDoors
 extends RefCounted
 
 
-static func continue_day(screen) -> void:
+static func continue_day(screen) -> LeagueBusyJob:
 	if screen.mode == screen.MODE_REPORT:
 		leave_results(screen)
-		return
+		return null
 	if screen.season == null or screen.season.finishing:
 		screen.refresh()
-		return
-	var result: Dictionary = screen.season.advance()
+		return null
+	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(screen.season)
+	if job == null:
+		screen.refresh()
+		return null
+	screen.set("busy_finish", func(finished: LeagueBusyJob) -> void: finish_continue(screen, finished))
+	return job
+
+
+static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
+	var result: Dictionary = job.result if job.result is Dictionary else {}
 	var played: Array = result.get("played", [])
 	if str(result.get("status", "")) == "complete" or bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
@@ -50,6 +59,9 @@ static func leave_results(screen: LeagueScreen) -> void:
 
 
 static func request_watch(screen, watch: Dictionary) -> void:
+	if bool(watch.get("short", false)):
+		screen.pages.show_report(str(watch["fixture_id"]))
+		return
 	screen.match_requested.emit(str(watch["home"]), str(watch["away"]), str(watch["fixture_id"]))
 
 

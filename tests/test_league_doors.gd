@@ -46,6 +46,15 @@ func _hub() -> void:
 
 	screen.visible = true
 
+
+func _settle() -> void:
+	for i in range(4):
+		await get_tree().process_frame
+		if not screen.busy:
+			return
+	LeagueBusy.run_to_end(screen)
+	await get_tree().process_frame
+
 func _fixture(watched: int = 0) -> Dictionary:
 	for fx in season.record.fixtures.all():
 		if str(fx["status"]) == "pending":
@@ -69,6 +78,7 @@ func test_enter_continues_the_hub_and_escape_walks_it_back() -> void:
 	_hub()
 	screen.nav.clear()
 	assert_true(screen.key(KEY_ENTER), "Enter did not press Continue")
+	await _settle()
 	assert_ne(screen.mode, LeagueScreen.MODE_HUB, "Continue left the hub without settling")
 
 	screen.mode = LeagueScreen.MODE_HUB
@@ -143,6 +153,7 @@ func test_the_simple_doors_reach_the_surface_and_the_season() -> void:
 func test_continue_settles_a_day_and_opens_the_roundup() -> void:
 	_hub()
 	screen.click("continue")
+	await _settle()
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the settled day did not show its roundup")
 	assert_false((screen.state.roundup as Array).is_empty(), "the roundup is empty")
 
@@ -153,6 +164,7 @@ func test_continue_opens_a_pending_watch_before_settling() -> void:
 	_hub()
 	var fx := _fixture(1)
 	screen.click("continue")
+	await _settle()
 	assert_eq(asked, [str(fx["id"])], "Continue did not open the watched fixture")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a pending watch left the hub")
 
@@ -160,11 +172,13 @@ func test_continue_is_inert_without_a_season_or_while_finishing() -> void:
 	screen.season = null
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.click("continue")
+	await _settle()
 	assert_null(screen.season, "Continue invented a season")
 	_hub()
 	var before := str(season.state()["date"])
 	season.finishing = true
 	screen.click("continue")
+	await _settle()
 	assert_eq(str(season.state()["date"]), before, "Continue moved the clock while finishing")
 	season.finishing = false
 
@@ -172,6 +186,7 @@ func test_continue_is_inert_without_a_season_or_while_finishing() -> void:
 	screen.mode = LeagueScreen.MODE_REPORT
 	screen.nav.clear()
 	screen.click("continue")
+	await _settle()
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a root Results reading did not land on the hub")
 
 func test_a_fixture_row_watches_starts_or_opens_a_report() -> void:
@@ -387,3 +402,25 @@ func test_market_and_save_doors_answer_through_the_hub() -> void:
 	screen.season = held
 	screen.click("deal:")
 	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "an empty deal id left the news sheet")
+
+
+func test_a_short_watch_opens_the_report_instead_of_a_match() -> void:
+	asked = []
+	screen.match_requested.connect(func(home: String, away: String, fixture_id: String) -> void:
+		asked.append(fixture_id))
+	_hub()
+	var fx := _fixture(1)
+	var club := str(fx["away_club_id"])
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club]):
+		ids.append(str(row["id"]))
+	for i in range(ids.size() - 1, 5, -1):
+		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
+	PLRepository.shared().invalidate()
+	LeagueSeasonDoors.press_fixture(screen, str(fx["id"]))
+	await _settle()
+	assert_eq(asked, [], "a short fixture opened a live match")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a short fixture did not open its report")
+	for id in ids:
+		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
+	PLRepository.shared().invalidate()

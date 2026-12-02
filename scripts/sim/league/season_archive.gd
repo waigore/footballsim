@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const LIVE_TABLES := [
-	"league_fixture", "league_table", "league_player_stat", "league_absence",
+	"league_fixture", "league_table", "league_player_stat",
 	"league_discipline", "match_event", "goal_highlight", "cup_round", "cup_tie",
 ]
 
@@ -44,10 +44,6 @@ static func clear_live(season: LeagueSeason) -> bool:
 		return false
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for table in LIVE_TABLES:
-		if table == "league_absence":
-			PLDatabase.execute("DELETE FROM league_absence WHERE kind = ?;",
-				[SeasonAvailability.KIND_INJURY])
-			continue
 		PLDatabase.execute("DELETE FROM %s;" % table)
 	PLDatabase.transaction("COMMIT;")
 	BanScope.rescope_leagues_all()

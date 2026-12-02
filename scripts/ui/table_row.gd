@@ -123,7 +123,7 @@ func _place_form(item: Dictionary, places: Dictionary, base: float, origin: Vect
 		panel.position = Vector2(right - float(marks.size() - i) * pitch + LeagueFormColumns.GAP,
 			top)
 		panel.size = Vector2(LeagueFormColumns.PIP, box)
-		panel.add_theme_stylebox_override("panel", _box(colour, 3, colour, 0))
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(colour, 3, colour, 0))
 		label.visible = true
 		label.text = mark
 		label.position = Vector2.ZERO
@@ -162,14 +162,3 @@ func _pip(index: int) -> Dictionary:
 		add_child(panel)
 		_pips.append({"panel": panel, "label": label})
 	return _pips[index] as Dictionary
-
-
-
-static func _box(fill: Color, radius: int, edge: Color, width: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	if width > 0:
-		box.border_color = edge
-		box.set_border_width_all(width)
-	return box

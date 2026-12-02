@@ -379,6 +379,122 @@ jobs:
         run: python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
 
 
+  match-clock-constraints-lint:
+    name: match-clock-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_match_clock_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_match_clock_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_match_clock_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_match_clock_constraints.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_match_clock_constraints.py --alloy tools/formal/match_clock/model.als
+
+
+  handball-constraints-lint:
+    name: handball-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_handball_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_handball_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_handball_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_handball_constraints.py --oracle scripts/sim/match_engine/handball_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_handball_constraints.py --alloy tools/formal/handball/model.als
+
+
+  added-time-constraints-lint:
+    name: added-time-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_added_time_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_added_time_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_added_time_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_added_time_constraints.py --oracle scripts/sim/match_engine/added_time_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
+
+
+  fouls-constraints-lint:
+    name: fouls-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_fouls_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_fouls_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_fouls_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_fouls_constraints.py --oracle scripts/sim/match_engine/fouls_constraints.gd
+
+      - name: Check the Alloy model declares every tier-C id
+        run: python tools/check_fouls_constraints.py --alloy tools/formal/fouls/model.als
+
+
   tools-hygiene:
     name: tools-hygiene
     runs-on: ubuntu-latest
@@ -792,12 +908,11 @@ jobs:
           (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
         run: godot --headless --path . --script res://tools/smoke/all_leagues.gd
 
-  # UX visual VLM gate: no-op when no UI paths change; else require PR-body
-  # desktop wiki screenshot URLs and grade them (≤10 images / ~1 min).
+  # UX visual VLM gate: completeness + live Godot capture + Evidence SHA-256 + VLM.
   ux-vlm:
     name: ux-vlm
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 12
     if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
@@ -818,6 +933,7 @@ jobs:
               - 'fonts/**'
             tool:
               - 'tools/ux_vlm/**'
+              - 'tools/ux_catalogue_shots.gd'
 
       - name: Skip (no UI paths)
         if: steps.filter.outputs.ui != 'true' && steps.filter.outputs.tool != 'true'
@@ -847,6 +963,48 @@ jobs:
           gh pr view "${{ github.event.pull_request.number }}" --json body \
             --jq .body > /tmp/pr_body.md
 
+      - name: Setup Godot
+        if: steps.filter.outputs.ui == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and install xvfb
+        if: steps.filter.outputs.ui == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          godot --headless --path . --import --quit
+
+      - name: Live-capture affected screens
+        if: steps.filter.outputs.ui == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p shots/ux_vlm
+          AFFECTED="$(python tools/ux_vlm/pr_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --list-affected)"
+          if [ -z "${AFFECTED}" ]; then
+            echo "No gradeable screens — skip capture."
+            exit 0
+          fi
+          echo "Capturing: ${AFFECTED}"
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+            godot --path . --resolution 1600x900 \
+              --script res://tools/ux_catalogue_shots.gd \
+              -- --screens="${AFFECTED}"
+
+      - name: Upload live captures
+        if: always() && steps.filter.outputs.ui == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-vlm-shots
+          path: shots/ux_vlm/
+          if-no-files-found: ignore
+
       - name: Run UX VLM PR gate
         if: steps.filter.outputs.ui == 'true'
         env:
@@ -857,4 +1015,5 @@ jobs:
           set -euo pipefail
           python tools/ux_vlm/pr_gate.py \
             --base "origin/${{ github.base_ref }}" \
-            --pr-body @/tmp/pr_body.md
+            --pr-body @/tmp/pr_body.md \
+            --shots-dir shots/ux_vlm

@@ -5,7 +5,7 @@ extends RefCounted
 const LAYER := 40
 
 var game = null
-var port: HostPort = null
+var port: HudPort = null
 var layer: CanvasLayer = null
 var screen: PreMatchScreen = null
 
@@ -22,7 +22,7 @@ static func mount(host) -> PreMatchHost:
 
 func attach(host) -> void:
 	game = host
-	port = HostPort.new(host)
+	port = HudPort.new(host)
 
 func build() -> void:
 	if layer != null or game == null:

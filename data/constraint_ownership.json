@@ -11,7 +11,11 @@
     "match-report",
     "interest",
     "knockout",
-    "match-phase"
+    "match-phase",
+    "match-clock",
+    "handball",
+    "added-time",
+    "fouls"
   ],
   "facts": [
     {
@@ -80,6 +84,16 @@
       "cited_by": []
     },
     {
+      "id": "C-AVAIL-12",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-13",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
       "id": "C-ROLL-01",
       "owner": "rollover",
       "cited_by": [
@@ -111,6 +125,11 @@
     },
     {
       "id": "C-LINEUP-04",
+      "owner": "lineup",
+      "cited_by": []
+    },
+    {
+      "id": "C-LINEUP-05",
       "owner": "lineup",
       "cited_by": []
     },
@@ -178,6 +197,20 @@
     },
     {
       "id": "C-SUB-05",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
+      "id": "C-SUB-06",
+      "owner": "substitutions",
+      "cited_by": [
+        "lineup"
+      ]
+    },
+    {
+      "id": "C-SUB-07",
       "owner": "substitutions",
       "cited_by": [
         "lineup"
@@ -659,6 +692,16 @@
       "cited_by": []
     },
     {
+      "id": "C-MATCH-25",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-26",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
       "id": "C-INT-01",
       "owner": "interest",
       "cited_by": []
@@ -781,6 +824,101 @@
     {
       "id": "C-PHASE-11",
       "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-12",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-13",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-01",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-02",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-03",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-CLOCK-04",
+      "owner": "match-clock",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-01",
+      "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-02",
+      "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-HANDBALL-03",
+      "owner": "handball",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-01",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-02",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-03",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-04",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-05",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-06",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-01",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-02",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-03",
+      "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-FOUL-04",
+      "owner": "fouls",
       "cited_by": []
     }
   ]

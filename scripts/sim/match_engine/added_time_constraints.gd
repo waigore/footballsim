@@ -1,0 +1,145 @@
+class_name AddedTimeConstraints
+extends ConstraintDomain
+
+
+const DEFERRED := []
+const SCOPES := ["credit", "board"]
+const DOMAIN := "added_time"
+
+const CATALOG := ["goal", "injury", "card", "substitution", "significant_restart"]
+const ROUTINE_RESTARTS := ["throw_in", "corner", "free_kick", "goal_kick", "kickoff"]
+
+const ID_CATALOG := "C-ADDED-01"
+const ID_BOOKED := "C-ADDED-02"
+const ID_INJURY := "C-ADDED-03"
+const ID_GOAL := "C-ADDED-04"
+const ID_SUB := "C-ADDED-05"
+const ID_BOARD := "C-ADDED-06"
+
+const FIRST_BASE := 20.0
+const FIRST_RAND := 50.0
+const FIRST_PER := 4.0
+const FIRST_CAP := 100.0
+const SECOND_BASE := 90.0
+const SECOND_RAND := 90.0
+const SECOND_PER := 8.0
+const SECOND_CAP := 120.0
+const EPSILON := 0.001
+
+static var enabled := false
+static var assert_on_breach := false
+static var _log: Array = []
+
+
+static func audit(scope: String, record: Dictionary) -> Dictionary:
+	if not SCOPES.has(scope):
+		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	var found: Array = []
+	if scope == "board":
+		found.append_array(_board(record))
+	else:
+		found.append_array(_catalog(record))
+		found.append_array(_booked(record))
+		found.append_array(_injury(record))
+		found.append_array(_goal(record))
+		found.append_array(_substitution(record))
+	return _finish(scope, found)
+
+
+static func catalog_has(cause: String) -> bool:
+	return CATALOG.has(cause)
+
+
+static func board_of(half: int, count: int, jitter: float) -> float:
+	if half == 1:
+		return FIRST_BASE + jitter + minf(FIRST_CAP, float(count) * FIRST_PER)
+	return SECOND_BASE + jitter + minf(SECOND_CAP, float(count) * SECOND_PER)
+
+
+static func _catalog(record: Dictionary) -> Array:
+	var cause := str(record.get("cause", ""))
+	if bool(record.get("credited", false)) and not CATALOG.has(cause):
+		return [breach(ID_CATALOG, "a %s credited the board" % cause)]
+	return []
+
+
+static func _booked(record: Dictionary) -> Array:
+	if str(record.get("cause", "")) != "card":
+		return []
+	var kind := str(record.get("restart", ""))
+	if kind != "free_kick" and kind != "penalty":
+		return []
+	if bool(record.get("credited", false)):
+		return []
+	return [breach(ID_BOOKED, "a booked foul earned no credit")]
+
+
+static func _injury(record: Dictionary) -> Array:
+	if str(record.get("cause", "")) != "injury":
+		return []
+	if bool(record.get("credited", false)):
+		return []
+	return [breach(ID_INJURY, "an injury earned no credit")]
+
+
+static func _goal(record: Dictionary) -> Array:
+	var cause := str(record.get("cause", ""))
+	if cause == "goal" and not bool(record.get("credited", false)):
+		return [breach(ID_GOAL, "a goal earned no credit")]
+	if cause == "kickoff" and bool(record.get("credited", false)):
+		return [breach(ID_GOAL, "a kickoff credited the board")]
+	return []
+
+
+static func _substitution(record: Dictionary) -> Array:
+	if str(record.get("cause", "")) != "substitution":
+		return []
+	if bool(record.get("credited", false)):
+		return []
+	if bool(record.get("injury", false)):
+		return []
+	return [breach(ID_SUB, "a substitution earned no credit")]
+
+
+static func _board(record: Dictionary) -> Array:
+	var half := int(record.get("half", 0))
+	if half != 1 and half != 2:
+		return [breach(ID_BOARD, "a regulation board used half %d" % half)]
+	var count := int(record.get("count", 0))
+	if count < 0:
+		return [breach(ID_BOARD, "a board carried %d credits" % count)]
+	var rand_max := FIRST_RAND if half == 1 else SECOND_RAND
+	var jitter := float(record.get("random", 0.0))
+	var found: Array = []
+	if jitter < 0.0 or jitter > rand_max:
+		found.append(breach(ID_BOARD, "the random band %.2f sits outside 0..%.2f" % [jitter, rand_max]))
+	var expected := board_of(half, count, jitter)
+	if absf(float(record.get("added", 0.0)) - expected) > EPSILON:
+		found.append(breach(ID_BOARD, "the board read %.2f, formula %.2f" % [
+			float(record.get("added", 0.0)), expected]))
+	return found
+
+
+static func checked_ids() -> Array:
+	return [ID_CATALOG, ID_BOOKED, ID_INJURY, ID_GOAL, ID_SUB, ID_BOARD]
+
+
+static func registry_counts() -> Dictionary:
+	return ConstraintRegistry.counts("added_time")
+
+
+static func breaches() -> Array:
+	return _log.duplicate(true)
+
+
+static func clear() -> void:
+	_log.clear()
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	var unique := ConstraintBreaches.unique(found)
+	if not unique.is_empty():
+		_log = ConstraintRegistry.merge(_log, unique)
+		if assert_on_breach and OS.is_debug_build():
+			assert(false, "added-time constraint breach: %s" % JSON.stringify(unique[0]))
+	return ConstraintRegistry.report(scope, unique, registry_counts())

@@ -239,7 +239,11 @@ func _place_news(geo: Dictionary) -> void:
 		10,
 		maxf(rect.size.x - 130.0, 0.0)
 	)
-	var lines := wrap_text(str(news.get("line", "")), rect.size.x - 190.0, NEWS_LINES, 11)
+	var notice := str(sheet.view.get("floor_notice", ""))
+	var body := str(news.get("line", ""))
+	if notice != "":
+		body = "%s  %s" % [notice, body]
+	var lines := wrap_text(body, rect.size.x - 190.0, NEWS_LINES, 11)
 	for i in range(NEWS_LINES):
 		var line: Label = _news_lines[i]
 		line.visible = i < lines.size()

@@ -6,7 +6,7 @@ const SHEET_LAYER := 30
 const CONFIRM_LAYER := 40
 
 var game = null
-var port: HostPort = null
+var port: HudPort = null
 var match_port: MatchPort = null
 var bus: UiBus = null
 var layer: CanvasLayer = null
@@ -19,7 +19,7 @@ var actions: MenuHostActions = null
 
 func attach(main_node) -> void:
 	game = main_node
-	port = HostPort.new(main_node)
+	port = HudPort.new(main_node)
 	match_port = MatchPort.new(main_node)
 	bus = UiBus.make()
 	layer = CanvasLayer.new()

@@ -14,7 +14,9 @@ one competition (`C-AVAIL-01`); an injury is body-wide (`C-AVAIL-02`); the
 briefing's OUT list is the rows that apply (`C-AVAIL-03`); AUTO and WATCH settle
 through one function (`C-AVAIL-04`); and the season boundary is
 `C-AVAIL-05`, which cites the rollover order from `C-ROLL-02` rather than
-restating it.
+restating it. Every calendar advance heals each open injury by the elapsed days
+times its recovery rate, across the season boundary as well (`C-AVAIL-12`), and
+its return date always follows the live days left (`C-AVAIL-13`).
 
 Tiers name the proof that owns the predicate:
 
@@ -30,13 +32,15 @@ Tiers name the proof that owns the predicate:
 | C-AVAIL-02 | An injury is body-wide: an injured player is unavailable in every competition. | A, B, C |
 | C-AVAIL-03 | The OUT list equals the rows that apply: every applicable injury or competition ban appears once, and nothing else is listed. | A, B |
 | C-AVAIL-04 | AUTO and WATCH settle the same event set through one settle function, so the same well-formed absence rows result. | A |
-| C-AVAIL-05 | After a season boundary, suspension rows survive with their matches left, injury rows are gone, and league_discipline is empty. | A, C |
+| C-AVAIL-05 | After a season boundary, suspension rows survive with their matches left, injury rows survive with their remaining days, and league_discipline is empty. | A, B, C |
 | C-AVAIL-06 | Only a domestic league applies the yellow accumulation table: a yellow-total ban is booked in a domestic league, never in a domestic cup, supercup or UEFA competition. | A, B, C |
 | C-AVAIL-07 | Every domestic league reads the house yellow cut-offs against its own length: the fifteen-card cut-off is that league's last scheduled matchday, and no earlier cut-off passes it. | A, B, C |
 | C-AVAIL-08 | No stranded ban: every pending suspension row names a competition the player's club plays, or is due to lapse at the next boundary; no row survives a boundary that no fixture can serve. | A, B, C |
 | C-AVAIL-09 | A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count. | A, B, C |
 | C-AVAIL-10 | Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture. | A, B, C |
 | C-AVAIL-11 | An accumulation ban stays in its association; a red or second-yellow ban may cross one. | A, B, C |
+| C-AVAIL-12 | Every calendar advance heals each open injury by the elapsed days times its recovery rate, including a tick whose span crosses a season boundary, and deletes a row whose remaining days reach zero in that same tick. | A, B, C |
+| C-AVAIL-13 | An injury's live return date is the save date plus its remaining days, and the player is available again once a heal tick reaches that return date. | A, B, C |
 
 ## The house yellow table
 
@@ -69,8 +73,8 @@ after `SeasonArchive.clear_live`.
 The named exceptions are not breaches. A suspension names exactly one
 competition, so it never empties another competition's XI. An injury has no
 competition of its own, so it empties every XI. The boundary keeps suspension
-rows (with their `matches_left`) and removes injury rows and every
-`league_discipline` row.
+rows (with their `matches_left`) and open injury rows (with their `days_left`)
+and removes every `league_discipline` row.
 
 ## Plant corpus
 

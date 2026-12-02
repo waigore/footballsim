@@ -50,11 +50,12 @@ func settle(items: Array) -> void:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
 			"choice", "chip":
-				_chip_at(_chip(chips), rect, str(item.get("label", "")),
-					bool(item.get("selected", false)))
+				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
+					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
 				chips += 1
 			"stepper":
-				_chip_at(_chip(chips), rect, str(item.get("label", "")), false)
+				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
+					str(item.get("label", "")), false, CHIP_RADIUS)
 				chips += 1
 			"door":
 				_door_at(_door(doors), rect, str(item.get("label", "")),
@@ -64,12 +65,14 @@ func settle(items: Array) -> void:
 				fielded = true
 				_field_at(rect, str(item.get("value", "")))
 			"caption":
-				var caption := _text(_captions, captions, "Caption", CAPTION_SIZE, true, &"dim")
+				var caption := BoardPool.leaf(_captions, self, captions, "Caption",
+					CAPTION_SIZE, true, &"dim")
 				captions += 1
 				WikiText.fill(caption, str(item.get("label", "")),
 					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
 			"note":
-				var note := _text(_notes, notes, "Note", NOTE_SIZE, false, &"soft")
+				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false,
+					&"soft")
 				notes += 1
 				WikiText.fill(note, str(item.get("label", "")),
 					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
@@ -80,32 +83,14 @@ func settle(items: Array) -> void:
 				_leader_at(_leader(leaders), rect, item["row"] as Dictionary, int(item["rank"]))
 				leaders += 1
 	_field.visible = fielded
-	_hide_from(_chips, chips)
-	_hide_from(_doors, doors)
-	_hide_from(_captions, captions)
-	_hide_from(_notes, notes)
+	BoardPool.hide_tail(_chips, chips)
+	BoardPool.hide_tail(_doors, doors)
+	BoardPool.hide_tail(_captions, captions)
+	BoardPool.hide_tail(_notes, notes)
 	for i in range(days, _days.size()):
 		(_days[i] as Dictionary)["panel"].visible = false
 	for i in range(leaders, _leaders.size()):
 		(_leaders[i] as Dictionary)["root"].visible = false
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
-
-
-func _chip(index: int) -> Panel:
-	while _chips.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Chip%d" % _chips.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", CHIP_SIZE, true, UiTheme.color(&"soft"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(panel)
-		_chips.append(panel)
-	return _chips[index] as Panel
 
 
 func _door(index: int) -> Panel:
@@ -121,24 +106,13 @@ func _door(index: int) -> Panel:
 	return _doors[index] as Panel
 
 
-func _text(pool: Array, index: int, node_name: String, px: int, bold: bool,
-		ink: StringName) -> Label:
-	while pool.size() <= index:
-		var label := WikiText.label(self, "%s%d" % [node_name, pool.size()], px, bold,
-			UiTheme.color(ink))
-		pool.append(label)
-	var out: Label = pool[index]
-	out.visible = true
-	return out
-
-
 func _day(index: int) -> Dictionary:
 	while _days.size() <= index:
 		var panel := Panel.new()
 		panel.name = "Day%d" % _days.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel",
-			_box(UiTheme.color(&"panel"), CHIP_RADIUS, UiTheme.color(&"border")))
+			BoardPool.plate(UiTheme.color(&"panel"), CHIP_RADIUS, UiTheme.color(&"border")))
 		add_child(panel)
 		_days.append({
 			"panel": panel,
@@ -166,28 +140,13 @@ func _leader(index: int) -> Dictionary:
 	return _leaders[index] as Dictionary
 
 
-func _chip_at(panel: Panel, rect: Rect2, text: String, on: bool) -> void:
-	panel.visible = true
-	panel.position = rect.position
-	panel.size = rect.size
-	var fill: Color = UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel")
-	var edge: Color = UiTheme.color(&"gold") if on else UiTheme.color(&"border")
-	panel.add_theme_stylebox_override("panel", _box(fill, CHIP_RADIUS, edge))
-	var label := panel.get_node("Text") as Label
-	label.text = text
-	label.position = Vector2.ZERO
-	label.size = rect.size
-	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
-	WikiText.fill_color(label, ink)
-
-
 func _door_at(panel: Panel, rect: Rect2, text: String, primary: bool) -> void:
 	panel.visible = true
 	panel.position = rect.position
 	panel.size = rect.size
 	var fill: Color = UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light")
 	var edge: Color = UiTheme.color(&"gold") if primary else UiTheme.color(&"border")
-	panel.add_theme_stylebox_override("panel", _box(fill, DOOR_RADIUS, edge))
+	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, DOOR_RADIUS, edge))
 	var label := panel.get_node("Text") as Label
 	label.text = text
 	label.position = Vector2.ZERO
@@ -200,7 +159,7 @@ func _field_at(rect: Rect2, value: String) -> void:
 	_field.position = rect.position
 	_field.size = rect.size
 	_field.add_theme_stylebox_override("panel",
-		_box(UiTheme.color(&"panel"), CHIP_RADIUS, UiTheme.color(&"gold")))
+		BoardPool.plate(UiTheme.color(&"panel"), CHIP_RADIUS, UiTheme.color(&"gold")))
 	var typed := _field.get_node("Value") as Label
 	typed.text = value if value != "" else "FILTER TEAMS (TYPE A CLUB)"
 	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
@@ -244,19 +203,6 @@ func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> 
 		club_room), Vector2(club_x, 15.0), maxf(club_room, 0.0))
 	WikiText.right(leader["value"] as Label,
 		str(int(row.get("stat_value", row.get("goals", 0)))), rect.size.x - 10.0, 15.0)
-
-
-func _box(fill: Color, radius: int, edge: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = edge
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 0.0
-	box.content_margin_right = 0.0
-	box.content_margin_top = 0.0
-	box.content_margin_bottom = 0.0
-	return box
 
 
 static func league_marks(leagues: Array) -> String:

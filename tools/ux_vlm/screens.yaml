@@ -11,262 +11,413 @@
 # primary_cta:
 #   labels: exact door labels the grader must find (any one counts)
 #   side:   optional left | center | right — where that door belongs
+# support_paths: pure helpers; covered for completeness; changing them alone
+#                is a ux-vlm no-op (not graded). Shrink-only.
 version: 1
-# Paths that affect every catalogue screen (fonts, shared chrome, root scene).
 shared_paths:
-  - fonts/**
-  - assets/ui/**
-  - scenes/**
-  - ui/**
-  # The glyph atlas density every text surface in the catalogue is drawn at, so a
-  # change here moves all of them (issue #337).
-  - scripts/ui/type_density.gd
+- fonts/**
+- assets/ui/**
+- scenes/**
+- ui/**
+- scripts/ui/type_density.gd
+support_paths:
+- scripts/ui/type_density.gd
+- scripts/ui/wiki_text.gd
+- scripts/ui/ui_theme.gd
+- scripts/ui/ui_chrome.gd
+- scripts/ui/date_overlay.gd
+- scripts/ui/sheet_pointer.gd
+- scripts/ui/sheet_row.gd
+- scripts/ui/league_busy.gd
+- scripts/ui/league_text_field.gd
+- scripts/ui/state/shell_ui_state.gd
 screens:
-  - id: main-menu
-    title: Main menu
-    kind: flow
-    primary_cta:
-      labels: [START SIM]
-    scripts:
-      - scripts/ui/menu_screen.gd
-      - scripts/ui/menu_layout.gd
-      - scripts/ui/menu_stills.gd
-      - scripts/ui/menu_host.gd
-      - ui/components/menu_door.gd
-      - scripts/ui/app_shell.gd
-      - scripts/ui/app_shell_input.gd
-      - scripts/ui/app_shell_paint.gd
-      - scripts/ui/app_shell_nav.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
-  - id: settings
-    title: Settings
-    kind: browse
-    scripts:
-      - scripts/ui/settings_screen.gd
-      - scripts/ui/app_shell.gd
-      - scripts/ui/app_shell_input.gd
-      - scripts/ui/app_shell_paint.gd
-      - scripts/ui/app_shell_nav.gd
-      # The one shared reading size and density floor for every non-match sheet
-      # (#803): a change here moves the type on this surface.
-      - scripts/ui/chrome_density.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-settings-1600.jpg
-  - id: fixture-picker
-    title: Fixture picker
-    kind: flow
-    primary_cta:
-      labels: [KICK OFF]
-    scripts:
-      - scripts/ui/team_select.gd
-      - scripts/ui/picker_view.gd
-      - scripts/ui/picker_view_layout.gd
-      - scripts/ui/leaf_text.gd
-      - ui/components/picker_door.gd
-      - ui/components/picker_card.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
-  - id: pre-match
-    title: Pre-match briefing
-    kind: flow
-    primary_cta:
-      labels: [KICK OFF, CONTINUE]
-    scripts:
-      - scripts/ui/pre_match.gd
-      - scripts/ui/pre_match_view.gd
-      - scripts/ui/pre_match_side.gd
-      - scripts/ui/leaf_text.gd
-      - scripts/ui/pre_match_host.gd
-      - scripts/ui/pre_match_model.gd
-      - scripts/ui/pre_match_pitch.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-f10-prematch.png
-  - id: match-hud
-    title: Match HUD
-    kind: overlay
-    scripts:
-      - scripts/ui/hud.gd
-      - scripts/ui/hud_chrome.gd
-      - scripts/ui/hud_layout.gd
-      - scripts/ui/hud_paint.gd
-      - scripts/ui/hud_top_band.gd
-      - scripts/ui/hud_controls_band.gd
-      - scripts/ui/hud_banners_band.gd
-      - scripts/ui/hud_roster_band.gd
-      - scripts/ui/hud_commentary.gd
-      - scripts/ui/hud_managers.gd
-      - scripts/ui/hud_player_card.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hud-1600.jpg
-  - id: match-hud-hidden
-    title: Match HUD hidden
-    kind: overlay
-    scripts:
-      - scripts/ui/hud.gd
-      - scripts/ui/hud_chrome.gd
-      - scripts/ui/hud_layout.gd
-      - scripts/ui/hud_paint.gd
-      - scripts/ui/hud_roster_band.gd
-      - scripts/ui/hud_top_band.gd
-      - scripts/ui/hud_controls_band.gd
-      - scripts/ui/hud_banners_band.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
-  - id: league-hub
-    title: League hub
-    kind: flow
-    primary_cta:
-      labels: [CONTINUE]
-      side: right
-    scripts:
-      - scripts/ui/league_screen.gd
-      - scripts/ui/league_screen_pages.gd
-      - scripts/ui/league_screen_input.gd
-      - scripts/ui/league_host.gd
-      - scripts/ui/state/ui_bus.gd
-      - scripts/ui/state/league_ui_state.gd
-      - scripts/ui/league_watch.gd
-      - scripts/ui/league_body.gd
-      - scripts/ui/league_pinned.gd
-      - scripts/ui/league_view.gd
-      - scripts/ui/league_chrome.gd
-      - scripts/ui/league_panel.gd
-      - scripts/ui/league_sheet.gd
-      - scripts/ui/league_plan_sheet.gd
-      - scripts/ui/league_doors.gd
-      - scripts/ui/league_season_doors.gd
-      # The settled day's reading rides the same surface (#326).
-      - scripts/ui/league_report_sheet.gd
-      - scripts/ui/league_report_compact.gd
-      - scripts/ui/league_report_filters.gd
-      # The season's other sheets ride the same surface: its front door (New
-      # League / Load) and the drawer's own readings (Stats, Interest, System),
-      # plus the club long-press menu they raise (#310).
-      - scripts/ui/league_start_sheet.gd
-      - scripts/ui/league_extra.gd
-      - scripts/ui/league_stats_sheet.gd
-      - scripts/ui/stats_board.gd
-      - scripts/ui/league_interest_sheet.gd
-      - scripts/ui/interest_board.gd
-      - scripts/ui/league_field_focus.gd
-      - scripts/ui/league_system.gd
-      - scripts/ui/league_system_actions.gd
-      # The System sheet's Control tree (#514): the board it pools.
-      - scripts/ui/system_board.gd
-      - scripts/ui/interest_menu.gd
-      - scripts/ui/interest_layer.gd
-      # Season-complete podium paint rides the same surface (#240/#260).
-      - scripts/ui/league_podium_sheet.gd
-      # Domestic cups ride the season surface too (#455/#459).
-      - scripts/ui/league_cups_sheet.gd
-      - scripts/ui/league_cup_sheet.gd
-      - scripts/ui/league_cup_bracket.gd
-      - scripts/ui/league_cup_draw_sheet.gd
-      - scripts/ui/league_cup_view.gd
-      - scripts/ui/league_cup_doors.gd
-      # Europe's hub, stage rail, league-phase table and draw ride it as well
-      # (#437). The stage sheets map here like the cup sheets: one season door
-      # opens both competitions' readings. Boards and their peel modules share
-      # that same surface (#834).
-      - scripts/ui/league_europe_sheet.gd
-      - scripts/ui/league_europe_stage.gd
-      - scripts/ui/league_europe_table.gd
-      - scripts/ui/league_europe_view.gd
-      - scripts/ui/league_europe_draw.gd
-      - scripts/ui/league_europe_actions.gd
-      - scripts/ui/europe_stage_board.gd
-      - scripts/ui/europe_draw_board.gd
-      - scripts/ui/europe_chrome_parts.gd
-      - scripts/ui/europe_stage_table_view.gd
-      - scripts/ui/europe_stage_tie_view.gd
-      # The market's transfer hub and its sheets ride the season surface too
-      # (#730): one season door opens the transfer readings.
-      - scripts/ui/league_transfer_sheet.gd
-      - scripts/ui/league_market_view.gd
-      - scripts/ui/league_market_doors.gd
-      # The one shared reading size and density floor for every non-match sheet
-      # (#803): a change here moves the type on this surface.
-      - scripts/ui/chrome_density.gd
-      # The cup cards and the hub fixture row ride it as well: both paint their
-      # leaves through the pooled text (leaf_text.gd).
-      - scripts/ui/cup_list.gd
-      - scripts/ui/cup_card.gd
-      - scripts/ui/cup_tie_list.gd
-      - scripts/ui/cup_tie_card.gd
-      - scripts/ui/leaf_text.gd
-      - ui/components/plan_row.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
-  - id: league-table
-    title: League table
-    kind: browse
-    scripts:
-      - scripts/ui/league_table_view.gd
-      - scripts/ui/league_table_chrome.gd
-      - scripts/ui/league_table_head.gd
-      - scripts/ui/league_table_sort.gd
-      - scripts/ui/league_side_table.gd
-      - scripts/ui/league_columns.gd
-      # The table's Control tree (#514): one row and the board that pools rows,
-      # headers, group captions and the league chips.
-      - scripts/ui/table_row.gd
-      - scripts/ui/table_board.gd
-      # The one shared reading size and density floor for every non-match sheet
-      # (#803): a change here moves the type on this surface.
-      - scripts/ui/chrome_density.gd
-      - scripts/ui/leaf_text.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
-  - id: league-calendar
-    title: League calendar
-    kind: browse
-    scripts:
-      - scripts/ui/league_calendar.gd
-      - scripts/ui/league_calendar_view.gd
-      - scripts/ui/league_calendar_board.gd
-      - scripts/ui/league_month.gd
-      - scripts/ui/league_plan_rows.gd
-      # The one shared reading size and density floor for every non-match sheet
-      # (#803): a change here moves the type on this surface.
-      - scripts/ui/chrome_density.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261128-desk-l-calendar-1600.png
-  - id: encyclopedia
-    title: Encyclopedia
-    kind: browse
-    scripts:
-      - scripts/ui/wiki_screen.gd
-      - scripts/ui/wiki_screen_sync.gd
-      - scripts/ui/wiki_screen_input.gd
-      - scripts/ui/wiki_host.gd
-      - scripts/ui/wiki_body.gd
-      - scripts/ui/wiki_chrome.gd
-      - scripts/ui/wiki_cup.gd
-      - scripts/ui/wiki_model.gd
-      - scripts/ui/wiki_league.gd
-      - scripts/ui/wiki_team.gd
-      - scripts/ui/wiki_team_finance.gd
-      - scripts/ui/wiki_team_fixtures.gd
-      - scripts/ui/wiki_team_roster.gd
-      - scripts/ui/wiki_team_wars.gd
-      - scripts/ui/wiki_history.gd
-      - scripts/ui/wiki_player.gd
-      - scripts/ui/wiki_player_contract.gd
-      - scripts/ui/wiki_player_deals.gd
-      - scripts/ui/wiki_manager.gd
-      - scripts/ui/wiki_absence.gd
-      - scripts/ui/wiki_ledger.gd
-      - scripts/ui/wiki_player_log.gd
-      - scripts/ui/wiki_competitions.gd
-      - scripts/ui/wiki_interest.gd
-      - scripts/ui/league_clubs.gd
-      - scripts/ui/league_book.gd
-      # The one shared reading size and density floor for every non-match sheet
-      # (#803): a change here moves the type on this surface.
-      - scripts/ui/chrome_density.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-81-after-encyclopedia.jpg
-  - id: quit-confirm
-    title: Quit confirm
-    kind: flow
-    primary_cta:
-      labels: [QUIT, YES]
-    scripts:
-      - ui/components/confirm_sheet.gd
-      - ui/components/door_button.gd
-      - scripts/ui/app_shell.gd
-      - scripts/ui/app_shell_input.gd
-      - scripts/ui/app_shell_paint.gd
-      - scripts/ui/app_shell_nav.gd
-    baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-123-quit-confirm.jpg
+- id: main-menu
+  title: Main menu
+  kind: flow
+  scripts:
+  - scripts/ui/menu_screen.gd
+  - scripts/ui/menu_layout.gd
+  - scripts/ui/menu_stills.gd
+  - scripts/ui/menu_host.gd
+  - scripts/ui/menu_host_actions.gd
+  - scripts/ui/menu_host_input.gd
+  - scripts/ui/menu_host_prefs.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_paint.gd
+  - scripts/ui/app_shell_nav.gd
+  - scripts/ui/app_shell_backdrop.gd
+  - ui/components/menu_door.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
+  primary_cta:
+    labels:
+    - START SIM
+- id: settings
+  title: Settings
+  kind: browse
+  scripts:
+  - scripts/ui/settings_screen.gd
+  - scripts/ui/settings_card.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_paint.gd
+  - scripts/ui/app_shell_nav.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-settings-1600.jpg
+- id: fixture-picker
+  title: Fixture picker
+  kind: flow
+  scripts:
+  - scripts/ui/team_select.gd
+  - scripts/ui/picker_view.gd
+  - scripts/ui/picker_view_layout.gd
+  - scripts/ui/leaf_text.gd
+  - scripts/ui/fixture_sheet.gd
+  - ui/components/picker_door.gd
+  - ui/components/picker_card.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg
+  primary_cta:
+    labels:
+    - KICK OFF
+- id: pre-match
+  title: Pre-match briefing
+  kind: flow
+  scripts:
+  - scripts/ui/pre_match.gd
+  - scripts/ui/pre_match_view.gd
+  - scripts/ui/pre_match_side.gd
+  - scripts/ui/leaf_text.gd
+  - scripts/ui/pre_match_host.gd
+  - scripts/ui/pre_match_model.gd
+  - scripts/ui/pre_match_pitch.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-f10-prematch.png
+  primary_cta:
+    labels:
+    - KICK OFF
+    - CONTINUE
+- id: match-hud
+  title: Match HUD
+  kind: overlay
+  scripts:
+  - scripts/ui/hud.gd
+  - scripts/ui/hud_chrome.gd
+  - scripts/ui/hud_layout.gd
+  - scripts/ui/hud_paint.gd
+  - scripts/ui/hud_top_band.gd
+  - scripts/ui/hud_controls_band.gd
+  - scripts/ui/hud_banners_band.gd
+  - scripts/ui/hud_roster_band.gd
+  - scripts/ui/hud_commentary.gd
+  - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_player_card.gd
+  - scripts/ui/hud_match_context.gd
+  - scripts/ui/hud_port.gd
+  - scripts/ui/hud_primitives.gd
+  - scripts/ui/state/match_port.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hud-1600.jpg
+- id: match-hud-hidden
+  title: Match HUD hidden
+  kind: overlay
+  scripts:
+  - scripts/ui/hud.gd
+  - scripts/ui/hud_chrome.gd
+  - scripts/ui/hud_layout.gd
+  - scripts/ui/hud_paint.gd
+  - scripts/ui/hud_roster_band.gd
+  - scripts/ui/hud_top_band.gd
+  - scripts/ui/hud_controls_band.gd
+  - scripts/ui/hud_banners_band.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
+- id: league-hub
+  title: League hub
+  kind: flow
+  scripts:
+  - scripts/ui/league_screen.gd
+  - scripts/ui/league_screen_pages.gd
+  - scripts/ui/league_screen_input.gd
+  - scripts/ui/league_screen_boot.gd
+  - scripts/ui/league_host.gd
+  - scripts/ui/state/ui_bus.gd
+  - scripts/ui/state/league_ui_state.gd
+  - scripts/ui/league_watch.gd
+  - scripts/ui/league_body.gd
+  - scripts/ui/league_pinned.gd
+  - scripts/ui/league_view.gd
+  - scripts/ui/league_chrome.gd
+  - scripts/ui/league_chrome_view.gd
+  - scripts/ui/league_chrome_picker.gd
+  - scripts/ui/league_panel.gd
+  - scripts/ui/league_panel_doors.gd
+  - scripts/ui/league_panel_view.gd
+  - scripts/ui/league_sheet.gd
+  - scripts/ui/league_plan_sheet.gd
+  - scripts/ui/league_doors.gd
+  - scripts/ui/league_season_doors.gd
+  - scripts/ui/league_extra.gd
+  - scripts/ui/league_field_focus.gd
+  - scripts/ui/league_nav_stack.gd
+  - scripts/ui/league_overlay.gd
+  - scripts/ui/league_block.gd
+  - scripts/ui/league_goal_doors.gd
+  - scripts/ui/league_form_columns.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  - scripts/ui/chip_pill.gd
+  - scripts/ui/plan_row_strip.gd
+  - scripts/ui/pinned_strip.gd
+  - ui/components/plan_row.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+  primary_cta:
+    labels:
+    - CONTINUE
+    side: right
+- id: new-league
+  title: New League wizard
+  kind: flow
+  scripts:
+  - scripts/ui/league_start_sheet.gd
+  - scripts/ui/start_board.gd
+  - scripts/ui/pinned_strip.gd
+  - scripts/ui/league_wizard_actions.gd
+  - scripts/ui/league_field_focus.gd
+  - scripts/ui/league_extra.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-wizard-1600.png
+  primary_cta:
+    labels:
+    - CREATE SEASON
+- id: load-league
+  title: Load League
+  kind: browse
+  scripts:
+  - scripts/ui/league_start_sheet.gd
+  - scripts/ui/start_board.gd
+  - scripts/ui/league_save_doors.gd
+  - scripts/ui/league_delete.gd
+  - scripts/ui/league_extra.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/date_hints.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-wizard-1600.png
+- id: match-report
+  title: Match report
+  kind: browse
+  scripts:
+  - scripts/ui/league_report_sheet.gd
+  - scripts/ui/league_report_compact.gd
+  - scripts/ui/league_report_filters.gd
+  - scripts/ui/league_report_view.gd
+  - scripts/ui/league_report_actions.gd
+  - scripts/ui/report_board.gd
+  - scripts/ui/league_result.gd
+  - scripts/ui/league_roundup.gd
+  - scripts/ui/result_card.gd
+  - scripts/ui/result_event_line.gd
+  - scripts/ui/result_event_list.gd
+  - scripts/ui/result_labels.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-report-1600.png
+- id: league-podium
+  title: Season podium
+  kind: flow
+  scripts:
+  - scripts/ui/league_podium_sheet.gd
+  - scripts/ui/league_podium_body.gd
+  - scripts/ui/league_podium_view.gd
+  - scripts/ui/league_podium_model.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+  primary_cta:
+    labels:
+    - NEW SEASON
+- id: league-system
+  title: System sheet
+  kind: browse
+  scripts:
+  - scripts/ui/league_system.gd
+  - scripts/ui/league_system_actions.gd
+  - scripts/ui/system_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-stats-16.png
+- id: league-stats
+  title: Stats sheet
+  kind: browse
+  scripts:
+  - scripts/ui/league_stats_sheet.gd
+  - scripts/ui/stats_board.gd
+  - scripts/ui/league_stats_view.gd
+  - scripts/ui/league_stats_actions.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/attr_view.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-stats-16.png
+- id: league-interest
+  title: Teams of interest
+  kind: browse
+  scripts:
+  - scripts/ui/league_interest_sheet.gd
+  - scripts/ui/interest_board.gd
+  - scripts/ui/league_interest_view.gd
+  - scripts/ui/league_interest_mark.gd
+  - scripts/ui/interest_menu.gd
+  - scripts/ui/interest_layer.gd
+  - scripts/ui/interest_hold.gd
+  - scripts/ui/interest_names.gd
+  - scripts/ui/interest_press.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+- id: league-europe
+  title: Europe
+  kind: browse
+  scripts:
+  - scripts/ui/league_europe_sheet.gd
+  - scripts/ui/league_europe_stage.gd
+  - scripts/ui/league_europe_table.gd
+  - scripts/ui/league_europe_view.gd
+  - scripts/ui/league_europe_draw.gd
+  - scripts/ui/league_europe_actions.gd
+  - scripts/ui/league_europe_body.gd
+  - scripts/ui/europe_stage_board.gd
+  - scripts/ui/europe_draw_board.gd
+  - scripts/ui/europe_chrome_parts.gd
+  - scripts/ui/europe_stage_table_view.gd
+  - scripts/ui/europe_stage_tie_view.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-cups
+  title: Domestic cups
+  kind: browse
+  scripts:
+  - scripts/ui/league_cups_sheet.gd
+  - scripts/ui/league_cup_sheet.gd
+  - scripts/ui/league_cup_bracket.gd
+  - scripts/ui/league_cup_draw_sheet.gd
+  - scripts/ui/league_cup_view.gd
+  - scripts/ui/league_cup_doors.gd
+  - scripts/ui/cup_draw_board.gd
+  - scripts/ui/cup_list.gd
+  - scripts/ui/cup_card.gd
+  - scripts/ui/cup_tie_list.gd
+  - scripts/ui/cup_tie_card.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-transfers
+  title: Transfers
+  kind: browse
+  scripts:
+  - scripts/ui/league_transfer_sheet.gd
+  - scripts/ui/league_market_view.gd
+  - scripts/ui/league_market_doors.gd
+  - scripts/ui/market_board.gd
+  - scripts/ui/league_deal_sheet.gd
+  - scripts/ui/league_war_sheet.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-transfers-16.png
+- id: league-news
+  title: News
+  kind: browse
+  scripts:
+  - scripts/ui/league_news_sheet.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-table
+  title: League table
+  kind: browse
+  scripts:
+  - scripts/ui/league_table_view.gd
+  - scripts/ui/league_table_chrome.gd
+  - scripts/ui/league_table_head.gd
+  - scripts/ui/league_table_sort.gd
+  - scripts/ui/league_side_table.gd
+  - scripts/ui/league_columns.gd
+  - scripts/ui/table_row.gd
+  - scripts/ui/table_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  - scripts/ui/league_table_layout.gd
+  - scripts/ui/league_table_view_builder.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-table-1600.jpg
+- id: league-calendar
+  title: League calendar
+  kind: browse
+  scripts:
+  - scripts/ui/league_calendar.gd
+  - scripts/ui/league_calendar_view.gd
+  - scripts/ui/league_calendar_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/league_month.gd
+  - scripts/ui/league_plan_rows.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/league_calendar_view_builder.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261128-desk-l-calendar-1600.png
+- id: encyclopedia
+  title: Encyclopedia
+  kind: browse
+  scripts:
+  - scripts/ui/wiki_screen.gd
+  - scripts/ui/wiki_screen_sync.gd
+  - scripts/ui/wiki_screen_input.gd
+  - scripts/ui/wiki_host.gd
+  - scripts/ui/wiki_body.gd
+  - scripts/ui/wiki_chrome.gd
+  - scripts/ui/wiki_cup.gd
+  - scripts/ui/wiki_model.gd
+  - scripts/ui/wiki_league.gd
+  - scripts/ui/wiki_team.gd
+  - scripts/ui/wiki_team_finance.gd
+  - scripts/ui/wiki_team_fixtures.gd
+  - scripts/ui/wiki_team_roster.gd
+  - scripts/ui/wiki_team_wars.gd
+  - scripts/ui/wiki_history.gd
+  - scripts/ui/wiki_player.gd
+  - scripts/ui/wiki_player_contract.gd
+  - scripts/ui/wiki_player_deals.gd
+  - scripts/ui/wiki_manager.gd
+  - scripts/ui/wiki_absence.gd
+  - scripts/ui/wiki_ledger.gd
+  - scripts/ui/wiki_player_log.gd
+  - scripts/ui/wiki_competitions.gd
+  - scripts/ui/wiki_interest.gd
+  - scripts/ui/league_clubs.gd
+  - scripts/ui/league_book.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/wiki_body_layout.gd
+  - scripts/ui/wiki_chrome_view.gd
+  - scripts/ui/wiki_ffp_clear.gd
+  - scripts/ui/wiki_header.gd
+  - scripts/ui/wiki_nav.gd
+  - scripts/ui/wiki_node_pool.gd
+  - scripts/ui/wiki_page_strip.gd
+  - scripts/ui/wiki_registration.gd
+  - scripts/ui/wiki_strip_row.gd
+  - scripts/ui/state/wiki_ui_state.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-81-after-encyclopedia.jpg
+- id: quit-confirm
+  title: Quit confirm
+  kind: flow
+  scripts:
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_paint.gd
+  - scripts/ui/app_shell_nav.gd
+  - ui/components/confirm_sheet.gd
+  - ui/components/door_button.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-123-quit-confirm.jpg
+  primary_cta:
+    labels:
+    - QUIT
+    - 'YES'

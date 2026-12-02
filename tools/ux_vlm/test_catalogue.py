@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit checks for catalogue mapping, the CTA map, and PR screenshot parsing."""
+"""Unit checks for catalogue mapping, completeness, CTA map, and Evidence freshness."""
 
 from __future__ import annotations
 
@@ -13,13 +13,19 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 from catalogue import (  # noqa: E402
+    assert_catalogue_complete,
     cta_requirement,
+    evidence_url_ok,
     is_ui_path,
     load_catalogue,
     parse_ux_screenshot_table,
     screens_for_paths,
+    sha256_bytes,
+    unmapped_changed_paths,
+    unmapped_ui_scripts,
+    verify_evidence_hashes,
 )
-from check_screens import build_prompt, enforce_cta  # noqa: E402
+from check_screens import MAX_PR_IMAGES, build_prompt, enforce_cta  # noqa: E402
 
 
 def _assert(cond: bool, msg: str) -> None:
@@ -76,6 +82,20 @@ def _check_cta_map(screens: list[dict]) -> None:
     _assert(hub["primary_cta"]["labels"] == ["CONTINUE"], "hub requires CONTINUE")
     _assert(hub["primary_cta"].get("side") == "right", "hub CONTINUE is top-right")
 
+    wizard = _screen(screens, "new-league")
+    _assert(
+        wizard["primary_cta"]["labels"] == ["CREATE SEASON"],
+        "new-league needs CREATE SEASON",
+    )
+    _assert(
+        "scripts/ui/start_board.gd" in wizard["scripts"],
+        "start_board must map to new-league",
+    )
+    _assert(
+        "scripts/ui/league_start_sheet.gd" not in hub["scripts"],
+        "wizard sheet must not ride league-hub",
+    )
+
     picker = _screen(screens, "fixture-picker")
     _assert(picker["primary_cta"]["labels"] == ["KICK OFF"], "picker needs KICK OFF")
 
@@ -99,7 +119,14 @@ def _check_cta_map(screens: list[dict]) -> None:
         "scripts/ui/hud.gd" in hidden["scripts"],
         "the hidden HUD must grade when the overlay changes",
     )
-    for browse in ("settings", "league-table", "league-calendar", "encyclopedia"):
+    for browse in (
+        "settings",
+        "league-table",
+        "league-calendar",
+        "encyclopedia",
+        "match-report",
+        "load-league",
+    ):
         _assert(_screen(screens, browse)["kind"] == "browse", f"{browse} is browse")
 
 
@@ -114,7 +141,7 @@ def _check_cta_requirement(screens: list[dict]) -> None:
     overlay = cta_requirement(_screen(screens, "match-hud"))
     _assert("overlay" in overlay and "Do not require" in overlay, overlay)
 
-    rubrics, _, _ = load_catalogue()
+    rubrics, _, _, _ = load_catalogue()
     prompt = build_prompt(rubrics, _screen(screens, "league-hub"))
     _assert("Required primary CTA" in prompt, prompt[:400])
     _assert("'CONTINUE'" in prompt, "prompt names the hub's label")
@@ -127,7 +154,7 @@ def _check_cta_parse(screens: list[dict]) -> None:
     """grade_image parses the label the grader reports (row or top level)."""
     import check_screens as cs
 
-    rubrics, _, _ = load_catalogue()
+    rubrics, _, _, _ = load_catalogue()
     image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
     image.write(b"not really a png")
     image.close()
@@ -164,7 +191,7 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     """Truncated grader JSON retries once instead of FAIL-closed."""
     import check_screens as cs
 
-    rubrics, _, _ = load_catalogue()
+    rubrics, _, _, _ = load_catalogue()
     image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
     image.write(b"not really a png")
     image.close()
@@ -263,40 +290,131 @@ def _check_validation() -> None:
     )
 
 
+def _check_completeness(screens: list[dict], support: list[str]) -> None:
+    assert_catalogue_complete(screens, support)
+    _assert(unmapped_ui_scripts(screens, support) == [], "tree must be fully mapped")
+    orphan = unmapped_changed_paths(
+        ["scripts/ui/start_board.gd"], screens, [], support
+    )
+    _assert(orphan == [], "start_board must not be an unmapped change")
+    wizard = screens_for_paths(
+        ["scripts/ui/start_board.gd"], screens, [], support
+    )
+    _assert(
+        "new-league" in [s["id"] for s in wizard],
+        f"start_board → new-league, got {[s['id'] for s in wizard]}",
+    )
+    report = screens_for_paths(
+        ["scripts/ui/report_board.gd"], screens, [], support
+    )
+    _assert(
+        [s["id"] for s in report] == ["match-report"],
+        f"report_board map: {[s['id'] for s in report]}",
+    )
+
+
+def _check_evidence_freshness(screens: list[dict]) -> None:
+    baseline = str(_screen(screens, "new-league")["baseline_url"])
+    err = evidence_url_ok("new-league", baseline, screens)
+    _assert(err is not None and "baseline" in err.lower(), err)
+
+    bad_host = evidence_url_ok(
+        "new-league", "https://example.com/new-league.png", screens
+    )
+    _assert(bad_host is not None and "Evidence" in bad_host, bad_host)
+
+    no_id = evidence_url_ok(
+        "new-league",
+        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
+        "evidence/images/ux-pr1-hub.png",
+        screens,
+    )
+    _assert(no_id is not None and "screen id" in no_id, no_id)
+
+    good = (
+        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
+        "evidence/images/ux-pr99-new-league.png"
+    )
+    _assert(evidence_url_ok("new-league", good, screens) is None, "shape ok")
+
+    shots = Path(tempfile.mkdtemp())
+    png = shots / "new-league.png"
+    payload = b"live-capture-bytes-v1"
+    png.write_bytes(payload)
+    items = [{"screen_id": "new-league", "image_url": good}]
+
+    import catalogue as cat
+
+    original = cat.download_bytes
+
+    def fake_download(url: str, timeout: float = 30.0) -> bytes:
+        _assert(url == good, url)
+        return payload
+
+    cat.download_bytes = fake_download
+    try:
+        _assert(verify_evidence_hashes(items, shots) == [], "matching hash passes")
+        cat.download_bytes = lambda url, timeout=30.0: b"stale-other-bytes"
+        errs = verify_evidence_hashes(items, shots)
+        _assert(len(errs) == 1 and "mismatch" in errs[0], errs)
+        _assert(sha256_bytes(payload) != sha256_bytes(b"stale-other-bytes"), "digests differ")
+    finally:
+        cat.download_bytes = original
+
+
 def main() -> int:
-    rubrics, screens, shared = load_catalogue()
+    rubrics, screens, shared, support = load_catalogue()
     _assert(len(rubrics) >= 6, "expected ≥6 rubrics")
     _assert(
         any(r["id"] == "pitch-action" for r in rubrics),
         "the pitch-action rubric is missing",
     )
-    _assert(len(screens) <= 11, "catalogue must stay ≤11 for PR budget")
+    _assert(
+        len(screens) <= MAX_PR_IMAGES,
+        f"catalogue ({len(screens)}) must stay ≤ MAX_PR_IMAGES ({MAX_PR_IMAGES})",
+    )
     ids = {str(s["id"]) for s in screens}
-    _assert("main-menu" in ids, "main-menu missing")
+    for required in (
+        "main-menu",
+        "new-league",
+        "load-league",
+        "match-report",
+        "league-podium",
+        "league-transfers",
+        "league-news",
+    ):
+        _assert(required in ids, f"{required} missing")
     _check_cta_map(screens)
     _check_cta_requirement(screens)
     _check_cta_enforcement(screens)
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
     _check_validation()
+    _check_completeness(screens, support)
+    _check_evidence_freshness(screens)
 
     _assert(is_ui_path("scripts/ui/menu_screen.gd"), "menu script is UI")
     _assert(is_ui_path("fonts/Inter-Regular.ttf"), "font is UI")
     _assert(not is_ui_path("scripts/sim/match.gd"), "sim is not UI")
 
     menu = screens_for_paths(
-        ["scripts/ui/menu_screen.gd"], screens, shared
+        ["scripts/ui/menu_screen.gd"], screens, shared, support
     )
     _assert([s["id"] for s in menu] == ["main-menu"], f"menu map: {menu}")
 
-    hub = screens_for_paths(["scripts/ui/league_sheet.gd"], screens, shared)
+    hub = screens_for_paths(["scripts/ui/league_sheet.gd"], screens, shared, support)
     _assert([s["id"] for s in hub] == ["league-hub"], f"hub sheet map: {hub}")
 
-    all_hit = screens_for_paths(["fonts/Inter-Regular.ttf"], screens, shared)
+    all_hit = screens_for_paths(["fonts/Inter-Regular.ttf"], screens, shared, support)
     _assert(len(all_hit) == len(screens), "fonts should hit all screens")
 
-    none = screens_for_paths(["scripts/sim/foo.gd"], screens, shared)
+    none = screens_for_paths(["scripts/sim/foo.gd"], screens, shared, support)
     _assert(none == [], "non-UI should yield no screens")
+
+    support_only = screens_for_paths(
+        ["scripts/ui/wiki_text.gd"], screens, shared, support
+    )
+    _assert(support_only == [], "support_paths alone are a no-op")
 
     body = """
 ## Summary

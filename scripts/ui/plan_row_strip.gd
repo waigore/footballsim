@@ -57,10 +57,10 @@ func settle(items: Array) -> void:
 			"hint", "empty":
 				_note_at(_note(used["note"]), rect, kind, str(item.get("label", "")))
 				used["note"] += 1
-	_hide_from(_rows, used["row"])
-	_hide_from(_chips, used["chip"])
-	_hide_from(_heads, used["head"])
-	_hide_from(_notes, used["note"])
+	BoardPool.hide_tail(_rows, used["row"])
+	BoardPool.hide_tail(_chips, used["chip"])
+	BoardPool.hide_tail(_heads, used["head"])
+	BoardPool.hide_tail(_notes, used["note"])
 	if int(used.get("suggest", 0)) == 0:
 		_suggest.visible = false
 
@@ -109,11 +109,6 @@ func _note(index: int) -> Label:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		_notes.append(label)
 	return _notes[index] as Label
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
 
 
 func _head(index: int) -> Label:

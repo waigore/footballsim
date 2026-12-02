@@ -1,0 +1,85 @@
+module broken_board_off_formula
+
+enum Cause { Goal, Injury, Card, Substitution, SignificantRestart, ThrowIn, Corner, FreeKick, GoalKick, Kickoff }
+enum YesNo { Yes, No }
+
+sig Credit {
+  cause: one Cause,
+  credited: one YesNo
+}
+
+sig Board {
+  half: one Int,
+  count: one Int,
+  jitter: one Int,
+  added: one Int
+}
+
+fun minI[a: Int, b: Int]: Int {
+  a <= b implies a else b
+}
+
+fact added01 {
+  all c: Credit | c.credited = Yes implies
+    c.cause in Goal + Injury + Card + Substitution + SignificantRestart
+}
+
+fact added02 {
+  all c: Credit | c.cause = Card implies c.credited = Yes
+}
+
+fact added03 {
+  all c: Credit | c.cause = Injury implies c.credited = Yes
+}
+
+fact added04 {
+  all c: Credit | c.cause = Goal implies c.credited = Yes
+  all c: Credit | c.cause = Kickoff implies c.credited = No
+}
+
+fact added05 {
+  all c: Credit | c.cause = Substitution implies c.credited = Yes
+}
+
+
+fact domainBounds {
+  all b: Board | b.count >= 0 and b.count <= 25
+}
+
+// C-ADDED-01
+assert C_ADDED_01 {
+  all c: Credit | c.credited = Yes implies
+    c.cause in Goal + Injury + Card + Substitution + SignificantRestart
+}
+
+// C-ADDED-02
+assert C_ADDED_02 {
+  all c: Credit | c.cause = Card implies c.credited = Yes
+}
+
+// C-ADDED-03
+assert C_ADDED_03 {
+  all c: Credit | c.cause = Injury implies c.credited = Yes
+}
+
+// C-ADDED-04
+assert C_ADDED_04 {
+  (all c: Credit | c.cause = Goal implies c.credited = Yes) and
+  (all c: Credit | c.cause = Kickoff implies c.credited = No)
+}
+
+// C-ADDED-05
+assert C_ADDED_05 {
+  all c: Credit | c.cause = Substitution implies c.credited = Yes
+}
+
+// C-ADDED-06
+assert C_ADDED_06 {
+  all b: Board |
+    (b.half = 1 implies
+      b.added = plus[20, plus[b.jitter, minI[mul[b.count, 4], 100]]]) and
+    (b.half = 2 implies
+      b.added = plus[90, plus[b.jitter, minI[mul[b.count, 8], 120]]])
+}
+
+check C_ADDED_06 for 0 Credit, 3 Board, 10 Int

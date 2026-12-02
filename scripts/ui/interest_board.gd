@@ -59,12 +59,13 @@ func settle(items: Array, live: bool) -> void:
 				fielded = true
 				_field_at(rect, str(item.get("value", "")), live)
 			"caption":
-				var caption := _text(_captions, captions, "Caption", CAPTION_SIZE, true, &"dim")
+				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
+					true, &"dim")
 				captions += 1
 				WikiText.fill(caption, str(item.get("label", "")),
 					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
 			"note":
-				var note := _text(_notes, notes, "Note", NOTE_SIZE, false, &"soft")
+				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false, &"soft")
 				notes += 1
 				WikiText.fill(note, str(item.get("label", "")),
 					Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
@@ -78,27 +79,11 @@ func settle(items: Array, live: bool) -> void:
 				_remove_at(_remove(removes), rect)
 				removes += 1
 	_field.visible = fielded
-	_hide_from(_captions, captions)
-	_hide_from(_notes, notes)
-	_hide_from(_results, results)
-	_hide_from(_clubs, clubs)
-	_hide_from(_removes, removes)
-
-
-func _hide_from(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
-
-
-func _text(pool: Array, index: int, node_name: String, px: int, bold: bool,
-		ink: StringName) -> Label:
-	while pool.size() <= index:
-		var label := WikiText.label(self, "%s%d" % [node_name, pool.size()], px, bold,
-			UiTheme.color(ink))
-		pool.append(label)
-	var out: Label = pool[index]
-	out.visible = true
-	return out
+	BoardPool.hide_tail(_captions, captions)
+	BoardPool.hide_tail(_notes, notes)
+	BoardPool.hide_tail(_results, results)
+	BoardPool.hide_tail(_clubs, clubs)
+	BoardPool.hide_tail(_removes, removes)
 
 
 func _result(index: int) -> Panel:
@@ -107,7 +92,7 @@ func _result(index: int) -> Panel:
 		panel.name = "Result%d" % _results.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel",
-			_box(UiTheme.color(&"panel"), RESULT_RADIUS, _gold_edge()))
+			BoardPool.plate(UiTheme.color(&"panel"), RESULT_RADIUS, _gold_edge()))
 		add_child(panel)
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", RESULT_NAME_SIZE, true, UiTheme.color(&"text"))
@@ -122,7 +107,7 @@ func _club(index: int) -> Panel:
 		panel.name = "Club%d" % _clubs.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel",
-			_box(UiTheme.color(&"panel"), CLUB_RADIUS, UiTheme.color(&"border")))
+			BoardPool.plate(UiTheme.color(&"panel"), CLUB_RADIUS, UiTheme.color(&"border")))
 		add_child(panel)
 		WikiText.block(panel, "Swatch", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(SWATCH_W, 1.0))
 		WikiText.label(panel, "Name", CLUB_NAME_SIZE, true, UiTheme.color(&"gold"))
@@ -137,7 +122,7 @@ func _remove(index: int) -> Panel:
 		panel.name = "Remove%d" % _removes.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel",
-			_box(UiTheme.color(&"panel_light"), REMOVE_RADIUS, UiTheme.color(&"border")))
+			BoardPool.plate(UiTheme.color(&"panel_light"), REMOVE_RADIUS, UiTheme.color(&"border")))
 		add_child(panel)
 		var label := WikiText.label(panel, "Text", REMOVE_SIZE, true, UiTheme.color(&"soft"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -150,7 +135,7 @@ func _field_at(rect: Rect2, value: String, live: bool) -> void:
 	_field.position = rect.position
 	_field.size = rect.size
 	_field.add_theme_stylebox_override("panel",
-		_box(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
+		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
 	_search.text = value if value != "" else "SEARCH CLUBS"
 	_search.position = Vector2(12.0, 0.0)
 	_search.size = Vector2(maxf(rect.size.x - 24.0, 0.0), rect.size.y)
@@ -208,15 +193,6 @@ func _swatch(panel: Panel, rect: Rect2, club: Dictionary) -> void:
 	stripe.color = club.get("color", UiTheme.color(&"gold"))
 	stripe.position = Vector2(0.0, 4.0)
 	stripe.size = Vector2(SWATCH_W, maxf(rect.size.y - 8.0, 0.0))
-
-
-func _box(fill: Color, radius: int, edge: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = edge
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(radius)
-	return box
 
 
 func _gold_edge() -> Color:

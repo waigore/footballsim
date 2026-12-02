@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import re
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +30,11 @@ _SCREENSHOT_SECTION = re.compile(
 _TABLE_ROW = re.compile(
     r"^\|\s*([^|]+?)\s*\|\s*(https?://[^|\s]+)\s*\|\s*$", re.MULTILINE
 )
+_EVIDENCE_RAW = re.compile(
+    r"^https://raw\.githubusercontent\.com/wiki/waigore/footballsim/"
+    r"evidence/images/.+",
+    re.I,
+)
 
 # Screen kinds drive the CTA rule. Flow screens (the path to a match or a
 # season) must name their primary door; browse and overlay screens must not.
@@ -45,18 +52,19 @@ def load_yaml(path: Path) -> dict[str, Any]:
 def load_catalogue(
     rubrics_path: Path = DEFAULT_RUBRICS,
     screens_path: Path = DEFAULT_SCREENS,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str], list[str]]:
     rubrics_doc = load_yaml(rubrics_path)
     screens_doc = load_yaml(screens_path)
     rubrics = list(rubrics_doc.get("rubrics") or [])
     screens = list(screens_doc.get("screens") or [])
     shared = [str(p) for p in (screens_doc.get("shared_paths") or [])]
+    support = [str(p) for p in (screens_doc.get("support_paths") or [])]
     if not rubrics:
         raise ValueError(f"{rubrics_path}: no rubrics")
     if not screens:
         raise ValueError(f"{screens_path}: no screens")
     validate_screens(screens, screens_path)
-    return rubrics, screens, shared
+    return rubrics, screens, shared, support
 
 
 def validate_screens(screens: list[dict[str, Any]], path: Path) -> None:
@@ -106,6 +114,53 @@ def validate_screens(screens: list[dict[str, Any]], path: Path) -> None:
                 f"{path}: screen {sid!r} primary_cta side {side!r}; "
                 f"expected one of {', '.join(CTA_SIDES)}"
             )
+
+
+def mapped_script_paths(screens: list[dict[str, Any]]) -> set[str]:
+    out: set[str] = set()
+    for screen in screens:
+        for script in screen.get("scripts") or []:
+            out.add(str(script).replace("\\", "/"))
+    return out
+
+
+def list_ui_scripts(root: Path = ROOT) -> list[str]:
+    base = root / "scripts" / "ui"
+    if not base.is_dir():
+        return []
+    return sorted(
+        str(p.relative_to(root)).replace("\\", "/")
+        for p in base.rglob("*.gd")
+    )
+
+
+def unmapped_ui_scripts(
+    screens: list[dict[str, Any]],
+    support_paths: list[str],
+    *,
+    root: Path = ROOT,
+) -> list[str]:
+    """scripts/ui/*.gd files that are neither on a screen nor support_paths."""
+    covered = mapped_script_paths(screens)
+    for pat in support_paths:
+        covered.add(pat.replace("\\", "/"))
+    return [p for p in list_ui_scripts(root) if p not in covered]
+
+
+def assert_catalogue_complete(
+    screens: list[dict[str, Any]],
+    support_paths: list[str],
+    *,
+    root: Path = ROOT,
+) -> None:
+    missing = unmapped_ui_scripts(screens, support_paths, root=root)
+    if missing:
+        preview = "\n".join(f"  - {p}" for p in missing[:40])
+        more = "" if len(missing) <= 40 else f"\n  … and {len(missing) - 40} more"
+        raise ValueError(
+            f"{len(missing)} scripts/ui path(s) are not on any catalogue screen "
+            f"or support_paths:\n{preview}{more}"
+        )
 
 
 def cta_labels(screen: dict[str, Any]) -> list[str]:
@@ -187,12 +242,19 @@ def _match_glob(path: str, pattern: str) -> bool:
     return fnmatch.fnmatch(norm, pat)
 
 
+def is_support_path(path: str, support_paths: list[str]) -> bool:
+    norm = path.replace("\\", "/").lstrip("./")
+    return any(_match_glob(norm, pat) or norm == pat for pat in support_paths)
+
+
 def screens_for_paths(
     changed_paths: list[str],
     screens: list[dict[str, Any]],
     shared_paths: list[str],
+    support_paths: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Return unique catalogue screens affected by changed paths."""
+    support_paths = support_paths or []
     ui_paths = [p for p in changed_paths if is_ui_path(p)]
     if not ui_paths:
         return []
@@ -203,26 +265,53 @@ def screens_for_paths(
     if hit_shared:
         return list(screens)
 
+    # Support-only helpers are completeness-covered but not graded alone.
+    gradeable = [p for p in ui_paths if not is_support_path(p, support_paths)]
+    if not gradeable:
+        return []
+
     script_to_screens: dict[str, list[dict[str, Any]]] = {}
     for screen in screens:
         for script in screen.get("scripts") or []:
             script_to_screens.setdefault(str(script), []).append(screen)
 
     found: dict[str, dict[str, Any]] = {}
-    for path in ui_paths:
+    for path in gradeable:
         norm = path.replace("\\", "/").lstrip("./")
         for screen in script_to_screens.get(norm, []):
             found[str(screen["id"])] = screen
-        # Also match when a UI script path changes under scripts/ui/
         if norm.startswith("scripts/ui/"):
             for script, bucket in script_to_screens.items():
                 if norm == script or norm.endswith("/" + script):
                     for screen in bucket:
                         found[str(screen["id"])] = screen
 
-    # Unmapped UI script under scripts/ui/ still counts as UI change with no
-    # screen — callers treat empty + ui_paths as a contract failure.
     return list(found.values())
+
+
+def unmapped_changed_paths(
+    changed_paths: list[str],
+    screens: list[dict[str, Any]],
+    shared_paths: list[str],
+    support_paths: list[str],
+) -> list[str]:
+    """UI paths that are not shared, not support, and hit no catalogue screen."""
+    mapped = mapped_script_paths(screens)
+    out: list[str] = []
+    for path in changed_paths:
+        if not is_ui_path(path):
+            continue
+        norm = path.replace("\\", "/").lstrip("./")
+        if any(_match_glob(norm, pat) for pat in shared_paths):
+            continue
+        if is_support_path(norm, support_paths):
+            continue
+        if norm in mapped:
+            continue
+        # ui/components etc. under shared ui/** already handled; leftover scripts/ui
+        if norm.startswith("scripts/ui/"):
+            out.append(norm)
+    return out
 
 
 def parse_ux_screenshot_table(body: str) -> dict[str, str]:
@@ -259,3 +348,76 @@ def screen_by_id(
 def format_failure_scripts(screen: dict[str, Any]) -> str:
     scripts = screen.get("scripts") or []
     return ", ".join(str(s) for s in scripts) if scripts else "(no scripts)"
+
+
+def baseline_urls(screens: list[dict[str, Any]]) -> set[str]:
+    return {
+        str(s.get("baseline_url") or "").strip()
+        for s in screens
+        if str(s.get("baseline_url") or "").strip()
+    }
+
+
+def evidence_url_ok(screen_id: str, url: str, screens: list[dict[str, Any]]) -> str | None:
+    """Return an error string when the Evidence URL fails shape/baseline checks."""
+    if url in baseline_urls(screens):
+        return (
+            f"{screen_id}: Evidence URL must not reuse a catalogue baseline_url"
+        )
+    if not _EVIDENCE_RAW.match(url):
+        return (
+            f"{screen_id}: URL must be a wiki Evidence raw link under "
+            "evidence/images/ (raw.githubusercontent.com/wiki/waigore/footballsim/…)"
+        )
+    if screen_id not in url:
+        return (
+            f"{screen_id}: Evidence path/filename must contain the screen id "
+            f"({screen_id!r})"
+        )
+    return None
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    return sha256_bytes(path.read_bytes())
+
+
+def download_bytes(url: str, timeout: float = 30.0) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "footballsim-ux-vlm"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = resp.read()
+    if not data:
+        raise RuntimeError(f"empty download: {url}")
+    return data
+
+
+def verify_evidence_hashes(
+    items: list[dict[str, str]],
+    shots_dir: Path,
+) -> list[str]:
+    """Compare each Evidence URL to shots_dir/<screen_id>.png. Return error lines."""
+    errors: list[str] = []
+    for item in items:
+        sid = str(item["screen_id"])
+        url = str(item["image_url"])
+        local = shots_dir / f"{sid}.png"
+        if not local.is_file():
+            errors.append(f"{sid}: missing live capture {local}")
+            continue
+        local_hash = sha256_file(local)
+        try:
+            remote = download_bytes(url)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{sid}: failed to download Evidence URL: {exc}")
+            continue
+        remote_hash = sha256_bytes(remote)
+        if local_hash != remote_hash:
+            errors.append(
+                f"{sid}: Evidence SHA-256 mismatch "
+                f"(local={local_hash[:12]}… evidence={remote_hash[:12]}…). "
+                "Upload the live capture PNG to the wiki and link that file."
+            )
+    return errors

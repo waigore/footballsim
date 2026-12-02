@@ -233,3 +233,19 @@ func test_pick_stands_in_for_a_seeded_rng() -> void:
 		"the pick does not mirror randi_range")
 	assert_eq(pick.randi_range(0, 0), 0, "a single-line list should pick index zero")
 
+
+
+func test_abandoned_lines_name_the_reason() -> void:
+	var rng := _rng()
+	var forfeit := CommentaryExtraTime.abandoned(rng, "MUN", "MCI", 3, 0, "forfeit")
+	assert_true(forfeit.contains("FORFEIT"), "a forfeit line lost its name")
+	assert_true(forfeit.contains("3-0"), "a forfeit line lost the awarded score")
+	var blank := CommentaryExtraTime.abandoned(rng, "MUN", "MCI", 0, 0, "void")
+	assert_true(blank.contains("VOID"), "a void line lost its name")
+	assert_true(blank.contains("no points"), "a void line did not say no points")
+
+
+func test_the_narrator_renders_an_abandoned_line() -> void:
+	var text := CommentaryRender.render("abandoned", 7,
+		{"a_short": "MUN", "b_short": "MCI", "a_score": 3, "b_score": 0, "reason": "forfeit"})
+	assert_true(text.contains("FORFEIT"), "the narrator lost the abandon line")

@@ -5,7 +5,7 @@ extends RefCounted
 const LAYER := 32
 
 var game = null
-var port: HostPort = null
+var port: HudPort = null
 var match_port: MatchPort = null
 var layer: CanvasLayer = null
 var screen: LeagueScreen = null
@@ -23,7 +23,7 @@ var was_paused := false
 
 func attach(host) -> void:
 	game = host
-	port = HostPort.new(host)
+	port = HudPort.new(host)
 	match_port = MatchPort.new(host)
 	bus = UiBus.make()
 	bus.data_changed.connect(_on_data_changed)

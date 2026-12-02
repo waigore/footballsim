@@ -32,7 +32,7 @@ var crossing := 0.5
 var time_wasting := 0.0
 var roles := {}
 var opposition := {"press": "standard", "marking": "zonal"}
-var set_pieces := {"corner": "far_post", "free_kick": "worked", "penalty": "striker"}
+var set_pieces := {"corner": "far_post", "free_kick": "worked"}
 
 
 static func from_team(data: Dictionary, profile: Dictionary = {}) -> Tactics:

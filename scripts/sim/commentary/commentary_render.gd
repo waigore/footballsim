@@ -77,6 +77,9 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 			return X.extra_time_second(rng, str(f.get("a_short", "")), str(f.get("b_short", "")))
 		"extra_time_break":
 			return X.extra_time_break()
+		"abandoned":
+			return X.abandoned(rng, str(f.get("a_short", "")), str(f.get("b_short", "")),
+				int(f.get("a_score", 0)), int(f.get("b_score", 0)), str(f.get("reason", "")))
 		"shootout_start":
 			return X.shootout_start(rng, str(f.get("team_short", "")))
 		"penalty_scored", "penalty_missed":

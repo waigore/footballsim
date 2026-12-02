@@ -7,11 +7,11 @@ var touch := false
 
 var chrome_hidden := false
 
-func events(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
+func events(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	if engine.phase == "goal":
 		_goal(p, c, engine, f_bold, f_med)
 	if engine.phase in ["half_time", "full_time", "et_break", "shootout"]:
-		_break(p, c, engine, game, f_bold, f_med)
+		_break(p, c, engine, model, f_bold, f_med)
 
 func _goal(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> void:
 	var gk: Dictionary = engine.last_goal
@@ -31,7 +31,7 @@ func _goal(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> voi
 	p.text(c, Vector2(gx, y + 72), "%s  ·  %d'" % [team_name, int(gk.get("minute", 0))], 12, Color(0.8, 0.85, 0.88), f_med)
 	p.text(c, Vector2(gx, y + 98), "%s %d  –  %d %s" % [engine.teams[0]["data"]["abbr"], engine.score[0], engine.score[1], engine.teams[1]["data"]["abbr"]], 14, UiChrome.C_GOLD, f_bold)
 
-func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
+func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	var sheet: Array = engine.goal_sheet
 	var home_goals := 0
 	var away_goals := 0
@@ -46,7 +46,7 @@ func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font)
 	var r: Rect2 = m["rect"]
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.94), r, 14, Color(1, 1, 1, 0.12))
 	var cx: float = r.position.x + r.size.x * 0.5
-	var title := break_title(str(engine.phase))
+	var title := break_title(str(engine.phase), str(engine.abandon_reason))
 	p.text_c(c, cx, r.position.y + float(m["title_y"]), title, int(m["title_size"]), UiChrome.C_GOLD, f_bold)
 	var shown: Array = engine.shootout_score if engine.phase == "shootout" else engine.score
 	p.text_c(c, cx, r.position.y + float(m["score_y"]), "%d  –  %d" % [shown[0], shown[1]], int(m["score_size"]), UiChrome.C_TEXT, f_bold)
@@ -58,7 +58,7 @@ func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font)
 		_goals(p, c, engine, r, m, f_med)
 
 
-	var held: bool = engine.phase == "full_time" and game != null and bool(game.result_hold)
+	var held: bool = engine.phase == "full_time" and model.result_hold
 	var sub := break_hint(str(engine.phase), touch, chrome_hidden, held)
 	var pens := pens_line(engine)
 	if engine.phase == "full_time" and pens != "":
@@ -71,13 +71,15 @@ func _break(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font)
 			p.add_button("restart", r, sub, "")
 
 
-static func break_title(phase: String) -> String:
+static func break_title(phase: String, reason: String = "") -> String:
 	if phase == "half_time":
 		return "HALF TIME"
 	if phase == "et_break":
 		return "EXTRA TIME"
 	if phase == "shootout":
 		return "PENALTIES"
+	if reason != "":
+		return "ABANDONED"
 	return "FULL TIME"
 
 
@@ -184,11 +186,11 @@ static func _entry(engine, g: Dictionary, with_club: bool) -> String:
 	return "%d'  %s" % [minute, name]
 
 
-func intro(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
+func intro(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
 	if engine.clock > 90.0 or engine.phase in ["full_time", "half_time", "et_break",
 			"shootout", "goal"]:
 		return
-	var a: float = clampf(1.0 - (game.match_time - 6.5) / 2.0, 0.0, 1.0)
+	var a: float = clampf(1.0 - (model.match_time - 6.5) / 2.0, 0.0, 1.0)
 	if a <= 0.01:
 		return
 	var w: float = minf(690.0, p.vp.x - 48.0)
@@ -200,15 +202,15 @@ func intro(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) 
 	var away: Dictionary = engine.teams[1]["data"]
 	c.draw_rect(Rect2(x + 1, y + 1, 6, h - 2), _alpha(home["color"], a))
 	c.draw_rect(Rect2(x + w - 7, y + 1, 6, h - 2), _alpha(away["color"], a))
-	p.text(c, Vector2(x + 22, y + 26), "FOOTBALL SIM  ·  %s  ·  %s  ·  %s" % [HudTopBand.billing_name(game, engine), engine.venue().to_upper(), engine.venue_city().to_upper()], 11, _alpha(UiChrome.C_GOLD, a), f_bold)
+	p.text(c, Vector2(x + 22, y + 26), "FOOTBALL SIM  ·  %s  ·  %s  ·  %s" % [HudTopBand.billing_name(model.billing, engine), engine.venue().to_upper(), engine.venue_city().to_upper()], 11, _alpha(UiChrome.C_GOLD, a), f_bold)
 	p.text(c, Vector2(x + 22, y + 56), str(home["name"]).to_upper(), 26, _alpha(UiChrome.C_TEXT, a), f_bold)
 	p.text_c(c, x + w * 0.5, y + 54, "v", 16, _alpha(UiChrome.C_DIM, a), f_med)
 	p.text_r(c, x + w - 22, y + 56, str(away["name"]).to_upper(), 26, _alpha(UiChrome.C_TEXT, a), f_bold)
 	p.text(c, Vector2(x + 22, y + 78), "%s  ·  %s" % [home["formation"], str(home["manager"]).to_upper()], 10, _alpha(UiChrome.C_DIM, a), f_med)
 	p.text_r(c, x + w - 22, y + 78, "%s  ·  %s" % [away["formation"], str(away["manager"]).to_upper()], 10, _alpha(UiChrome.C_DIM, a), f_med)
 
-func paused(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
-	if not game.paused:
+func paused(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, f_bold: Font, f_med: Font) -> void:
+	if not model.paused:
 		return
 	var docked: bool = chrome_hidden and engine.phase not in ["half_time", "full_time", "goal"]
 	var w := 260.0
