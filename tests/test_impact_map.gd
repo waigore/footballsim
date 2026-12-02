@@ -179,3 +179,16 @@ func test_host_doors_stay_off_the_engine_and_season_groups() -> void:
 	assert_true(pre.size() <= 2,
 		"a briefing door edit expanded to %d suites; the host must stay off the "
 		% pre.size() + "season engine so tier 1 fits five minutes")
+
+
+func test_column_fit_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_columns.gd"))
+	assert_true(suites.has("tests/test_league_sheets.gd"),
+		"a column edit lost the sheets suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_ui_table_board.gd"),
+		"a column edit lost the table board suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a column edit expanded to %d suites; column geometry must stay on table_ui "
+		% suites.size() + "so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a column edit rode the season engine: %s" % JSON.stringify(suites))

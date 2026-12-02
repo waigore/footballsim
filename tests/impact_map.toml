@@ -4023,6 +4023,12 @@ domain = "table_ui"
 match = "scripts/ui/league_form_columns.gd*"
 domain = "table_ui"
 
+# Shared column geometry and name fit (#903). Ahead of the league catch-all so
+# a fit edit rides table_ui (the sheets and table suites) inside five minutes.
+[[rules]]
+match = "scripts/ui/league_columns.gd*"
+domain = "table_ui"
+
 [[rules]]
 match = "tests/test_ui_table_board.gd*"
 domain = "table_ui"
