@@ -21,6 +21,7 @@ static func claim(screen: Object, id: String) -> bool:
 	if screen == null or not gated(id) or busy(screen):
 		return false
 	screen.set("busy", true)
+	screen.set("busy_hold", 1)
 	screen.set("busy_door", id)
 	screen.set("busy_work", Callable())
 	screen.set("busy_job", null)
@@ -36,6 +37,7 @@ static func release(screen: Object) -> void:
 		return
 	var was := str(screen.get("busy_door"))
 	screen.set("busy", false)
+	screen.set("busy_hold", 0)
 	screen.set("busy_door", "")
 	screen.set("busy_work", Callable())
 	screen.set("busy_job", null)

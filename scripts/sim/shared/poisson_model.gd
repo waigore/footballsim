@@ -105,9 +105,11 @@ static func effective(s: Dictionary) -> Vector2:
 		float(s["defence"]) * 0.75 + float(s["midfield"]) * 0.25)
 
 
+static func reset_means() -> void:
+	_means_cache.clear()
+
+
 static func league_means(competition_id: String = "PL") -> Dictionary:
-
-
 	var key := PLDatabase.current_path() + "|" + competition_id
 	if _means_cache.has(key):
 		return _means_cache[key]

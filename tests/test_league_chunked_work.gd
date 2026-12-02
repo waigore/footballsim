@@ -150,6 +150,27 @@ func test_a_building_save_is_neither_listed_nor_offered() -> void:
 	assert_true(after.has(str(done.save.slug)), "a completed save left the load list")
 
 
+func test_a_clock_move_refreshes_the_league_mean_after_a_squad_change() -> void:
+	var season := LeagueSeason.create("Mean Season", "generated", "fixture_days", SEED + 5)
+	assert_not_null(season, "the mean season was not created")
+	season.advance()
+	var before := float((PoissonModel.league_means("PL") as Dictionary).get("attack", 0.0))
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
+	assert_true(club != "", "the PL seed carries no club")
+	PLDatabase.execute(
+		"UPDATE player SET ovr = 99, pac = 99, sho = 99, pas = 99, dri = 99, def = 99, "
+		+ "phy = 99 WHERE club_id = ?;", [club])
+	PLRepository.shared().invalidate()
+	var date := season.save.current_date()
+	LeagueClock.move(season, date, FixtureCalendar.add_days(date, 1))
+	var after := float((PoissonModel.league_means("PL") as Dictionary).get("attack", 0.0))
+	assert_true(after > before,
+		"the next day reused the league mean from before the squad change")
+	season.close()
+	LeagueSeason.active = null
+
+
 func test_a_job_reports_its_progress_and_failure() -> void:
 	var job := LeagueBusyJob.new()
 	assert_eq(job.total, 0, "a fresh job carries steps")
