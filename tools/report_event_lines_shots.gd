@@ -142,5 +142,11 @@ func _report(name: String) -> void:
 		var kind := str(item.get("kind", ""))
 		kinds[kind] = int(kinds.get(kind, 0)) + 1
 	out.append("kinds=%s" % str(kinds))
+	var rows: Array = []
+	for item in league.screen.body.content:
+		var kind := str(item.get("kind", ""))
+		if kind in ["event", "play"]:
+			rows.append("%s %s room=%s" % [kind, str(item.get("rect")), str(item.get("room", "-"))])
+	out.append("rows=%s" % str(rows))
 	out.append("doors=%s" % _buttons())
 	print("REPORT ", name, " ", " | ".join(PackedStringArray(out)))

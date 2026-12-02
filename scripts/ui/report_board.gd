@@ -121,8 +121,11 @@ func _line_ink(item: Dictionary) -> Color:
 func _event_room(rect: Rect2, doors: Array) -> float:
 	for door in doors:
 		var chip: Rect2 = door
-		if chip.position.y >= rect.position.y and chip.position.y < rect.end.y:
-			return maxf(chip.position.x - rect.position.x - 8.0, 0.0)
+		if chip.position.y < rect.position.y or chip.position.y >= rect.end.y:
+			continue
+		if chip.position.x < rect.position.x or chip.position.x >= rect.end.x:
+			continue
+		return maxf(chip.position.x - rect.position.x - 8.0, 0.0)
 	return maxf(rect.size.x - 8.0, 0.0)
 
 

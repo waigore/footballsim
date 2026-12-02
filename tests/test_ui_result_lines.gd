@@ -102,6 +102,19 @@ func _ink_at(strip: ResultEventList, minute: String) -> Color:
 	return Color.TRANSPARENT
 
 
+func _door_for(items: Array, rect: Rect2) -> Rect2:
+	for item in items:
+		if str(item.get("kind", "")) != "play":
+			continue
+		var door: Rect2 = item["rect"]
+		if door.position.y < rect.position.y or door.position.y >= rect.end.y:
+			continue
+		if door.position.x < rect.position.x or door.position.x >= rect.end.x:
+			continue
+		return door
+	return Rect2()
+
+
 func test_a_report_settles_one_line_per_event_and_no_result_card() -> void:
 	for vp in VIEWPORTS:
 		var view := _report_view(true)
@@ -114,7 +127,9 @@ func test_a_report_settles_one_line_per_event_and_no_result_card() -> void:
 
 func test_each_event_line_lands_on_its_layout_row() -> void:
 	for vp in VIEWPORTS:
-		var items := report.layout(vp, _report_view(true))
+		var view := _report_view(true)
+		view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]
+		var items := report.layout(vp, view)
 		var rects := _event_rects(items)
 		var lines := _lines(report.strip)
 		for i in range(rects.size()):
@@ -124,6 +139,19 @@ func test_each_event_line_lands_on_its_layout_row() -> void:
 				"line %d left its column at %s" % [i, vp])
 			assert_true(node.position.y >= rect.position.y and node.get_rect().end.y <= rect.end.y,
 				"line %d left its row at %s" % [i, vp])
+			var door := _door_for(items, rect)
+			if door.size.x > 0.0:
+				assert_almost_eq(node.get_rect().end.x, door.position.x, 1.0,
+					"line %d did not fill its row up to the play door at %s" % [i, vp])
+				var text_end: float = node.position.x + (node as ResultEventLine).detail.position.x \
+					+ (node as ResultEventLine).detail.size.x
+				assert_true(text_end <= door.position.x,
+					"line %d ran its text under the play door at %s" % [i, vp])
+			else:
+				assert_almost_eq(node.size.x, rect.size.x, 1.0,
+					"line %d lost its column width at %s" % [i, vp])
+			assert_true((node as ResultEventLine).detail.size.x > 20.0,
+				"line %d lost its text room at %s" % [i, vp])
 
 
 func test_a_report_draws_the_scoreline_once() -> void:
