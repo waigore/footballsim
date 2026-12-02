@@ -369,18 +369,22 @@ def _flat(text: str) -> str:
 def _check_spacing_floors(rubrics: list[dict]) -> None:
     """The spacing/density rubrics must name DR-20261202-02's numeric floors."""
     by_id = {str(r["id"]): r for r in rubrics}
-    for required in ("spacing", "density"):
+    for required in ("spacing", "density", "clipping"):
         _assert(required in by_id, f"the {required} rubric is missing")
     spacing = _flat(by_id["spacing"]["prompt"])
     for floor in ("8 design units", "plus 4", "8 units left/right", "4 units top/bottom"):
         _assert(floor in spacing, f"the spacing rubric lost the {floor!r} floor: {spacing}")
     for failure in ("sitting on the scoreline", "hint touching",
-                    "shorter than the text it paints", "collide"):
+                    "shorter than the text it paints", "collide",
+                    "vertically centered", "high or low in its plate"):
         _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
     _assert(
         "match overlay" in spacing and "out of the floors" in spacing,
         f"the spacing rubric must exempt the match overlay: {spacing}",
     )
+    clipping = _flat(by_id["clipping"]["prompt"])
+    for failure in ("wedge or sliver", "rounded plate", "decorative stripe"):
+        _assert(failure in clipping, f"the clipping rubric lost the {failure!r} failure")
     density = _flat(by_id["density"]["prompt"])
     for failure in ("broken scale", "hairline body rows", "larger than the header",
                     "cut off", "past its plate"):

@@ -14,9 +14,9 @@ const FIELD_LABEL_DROP := 8.0
 const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
 const FIELD_BASELINE := 25.0
-const CHOICE_RISE := 5.0
 const ROW_RISE := 5.0
 const STRIPE_W := 3.0
+const STRIPE_PAD := 6.0
 const SWITCH_INSET := 14.0
 const TRACK_W := 46.0
 const TRACK_H := 20.0
@@ -161,8 +161,8 @@ func _choice_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var panel := BoardPool.at(_panel(index, "choice", "Choice", _build_choice), rect,
 		UiTheme.color(&"gold").darkened(0.1) if chosen else UiTheme.color(&"panel"), 6,
 		UiTheme.color(&"gold") if chosen else UiTheme.color(&"border"))
-	BoardPool.text(panel, "Text", str(item.get("label", "")),
-		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"), true)
+	_centre_label(panel, "Text", str(item.get("label", "")),
+		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"), CHOICE_SIZE)
 
 
 func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -170,8 +170,16 @@ func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var panel := BoardPool.at(_panel(index, "button", "Button", _build_texted), rect,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), 7,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"border"))
-	BoardPool.text(panel, "Text", str(item.get("label", "")),
-		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"), true)
+	_centre_label(panel, "Text", str(item.get("label", "")),
+		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"), FIELD_SIZE)
+
+
+func _centre_label(panel: Panel, node_name: String, value: String, ink: Color, px: int) -> void:
+	var label := panel.get_node(node_name) as Label
+	WikiText.fill_color(label, ink)
+	WikiText.center(label, value, panel.size.x * 0.5,
+		ChromeRhythm.row_baseline(panel.size.y, UiTheme.bold(), px))
+	label.visible = true
 
 
 func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -179,13 +187,13 @@ func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var panel := BoardPool.at(_panel(index, "switch", "Switch", _build_switch), rect,
 		UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
 	var stripe := panel.get_node("Stripe") as ColorRect
-	stripe.position = Vector2.ZERO
-	stripe.size = Vector2(STRIPE_W, rect.size.y)
+	stripe.position = Vector2(0.0, STRIPE_PAD)
+	stripe.size = Vector2(STRIPE_W, maxf(rect.size.y - STRIPE_PAD * 2.0, 0.0))
 	stripe.color = UiTheme.color(&"gold")
 	var label := panel.get_node("Text") as Label
 	WikiText.fill_color(label, UiTheme.color(&"text"))
 	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(SWITCH_INSET, rect.size.y * 0.5 + 4.0),
+		Vector2(SWITCH_INSET, ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE)),
 		maxf(rect.size.x - SWITCH_INSET - TRACK_W - 16.0, 0.0))
 	label.visible = true
 	var track := panel.get_node("Track") as Panel

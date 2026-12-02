@@ -69,6 +69,32 @@ func test_a_domestic_cups_switch_lands_as_a_control() -> void:
 	assert_true((switches[0] as Control).has_node("Dot"), "the switch lost its knob")
 
 
+func test_the_cups_stripe_clears_the_rounded_corners() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var panel := _shown(sheet.wizard_board.controls("switch"))[0] as Panel
+	var stripe := panel.get_node("Stripe") as ColorRect
+	assert_gte(stripe.position.y, StartBoard.STRIPE_PAD - 0.01,
+		"the cups stripe sat on the top corner")
+	assert_lte(stripe.position.y + stripe.size.y, panel.size.y - StartBoard.STRIPE_PAD + 0.01,
+		"the cups stripe sat on the bottom corner")
+	assert_lt(stripe.size.y, panel.size.y,
+		"the cups stripe still ran the full plate height")
+
+
+func test_a_choice_label_sits_on_the_row_baseline() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var shown := _shown(sheet.wizard_board.controls("choice"))
+	assert_true(not shown.is_empty(), "the wizard laid out no choice")
+	var bold := UiTheme.bold()
+	for node in shown:
+		var panel := node as Panel
+		var label := panel.get_node("Text") as Label
+		var base := label.position.y + ChromeRhythm.ascent(bold, StartBoard.CHOICE_SIZE)
+		var want := ChromeRhythm.row_baseline(panel.size.y, bold, StartBoard.CHOICE_SIZE)
+		assert_lte(absf(base - want), 0.51,
+			"choice %s left the row baseline" % label.text)
+
+
 func test_the_wizard_states_its_fixtures_and_advance_captions() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var labels: Array = []
