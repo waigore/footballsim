@@ -123,7 +123,8 @@ func _season_block() -> void:
 	if not need_season:
 		return
 	await _maybe("new-league", _new_league)
-	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return

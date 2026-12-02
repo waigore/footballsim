@@ -191,6 +191,27 @@ func test_the_weekday_row_sits_above_the_grid() -> void:
 			UiTheme.color(&"dim"), "a weekday letter left its dim ink")
 
 
+func test_the_weekday_row_clears_the_filter_chips() -> void:
+	for vp in VIEWPORTS:
+		var view := _view({"touch": vp == PHONE, "filters": [
+			{"id": "", "label": "ALL", "selected": true},
+			{"id": "UCL", "label": "UCL", "selected": false},
+			{"id": "UEL", "label": "UEL", "selected": false},
+			{"id": "UECL", "label": "UECL", "selected": false}]})
+		var items := _open(vp, view)
+		var chips := _of_kind(items, "cal_chip")
+		var letters := _shown(board._weekdays)
+		assert_eq(letters.size(), 7, "the weekday row lost a letter with chips at %s" % vp)
+		for letter in letters:
+			var control := letter as Label
+			var ink := Rect2(control.global_position, control.size)
+			for chip in chips:
+				var row: Dictionary = chip
+				assert_false(ink.intersects(row["rect"] as Rect2),
+					"the %s chip covers the weekday %s at %s" % [
+					str(row.get("label", "")), control.text, vp])
+
+
 func test_a_dayless_month_hides_the_weekday_row() -> void:
 	board.settle([])
 	assert_eq(_shown(board._weekdays).size(), 0, "an empty board kept its weekday row")
