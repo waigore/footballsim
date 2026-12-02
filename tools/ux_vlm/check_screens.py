@@ -2,8 +2,9 @@
 """Grade UI screenshots against UX visual rubrics via Cheaper Inference vision.
 
 Modes:
-  --mode items     Grade explicit {screen_id, image_url} list (PR gate)
-  --mode catalogue Grade every catalogue baseline_url (tier-2)
+  --mode items     Grade explicit {screen_id, image_url|image_path} list
+  --mode catalogue Grade every catalogue baseline_url (local/dev)
+  --mode live      Grade shots_dir/<screen_id>.png for every catalogue id (tier-2)
 
 Env:
   CHEAPER_INFERENCE_API_KEY   (or CHEAPERINFERENCE_API_KEY)
@@ -53,7 +54,9 @@ def _ssl_context() -> ssl.SSLContext:
 
 DEFAULT_BASE_URL = "https://api.cheaperinference.com/v1"
 DEFAULT_MODEL = "qwen3.5-flash"
-MAX_PR_IMAGES = 11
+# Raised with the expanded catalogue (every player-facing surface). Shared-path
+# PRs grade the full set, so the cap must be ≥ len(screens).
+MAX_PR_IMAGES = 24
 # Six rubric rows with short reasons fit under 400; busy screens (match-hud)
 # still truncate there and fall through to "unparseable verdict".
 DEFAULT_MAX_TOKENS = 1024
@@ -430,6 +433,14 @@ def grade_image(
     return enforce_cta(screen, results)
 
 
+def _item_image(item: dict[str, str]) -> str:
+    """Prefer a local capture path; fall back to image_url."""
+    path = str(item.get("image_path") or "").strip()
+    if path:
+        return path
+    return str(item.get("image_url") or "")
+
+
 def _grade_one(
     item: dict[str, str],
     rubrics: list[dict[str, Any]],
@@ -438,7 +449,7 @@ def _grade_one(
     dry_run: bool,
 ) -> dict[str, Any]:
     sid = item["screen_id"]
-    url = item["image_url"]
+    url = _item_image(item)
     screen = screen_by_id(screens, sid)
     try:
         results = grade_image(url, rubrics, screen=screen, dry_run=dry_run)
@@ -527,17 +538,48 @@ def run_items(
     return 0
 
 
+def live_items(screens: list[dict[str, Any]], shots_dir: Path) -> list[dict[str, str]]:
+    """Build grade items from shots_dir/<screen_id>.png for every catalogue id."""
+    items: list[dict[str, str]] = []
+    missing: list[str] = []
+    for screen in screens:
+        sid = str(screen["id"])
+        path = shots_dir / f"{sid}.png"
+        if not path.is_file():
+            missing.append(sid)
+            continue
+        items.append(
+            {
+                "screen_id": sid,
+                "image_url": str(path),
+                "image_path": str(path),
+            }
+        )
+    if missing:
+        raise FileNotFoundError(
+            "live mode missing capture PNG(s) under "
+            f"{shots_dir}: {', '.join(missing)}"
+        )
+    return items
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("items", "catalogue"),
+        choices=("items", "catalogue", "live"),
         default="items",
-        help="items: --items-json list; catalogue: all baseline_url entries",
+        help="items: --items-json; catalogue: baseline_url; live: --shots-dir PNGs",
     )
     parser.add_argument(
         "--items-json",
         help='JSON list of {"screen_id","image_url"} (or path / @path)',
+    )
+    parser.add_argument(
+        "--shots-dir",
+        type=Path,
+        default=Path("shots/ux_vlm"),
+        help="Directory of <screen_id>.png for --mode live",
     )
     parser.add_argument("--rubrics", type=Path, default=DEFAULT_RUBRICS)
     parser.add_argument("--screens", type=Path, default=DEFAULT_SCREENS)
@@ -553,13 +595,26 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    rubrics, screens, _shared = load_catalogue(args.rubrics, args.screens)
+    rubrics, screens, _shared, support = load_catalogue(args.rubrics, args.screens)
+    from catalogue import assert_catalogue_complete  # local import keeps patch surface small
+
+    try:
+        assert_catalogue_complete(screens, support)
+    except ValueError as exc:
+        print(f"ERROR: catalogue incomplete\n{exc}", file=sys.stderr)
+        return 1
 
     if args.mode == "catalogue":
         items = [
             {"screen_id": str(s["id"]), "image_url": str(s["baseline_url"])}
             for s in screens
         ]
+    elif args.mode == "live":
+        try:
+            items = live_items(screens, args.shots_dir)
+        except FileNotFoundError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     else:
         if not args.items_json:
             print("--items-json required for --mode items", file=sys.stderr)
@@ -573,10 +628,15 @@ def main() -> int:
         if not isinstance(payload, list):
             print("--items-json must be a JSON list", file=sys.stderr)
             return 2
-        items = [
-            {"screen_id": str(i["screen_id"]), "image_url": str(i["image_url"])}
-            for i in payload
-        ]
+        items = []
+        for entry in payload:
+            row = {
+                "screen_id": str(entry["screen_id"]),
+                "image_url": str(entry.get("image_url") or entry.get("image_path") or ""),
+            }
+            if entry.get("image_path"):
+                row["image_path"] = str(entry["image_path"])
+            items.append(row)
 
     started = time.monotonic()
     code = run_items(
