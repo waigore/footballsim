@@ -91,14 +91,17 @@ func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
 
 func _show_caption(caption: Label, rect: Rect2, item: Dictionary) -> void:
 	caption.visible = true
-	caption.position = rect.position
-	caption.size = rect.size
 	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	caption.text = str(item.get("label", ""))
 	if item.has("right"):
-		WikiText.right(caption, str(item.get("label", "")), float(item["right"]) - rect.position.x,
-			8.0)
+		caption.position = rect.position
+		caption.size = Vector2(maxf(float(item["right"]) - rect.position.x, 0.0), rect.size.y)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	else:
-		WikiText.fill(caption, str(item.get("label", "")), Vector2(2.0, 8.0), rect.size.x)
+		caption.position = rect.position + Vector2(2.0, 0.0)
+		caption.size = Vector2(maxf(rect.size.x - 2.0, 0.0), rect.size.y)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
