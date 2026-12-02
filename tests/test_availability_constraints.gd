@@ -261,7 +261,7 @@ func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -
 	assert_true(hurt != "", "the squad has no bench player")
 	var today := str(season.save.current_date())
 	SeasonAvailability.injure(hurt, club, today, "muscle", 30, 1.0)
-	AvailabilityConstraintScopes.snapshot_boundary_prior(season)
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	PLRepository.shared().invalidate()
 	var clean := _ids(AvailabilityConstraints.scan("boundary"))
 	assert_false(clean.has(AvailabilityConstraints.ID_BOUNDARY),
@@ -297,7 +297,7 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 			"FIT": {"days": 3, "rate": 1.0, "club": club},
 		},
 	}
-	season.save.put_meta(AvailabilityConstraintScopes.BOUNDARY_KEY, JSON.stringify(snapshot))
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, JSON.stringify(snapshot))
 	SeasonAvailability.injure(carried, club, today, "muscle", 15, 1.0)
 	SeasonAvailability.injure(stale, club, today, "muscle", 18, 1.0)
 	SeasonAvailability.injure(migrated, club, today, "muscle", 15, 1.0)
@@ -318,21 +318,38 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 	assert_false(details.contains("FIT"), "a finished injury was reported")
 
 
+func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() -> void:
+	var season := _fresh("boundary_owner")
+	LeagueSeason.active = null
+	assert_eq(AvailabilityBoundarySnapshot.carried_breaches(), [],
+		"a carried boundary read without a live season")
+	LeagueSeason.active = season
+	assert_false(AvailabilityBoundarySnapshot.still_rostered("GHOST", ""),
+		"a ghost player was treated as rostered")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	assert_true(AvailabilityBoundarySnapshot.still_rostered(player, ""),
+		"a rostered player was dropped by an empty club filter")
+	assert_true(AvailabilityBoundarySnapshot.still_rostered(player, club),
+		"a rostered player was dropped by his own club filter")
+
+
 func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot() -> void:
-	AvailabilityConstraintScopes.snapshot_boundary_prior(null)
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(null)
 	var season := _fresh("boundary_guards")
 	var club := _club()
 	var hurt := _bench_player(club)
 	assert_true(hurt != "", "the squad has no bench player")
 	SeasonAvailability.injure(hurt, club, str(season.save.current_date()), "muscle", 15, 1.0)
-	season.save.put_meta(AvailabilityConstraintScopes.BOUNDARY_KEY, JSON.stringify({
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, JSON.stringify({
 		"date": "", "injuries": {hurt: {"days": 15, "rate": 1.0, "club": club}}}))
 	PLRepository.shared().invalidate()
 	var report := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(report.get("ok", false)),
 		"a dateless snapshot with a matching row reported %s"
 		% JSON.stringify(report.get("breaches")))
-	season.save.put_meta(AvailabilityConstraintScopes.BOUNDARY_KEY, "")
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, "")
 	LeagueSeason.active = null
 	assert_true(bool(AvailabilityConstraints.scan("boundary").get("ok", false)),
 		"the boundary scan reported without a live season")
@@ -615,7 +632,7 @@ func _probe(name: String) -> void:
 			binds.append(club if str(key_name) == "club" else str(key_name))
 		PLDatabase.execute(str((statement as Dictionary).get("sql", "")), binds)
 	if bool(overrides.get("snapshot_prior", false)):
-		AvailabilityConstraintScopes.snapshot_boundary_prior(season)
+		AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	TestPlants.apply_sql(spec, {"club": club})
 	PLRepository.shared().invalidate()
 	var after := _ids(AvailabilityConstraints.scan(scope, club))
