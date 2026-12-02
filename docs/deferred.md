@@ -33,6 +33,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
 | Watched knockout; shootout + takers oracle | DR-20261130-02; #702; #848/#854 |
+| Added-time catalog; Law 14 penalty period; calendar-day healing; clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
+| Seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-11..12; #856/#865/#893/#894 |
 
 ## Remaining gaps (impact order)
 
@@ -59,4 +61,6 @@ columns; the tree is the only gap a player can see.
 - Serie C, Primera Federación, ITA Relegation: Season Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
+- Penalty retakes for encroachment or keeper movement: Restarts Out;
+  DR-20261201-08.
 - Match HUD under the non-match type rule: DR-20261124-03.
