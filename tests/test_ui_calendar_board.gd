@@ -219,8 +219,10 @@ func test_a_cup_day_reads_its_cup_count() -> void:
 	assert_eq(marks.size(), 1, "a cup day lost its mark")
 	assert_eq((marks[0] as Label).text, "CUP 2", "a cup day lost its cup count")
 	var mark_rect: Rect2 = (_of_kind(items, "cell")[14] as Dictionary)["rect"]
-	assert_gt((marks[0] as Label).position.y, mark_rect.position.y,
+	assert_gt((marks[0] as Label).global_position.y, mark_rect.position.y,
 		"the cup mark rose above its cell")
+	assert_lt((marks[0] as Label).global_position.y, mark_rect.end.y,
+		"the cup mark sank below its cell")
 	assert_eq((marks[0] as Label).get_theme_color("font_color"),
 		UiTheme.color(&"gold"), "a cup mark left its gold ink")
 
@@ -317,3 +319,58 @@ func test_the_sheet_layer_is_the_board_and_it_paints_no_body() -> void:
 	assert_true(sheet.calendar_layer() is LeagueCalendarBoard,
 		"the calendar layer is not its Control board")
 	assert_eq(sheet.calendar_layer(), sheet.board, "the layer is another board")
+
+
+func test_each_day_reads_its_number_and_count_inside_its_own_cell() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, _view())
+		var cells: Array = _shown_cells()
+		assert_eq(cells.size(), 31, "August lost a day at %s" % vp)
+		for i in range(cells.size()):
+			var cell: Dictionary = cells[i]
+			var panel: Panel = cell["panel"]
+			var box := Rect2(panel.global_position, panel.size)
+			_inside(cell["day"] as Control, box, "day %d's number" % (i + 1), vp)
+			if (cell["count"] as Control).visible:
+				_inside(cell["count"] as Control, box, "day %d's count" % (i + 1), vp)
+			for mark in cell["marks"]:
+				if (mark as Control).visible:
+					_inside(mark as Control, box, "day %d's mark" % (i + 1), vp)
+
+
+func test_a_cup_mark_stays_inside_its_cell() -> void:
+	var days := {_date(15): {"n": 2, "played": 0,
+		"by_league": {"FAC": {"n": 2, "played": 0}}},
+		_date(16): {"n": 3, "played": 0, "by_league": {
+			"PL": {"n": 2, "played": 0}, "UCL": {"n": 1, "played": 0}}}}
+	_open(DESKTOP, _view({"days": days, "day_fixtures": [], "day": ""}))
+	for cell in _shown_cells():
+		var panel: Panel = cell["panel"]
+		var box := Rect2(panel.global_position, panel.size)
+		for mark in cell["marks"]:
+			if (mark as Control).visible:
+				_inside(mark as Control, box, "a league mark", DESKTOP)
+
+
+func test_the_fixture_list_starts_below_the_last_week_row() -> void:
+	for month in ["2026-07", "2026-08", "2026-09"]:
+		var items := _open(DESKTOP, _view({"month": month, "day": ""}))
+		var fixtures := _of_kind(items, "fixture")
+		assert_eq(fixtures.size(), 1, "the %s day lost its fixture" % month)
+		var first: Rect2 = (fixtures[0] as Dictionary)["rect"]
+		var bottom := 0.0
+		for cell in _of_kind(items, "cell"):
+			var rect: Rect2 = (cell as Dictionary)["rect"]
+			bottom = maxf(bottom, rect.end.y)
+			assert_false(rect.intersects(first), "a %s day cell holds the fixture row" % month)
+		assert_gte(first.position.y, bottom, "the fixture list covers the %s grid" % month)
+		assert_lt(first.position.y - bottom, LeagueCalendarView.cell_pitch(DESKTOP, false),
+			"the %s grid left a blank week row above the fixtures" % month)
+
+
+func _inside(control: Control, box: Rect2, what: String, vp: Vector2) -> void:
+	var ink := Rect2(control.global_position, control.size)
+	assert_gte(ink.position.x, box.position.x - 0.5, "%s left its cell at %s" % [what, vp])
+	assert_gte(ink.position.y, box.position.y - 0.5, "%s rose out of its cell at %s" % [what, vp])
+	assert_lte(ink.end.x, box.end.x + 0.5, "%s ran off its cell at %s" % [what, vp])
+	assert_lte(ink.end.y, box.end.y + 0.5, "%s sank out of its cell at %s" % [what, vp])
