@@ -50,6 +50,10 @@ func show_event(event: Dictionary, room: float) -> void:
 	settle(room)
 
 
+func set_ink(ink: Color) -> void:
+	detail.add_theme_color_override("font_color", ink)
+
+
 func settle(room: float) -> void:
 	var height: float = maxf(float(MARK_PX) * 1.4, MARK_BOX)
 	size = Vector2(maxf(room, 0.0) + EDGE * 2.0, height)
