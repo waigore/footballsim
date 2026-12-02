@@ -724,6 +724,7 @@ suites = [
 [domains.goal_clips]
 suites = [
   "test_goal_highlights.gd",
+  "test_clip_wait.gd",
   "test_match_report_constraints.gd",
   "test_match_phase_constraints.gd",
 ]
