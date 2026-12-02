@@ -51,6 +51,7 @@ func _initialize() -> void:
 	league.screen.click("interest:add:LIV")
 	await _shot("league_interest_marked")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.panel.settle()
 	# A hold on a club name: the shortlist's own door, over the hub (#107).
 	var zone := _name(league.screen)

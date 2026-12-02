@@ -132,6 +132,7 @@ func test_the_keyboard_is_put_away_by_another_press_and_by_back() -> void:
 	press_id("name")
 	hidden[0] = 0
 	screen().key(KEY_ESCAPE)
+	LeagueBusy.tick(screen())
 	assert_gte(hidden[0], 1, "BACK left the keyboard up")
 	assert_eq(str(screen().focus.kind), "", "BACK did not release the field")
 

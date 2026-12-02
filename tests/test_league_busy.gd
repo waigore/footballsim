@@ -95,17 +95,29 @@ func test_continue_flips_and_holds_off_a_second_press() -> void:
 	assert_eq(str(_door("continue").get("label", "")), "CONTINUE",
 		"the Continue label did not come back")
 
-func test_back_holds_the_gate_and_always_restores() -> void:
+func test_back_flips_its_door_then_walks_the_page_off() -> void:
 	_hub()
 	screen.click("table")
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open")
 	screen.click("back")
-	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not walk the table off")
+	assert_true(screen.busy, "BACK did not take the busy door")
+	assert_eq(screen.busy_door, "back", "BACK took the wrong busy door")
+	var door := _door("back")
+	assert_eq(str(door.get("label", "")), "◌ WAITING", "BACK did not flip its label")
+	assert_true(bool(door.get("disabled", false)), "BACK stayed live while it navigated")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "BACK navigated before its label painted")
+	assert_eq(screen.button_at(screen.design_vp() * 0.5), "", "the screen stayed hit-hot during BACK")
+	screen.click("back")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "a second BACK moved the page during the wait")
+	assert_eq(screen.busy_door, "back", "a second BACK took the busy gate")
+	await _settle()
 	assert_false(screen.busy, "BACK left the busy door shut")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not walk the table off")
 	var back: Rect2 = _door("back").get("rect", Rect2())
 	assert_eq(screen.button_at(back.get_center()), "back",
 		"the screen stayed locked after BACK")
 	screen.click("back")
+	await _settle()
 	assert_false(screen.busy, "BACK at the root left the busy door shut")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
 

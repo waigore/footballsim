@@ -203,7 +203,7 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 
 
 static func go_back(screen: LeagueScreen) -> void:
-	LeagueBusy.hold(screen, LeagueBusy.BACK, func() -> void: back(screen))
+	LeagueBusy.next(screen, LeagueBusy.BACK, func() -> void: back(screen))
 
 
 static func back(screen) -> void:
