@@ -2310,6 +2310,13 @@ domain = "knockout_constraints"
 match = "scripts/sim/league/league_season_sim.gd*"
 domain = "cup_settle"
 
+# A club/player column added by the save migration (#930). The save suites own
+# the schema, so ahead of the league catch-all the migration edit stays there
+# instead of dragging the whole season group into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_save_migrate.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"

@@ -12,6 +12,12 @@ const ID_UNAVAILABLE := "C-LINEUP-02"
 const ID_KEEPER := "C-LINEUP-03"
 const ID_SAVED := "C-LINEUP-04"
 const ID_FLOOR := "C-LINEUP-05"
+const ID_CATALOGUE := "C-LINEUP-08"
+const ID_SHIRT := "C-LINEUP-06"
+const ID_STAND := "C-LINEUP-07"
+const ID_PREFERRED := "C-LINEUP-09"
+const ID_PURE := "C-LINEUP-10"
+const ID_ONE_SHAPE := "C-LINEUP-11"
 const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
@@ -47,6 +53,9 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 		if id != "" and not ineligible.has(id) and not unavailable.has(id):
 			fit += 1
 	var found: Array = []
+	found.append_array(_catalogue(team))
+	found.append_array(_shirt(team, competition_id, stage))
+	found.append_array(_selection(team, competition_id, stage))
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
@@ -72,6 +81,81 @@ static func _floor(size: int) -> Array:
 		return []
 	return [breach(ID_FLOOR, "the XI carries %d bodies, below the floor of %d"
 		% [size, MIN_PLAYERS])]
+
+
+static func _catalogue(team: Dictionary) -> Array:
+	var found: Array = []
+	var chosen := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	if not TeamData.is_catalogue(chosen):
+		found.append(breach(ID_CATALOGUE, "the club fields %s, which is off the catalogue" % chosen))
+	for key in ["preferred_formation", "second_formation"]:
+		var named := str(team.get(key, ""))
+		if named != "" and not TeamData.is_catalogue(named):
+			found.append(breach(ID_CATALOGUE, "%s names %s, which is off the catalogue" % [key, named]))
+	return found
+
+
+static func _shirt(team: Dictionary, competition_id: String, stage: String) -> Array:
+	var xi := StrongestXI.pick(team, competition_id, stage)
+	if xi.is_empty():
+		return []
+	var found: Array = []
+	var seen := {}
+	for p in xi:
+		var shirt := int(p.get("shirt", 0))
+		if shirt < 1 or shirt > xi.size():
+			found.append(breach(ID_SHIRT, "shirt %d is off the board" % shirt))
+			continue
+		if seen.has(shirt):
+			found.append(breach(ID_SHIRT, "two bodies fill shirt %d" % shirt))
+		seen[shirt] = true
+	if seen.size() != xi.size():
+		found.append(breach(ID_SHIRT, "the XI fills %d of %d shirts" % [seen.size(), xi.size()]))
+	var saved := saved_xi(team)
+	if not saved.is_empty():
+		var composed: Array = []
+		for p in xi:
+			composed.append(str(p.get("id", "")))
+		if saved.size() != composed.size():
+			found.append(breach(ID_STAND, "the saved XI holds %d shirts, the composed one %d"
+				% [saved.size(), composed.size()]))
+		else:
+			for i in range(saved.size()):
+				if str(saved[i].get("id", "")) != composed[i]:
+					found.append(breach(ID_STAND,
+						"the saved shirt %d is not the composed one" % (i + 1)))
+					break
+	return found
+
+
+static func _selection(team: Dictionary, competition_id: String, stage: String) -> Array:
+	var found: Array = []
+	var choice := StrongestXI.choose(team, competition_id, stage)
+	var preferred := str(team.get("preferred_formation", team.get("formation", "")))
+	if preferred == "":
+		preferred = str(team.get("formation", ""))
+	if not TeamData.is_catalogue(preferred):
+		return found
+	var second := str(team.get("second_formation", ""))
+	var preferred_xi := StrongestXI.pick_in(team, preferred, competition_id, stage)
+	var chosen := str(choice.get("chosen", ""))
+	if second == "" or not TeamData.is_catalogue(second) or second == preferred:
+		if chosen != preferred:
+			found.append(breach(ID_PREFERRED, "a club with no alternative left its preferred shape"))
+	else:
+		var second_xi := StrongestXI.pick_in(team, second, competition_id, stage)
+		var gap := StrongestXI.shirt_score_sum(second_xi) - StrongestXI.shirt_score_sum(preferred_xi)
+		var bar := StrongestXI.stubbornness_bar(ManagerData.profile(str(team.get("id", ""))))
+		if chosen == preferred and gap > bar:
+			found.append(breach(ID_PREFERRED, "the preferred shape stayed though %d clears %d" % [gap, bar]))
+		elif chosen != preferred and gap <= bar:
+			found.append(breach(ID_PREFERRED, "the shape switched though %d is inside %d" % [gap, bar]))
+	var again := StrongestXI.choose(team, competition_id, stage)
+	if str(again.get("chosen", "")) != chosen:
+		found.append(breach(ID_PURE, "two picks of the same squad chose different shapes"))
+	if str(Tactics.from_team(team, ManagerData.profile(str(team.get("id", "")))).formation) != str(team.get("formation", "")):
+		found.append(breach(ID_ONE_SHAPE, "the engine would field a shape the club row does not carry"))
+	return found
 
 
 static func saved_xi(team: Dictionary) -> Array:
@@ -124,7 +208,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR]
+	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR, ID_CATALOGUE,
+		ID_SHIRT, ID_STAND, ID_PREFERRED, ID_PURE, ID_ONE_SHAPE]
 
 
 static func breaches() -> Array:

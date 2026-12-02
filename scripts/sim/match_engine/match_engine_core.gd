@@ -42,6 +42,7 @@ class Player:
 	var number := 0
 	var role := ""
 	var pos_label := ""
+	var shirt := 0
 	var attr := {}
 	var gk := {}
 	var base := Vector2.ZERO
