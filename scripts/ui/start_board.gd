@@ -21,6 +21,8 @@ const SWITCH_INSET := 14.0
 const TRACK_W := 46.0
 const TRACK_H := 20.0
 const KNOB_R := 7.0
+const KNOB_LEFT := 13.0
+const KNOB_RIGHT := 32.0
 const CARET_W := 2.0
 const CARET_TOP := 9.0
 const ROW_INSET := 12.0
@@ -28,6 +30,8 @@ const ROW_INSET := 12.0
 var hints: DateHints = null
 var view := {}
 var extras: Array = []
+
+var _pools := {}
 
 var _countries: Array = []
 var _country_rules: Array = []
@@ -39,6 +43,7 @@ var _switches: Array = []
 var _save_rows: Array = []
 var _deletes: Array = []
 var _inline: Array = []
+var _published := 0
 
 
 func _init() -> void:
@@ -48,57 +53,66 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 
 
+func controls(kind: String) -> Array:
+	return _inline if kind == "inline" else _pool(kind)
+
+
+func _publish() -> void:
+	var inline_pool: Array = controls("inline")
+	if _published < inline_pool.size():
+		_inline.append_array(inline_pool.slice(_published))
+	_published = inline_pool.size()
+	_countries = _pool("country")
+	_country_rules = _pool("country_rule")
+	_captions = _pool("caption")
+	_fields = _pool("field")
+	_choices = _pool("choice")
+	_buttons = _pool("button")
+	_switches = _pool("switch")
+	_save_rows = _pool("save_row")
+	_deletes = _pool("delete")
+
+
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
 		"switch": 0, "save_row": 0, "delete": 0, "inline": 0}
 	for item in extras:
-		_inline_at(used["inline"], item["rect"] as Rect2, item)
+		var rect: Rect2 = item["rect"]
+		_inline_at(used["inline"], rect, item)
 		used["inline"] += 1
 	for item in items:
 		var rect: Rect2 = item["rect"]
-		match str(item.get("kind", "")):
+		var kind := str(item.get("kind", ""))
+		match kind:
 			"country":
 				_country_at(used["country"], rect, item)
-				used["country"] += 1
 			"caption":
 				_caption_at(used["caption"], rect, item)
-				used["caption"] += 1
 			"field":
 				_field_at(used["field"], rect, item, live)
-				used["field"] += 1
 			"choice":
 				_choice_at(used["choice"], rect, item)
-				used["choice"] += 1
 			"button":
 				_button_at(used["button"], rect, item)
-				used["button"] += 1
 			"switch":
 				_switch_at(used["switch"], rect, item)
-				used["switch"] += 1
 			"save_row":
 				_save_at(used["save_row"], rect, item)
-				used["save_row"] += 1
 			"delete":
 				_delete_at(used["delete"], rect, item)
-				used["delete"] += 1
 			"inline":
 				_inline_at(used["inline"], rect, item)
-				used["inline"] += 1
-	BoardPool.hide_tail(_countries, used["country"])
-	BoardPool.hide_tail(_country_rules, used["country"])
-	BoardPool.hide_tail(_captions, used["caption"])
-	BoardPool.hide_tail(_fields, used["field"])
-	BoardPool.hide_tail(_choices, used["choice"])
-	BoardPool.hide_tail(_buttons, used["button"])
-	BoardPool.hide_tail(_switches, used["switch"])
-	BoardPool.hide_tail(_save_rows, used["save_row"])
-	BoardPool.hide_tail(_deletes, used["delete"])
-	BoardPool.hide_tail(_inline, used["inline"])
+			_:
+				continue
+		used[kind] += 1
+	for kind in used:
+		BoardPool.hide_tail(_pool(kind), used[kind])
+	_publish()
 
 
 func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var label := _country(index)
+	var label := _leaf(index, "country", "Country", COUNTRY_SIZE)
 	WikiText.fill_color(label, UiTheme.color(&"gold"))
 	WikiText.fill(label, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + 10.0), maxf(rect.size.x, 0.0))
@@ -110,7 +124,7 @@ func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var label := _caption(index)
+	var label := _leaf(index, "caption", "Caption", CAPTION_SIZE)
 	WikiText.fill_color(label, UiTheme.color(&"dim"))
 	WikiText.fill(label, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + CAPTION_DROP), maxf(rect.size.x, 0.0))
@@ -118,16 +132,14 @@ func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
-	var field := _field(index)
-	field.position = rect.position
-	field.size = rect.size
-	WikiText.style_panel(field, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"), 1)
+	var typed := str(item.get("value", ""))
+	var field := BoardPool.at(_panel(index, "field", "Field", _build_field), rect,
+		UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"))
 	var caption := field.get_node("Caption") as Label
 	WikiText.fill_color(caption, UiTheme.color(&"dim"))
 	WikiText.fill(caption, "SAVE NAME", Vector2(0.0, -FIELD_LABEL_DROP),
 		maxf(rect.size.x, 0.0))
 	caption.visible = true
-	var typed := str(item.get("value", ""))
 	typed = typed if typed != "" else LeagueStartSheet.SAVE_NAME
 	var value := field.get_node("Value") as Label
 	WikiText.fill_color(value, UiTheme.color(&"text") if str(item.get("value", "")) != ""
@@ -147,44 +159,27 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 
 
 func _choice_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _choice(index)
 	var chosen := bool(item.get("selected", false))
-	panel.position = rect.position
-	panel.size = rect.size
-	WikiText.style_panel(panel,
+	var panel := BoardPool.at(_panel(index, "choice", "Choice", _build_choice), rect,
 		UiTheme.color(&"gold").darkened(0.1) if chosen else UiTheme.color(&"panel"), 6,
-		UiTheme.color(&"gold") if chosen else UiTheme.color(&"border"), 1)
-	var label := panel.get_node("Text") as Label
-	label.add_theme_color_override("font_color",
-		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"))
-	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-		rect.size.y * 0.5 + CHOICE_RISE)
-	label.visible = true
-	panel.visible = true
+		UiTheme.color(&"gold") if chosen else UiTheme.color(&"border"))
+	BoardPool.text(panel, "Text", str(item.get("label", "")),
+		UiTheme.color(&"ink") if chosen else UiTheme.color(&"text"), true)
 
 
 func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _button(index)
-	panel.position = rect.position
-	panel.size = rect.size
 	var primary := bool(item.get("primary", false))
-	WikiText.style_panel(panel,
+	var panel := BoardPool.at(_panel(index, "button", "Button", _build_texted), rect,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), 7,
-		UiTheme.color(&"gold") if primary else UiTheme.color(&"border"), 1)
-	var label := panel.get_node("Text") as Label
-	label.add_theme_color_override("font_color",
-		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
-	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-		rect.size.y * 0.5 + ROW_RISE)
-	label.visible = true
-	panel.visible = true
+		UiTheme.color(&"gold") if primary else UiTheme.color(&"border"))
+	BoardPool.text(panel, "Text", str(item.get("label", "")),
+		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"), true)
 
 
 func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _switch(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	WikiText.style_panel(panel, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"), 1)
+	var on := bool(item.get("selected", false))
+	var panel := BoardPool.at(_panel(index, "switch", "Switch", _build_switch), rect,
+		UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
 	var stripe := panel.get_node("Stripe") as ColorRect
 	stripe.position = Vector2.ZERO
 	stripe.size = Vector2(STRIPE_W, rect.size.y)
@@ -198,21 +193,19 @@ func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var track := panel.get_node("Track") as Panel
 	track.position = Vector2(rect.size.x - TRACK_W - 16.0, rect.size.y * 0.5 - TRACK_H * 0.5)
 	track.size = Vector2(TRACK_W, TRACK_H)
-	var on := bool(item.get("selected", false))
 	WikiText.style_panel(track,
 		UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel_light"), 9,
 		UiTheme.color(&"gold") if on else UiTheme.color(&"border"), 1)
 	var dot := panel.get_node("Dot") as Panel
-	dot.position = Vector2(32.0 if on else 13.0, TRACK_H * 0.5) - Vector2(KNOB_R, KNOB_R)
+	dot.position = Vector2(KNOB_RIGHT if on else KNOB_LEFT, TRACK_H * 0.5) - Vector2(
+		KNOB_R, KNOB_R)
 	dot.size = Vector2(KNOB_R * 2.0, KNOB_R * 2.0)
 	WikiText.style_panel(dot, UiTheme.color(&"ink") if on else UiTheme.color(&"dim"), int(KNOB_R))
-	panel.visible = true
+
 
 func _save_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _save_row(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	WikiText.style_panel(panel, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"), 1)
+	var panel := BoardPool.at(_panel(index, "save_row", "Save", _build_save), rect,
+		UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
 	var save: Dictionary = item["save"]
 	var name := panel.get_node("Name") as Label
 	WikiText.fill_color(name, UiTheme.color(&"text"))
@@ -237,23 +230,13 @@ func _save_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _delete_at(index: int, rect: Rect2, _item: Dictionary) -> void:
-	var panel := _delete(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	WikiText.style_panel(panel, UiTheme.color(&"danger").darkened(0.35), 5,
-		UiTheme.color(&"danger"), 1)
-	var label := panel.get_node("Text") as Label
-	WikiText.fill_color(label, UiTheme.color(&"text"))
-	WikiText.center(label, "X", rect.size.x * 0.5, rect.size.y * 0.5 + ROW_RISE)
-	label.visible = true
+	var panel := BoardPool.at(_panel(index, "delete", "Delete", _build_texted), rect,
+		UiTheme.color(&"danger").darkened(0.35), 5, UiTheme.color(&"danger"))
+	var x := panel.get_node("Text") as Label
+	WikiText.fill_color(x, UiTheme.color(&"text"))
+	WikiText.center(x, "X", rect.size.x * 0.5, rect.size.y * 0.5 + ROW_RISE)
+	x.visible = true
 	panel.visible = true
-
-
-func _country(index: int) -> Label:
-	while _countries.size() <= index:
-		_countries.append(WikiText.label(self, "Country%d" % _countries.size(),
-			ChromeDensity.read_size(COUNTRY_SIZE), true, UiTheme.color(&"gold")))
-	return _countries[index] as Label
 
 
 func _inline_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -265,118 +248,72 @@ func _inline_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _inline_label(index: int) -> Label:
-	while _inline.size() <= index:
-		_inline.append(WikiText.label(self, "Inline%d" % _inline.size(),
-			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"dim")))
-	return _inline[index] as Label
+	return BoardPool.leaf(controls("inline"), self, index, "Inline",
+		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
 
 
 func _rule(index: int) -> ColorRect:
-	while _country_rules.size() <= index:
+	var pool: Array = _pool("country_rule")
+	while pool.size() <= index:
 		var rule := ColorRect.new()
-		rule.name = "CountryRule%d" % _country_rules.size()
+		rule.name = "CountryRule%d" % pool.size()
 		rule.color = Color(1, 1, 1, 0.10)
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(rule)
-		_country_rules.append(rule)
-	return _country_rules[index] as ColorRect
+		pool.append(rule)
+	return pool[index] as ColorRect
 
 
-func _caption(index: int) -> Label:
-	while _captions.size() <= index:
-		_captions.append(WikiText.label(self, "Caption%d" % _captions.size(),
-			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"dim")))
-	return _captions[index] as Label
+func _leaf(index: int, kind: String, node_name: String, px: int) -> Label:
+	return BoardPool.leaf(_pool(kind), self, index, node_name, ChromeDensity.read_size(px),
+		true, &"dim")
 
 
-func _field(index: int) -> Panel:
-	while _fields.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Field%d" % _fields.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.label(panel, "Caption", ChromeDensity.read_size(FIELD_LABEL_SIZE), true,
-			UiTheme.color(&"dim"))
-		WikiText.label(panel, "Value", ChromeDensity.read_size(FIELD_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
-			Vector2(CARET_W, 1.0)).visible = false
-		add_child(panel)
-		_fields.append(panel)
-	return _fields[index] as Panel
+func _panel(index: int, kind: String, node_name: String, build: Callable) -> Panel:
+	return BoardPool.pool(_pool(kind), self, index, node_name, build)
 
 
-func _choice(index: int) -> Panel:
-	while _choices.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Choice%d" % _choices.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(CHOICE_SIZE), true,
-			UiTheme.color(&"text"))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(panel)
-		_choices.append(panel)
-	return _choices[index] as Panel
+func _pool(kind: String) -> Array:
+	if not _pools.has(kind):
+		_pools[kind] = []
+	return _pools[kind] as Array
 
 
-func _button(index: int) -> Panel:
-	while _buttons.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Button%d" % _buttons.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(15), true,
-			UiTheme.color(&"text"))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(panel)
-		_buttons.append(panel)
-	return _buttons[index] as Panel
+func _build_field(panel: Panel) -> void:
+	WikiText.label(panel, "Caption", ChromeDensity.read_size(FIELD_LABEL_SIZE), true,
+		UiTheme.color(&"dim"))
+	WikiText.label(panel, "Value", ChromeDensity.read_size(FIELD_SIZE), true,
+		UiTheme.color(&"text"))
+	WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
+		Vector2(CARET_W, 1.0)).visible = false
 
 
-func _switch(index: int) -> Panel:
-	while _switches.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Switch%d" % _switches.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var stripe := ColorRect.new()
-		stripe.name = "Stripe"
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(stripe)
-		WikiText.label(panel, "Text", ChromeDensity.read_size(SWITCH_SIZE), true,
-			UiTheme.color(&"text"))
-		var track := Panel.new()
-		track.name = "Track"
-		track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(track)
-		var dot := Panel.new()
-		dot.name = "Dot"
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(dot)
-		add_child(panel)
-		_switches.append(panel)
-	return _switches[index] as Panel
+func _build_choice(panel: Panel) -> void:
+	WikiText.label(panel, "Text", ChromeDensity.read_size(CHOICE_SIZE), true,
+		UiTheme.color(&"text"))
 
 
-func _save_row(index: int) -> Panel:
-	while _save_rows.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Save%d" % _save_rows.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.label(panel, "Name", ChromeDensity.read_size(SAVE_NAME_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "Line", ChromeDensity.read_size(SAVE_LINE_SIZE), false,
-			UiTheme.color(&"dim"))
-		add_child(panel)
-		_save_rows.append(panel)
-	return _save_rows[index] as Panel
+func _build_texted(panel: Panel) -> void:
+	WikiText.label(panel, "Text", ChromeDensity.read_size(FIELD_SIZE), true,
+		UiTheme.color(&"text"))
 
 
-func _delete(index: int) -> Panel:
-	while _deletes.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Delete%d" % _deletes.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(DELETE_SIZE), true,
-			UiTheme.color(&"text"))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(panel)
-		_deletes.append(panel)
-	return _deletes[index] as Panel
+func _build_switch(panel: Panel) -> void:
+	var stripe := ColorRect.new()
+	stripe.name = "Stripe"
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(stripe)
+	WikiText.label(panel, "Text", ChromeDensity.read_size(SWITCH_SIZE), true,
+		UiTheme.color(&"text"))
+	for part in ["Track", "Dot"]:
+		var node := Panel.new()
+		node.name = part
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(node)
+
+
+func _build_save(panel: Panel) -> void:
+	WikiText.label(panel, "Name", ChromeDensity.read_size(SAVE_NAME_SIZE), true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Line", ChromeDensity.read_size(SAVE_LINE_SIZE), false,
+		UiTheme.color(&"dim"))

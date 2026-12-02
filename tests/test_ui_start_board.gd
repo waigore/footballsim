@@ -42,7 +42,7 @@ func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
 		for item in items:
 			if str(item.get("kind", "")) == "choice" and not bool(item.get("pinned", false)):
 				choices.append(item)
-		var shown := _shown(sheet.wizard_board._choices)
+		var shown := _shown(sheet.wizard_board.controls("choice"))
 		assert_eq(shown.size(), choices.size(), "a choice lost its Control at %s" % vp)
 		for i in range(choices.size()):
 			var rect: Rect2 = (choices[i] as Dictionary)["rect"]
@@ -53,7 +53,7 @@ func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
 
 func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view({"name": "Derby"}))
-	var field := _shown(sheet.wizard_board._fields)[0] as Panel
+	var field := _shown(sheet.wizard_board.controls("field"))[0] as Panel
 	assert_eq((field.get_node("Value") as Label).text, "Derby", "the field lost its value")
 	assert_false((field.get_node("Caret") as ColorRect).visible,
 		"a resting field drew a caret")
@@ -63,7 +63,7 @@ func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 
 func test_a_domestic_cups_switch_lands_as_a_control() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
-	var switches := _shown(sheet.wizard_board._switches)
+	var switches := _shown(sheet.wizard_board.controls("switch"))
 	assert_eq(switches.size(), 1, "the England cups switch has no Control")
 	assert_true((switches[0] as Control).has_node("Track"), "the switch lost its track")
 	assert_true((switches[0] as Control).has_node("Dot"), "the switch lost its knob")
@@ -72,7 +72,7 @@ func test_a_domestic_cups_switch_lands_as_a_control() -> void:
 func test_the_wizard_states_its_fixtures_and_advance_captions() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var labels: Array = []
-	for node in _shown(sheet.wizard_board._inline):
+	for node in _shown(sheet.wizard_board.controls("inline")):
 		labels.append((node as Label).text)
 	assert_true(labels.has("FIXTURES"), "the fixture-mode caption went missing")
 	assert_true(labels.has("ADVANCE"), "the advance caption went missing")
@@ -85,16 +85,16 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 			"competitions": "PL,CH", "uefa": "on"}]
 	for vp in VIEWPORTS:
 		sheet.load_layout(vp, {"saves": saves, "touch": vp == PHONE})
-		var rows := _shown(sheet.load_board._save_rows)
+		var rows := _shown(sheet.load_board.controls("save_row"))
 		assert_eq(rows.size(), saves.size(), "a save row lost its Control at %s" % vp)
-		var deletes := _shown(sheet.load_board._deletes)
+		var deletes := _shown(sheet.load_board.controls("delete"))
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
 
 
 func test_an_empty_load_sheet_names_the_menu() -> void:
 	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	var labels: Array = []
-	for node in _shown(sheet.load_board._inline):
+	for node in _shown(sheet.load_board.controls("inline")):
 		labels.append((node as Label).text)
 	var found := false
 	for text in labels:
@@ -160,7 +160,7 @@ func _painted(board: StartBoard) -> Array:
 
 func test_a_centered_label_stays_inside_its_rect() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
-	var shown := _shown(sheet.wizard_board._choices)
+	var shown := _shown(sheet.wizard_board.controls("choice"))
 	assert_true(not shown.is_empty(), "the wizard laid out no choice")
 	for node in shown:
 		var panel := node as Panel
