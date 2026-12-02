@@ -247,6 +247,23 @@ suites = [
   "test_multi_ui.gd",
 ]
 
+# The shared vertical rhythm and text-in-bounds rule (issue #945) as a domain
+# of its own: a chrome_rhythm.gd edit re-runs the suites that assert a stacked
+# band's pitch and a label's fit, without dragging the boards' whole fan-out
+# past tier 1. The rule above points here.
+[domains.chrome_rhythm]
+suites = [
+  "test_chrome_rhythm.gd",
+  "test_chrome_density.gd",
+  "test_ui_report_board.gd",
+  "test_ui_table_board.gd",
+  "test_ui_system_board.gd",
+  "test_league_busy.gd",
+  "test_league_sheets.gd",
+  "test_ui_start_board.gd",
+  "test_league_panel_ui.gd",
+]
+
 # The League table as a Control tree (#514): the board, its rows and headers,
 # the table view, head and side-table geometry, and the suites that mount or
 # sort it. Narrow so a table edit stays inside the tier-1 budget instead of
@@ -1627,9 +1644,13 @@ domain = "market_ffp"
 match = "scripts/ui/league_transfer_sheet.gd*"
 domain = "market_ffp"
 
+# The report sheet's header stack and event pitch (issue #945). It rides
+# report_ui, not the market_ffp domain it sat under: the sheet shows market
+# prize/news rows, but the suites that mount it are the report ones, and
+# market_ffp drags the 82 s season-rollover case past the tier-1 five minutes.
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"
-domain = "market_ffp"
+domain = "report_ui"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
@@ -1723,10 +1744,12 @@ match = "tests/test_ui_start_board.gd*"
 domain = "start_ui"
 
 # The pinned-door strip as a Control tree (#817): the bar's ground and the
-# pinned doors' fill, chip and button grammar. Rides the league domain.
+# pinned doors' fill, chip and button grammar. Rides chrome_rhythm with the
+# three suites that mount it, not the 20-suite league domain: the strip paints
+# chips and buttons, which is what that domain's own suites pin.
 [[rules]]
 match = "scripts/ui/pinned_strip.gd*"
-domain = "league_ui"
+domain = "chrome_rhythm"
 
 [[rules]]
 match = "scripts/ui/league_pinned.gd*"
@@ -3551,6 +3574,14 @@ domain = "hud_layout"
 [[rules]]
 match = "scripts/ui/chrome_density.gd*"
 domain = "shell"
+
+# The shared vertical rhythm and text-in-bounds rule (issue #945): every
+# non-match board and sheet reads it, so a change here re-runs the suites that
+# assert a band stack and a label's fit. Its own narrow domain keeps the boards'
+# whole fan-out off tier 1.
+[[rules]]
+match = "scripts/ui/chrome_rhythm.gd*"
+domain = "chrome_rhythm"
 
 # Type density (issue #337): the glyph atlas density every overlay and sheet
 # reads. It is set from the overlay's scale and from the chrome scale, so a

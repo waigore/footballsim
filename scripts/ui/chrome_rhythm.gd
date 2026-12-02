@@ -1,0 +1,137 @@
+class_name ChromeRhythm
+extends RefCounted
+
+const CLEAR := 8.0
+const ROW_PAD := 4.0
+const INSET_X := 8.0
+const INSET_Y := 4.0
+
+const PLAY := "›"
+const PENDING := "…"
+const ELLIPSIS := "…"
+
+
+static func ascent(font: Font, size: int) -> float:
+	if font == null:
+		return float(ChromeDensity.read_size(size))
+	return font.get_ascent(ChromeDensity.read_size(size))
+
+
+static func descent(font: Font, size: int) -> float:
+	if font == null:
+		return float(ChromeDensity.read_size(size)) * 0.2
+	return font.get_descent(ChromeDensity.read_size(size))
+
+
+static func box_h(font: Font, size: int) -> float:
+	return ascent(font, size) + descent(font, size)
+
+
+static func top(font: Font, size: int, baseline_y: float) -> float:
+	return baseline_y - ascent(font, size)
+
+
+static func bottom(font: Font, size: int, baseline_y: float) -> float:
+	return baseline_y + descent(font, size)
+
+
+static func clear(font: Font, top_size: int, bottom_size: int) -> float:
+	return descent(font, top_size) + ascent(font, bottom_size)
+
+
+static func stack_y(top_baseline: float, font: Font, top_size: int, bottom_size: int,
+		air: float = CLEAR) -> float:
+	return top_baseline + descent(font, top_size) + maxf(air, 0.0) + ascent(font, bottom_size)
+
+
+static func pitch(design_h: float, font: Font, size: int, pad: float = ROW_PAD) -> float:
+	return maxf(design_h, box_h(font, size) + pad)
+
+
+static func row_baseline(row_h: float, font: Font, size: int) -> float:
+	var low := ascent(font, size) + INSET_Y
+	var high := maxf(row_h - descent(font, size) - INSET_Y, low)
+	return clampf(row_h * 0.5 + (ascent(font, size) - descent(font, size)) * 0.5, low, high)
+
+
+static func stack_baselines(row_h: float, inset: float, font: Font, top_size: int,
+		bottom_size: int, air: float = CLEAR) -> Array:
+	var span := box_h(font, top_size) + maxf(air, 0.0) + box_h(font, bottom_size)
+	var top := maxf((row_h - span) * 0.5, inset)
+	var first := top + ascent(font, top_size)
+	return [first, top + box_h(font, top_size) + maxf(air, 0.0) + ascent(font, bottom_size)]
+
+
+static func inset(rect: Rect2) -> Rect2:
+	return Rect2(rect.position + Vector2(INSET_X, INSET_Y),
+		Vector2(maxf(rect.size.x - INSET_X * 2.0, 0.0),
+			maxf(rect.size.y - INSET_Y * 2.0, 0.0)))
+
+
+static func room(rect: Rect2) -> Vector2:
+	return inset(rect).size
+
+
+static func width(font: Font, text: String, size: int) -> float:
+	if font == null:
+		return 0.0
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		ChromeDensity.read_size(size)).x
+
+
+static func holds(text: String, font: Font, size: int, room_w: float) -> bool:
+	return width(font, text, size) <= room_w + 0.01
+
+
+static func inscribed(text: String, font: Font, size: int, rect: Rect2) -> bool:
+	return holds(text, font, size, room(rect).x)
+
+
+static func plate_w(text: String, font: Font, size: int, floor_w: float = 0.0) -> float:
+	return maxf(width(font, text, size) + INSET_X * 2.0, floor_w)
+
+
+static func fit(text: String, font: Font, size: int, room_w: float) -> String:
+	if font == null or room_w <= 0.0:
+		return ""
+	if holds(text, font, size, room_w):
+		return text
+	if not holds(ELLIPSIS, font, size, room_w):
+		return ""
+	var cut := text
+	while cut.length() > 1:
+		cut = cut.substr(0, cut.length() - 1).strip_edges()
+		var probe := cut + ELLIPSIS
+		if holds(probe, font, size, room_w):
+			return probe
+	return ELLIPSIS
+
+
+static func chip(text: String, font: Font, size: int, rect: Rect2, mark: String = "") -> String:
+	var room_w := room(rect).x
+	var label := text if mark == "" else "%s %s" % [mark, text]
+	if holds(label, font, size, room_w):
+		return label
+	if mark != "" and holds(text, font, size, room_w):
+		return text
+	return fit(text, font, size, room_w)
+
+
+static func mark(kind: String) -> String:
+	if kind == "play":
+		return PLAY
+	if kind == "pending":
+		return PENDING
+	return ""
+
+
+static func legible(font: Font, text: String) -> bool:
+	if font == null:
+		return true
+	for i in range(text.length()):
+		var ch := text.unicode_at(i)
+		if ch < 32:
+			continue
+		if not font.has_char(ch):
+			return false
+	return true
