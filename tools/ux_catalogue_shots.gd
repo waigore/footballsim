@@ -128,6 +128,10 @@ func _season_block() -> void:
 		print("SKIP season sheets (no season)")
 		return
 	await _maybe("load-league", _load_league)
+	# Sheet shots grade the sheet. The match arena behind a transparent page
+	# reads as a live pitch and fails contrast on empty pages.
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.show_season(season)
 	await _frames(3)
 	await _maybe("league-hub", func() -> void: await _shot("league-hub"))
