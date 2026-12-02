@@ -1,7 +1,6 @@
 class_name SheetRow
 extends Panel
 
-const RISE := 5.0
 
 var body := true
 var edge_width := 1
@@ -33,16 +32,20 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	_left.add_theme_font_size_override("font_size",
 		ChromeDensity.read_size(int(style.get("left_size", 11))))
 	_left.add_theme_color_override("font_color", style.get("left_ink", UiTheme.color(&"text")))
-	var left_x := float(style.get("left_inset", 12.0 if body else 0.0))
-	WikiText.fill(_left, left, Vector2(left_x, rect.size.y * 0.5 + RISE), rect.size.x - left_x)
+	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
+		int(style.get("left_size", 11)))
+	WikiText.fill(_left, left, Vector2(left_inset, base),
+		maxf(rect.size.x - left_inset - ChromeRhythm.INSET_X, 0.0))
 	_left.visible = left != ""
 	_right.add_theme_font_override("font", UiTheme.bold() if bool(style.get("right_bold", false))
 		else UiTheme.medium())
 	_right.add_theme_font_size_override("font_size",
 		ChromeDensity.read_size(int(style.get("right_size", 9))))
 	_right.add_theme_color_override("font_color", style.get("right_ink", UiTheme.color(&"dim")))
-	var right_x: float = rect.size.x - float(style.get("right_inset", 12.0 if body else 0.0))
-	WikiText.right(_right, right, right_x, rect.size.y * 0.5 + RISE)
+	var right_x: float = rect.size.x - float(style.get("right_inset",
+		ChromeRhythm.INSET_X if body else 0.0))
+	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
 
 

@@ -50,14 +50,15 @@ static func release(screen: Object) -> void:
 
 
 static func loading(id: String, count: int = -1) -> String:
-	var text := "◌ WAITING"
+	var mark: String = ChromeRhythm.PENDING
+	var text := "%s WAITING" % mark
 	match id:
 		CREATE:
-			text = "◌ CREATING"
+			text = "%s CREATING" % mark
 		CONTINUE:
-			text = "◌ CONTINUING"
+			text = "%s CONTINUING" % mark
 		BACK:
-			text = "◌ WAITING"
+			text = "%s WAITING" % mark
 	if count >= 0:
 		text += " %d" % count
 	return text
