@@ -625,7 +625,9 @@ func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
 
 
 	assert_true(screen().key(KEY_ESCAPE), "Esc was not taken by the season")
+	LeagueBusy.tick(screen())
 	assert_true(screen().key(KEY_ESCAPE), "Esc was not taken at the root")
+	LeagueBusy.tick(screen())
 	assert_true(game.menus.league_active(), "Esc opened the main menu from the league")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Esc did not land on the hub")
 	press_id("system")

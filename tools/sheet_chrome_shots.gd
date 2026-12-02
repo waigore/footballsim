@@ -54,12 +54,15 @@ func _initialize() -> void:
 	league.screen.click("table")
 	await _shot("issue163_table")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.click("calendar")
 	await _shot("issue163_calendar")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.click("system")
 	await _shot("issue163_system")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 
 	# A settled fixture, then the whole matchday as a roundup.
 	if not played.is_empty():
@@ -72,6 +75,7 @@ func _initialize() -> void:
 		league.screen.pages.show_roundup(reports)
 		await _shot("issue163_roundup")
 		league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 
 	# The pre-match briefing, desktop and phone.
 	var fixture: Dictionary = {}
@@ -103,6 +107,7 @@ func _initialize() -> void:
 	league.screen.click("table")
 	await _shot("issue163_table_phone")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	scene.dev.ui_scale = 0.0
 	scene._sync_overlay_scale()
 

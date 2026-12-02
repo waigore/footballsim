@@ -42,6 +42,17 @@ func _initialize() -> void:
 	await _shot("league_work_busy_create", 1)
 	LeagueBusy.run_to_end(league.screen)
 	await _frames(2)
+	league.screen.pages.open_wizard()
+	await _frames(2)
+	league.screen.set_process(false)
+	league.screen.click("back")
+	await _frames(1)
+	print("BUSY back busy=%s door=%s mode=%s" % [league.screen.busy,
+		league.screen.busy_door, league.screen.mode])
+	await _shot("league_work_busy_back", 1)
+	LeagueBusy.run_to_end(league.screen)
+	league.screen.set_process(true)
+	await _frames(2)
 	print("EXIT mode=%s busy=%s" % [league.screen.mode, league.screen.busy])
 	quit()
 

@@ -54,6 +54,8 @@ static func loading(id: String, count: int = -1) -> String:
 			text = "◌ CREATING"
 		CONTINUE:
 			text = "◌ CONTINUING"
+		BACK:
+			text = "◌ WAITING"
 	if count >= 0:
 		text += " %d" % count
 	return text
