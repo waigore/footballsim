@@ -57,9 +57,10 @@ DEFAULT_MODEL = "qwen3.5-flash"
 # Raised with the expanded catalogue (every player-facing surface). Shared-path
 # PRs grade the full set, so the cap must be ≥ len(screens).
 MAX_PR_IMAGES = 24
-# Six rubric rows with short reasons fit under 400; busy screens (match-hud)
-# still truncate there and fall through to "unparseable verdict".
-DEFAULT_MAX_TOKENS = 1024
+# Seven rubric rows with short reasons fit under 400; busy screens (match-hud)
+# still truncate there and fall through to "unparseable verdict", so the cap
+# carries the extra `density` row (DR-20261202-01) with headroom.
+DEFAULT_MAX_TOKENS = 1280
 GRADE_RETRIES = 2
 
 
