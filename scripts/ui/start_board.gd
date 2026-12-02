@@ -10,8 +10,8 @@ const SWITCH_SIZE := 11
 const SAVE_NAME_SIZE := 14
 const SAVE_LINE_SIZE := 10
 const DELETE_SIZE := 13
-const CAPTION_DROP := 8.0
 const FIELD_LABEL_DROP := 8.0
+const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
 const FIELD_BASELINE := 25.0
 const CHOICE_RISE := 5.0
@@ -42,8 +42,6 @@ var _buttons: Array = []
 var _switches: Array = []
 var _save_rows: Array = []
 var _deletes: Array = []
-var _inline: Array = []
-var _published := 0
 
 
 func _init() -> void:
@@ -54,14 +52,10 @@ func _init() -> void:
 
 
 func controls(kind: String) -> Array:
-	return _inline if kind == "inline" else _pool(kind)
+	return _pool(kind)
 
 
 func _publish() -> void:
-	var inline_pool: Array = controls("inline")
-	if _published < inline_pool.size():
-		_inline.append_array(inline_pool.slice(_published))
-	_published = inline_pool.size()
 	_countries = _pool("country")
 	_country_rules = _pool("country_rule")
 	_captions = _pool("caption")
@@ -114,20 +108,24 @@ func settle(items: Array, live: bool) -> void:
 func _country_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _leaf(index, "country", "Country", COUNTRY_SIZE)
 	WikiText.fill_color(label, UiTheme.color(&"gold"))
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 10.0), maxf(rect.size.x, 0.0))
+	_label_at(label, rect, str(item.get("label", "")))
 	label.visible = true
 	var rule := _rule(index)
-	rule.position = Vector2(rect.position.x, rect.position.y + 14.0)
+	rule.position = Vector2(rect.position.x, rect.end.y + COUNTRY_RULE_DROP)
 	rule.size = Vector2(maxf(rect.size.x, 0.0), 1.0)
 	rule.visible = true
+
+
+func _label_at(label: Label, rect: Rect2, text: String) -> void:
+	label.text = text
+	label.position = rect.position
+	label.size = Vector2(maxf(rect.size.x, 0.0), float(label.get_theme_font_size("font_size")) * 1.4)
 
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _leaf(index, "caption", "Caption", CAPTION_SIZE)
 	WikiText.fill_color(label, UiTheme.color(&"dim"))
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + CAPTION_DROP), maxf(rect.size.x, 0.0))
+	_label_at(label, rect, str(item.get("label", "")))
 	label.visible = true
 
 
@@ -242,8 +240,7 @@ func _delete_at(index: int, rect: Rect2, _item: Dictionary) -> void:
 func _inline_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _inline_label(index)
 	WikiText.fill_color(label, UiTheme.color(&"dim"))
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + CAPTION_DROP), maxf(rect.size.x, 0.0))
+	_label_at(label, rect, str(item.get("label", "")))
 	label.visible = true
 
 

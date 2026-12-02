@@ -71,6 +71,12 @@ func _door_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
 		WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
 			rect.size.y * 0.5 + RISE)
+	elif kind == "inline":
+		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(0, 0, 0, 0), 0,
+			Color(0, 0, 0, 0), 0))
+		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE - 3))
+		WikiText.fill(label, str(item.get("label", "")), Vector2(0.0, float(label.get_theme_font_size("font_size")) * 1.1), rect.size.x)
 	else:
 		_paint_button(panel, rect, item, label)
 	label.visible = true
