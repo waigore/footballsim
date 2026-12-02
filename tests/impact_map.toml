@@ -381,6 +381,7 @@ suites = [
 suites = [
   "test_pitch_queries.gd",
   "test_engine_rules.gd",
+  "test_pitch_geometry.gd",
 ]
 
 [domains.match_engine]
@@ -4255,6 +4256,10 @@ domain = "impact_map"
 # with the laws it stands beside.
 [[rules]]
 match = "tests/test_pitch_queries.gd*"
+domain = "pitch_queries"
+
+[[rules]]
+match = "tests/test_pitch_geometry.gd*"
 domain = "pitch_queries"
 
 [[rules]]
