@@ -1,7 +1,6 @@
 # Deferred
 
-Refresh via
-[`audit-deferred-agent`](../.agents/skills/audit-deferred-agent/SKILL.md).
+Refresh: [`audit-deferred-agent`](../.agents/skills/audit-deferred-agent/SKILL.md).
 Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 ## Already live
@@ -41,14 +40,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
-| 2 | Native match hot loop | DR-20261123-02; GDScript; `census_lib.gd` |
+| 2 | Native match hot loop | DR-20261123-02; GDScript; `playtests/census/census_lib.gd` |
+
+In flight, not merged: DR-20261202-01 shapes (PR #958); DR-20261202-02
+rhythm (PR #960).
 
 Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Painted cup bracket tree** — the cup page already lists each round in
-columns; the tree is the only gap a player can see.
+**Painted cup bracket tree** — the rail ships; the tree is the only gap a
+player can see.
 
 ## Out of scope / blocked
 
