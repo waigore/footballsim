@@ -40,7 +40,7 @@ func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view())
 		var choices: Array = []
 		for item in items:
-			if str(item.get("kind", "")) == "choice":
+			if str(item.get("kind", "")) == "choice" and not bool(item.get("pinned", false)):
 				choices.append(item)
 		var shown := _shown(sheet.wizard_board.controls("choice"))
 		assert_eq(shown.size(), choices.size(), "a choice lost its Control at %s" % vp)
@@ -110,6 +110,54 @@ func test_the_layer_follows_the_last_layout() -> void:
 	assert_is(sheet.start_layer(), sheet.load_board, "the load sheet did not publish its board")
 
 
+func test_the_scrolling_board_leaves_the_pinned_tail_to_the_strip() -> void:
+	for vp in [Vector2(1280, 720), Vector2(960, 540), Vector2(913, 411)]:
+		var items: Array = sheet.wizard_layout(vp, _wizard_view())
+		var pinned: Array = []
+		for item in items:
+			if bool(item.get("pinned", false)):
+				pinned.append(item["rect"])
+		assert_gte(pinned.size(), 2, "the wizard pinned no door at %s" % vp)
+		for node in _painted(sheet.wizard_board):
+			for rect in pinned:
+				assert_false((node as Control).position.is_equal_approx((rect as Rect2).position),
+					"%s rode the scroll at %s" % [(node as Control).name, vp])
+
+
+func test_the_pinned_tail_band_stays_out_of_the_scrolling_board() -> void:
+	var vp := Vector2(1280, 720)
+	var items: Array = sheet.wizard_layout(vp, _wizard_view())
+	assert_gte(LeagueStartSheet.bar_of(items), LeagueStartSheet.bar_h(false) * 2.0,
+		"the 720-unit wizard kept its fixture rows in the scroll")
+	assert_eq(_shown(sheet.wizard_board._buttons).size(), 0,
+		"the scrolling board painted CREATE SEASON beside the pinned bar")
+	var pinned: Array = []
+	for item in items:
+		if bool(item.get("pinned", false)):
+			pinned.append(item)
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.size = vp
+	strip.settle(pinned, vp)
+	await get_tree().process_frame
+	var bars := 0
+	for node in strip._doors:
+		if (node as Control).visible:
+			bars += 1
+	assert_eq(bars, pinned.size(), "the strip painted %d of %d pinned rows" % [bars, pinned.size()])
+	strip.queue_free()
+
+
+func _painted(board: StartBoard) -> Array:
+	var out: Array = []
+	for pool in [board._countries, board._country_rules, board._captions, board._fields,
+			board._choices, board._buttons, board._switches, board._inline]:
+		for node in pool:
+			if (node as Control).visible:
+				out.append(node)
+	return out
+
+
 func test_a_centered_label_stays_inside_its_rect() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var shown := _shown(sheet.wizard_board.controls("choice"))
@@ -127,3 +175,28 @@ func test_a_centered_label_stays_inside_its_rect() -> void:
 			"a centered choice label started left of its control")
 		assert_lte(ink.end.x, rect.end.x + 1.0,
 			"a centered choice label ran off its control")
+
+
+func _label_ink(label: Label, origin: Vector2) -> Rect2:
+	var width := UiTheme.bold().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, label.get_theme_font_size("font_size")).x
+	return Rect2(origin + label.position, Vector2(width, label.size.y))
+
+
+func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
+	for vp in VIEWPORTS:
+		sheet.wizard_layout(vp, _wizard_view())
+		var field := _shown(sheet.wizard_board._fields)[0] as Panel
+		var caption := _label_ink(field.get_node("Caption") as Label, field.position)
+		assert_eq((field.get_node("Caption") as Label).text, "SAVE NAME",
+			"the field lost its caption at %s" % vp)
+		assert_lte(caption.end.y, field.position.y,
+			"the name caption ran into its field at %s" % vp)
+		var leagues := _shown(sheet.wizard_board._captions)[0] as Label
+		var leagues_ink := _label_ink(leagues, Vector2.ZERO)
+		assert_false(caption.intersects(leagues_ink),
+			"the name caption stacked on the LEAGUES heading at %s" % vp)
+		var england := _shown(sheet.wizard_board._countries)[0] as Label
+		var england_ink := _label_ink(england, Vector2.ZERO)
+		assert_false(caption.intersects(england_ink),
+			"the name caption stacked on the ENGLAND heading at %s" % vp)

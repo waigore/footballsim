@@ -70,6 +70,23 @@ func test_the_back_door_is_identical_at_desktop_and_phone() -> void:
 			"the back door vanished at %s" % vp)
 
 
+func test_the_load_sheet_covers_the_pitch_with_an_opaque_veil() -> void:
+	var sheet := LeagueStartSheet.new()
+	hints.clear()
+	chrome.size = DESKTOP
+	chrome.begin()
+	chrome.rect(Rect2(Vector2.ZERO, DESKTOP), Color(0.008, 0.014, 0.018, 0.94))
+	sheet.draw_load_chrome(chrome, DESKTOP, UiChrome.fonts(), {"touch": false}, hints)
+	chrome.end()
+	var veil := false
+	for child in _visible():
+		if child is ColorRect:
+			var rect := child as ColorRect
+			if rect.size.is_equal_approx(DESKTOP) and is_equal_approx(rect.color.a, 1.0):
+				veil = true
+	assert_true(veil, "the load sheet left the match pitch showing through")
+
+
 func test_a_repaint_reuses_the_same_pooled_nodes() -> void:
 	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
 	var before := _visible().size()
