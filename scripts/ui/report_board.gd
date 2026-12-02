@@ -64,6 +64,10 @@ func settle(items: Array, vp: Vector2) -> void:
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
 	var strip_items: Array = []
+	var doors: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "play":
+			doors.append(item["rect"])
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
@@ -82,7 +86,11 @@ func settle(items: Array, vp: Vector2) -> void:
 			"caption":
 				_note_at(used["note"], rect, item, true)
 				used["note"] += 1
-			"event", "fixture", "note":
+			"event":
+				item["ink"] = _line_ink(item)
+				item["room"] = _event_room(rect, doors)
+				strip_items.append(item)
+			"fixture", "note":
 				strip_items.append(item)
 	strip.settle(strip_items, view.get("fixture", {}) if view.get("fixture", {}) is Dictionary
 		else {}, [float(places["w"]), float(places["w"])])
@@ -100,6 +108,22 @@ func settle(items: Array, vp: Vector2) -> void:
 func _hide_header() -> void:
 	for node in [_home, _score, _away, _date]:
 		(node as Control).visible = false
+
+
+func _line_ink(item: Dictionary) -> Color:
+	var event: Dictionary = item.get("event", {})
+	if LeagueRoundup.is_goal(event):
+		return UiTheme.color(&"gold")
+	return LeagueInterestMark.ink(LeagueInterestMark.set_of(view.get("interests", [])),
+		str(event.get("club_id", "")))
+
+
+func _event_room(rect: Rect2, doors: Array) -> float:
+	for door in doors:
+		var chip: Rect2 = door
+		if chip.position.y >= rect.position.y and chip.position.y < rect.end.y:
+			return maxf(chip.position.x - rect.position.x - 8.0, 0.0)
+	return maxf(rect.size.x - 8.0, 0.0)
 
 
 func _settle_header() -> void:

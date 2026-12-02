@@ -10,6 +10,7 @@ var calendar := LeagueCalendarView.new()
 
 
 func before_all() -> void:
+	report.board.names = report.names
 	add_child(report.report_layer())
 	add_child(calendar.board)
 
@@ -69,50 +70,110 @@ func _cards(strip: ResultEventList) -> Array:
 	return out
 
 
-func test_a_report_settles_one_card_per_event_line() -> void:
+func _lines(strip: ResultEventList) -> Array:
+	var out: Array = []
+	for line in strip._lines:
+		if (line as Control).visible:
+			out.append(line)
+	return out
+
+
+func _comments(strip: ResultEventList) -> Array:
+	var out: Array = []
+	for label in strip._comments:
+		if (label as Control).visible:
+			out.append(label)
+	return out
+
+
+func _event_rects(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "event":
+			out.append(item["rect"] as Rect2)
+	return out
+
+
+func _ink_at(strip: ResultEventList, minute: String) -> Color:
+	for line in _lines(strip):
+		var node := line as ResultEventLine
+		if node.minute.text == minute:
+			return node.detail.get_theme_color("font_color")
+	return Color.TRANSPARENT
+
+
+func test_a_report_settles_one_line_per_event_and_no_result_card() -> void:
 	for vp in VIEWPORTS:
 		var view := _report_view(true)
 		var items := report.layout(vp, view)
-		var events := _cards(report.strip)
-		var lines := 0
-		for card in events:
-			lines += _visible_lines(card as ResultCard).size()
-		assert_eq(events.size(), 3, "the report lost an event card at %s" % vp)
-		assert_eq(lines, 3, "the report lost an event line at %s" % vp)
-		assert_true(not items.is_empty(), "the report laid out nothing at %s" % vp)
+		assert_eq(_cards(report.strip).size(), 0,
+			"an event settled as a full result card at %s" % vp)
+		assert_eq(_lines(report.strip).size(), 3, "the report lost an event line at %s" % vp)
+		assert_eq(_event_rects(items).size(), 3, "the report laid out no event at %s" % vp)
+
+
+func test_each_event_line_lands_on_its_layout_row() -> void:
+	for vp in VIEWPORTS:
+		var items := report.layout(vp, _report_view(true))
+		var rects := _event_rects(items)
+		var lines := _lines(report.strip)
+		for i in range(rects.size()):
+			var rect: Rect2 = rects[i]
+			var node := lines[i] as Control
+			assert_eq(node.position.x, rect.position.x,
+				"line %d left its column at %s" % [i, vp])
+			assert_true(node.position.y >= rect.position.y and node.get_rect().end.y <= rect.end.y,
+				"line %d left its row at %s" % [i, vp])
+
+
+func test_a_report_draws_the_scoreline_once() -> void:
+	report.layout(DESKTOP, _report_view(true))
+	assert_true(report.board._score.visible, "the report hid its scoreline")
+	assert_eq(report.board._score.text, "2 – 0", "the report read the wrong scoreline")
+	assert_eq(_cards(report.strip).size(), 0, "an event redrew both clubs and the score")
 
 
 func test_an_event_line_reads_its_minute_and_player() -> void:
 	report.layout(DESKTOP, _report_view(true))
 	var found := false
-	for card in _cards(report.strip):
-		for line in _visible_lines(card as ResultCard):
-			var node := line as ResultEventLine
-			if node.minute.text != "12'":
-				continue
-			found = true
-			assert_eq(node.detail.text, "A. Striker", "the goal lost its scorer")
-			assert_true(node.mark.visible, "the goal lost its mark")
-			assert_eq(node.mark.kind, "goal", "the goal drew as another event")
+	for line in _lines(report.strip):
+		var node := line as ResultEventLine
+		if node.minute.text != "12'":
+			continue
+		found = true
+		assert_eq(node.detail.text, "A. Striker", "the goal lost its scorer")
+		assert_true(node.mark.visible, "the goal lost its mark")
+		assert_eq(node.mark.kind, "goal", "the goal drew as another event")
 	assert_true(found, "the 12th-minute goal has no line")
 
 
 func test_a_carded_goal_carries_its_assist() -> void:
 	report.layout(PHONE, _report_view(true))
 	var tails: Array = []
-	for card in _cards(report.strip):
-		for line in _visible_lines(card as ResultCard):
-			tails.append((line as ResultEventLine).detail.text)
+	for line in _lines(report.strip):
+		tails.append((line as ResultEventLine).detail.text)
 	assert_true(tails.has("B. Winger (D. Playmaker)"), "a goal lost its assist: %s" % str(tails))
+
+
+func test_a_goal_reads_gold_and_a_card_reads_its_club_ink() -> void:
+	report.layout(DESKTOP, _report_view(true))
+	assert_eq(_ink_at(report.strip, "12'"), UiTheme.color(&"gold"), "a goal lost its gold")
+	assert_eq(_ink_at(report.strip, "30'"), UiTheme.color(&"text"), "an unfollowed card took the gold")
+	var view := _report_view(true)
+	view["interests"] = ["CFC"]
+	report.layout(DESKTOP, view)
+	assert_eq(_ink_at(report.strip, "30'"), UiTheme.color(&"gold"),
+		"a followed club's card lost its ink")
 
 
 func test_report_rows_name_both_clubs_for_the_interest_zones() -> void:
 	report.layout(DESKTOP, _report_view(true))
 	var clubs: Array = []
-	for zone in report.strip.name_zones():
+	for zone in report.names.zones:
 		clubs.append(str(zone["club_id"]))
 	assert_true(clubs.has("ARS"), "the home club has no name zone")
 	assert_true(clubs.has("CFC"), "the away club has no name zone")
+	assert_true(report.strip.name_zones().is_empty(), "an event line repeated its club name")
 
 
 func test_the_strip_settles_every_event_the_layout_names() -> void:
@@ -122,11 +183,42 @@ func test_the_strip_settles_every_event_the_layout_names() -> void:
 		if str(item.get("kind", "")) == "event":
 			events += 1
 	assert_eq(events, 3, "the layout stopped naming its event lines")
-	assert_eq(_cards(report.strip).size(), events, "a named event has no control")
-	var lines := 0
-	for card in _cards(report.strip):
-		lines += _visible_lines(card as ResultCard).size()
-	assert_eq(lines, events, "a named event has no line")
+	assert_eq(_lines(report.strip).size(), events, "a named event has no line")
+	assert_eq(_comments(report.strip).size(), 0, "an unclipped event carried a commentary")
+
+
+func test_a_clipped_goal_carries_its_commentary_and_play_door() -> void:
+	var view := _report_view(true)
+	view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]
+	var items := report.layout(DESKTOP, view)
+	var comments := _comments(report.strip)
+	assert_eq(comments.size(), 1, "the clip lost its commentary line")
+	assert_true((comments[0] as Label).text.contains("sweeps it in"), "the clip lost its words")
+	var doors := 0
+	for item in items:
+		if str(item.get("kind", "")) == "play":
+			doors += 1
+	assert_eq(doors, 1, "the clip lost its play door")
+
+
+func test_event_lines_and_play_doors_fit_inside_the_window() -> void:
+	for vp in VIEWPORTS:
+		var view := _report_view(true)
+		view["highlights"] = [{"goal_index": 0, "commentary": "A. Striker sweeps it in"}]
+		var items := report.layout(vp, view)
+		for line in _lines(report.strip):
+			var rect := (line as Control).get_rect()
+			assert_true(rect.position.x >= 0.0 and rect.end.x <= vp.x,
+				"an event line ran off the window at %s: %s" % [vp, rect])
+		for item in items:
+			if str(item.get("kind", "")) != "play":
+				continue
+			var door: Rect2 = item["rect"]
+			assert_true(door.position.x >= 0.0 and door.end.x <= vp.x,
+				"the play door ran off the window at %s: %s" % [vp, door])
+			var goal := _lines(report.strip)[0] as Control
+			assert_true(goal.get_rect().end.x <= door.position.x,
+				"the goal line ran under its play door at %s" % vp)
 
 
 func test_a_played_calendar_fixture_settles_as_a_result_card() -> void:
