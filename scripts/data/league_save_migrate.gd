@@ -4,7 +4,7 @@ extends RefCounted
 
 static func run() -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for sql in LeagueSaveSchema.TABLES:
+	for sql in LeagueSaveDdl.TABLES:
 		PLDatabase.execute(sql)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
 		LeagueSaveSchema.add_column(table, "competition_id", "TEXT NOT NULL DEFAULT ''")
@@ -23,9 +23,9 @@ static func run() -> void:
 	_rebuild_player_stat_for_season()
 	_rebuild_absence_for_competition()
 	_rebuild_discipline_for_competition()
-	for table in LeagueSaveSchema.SEASON_TABLES:
+	for table in LeagueSaveDdl.SEASON_TABLES:
 		LeagueSaveSchema.add_column(table, "season_index", "INTEGER NOT NULL DEFAULT 0")
-	for sql in LeagueSaveSchema.INDEXES:
+	for sql in LeagueSaveDdl.INDEXES:
 		PLDatabase.execute(sql)
 	create_two_table_index()
 	LeagueRules.migrate(owner)
@@ -63,9 +63,9 @@ static func ensure(save: LeagueSave) -> void:
 	if not save.ensure_open():
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for sql in LeagueSaveSchema.TABLES:
+	for sql in LeagueSaveDdl.TABLES:
 		PLDatabase.execute(sql)
-	for column in LeagueSaveSchema.SIDE_COLUMNS:
+	for column in LeagueSaveDdl.SIDE_COLUMNS:
 		LeagueSaveSchema.add_column("league_table", column)
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
 		LeagueSaveSchema.add_column(table, "competition_id", "TEXT NOT NULL DEFAULT ''")
@@ -112,12 +112,13 @@ static func _rebuild_table_for_two_tables() -> void:
 	if not have.has("competition_id"):
 		return
 	var carried := ["club_id", "competition_id"]
-	for column in ["played", "won", "drawn", "lost", "gf", "ga", "points"] + LeagueSaveSchema.SIDE_COLUMNS:
+	var core := ["played", "won", "drawn", "lost", "gf", "ga", "points"]
+	for column in core + LeagueSaveDdl.SIDE_COLUMNS:
 		if have.has(column):
 			carried.append(column)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("ALTER TABLE league_table RENAME TO league_table_pre_two;")
-	PLDatabase.execute(LeagueSaveSchema.TABLES[6])
+	PLDatabase.execute(LeagueSaveDdl.create_sql("league_table"))
 	PLDatabase.execute(
 		"INSERT INTO league_table (" + ", ".join(carried) + ") SELECT "
 		+ ", ".join(carried) + " FROM league_table_pre_two;")
@@ -139,7 +140,7 @@ static func _rebuild_player_stat_for_season() -> void:
 		carried.append(column)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("ALTER TABLE league_player_stat RENAME TO league_player_stat_pre_season;")
-	PLDatabase.execute(LeagueSaveSchema.player_stat_table())
+	PLDatabase.execute(LeagueSaveDdl.player_stat_table())
 	var sets := carried.duplicate()
 	if LeagueSaveSchema.columns("league_player_stat_pre_season").has("season_index"):
 		sets.append("season_index")
@@ -155,7 +156,7 @@ static func _rebuild_absence_for_competition() -> void:
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("ALTER TABLE league_absence RENAME TO league_absence_pre_comp;")
-	PLDatabase.execute(LeagueSaveSchema.create_sql("league_absence"))
+	PLDatabase.execute(LeagueSaveDdl.create_sql("league_absence"))
 	PLDatabase.execute(
 		"INSERT INTO league_absence (player_id, competition_id, club_id, kind, grade, "
 		+ "days_left, matches_left, started_on, due_on, rate) "
@@ -171,7 +172,7 @@ static func _rebuild_discipline_for_competition() -> void:
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("ALTER TABLE league_discipline RENAME TO league_discipline_pre_comp;")
-	PLDatabase.execute(LeagueSaveSchema.create_sql("league_discipline"))
+	PLDatabase.execute(LeagueSaveDdl.create_sql("league_discipline"))
 	PLDatabase.execute(
 		"INSERT INTO league_discipline (player_id, competition_id, club_id, yellows, yellow_mark) "
 		+ "SELECT d.player_id, " + _club_competition("d") + ", d.club_id, "

@@ -133,6 +133,9 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 			mode_y = advanced_y - MODE_AFTER - toggle_h
 			bar = vp.y - mode_y
 	var pinned := bar > 0.0
+	var inset := bar
+	if bar > bar_h(touch):
+		inset = vp.y - _fold(items, vp.y - bar)
 	reserved = bar
 	var tail: Array = []
 	tail.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
@@ -147,7 +150,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
 		"rect": Rect2(24.0 + w * 0.52, advanced_y, w * 0.48, toggle_h),
 		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
-	var door := create_item(view, vp, door_y, w, touch, bar)
+	var door := create_item(view, vp, door_y, w, touch, bar, inset)
 	if pinned:
 		items.append(door)
 	items.append_array(tail)
@@ -161,8 +164,27 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 		{"label": "FIXTURES", "rect": Rect2(24.0, mode_y - 16.0, w * 0.48, 10.0)},
 		{"label": "ADVANCE", "rect": Rect2(24.0, advanced_y - 16.0, w * 0.48, 10.0)},
 	]
-	board.settle(items, _field_live(view))
+	board.settle(_scrolling(items), _field_live(view))
 	return items
+
+
+static func _scrolling(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if not bool(item.get("pinned", false)):
+			out.append(item)
+	return out
+
+
+static func _fold(items: Array, top: float) -> float:
+	var fold := 0.0
+	for item in items:
+		if bool(item.get("pinned", false)) or str(item.get("kind", "")) in ["caption", "country"]:
+			continue
+		var rect: Rect2 = item["rect"]
+		if rect.end.y <= top + 0.01:
+			fold = maxf(fold, rect.end.y)
+	return fold if fold > 0.0 else top
 
 
 static func cup_ready(view: Dictionary, country: String) -> bool:
@@ -173,7 +195,7 @@ static func cup_ready(view: Dictionary, country: String) -> bool:
 
 
 static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch: bool,
-		bar: float = 0.0) -> Dictionary:
+		bar: float = 0.0, inset: float = -1.0) -> Dictionary:
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var door_w: float = minf(CREATE_W, w)
 	var busy := str(view.get("busy", "")) == "create"
@@ -187,7 +209,8 @@ static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch
 	if bar <= 0.0:
 		top = vp.y - reserved + (reserved - door_h) * 0.5
 	return {"id": "create", "kind": "button", "label": label, "disabled": busy, "primary": true,
-		"pinned": true, "bar": reserved, "rect": Rect2(24.0, top, door_w, door_h)}
+		"pinned": true, "bar": reserved, "inset": reserved if inset <= 0.0 else inset,
+		"rect": Rect2(24.0, top, door_w, door_h)}
 
 
 static func bar_h(touch: bool) -> float:
@@ -198,6 +221,13 @@ static func bar_of(items: Array) -> float:
 	for item in items:
 		if str(item.get("id", "")) == "create":
 			return float(item.get("bar", 0.0))
+	return 0.0
+
+
+static func inset_of(items: Array) -> float:
+	for item in items:
+		if str(item.get("id", "")) == "create":
+			return float(item.get("inset", item.get("bar", 0.0)))
 	return 0.0
 
 
@@ -261,6 +291,11 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 
 func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
+	if c is LeagueChromeView:
+		for child in (c as LeagueChromeView).get_children():
+			if child is ColorRect and (child as ColorRect).size.is_equal_approx(vp):
+				(child as ColorRect).color = Color(0.008, 0.014, 0.018, 1.0)
+				break
 	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
 		bool(view.get("touch", false)), false)
 

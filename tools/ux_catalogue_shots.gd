@@ -123,11 +123,15 @@ func _season_block() -> void:
 	if not need_season:
 		return
 	await _maybe("new-league", _new_league)
-	await _maybe("load-league", _load_league)
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED)
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return
+	await _maybe("load-league", _load_league)
+	# Sheet shots grade the sheet. The match arena behind a transparent page
+	# reads as a live pitch and fails contrast on empty pages.
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.show_season(season)
 	await _frames(3)
 	await _maybe("league-hub", func() -> void: await _shot("league-hub"))

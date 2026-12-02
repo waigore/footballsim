@@ -66,3 +66,35 @@ static func chip_at(panel: Panel, rect: Rect2, text: String, on: bool, radius: i
 	label.size = rect.size
 	var ink: Color = UiTheme.color(&"ink") if on else UiTheme.color(&"soft")
 	WikiText.fill_color(label, ink)
+
+
+static func pool(pool: Array, parent: Node, index: int, node_name: String,
+		build: Callable) -> Panel:
+	while pool.size() <= index:
+		var panel := Panel.new()
+		panel.name = "%s%d" % [node_name, pool.size()]
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		build.call(panel)
+		parent.add_child(panel)
+		pool.append(panel)
+	return pool[index] as Panel
+
+
+static func at(panel: Panel, rect: Rect2, fill: Color, radius: int, edge: Color,
+		width: int = 1) -> Panel:
+	panel.position = rect.position
+	panel.size = rect.size
+	WikiText.style_panel(panel, fill, radius, edge, width)
+	return panel
+
+
+static func text(panel: Panel, node_name: String, value: String, ink: Color,
+		centre: bool) -> Label:
+	var label := panel.get_node(node_name) as Label
+	WikiText.fill_color(label, ink)
+	if centre:
+		WikiText.center(label, value, panel.size.x * 0.5, panel.size.y * 0.5)
+	else:
+		WikiText.fill(label, value, Vector2.ZERO, panel.size.x)
+	label.visible = true
+	return label
