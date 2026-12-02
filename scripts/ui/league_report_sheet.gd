@@ -78,18 +78,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "note", "label": "No results match these filters.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	if not roundup.is_empty():
-		var news: Array = view.get("market_news", [])
-		if not news.is_empty():
-			y += 8.0
-			items.append({"id": "", "kind": "caption", "label": "TRANSFER NEWS",
-				"rect": Rect2(24.0, y, vp.x - 48.0, 18.0)})
-			y += 22.0
-			for item in news:
-				var row_h: float = UiChrome.tap_h(32.0, touch)
-				var door := LeagueMarketView.news_door(item)
-				items.append({"id": door, "kind": "news",
-					"news": item, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-				y += row_h + 4.0
 		board.settle(items, vp)
 		return items
 	var report := {"fixture": view.get("fixture", {}), "events": view.get("events", [])}
