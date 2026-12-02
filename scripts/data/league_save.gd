@@ -145,6 +145,5 @@ func reload() -> void:
 	meta = read_meta()
 	actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
 	rules_by = LeagueRules.read_all()
-	PoissonModel.reset_means()
 	if not actives.is_empty():
 		rules = rules_for(str(actives[0]))
