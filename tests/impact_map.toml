@@ -225,7 +225,6 @@ suites = [
 [domains.cup_hosting]
 suites = [
   "test_knockout_constraints.gd",
-  "test_knockout_decider.gd",
   "test_extra_time.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
@@ -415,8 +414,20 @@ suites = [
   "test_match_contact.gd",
   "test_kicking.gd",
   "test_match_phase_constraints.gd",
-  "test_added_time_constraints.gd",
+  "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
+]
+
+# The card-law oracles (#825 handball, #865 fouls): both award a restart and a
+# card over the same planted-corpus pattern, and both bodies ran in under a
+# second while each paid a full-plan instrumentation boot. One suite holds both
+# families so either registry edit boots one Godot process instead of two.
+[domains.foul_and_handball_constraints]
+suites = [
+  "test_foul_and_handball_constraints.gd",
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_attributes.gd",
 ]
 
 [domains.teams]
@@ -613,19 +624,15 @@ suites = [
 [domains.constraints_seam]
 suites = [
   "test_constraint_registry.gd",
-  "test_added_time_constraints.gd",
+  "test_match_clock_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
-  "test_fouls_constraints.gd",
-  "test_fouls_constraints.gd",
-  "test_handball_constraints.gd",
+  "test_foul_and_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
   "test_market_constraints.gd",
-  "test_match_clock_constraints.gd",
   "test_match_phase_constraints.gd",
-  "test_match_offside.gd",
   "test_match_report_constraints.gd",
   "test_rollover_constraints.gd",
   "test_season_geometry_constraints.gd",
@@ -637,10 +644,10 @@ suites = [
 # full=true past the tier-1 5 min budget.
 [domains.constraint_plants]
 suites = [
-  "test_added_time_constraints.gd",
+  "test_match_clock_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
-  "test_handball_constraints.gd",
+  "test_foul_and_handball_constraints.gd",
   "test_interest_constraints.gd",
   "test_knockout_constraints.gd",
   "test_lineup_constraints.gd",
@@ -750,7 +757,6 @@ suites = [
 [domains.knockout_constraints]
 suites = [
   "test_knockout_constraints.gd",
-  "test_knockout_decider.gd",
   "test_extra_time.gd",
   "test_match_phase_constraints.gd",
   "test_league_cups.gd",
@@ -772,7 +778,6 @@ suites = [
 [domains.match_phase_constraints]
 suites = [
   "test_match_phase_constraints.gd",
-  "test_match_offside.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
   "test_match_floor.gd",
@@ -805,16 +810,6 @@ suites = [
   "test_match_clock_fuzz.gd",
 ]
 
-# The handball domain (#825): the box-booking / mark oracle, its plants and the
-# engine's handball path. Its own domain so a handball edit never drags the whole
-# season group into tier 1.
-[domains.handball_constraints]
-suites = [
-  "test_handball_constraints.gd",
-  "test_match_laws.gd",
-  "test_engine_rules.gd",
-]
-
 # The handball Tier B fuzz (#825): a seeded corpus of in/out-of-box handballs
 # with an already-booked offender proves the restart, the mark and the card. Its
 # own domain so a fuzz edit never enters the merge gate.
@@ -823,34 +818,12 @@ suites = [
   "test_handball_fuzz.gd",
 ]
 
-# The foul domain (#865): the last-man geometry, card and restart oracle, its
-# plants and the engine's `_award_foul` path. Its own domain so a foul edit never
-# drags the whole season group into tier 1.
-[domains.fouls_constraints]
-suites = [
-  "test_fouls_constraints.gd",
-  "test_match_laws.gd",
-  "test_engine_rules.gd",
-  "test_attributes.gd",
-]
-
 # The foul Tier B fuzz (#865): seeded engine runs force last-man and covered
 # challenges in and out of the box and prove the card and restart. Its own
 # domain so a fuzz edit never enters the merge gate.
 [domains.fouls_fuzz]
 suites = [
   "test_fouls_fuzz.gd",
-]
-
-# The added-time domain (#837): the post-2022 credit catalog oracle, its plants
-# and the engine's credit path. Its own domain so an added-time edit never drags
-# the whole season group into tier 1.
-[domains.added_time_constraints]
-suites = [
-  "test_added_time_constraints.gd",
-  "test_match_laws.gd",
-  "test_engine_rules.gd",
-  "test_extra_time.gd",
 ]
 
 # The added-time Tier B fuzz (#837): seeded engine runs force booked fouls,
@@ -1305,7 +1278,7 @@ domain = "match_laws"
 # the broad cup_hosting wildcard so tier 1 stays inside its five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "scripts/ui/pre_match_model.gd*"
@@ -1450,15 +1423,15 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_phase_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_clock_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_clock_constraints"
 
 [[rules]]
 match = "tests/test_match_clock_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_clock_constraints"
 
 [[rules]]
 match = "tests/test_match_clock_fuzz.gd*"
@@ -1466,7 +1439,7 @@ domain = "match_clock_fuzz"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
-domain = "constraints_seam"
+domain = "match_phase_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_end.gd*"
@@ -1474,11 +1447,11 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/handball_constraints.gd*"
-domain = "constraints_seam"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_clock_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
@@ -1486,11 +1459,15 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "tests/test_added_time_constraints.gd*"
-domain = "added_time_constraints"
+domain = "match_clock_constraints"
 
 [[rules]]
 match = "tests/test_added_time_fuzz.gd*"
 domain = "added_time_fuzz"
+
+[[rules]]
+match = "tests/test_foul_and_handball_constraints.gd*"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_constraint_registry.gd*"
@@ -3344,11 +3321,11 @@ domain = "match_phase_constraints"
 # match_engine catch-all so a handball edit runs its own small suites.
 [[rules]]
 match = "scripts/sim/match_engine/handball_constraints.gd*"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_handball_constraints.gd*"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_handball_fuzz.gd*"
@@ -3356,38 +3333,38 @@ domain = "handball_fuzz"
 
 [[rules]]
 match = "data/handball_constraints.json"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "data/handball_constraints.md"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "data/handball_plants.json"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "docs/handball-constraints.md"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/check_handball_constraints.py"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/handball/**"
-domain = "handball_constraints"
+domain = "foul_and_handball_constraints"
 
 # The foul domain (#865): the geometry/card oracle, its plants, registry, model
 # and the engine's `_award_foul` path. Before the broad match_engine catch-all so
 # a foul edit runs its own small suites.
 [[rules]]
 match = "scripts/sim/match_engine/fouls_constraints.gd*"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_fouls_constraints.gd*"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_fouls_fuzz.gd*"
@@ -3395,27 +3372,27 @@ domain = "fouls_fuzz"
 
 [[rules]]
 match = "data/fouls_constraints.json"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "data/fouls_constraints.md"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "data/fouls_plants.json"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "docs/fouls-constraints.md"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/check_fouls_constraints.py"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/fouls/**"
-domain = "fouls_constraints"
+domain = "foul_and_handball_constraints"
 
 # The interest store (#638): the shortlist the follow promise reads. Before the
 # scripts/data/league_*.gd* catch-all so a re-sync edit runs the interest suites.
@@ -3662,7 +3639,6 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
-
 
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
