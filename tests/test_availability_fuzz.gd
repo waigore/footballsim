@@ -244,7 +244,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 		SeasonAvailability.injure(player, club, heal_from, "severe", days, rate)
 		seeded[player] = {"days": days, "rate": rate}
 	PLRepository.shared().invalidate()
-	AvailabilityConstraintScopes.snapshot_boundary_prior(season)
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	var report := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(report.get("ok", false)),
 		"the seeded boundary reported before the wipe %s"
