@@ -33,6 +33,7 @@ func _initialize() -> void:
 	league.screen.click("table")
 	await _hover_shot("issue99_table_hover", league.screen, true)
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.open_load()
 	await _hover_shot("issue99_load_hover", league.screen)
 	league.close()

@@ -37,9 +37,11 @@ func _initialize() -> void:
 	league.screen.click("table")
 	await _shot("league_table")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.click("calendar")
 	await _shot("league_calendar")
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	league.screen.click("continue")
 	await _shot("league_roundup")
 	if league.screen.mode == LeagueScreen.MODE_REPORT:
@@ -51,6 +53,7 @@ func _initialize() -> void:
 			league.screen.pages.show_report(first)
 			await _shot("league_report")
 		league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	# Finish the season for the podium.
 	guard = 0
 	while season.matches_remaining() > 0 and guard < 60:

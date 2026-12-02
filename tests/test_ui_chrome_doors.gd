@@ -102,6 +102,7 @@ func test_a_report_goal_plays_its_stored_clip() -> void:
 		ids.append(str(item["id"]))
 	assert_true(ids.has("back"), "the report lost its BACK door")
 	screen().click("back")
+	LeagueBusy.tick(screen())
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
 	_leave()
 
