@@ -1007,6 +1007,35 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	build = null
 	season.record.clips.clear(fx)
 
+func test_the_build_paths_refuse_rows_that_are_not_auto() -> void:
+	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var row := season.record.fixtures.one(fx)
+	var home := str(row["home_club_id"])
+	var away := str(row["away_club_id"])
+	season.record.clips.clear(fx)
+	assert_true(season.record.clips.begin_build("gw99-NONE-NONE", 0) == null,
+		"a missing row started an AUTO build")
+	assert_false(season.record.clips.finish_build("gw99-NONE-NONE", 0, GoalClipBuild.new()),
+		"a missing row finished an AUTO build")
+	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
+		"minute": 34, "source": "watch", "home_club_id": home, "away_club_id": away}])
+	assert_true(season.record.clips.begin_build(fx, 0) == null,
+		"a watch row started an AUTO build")
+	assert_false(season.record.clips.finish_build(fx, 0, GoalClipBuild.new()),
+		"a watch row finished an AUTO build")
+	season.record.clips.clear(fx)
+	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
+		"minute": 34, "source": "auto", "home_club_id": home, "away_club_id": away}])
+	assert_false(season.record.clips.finish_build(fx, 0, null),
+		"a null build finished a clip")
+	var build := season.record.clips.begin_build(fx, 0)
+	assert_not_null(build, "an auto row refused to begin a build")
+	while not build.advance(120):
+		pass
+	assert_true(season.record.clips.finish_build(fx, 0, build),
+		"a valid auto build did not finish")
+	season.record.clips.clear(fx)
+
 func test_the_schema_migrates_an_older_save() -> void:
 	var save := LeagueSave.create("Migrating", LeagueRules.defaults())
 	assert_not_null(save, "the save was not created")
