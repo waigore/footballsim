@@ -367,7 +367,7 @@ def _flat(text: str) -> str:
 
 
 def _check_spacing_floors(rubrics: list[dict]) -> None:
-    """The spacing/density rubrics must name DR-20261202-01's numeric floors."""
+    """The spacing/density rubrics must name DR-20261202-02's numeric floors."""
     by_id = {str(r["id"]): r for r in rubrics}
     for required in ("spacing", "density"):
         _assert(required in by_id, f"the {required} rubric is missing")
