@@ -77,10 +77,14 @@ func _row_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.size = rect.size
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), ROW_RADIUS, UiTheme.color(&"border")))
+	var bold := UiTheme.bold()
+	var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.INSET_Y, bold,
+		ROW_LABEL_SIZE, ROW_HINT_SIZE)
+	var inset: float = ChromeRhythm.INSET_X
 	WikiText.fill(panel.get_node("Label") as Label, str(item.get("label", "")),
-		Vector2(14.0, 20.0), maxf(rect.size.x - 28.0, 0.0))
+		Vector2(inset, float(bases[0])), maxf(rect.size.x - inset * 2.0, 0.0))
 	WikiText.fill(panel.get_node("Hint") as Label, str(item.get("hint", "")),
-		Vector2(14.0, 36.0), maxf(rect.size.x - 28.0, 0.0))
+		Vector2(inset, float(bases[1])), maxf(rect.size.x - inset * 2.0, 0.0))
 
 
 func _door_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:

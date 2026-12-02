@@ -362,9 +362,39 @@ def _check_evidence_freshness(screens: list[dict]) -> None:
         cat.download_bytes = original
 
 
+def _flat(text: str) -> str:
+    return " ".join(str(text).split())
+
+
+def _check_spacing_floors(rubrics: list[dict]) -> None:
+    """The spacing/density rubrics must name DR-20261202-02's numeric floors."""
+    by_id = {str(r["id"]): r for r in rubrics}
+    for required in ("spacing", "density"):
+        _assert(required in by_id, f"the {required} rubric is missing")
+    spacing = _flat(by_id["spacing"]["prompt"])
+    for floor in ("8 design units", "plus 4", "8 units left/right", "4 units top/bottom"):
+        _assert(floor in spacing, f"the spacing rubric lost the {floor!r} floor: {spacing}")
+    for failure in ("sitting on the scoreline", "hint touching",
+                    "shorter than the text it paints", "collide"):
+        _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
+    _assert(
+        "match overlay" in spacing and "out of the floors" in spacing,
+        f"the spacing rubric must exempt the match overlay: {spacing}",
+    )
+    density = _flat(by_id["density"]["prompt"])
+    for failure in ("broken scale", "hairline body rows", "larger than the header",
+                    "cut off", "past its plate"):
+        _assert(failure in density, f"the density rubric lost the {failure!r} failure")
+    _assert(
+        "per-device scale" in density,
+        f"the density rubric must exempt the broadcast HUD: {density}",
+    )
+
+
 def main() -> int:
     rubrics, screens, shared, support = load_catalogue()
     _assert(len(rubrics) >= 6, "expected ≥6 rubrics")
+    _check_spacing_floors(rubrics)
     _assert(
         any(r["id"] == "pitch-action" for r in rubrics),
         "the pitch-action rubric is missing",
@@ -415,6 +445,38 @@ def main() -> int:
         ["scripts/ui/wiki_text.gd"], screens, shared, support
     )
     _assert(support_only == [], "support_paths alone are a no-op")
+
+    from catalogue import companion_path
+
+    _assert(
+        companion_path("scripts/ui/table_board.gd.uid") == "scripts/ui/table_board.gd",
+        "a Godot-written .uid must map as its script",
+    )
+    _assert(
+        companion_path("scripts/ui/table_board.gd") == "scripts/ui/table_board.gd",
+        "a script path must map as itself",
+    )
+    uid_report = screens_for_paths(
+        ["scripts/ui/report_board.gd.uid"], screens, shared, support
+    )
+    _assert(
+        [s["id"] for s in uid_report] == ["match-report"],
+        f"a .uid companion must ride its screen: {[s['id'] for s in uid_report]}",
+    )
+    _assert(
+        unmapped_changed_paths(
+            ["scripts/ui/report_board.gd.uid"], screens, shared, support
+        )
+        == [],
+        "a mapped script's .uid must not be an orphan change",
+    )
+    _assert(
+        unmapped_changed_paths(
+            ["scripts/ui/no_such_board.gd.uid"], screens, shared, support
+        )
+        == ["scripts/ui/no_such_board.gd.uid"],
+        "an unmapped script's .uid must still fail closed",
+    )
 
     body = """
 ## Summary

@@ -113,7 +113,8 @@ func _show_chip(chip: Panel, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel"), CHIP_RADIUS,
 		UiTheme.color(&"gold") if on else UiTheme.color(&"border")))
 	var label := chip.get_node("Text") as Label
-	label.text = str(item.get("label", ""))
+	var bold := UiTheme.bold()
+	label.text = ChromeRhythm.chip(str(item.get("label", "")), bold, CHIP_SIZE, rect)
 	label.position = Vector2.ZERO
 	label.size = rect.size
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))

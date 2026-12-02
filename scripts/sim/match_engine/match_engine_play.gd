@@ -34,13 +34,22 @@ func _move_players(dt: float) -> void:
 				p.dive = Vector2.ZERO
 		if p.celebrate > 0.0:
 			p.celebrate = maxf(0.0, p.celebrate - dt)
-			continue
+			if p.celebrate <= 0.0:
+				p.speed_scale = 1.0
+			else:
+				p.speed_scale = 0.58
+		elif phase == "goal":
+			p.target = p.pos
+			p.vel *= 0.82
 
 		var to := p.target - p.pos
 		var d := to.length()
 		var fat := 0.70 + 0.30 * p.stamina
 		var spd_cap := p.spd_max * fat * p.speed_scale
 		var acc := p.acc * fat
+		if p.celebrate > 0.0:
+			spd_cap = minf(spd_cap, 4.2)
+			acc *= 0.75
 		if ball.owner_id == p.id:
 			spd_cap = p.dri_speed * fat * p.speed_scale
 			acc *= 0.86
