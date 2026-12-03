@@ -17,9 +17,17 @@ suites = [
   "test_poisson_model.gd",
 ]
 
+[domains.conditions_constraints]
+suites = [
+  "test_conditions_constraints.gd",
+  "test_poisson_model.gd",
+  "test_census_stats.gd",
+]
+
 [domains.finishing]
 suites = [
   "test_finishing.gd",
+  "test_conditions_constraints.gd",
 ]
 
 [domains.match_laws]
@@ -416,6 +424,7 @@ suites = [
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -734,6 +743,7 @@ suites = [
   "test_clip_wait.gd",
   "test_match_report_constraints.gd",
   "test_match_phase_constraints.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The interest domain (#638): one shortlist across leagues, cups and UEFA, the
@@ -987,6 +997,7 @@ suites = [
   "test_league_season.gd",
   "test_season_availability.gd",
   "test_pre_match.gd",
+  "test_conditions_constraints.gd",
   "test_league_sheets.gd",
   "test_league_table_order.gd",
   "test_league_table_chrome.gd",
@@ -1884,6 +1895,14 @@ domain = "kits"
 [[rules]]
 match = "scripts/sim/shared/poisson_model.gd*"
 domain = "poisson"
+
+[[rules]]
+match = "scripts/sim/shared/fixture_conditions.gd*"
+domain = "conditions_constraints"
+
+[[rules]]
+match = "scripts/sim/shared/conditions_constraints.gd*"
+domain = "conditions_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_actions.gd*"

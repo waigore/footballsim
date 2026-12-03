@@ -29,7 +29,12 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 		"home": str(fx["home_club_id"]), "away": str(fx["away_club_id"]),
 		"competition_id": cid,
 		"competition": PLRepository.shared().competition_name(cid),
+		"conditions": conditions(season, fx),
 	}
+
+
+static func conditions(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+	return LeagueCupTie.conditions_for(season, fixture)
 
 
 static func cancel(season: LeagueSeason) -> void:

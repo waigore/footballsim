@@ -35,24 +35,24 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Added-time catalog; Law 14 penalty period; calendar-day healing; clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
 | Seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-11..12; #856/#865/#893/#894 |
 | Manager preferred shapes; matchday shape choice | DR-20261202-01; #958 |
+| Weather + conditions resolver; both scoreline paths agree | `fixture_conditions.gd`; #963 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
+| 1 | Painted cup bracket tree | UX Cups Ahead; rail ships |
 | 2 | Native match hot loop | DR-20261123-02; GDScript; `playtests/census/census_lib.gd` |
 
-Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
+Wiki “draw reveal Ahead” (`league_cup_draw_sheet.gd`).
 
 ## Next pick
 
-**Painted cup bracket tree** — the rail ships; the tree is the only player
-gap.
+**Painted cup bracket tree** — the only player gap.
 
 ## Out of scope / blocked
 
-- Club-manager career, player tactics, VAR, weather, referee bias, photoreal/3D:
+- Club-manager career, player tactics, VAR, referee bias, photoreal/3D:
   Match Out.
 - Training, live data, mid-season seed refresh, development, coefficient roll:
   Season Out; DR-20261128-25..30.

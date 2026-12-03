@@ -123,6 +123,10 @@ static func _side(seeds: Array, club_id: String) -> Dictionary:
 static func _tie(season: LeagueSeason, competition_id: String, label: String,
 		high: Dictionary, low: Dictionary, legs: int) -> Dictionary:
 	var seed := _tie_seed(season, competition_id, label, str(high["club_id"]), str(low["club_id"]))
+	var key := "playoffs|%s|%s|%s|%s" % [competition_id, label,
+		str(high["club_id"]), str(low["club_id"])]
+	var conditions := FixtureConditions.of(int(season.rng.seed), key,
+		str(season.save.current_date()))
 	var played: Array = []
 	var high_goals := 0
 	var low_goals := 0
@@ -130,7 +134,7 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 		var high_home := i == 1 or legs == 1
 		var home := str(high["club_id"]) if high_home else str(low["club_id"])
 		var away := str(low["club_id"]) if high_home else str(high["club_id"])
-		var score := _ninety(seed + 1301 + i * 977, home, away)
+		var score := _ninety(seed + 1301 + i * 977, home, away, conditions)
 		var leg := {
 			"leg": i + 1, "home": home, "away": away,
 			"home_name": _club_name(home), "away_name": _club_name(away),
@@ -146,7 +150,7 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 	if high_goals == low_goals:
 		var final_leg: Dictionary = played[played.size() - 1]
 		var et := PoissonModel.extra_time_goals(seed + 4177, str(final_leg["home"]),
-			str(final_leg["away"]))
+			str(final_leg["away"]), conditions, str(conditions["weather"]))
 		extra_time = true
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
@@ -181,8 +185,10 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 	}
 
 
-static func _ninety(seed: int, home: String, away: String) -> Vector2i:
-	return PoissonModel.new(seed, home, away).sample()
+static func _ninety(seed: int, home: String, away: String,
+		conditions: Dictionary = {}) -> Vector2i:
+	return PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
+		conditions).sample()
 
 
 static func _tie_seed(season: LeagueSeason, competition_id: String, label: String,

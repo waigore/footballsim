@@ -56,8 +56,20 @@ func _calibrate_finishing() -> void:
 	var open_home: float = minf(open_total, sqrt(open_total * exp(ex.x)))
 	var open_away: float = minf(open_total, sqrt(open_total * exp(ex.y)))
 	var venue: float = exp(XG_HOME_EDGE)
-	xg_form[0] = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
-	xg_form[1] = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
+	var base_home: float = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
+	var base_away: float = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
+	var factor := FixtureConditions.multiplier(condition_weather) * condition_total
+	xg_form[0] = base_home * factor * condition_home
+	xg_form[1] = base_away * factor * condition_away
+	if ConditionsConstraints.enabled:
+		ConditionsConstraints.audit("price", {
+			"conditions": {
+				"weather": condition_weather, "home": condition_home,
+				"away": condition_away, "total": condition_total,
+			},
+			"base_home": base_home, "base_away": base_away,
+			"xg_form_home": xg_form[0], "xg_form_away": xg_form[1],
+		})
 
 
 func team_players(t: int) -> Array:

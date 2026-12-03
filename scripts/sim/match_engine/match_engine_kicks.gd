@@ -8,7 +8,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 	var dist: float = p.pos.distance_to(target_point)
 	var pressure = pressure_on(p)
 	var live: Dictionary = style_of(p.team)
-	var sigma = Attrs.pass_sigma_deg(p, dist, pressure) / home_factor(p)
+	var sigma = Attrs.pass_sigma_deg(p, dist, pressure) / home_factor(p) * condition_pass_sigma
 	if kind == "cross":
 		sigma *= 1.15 - float(live["crossing"]) * 0.30
 	var aim = target_point
@@ -69,7 +69,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
-	var sigma = Attrs.shot_sigma_deg(p, dist, pressure) / home_factor(p)
+	var sigma = Attrs.shot_sigma_deg(p, dist, pressure) / home_factor(p) * condition_shot_sigma
 	if kind == "penalty":
 		sigma *= 0.30
 	var gkk = _gk_of(1 - p.team)

@@ -194,12 +194,15 @@ func test_calibration_sits_inside_the_pl_scoring_envelope() -> void:
 	var envelope := PoissonCalibration.load_envelope()
 	assert_false(envelope.is_empty(), "the PL scoring envelope is missing from data/")
 	var gate: Dictionary = envelope["gate"]
-	var metrics := PoissonCalibration.run(int(gate["seasons"]), int(gate["seed"]),
-		PoissonModel.DEFAULT_CALIBRATION)
-	for row in PoissonCalibration.checks(metrics, envelope):
-		var fmt := str(row["format"])
-		assert_true(bool(row["pass"]), "%s: %s outside %s .. %s" % [
-			str(row["name"]), fmt % float(row["value"]), fmt % float(row["lo"]), fmt % float(row["hi"])])
+	for weather in [false, true]:
+		var metrics := PoissonCalibration.run(int(gate["seasons"]), int(gate["seed"]),
+			PoissonModel.DEFAULT_CALIBRATION, [], weather)
+		for row in PoissonCalibration.checks(metrics, envelope):
+			var fmt := str(row["format"])
+			assert_true(bool(row["pass"]), "%s%s: %s outside %s .. %s" % [
+				"weather " if weather else "clear ",
+				str(row["name"]), fmt % float(row["value"]), fmt % float(row["lo"]),
+				fmt % float(row["hi"])])
 
 func test_a_gate_reuses_one_model_per_pairing_without_changing_the_draw() -> void:
 
