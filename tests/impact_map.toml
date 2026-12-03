@@ -1367,6 +1367,88 @@ suites = [
 match = "scripts/sim/jobs/**"
 domain = "jobs"
 
+# The jobs bridge (#1015) is one hook per engine seam: the daily tick, the
+# fixture stamp and accrual, the persona read behind the XI, lineup, match and
+# copy, the seat fields on the club row, the ledger kind and the rollover step.
+# Each of those files changed by a line or two for the job market, so they ride
+# the jobs suites (plus the lean suites that own the seam) ahead of the broad
+# stamina, wiki and cup wildcards, keeping tier 1 inside its five minutes.
+[domains.jobs_bridge]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_league_season.gd",
+  "test_rollover_constraints.gd",
+  "test_league_save.gd",
+  "test_pre_match.gd",
+  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
+  "test_wiki_model.gd",
+  "test_market_finance.gd",
+  "test_market_ffp.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_floor.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/season_archive.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_manager.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_ddl.gd*"
+domain = "jobs_bridge"
+
 [[rules]]
 match = "scripts/ui/league_job*.gd*"
 domain = "jobs"

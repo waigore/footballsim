@@ -268,6 +268,109 @@ func test_the_hub_and_episode_views_build() -> void:
 		"the episode hid the shortlist")
 
 
+func test_the_news_feed_caps_and_names_every_kind() -> void:
+	var season := _fresh("news")
+	var date := season.save.current_date()
+	var club_id := _club(season, 0)
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	for kind in [JobNews.SACK, JobNews.APPOINT, JobNews.POACH, JobNews.PROMOTE,
+			JobNews.RETIRE, JobNews.EXPIRE, JobNews.BLOCK, JobNews.UNBLOCK,
+			JobNews.RESIGN, JobNews.MUTUAL, JobNews.REVIEW, JobNews.TROPHY]:
+		JobNews.write(kind, date, club_id, manager_id, _club(season, 1), "TITLE")
+	assert_eq(JobNews.count(), 12, "the feed lost a kind")
+	var rows := JobNews.feed(-1, 100)
+	assert_eq(rows.size(), 12, "the feed did not read every row")
+	for row in rows:
+		assert_ne(str((row as Dictionary).get("headline", "")), "", "a headline was blank")
+	assert_eq(JobNews.recent([JobNews.SACK, JobNews.BLOCK], 8).size(), 2,
+		"the rumour filter lost a kind")
+	assert_false(JobNews.write(JobNews.SACK, date, club_id, manager_id, _club(season, 1),
+		"TITLE"), "a duplicate line was written twice")
+
+
+func test_the_close_season_review_expires_and_retires() -> void:
+	var season := _fresh("review")
+	var date := season.save.current_date()
+	var expiring := _club(season, 2)
+	var old_manager := str(JobSeat.row(expiring).get("manager_id", ""))
+	PLDatabase.execute(
+		"UPDATE manager_contract SET expires_on = ? WHERE manager_id = ? AND status = 'active';",
+		[date, old_manager])
+	var retiring := _club(season, 3)
+	var retiree := str(JobSeat.row(retiring).get("manager_id", ""))
+	JobPeople.update(retiree, {"date_of_birth": "1938-01-01"})
+	var out := JobRetire.review(season.save, season.save.season_index(), date)
+	assert_true(bool(out.get("ok", false)), "the close-season review refused")
+	assert_gte(int(out.get("expired", 0)), 1, "the expiring contract was not released")
+	assert_false(JobNews.recent([JobNews.EXPIRE], 8).is_empty(),
+		"the expiry wrote no line for the feed")
+	assert_gte(int(out.get("retired", 0)), 1, "the oldest manager did not retire")
+	assert_eq(str(JobPeople.manager(retiree).get("status", "")), "retired",
+		"the retiring manager kept another status")
+	for row in PLDatabase.rows(
+			"SELECT manager_id FROM manager_contract WHERE status = 'active' "
+			+ "GROUP BY manager_id HAVING COUNT(DISTINCT club_id) > 1;"):
+		assert_true(false, "%s ended the review with two contracts" % str(row.get("manager_id", "")))
+
+
+func test_trophies_follow_the_seated_man_and_land_once() -> void:
+	var season := _fresh("trophy")
+	var date := season.save.current_date()
+	var competition := str(season.save.actives[0])
+	var club_id := _club(season, 4)
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, position) "
+		+ "VALUES (?, ?, ?, 1);", [season.save.season_index(), competition, club_id])
+	var awarded := JobCareer.award_trophies(season.save, season.save.season_index(), date)
+	assert_gte(awarded, 1, "the champion earned no trophy")
+	var career := JobPeople.career(manager_id)
+	assert_gte(int(career.get("trophies", 0)), 1, "the career lost the trophy")
+	var marks: Dictionary = JSON.parse_string(str(career.get("trophy_json", "{}")))
+	assert_eq(int(marks.get(competition, 0)), 1, "the trophy did not name the competition")
+	assert_eq(JobCareer.award_trophies(season.save, season.save.season_index(), date), 0,
+		"a repeated award doubled the trophy")
+
+
+func test_a_pressured_board_part_ways_with_the_manager() -> void:
+	var season := _fresh("pressure")
+	var date := FixtureCalendar.add_days(season.save.current_date(), 40)
+	var club_id := _club(season, 5)
+	var competition := str(season.save.actives[0])
+	PLDatabase.execute(
+		"UPDATE club_seat SET appointed_on = ? WHERE club_id = ?;",
+		[FixtureCalendar.add_days(date, -90), club_id])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (competition_id, club_id, played, won, drawn, lost, "
+		+ "gf, ga, points) VALUES (?, ?, 20, 0, 0, 20, 4, 60, 0);", [competition, club_id])
+	PLDatabase.execute("UPDATE club_seat SET board_patience = 0.0 WHERE club_id = ?;", [club_id])
+	var fired := false
+	for i in range(40):
+		var day := FixtureCalendar.add_days(date, i)
+		var out := JobExitLaw.after_fixture(season.save, club_id, day)
+		if not out.is_empty():
+			fired = true
+			break
+	assert_true(fired, "a bottom club on no points kept its manager forty days")
+	assert_true(JobExitLaw.pressure_of(club_id) > 0.0, "the pressure read zero")
+	assert_eq(JobExitLaw.days_between("2026-01-01", "2026-01-31"), 30, "the day count slipped")
+
+
+func test_the_close_season_fill_seats_every_vacancy_it_can() -> void:
+	var season := _fresh("fill")
+	var date := season.save.current_date()
+	for index in [6, 7, 8]:
+		JobAppoint.sack(season.save, _club(season, index), date, "performance")
+	var out := JobSearch.fill_all(season.save, date)
+	assert_true(bool(out.get("ok", false)), "the close-season fill refused")
+	assert_gte(int(out.get("appointed", 0)) + int(out.get("promoted", 0)), 1,
+		"the fill seated nobody")
+	for row in PLDatabase.rows(
+			"SELECT manager_id FROM manager_contract WHERE status = 'active' "
+			+ "GROUP BY manager_id HAVING COUNT(DISTINCT club_id) > 1;"):
+		assert_true(false, "%s holds two contracts after the fill" % str(row.get("manager_id", "")))
+
+
 func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
 	var season := _fresh("oracle")
 	var report := JobsConstraints.scan("world", {})
