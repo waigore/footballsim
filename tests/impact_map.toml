@@ -1401,10 +1401,6 @@ match = "scripts/ui/pre_match_side.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
-match = "scripts/sim/league/league_settle.gd*"
-domain = "stamina_constraints"
-
-[[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "stamina_constraints"
 
