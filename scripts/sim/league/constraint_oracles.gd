@@ -7,7 +7,8 @@ const CAP := ConstraintBreaches.CAP
 
 const REGISTRY := {
 	"settle": ["lineup"],
-	"rollover": ["rollover", "fixtures", "market", "interest", "knockout", "availability"],
+	"rollover": ["rollover", "fixtures", "market", "interest", "knockout", "availability",
+		"uefa-access"],
 	"clip_draw": ["match_report"],
 }
 
@@ -57,6 +58,9 @@ static func _scan(domain: String, ctx: Dictionary, commit: String = "") -> Dicti
 			if commit == "rollover":
 				return script.after_boundary()
 			return script.after_move()
+		"uefa-access":
+			var script: Script = load("res://scripts/sim/league/uefa_access_constraints.gd")
+			return script.scan("access", ctx.get("uefa_access", {}))
 	return {}
 
 
