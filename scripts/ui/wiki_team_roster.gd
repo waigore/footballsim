@@ -11,6 +11,14 @@ static func bars(p: Dictionary) -> Array:
 		int(p.get("dri", 0)), int(p.get("def", 0)), int(p.get("phy", 0))]
 
 
+static func _even_widths(count: int) -> Array:
+	var out: Array = []
+	var width := 1.0 / float(maxi(count, 1))
+	for i in range(count):
+		out.append(width)
+	return out
+
+
 static func append_squad(out: Dictionary, club_id: String, mode: String, club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
@@ -38,10 +46,15 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 		{"text": "FULL", "id": "attrs:FULL",
 			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": full},
 	]})
+	var show_condition := SeasonCondition.enabled()
+	var conditions := SeasonCondition.map_all()
 	var squad_rows: Array = []
 	for p in squad:
 		var pos_text := "GK" if str(p.get("id", "")) == stand_in else str(p["pos"])
 		var cells: Array = [str(p["number"]), str(p["name"]), pos_text, str(p["ovr"])]
+		if show_condition:
+			cells.append(SeasonCondition.band(
+				SeasonCondition.read_in(conditions, str(p.get("id", "")))))
 		if full:
 			for bar in bars(p):
 				cells.append(str(bar))
@@ -52,8 +65,11 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 	var squad_head := ["#", "PLAYER", "POS", "OVR"]
 	var squad_widths := [0.09, 0.55, 0.19, 0.17]
 	var squad_text := [1, 2]
+	if show_condition:
+		squad_head.append("CONDITION")
+		squad_widths = [0.08, 0.42, 0.14, 0.12, 0.24]
 	if full:
-		squad_head = ["#", "PLAYER", "POS", "OVR", "PAC", "SHO", "PAS", "DRI", "DEF", "PHY"]
+		squad_head.append_array(["PAC", "SHO", "PAS", "DRI", "DEF", "PHY"])
 		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07]
 		squad_text = [1, 2]
 	var extras: Array = []
@@ -76,12 +92,14 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 		if not registrations.is_empty():
 			row["cells"].append(str(registrations.get(pid, "")))
 	squad_head.append_array(extras)
-	if extras.size() == 1:
+	if extras.size() == 1 and not full and not show_condition:
 		squad_widths = [0.08, 0.46, 0.16, 0.13, 0.17]
 		squad_text = [1, 2, 4]
-	elif extras.size() >= 2:
+	elif extras.size() >= 2 and not full and not show_condition:
 		squad_widths = [0.07, 0.30, 0.12, 0.09, 0.26, 0.16]
 		squad_text = [1, 2, 4, 5]
+	elif squad_widths.size() != squad_head.size():
+		squad_widths = _even_widths(squad_head.size())
 	out["blocks"].append({
 		"k": "table", "cols": squad_head,
 		"widths": squad_widths, "text_cols": squad_text,

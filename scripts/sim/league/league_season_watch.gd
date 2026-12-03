@@ -93,6 +93,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		pens.x, pens.y, extra_time, tie_winner, LeagueReport.abandoned_kind(engine))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
+	SeasonCondition.apply_engine(engine)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,

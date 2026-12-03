@@ -13,15 +13,46 @@ const FAMILY := {
 
 const EXACT_BONUS := 12.0
 const FAMILY_BONUS := 5.0
+const CONDITION_PENALTY := 30.0
+const CONDITION_FLOOR := 0.40
+
+static var _conditions: Dictionary = {}
+static var _conditions_loaded := false
+
+
+static func _load_conditions() -> void:
+	_conditions = SeasonCondition.map_all()
+	_conditions_loaded = true
+
+
+static func condition_of(player_id: String) -> float:
+	return clampf(SeasonCondition.read(player_id), 0.0, 1.0)
+
+
+static func _condition_of(player_id: String) -> float:
+	if not _conditions_loaded:
+		_load_conditions()
+	return SeasonCondition.read_in(_conditions, player_id)
+
+
+static func _condition_score(player: Dictionary) -> float:
+	var condition := _condition_of(str(player.get("id", "")))
+	var score := float(player.get("ovr", 0)) - (1.0 - condition) * CONDITION_PENALTY
+	if condition < CONDITION_FLOOR:
+		score -= 1000.0
+	return score
 
 
 static func pick(team: Dictionary, competition_id: String = "", stage: String = "") -> Array:
+	_conditions_loaded = false
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	return pick_in(team, formation, competition_id, stage)
 
 
 static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
 		stage: String = "") -> Array:
+	if not _conditions_loaded:
+		_load_conditions()
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
@@ -75,6 +106,7 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 
 
 static func choose(team: Dictionary, competition_id: String = "", stage: String = "") -> Dictionary:
+	_conditions_loaded = false
 	var chosen_now := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	var preferred := str(team.get("preferred_formation", ""))
 	if preferred == "" or not TeamData.is_catalogue(preferred):
@@ -190,12 +222,12 @@ static func _fill(chosen: Dictionary, used: Dictionary, pool: Array, slots: Arra
 
 static func _best_outfield(pool: Array, used: Dictionary) -> Dictionary:
 	var best := {}
-	var best_score := -1.0
+	var best_score := -100000.0
 	for p in pool:
 		var id := str(p.get("id", ""))
 		if id == "" or used.has(id) or str(p.get("role", "")) == "GK":
 			continue
-		var score := float(p.get("ovr", 0))
+		var score := _condition_score(p)
 		if _wins(score, p, best_score, best):
 			best_score = score
 			best = p
@@ -216,13 +248,13 @@ static func _wins(score: float, p: Dictionary, best_score: float, best: Dictiona
 
 static func _best(pool: Array, used: Dictionary, slot: String) -> Dictionary:
 	var best := {}
-	var best_score := -1.0
+	var best_score := -100000.0
 	for p in pool:
 		var id := str(p.get("id", ""))
 		if id == "" or used.has(id):
 			continue
 		var role := str(p.get("role", ""))
-		var score := float(p.get("ovr", 0))
+		var score := _condition_score(p)
 		if role == slot:
 			score += EXACT_BONUS
 		elif str(FAMILY.get(role, role)) == str(FAMILY.get(slot, slot)):

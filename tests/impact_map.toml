@@ -106,6 +106,22 @@ suites = [
   "test_managers.gd",
 ]
 
+# The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
+# plus the selection and engine suites that read it.
+[domains.stamina_constraints]
+suites = [
+  "test_stamina_law.gd",
+  "test_strongest_xi.gd",
+  "test_attributes.gd",
+  "test_engine_rules.gd",
+  "test_pre_match.gd",
+]
+
+[domains.stamina_fuzz]
+suites = [
+  "test_stamina_fuzz.gd",
+]
+
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
 # shared non-match reading density (ChromeDensity).
 # Play-scene glue — input routing, the fixture picker and the design-space
@@ -1491,6 +1507,41 @@ domain = "foul_and_handball_constraints"
 [[rules]]
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
 domain = "match_clock_constraints"
+
+# The stamina law (#965): the oracle, the shared drain helpers and the carry-over
+# module. Ahead of the broad league/data wildcards so a law edit runs its own
+# suite and the fuzz stays off the tier-1 merge gate.
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_law.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_fuzz.gd*"
+domain = "stamina_fuzz"
+
+[[rules]]
+match = "data/stamina_constraints.json"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_constraints.md"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_plants.json"
+domain = "stamina_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
