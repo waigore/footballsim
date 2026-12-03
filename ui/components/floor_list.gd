@@ -9,6 +9,7 @@ const RADIUS := 7
 const PAD := 5.0
 const GAP := 2.0
 const EDGE_INSET := 8.0
+const TOP_FLOOR := LeagueChrome.HEADER
 const VISIBLE_CAP := 5
 const MARK_W := 3.0
 const LABEL_SIZE := 11
@@ -80,9 +81,8 @@ func place(anchor: Rect2, vp: Vector2, fold: float) -> Rect2:
 	var below: float = anchor.end.y + GAP
 	var above: float = anchor.position.y - GAP - height
 	var top := below if fits_below(anchor, fold) else above
-	var lowest: float = minf(fold, vp.y) - EDGE_INSET - height
-	return Rect2(Vector2(left, clampf(top, EDGE_INSET, maxf(EDGE_INSET, lowest))),
-		Vector2(anchor.size.x, height))
+	var lowest: float = maxf(minf(fold, vp.y) - EDGE_INSET - height, TOP_FLOOR)
+	return Rect2(Vector2(left, clampf(top, TOP_FLOOR, lowest)), Vector2(anchor.size.x, height))
 
 
 func settle(rect: Rect2) -> void:

@@ -223,12 +223,13 @@ func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _floor_control(index: int) -> FloorSelect:
-	while _floors.size() <= index:
+	var seats: Array = _pool("floor")
+	while seats.size() <= index:
 		var select := FloorSelect.new()
-		select.name = "Floor%d" % _floors.size()
+		select.name = "Floor%d" % seats.size()
 		add_child(select)
-		_floors.append(select)
-	var out: FloorSelect = _floors[index]
+		seats.append(select)
+	var out: FloorSelect = seats[index]
 	out.visible = true
 	return out
 

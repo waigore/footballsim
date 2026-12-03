@@ -5,9 +5,9 @@ signal picked(index: int)
 
 const HEIGHT := 34.0
 const RADIUS := 6
-const PAD := 10.0
-const LABEL_SIZE := 11
-const CARET_W := 9.0
+const PAD := 8.0
+const LABEL_SIZE := 10
+const CARET_W := 8.0
 const CARET_H := 2.0
 
 var options: Array = []
@@ -27,6 +27,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	custom_minimum_size = Vector2(0.0, HEIGHT)
+	clip_contents = true
 	_build()
 
 

@@ -3,19 +3,51 @@ extends RefCounted
 
 
 const HEAD_SIZE := 10
+const LABEL_SIZE := 10
+const REASON_SIZE := 8
 const ROW_MIN := 320.0
 const ROW_MAX_COLS := 3
 const GUTTER := 12.0
-const NAME_MIN := 88.0
-const NAME_GAP := 12.0
-const CUPS_MIN := 128.0
+const NAME_MIN := 64.0
+const NAME_GAP := 10.0
+const CUPS_MIN := 96.0
+const SELECT_MIN := 96.0
+const CUPS_REASON := "CUPS NEED A LEAGUE"
+const ROW_PAD := 8.0
 const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
 const BLOCK_GAP := 10.0
 
 
 static func row_cols(room: float) -> int:
-	return clampi(int(floor((room + GUTTER) / (ROW_MIN + GUTTER))), 1, ROW_MAX_COLS)
+	return columns(room, ROW_MIN)
+
+
+static func columns(room: float, need: float) -> int:
+	return clampi(int(floor((room + GUTTER) / (maxf(need, ROW_MIN) + GUTTER))), 1, ROW_MAX_COLS)
+
+
+static func select_need(nation: String) -> float:
+	var widest := 0.0
+	for option in LeagueFloors.floor_choices(nation):
+		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
+			str((option as Dictionary).get("label", "")), LABEL_SIZE))
+	return maxf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN)
+
+
+static func cups_need() -> float:
+	var widest := maxf(UiChrome.text_width(UiTheme.bold(), CUPS_REASON, REASON_SIZE),
+		UiChrome.text_width(UiTheme.bold(), "CUPS", LABEL_SIZE))
+	return widest + TickButton.BOX + TickButton.PAD * 2.0 + 10.0
+
+
+static func row_need(groups: Array) -> float:
+	var want := name_column(groups) + NAME_GAP + cups_need() + SELECT_MIN
+	for group in groups:
+		for country in (group.get("countries", []) as Array):
+			want = maxf(want, name_column(groups) + NAME_GAP + cups_need()
+				+ select_need(str(country)))
+	return want
 
 
 static func row_width(room: float, cols: int) -> float:
@@ -43,7 +75,7 @@ static func name_column(groups: Array) -> float:
 		for country in (group.get("countries", []) as Array):
 			widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
 				str(country).to_upper(), HEAD_SIZE))
-	return maxf(ceilf(widest) + 8.0, NAME_MIN)
+	return maxf(ceilf(widest) + 10.0, NAME_MIN)
 
 
 static func floors_of(view: Dictionary) -> Dictionary:
@@ -68,7 +100,8 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
-	var cols := row_cols(room)
+	var need := row_need(groups)
+	var cols := columns(room, need)
 	var cell_w := row_width(room, cols)
 	var name_w := minf(name_column(groups), room * 0.4)
 	for group in groups:
@@ -176,8 +209,9 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 	items.append({"id": "wname:" + nation, "kind": "nation", "label": nation.to_upper(),
 		"rect": Rect2(x, y, name_w, toggle_h)})
 	var control_x := x + name_w + NAME_GAP
-	var cups_w := minf(CUPS_MIN, maxf(cell_w - name_w - NAME_GAP, 0.0))
-	var select_w := maxf(cell_w - name_w - NAME_GAP - cups_w, 0.0)
+	var room_w := maxf(cell_w - name_w - NAME_GAP, 0.0)
+	var cups_w := minf(maxf(cups_need(), CUPS_MIN), room_w)
+	var select_w := maxf(room_w - cups_w, 0.0)
 	var floor_id := str(floors.get(nation, LeagueFloors.OFF))
 	items.append({"id": "wfloor:" + nation, "kind": "floor",
 		"label": LeagueFloors.floor_label(nation, floor_id),

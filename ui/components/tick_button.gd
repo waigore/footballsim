@@ -3,11 +3,11 @@ extends Panel
 
 const HEIGHT := 34.0
 const RADIUS := 6
-const PAD := 10.0
-const BOX := 16.0
-const TICK_W := 2.0
-const LABEL_SIZE := 11
-const REASON_SIZE := 9
+const PAD := 8.0
+const BOX := 15.0
+const TICK_W := 1.8
+const LABEL_SIZE := 10
+const REASON_SIZE := 8
 
 var checked := false
 var disabled := false
@@ -27,6 +27,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	custom_minimum_size = Vector2(0.0, HEIGHT)
+	clip_contents = true
 	_build()
 	_paint()
 
@@ -164,7 +165,7 @@ func _paint() -> void:
 		tick_ink = UiTheme.color(&"ink")
 	else:
 		box_edge = Color(gold, 0.55)
-	_box.add_theme_stylebox_override("box", BoardPool.plate(box_fill, 4, box_edge, 1))
+	_box.add_theme_stylebox_override("panel", BoardPool.plate(box_fill, 4, box_edge, 1))
 	for bar in _tick:
 		(bar as ColorRect).color = tick_ink
 		(bar as ColorRect).visible = checked
