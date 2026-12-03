@@ -47,6 +47,36 @@ suites = [
   "test_league_table_chrome.gd",
 ]
 
+# The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
+# edit touches — every country's pyramid suite, the rollover, the rules and the
+# seed — without the pre-match, market and single-match suites in the group.
+[domains.pyramid]
+suites = [
+  "test_english_pyramid.gd",
+  "test_spanish_pyramid.gd",
+  "test_italian_pyramid.gd",
+  "test_dutch_pyramid.gd",
+  "test_german_relegation.gd",
+  "test_german_season.gd",
+  "test_season_rollover.gd",
+  "test_season_geometry_constraints.gd",
+  "test_constraint_registry.gd",
+  "test_league_rules.gd",
+  "test_league_save.gd",
+  "test_league_season.gd",
+  "test_league_table_chrome.gd",
+  "test_league_table_order.gd",
+  "test_league_sheets.gd",
+  "test_league_ui.gd",
+  "test_league_cups.gd",
+  "test_cup_season.gd",
+  "test_multi_league.gd",
+  "test_multi_ui.gd",
+  "test_pl_competitions.gd",
+  "test_pl_seed.gd",
+  "test_uefa_seed.gd",
+]
+
 [domains.finishing]
 suites = [
   "test_finishing.gd",
@@ -2618,6 +2648,17 @@ domain = "dutch"
 [[rules]]
 match = "scripts/sim/league/dutch_europe.gd*"
 domain = "dutch"
+
+# The tier graph and the pyramid swap every country reads (#1010): ahead of the
+# broad sim/league and data catch-alls so a ladder or swap edit runs the season
+# spine, not the whole league group (pre-match, market and single-match suites).
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "pyramid"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "pyramid"
 
 [[rules]]
 match = "scripts/sim/league/league_shootout.gd*"
