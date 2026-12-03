@@ -112,6 +112,20 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
+func _lone(drop: String) -> LeagueSeason:
+	var current := _fresh()
+	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
+	var keep: Array = []
+	for cid in current.save.actives:
+		if str(cid) != drop:
+			keep.append(str(cid))
+	current.save.put_meta("competitions", ",".join(PackedStringArray(keep)))
+	current.save.reload()
+	current.rules_by = current.save.rules_by
+	current.rules = current.save.rules
+	return current
+
+
 func test_the_seed_ships_the_italian_pair() -> void:
 	for cid in ITALIAN:
 		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
@@ -360,9 +374,8 @@ func test_the_gap_of_fourteen_skips_the_bracket() -> void:
 
 
 func test_a_lone_tier_plays_no_italian_tie() -> void:
-	var solo := LeagueSeason.create("Serie B Alone", "generated", "fixture_days", 12, ["SA"])
-	assert_not_null(solo, "the lone Serie A season was not created")
-	_mark_finished(solo)
+	var solo := _lone("SB")
+	assert_eq(solo.save.actives, ["SA"], "the lone save still carries Serie B")
 	assert_true(LeaguePlayoffs.build(solo, "SB").is_empty(),
 		"Serie B played a bracket without Serie A above it")
 	assert_true(LeagueSerieB.playout(solo, "SB", solo.save.rules_for("SB")).is_empty(),
@@ -378,14 +391,12 @@ func _set_points(table: Array, targets: Array) -> void:
 		PLDatabase.execute("UPDATE league_table SET points = ? WHERE club_id = ?;",
 			[points, str(row["club_id"])])
 
-func test_the_season_without_italy_settles_no_playout() -> void:
-	var plain := LeagueSeason.create("Plain", "generated", "fixture_days", 9, ["PL"])
-	assert_not_null(plain, "the plain season was not created")
-	_mark_finished(plain)
-	var summary := plain.summary()
-	assert_false(summary.has("playout"), "a Premier League season grew a play-out")
-	assert_eq((summary.get("competitions", []) as Array).size(), 1, "the plain podium lost its league")
-	plain.close()
+func test_the_season_without_its_second_tier_settles_no_playout() -> void:
+	var solo := _lone("SB")
+	var summary := solo.summary()
+	assert_false(summary.has("playout"), "a one-tier Italian season grew a play-out")
+	assert_eq((summary.get("competitions", []) as Array).size(), 1, "the lone podium lost its league")
+	solo.close()
 	_fresh().close()
 
 

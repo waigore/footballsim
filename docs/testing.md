@@ -21,16 +21,16 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 
 ## E2E smoke (tier 1)
 
-Two legs, one `e2e-smoke` job (**≤4 min**); each fails on its own budget.
+Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
 
 - [`tools/e2e_smoke.gd`](../tools/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
-  **0-0 included**. Wall budget **≤130 s**.
+  **0-0 included**; **≤130 s**.
 - [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — a generated season with **every seed
   competition** (seed **1200**), all fixtures Auto. Continues run to **≥21 calendar days** and past
   every league's opener; every fixture due in that window must be played. Wall budget **≤120 s**.
 
-Each leg checks its budget while it works **and** on exit, so a blown leg names itself.
+Each leg checks its budget while it works **and** on exit.
 
 ## Poisson-agreement census (tier 2)
 
@@ -74,11 +74,13 @@ body use block form (inline arms drop the file); a ternary in `:=` needs an expl
 - Cache shared state in `before_all`; each suite boot re-instruments every
   measured file, so suite count drives the wall.
 - Reuse models: one `PoissonModel` per fixture, not per season.
+- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
+  season inside a test.
 - Point save/cache dirs at `TestScratch`; shared dirs collide.
 - Keep PR suites under 5 minutes; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path
-  (`tools/merge_coverage_shards.py`; gd-tools numbers `file_id` per runner) then enforces 90%.
+  (`tools/merge_coverage_shards.py`) then enforces 90%.
 
 ## Related
 
