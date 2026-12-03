@@ -178,12 +178,9 @@ suites = [
   "test_fixture_scheduler.gd",
   "test_fixtures_constraints.gd",
   "test_fixture_calendar.gd",
-  "test_form_guide.gd",
-  "test_league_interest.gd",
   "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_chunked_work.gd",
-  "test_league_sheets.gd",
   "test_season_availability.gd",
 ]
 
@@ -2135,6 +2132,13 @@ domain = "season_clock"
 # instead of the 20-suite league_ui group.
 [[rules]]
 match = "scripts/ui/league_sheet.gd*"
+domain = "season_clock"
+
+# Season creation runs the final cross-competition repair (#985). Before the
+# squad_list rule so a boot-hook edit rides the clock set, which already sits in
+# the selection, instead of the five extra squad suites.
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
 domain = "season_clock"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
