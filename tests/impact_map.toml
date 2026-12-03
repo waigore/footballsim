@@ -473,6 +473,24 @@ suites = [
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
   "test_conditions_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_shape_fuzz.gd",
+]
+
+# The held-line shape domain (#1033): the out-of-possession block, its oracle
+# and the lattice it proves. Its own domain so a shape edit stays on the shape
+# suites instead of the whole match_engine group.
+[domains.match_shape_constraints]
+suites = [
+  "test_match_shape_constraints.gd",
+  "test_match_ai_shapes.gd",
+  "test_engine_rules.gd",
+]
+
+# The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
+[domains.match_shape_fuzz]
+suites = [
+  "test_match_shape_fuzz.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -1926,6 +1944,20 @@ domain = "foul_and_handball_constraints"
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
 domain = "match_clock_constraints"
 
+# The held-line oracle (#1033): its own domain so a shape-rule edit runs the
+# shape suites instead of the whole engine group.
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_fuzz.gd*"
+domain = "match_shape_fuzz"
+
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "constraints_seam"
@@ -2532,13 +2564,15 @@ domain = "match_engine"
 match = "scripts/sim/match/match_ai_attack.gd*"
 domain = "match_engine"
 
+# The held-line block, its press and cover (#1033): the shape domain's own
+# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"

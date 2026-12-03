@@ -158,6 +158,7 @@ var referee_name: String = TeamData.REFEREE
 var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
+var shape_pass: Dictionary = {}
 var stoppage_seq := 0
 
 var clock = 0.0
