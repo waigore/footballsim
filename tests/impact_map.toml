@@ -602,6 +602,14 @@ suites = [
   "test_lineup_fuzz.gd",
 ]
 
+# The matchday-pick calibration (#933): how often an absence moves a side off
+# its preferred shape, bucketed by stubbornness. Its own domain, kept out of the
+# merge gate like the other seeded corpora.
+[domains.lineup_calibration]
+suites = [
+  "test_lineup_calibration.gd",
+]
+
 # The season-geometry constraint domain (#672): the membership, European access,
 # pyramid balance and cup pool oracle, its plants and the registry. Its own
 # domain so an oracle edit never drags the whole league group into tier 1.
