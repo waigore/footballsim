@@ -1,0 +1,184 @@
+class_name LeagueEuropePicks
+extends RefCounted
+
+
+const CUP_NAMES := {
+	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
+	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
+}
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
+
+
+static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
+		cups: Dictionary, taken: Dictionary = {}) -> Array:
+	var picks: Array = []
+	var league := str(ASSOCIATION_LEAGUE.get(iso, iso))
+	for round_id in rounds.keys():
+		var entry: Dictionary = rounds[round_id]
+		var slots := int(entry.get("slots", 0))
+		var source := str(entry.get("source", "base"))
+		var kind := str(entry.get("slot_kind", "place"))
+		for _slot in range(slots):
+			var pick := draw(iso, str(round_id), source, kind, places, taken, league,
+				competition_id, cups)
+			if pick.is_empty():
+				continue
+			taken[str(pick["club"])] = true
+			picks.append(pick)
+	return picks
+
+
+static func draw(iso: String, round_id: String, source: String, slot_kind: String,
+		places: Array, taken: Dictionary, league: String, competition_id: String,
+		cups: Dictionary = {}) -> Dictionary:
+	if source == "eps":
+		var holder := best_unentered(iso, taken)
+		if holder == "":
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": holder,
+			"source": "EPS", "kind": "eps"}
+	if source == "th":
+		var champion := title_holder(iso, taken)
+		if champion == "":
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": champion,
+			"source": holder_label(champion, competition_id), "kind": "holder"}
+	if slot_kind == "playoff":
+		var playoff := str(cups.get("_europe_playoff_winner", ""))
+		if playoff == "" or taken.has(playoff):
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": playoff,
+			"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
+	if slot_kind == "cup":
+		var cup := cup_of(competition_id, round_id)
+		var winner := str(cups.get(cup, ""))
+		if iso == "NED":
+			var resolved := DutchEurope.cup_slot(places, winner)
+			var dutch := str(resolved["club"])
+			if dutch == "" or taken.has(dutch):
+				return {}
+			return {"comp": competition_id, "round": round_id, "club": dutch,
+				"source": str(resolved["source"]), "kind": "cup"}
+		if winner != "" and not taken.has(winner):
+			return {"comp": competition_id, "round": round_id, "club": winner,
+				"source": str(CUP_NAMES.get(cup, cup)) + " WINNER", "kind": "cup"}
+	var club := first(places, taken)
+	var label := ""
+	var kind := "place"
+	if club == "":
+		if iso in ASSOCIATION_LEAGUE:
+			club = carried(iso, taken)
+			label = "CARRIED OVER"
+			kind = "fallback"
+		if club == "":
+			return {}
+	elif iso in ASSOCIATION_LEAGUE:
+		label = "%s %s" % [league, ordinal(place_index(places, club) + 1)]
+		kind = "place"
+	else:
+		label = "STUB SLOT"
+		kind = "place"
+	if slot_kind == "cup":
+		kind = "fallback"
+		label = "CASCADE FALLBACK · " + label
+	return {"comp": competition_id, "round": round_id, "club": club,
+		"source": label, "kind": kind}
+
+
+static func cup_of(competition_id: String, round_id: String) -> String:
+	for row in PLDatabase.rows(
+			"SELECT slot_detail FROM uefa_access_rank WHERE competition_id = ? "
+			+ "AND round_id = ? AND slot_kind = 'cup' LIMIT 1;", [competition_id, round_id]):
+		return str(row["slot_detail"])
+	return ""
+
+
+static func place_index(places: Array, club_id: String) -> int:
+	return maxi(places.find(club_id), 0)
+
+
+static func first(places: Array, taken: Dictionary) -> String:
+	for club_id in places:
+		if not taken.has(str(club_id)):
+			return str(club_id)
+	return ""
+
+
+static func best_unentered(iso: String, taken: Dictionary) -> String:
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE country = ? ORDER BY id;", [iso]):
+		ids.append(str(row["id"]))
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return strength(a) > strength(b)
+	)
+	for club_id in ids:
+		if taken.has(club_id):
+			continue
+		if has_entry(club_id):
+			continue
+		return club_id
+	return ""
+
+
+static func strength(club_id: String) -> float:
+	var row := PLDatabase.row(
+		"SELECT AVG(ovr) AS s FROM player WHERE club_id = ? AND squad = 'starter';", [club_id])
+	return float(row.get("s", 0.0))
+
+
+static func has_entry(club_id: String) -> bool:
+	var row := PLDatabase.row(
+		"SELECT 1 AS n FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
+		+ "AND role NOT LIKE 'drop:%' LIMIT 1;", [club_id])
+	return not row.is_empty()
+
+
+static func title_holder(iso: String, taken: Dictionary) -> String:
+	var row := PLDatabase.row(
+		"SELECT winner_club_id FROM uefa_honours WHERE winner_club_id <> '' "
+		+ "ORDER BY season_index DESC, competition_id LIMIT 1;")
+	var club_id := str(row.get("winner_club_id", ""))
+	if club_id == "" or taken.has(club_id):
+		return ""
+	if LeagueUefa.association_of(club_id) != iso:
+		return ""
+	return club_id
+
+
+static func holder_label(club_id: String, competition_id: String) -> String:
+	if club_id == "":
+		return ""
+	var row := PLDatabase.row(
+		"SELECT competition_id FROM uefa_honours WHERE winner_club_id = ? "
+		+ "ORDER BY season_index DESC, competition_id LIMIT 1;", [club_id])
+	var won := str(row.get("competition_id", ""))
+	if won == "UCL":
+		return "UCL TITLE HOLDER"
+	if won == "UEL":
+		return "UEL TITLE HOLDER"
+	return competition_id + " TITLE HOLDER"
+
+
+static func carried(iso: String, taken: Dictionary) -> String:
+	for row in PLDatabase.rows(
+			"SELECT m.member_id FROM competition_member m WHERE m.member_kind = 'club' "
+			+ "AND m.role NOT LIKE 'drop:%' AND m.competition_id IN ('UCL','UEL','UECL') "
+			+ "AND m.member_id IN (SELECT id FROM club WHERE country = ?) "
+			+ "ORDER BY m.competition_id, m.member_id;", [iso]):
+		var club_id := str(row["member_id"])
+		if taken.has(club_id):
+			continue
+		return club_id
+	return ""
+
+
+static func ordinal(place: int) -> String:
+	match place:
+		1:
+			return "1ST"
+		2:
+			return "2ND"
+		3:
+			return "3RD"
+	return "%dTH" % place

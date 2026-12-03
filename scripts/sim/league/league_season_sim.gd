@@ -5,6 +5,7 @@ extends RefCounted
 static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var fixture_id := str(fx["id"])
 	var seed := seed_for(season, fixture_id)
+	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
 	if LeagueUefa.is_continental(str(fx.get("competition_id", ""))):
 		return _uefa_fixture(season, fx, seed)
 	if LeagueCup.is_cup_fixture(fx):
@@ -93,6 +94,8 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events,
 		home, away)
+	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
+		str(fx["kickoff"]))
 
 
 static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed: int,
@@ -117,6 +120,8 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events, home, away)
+	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
+		str(fx["kickoff"]))
 
 
 static func _events(fx: Dictionary, score: Vector2i, seed: int, hxi: Array,

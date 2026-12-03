@@ -67,8 +67,12 @@ DOMAINS = {
                    "oracle": "scripts/sim/shared/conditions_constraints.gd"},
     "stamina": {"slug": "stamina", "family": "STAM",
                 "oracle": "scripts/sim/league/stamina_constraints.gd"},
+    "uefa-access": {"slug": "uefa_access", "family": "UEFA",
+                    "oracle": "scripts/sim/league/uefa_access_constraints.gd"},
     "league-setup": {"slug": "league_setup", "family": "SETUP",
                      "oracle": "scripts/sim/league/league_setup_constraints.gd"},
+    "jobs": {"slug": "jobs", "family": "JOB",
+             "oracle": "scripts/sim/jobs/jobs_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

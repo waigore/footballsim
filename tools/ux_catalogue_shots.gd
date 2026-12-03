@@ -117,7 +117,7 @@ func _season_block() -> void:
 		"league-hub", "league-table", "league-calendar", "new-league", "load-league",
 		"match-report", "league-podium", "league-system", "league-stats",
 		"league-interest", "league-europe", "league-cups", "league-transfers",
-		"league-news",
+		"league-jobs", "league-news",
 	]:
 		if _needed(id):
 			need_season = true
@@ -169,6 +169,14 @@ func _season_block() -> void:
 	await _maybe("league-transfers", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "transfers")
 		await _shot("league-transfers"))
+	await _maybe("league-jobs", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "jobs")
+		if league.screen.season != null:
+			var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
+			JobAppoint.sack(league.screen.season.save, club,
+				league.screen.season.save.current_date(), "performance")
+			league.screen.refresh()
+		await _shot("league-jobs"))
 	await _maybe("league-news", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 		league.screen.refresh()

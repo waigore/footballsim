@@ -18,6 +18,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("ffp_sanctions")
 	var archived := SeasonArchive.write(season, played_index)
 	trace.append("archive")
+	var coefficients := LeagueUefaCoefficients.settle_all(season.save, played_index)
+	trace.append("uefa_coefficients")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index, season.save.current_date())
 	trace.append("amortise")
 	var cup_winners := _cup_winners()
@@ -35,6 +37,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("loans")
 	var contracts := MarketContracts.review(season.save, index, start)
 	trace.append("contracts")
+	var jobs := JobTick.rollover(season.save, played_index, start)
+	trace.append("jobs_review")
 	var youth := YouthIntake.apply(season.save, index, start)
 	trace.append("youth")
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
@@ -96,14 +100,15 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"played_label": played_label, "label": label,
 		"expected_label": SeasonCalendar.next_label(played_label),
 		"trace": trace,
+		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
 	return {
 		"ok": true, "season_index": index, "season_label": label, "date": first,
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
 		"amortised": amortised,
-		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
+		"loans": loans, "contracts": contracts, "jobs": jobs, "youth": youth, "fixtures": installed,
 		"entries": entries, "pools": pools, "lists": lists,
-		"sanctions": sanctioned, "applied": applied,
+		"sanctions": sanctioned, "applied": applied, "coefficients": coefficients,
 	}
 
 

@@ -13,26 +13,169 @@ const LEVER_LABELS := {
 	"set_piece": "SET PIECES", "time_wasting": "TIME-WASTING",
 }
 
+const GAMES_PER_SEASON := 38
 
-static func page(club_id: String) -> Dictionary:
+
+static func page(manager_id: String) -> Dictionary:
+	var manager := JobPeople.manager(manager_id)
+	if manager.is_empty():
+		return _fallback(manager_id)
+	var club_id := JobSeat.club_of(manager_id)
+	var club := WikiModel.repo().club(club_id) if club_id != "" else {}
+	var profile := JobPersona.for_manager(manager_id)
+	var status := str(manager.get("status", "unemployed"))
+	var age := JobPeople.age_on(str(manager.get("date_of_birth", "")),
+		_today())
+	var out := {
+		"page": WikiModel.MANAGER, "id": manager_id,
+		"title": str(manager.get("name", "The manager")).to_upper(),
+		"eyebrow": _eyebrow(status, club),
+		"subtitle": "%s  ·  AGE %d" % [str(manager.get("association", "")).to_upper(), age],
+		"accent": club.get("color", Color.WHITE) if not club.is_empty() else UiTheme.color(&"gold"),
+		"blocks": [],
+	}
+	if not club.is_empty():
+		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
+	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
+	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
+	out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
+	var bars: Array = []
+	for pair in CHARACTER_LABELS:
+		bars.append([str(pair[1]), float(profile.get(pair[0], 0.5))])
+	out["blocks"].append({"k": "bars", "items": bars})
+	out["blocks"].append({"k": "note", "text": str(profile.get("trait", "")).to_upper()})
+	out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
+	out["blocks"].append({"k": "note", "text": lever_line(profile.get("levers", []))})
+	_career(out, manager_id, manager, status)
+	_spells(out, manager_id)
+	_trophies(out, manager_id)
+	return out
+
+
+static func _identity(status: String, manager: Dictionary, club: Dictionary,
+		profile: Dictionary) -> Array:
+	var items: Array = []
+	items.append(["STATUS", status.replace("_", " ").to_upper(), true])
+	items.append(["ASSOCIATION", str(manager.get("association", "")).to_upper(), false])
+	if not club.is_empty():
+		items.append(["CLUB", str(club.get("name", "")).to_upper(), true])
+		items.append(["DIVISION", str(club.get("competition_short", "")).to_upper(), false])
+		items.append(["BOARD", _patience_label(str(club.get("id", ""))), false])
+	items.append(["PREFERRED", str(profile.get("preferred_formation", "")), true])
+	if not club.is_empty():
+		items.append(["TODAY", str(club.get("formation", "")), false])
+	items.append(["MENTALITY", str(profile.get("mentality", "")).replace("_", " ").to_upper(),
+		true])
+	return items
+
+
+static func _career(out: Dictionary, manager_id: String, _manager: Dictionary,
+		status: String) -> void:
+	var career := JobPeople.career(manager_id)
+	if career.is_empty() and status == "retired":
+		return
+	out["blocks"].append({"k": "section", "text": "CAREER"})
+	var games := int(career.get("games", 0))
+	var points := int(career.get("points", 0))
+	var ppg := float(points) / float(maxi(games, 1))
+	out["blocks"].append({"k": "kv", "items": [
+		["SEASONS", str(int(career.get("seasons", 0))), true],
+		["GAMES", str(games), true],
+		["WON", str(int(career.get("won", 0))), false],
+		["DRAWN", str(int(career.get("drawn", 0))), false],
+		["LOST", str(int(career.get("lost", 0))), false],
+		["GOALS FOR", str(int(career.get("gf", 0))), false],
+		["GOALS AGAINST", str(int(career.get("ga", 0))), false],
+		["POINTS", str(points), false],
+		["PPG", "%.2f" % ppg, true],
+		["PACE", "%.1f" % (ppg * float(GAMES_PER_SEASON)), false],
+		["TROPHIES", str(int(career.get("trophies", 0))), true],
+	]})
+
+
+static func _spells(out: Dictionary, manager_id: String) -> void:
+	var rows := PLDatabase.rows(
+		"SELECT s.*, c.name AS club_name, c.competition_id FROM manager_spell s "
+		+ "LEFT JOIN club c ON c.id = s.club_id WHERE s.manager_id = ? "
+		+ "ORDER BY s.started_on DESC, s.id DESC;", [manager_id])
+	if rows.is_empty():
+		return
+	out["blocks"].append({"k": "section", "text": "SPELLS"})
+	var body: Array = []
+	for row in rows:
+		var ended := str(row.get("ended_on", ""))
+		body.append({"cells": [
+			str(row.get("club_name", row.get("club_id", ""))),
+			"%s – %s" % [str(row.get("started_on", "")), ended if ended != "" else "NOW"],
+			str(row.get("role", "")).to_upper(),
+			str(int(row.get("games", 0))),
+			str(int(row.get("won", 0))),
+			str(int(row.get("drawn", 0))),
+			str(int(row.get("lost", 0))),
+			str(int(row.get("points", 0))),
+			str(int(row.get("trophies", 0))),
+		]})
+	out["blocks"].append({
+		"k": "table", "cols": ["CLUB", "DATES", "ROLE", "G", "W", "D", "L", "PTS", "TRO"],
+		"widths": [0.26, 0.24, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.07],
+		"text_cols": [0], "rows": body,
+	})
+
+
+static func _trophies(out: Dictionary, manager_id: String) -> void:
+	var career := JobPeople.career(manager_id)
+	var parsed: Variant = JSON.parse_string(str(career.get("trophy_json", "{}")))
+	if not parsed is Dictionary:
+		return
+	var marks: Dictionary = parsed
+	if marks.is_empty():
+		return
+	var parts: Array = []
+	for competition_id in marks:
+		parts.append("%s × %d" % [
+			WikiModel.repo().competition_name(str(competition_id)), int(marks[competition_id])])
+	out["blocks"].append({"k": "section", "text": "HONOURS"})
+	out["blocks"].append({"k": "note", "text": "  ·  ".join(PackedStringArray(parts))})
+
+
+static func _seat_chip(status: String, club: Dictionary, manager: Dictionary) -> Dictionary:
+	if not club.is_empty():
+		return {"text": str(club.get("name", "")).to_upper(),
+			"target": {"page": WikiModel.TEAM, "id": str(club.get("id", ""))},
+			"accent": WikiModel.hex(club.get("color", Color.WHITE))}
+	return {"text": status.replace("_", " ").to_upper(), "target": {},
+		"accent": WikiModel.hex(UiTheme.color(&"gold"))}
+
+
+static func _eyebrow(status: String, club: Dictionary) -> String:
+	if club.is_empty():
+		return status.replace("_", " ").to_upper()
+	return "%s  ·  %s" % [str(club.get("abbr", club.get("id", ""))).to_upper(),
+		str(club.get("competition_short", "")).to_upper()]
+
+
+static func _patience_label(club_id: String) -> String:
+	if club_id == "" or not JobSeat.available():
+		return "—"
+	return "%d%%" % int(round(JobSeat.board_patience(club_id) * 100.0))
+
+
+static func _fallback(club_id: String) -> Dictionary:
 	var club := WikiModel.repo().club(club_id)
 	if club.is_empty():
 		return WikiLeague.page()
 	var prof := ManagerData.profile(club_id)
-	var board := Tactics.from_team(club, prof)
 	var out := {
-		"page": WikiModel.MANAGER,
-		"id": club_id,
+		"page": WikiModel.MANAGER, "id": club_id,
 		"title": str(prof.get("name", "The manager")).to_upper(),
 		"eyebrow": str(club.get("abbr", club_id)),
 		"subtitle": "%s  ·  %s  ·  %s" % [
 			str(club.get("name", "")).to_upper(), str(club.get("stadium", "")).to_upper(),
 			str(club.get("city", "")).to_upper()],
-		"accent": club.get("color", Color.WHITE),
-		"blocks": [],
+		"accent": club.get("color", Color.WHITE), "blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "kv", "items": shape_items(club, board)})
+	out["blocks"].append({"k": "kv", "items": _fallback_items(club, prof)})
 	if ManagerData.has_persona(club_id):
 		out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
 		var bars: Array = []
@@ -43,7 +186,8 @@ static func page(club_id: String) -> Dictionary:
 		out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
 		out["blocks"].append({"k": "note", "text": lever_line(prof.get("levers", []))})
 	else:
-		out["blocks"].append({"k": "note", "text": "NO TEMPERAMENT RECORDED  ·  THIS CLUB PLAYS THE LEAGUE'S DEFAULT"})
+		out["blocks"].append({"k": "note",
+			"text": "NO TEMPERAMENT RECORDED  ·  THIS CLUB PLAYS THE LEAGUE'S DEFAULT"})
 	out["blocks"].append({"k": "chips", "items": [{
 		"text": str(club.get("name", "")).to_upper(),
 		"target": {"page": WikiModel.TEAM, "id": club_id},
@@ -52,22 +196,11 @@ static func page(club_id: String) -> Dictionary:
 	return out
 
 
-static func shape_items(club: Dictionary, board: Tactics) -> Array:
-	var preferred := str(club.get("preferred_formation", ""))
-	if preferred == "" or not TeamData.is_catalogue(preferred):
-		preferred = str(club.get("formation", ""))
-	var items: Array = []
-	if preferred != "":
-		items.append(["PREFERRED", preferred, true])
-	var chosen := str(board.formation)
-	if chosen != "" and chosen != preferred:
-		items.append(["TODAY", chosen, false])
-	items.append(["MENTALITY", mentality(board), true])
+static func _fallback_items(club: Dictionary, prof: Dictionary) -> Array:
+	var items: Array = [["CLUB", str(club.get("name", "")).to_upper(), true]]
+	items.append(["PREFERRED", str(prof.get("preferred_formation", "")), true])
+	items.append(["MENTALITY", str(prof.get("mentality", "")).to_upper(), true])
 	return items
-
-
-static func mentality(board: Tactics) -> String:
-	return str(board.mentality).replace("_", " ").to_upper()
 
 
 static func lever_line(levers: Array) -> String:
@@ -76,3 +209,9 @@ static func lever_line(levers: Array) -> String:
 		var key := str(lever)
 		out.append(str(LEVER_LABELS.get(key, key.replace("_", " ").to_upper())))
 	return "  ·  ".join(PackedStringArray(out))
+
+
+static func _today() -> String:
+	if LeagueSave.current != null:
+		return LeagueSave.current.current_date()
+	return Time.get_date_string_from_system()

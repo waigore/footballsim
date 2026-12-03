@@ -10,6 +10,7 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 		return {}
 
 
+	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
 	StrongestXI.apply(str(fx["home_club_id"]), cid, stage)
@@ -98,6 +99,9 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
+	JobTick.after_fixture(season.save, fixture_id, str(fx["home_club_id"]),
+		str(fx["away_club_id"]), home, away, LeagueReport.abandoned_kind(engine),
+		str(fx["kickoff"]))
 	season.captured = []
 	PLDatabase.transaction("COMMIT;")
 	if cup:

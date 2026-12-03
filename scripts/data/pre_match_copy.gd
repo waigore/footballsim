@@ -59,7 +59,7 @@ static func derby(a: String, b: String) -> bool:
 
 
 static func quote(seed: int, team: Dictionary, opponent: Dictionary, ctx: Dictionary) -> Dictionary:
-	var manager := str(team.get("manager", "")).to_upper()
+	var manager := JobPersona.name_for_club(str(team.get("id", ""))).to_upper()
 	var wins := str(ctx.get("form", "")).count("W")
 	var line := ""
 	if bool(ctx.get("friendly", false)):

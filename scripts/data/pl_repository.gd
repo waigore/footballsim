@@ -5,6 +5,8 @@ extends "res://scripts/data/pl_repository_season.gd"
 const CANONICAL_ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 
 static var _shared: PLRepository = null
+static var _seat_path := ""
+static var _seat_ready := false
 
 var _teams := {}
 var _players := {}
@@ -22,6 +24,8 @@ func invalidate() -> void:
 	_players.clear()
 	_clubs.clear()
 	_competitions.clear()
+	_seat_path = ""
+	_seat_ready = false
 
 func meta() -> Dictionary:
 	var out := {}
@@ -118,6 +122,15 @@ func club(club_id: String) -> Dictionary:
 	var style := {}
 	for key in ["possession", "tempo", "press", "line", "width", "directness", "crossing", "aggression"]:
 		style[key] = float(row.get("style_" + key, 0.5))
+	var seat := _seat(club_id)
+	var manager_id := str(seat.get("manager_id", ""))
+	if manager_id == "" and str(seat.get("state", "")) == "vacant":
+		manager_id = str(seat.get("caretaker_id", ""))
+	var manager_name := str(row["manager"])
+	if manager_id != "":
+		manager_name = str(PLDatabase.row(
+			"SELECT name FROM manager WHERE manager_id = ?;", [manager_id]).get(
+			"name", manager_name))
 	var out := {
 		"id": str(row["id"]),
 		"competition_id": str(row.get("competition_id", "")),
@@ -129,7 +142,10 @@ func club(club_id: String) -> Dictionary:
 		"competition": competition_id,
 		"competition_short": str(competition.get("short_name", competition_id)),
 		"competition_name": str(competition.get("name", competition_id)),
-		"manager": str(row["manager"]),
+		"manager": manager_name,
+		"manager_id": manager_id,
+		"seat_state": str(seat.get("state", "seated")),
+		"caretaker_id": str(seat.get("caretaker_id", "")),
 		"stadium": str(row["stadium"]),
 		"city": str(row["city"]),
 		"capacity": int(row["capacity"]),
@@ -210,6 +226,22 @@ func _player_row(row: Dictionary) -> Dictionary:
 		"extras": _json_field(row.get("extras")),
 		"ratings_matched": int(row.get("ratings_matched", 0)) == 1,
 	}
+
+
+func _seat(club_id: String) -> Dictionary:
+	if not _seats_available():
+		return {}
+	return PLDatabase.row("SELECT * FROM club_seat WHERE club_id = ?;", [club_id])
+
+
+static func _seats_available() -> bool:
+	var path := PLDatabase.current_path()
+	if path == _seat_path:
+		return _seat_ready
+	_seat_path = path
+	_seat_ready = path != "" and not PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'club_seat';").is_empty()
+	return _seat_ready
 
 
 static func _json_field(raw: Variant) -> Dictionary:
