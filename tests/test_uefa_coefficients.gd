@@ -124,11 +124,7 @@ func _play_once() -> void:
 func _play_through(competition_id: String) -> void:
 	var guard := 0
 	while guard < 400:
-		var ready := true
-		for cid in LeagueUefa.IDS:
-			if not LeagueUefa.has_stage(str(cid), LeagueUefa.LEAGUE_STAGE):
-				ready = false
-		if ready:
+		if LeagueUefa.has_stage(competition_id, LeagueUefa.LEAGUE_STAGE):
 			break
 		TestSeasonMint.fast_advance(season)
 		guard += 1
