@@ -14,6 +14,7 @@ static func pose_names() -> Dictionary:
 		LeagueScreen.MODE_BRACKET: "cups", LeagueScreen.MODE_CUP_DRAW: "cups",
 		LeagueScreen.MODE_TRANSFERS: "transfers", LeagueScreen.MODE_DEAL: "transfers",
 		LeagueScreen.MODE_WAR: "transfers", LeagueScreen.MODE_NEWS: "transfers",
+		LeagueScreen.MODE_JOBS: "jobs", LeagueScreen.MODE_JOB: "jobs",
 	}
 
 
@@ -48,6 +49,8 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_DEAL: ["deal", "layout", "", "draw_chrome", "body_board"],
 		LeagueScreen.MODE_WAR: ["war", "layout", "", "draw_chrome", "body_board"],
 		LeagueScreen.MODE_NEWS: ["news", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_JOBS: ["jobs", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_JOB: ["job", "layout", "", "draw_chrome", "body_board"],
 	}
 
 
@@ -94,6 +97,10 @@ static func build(screen) -> Dictionary:
 		return LeagueMarketView.war(screen)
 	if mode == LeagueScreen.MODE_NEWS:
 		return LeagueMarketView.news(screen)
+	if mode == LeagueScreen.MODE_JOBS:
+		return JobView.hub(screen)
+	if mode == LeagueScreen.MODE_JOB:
+		return JobView.episode(screen)
 	if mode == LeagueScreen.MODE_EUROPE:
 		return LeagueEuropeView.hub(screen)
 	if mode == LeagueScreen.MODE_EUROPE_STAGE:

@@ -37,6 +37,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("loans")
 	var contracts := MarketContracts.review(season.save, index, start)
 	trace.append("contracts")
+	var jobs := JobTick.rollover(season.save, played_index, start)
+	trace.append("jobs_review")
 	var youth := YouthIntake.apply(season.save, index, start)
 	trace.append("youth")
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
@@ -104,7 +106,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"ok": true, "season_index": index, "season_label": label, "date": first,
 		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
 		"amortised": amortised,
-		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
+		"loans": loans, "contracts": contracts, "jobs": jobs, "youth": youth, "fixtures": installed,
 		"entries": entries, "pools": pools, "lists": lists,
 		"sanctions": sanctioned, "applied": applied, "coefficients": coefficients,
 	}

@@ -25,11 +25,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		"blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "chips", "items": [{
-		"text": str(club.get("manager", "The manager")).to_upper(),
-		"target": {"page": WikiModel.MANAGER, "id": club_id},
-		"accent": WikiModel.hex(club.get("color", Color.WHITE)),
-	}]})
+	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
 	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
 	out["blocks"].append({
 		"k": "kv",
@@ -71,6 +67,21 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))
 	return out
+
+
+static func _manager_chip(club: Dictionary, club_id: String) -> Dictionary:
+	var state := str(club.get("seat_state", "seated"))
+	var caretaker := str(club.get("caretaker_id", ""))
+	var manager_id := str(club.get("manager_id", ""))
+	var text := str(club.get("manager", "The manager")).to_upper()
+	var target_id := manager_id if manager_id != "" else club_id
+	if state == "vacant" and caretaker != "":
+		text = "VACANT  ·  CARETAKER %s" % str(
+			PLDatabase.row("SELECT name FROM manager WHERE manager_id = ?;",
+				[caretaker]).get("name", "")).to_upper()
+		target_id = caretaker
+	return {"text": text, "target": {"page": WikiModel.MANAGER, "id": target_id},
+		"accent": WikiModel.hex(club.get("color", Color.WHITE))}
 
 
 static func preferred_formation(club: Dictionary) -> String:

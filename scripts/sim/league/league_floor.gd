@@ -83,6 +83,8 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 		_table_for(season, fx), competition_id, -1, -1, false, winner, reason_kind)
 	if knockout:
 		_write_tie(season, fx, int(score[0]), int(score[1]), winner)
+	JobTick.after_fixture(season.save, fixture_id, home, away, int(score[0]), int(score[1]),
+		reason_kind, str(fx["kickoff"]))
 	PLDatabase.transaction("COMMIT;")
 	if LeagueCup.is_cup_fixture(fx):
 		LeagueCupState.after_played(season, fx)

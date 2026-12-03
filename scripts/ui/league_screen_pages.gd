@@ -127,6 +127,10 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_war
 		"news":
 			return screen.sheet_news
+		"jobs":
+			return screen.sheet_jobs
+		"job":
+			return screen.sheet_job
 	return screen.hub
 
 

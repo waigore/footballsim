@@ -235,8 +235,11 @@ func test_every_panel_destination_opens() -> void:
 func test_the_panel_icons_are_distinct_assets() -> void:
 	var seen := {}
 	for item in LeaguePanel.ITEMS:
-		var path := "res://assets/ui/league/%s.png" % str(item["icon"])
-		assert_true(ResourceLoader.exists(path), "no icon for %s" % item["icon"])
+		var name := str(item["icon"])
+		var path := "res://assets/ui/league/%s.png" % name
+		if not ResourceLoader.exists(path):
+			path = "res://assets/icons/league/%s.png" % name
+		assert_true(ResourceLoader.exists(path), "no icon for %s" % name)
 		assert_false(seen.has(path), "two panel rows share an icon")
 		seen[path] = true
 	for name in ["fixtures", "table", "calendar", "interest", "stats", "system"]:

@@ -71,6 +71,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/league/uefa_access_constraints.gd"},
     "league-setup": {"slug": "league_setup", "family": "SETUP",
                      "oracle": "scripts/sim/league/league_setup_constraints.gd"},
+    "jobs": {"slug": "jobs", "family": "JOB",
+             "oracle": "scripts/sim/jobs/jobs_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

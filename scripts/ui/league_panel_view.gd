@@ -4,6 +4,7 @@ extends Control
 const ICON := 22.0
 const ACCENT := 3.0
 const EFFECT_ICON := "res://assets/ui/league/%s.png"
+const EXTRA_ICON := "res://assets/icons/league/%s.png"
 
 var _scrim: ColorRect = null
 var _drawer: Panel = null
@@ -237,7 +238,11 @@ func _row(index: int) -> Dictionary:
 func _icon(name: String) -> Texture2D:
 	var tex: Texture2D = _icons.get(name, null)
 	if tex == null:
-		tex = load(EFFECT_ICON % name) as Texture2D
+		var path := EFFECT_ICON % name
+		if not ResourceLoader.exists(path):
+			path = EXTRA_ICON % name
+		if ResourceLoader.exists(path):
+			tex = load(path) as Texture2D
 		_icons[name] = tex
 	return tex
 

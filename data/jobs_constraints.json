@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-JOB-01",
+      "text": "Every active club has exactly one seat state: seated with one permanent manager, or vacant with one active caretaker.",
+      "tiers": ["A", "B"],
+      "scope": "seated",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-02",
+      "text": "No manager holds more than one live contract and no manager is seated at more than one club.",
+      "tiers": ["A", "B"],
+      "scope": "appoint",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-03",
+      "text": "Appointing a permanent manager clears the caretaker and closes that club's search.",
+      "tiers": ["A", "B"],
+      "scope": "appoint",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-04",
+      "text": "A retired manager is never employed, seated or shortlisted.",
+      "tiers": ["A", "B"],
+      "scope": "retire",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-05",
+      "text": "Persona, levers and the preferred shape belong to the manager row and survive a move.",
+      "tiers": ["A", "B"],
+      "scope": "world",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-06",
+      "text": "Match stats accrue once per settled fixture, only to the manager stamped on that fixture for that club.",
+      "tiers": ["A", "B"],
+      "scope": "accrue",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-07",
+      "text": "A god block on a club and manager stops that club appointing that manager.",
+      "tiers": ["A"],
+      "scope": "appoint",
+      "owner": "jobs"
+    },
+    {
+      "id": "C-JOB-08",
+      "text": "Compensation and severance post through the one cash writer and every management ledger row moves cash.",
+      "tiers": ["A", "B"],
+      "scope": "money",
+      "owner": "jobs",
+      "cites": ["C-MONEY-01"]
+    },
+    {
+      "id": "C-JOB-09",
+      "text": "The dugout and lineup resolve their preferred shape through the club's seated or caretaker manager.",
+      "tiers": ["A"],
+      "scope": "world",
+      "owner": "jobs",
+      "cites": ["C-LINEUP-01"]
+    }
+  ]
+}
