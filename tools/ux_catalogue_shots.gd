@@ -219,6 +219,7 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
+	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
 	RenderingServer.force_draw(false)
@@ -234,6 +235,17 @@ func _shot(screen_id: String) -> void:
 	img.save_png(path)
 	print("SHOT %-18s %s density=%.2f path=%s" % [
 		screen_id, str(img.get_size()), root.oversampling_override, path])
+
+func _freeze_backdrop() -> void:
+	var shell: AppShell = scene.menus.shell
+	if shell == null:
+		return
+	shell.set_process(false)
+	shell.motion = 0.0
+	if shell.backdrop != null:
+		shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
+			shell.scrim, shell.design_vp())
+
 
 func _frames(count: int) -> void:
 	for i in range(count):
