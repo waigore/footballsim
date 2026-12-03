@@ -1350,6 +1350,230 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Managerial job market (parent #1015): the jobs package, its registry and the
+# sim surfaces that read the seat. The rollover trace predicate is proven by
+# test_rollover_constraints (a real rollover in ~2 s) rather than the heavy
+# test_season_rollover suite, so a jobs edit stays inside the tier-1 5 min budget.
+[domains.jobs]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_ui.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_rollover_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/**"
+domain = "jobs"
+
+# The encyclopedia now keys the manager page by the man, not the club, and the
+# club page carries the seat chip. Those edits ride the page suites that press
+# them rather than the whole wiki pack; the render/season pages do not read the
+# seat.
+[domains.jobs_wiki]
+suites = [
+  "test_wiki_model.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_entry.gd",
+  "test_ui_wiki_body.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/wiki_model.gd*"
+domain = "jobs_wiki"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "jobs_wiki"
+
+# The left rail gained the JOBS row and the icon resolver reads the new asset.
+# That is rail chrome only: it rides the panel, pose and parity suites rather
+# than the wide market pack.
+[domains.jobs_rail]
+suites = [
+  "test_league_panel_ui.gd",
+  "test_league_sheets.gd",
+  "test_ux_parity.gd",
+  "test_market_ui.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_panel_view.gd*"
+domain = "jobs_rail"
+
+# The season sim gained the one job-accrual hook after the auto result lands.
+# That edit rides the settle suite and the jobs suites; it must not drag the
+# goal-clip pack across the tier-1 wall (the clip path does not read the seat).
+[domains.jobs_season_sim]
+suites = [
+  "test_cup_settle.gd",
+  "test_league_season.gd",
+  "test_league_rules.gd",
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "jobs_season_sim"
+
+# The jobs bridge (#1015) is one hook per engine seam: the daily tick, the
+# fixture stamp and accrual, the persona read behind the XI, lineup, match and
+# copy, the seat fields on the club row, the ledger kind and the rollover step.
+# Each of those files changed by a line or two for the job market, so they ride
+# the jobs suites (plus the lean suites that own the seam) ahead of the broad
+# stamina, wiki and cup wildcards, keeping tier 1 inside its five minutes.
+[domains.jobs_bridge]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_league_season.gd",
+  "test_rollover_constraints.gd",
+  "test_league_save.gd",
+  "test_pre_match.gd",
+  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
+  "test_wiki_model.gd",
+  "test_market_finance.gd",
+  "test_market_ffp.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_floor.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/season_archive.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_manager.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_ddl.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/ui/league_job*.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "scripts/ui/wiki_manager.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "data/jobs_*"
+domain = "jobs"
+
+[[rules]]
+match = "tools/check_jobs_constraints.py"
+domain = "jobs"
+
+[[rules]]
+match = "tools/formal/jobs/**"
+domain = "jobs"
+
+[[rules]]
+match = "tests/test_jobs*.gd*"
+domain = "jobs"
+
+# Season-rail wiring the jobs hub hangs on (#1015): the pose table, the sheet
+# registry, the screen host, the nav stack and the panel/door rows. Screen
+# wiring only, so it rides the suites that press those rows rather than the
+# wide league_ui, market_ui and goal_clips domains, keeping tier 1 inside its
+# five-minute budget — the same convention as league_screen_pages above.
+[domains.league_wiring]
+suites = [
+  "test_league_ui.gd",
+  "test_league_sheets.gd",
+  "test_league_panel_ui.gd",
+  "test_ux_parity.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_host.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_nav_stack.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "league_wiring"
+
+
+
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
