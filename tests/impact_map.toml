@@ -1355,6 +1355,7 @@ suites = [
 [domains.jobs]
 suites = [
   "test_jobs.gd",
+  "test_jobs_ui.gd",
   "test_jobs_constraints.gd",
   "test_managers.gd",
   "test_league_season.gd",
