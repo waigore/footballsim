@@ -97,6 +97,42 @@ func test_the_hub_has_no_side_table() -> void:
 			assert_eq(str(item["kind"]) != "table_row", true,
 				"the hub drew a side table at %s" % vp)
 
+
+func test_the_hub_fixture_cells_follow_the_results_grid() -> void:
+	var sheet := LeagueSheet.new()
+	var plan: Array = []
+	for i in range(4):
+		plan.append(_fixture(i))
+	var wide: Array = sheet.hub_layout(Vector2(1600, 900), _state(plan, _table()))
+	var cells: Array = []
+	for item in wide:
+		if str(item["kind"]) == "row":
+			cells.append(item)
+	assert_eq(cells.size(), 4, "the wide hub lost a fixture")
+	var first: Rect2 = cells[0]["rect"]
+	var second: Rect2 = cells[1]["rect"]
+	var third: Rect2 = cells[2]["rect"]
+	assert_eq(first.position.x, LeagueReportCompact.GRID_EDGE,
+		"the hub left the results grid margin")
+	assert_gt(second.position.x, first.position.x, "the hub did not fill a second column")
+	assert_eq(second.position.y, first.position.y, "the first two hub cells are not on one line")
+	assert_eq(third.position.x, first.position.x, "the hub did not wrap to its left column")
+	assert_gt(third.position.y, first.position.y, "the second hub line sits on the first")
+	var narrow: Array = sheet.hub_layout(Vector2(913, 411), _state(plan, _table()))
+	var narrow_cells: Array = []
+	for item in narrow:
+		if str(item["kind"]) == "row":
+			narrow_cells.append(item)
+	assert_eq(narrow_cells.size(), 4, "the narrow hub lost a fixture")
+	for i in range(narrow_cells.size()):
+		var rect: Rect2 = narrow_cells[i]["rect"]
+		assert_eq(rect.position.x, LeagueReportCompact.GRID_EDGE,
+			"a narrow hub cell left the single column")
+		if i > 0:
+			assert_gt(rect.position.y, (narrow_cells[i - 1]["rect"] as Rect2).position.y,
+				"two narrow hub cells share a line")
+
+
 func test_the_wizard_lays_out_both_choices_and_the_doors() -> void:
 	var sheet := LeagueStartSheet.new()
 	for mode in ["real", "generated"]:
@@ -1316,7 +1352,7 @@ func test_the_report_keeps_back_in_the_top_left_chrome() -> void:
 		"the report's BACK is still a bottom door")
 
 
-func test_a_played_row_grows_for_its_events() -> void:
+func test_a_played_hub_row_settles_as_one_compact_line() -> void:
 	var sheet := LeagueSheet.new()
 	var played := _fixture(1)
 	played["status"] = "played"
@@ -1337,15 +1373,13 @@ func test_a_played_row_grows_for_its_events() -> void:
 	assert_eq(rows.size(), 2, "the hub lost a row")
 	var played_row: Rect2 = rows[0]["rect"]
 	var pending_row: Rect2 = rows[1]["rect"]
-	assert_eq(played_row.size.y, LeagueBlock.height(played), "the played row is not its block")
-	assert_gt(played_row.size.y, pending_row.size.y, "a played row did not grow for its events")
+	assert_true(bool(rows[0].get("compact", false)), "a played hub row kept its event block")
+	assert_eq(played_row.size.y, LeagueReportCompact.COMPACT_H,
+		"a played hub row is not one compact line")
 	assert_eq(pending_row.size.y, LeagueChrome.ROW_H, "a pending row left the planner's line")
-
-	var places := LeagueBlock.columns(played_row)
-	assert_lt(float(places["home_x"]) + float(places["home_w"]), float(places["away_x"]),
-		"the event columns overlap")
-	assert_lte(float(places["away_x"]) + float(places["away_w"]), played_row.end.x + 0.01,
-		"the away column runs off its row")
+	assert_gt(pending_row.position.y, played_row.position.y, "two hub rows share a band")
+	assert_eq(str(rows[0]["id"]), "fixture:" + str(played["id"]),
+		"the compact row lost its fixture door")
 
 	var bare := _fixture(3)
 	bare["status"] = "played"
