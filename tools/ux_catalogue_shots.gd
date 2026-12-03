@@ -96,6 +96,7 @@ func _match_hud() -> void:
 		scene.prematch.screen.click("kick")
 		await _frames(3)
 	scene.paused = true
+	scene.match_time = 0.0
 	scene.engine.clock = 63.0 * 60.0
 	scene.engine.score[0] = 2
 	scene.engine.score[1] = 1
