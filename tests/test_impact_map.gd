@@ -89,6 +89,23 @@ func test_goal_clip_writer_stays_off_the_league_catch_all() -> void:
 		"a goal-clip writer edit rode the season engine: %s" % JSON.stringify(suites))
 
 
+func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
+	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
+	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_wiki_model.gd"),
+		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_attr_view.gd"),
+		"a player-log edit lost the attribute-sheet suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a player-log edit expanded to %d suites; the log must stay on the player "
+		% suites.size() + "page suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_wiki_screen.gd"),
+		"a player-log edit rode the full encyclopedia group: %s" % JSON.stringify(suites))
+	assert_false(suites.has("tests/test_hud_chrome.gd"),
+		"a player-log edit rode the chrome group: %s" % JSON.stringify(suites))
+
+
 func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
 	assert_true(suites.has("tests/test_wiki_player_log.gd"),

@@ -1204,6 +1204,19 @@ suites = [
   "test_touch_flow.gd",
 ]
 
+# The player page's match-by-match log: the log itself, the page data through
+# the model, the body and render shells that lay it out and the attribute sheet
+# that calls the page directly. Narrow so a log-row edit does not pull the whole
+# encyclopedia group past the tier-1 five minutes.
+[domains.wiki_player_log]
+suites = [
+  "test_wiki_player_log.gd",
+  "test_wiki_model.gd",
+  "test_wiki_render.gd",
+  "test_ui_wiki_body.gd",
+  "test_attr_view.gd",
+]
+
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
 [domains.wiki_host]
 suites = [
@@ -3794,6 +3807,12 @@ domain = "league_ui"
 [[rules]]
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
+
+# The player page's log rows (DR-20261203-04): ahead of wiki_*.gd* so a log
+# edit stays on the player-page suites instead of the whole encyclopedia group.
+[[rules]]
+match = "scripts/ui/wiki_player_log.gd*"
+domain = "wiki_player_log"
 
 # Encyclopedia row, strip and chrome widgets (#514): their own suite and the
 # wiki suites that mount them, ahead of ui/components/** so a widget edit does
