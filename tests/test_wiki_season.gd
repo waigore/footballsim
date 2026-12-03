@@ -107,15 +107,16 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var rows := _squad_rows(page)
 	assert_gte(rows.size(), 18, "the squad table is missing")
+	var status_col := _status_col(page)
 	var status := ""
 	var other := ""
 	for row in rows:
 		var cells: Array = row["cells"]
-		assert_eq(cells.size(), 5, "a squad row is missing the status cell")
+		assert_gte(cells.size(), status_col + 1, "a squad row is missing the status cell")
 		if str((row["target"] as Dictionary).get("id", "")) == id:
-			status = str(cells[4])
+			status = str(cells[status_col])
 		elif other == "":
-			other = str(cells[4])
+			other = str(cells[status_col])
 	assert_eq(status, "INJ  ·  BACK 5/SEP/2026", "the injured row does not read like a calendar")
 	assert_eq(other, "", "a fit player carries a status")
 	var xi := StrongestXI.pick(TeamData.get_team(club_id))
@@ -133,10 +134,12 @@ func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 	var league := SeasonAvailability.league_of(club_id)
 	var want := "BAN  ·  %s  ·  BACK %s" % [SeasonAvailability.competition_label(league),
 		FixtureCalendar.day_label(str(upcoming[2]["kickoff"]))]
+	var page := WikiModel.page(WikiModel.TEAM, club_id)
+	var status_col := _status_col(page)
 	var status := ""
-	for row in _squad_rows(WikiModel.page(WikiModel.TEAM, club_id)):
+	for row in _squad_rows(page):
 		if str((row["target"] as Dictionary).get("id", "")) == id:
-			status = str(row["cells"][4])
+			status = str(row["cells"][status_col])
 	assert_eq(status, want, "the ban does not name the fixture it is served by")
 	var profile := WikiModel.page(WikiModel.PLAYER, id)
 	var shown := ""
@@ -153,7 +156,8 @@ func test_a_fit_player_page_says_nothing_about_availability() -> void:
 	_clear_absences()
 	var club_id := str(first["home_club_id"])
 	var rows := _squad_rows(WikiModel.page(WikiModel.TEAM, club_id))
-	assert_eq((rows[0]["cells"] as Array).size(), 4, "an available squad carries a status column")
+	assert_eq(_status_col(WikiModel.page(WikiModel.TEAM, club_id)), -1,
+		"an available squad carries a status column")
 	var target: Dictionary = rows[0]["target"]
 	var profile := WikiModel.page(WikiModel.PLAYER, str(target["id"]))
 	var text := _flatten(profile)
@@ -186,6 +190,15 @@ func _squad_rows(page: Dictionary) -> Array:
 		if str(block["k"]) == "table" and (block["cols"] as Array).has("OVR"):
 			return block["rows"]
 	return []
+
+
+func _status_col(page: Dictionary) -> int:
+	for block in page["blocks"]:
+		var cols: Array = block.get("cols", [])
+		if str(block["k"]) == "table" and cols.has("OVR"):
+			var at := cols.find("STATUS")
+			return at if at >= 0 else -1
+	return -1
 
 
 func _rows_below(page: Dictionary, section: String) -> Array:

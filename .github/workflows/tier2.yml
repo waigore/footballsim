@@ -725,6 +725,8 @@ jobs:
             checker: tools/check_fouls_constraints.py
           - domain: added_time
             checker: tools/check_added_time_constraints.py
+          - domain: stamina
+            checker: tools/check_stamina_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar

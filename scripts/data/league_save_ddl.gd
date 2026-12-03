@@ -9,6 +9,7 @@ const SIDE_COLUMNS := [
 const SEASON_TABLES := [
 	"league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
 	"season_archive", "player_season_archive", "player_history", "player_contract",
+	"player_condition",
 ]
 
 const TABLES := [
@@ -112,6 +113,8 @@ const TABLES := [
 	+ "option_years INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', declined INTEGER NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (player_id, start_date));",
+	"CREATE TABLE IF NOT EXISTS player_condition (player_id TEXT PRIMARY KEY, "
+	+ "condition REAL NOT NULL DEFAULT 1.0, updated_on TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS club_finance (club_id TEXT PRIMARY KEY, "
 	+ "cash INTEGER NOT NULL DEFAULT 0, reputation INTEGER NOT NULL DEFAULT 0, "
 	+ "revenue_base INTEGER NOT NULL DEFAULT 0, wage_budget INTEGER NOT NULL DEFAULT 0, "

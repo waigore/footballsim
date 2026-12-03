@@ -53,6 +53,8 @@ func _begin_extra_time_second() -> void:
 	stoppage_events = 0
 	injury_timer = 30.0
 	_reset_period_tracking()
+	for p in players:
+		p.stamina = minf(1.0, p.stamina + 0.03)
 	half = 4
 	phase = "restart"
 	setup_kickoff(1 - kickoff_team, true)

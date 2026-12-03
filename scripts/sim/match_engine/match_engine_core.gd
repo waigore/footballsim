@@ -77,6 +77,7 @@ class Player:
 	var dri_speed := 0.0
 	var ctrl_radius := 0.0
 	var drain_phy := 0.0
+	var stamina_start := 1.0
 	var aerial := 0.0
 	var _sep_idx := 0
 
@@ -280,13 +281,19 @@ func _credit_stoppage(cause: String, restart: String = "", injury: bool = false)
 
 
 func _fill_attr_cache(p: Player) -> void:
-	var phy: float = float(p.attr["phy"])
 	p.spd_max = Attrs.max_speed(p)
 	p.acc = Attrs.accel(p)
 	p.dri_speed = Attrs.dribble_speed(p)
 	p.ctrl_radius = Attrs.control_radius(p)
-	p.drain_phy = 1.25 - phy / 100.0 * 0.45
+	p.drain_phy = Attrs.stamina_factor(p)
 	p.aerial = Attrs.aerial(p)
+
+
+func _carried_condition(key: String) -> float:
+	var carried: Variant = bench_rules.get("stamina", {})
+	if carried is Dictionary and (carried as Dictionary).has(key):
+		return clampf(float((carried as Dictionary)[key]), 0.0, 1.0)
+	return 1.0
 
 
 func _gk_of(t: int):

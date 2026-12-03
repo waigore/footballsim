@@ -16,6 +16,7 @@ var _name: Label = null
 var _strip: Label = null
 var _pitch: PreMatchPitch.Pitch = null
 var _out_head: Label = null
+var _tired_note: Label = null
 var _gk_note: Label = null
 var _rows: Array = []
 var _more: Label = null
@@ -59,6 +60,9 @@ func _build() -> void:
 	_out_head = LeafText.label(tag + "OutHead", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_out_head.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	add_child(_out_head)
+	_tired_note = LeafText.label(tag + "Tired", 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_tired_note.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_tired_note)
 	for i in range(ROWS_MAX):
 		var left := LeafText.label("%sOut%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_LEFT, false)
 		var right := LeafText.label("%sOutRight%d" % [tag, i], 10, HORIZONTAL_ALIGNMENT_RIGHT, true)
@@ -150,6 +154,13 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		LeafText.place(_gk_note, Vector2(out_rect.position.x, out_rect.position.y - 12.0),
 			10, out_rect.size.x)
 	var absences: Array = data.get(key + "_absences", [])
+	var tired: Array = data.get(key + "_tired", [])
+	_tired_note.visible = not tired.is_empty()
+	_tired_note.text = ""
+	if _tired_note.visible:
+		_tired_note.text = "TIRED · %d" % tired.size()
+		LeafText.place_right(_tired_note,
+			Vector2(out_rect.end.x, out_rect.position.y + 11.0), 10)
 	_out_head.text = "OUT · %d" % absences.size()
 	LeafText.place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
 	var shown := mini(absences.size(), rows)

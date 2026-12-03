@@ -28,6 +28,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var start := _start_date(season)
 	var ageing := SeasonAgeing.apply(season, index, start)
 	trace.append("age")
+	SeasonCondition.reset_all()
 	MarketAmortisation.dispose_orphaned(start, index)
 	trace.append("dispose")
 	var loans := MarketLoans.review(season.save, start)

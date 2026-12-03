@@ -106,6 +106,28 @@ suites = [
   "test_managers.gd",
 ]
 
+# The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
+# plus the selection, engine and surface suites that read it.
+[domains.stamina_constraints]
+suites = [
+  "test_stamina_law.gd",
+  "test_strongest_xi.gd",
+  "test_attributes.gd",
+  "test_engine_rules.gd",
+  "test_pre_match.gd",
+  "test_ui_pre_match.gd",
+  "test_wiki_model.gd",
+  "test_wiki_season.gd",
+  "test_attr_view.gd",
+  "test_season_availability.gd",
+  "test_league_save.gd",
+]
+
+[domains.stamina_fuzz]
+suites = [
+  "test_stamina_fuzz.gd",
+]
+
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
 # shared non-match reading density (ChromeDensity).
 # Play-scene glue — input routing, the fixture picker and the design-space
@@ -1330,6 +1352,102 @@ suites = [
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
 # of the broad wildcards, so the tier-1 job stays inside its five minutes.
+
+# The stamina law (#965) is one carried condition read by the engine, the XI and
+# three surfaces. These stamina-primary files ride the lean stamina suites ahead
+# of the broad attrs/wiki/engine catch-alls, so a law edit stays inside tier 1.
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_player.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_side.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_decider.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_law.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_fuzz.gd*"
+domain = "stamina_fuzz"
+
+[[rules]]
+match = "data/stamina_constraints.json"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_constraints.md"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_plants.json"
+domain = "stamina_constraints"
+
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "floor_reads"

@@ -32,6 +32,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	out["venue"] = str(round.get("venue", ""))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
+	out["stamina"] = SeasonCondition.map_all()
 	if conditions.is_empty():
 		out["conditions"] = pending_conditions.duplicate(true)
 		pending_conditions = {}

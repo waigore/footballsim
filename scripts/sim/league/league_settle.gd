@@ -32,6 +32,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			rows.append({"player_id": id, "club_id": str(side[1]),
 				"competition_id": competition_id, "line": lines[id]})
 	record.report.add_player_lines(rows)
+	SeasonCondition.apply_auto(home_xi)
+	SeasonCondition.apply_auto(away_xi)
 	AvailabilityApply.apply_fixture(matchday, date,
 		_sides(home_xi, away_xi, home, away, lines, events), seed, competition_id)
 
