@@ -36,6 +36,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 	var lines := 0
 	var comments := 0
 	var noted := false
+	var lead := _list_lead(items)
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
@@ -58,6 +59,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 				card.position = rect.position
 				card.size = rect.size
 				card.visible = true
+				card.set_lead(lead)
 				var fx: Dictionary = item["fixture"]
 				if bool(item.get("played", false)):
 					card.show_result(fx, fx.get("events", []), rooms)
@@ -85,6 +87,17 @@ func name_zones() -> Array:
 			out.append({"club_id": zone["club_id"],
 				"rect": Rect2(rect.position + node.position, rect.size)})
 	return out
+
+
+func _list_lead(items: Array) -> float:
+	var rows: Array = []
+	for item in items:
+		if str(item.get("kind", "")) != "fixture":
+			continue
+		var fx = item.get("fixture", {})
+		if fx is Dictionary:
+			rows.append(fx)
+	return LeaguePlanRows.gutter(rows)
 
 
 func _comment_at(index: int, text: String, rect: Rect2, room: float) -> void:
