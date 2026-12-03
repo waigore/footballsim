@@ -186,9 +186,39 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 	if ids.size() < 2:
 		return false
 	var rule := LeagueUefa.round_rule(competition_id, round_id)
+	if round_id != LeagueUefa.LEAGUE_STAGE and not LeagueEurope.KO_ROUNDS.has(round_id):
+		return _draw_seeded(season, competition_id, round_id, ids, rule)
 	var pairs := LeagueCupDraw.settle(season, competition_id, round_id, ids)
 	if pairs.is_empty():
 		return false
+	return _install(season, competition_id, round_id, pairs, rule)
+
+
+static func _draw_seeded(season: LeagueSeason, competition_id: String, round_id: String,
+		ids: Array, rule: Dictionary) -> bool:
+	var season_index := season.save.season_index()
+	var values := LeagueUefaCoefficients.seeding_values(season.save, season_index)
+	var ranked := ids.duplicate()
+	ranked.sort_custom(func(a: String, b: String) -> bool:
+		var left := float(values.get(a, 0.0))
+		var right := float(values.get(b, 0.0))
+		if left != right:
+			return left > right
+		return LeagueUefa.club_name(a) < LeagueUefa.club_name(b)
+	)
+	var half := ranked.size() / 2
+	var seeded := ranked.slice(0, half)
+	var unseeded := ranked.slice(half)
+	var pairs: Array = []
+	for i in range(seeded.size()):
+		var high := str(seeded[i])
+		var low := str(unseeded[i])
+		pairs.append({"home": low, "away": high})
+	return _install(season, competition_id, round_id, pairs, rule)
+
+
+static func _install(season: LeagueSeason, competition_id: String, round_id: String,
+		pairs: Array, rule: Dictionary) -> bool:
 	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
 	LeagueCupTie.install_round(competition_id, round_id, position, pairs, rule, "uefa",
 		season.save.season_index())

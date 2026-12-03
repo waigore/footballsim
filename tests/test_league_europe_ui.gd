@@ -130,6 +130,26 @@ func _kinds(items: Array) -> Dictionary:
 	return out
 
 
+func test_the_club_page_reads_its_coefficient() -> void:
+	var fake := _screen(false)
+	var save: LeagueSave = fake.season.save
+	var entrant := ""
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = 'UCL' "
+			+ "AND member_kind = 'club' AND role NOT LIKE 'drop:%' LIMIT 1;"):
+		entrant = str(row["member_id"])
+	assert_true(entrant != "", "the UCL carries no entrant to read")
+	var page := WikiTeam.page(entrant)
+	var found := false
+	for block in page["blocks"]:
+		if str((block as Dictionary).get("text", "")) == "UEFA COEFFICIENT":
+			found = true
+	assert_true(found, "a continental club's page has no coefficient reading")
+	var values := LeagueUefaCoefficients.seeding_values(save, save.season_index())
+	assert_true(values.has(entrant), "the club has no seeding value to read")
+	fake.season.close()
+
+
 func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 	var fake := _screen(false)
 	var view: Dictionary = LeagueEuropeView.hub(fake)
@@ -298,6 +318,12 @@ func test_the_stage_reads_its_table_qualifying_and_bracket() -> void:
 		if str(item["kind"]) == "eu_row":
 			rows.append(item)
 	assert_eq(rows.size(), 36, "the table laid out %d rows" % rows.size())
+	var legend := ""
+	for item in items:
+		if str(item["kind"]) == "eu_legend":
+			legend = str(item.get("label", ""))
+	assert_true(legend.contains("AWAY WINS") and legend.contains("COEFFICIENT"),
+		"the table caption does not name the full tiebreak chain")
 	var head_w := 0.0
 	for item in items:
 		if str(item["kind"]) == "eu_head":
