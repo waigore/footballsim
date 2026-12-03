@@ -179,6 +179,7 @@ func _goal_block() -> Dictionary:
 		"minute": minute,
 		"clock": float(event.get("clock", engine.clock)),
 		"penalty": penalty,
+		"own_goal": bool(scored.get("own_goal", false)),
 		"goal_frame": goal_frame,
 	}
 

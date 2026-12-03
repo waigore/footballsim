@@ -39,6 +39,9 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		["HEIGHT", "%d CM" % int(p["height"]), false],
 		["SQUAD", "STARTING XI" if str(p["squad"]) == "starter" else "BENCH", false],
 	]
+	if SeasonCondition.enabled():
+		var condition := SeasonCondition.read(player_id)
+		summary.append(["CONDITION", SeasonCondition.band(condition), false])
 	var status_parts: Array = []
 	var absence := WikiAbsence.status_of(str(p["club_id"]), player_id)
 	if absence != "":

@@ -30,7 +30,7 @@ match = ["attrs", "shared"]
 match_engine = ["attrs", "shared", "match"]
 commentary = ["match_engine"]
 goal = ["commentary", "match_engine"]
-league = ["shared", "goal", "market", "match_engine"]
+league = ["attrs", "shared", "goal", "market", "match_engine"]
 market = ["shared"]
 season_bridge = ["league", "market", "shared"]
 

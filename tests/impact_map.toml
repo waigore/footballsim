@@ -106,6 +106,28 @@ suites = [
   "test_managers.gd",
 ]
 
+# The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
+# plus the selection, engine and surface suites that read it.
+[domains.stamina_constraints]
+suites = [
+  "test_stamina_law.gd",
+  "test_strongest_xi.gd",
+  "test_attributes.gd",
+  "test_engine_rules.gd",
+  "test_pre_match.gd",
+  "test_ui_pre_match.gd",
+  "test_wiki_model.gd",
+  "test_wiki_season.gd",
+  "test_attr_view.gd",
+  "test_season_availability.gd",
+  "test_league_save.gd",
+]
+
+[domains.stamina_fuzz]
+suites = [
+  "test_stamina_fuzz.gd",
+]
+
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
 # shared non-match reading density (ChromeDensity).
 # Play-scene glue — input routing, the fixture picker and the design-space
@@ -1204,6 +1226,19 @@ suites = [
   "test_touch_flow.gd",
 ]
 
+# The player page's match-by-match log: the log itself, the page data through
+# the model, the body and render shells that lay it out and the attribute sheet
+# that calls the page directly. Narrow so a log-row edit does not pull the whole
+# encyclopedia group past the tier-1 five minutes.
+[domains.wiki_player_log]
+suites = [
+  "test_wiki_player_log.gd",
+  "test_wiki_model.gd",
+  "test_wiki_render.gd",
+  "test_ui_wiki_body.gd",
+  "test_attr_view.gd",
+]
+
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
 [domains.wiki_host]
 suites = [
@@ -1317,6 +1352,102 @@ suites = [
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
 # of the broad wildcards, so the tier-1 job stays inside its five minutes.
+
+# The stamina law (#965) is one carried condition read by the engine, the XI and
+# three surfaces. These stamina-primary files ride the lean stamina suites ahead
+# of the broad attrs/wiki/engine catch-alls, so a law edit stays inside tier 1.
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_player.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_side.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_decider.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_law.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_fuzz.gd*"
+domain = "stamina_fuzz"
+
+[[rules]]
+match = "data/stamina_constraints.json"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_constraints.md"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_plants.json"
+domain = "stamina_constraints"
+
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "floor_reads"
@@ -1359,6 +1490,42 @@ domain = "lineup_constraints"
 [[rules]]
 match = "scripts/sim/league/lineup_*.gd*"
 domain = "lineup_constraints"
+
+# The league settle module wires its own event build: the league season, rules
+# and clip suites prove it, ahead of the cup_settle group (#597) so a league
+# settle edit does not drag the cup group into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_settle.gd*"
+domain = "league_settle"
+
+# The season sim's settle edits ride the same lean settle group: the sim only
+# wires the event build, and the cup group stays off tier 1 (#597).
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "league_settle"
+
+# A save column added by the migration (#930): the save suites own the schema,
+# ahead of the floor block so a column bump stays on the small save domain.
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save"
+
+# Report-row readers (#653): the cup/UEFA/Europe suites own them, ahead of the
+# floor block.
+[[rules]]
+match = "scripts/data/league_report.gd*"
+domain = "knockout_constraints"
+
+# The league settle group: the season, rules and clip suites that settle a
+# season through the wired event build. Narrow so a settle edit does not pull
+# the cup or floor groups past the tier-1 five minutes.
+[domains.league_settle]
+suites = [
+  "test_league_rules.gd",
+  "test_league_season.gd",
+  "test_cup_settle.gd",
+  "test_goal_highlights.gd",
+]
 
 # The seven-player floor (#856): the shared rule, the league gate and the engine
 # abandon. Before the league_* / match_engine catch-alls so a floor edit runs
@@ -3794,6 +3961,12 @@ domain = "league_ui"
 [[rules]]
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
+
+# The player page's log rows (DR-20261203-04): ahead of wiki_*.gd* so a log
+# edit stays on the player-page suites instead of the whole encyclopedia group.
+[[rules]]
+match = "scripts/ui/wiki_player_log.gd*"
+domain = "wiki_player_log"
 
 # Encyclopedia row, strip and chrome widgets (#514): their own suite and the
 # wiki suites that mount them, ahead of ui/components/** so a widget edit does

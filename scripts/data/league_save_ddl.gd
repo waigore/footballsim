@@ -9,6 +9,7 @@ const SIDE_COLUMNS := [
 const SEASON_TABLES := [
 	"league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
 	"season_archive", "player_season_archive", "player_history", "player_contract",
+	"player_condition",
 ]
 
 const TABLES := [
@@ -53,7 +54,8 @@ const TABLES := [
 	+ "fixture_id TEXT NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, "
 	+ "player_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
 	+ "detail TEXT NOT NULL DEFAULT '', penalty INTEGER NOT NULL DEFAULT 0, "
-	+ "second_yellow INTEGER NOT NULL DEFAULT 0);",
+	+ "second_yellow INTEGER NOT NULL DEFAULT 0, "
+	+ "own_goal INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS league_player_stat (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, "
@@ -80,7 +82,8 @@ const TABLES := [
 	+ "source TEXT NOT NULL DEFAULT 'auto', codec TEXT NOT NULL DEFAULT '', "
 	+ "version INTEGER NOT NULL DEFAULT 0, home_club_id TEXT NOT NULL DEFAULT '', "
 	+ "away_club_id TEXT NOT NULL DEFAULT '', bytes BLOB, "
-	+ "penalty INTEGER NOT NULL DEFAULT 0, UNIQUE(fixture_id, goal_index));",
+	+ "penalty INTEGER NOT NULL DEFAULT 0, own_goal INTEGER NOT NULL DEFAULT 0, "
+	+ "UNIQUE(fixture_id, goal_index));",
 	"CREATE TABLE IF NOT EXISTS season_archive (season_index INTEGER NOT NULL, "
 	+ "competition_id TEXT NOT NULL, club_id TEXT NOT NULL, "
 	+ "club_name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, "
@@ -110,6 +113,8 @@ const TABLES := [
 	+ "option_years INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', "
 	+ "deal_id TEXT NOT NULL DEFAULT '', declined INTEGER NOT NULL DEFAULT 0, "
 	+ "PRIMARY KEY (player_id, start_date));",
+	"CREATE TABLE IF NOT EXISTS player_condition (player_id TEXT PRIMARY KEY, "
+	+ "condition REAL NOT NULL DEFAULT 1.0, updated_on TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS club_finance (club_id TEXT PRIMARY KEY, "
 	+ "cash INTEGER NOT NULL DEFAULT 0, reputation INTEGER NOT NULL DEFAULT 0, "
 	+ "revenue_base INTEGER NOT NULL DEFAULT 0, wage_budget INTEGER NOT NULL DEFAULT 0, "

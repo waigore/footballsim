@@ -16,7 +16,8 @@
     "handball",
     "added-time",
     "fouls",
-    "conditions"
+    "conditions",
+    "stamina"
   ],
   "facts": [
     {
@@ -733,6 +734,11 @@
       "cited_by": []
     },
     {
+      "id": "C-MATCH-27",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
       "id": "C-INT-01",
       "owner": "interest",
       "cited_by": []
@@ -980,6 +986,46 @@
     {
       "id": "C-COND-06",
       "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-01",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-02",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-03",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-04",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-05",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-06",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-07",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-08",
+      "owner": "stamina",
       "cited_by": []
     }
   ]

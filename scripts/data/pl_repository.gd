@@ -166,7 +166,7 @@ func team(club_id: String) -> Dictionary:
 			"id": p["id"], "name": p["name"], "number": p["number"], "role": p["role"],
 			"pos": p["pos"], "ovr": p["ovr"], "pac": p["pac"], "sho": p["sho"],
 			"pas": p["pas"], "dri": p["dri"], "def": p["def"], "phy": p["phy"],
-			"height": p["height"], "gk": p.get("gk", {}),
+			"sta": p["sta"], "height": p["height"], "gk": p.get("gk", {}),
 		}
 		if str(p["squad"]) == "bench":
 			bench.append(item)
@@ -193,15 +193,20 @@ func _player_row(row: Dictionary) -> Dictionary:
 			"div": int(row["gk_div"]), "han": int(row["gk_han"]), "kic": int(row["gk_kic"]),
 			"ref": int(row["gk_ref"]), "spd": int(row["gk_spd"]),
 		}
+	var subs := _json_field(row.get("subs"))
+	var phy := int(row["phy"])
+	var sta := int(subs.get("stamina", phy))
+	if sta <= 0:
+		sta = maxi(phy, 1)
 	return {
 		"id": str(row["id"]), "club_id": str(row["club_id"]), "name": str(row["name"]),
 		"number": int(row["number"]), "role": str(row["role"]), "pos": str(row["pos"]),
 		"ovr": int(row["ovr"]), "pac": int(row["pac"]), "sho": int(row["sho"]),
 		"pas": int(row["pas"]), "dri": int(row["dri"]), "def": int(row["def"]),
-		"phy": int(row["phy"]), "height": int(row["height"]), "gk": gk,
+		"phy": phy, "sta": sta, "height": int(row["height"]), "gk": gk,
 		"squad": str(row["squad"]), "age": int(row["age"]), "nationality": str(row["nationality"]),
 		"date_of_birth": str(row["date_of_birth"]), "espn_id": str(row["espn_id"]),
-		"subs": _json_field(row.get("subs")),
+		"subs": subs,
 		"extras": _json_field(row.get("extras")),
 		"ratings_matched": int(row.get("ratings_matched", 0)) == 1,
 	}

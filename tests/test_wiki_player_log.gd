@@ -116,6 +116,21 @@ func test_a_capped_log_says_older_matches_are_left_out() -> void:
 		"a capped log does not say whether it left matches out")
 
 
+func test_the_part_line_names_an_own_goal_apart_from_his_goals() -> void:
+	assert_eq(WikiPlayerLog.parts([{"kind": "goal", "own_goal": true}]), "1 OWN GOAL",
+		"an own goal did not read as an own goal")
+	assert_eq(WikiPlayerLog.parts([
+		{"kind": "goal", "own_goal": true}, {"kind": "goal", "own_goal": true},
+	]), "2 OWN GOALS", "two own goals are not plural")
+	assert_eq(WikiPlayerLog.parts([
+		{"kind": "goal", "penalty": false}, {"kind": "goal", "own_goal": true},
+		{"kind": "assist", "penalty": false},
+	]), "1 GOAL  ·  1 OWN GOAL  ·  1 ASSIST",
+		"an own goal was folded into his own goals")
+	assert_eq(WikiPlayerLog.parts([{"kind": "own_goal"}]), "",
+		"a bare own-goal kind invented a line")
+
+
 func test_the_part_line_names_every_kind() -> void:
 	assert_eq(WikiPlayerLog.parts([
 		{"kind": "goal", "penalty": false}, {"kind": "goal", "penalty": true},
