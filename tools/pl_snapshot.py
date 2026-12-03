@@ -50,7 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cup_seed_data import (  # noqa: E402
     CUPS, NAME_POOLS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
     CI_PRELIMINARY, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS, SPANISH_STUBS,
-    ITALIAN_STUBS,
+    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES,
 )
 from uefa_seed_data import (  # noqa: E402
     ACCESS as UEFA_ACCESS, ASSOCIATION_LEAGUE as UEFA_ASSOCIATION_LEAGUE,
@@ -79,7 +79,7 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 
 ## FIFA alpha-3 codes for the associations the seed ships.
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
-                "Italy": "ITA", "Andorra": "AND"}
+                "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -93,6 +93,7 @@ COUNTRY_BY_CLUB = {
 ## promotion place, and the seed is the only thing that knows a filial by.
 RESERVE_OF = {
     "LL2": {"CEL": "CEL", "RSO2": "RSO"},
+    "ED": {"JAJ": "AJA", "JAZ": "AZ", "JPS": "PSV", "JUT": "UTR"},
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -537,6 +538,49 @@ COMPETITIONS = {
             "relegation_places": 3, "playout_places": 2,
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-22", "season_end": "2027-05-09",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Dutch pair (#1010): the Eredivisie (18 clubs, 34 matchdays) over the
+    # Eerste Divisie (20 clubs, 38 matchdays). The Eredivisie ships three UCL
+    # places, a UEL place and a four-club European play-off band; 17th and 18th
+    # drop and 16th plays the nacompetitie against the Eerste Divisie's six
+    # period-by-place entrants. The Eerste Divisie promotes two and sends its
+    # period and by-place entrants into the same seven-club bracket; its floor
+    # reads RELEGATED with nowhere to go (the amateur chain is deferred), so
+    # `relegation_places` is 0 and no field carries a promotion place from a
+    # Jong side. `period_rounds` is the four published period breaks as data.
+    "ER": {
+        "espn": "ned.1",
+        "name": "Eredivisie",
+        "short_name": "EREDIVISIE",
+        "country": "Netherlands",
+        "strength": (78.0, 68.0),
+        "capacity": (52000, 4400),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "ucl_places": 3, "uel_places": 1, "uecl_places": 0,
+            "europe_playoff_places": 4,
+            "season_start": "2026-08-08", "season_end": "2027-05-16",
+            "weekend_bias": 0.88, "midweek_matchdays": 5,
+        },
+    },
+    "ED": {
+        "espn": "ned.2",
+        "name": "Eerste Divisie",
+        "short_name": "EERSTE DIVISIE",
+        "country": "Netherlands",
+        "strength": (70.0, 60.0),
+        "capacity": (22000, 3800),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "promotion_places": 2, "promotion_playoff_places": 6,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "dutch_nacompetitie",
+            "period_rounds": "1-9,10-19,20-28,29-38",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-07", "season_end": "2027-05-23",
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
@@ -1724,6 +1768,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Germany", "DFBP", GERMAN_STUBS),
         ("Spain", "CDR", SPANISH_STUBS),
         ("Italy", "CI", ITALIAN_STUBS),
+        ("Netherlands", "KNVB", DUTCH_STUBS),
     ]
 
 
@@ -1806,6 +1851,14 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("SCE", club_of("LL", name), "SF")
     for name in PRIORS["SCI"]["entrants"]:
         add("SCI", club_of("SA", name), "F")
+
+    for cid in ("ER", "ED"):
+        for club_row in by_comp.get(cid, []):
+            add("KNVB", club_row, "R1")
+    for club_row in by_comp.get("KNVB", []):
+        add("KNVB", club_row, "R1")
+    for name in PRIORS["JCS"]["entrants"]:
+        add("JCS", club_of("ER", name), "F")
     return members
 
 
@@ -1834,6 +1887,8 @@ def seed_cups(snapshot: dict) -> dict:
                 club["region"] = "north"
         elif cid in ("LL", "LL2"):
             club["region"] = "north" if city in SPANISH_NORTH else "south"
+        elif cid in ("ER", "ED"):
+            club["region"] = "north" if city in DUTCH_NORTH_CITIES else "south"
 
     ## Drop only the cup catalogue's own stale stubs: a stub owned by another
     ## seed command (the UEFA entry lists) is not the cups' business.
@@ -2007,10 +2062,22 @@ def seed_uefa(snapshot: dict) -> dict:
         for entrants in rounds.values():
             for _, name in entrants:
                 entry_of.setdefault(name, cid)
+    ## An association with a domestic league ships real clubs, never stubs. Any
+    ## stale stub for such an association (an earlier seed's NED-* rows) is
+    ## dropped here, so the entrant list resolves to the pyramid's own clubs.
+    domestic = {iso for iso in UEFA_ASSOCIATION_LEAGUE}
+    snapshot["clubs"] = [
+        c for c in snapshot["clubs"]
+        if not (int(c.get("stub", 0)) == 1
+                and str(c.get("country", "")) in domestic
+                and str(c.get("competition_id", "")) in UEFA_COMPETITIONS)
+    ]
     by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
     for name, (abbr, city, band, iso) in wanted.items():
         existing = by_name.get(name)
         if existing is not None and int(existing.get("stub", 0)) == 0:
+            continue
+        if iso in domestic:
             continue
         cid = entry_of.get(name, "UCL")
         club = _uefa_stub_club(cid, iso, name, abbr, city, band)

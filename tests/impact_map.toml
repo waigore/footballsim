@@ -31,6 +31,22 @@ suites = [
   "test_conditions_constraints.gd",
 ]
 
+# The Dutch pyramid (#1010): the pair's own suite plus the tier, swap, cup and
+# rollover suites that exercise the shared writers it calls into.
+[domains.dutch]
+suites = [
+  "test_dutch_pyramid.gd",
+  "test_english_pyramid.gd",
+  "test_spanish_pyramid.gd",
+  "test_italian_pyramid.gd",
+  "test_season_rollover.gd",
+  "test_season_geometry_constraints.gd",
+  "test_constraint_registry.gd",
+  "test_league_europe.gd",
+  "test_league_cups.gd",
+  "test_league_table_chrome.gd",
+]
+
 [domains.finishing]
 suites = [
   "test_finishing.gd",
@@ -703,6 +719,14 @@ suites = [
   "test_rollover_constraints.gd",
   "test_season_geometry_constraints.gd",
   "test_substitutions_constraints.gd",
+]
+
+# An ownership-row edit only needs the registry that reads it plus the domain
+# the row belongs to, not every family suite.
+[domains.constraint_registry]
+suites = [
+  "test_constraint_registry.gd",
+  "test_season_geometry_constraints.gd",
 ]
 
 # Shared named-plant corpus loader (#676): every constraint suite that reads
@@ -2576,6 +2600,25 @@ domain = "match_report_constraints"
 match = "scripts/sim/league/league_serie_b.gd*"
 domain = "match_report_constraints"
 
+# The Dutch pyramid writers (#1010): the four-period archive, the seven-club
+# nacompetitie, the European play-off and the access fill. Dutch-only modules,
+# so they ride a narrow domain rather than the whole league group.
+[[rules]]
+match = "scripts/sim/league/dutch_periods.gd*"
+domain = "dutch"
+
+[[rules]]
+match = "scripts/sim/league/dutch_nacompetitie.gd*"
+domain = "dutch"
+
+[[rules]]
+match = "scripts/sim/league/dutch_european_playoff.gd*"
+domain = "dutch"
+
+[[rules]]
+match = "scripts/sim/league/dutch_europe.gd*"
+domain = "dutch"
+
 [[rules]]
 match = "scripts/sim/league/league_shootout.gd*"
 domain = "knockout_constraints"
@@ -3297,9 +3340,20 @@ domain = "constraints_seam"
 match = "tools/check_constraints_all.py"
 domain = "constraints_seam"
 
+# An ownership-row edit (adding a predicate id to the cross-domain map) only
+# needs the registry that reads it plus the domain the row belongs to, not the
+# whole seam. Keeps a bookkeeping change inside the tier-1 budget.
 [[rules]]
 match = "data/constraint_ownership.json"
-domain = "constraints_seam"
+domain = "constraint_registry"
+
+[[rules]]
+match = "scripts/constraint_registry.gd*"
+domain = "constraint_registry"
+
+[[rules]]
+match = "tests/test_constraint_registry.gd*"
+domain = "constraint_registry"
 
 # The rollover domain (#673): the trace and its registry.
 [[rules]]

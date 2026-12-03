@@ -5,10 +5,10 @@ extends RefCounted
 const META := "uefa_entries"
 const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
-	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA",
+	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
 }
 const LEAGUE_NAMES := {
-	"ENG": "PL", "ESP": "LALIGA", "GER": "BUNDESLIGA", "ITA": "SERIE A",
+	"ENG": "PL", "ESP": "LALIGA", "GER": "BUNDESLIGA", "ITA": "SERIE A", "NED": "ER",
 }
 
 
@@ -154,6 +154,15 @@ static func _fill(iso: String, competitions: Array, places: Array, cups: Diction
 	var taken := {}
 	var cursor := 0
 	var league := str(LEAGUE_NAMES.get(iso, iso))
+	var cup_winner := ""
+	for cid in competitions:
+		for round_id in _access(str(cid), iso).keys():
+			for slot in _access(str(cid), iso)[round_id]:
+				var cell := (slot as Array)
+				if str(cell[0]) == "cup" and cups.get(str(cell[1]), "") != "":
+					cup_winner = str(cups[str(cell[1])])
+	var playoff_winner := str(cups.get("_europe_playoff_winner", ""))
+	var dutch := iso == "NED"
 	for cid in competitions:
 		var rounds := _access(str(cid), iso)
 		for round_id in rounds.keys():
@@ -163,7 +172,14 @@ static func _fill(iso: String, competitions: Array, places: Array, cups: Diction
 				var club := ""
 				var source := ""
 				var counted := "place"
-				if kind == "cup":
+				var fills_from_cursor := true
+				if dutch and kind == "cup":
+					var resolved := DutchEurope.cup_slot(places, cup_winner)
+					club = str(resolved["club"])
+					source = str(resolved["source"])
+					counted = "cup"
+					fills_from_cursor = false
+				elif kind == "cup":
 					var cup := str(cell[1])
 					var name := str(CUP_NAMES.get(cup, cup))
 					var winner := str(cups.get(cup, ""))
@@ -171,10 +187,16 @@ static func _fill(iso: String, competitions: Array, places: Array, cups: Diction
 						club = winner
 						source = name + " WINNER"
 						counted = "cup"
+						fills_from_cursor = false
 					else:
 						source = name + " OFF" if winner == "" else name + " WINNER IN"
 						counted = "fallback"
-				if club == "":
+				elif kind == "playoff":
+					club = playoff_winner
+					source = "ECL PLAY-OFF WINNER"
+					counted = "playoff"
+					fills_from_cursor = false
+				if club == "" and fills_from_cursor:
 					while cursor < places.size() and taken.has(str(places[cursor])):
 						cursor += 1
 					if cursor >= places.size():
@@ -183,7 +205,7 @@ static func _fill(iso: String, competitions: Array, places: Array, cups: Diction
 					cursor += 1
 					var place := "%s %s" % [league, ordinal(cursor)]
 					source = place if source == "" else source + " · " + place
-				if taken.has(club):
+				if club == "" or taken.has(club):
 					continue
 				taken[club] = true
 				picks.append({"comp": str(cid), "round": str(round_id),

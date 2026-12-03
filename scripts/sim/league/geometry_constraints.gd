@@ -12,6 +12,8 @@ const ID_DEEPEST := "C-GEOM-03"
 const ID_BALANCE := "C-GEOM-04"
 const ID_CUP := "C-GEOM-05"
 const ID_HOST := "C-GEOM-06"
+const ID_PERIODS := "C-GEOM-07"
+const ID_ACCESS := "C-GEOM-08"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -79,6 +81,30 @@ static func _europe_breaches() -> Array:
 		found.append(breach(ID_EUROPE,
 			"%s holds %d live European entries" % [str(row.get("member_id", "")),
 			int(row.get("n", 0))]))
+	found.append_array(_access_breaches())
+	return found
+
+
+static func _access_breaches() -> Array:
+	var found: Array = []
+	var save := LeagueSave.current
+	if save == null:
+		return found
+	var rows := LeagueEuropeEntries.reading(save, "UECL")
+	for club_id in rows.keys():
+		var note: Dictionary = rows[club_id]
+		var kind := str(note.get("kind", ""))
+		if kind == "playoff" and str(note.get("source", "")) != "ECL PLAY-OFF WINNER":
+			found.append(breach(ID_ACCESS,
+				"%s holds the UECL play-off slot but is not the play-off winner" % str(club_id)))
+	var entries := LeagueEuropeEntries.reading(save, "UEL")
+	var cup_winners := 0
+	for club_id in entries.keys():
+		if str((entries[club_id] as Dictionary).get("kind", "")) == "cup":
+			cup_winners += 1
+	if cup_winners > 1:
+		found.append(breach(ID_ACCESS,
+			"%d clubs hold a cup slot in the Europa League" % cup_winners))
 	return found
 
 
@@ -90,12 +116,76 @@ static func _balance_breaches() -> Array:
 		var lower := LeagueRules.read(bottom)
 		if str(lower.get("playoff_format", "")) == "":
 			continue
-		var up := int(lower.get("promotion_places", 0)) + 1
 		var down := int(LeagueRules.read(top).get("relegation_places", 0))
+		if DutchNacompetitie.format(lower):
+			found.append_array(_dutch_balance(top, bottom, lower, down))
+			continue
+		var up := int(lower.get("promotion_places", 0)) + 1
 		if up != down:
 			found.append(breach(ID_BALANCE,
 				"%s promotes %d but %s relegates %d" % [bottom, up, top, down]))
+	found.append_array(_period_breaches())
 	return found
+
+
+static func _dutch_balance(top: String, bottom: String, lower: Dictionary,
+		down: int) -> Array:
+	var found: Array = []
+	var up := int(lower.get("promotion_places", 0)) + 1
+	if up != down:
+		found.append(breach(ID_BALANCE,
+			"%s promotes %d (%d direct + the nacompetitie) but %s relegates %d"
+			% [bottom, up, int(lower.get("promotion_places", 0)), top, down]))
+	return found
+
+
+static func _period_breaches() -> Array:
+	var found: Array = []
+	for cid in active_leagues():
+		var rules := LeagueRules.read(str(cid))
+		if str(rules.get("period_rounds", "")) == "":
+			continue
+		var spans := DutchPeriods.breaks(str(cid))
+		if spans.is_empty():
+			found.append(breach(ID_PERIODS, "%s declares period_rounds but reads none" % str(cid)))
+			continue
+		var clubs := _period_clubs(str(cid), rules)
+		var unique := {}
+		var auto := int(rules.get("promotion_places", 0))
+		var final_rows := _final_table(str(cid))
+		var automatic := {}
+		for i in range(mini(auto, final_rows.size())):
+			automatic[str((final_rows[i] as Dictionary)["club_id"])] = true
+		var held := 0
+		for club in clubs:
+			if unique.has(club):
+				found.append(breach(ID_PERIODS, "%s entered the period pool twice" % club))
+			if _is_filial(club):
+				found.append(breach(ID_PERIODS, "%s is a Jong side with a period place" % club))
+			unique[club] = true
+			held += 1
+		var want := spans.size() + 2
+		if held != want:
+			found.append(breach(ID_PERIODS,
+				"%s holds %d period entrants, the four periods plus two by place say %d"
+				% [str(cid), held, want]))
+	return found
+
+
+static func _period_clubs(competition_id: String, rules: Dictionary) -> Array:
+	return DutchEurope.seven_club_entrants(competition_id, int(rules.get("promotion_places", 0)))
+
+
+static func _final_table(competition_id: String) -> Array:
+	var rows: Array = PLDatabase.rows(
+		"SELECT t.club_id AS club_id FROM league_table t JOIN club c ON c.id = t.club_id "
+		+ "WHERE t.competition_id = ? ORDER BY t.points DESC, (t.gf - t.ga) DESC, "
+		+ "t.gf DESC, c.name ASC;", [competition_id])
+	return rows
+
+
+static func _is_filial(club_id: String) -> bool:
+	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
 
 
 static func _cup_breaches() -> Array:
@@ -235,7 +325,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST]
+	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
+		ID_ACCESS]
 
 
 static func breaches() -> Array:

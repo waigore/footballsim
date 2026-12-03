@@ -69,6 +69,9 @@ static func build(season: LeagueSeason) -> Dictionary:
 		var pyramid := LeaguePyramid.movers(season, brackets)
 		if not pyramid.is_empty():
 			payload["pyramid"] = pyramid
+	var euro_playoff := _dutch_europe_playoff(season)
+	if not euro_playoff.is_empty():
+		payload["europe_playoff"] = euro_playoff
 	var playouts := LeagueSerieB.playouts(season)
 	if not playouts.is_empty():
 		payload["playout"] = playouts
@@ -79,3 +82,15 @@ static func build(season: LeagueSeason) -> Dictionary:
 		if not movers.is_empty():
 			payload["promotion"] = movers
 	return payload
+
+
+static func _dutch_europe_playoff(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	if not season.save.actives.has("ER"):
+		return {}
+	var rules := season.save.rules_for("ER")
+	if int(rules.get("europe_playoff_places", 0)) <= 0:
+		return {}
+	var cup_winner := LeagueCupState.winner("KNVB")
+	return DutchEuropeanPlayoff.build(season, "ER", rules, cup_winner)
