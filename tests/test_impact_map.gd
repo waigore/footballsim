@@ -75,6 +75,35 @@ func test_goal_clip_edits_stay_off_the_league_domain() -> void:
 		"the clip store left goal_clips: %s" % JSON.stringify(store))
 
 
+func test_goal_clip_writer_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/sim/league/league_highlights.gd"))
+	assert_true(suites.has("tests/test_goal_highlights.gd"),
+		"a goal-clip writer edit lost the highlights suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_match_laws.gd"),
+		"a goal-clip writer edit lost the engine's goal-card suite: %s"
+		% JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a goal-clip writer edit expanded to %d suites; the writer must stay on "
+		% suites.size() + "highlights_write so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a goal-clip writer edit rode the season engine: %s" % JSON.stringify(suites))
+
+
+func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
+	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+		"a ledger edit lost the player log suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_position_race.gd"),
+		"a ledger edit lost the position race suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_season.gd"),
+		"a ledger edit lost the season suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a ledger edit expanded to %d suites; the ledger reads must stay on "
+		% suites.size() + "season_ledger so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_cups.gd"),
+		"a ledger edit rode the cup group: %s" % JSON.stringify(suites))
+
+
 func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_body.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),

@@ -1263,6 +1263,27 @@ suites = [
   "test_position_race.gd",
 ]
 
+# The season ledger's reads (#1001): a table, a club record, fixtures, the
+# player line and a player's match-by-match events. Its own suites so a ledger
+# edit stays off the forty-suite league group.
+[domains.season_ledger]
+suites = [
+  "test_form_guide.gd",
+  "test_german_relegation.gd",
+  "test_league_season.gd",
+  "test_position_race.gd",
+  "test_wiki_player_log.gd",
+]
+
+# The goal-clip writer (#1001): goal rows off an event list and the engine's
+# own goal cards. Narrower than goal_clips, which also owns the clip pack.
+[domains.highlights_write]
+suites = [
+  "test_goal_highlights.gd",
+  "test_match_laws.gd",
+  "test_match_report_fuzz.gd",
+]
+
 # The market's league surfaces (#452/#453): their own sheets, the navigation
 # they add to, and the pages that read their lists. Ahead of the league/wiki
 # rules so a market UI edit rides the narrow market_ui domain.
@@ -2402,6 +2423,13 @@ domain = "save"
 match = "scripts/sim/league/league_relegation.gd*"
 domain = "relegation_conditions"
 
+# The goal-clip writer (#1001). Before the league_*.gd* catch-all so an edit to
+# how a report's goals become clip rows stays on its three suites, not the whole
+# season group.
+[[rules]]
+match = "scripts/sim/league/league_highlights.gd*"
+domain = "highlights_write"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -3499,6 +3527,13 @@ domain = "interest_constraints"
 match = "scripts/data/league_fixtures.gd*"
 domain = "interest_constraints"
 
+# The season ledger's reads (#1001): the table, club record, fixtures and the
+# player's match-by-match events. Before the scripts/data/league_*.gd* catch-all
+# so a ledger edit runs its five suites instead of the whole season group.
+[[rules]]
+match = "scripts/data/league_ledger.gd*"
+domain = "season_ledger"
+
 # Per-goal report clips (#781): pack, vignette, store and replay — goal_clips
 # so a clip edit never pulls the whole league domain past five minutes.
 [[rules]]
@@ -3521,10 +3556,6 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/data/league_clips.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/league/league_highlights.gd*"
 domain = "goal_clips"
 
 [[rules]]
