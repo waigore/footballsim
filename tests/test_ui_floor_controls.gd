@@ -117,6 +117,43 @@ func test_only_the_marked_row_wins_a_press_and_a_press_picks_it() -> void:
 	list.queue_free()
 
 
+func test_a_row_owns_its_mark_bar_label_and_plate() -> void:
+	var seat := FloorOptionRow.new()
+	add_child(seat)
+	seat.size = Vector2(200.0, 30.0)
+	seat.paint("HOME", false, false)
+	assert_true(seat is Panel, "the row stopped being a panel seat")
+	assert_false((seat.get_node("Mark") as ColorRect).visible, "an unmarked row lit its bar")
+	assert_eq((seat.get_node("Text") as Label).text, "HOME", "the row lost its label")
+	seat.paint("HOME", false, true)
+	var bar := seat.get_node("Mark") as ColorRect
+	assert_true(bar.visible, "a marked row hid its bar")
+	assert_eq(bar.color, UiTheme.color(&"gold"), "the marked bar stopped reading the theme")
+	assert_eq(bar.position, Vector2(2.0, FloorOptionRow.PAD), "the mark bar left its inset")
+	seat.paint("HOME", true, true)
+	assert_eq((seat.get_node("Text") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"gold"), "the chosen row stopped inking gold")
+	seat.queue_free()
+
+
+func test_the_list_seats_are_option_rows_that_track_its_state() -> void:
+	var list := _list()
+	list.set_options(["A", "B", "C"], 0)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	for seat in list.get_children():
+		assert_true(seat is FloorOptionRow, "the list built a row that is not a FloorOptionRow")
+	var first := list.get_node("Option0") as FloorOptionRow
+	var second := list.get_node("Option1") as FloorOptionRow
+	assert_true((first.get_node("Text") as Label).get_theme_color("font_color") \
+		== UiTheme.color(&"gold"), "the chosen row's seat lost its gold ink")
+	assert_true((second.get_node("Mark") as ColorRect).visible == false,
+		"an unchosen row lit its mark bar under settle")
+	list.move_mark(1)
+	assert_true((second.get_node("Mark") as ColorRect).visible, "the mark did not repaint its seat")
+	assert_false((first.get_node("Mark") as ColorRect).visible, "the old seat kept its bar")
+	list.queue_free()
+
+
 func test_the_list_moves_its_mark_with_the_keyboard() -> void:
 	var list := _list()
 	list.set_options(["0", "1", "2", "3", "4", "5", "6"], 0)
@@ -167,7 +204,7 @@ func test_the_tick_toggles_only_when_live() -> void:
 
 func test_no_control_reaches_for_a_window_or_a_popup() -> void:
 	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
-			"res://ui/components/tick_button.gd"]:
+			"res://ui/components/floor_option_row.gd", "res://ui/components/tick_button.gd"]:
 		var source := FileAccess.get_file_as_string(path)
 		assert_true(source != "", "%s is missing" % path)
 		for banned in ["OptionButton", "PopupMenu", "popup(", "Window"]:
@@ -176,7 +213,7 @@ func test_no_control_reaches_for_a_window_or_a_popup() -> void:
 
 func test_the_controls_are_container_built_and_theme_read() -> void:
 	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
-			"res://ui/components/tick_button.gd"]:
+			"res://ui/components/floor_option_row.gd", "res://ui/components/tick_button.gd"]:
 		var source := FileAccess.get_file_as_string(path)
 		assert_false(source.contains("func _draw("), "%s paints its layout" % path)
 		assert_true(source.contains("UiTheme.color("), "%s forks its own palette" % path)
