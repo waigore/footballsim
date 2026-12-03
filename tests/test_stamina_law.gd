@@ -345,6 +345,101 @@ func _stub(attrs: Dictionary) -> Variant:
 	return stub
 
 
+func test_the_band_reads_every_rung() -> void:
+	assert_eq(SeasonCondition.band(1.0), "FRESH", "a full body did not read fresh")
+	assert_eq(SeasonCondition.band(0.80), "GOOD", "0.80 did not read good")
+	assert_eq(SeasonCondition.band(0.60), "TIRED", "0.60 did not read tired")
+	assert_eq(SeasonCondition.band(0.30), "SHOT", "0.30 did not read shot")
+	assert_eq(SeasonCondition.band(2.0), "FRESH", "an over-one reading was not clamped")
+	assert_eq(SeasonCondition.band(-1.0), "SHOT", "an under-zero reading was not clamped")
+
+
+func test_a_disabled_season_reads_fresh_and_writes_nothing() -> void:
+	var saved := LeagueSeason.active
+	LeagueSeason.active = null
+	assert_almost_eq(SeasonCondition.read("nobody"), 1.0, 0.0001, "a disabled read was not fresh")
+	assert_eq(SeasonCondition.map_all().size(), 0, "a disabled map was not empty")
+	assert_false(SeasonCondition.write("nobody", 0.5, "2026-08-15"),
+		"a disabled write returned true")
+	assert_eq(SeasonCondition.day_tick("2026-08-15", "2026-08-18"), 0,
+		"a disabled day tick healed a body")
+	assert_eq(SeasonCondition.apply_engine(null), 0, "a disabled engine write returned work")
+	assert_eq(SeasonCondition.apply_auto([]), 0, "a disabled auto drain returned work")
+	SeasonCondition.reset_all()
+	LeagueSeason.active = saved
+
+
+func test_the_carried_condition_defaults_to_full_without_a_row() -> void:
+	assert_almost_eq(SeasonCondition.read_in({}, "missing"), 1.0, 0.0001,
+		"an absent row did not read full")
+	assert_almost_eq(SeasonCondition.read_in({"x": 0.42}, "x"), 0.42, 0.0001,
+		"a present row read wrong")
+
+
+func test_the_drain_law_reads_each_venue() -> void:
+	var sta := 70.0
+	var intensity := 0.5
+	var base: float = (Attrs.STAMINA_BASE + intensity * intensity * Attrs.STAMINA_EXERTION) \
+		* Attrs.stamina_factor_from(sta)
+	assert_true(bool(StaminaConstraints.audit("drain",
+		{"sta": sta, "intensity": intensity, "venue": "home", "drain": base * 0.96})
+		.get("ok", false)), "the home drain did not match the law")
+	assert_true(bool(StaminaConstraints.audit("drain",
+		{"sta": sta, "intensity": intensity, "venue": "away", "drain": base * 1.02})
+		.get("ok", false)), "the away drain did not match the law")
+	var wrong := StaminaConstraints.audit("drain",
+		{"sta": sta, "intensity": intensity, "venue": "home", "drain": base * 2.0})
+	assert_true(_ids(wrong).has("C-STAM-04"), "a home drain at twice the law went uncaught")
+
+
+func test_the_reads_scope_catches_a_bad_move_and_injury() -> void:
+	assert_true(bool(StaminaConstraints.audit("read", {"stamina": 0.6}).get("ok", false)),
+		"a clean read reported a breach")
+	assert_true(_ids(StaminaConstraints.audit("read",
+		{"stamina": 0.6, "move_scale": 3.0})).has("C-STAM-05"),
+		"a bad move scale went uncaught")
+	assert_true(_ids(StaminaConstraints.audit("read",
+		{"stamina": 0.6, "injury_chance": 0.99})).has("C-STAM-05"),
+		"a bad injury chance went uncaught")
+
+
+func test_the_carry_scope_catches_drift_and_a_reset() -> void:
+	assert_true(_ids(StaminaConstraints.audit("carry",
+		{"end_stamina": 0.6, "condition": 0.9})).has("C-STAM-06"),
+		"a carry that ignored the end reading went uncaught")
+	assert_true(_ids(StaminaConstraints.audit("carry",
+		{"end_stamina": 0.6, "condition": 0.5, "day_raised": 1.0})).has("C-STAM-06"),
+		"a day tick that lowered condition went uncaught")
+	assert_true(bool(StaminaConstraints.audit("carry",
+		{"end_stamina": 1.0, "condition": 1.0, "season_reset": true}).get("ok", false)),
+		"a correct season reset reported a breach")
+
+
+func test_the_start_scope_reads_a_substitute() -> void:
+	assert_true(bool(StaminaConstraints.audit("start",
+		{"carried": 0.55, "start": 0.55, "is_sub": false}).get("ok", false)),
+		"a clean XI start reported a breach")
+	assert_true(_ids(StaminaConstraints.audit("start",
+		{"carried": 0.55, "start": 0.55, "is_sub": true, "entered": 1.0})).has("C-STAM-02"),
+		"a substitute entering fresh went uncaught")
+
+
+func test_the_law_scope_catches_a_diverging_auto_path() -> void:
+	assert_true(bool(StaminaConstraints.audit("law",
+		{"start": 1.0, "sta": 70.0, "minutes": 90.0}).get("ok", false)),
+		"the auto law reported a breach at its own value")
+	assert_true(_ids(StaminaConstraints.audit("law",
+		{"start": 1.0, "sta": 70.0, "minutes": 90.0, "auto_condition": 0.95})).has("C-STAM-08"),
+		"a diverging auto path went uncaught")
+
+
+func test_the_breach_log_and_clear_read() -> void:
+	StaminaConstraints.clear()
+	StaminaConstraints.audit("tick", {"stamina": 0.1, "condition": 0.5})
+	assert_true(StaminaConstraints.breaches() is Array, "the breach log did not read")
+	StaminaConstraints.clear()
+
+
 class StaminaStub:
 	var attr := {}
 	var gk := {}

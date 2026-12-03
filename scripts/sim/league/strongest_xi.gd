@@ -25,10 +25,6 @@ static func _load_conditions() -> void:
 	_conditions_loaded = true
 
 
-static func condition_of(player_id: String) -> float:
-	return clampf(SeasonCondition.read(player_id), 0.0, 1.0)
-
-
 static func _condition_of(player_id: String) -> float:
 	if not _conditions_loaded:
 		_load_conditions()
