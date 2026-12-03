@@ -15,9 +15,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_note = _label("Note", NOTE_SIZE, false)
-	_note.add_theme_color_override("font_color", UiTheme.color(&"soft"))
-	add_child(_note)
+	_note = WikiText.label(self, "Note", NOTE_SIZE, false, UiTheme.color(&"soft"))
 
 
 func settle(items: Array) -> void:
@@ -30,7 +28,7 @@ func settle(items: Array) -> void:
 			"note":
 				noted = true
 				_note.text = str(item.get("label", ""))
-				var note_y: float = rect.position.y + 14.0 - _ascent(_note, NOTE_SIZE)
+				var note_y: float = rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE)
 				_note.position = Vector2(rect.position.x, note_y)
 				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
 			"cup_card":
@@ -68,19 +66,3 @@ func _chip(index: int) -> ChipPill:
 		add_child(chip)
 		_chips.append(chip)
 	return _chips[index] as ChipPill
-
-
-func _ascent(label: Label, px: int) -> float:
-	var font: Font = label.get_theme_font("font")
-	return font.get_ascent(px) if font != null else float(px)
-
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label

@@ -89,7 +89,7 @@ func settle(items: Array) -> void:
 
 func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 	var label := _bands[index] as Label
-	label.position = Vector2(rect.position.x, rect.position.y + 13.0 - _ascent(label, px))
+	label.position = Vector2(rect.position.x, rect.position.y + 13.0 - WikiText.ascent(label, px))
 	label.size = Vector2(maxf(rect.size.x, 0.0), float(px) * 1.4)
 	var line := _rules[index] as ColorRect
 	line.visible = rule
@@ -100,10 +100,10 @@ func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 func _head_at(index: int, rect: Rect2) -> void:
 	var name_label := _heads[index] as Label
 	name_label.position = Vector2(rect.position.x,
-		rect.position.y + 12.0 - _ascent(name_label, HEAD_SIZE))
+		rect.position.y + 12.0 - WikiText.ascent(name_label, HEAD_SIZE))
 	name_label.size = Vector2(maxf(rect.size.x, 0.0), float(HEAD_SIZE) * 1.4)
 	var sub := _head_subs[index] as Label
-	sub.position = Vector2(rect.position.x, rect.position.y + 24.0 - _ascent(sub, HEAD_SUB_SIZE))
+	sub.position = Vector2(rect.position.x, rect.position.y + 24.0 - WikiText.ascent(sub, HEAD_SUB_SIZE))
 	sub.size = Vector2(maxf(rect.size.x, 0.0), float(HEAD_SUB_SIZE) * 1.4)
 	var rule := _head_rules[index] as ColorRect
 	rule.position = Vector2(rect.position.x, rect.position.y + 30.0)
@@ -111,22 +111,22 @@ func _head_at(index: int, rect: Rect2) -> void:
 
 
 func _note_at(label: Label, rect: Rect2, px: int) -> void:
-	label.position = Vector2(rect.position.x, rect.position.y + 14.0 - _ascent(label, px))
+	label.position = Vector2(rect.position.x, rect.position.y + 14.0 - WikiText.ascent(label, px))
 	label.size = Vector2(maxf(rect.size.x, 0.0), float(px) * 1.4)
 
 
 func _note(index: int) -> Label:
 	while _notes.size() <= index:
-		var label := _label("Note%d" % _notes.size(), NOTE_SIZE, false)
-		label.add_theme_color_override("font_color", UiTheme.color(&"soft"))
-		add_child(label)
+		var label := WikiText.label(self, "Note%d" % _notes.size(), NOTE_SIZE, false,
+			UiTheme.color(&"soft"))
 		_notes.append(label)
 	return _notes[index] as Label
 
 
 func _band(index: int) -> Label:
 	while _bands.size() <= index:
-		var label := _label("Band%d" % _bands.size(), BAND_SIZE, true)
+		var label := WikiText.new_label(BAND_SIZE, true, Color.WHITE)
+		label.name = "Band%d" % _bands.size()
 		add_child(label)
 		_bands.append(label)
 		BoardPool.rule(_rules, self, _rules.size(), "BandRule", UiTheme.color(&"border"))
@@ -135,13 +135,11 @@ func _band(index: int) -> Label:
 
 func _head(index: int) -> Label:
 	while _heads.size() <= index:
-		var label := _label("Head%d" % _heads.size(), HEAD_SIZE, true)
-		label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-		add_child(label)
+		var label := WikiText.label(self, "Head%d" % _heads.size(), HEAD_SIZE, true,
+			UiTheme.color(&"gold"))
 		_heads.append(label)
-		var sub := _label("HeadSub%d" % _head_subs.size(), HEAD_SUB_SIZE, false)
-		sub.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		add_child(sub)
+		var sub := WikiText.label(self, "HeadSub%d" % _head_subs.size(), HEAD_SUB_SIZE, false,
+			UiTheme.color(&"dim"))
 		_head_subs.append(sub)
 		BoardPool.rule(_head_rules, self, _head_rules.size(), "HeadRule",
 			UiTheme.color(&"border"))
@@ -164,19 +162,3 @@ func _chip(index: int) -> ChipPill:
 		add_child(chip)
 		_chips.append(chip)
 	return _chips[index] as ChipPill
-
-
-func _ascent(label: Label, px: int) -> float:
-	var font: Font = label.get_theme_font("font")
-	return font.get_ascent(px) if font != null else float(px)
-
-
-func _label(node_name: String, px: int, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	return label

@@ -122,6 +122,8 @@ func _season_block() -> void:
 			break
 	if not need_season:
 		return
+	if scene.prematch != null and scene.prematch.is_open():
+		scene.prematch.close()
 	await _maybe("new-league", _new_league)
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)

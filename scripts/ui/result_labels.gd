@@ -10,22 +10,13 @@ const HEAD_GAP := 12.0
 
 
 static func label(node_name: String, px: int, bold: bool, ink: Color) -> Label:
-	var out := Label.new()
+	var out := WikiText.new_label(px, bold, ink)
 	out.name = node_name
-	out.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	out.clip_text = true
-	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	out.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	out.add_theme_font_size_override("font_size", px)
-	out.add_theme_color_override("font_color", ink)
 	return out
 
 
 static func place(label: Label, baseline: Vector2, px: int, width: float = 0.0) -> void:
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
-	label.size = Vector2(maxf(width, 0.0), float(px) * 1.4)
+	WikiText.place(label, baseline, maxf(width, 0.0))
 
 
 static func set_kind(label: Label, px: int, font: Font) -> void:
