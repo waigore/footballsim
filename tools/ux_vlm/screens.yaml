@@ -195,6 +195,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_start_sheet.gd
+  - scripts/ui/league_load_sheet.gd
   - scripts/ui/start_board.gd
   - scripts/ui/league_save_doors.gd
   - scripts/ui/league_delete.gd
