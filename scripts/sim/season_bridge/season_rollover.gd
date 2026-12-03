@@ -98,6 +98,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"played_label": played_label, "label": label,
 		"expected_label": SeasonCalendar.next_label(played_label),
 		"trace": trace,
+		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
 	return {
 		"ok": true, "season_index": index, "season_label": label, "date": first,

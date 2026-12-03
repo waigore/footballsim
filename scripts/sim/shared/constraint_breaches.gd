@@ -29,11 +29,19 @@ static func record(domain: String, found: Array) -> void:
 
 
 static func breaches() -> Dictionary:
-	if PLDatabase.get_db() == null:
+	if not _has_meta():
 		return {}
 	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [META_KEY])
 	var parsed: Variant = JSON.parse_string(str(row.get("value", "{}")))
 	return parsed if parsed is Dictionary else {}
+
+
+static func _has_meta() -> bool:
+	if PLDatabase.get_db() == null:
+		return false
+	var row := PLDatabase.row(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'save_meta';")
+	return not row.is_empty()
 
 
 static func breaches_for(domain: String) -> Array:
@@ -82,7 +90,7 @@ static func _cap(kept: Dictionary, domain: String) -> void:
 
 
 static func _write(kept: Dictionary) -> void:
-	if PLDatabase.get_db() == null:
+	if not _has_meta():
 		return
 	PLDatabase.execute("INSERT OR REPLACE INTO save_meta (key, value) VALUES (?, ?);",
 		[META_KEY, JSON.stringify(kept)])
