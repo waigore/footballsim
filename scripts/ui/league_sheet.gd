@@ -52,6 +52,9 @@ static func body_hint(state: Dictionary) -> String:
 
 
 static func hub_caption(state: Dictionary) -> String:
+	var notice := str(state.get("schedule_notice", ""))
+	if notice != "":
+		return notice
 	var date := str(state.get("date", ""))
 	var label: String = FixtureCalendar.day_label(date) if date != "" else str(state.get("day", ""))
 	var caption := ""

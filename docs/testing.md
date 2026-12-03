@@ -71,8 +71,8 @@ body use block form (inline arms drop the file); a ternary in `:=` needs an expl
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; each suite boot re-instruments every file. Fold same-hub
-  files into one suite; restore a pristine snapshot per case.
+- Cache shared state in `before_all`; each suite boot re-instruments every
+  measured file, so suite count drives the wall.
 - Reuse models: one `PoissonModel` per fixture, not per season.
 - Point save/cache dirs at `TestScratch`; shared dirs collide.
 - Keep PR suites under 5 minutes; profile with `--durations`.

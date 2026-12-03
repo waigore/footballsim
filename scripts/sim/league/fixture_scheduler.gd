@@ -1,0 +1,194 @@
+class_name FixtureScheduler
+extends RefCounted
+
+
+const MIDWEEK := [2, 3, 4]
+const MAX_MOVES := 512
+const MAX_SEARCH_DAYS := 400
+const REPORT_STAGE := "TIE"
+const CONFLICT_KEY := "schedule_conflict"
+const ERROR_KEY := "schedule_error"
+
+
+static func apply(save: LeagueSave) -> Dictionary:
+	var out := {"ok": true, "moved": [], "conflicts": [], "errors": []}
+	if save == null or PLDatabase.get_db() == null:
+		return out
+	var index := FixtureScheduleIndex.build(save)
+	var blocked := {}
+	var guard := 0
+	while guard < MAX_MOVES:
+		var hit := FixtureScheduleIndex.first(index, blocked)
+		if hit.is_empty():
+			break
+		guard += 1
+		var key := "%s|%s" % [str(hit["date"]), str(hit["club"])]
+		var fixture_id := FixtureScheduleIndex.yielder(index, hit)
+		if fixture_id == "":
+			blocked[key] = true
+			var found := FixtureScheduleIndex.describe(index, hit)
+			if bool(found["fixed"]):
+				(out["errors"] as Array).append(found)
+			else:
+				(out["conflicts"] as Array).append(found)
+			continue
+		var target := _free_date(save, index, fixture_id, str(hit["date"]))
+		if target == "":
+			blocked[key] = true
+			(out["conflicts"] as Array).append(FixtureScheduleIndex.describe(index, hit))
+			continue
+		FixtureScheduleIndex.move(index, fixture_id, target)
+		(out["moved"] as Array).append({
+			"id": fixture_id, "from": str(hit["date"]), "to": target,
+		})
+	if not (out["moved"] as Array).is_empty():
+		PLRepository.shared().invalidate()
+	out["ok"] = (out["conflicts"] as Array).is_empty() and (out["errors"] as Array).is_empty()
+	_store(save, out)
+	return out
+
+
+static func conflicts(save: LeagueSave) -> Array:
+	if save == null:
+		return []
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(CONFLICT_KEY, "[]")))
+	return parsed if parsed is Array else []
+
+
+static func errors(save: LeagueSave) -> Array:
+	if save == null:
+		return []
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(ERROR_KEY, "[]")))
+	return parsed if parsed is Array else []
+
+
+static func playable(save: LeagueSave, rows: Array) -> Array:
+	var keep := {}
+	var index := _empty_index(save, rows)
+	if index.is_empty():
+		for row in rows:
+			keep[str((row as Dictionary).get("id", ""))] = true
+		return rows
+	for row in _priority(rows):
+		var date := str((row as Dictionary).get("kickoff", ""))
+		var home := str((row as Dictionary).get("home_club_id", ""))
+		var away := str((row as Dictionary).get("away_club_id", ""))
+		if not FixtureScheduleIndex.is_free(index, date, home, away):
+			continue
+		FixtureScheduleIndex.occupy(index, date, home, away)
+		keep[str((row as Dictionary).get("id", ""))] = true
+	var out: Array = []
+	for row in rows:
+		if keep.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+static func _empty_index(save: LeagueSave, rows: Array) -> Dictionary:
+	if save == null or rows.is_empty():
+		return {}
+	var index := FixtureScheduleIndex.build(save)
+	for fixture_id in (index["rows"] as Dictionary).keys():
+		var row: Dictionary = index["rows"][fixture_id]
+		FixtureScheduleIndex.release(index, str(fixture_id), str(row["kickoff"]), row)
+	return index
+
+
+static func deferred(save: LeagueSave, rows: Array) -> Array:
+	var keep := {}
+	for row in playable(save, rows):
+		keep[str((row as Dictionary).get("id", ""))] = true
+	var out: Array = []
+	for row in rows:
+		if not keep.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+static func reschedule(save: LeagueSave, rows: Array, after: String) -> Array:
+	var out: Array = []
+	if rows.is_empty():
+		return out
+	var index := FixtureScheduleIndex.build(save)
+	for row in rows:
+		var fixture_id := str((row as Dictionary).get("id", ""))
+		if not index["rows"].has(fixture_id):
+			continue
+		var target := _free_date(save, index, fixture_id, after)
+		if target == "":
+			continue
+		FixtureScheduleIndex.move(index, fixture_id, target)
+		out.append({"id": fixture_id, "from": str((row as Dictionary).get("kickoff", "")),
+			"to": target})
+	if not out.is_empty():
+		PLRepository.shared().invalidate()
+	return out
+
+
+static func _store(save: LeagueSave, out: Dictionary) -> void:
+	var conflicts := JSON.stringify(out.get("conflicts", []))
+	var errors := JSON.stringify(out.get("errors", []))
+	if str(save.meta.get(CONFLICT_KEY, "")) != conflicts:
+		save.put_meta(CONFLICT_KEY, conflicts)
+	if str(save.meta.get(ERROR_KEY, "")) != errors:
+		save.put_meta(ERROR_KEY, errors)
+
+
+static func _priority(rows: Array) -> Array:
+	var watched: Array = []
+	var fixed: Array = []
+	var league: Array = []
+	for row in rows:
+		if int((row as Dictionary).get("watched", 0)) == 1:
+			watched.append(row)
+		elif str((row as Dictionary).get("stage", "")) != "":
+			fixed.append(row)
+		else:
+			league.append(row)
+	return watched + fixed + league
+
+
+static func _free_date(save: LeagueSave, index: Dictionary, fixture_id: String,
+		after: String) -> String:
+	var row: Dictionary = index["rows"][fixture_id]
+	var competition_id := str(row.get("competition_id", ""))
+	var final := FixtureScheduleIndex.final_date(index, save, competition_id)
+	if final == "":
+		return ""
+	var floor := after
+	var current := save.current_date()
+	if current != "" and current > floor:
+		floor = current
+	var lower := FixtureCalendar.add_days(floor, 1)
+	if lower > final:
+		return ""
+	var home := str(row.get("home_club_id", ""))
+	var away := str(row.get("away_club_id", ""))
+	var last_matchday := str((index["final"] as Dictionary).get(competition_id, ""))
+	for midweek_only in [true, false]:
+		for avoid_final in [true, false]:
+			var found := _search(index, lower, final, midweek_only, avoid_final,
+				last_matchday, home, away)
+			if found != "":
+				return found
+	return ""
+
+
+static func _search(index: Dictionary, lower: String, final: String, midweek_only: bool,
+		avoid_final: bool, last_matchday: String, home: String, away: String) -> String:
+	var day := FixtureCalendar.days_from(lower)
+	var last := FixtureCalendar.days_from(final)
+	var seen := 0
+	while day <= last and seen < MAX_SEARCH_DAYS:
+		seen += 1
+		var date := FixtureCalendar.date_from(day)
+		var weekday := FixtureCalendar.weekday_of(day)
+		day += 1
+		if avoid_final and last_matchday != "" and date == last_matchday:
+			continue
+		if midweek_only and not MIDWEEK.has(weekday):
+			continue
+		if not FixtureScheduleIndex.is_free(index, date, home, away):
+			continue
+		return date
+	return ""
