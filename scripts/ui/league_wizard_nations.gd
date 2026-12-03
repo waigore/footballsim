@@ -126,7 +126,7 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 
 
 static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
-		inset: float, list: FloorList) -> Dictionary:
+		inset: float) -> Dictionary:
 	var nation := str(view.get("floor_open", ""))
 	if nation == "":
 		return {}
@@ -143,18 +143,11 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
 				chosen = i
 	if anchor.size.y <= 0.0 or options.is_empty():
 		return {}
-	var probe := FloorList.new()
-	probe.touch = touch
-	probe.set_options(labels_of(options), chosen, ids_of(options))
-	var panel := probe.window(anchor, vp, fold_for(vp, inset))
-	if list != null:
-		list.touch = touch
-		list.set_options(labels_of(options), chosen, ids_of(options))
-		list.settle(panel.get("rect", Rect2()))
-	probe.free()
+	var panel := FloorList.place_for(anchor, vp, fold_for(vp, inset), options.size(), touch)
 	return {"id": "wlist:" + nation, "kind": "floor_list", "label": "", "overlay": true,
 		"pinned": true, "anchor": anchor, "options": options, "touch": touch,
-		"rect": panel.get("rect", Rect2()), "nation": nation, "chosen": chosen}
+		"labels": labels_of(options), "ids": ids_of(options), "rect": panel,
+		"nation": nation, "chosen": chosen}
 
 
 static func fold_for(vp: Vector2, inset: float) -> float:

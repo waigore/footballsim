@@ -174,7 +174,7 @@ func refresh() -> void:
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
-	_sync_list(screen, screen.start.open_list,
+	_sync_list(screen, items,
 		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
@@ -200,11 +200,15 @@ func refresh() -> void:
 	paint(vp)
 
 
-static func _sync_list(screen: LeagueScreen, source: FloorList, open: String) -> void:
+static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:
 	if open == "":
 		screen.pinned.hide_list()
 		return
-	screen.pinned.show_list(source, open)
+	for item in items:
+		if str(item.get("id", "")) == "wlist:" + open:
+			screen.pinned.show_list(item, open)
+			return
+	screen.pinned.hide_list()
 
 
 static func _layer(owned: RefCounted, pose: Array) -> Control:
