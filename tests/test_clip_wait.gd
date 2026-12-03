@@ -123,6 +123,28 @@ func test_a_watch_row_is_never_built() -> void:
 	assert_null(watch.building, "a watch row started an AUTO build")
 	assert_false(host.screen.clip_loading, "a watch row raised the loading door")
 
+func test_a_leftover_watch_still_hands_the_season_back() -> void:
+	var held := ""
+	for row in season.record.fixtures.all():
+		if str(row["status"]) != "played":
+			held = str(row["id"])
+			break
+	assert_true(held != "", "no pending fixture to watch")
+	var row: Dictionary = season.record.fixtures.one(held)
+	season.watching_fixture = held
+	season.finishing = true
+	var engine := MatchEngine.new(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
+	engine.phase = "full_time"
+	engine.score = [2, 0]
+	host.game.engine = engine
+	host.game.result_recorded = true
+	watch.engine = engine
+	watch.tick()
+	assert_false(season.finishing,
+		"a watch the broadcast already recorded left the season finishing")
+	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
+	assert_true(bool(season.report(held)["played"]), "the finished watch was never recorded")
+
 class FakeWatchHost:
 	var season = null
 	var screen = null
@@ -142,6 +164,8 @@ class FakeGame:
 	var paused := false
 	var touch := false
 	var select_open := false
+	var engine = null
+	var result_recorded := false
 
 	func play_goal_clip(pack: Dictionary, _done := Callable()) -> void:
 		if host != null:
