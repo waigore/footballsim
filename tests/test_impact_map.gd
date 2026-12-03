@@ -125,7 +125,7 @@ func test_interest_controls_stay_off_the_league_catch_all() -> void:
 	var sheet := _lines(_selection("scripts/ui/league_interest_sheet.gd"))
 	assert_true(sheet.has("tests/test_ui_interest_board.gd"),
 		"a shortlist sheet edit lost the board suite: %s" % JSON.stringify(sheet))
-	assert_true(sheet.has("tests/test_league_text_fields.gd"),
+	assert_true(sheet.has("tests/test_league_surface.gd"),
 		"a shortlist sheet edit lost the search suite: %s" % JSON.stringify(sheet))
 	assert_true(sheet.size() <= 12,
 		"a shortlist sheet edit expanded to %d suites; the interest Controls must stay on "
@@ -138,7 +138,7 @@ func test_the_busy_door_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_busy.gd"))
 	assert_true(suites.has("tests/test_league_busy.gd"),
 		"a busy-door edit lost its suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_league_doors.gd"),
+	assert_true(suites.has("tests/test_league_surface.gd"),
 		"a busy-door edit lost the door suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_league_chunked_work.gd"),
 		"a busy-door edit lost the chunked-work suite: %s" % JSON.stringify(suites))
