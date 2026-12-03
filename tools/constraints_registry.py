@@ -65,6 +65,8 @@ DOMAINS = {
               "oracle": "scripts/sim/match_engine/fouls_constraints.gd"},
     "conditions": {"slug": "conditions", "family": "COND",
                    "oracle": "scripts/sim/shared/conditions_constraints.gd"},
+    "stamina": {"slug": "stamina", "family": "STAM",
+                "oracle": "scripts/sim/league/stamina_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

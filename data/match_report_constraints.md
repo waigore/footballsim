@@ -52,6 +52,7 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-24 | A pack's frame times start at 0, increase, sample at 12 fps, and keep at least one frame after the goal frame. | A, B |
 | C-MATCH-25 | Over the pre-goal frames of a drawn pack, at least ceil(0.68n) bodies travel two metres, at least ceil(0.55n) show a step of 0.08 metres, and at least ceil(0.36n) still step in the last second, where n is the body count. | A, B |
 | C-MATCH-26 | Every drawn pack reaches its goal before the pack ends, with the goal frame crediting the report's scorer and the assist the request carries. | A, B |
+| C-MATCH-27 | An own-goal tag rides a goal row credited to the side that gained it, names a defender on the conceding side, is never also a penalty, any assist on it belongs to the benefiting side, and the same seed rebuilds the same tag. | A, B, C |
 
 ### Goal-clip terms
 
@@ -97,6 +98,15 @@ Tiers name the proof that owns the predicate:
   chosen player was still on, and `LeagueSeasonSim` reduces the saved score to
   the goal events it wrote. The oracle checks every played fixture's goal-event
   count against its saved score.
+- **An own goal nobody watched.** A synthetic report could draw goals and
+  penalties only, so an auto fixture could never mark an own goal the way a
+  watched night can. `MatchEvents.promote_own_goals` now tags a share of the
+  drawn goals at the watched engine's own rate: the row is a goal for the side
+  that gained it, the tagged man is a defender on the conceding side (keeper
+  included), the tag never rides a penalty, and any assist is an attacker on
+  the benefiting side. The tag is seeded per fixture, so the same seed rebuilds
+  the same mark, and it never moves the scoreline. The flag is stored in
+  `match_event.own_goal` and `goal_highlight.own_goal`.
 
 ## Plants and dispatch
 
@@ -114,7 +124,8 @@ predicates; its broken variants produce a counterexample on CI tier 2.
 
 ## Where the rules live
 
-- The report builder: `scripts/sim/league/match_events.gd`.
+- The report builder: `scripts/sim/league/match_events.gd` (the draw lives in
+  `match_event_draw.gd`, the own-goal pass in `match_event_own_goals.gd`).
 - The cup and continental legs that add extra time: `LeagueCupTie.simulate`.
 - The season loop that records the report: `LeagueSeasonSim`.
 - The report store: `scripts/data/league_report.gd`.

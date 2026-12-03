@@ -223,6 +223,7 @@ static func install_round(competition_id: String, round_id: String, position: in
 				first_date, second_date, id_prefix, season_index)
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
+	FixtureScheduler.apply(LeagueSave.current)
 	FixturesConstraints.scan("fixtures")
 
 

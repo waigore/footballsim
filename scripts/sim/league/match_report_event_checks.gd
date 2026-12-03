@@ -13,7 +13,69 @@ static func collect() -> Array:
 	found.append_array(_second_yellow())
 	found.append_array(_one_yellow())
 	found.append_array(_goal_count())
+	found.append_array(_own_goal())
 	return found
+
+
+static func _own_goal() -> Array:
+	var found: Array = []
+	var sql := "SELECT e.id, e.fixture_id, e.player_id, e.club_id, e.kind, e.own_goal, "
+	sql += "e.penalty, e.minute, f.home_club_id, f.away_club_id, "
+	sql += "COALESCE(p.club_id, '') AS player_club, COALESCE(p.role, '') AS player_role "
+	sql += "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
+	sql += "LEFT JOIN player p ON p.id = e.player_id "
+	sql += "WHERE e.kind = 'goal' AND e.own_goal = 1 LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		found.append_array(_own_goal_row(row))
+	return found
+
+
+static func _own_goal_row(row: Dictionary) -> Array:
+	var found: Array = []
+	var fixture := str(row.get("fixture_id", ""))
+	var club := str(row.get("club_id", ""))
+	var home := str(row.get("home_club_id", ""))
+	var away := str(row.get("away_club_id", ""))
+	if club != home and club != away:
+		return [breach(MatchReportConstraints.ID_OWN_GOAL,
+			"an own-goal row names a side that did not play (%s)" % fixture)]
+	if int(row.get("penalty", 0)) == 1:
+		found.append(breach(MatchReportConstraints.ID_OWN_GOAL,
+			"an own-goal row is also a penalty (%s)" % fixture))
+	var conceding := away if club == home else home
+	if str(row.get("player_club", "")) != conceding:
+		found.append(breach(MatchReportConstraints.ID_OWN_GOAL,
+			"%s does not play for the conceding side (%s)" % [
+			str(row.get("player_id", "")), fixture]))
+	elif not MatchEvents.OWN_GOAL_ROLE_SHARE.has(str(row.get("player_role", ""))):
+		found.append(breach(MatchReportConstraints.ID_OWN_GOAL,
+			"an own-goal tag names a %s, not a defender (%s)" % [
+			str(row.get("player_role", "")), fixture]))
+	var helper := PLDatabase.row(
+		"SELECT player_id FROM match_event WHERE fixture_id = ? AND minute = ? "
+		+ "AND club_id = ? AND kind = 'assist' LIMIT 1;",
+		[fixture, int(row.get("minute", 0)), club])
+	if not helper.is_empty():
+		found.append_array(_own_goal_assist(fixture, club, conceding,
+			str(row.get("player_id", "")), str(helper.get("player_id", ""))))
+	return found
+
+
+static func _own_goal_assist(fixture: String, club: String, conceding: String,
+		defender: String, helper: String) -> Array:
+	if helper == defender:
+		return [breach(MatchReportConstraints.ID_OWN_GOAL,
+			"an own-goal assist is the tagged defender (%s)" % fixture)]
+	var row := PLDatabase.row("SELECT club_id, role FROM player WHERE id = ?;", [helper])
+	if str(row.get("club_id", "")) == club:
+		if not MatchEvents.OWN_GOAL_ASSIST_SHARE.has(str(row.get("role", ""))):
+			return [breach(MatchReportConstraints.ID_OWN_GOAL,
+				"an own-goal assist is not an attacker (%s)" % fixture)]
+		return []
+	if str(row.get("club_id", "")) == conceding:
+		return [breach(MatchReportConstraints.ID_OWN_GOAL,
+			"an own-goal assist belongs to the conceding side (%s)" % fixture)]
+	return []
 
 
 static func _goal_count() -> Array:
@@ -95,8 +157,8 @@ static func _assist_scorer() -> Array:
 
 static func _selection() -> Array:
 	var found: Array = []
-	var sql := "SELECT e.fixture_id, e.player_id, e.club_id, f.home_club_id, "
-	sql += "f.away_club_id, COALESCE(p.club_id, '') AS player_club "
+	var sql := "SELECT e.fixture_id, e.player_id, e.club_id, e.kind, e.own_goal, "
+	sql += "f.home_club_id, f.away_club_id, COALESCE(p.club_id, '') AS player_club "
 	sql += "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
 	sql += "LEFT JOIN player p ON p.id = e.player_id "
 	sql += "WHERE e.kind <> ? LIMIT 4000;"
@@ -109,9 +171,18 @@ static func _selection() -> Array:
 			found.append(breach(MatchReportConstraints.ID_SELECTION,
 				"%s names a side that did not play (%s)" % [player, str(row.get("fixture_id", ""))]))
 			continue
-		if str(row.get("player_club", "")) != club:
+		var expected := club
+		if bool(row.get("own_goal", 0)):
+			if str(row.get("kind", "")) != "goal":
+				found.append(breach(MatchReportConstraints.ID_SELECTION,
+					"an own-goal flag rides a %s row (%s)" % [str(row.get("kind", "")),
+					str(row.get("fixture_id", ""))]))
+				continue
+			expected = away if club == home else home
+		if str(row.get("player_club", "")) != expected:
 			found.append(breach(MatchReportConstraints.ID_SELECTION,
-				"%s does not play for %s (%s)" % [player, club, str(row.get("fixture_id", ""))]))
+				"%s does not play for %s (%s)" % [player, expected,
+				str(row.get("fixture_id", ""))]))
 	return found
 
 

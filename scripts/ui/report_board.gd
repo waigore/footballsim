@@ -1,51 +1,43 @@
 class_name ReportBoard
 extends Control
 
-const HEADER := LeagueChrome.HEADER
+const HEADER := ReportChrome.HEADER
 
-const HEAD_SIZE := 22
-const DATE_SIZE := 10
-const CAPTION_SIZE := 10
-const HEAD_LABEL_SIZE := 10
-const NEWS_SIZE := 10
-const PLAY_SIZE := 10
-const RESULT_SIZE := 12
-const PLAY_FLOOR_W := 44.0
-const PLAY_H := 26.0
-const ROW_H := 20.0
-const CLIP_H := 40.0
-
-
-static func _bold() -> Font:
-	return UiTheme.bold()
+const HEAD_SIZE := ReportChrome.HEAD_SIZE
+const DATE_SIZE := ReportChrome.DATE_SIZE
+const CAPTION_SIZE := ReportChrome.CAPTION_SIZE
+const HEAD_LABEL_SIZE := ReportChrome.HEAD_LABEL_SIZE
+const NEWS_SIZE := ReportChrome.NEWS_SIZE
+const PLAY_SIZE := ReportChrome.PLAY_SIZE
+const RESULT_SIZE := ReportChrome.RESULT_SIZE
+const PLAY_FLOOR_W := ReportChrome.PLAY_FLOOR_W
+const PLAY_H := ReportChrome.PLAY_H
+const ROW_H := ReportChrome.ROW_H
+const CLIP_H := ReportChrome.CLIP_H
 
 
 static func head_y() -> float:
-	return HEADER + 34.0
+	return ReportChrome.head_y()
 
 
 static func date_y() -> float:
-	return ChromeRhythm.stack_y(head_y(), _bold(), HEAD_SIZE, DATE_SIZE)
+	return ReportChrome.date_y()
 
 
 static func caption_y() -> float:
-	return ChromeRhythm.stack_y(date_y(), _bold(), DATE_SIZE, CAPTION_SIZE)
+	return ReportChrome.caption_y()
 
 
 static func events_top() -> float:
-	return caption_y() + ChromeRhythm.CLEAR + 4.0
+	return ReportChrome.events_top()
 
 
 static func play_rect(line: Rect2) -> Rect2:
-	var bold := _bold()
-	var h: float = ChromeRhythm.pitch(PLAY_H, bold, PLAY_SIZE)
-	var w: float = maxf(ChromeRhythm.plate_w(play_label(false), bold, PLAY_SIZE, PLAY_FLOOR_W),
-		ChromeRhythm.plate_w(play_label(true), bold, PLAY_SIZE, PLAY_FLOOR_W))
-	return Rect2(line.end.x - w, line.position.y + (line.size.y - h) * 0.5, w, h)
+	return ReportChrome.play_rect(line)
 
 
 static func play_label(loading: bool) -> String:
-	return "%s LOADING" % ChromeRhythm.PENDING if loading else "%s PLAY" % ChromeRhythm.PLAY
+	return ReportChrome.play_label(loading)
 
 var strip := ResultEventList.new()
 var hints: DateHints = null
@@ -57,12 +49,7 @@ var _score: Label = null
 var _away: Label = null
 var _date: Label = null
 var _captions: Array = []
-var _head_labels: Array = []
-var _head_rules: Array = []
-var _notes: Array = []
-var _results: Array = []
-var _news: Array = []
-var _plays: Array = []
+var _pools := {"head_label": [], "head_rule": [], "note": [], "result": [], "play": []}
 
 
 func _init() -> void:
@@ -92,7 +79,7 @@ func settle(items: Array, vp: Vector2) -> void:
 		names.clear()
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
-	var used := {"head": 0, "result": 0, "news": 0, "play": 0, "note": 0}
+	var used := {"head": 0, "result": 0, "play": 0, "note": 0}
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
 	var strip_items: Array = []
@@ -104,19 +91,17 @@ func settle(items: Array, vp: Vector2) -> void:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
 			"league_head":
-				_head_at(used["head"], rect, item)
+				ReportRows.league_head(_leaf("head_label", used["head"], "Head", HEAD_LABEL_SIZE,
+					&"gold"), _rule(used["head"]), rect, item)
 				used["head"] += 1
 			"result":
-				_result_at(used["result"], rect, item)
+				ReportRows.result(_panel("result", used["result"]), rect, item, _interest(), names)
 				used["result"] += 1
-			"news":
-				_news_at(used["news"], rect, item)
-				used["news"] += 1
 			"play":
-				_play_at(used["play"], rect, item)
+				ReportRows.play(_panel("play", used["play"]), rect, item)
 				used["play"] += 1
 			"caption":
-				_note_at(used["note"], rect, item, true)
+				ReportRows.note(_leaf("note", used["note"], "Note", NEWS_SIZE, &"soft"), rect, item)
 				used["note"] += 1
 			"event":
 				item["ink"] = _line_ink(item)
@@ -126,28 +111,33 @@ func settle(items: Array, vp: Vector2) -> void:
 				strip_items.append(item)
 	strip.settle(strip_items, view.get("fixture", {}) if view.get("fixture", {}) is Dictionary
 		else {}, [float(places["w"]), float(places["w"])])
-	BoardPool.hide_tail(_head_labels, used["head"])
-	BoardPool.hide_tail(_head_rules, used["head"])
-	BoardPool.hide_tail(_notes, used["note"])
-	BoardPool.hide_tail(_results, used["result"])
-	BoardPool.hide_tail(_news, used["news"])
-	BoardPool.hide_tail(_plays, used["play"])
+	BoardPool.hide_tail(_pool("head_label"), used["head"])
+	BoardPool.hide_tail(_pool("head_rule"), used["head"])
+	BoardPool.hide_tail(_pool("note"), used["note"])
+	BoardPool.hide_tail(_pool("result"), used["result"])
+	BoardPool.hide_tail(_pool("play"), used["play"])
 	if names != null:
 		for zone in strip.name_zones():
 			names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 
 func _hide_header() -> void:
-	for node in [_home, _score, _away, _date]:
-		(node as Control).visible = false
+	ReportHeader.hide(_home, _score, _away, _date)
+
+
+func _settle_header() -> void:
+	ReportHeader.show(self, _home, _score, _away, _date, _captions, view, names, hints)
+
+
+func _interest() -> Dictionary:
+	return LeagueInterestMark.set_of(view.get("interests", []))
 
 
 func _line_ink(item: Dictionary) -> Color:
 	var event: Dictionary = item.get("event", {})
 	if LeagueRoundup.is_goal(event):
 		return UiTheme.color(&"gold")
-	return LeagueInterestMark.ink(LeagueInterestMark.set_of(view.get("interests", [])),
-		str(event.get("club_id", "")))
+	return LeagueInterestMark.ink(_interest(), str(event.get("club_id", "")))
 
 
 func _event_room(rect: Rect2, doors: Array) -> float:
@@ -161,153 +151,49 @@ func _event_room(rect: Rect2, doors: Array) -> float:
 	return maxf(rect.size.x - 8.0, 0.0)
 
 
-func _settle_header() -> void:
-	if not (view.get("roundup", []) as Array).is_empty():
-		return
-	var fx: Dictionary = view.get("fixture", {})
-	if fx.is_empty():
-		return
-	var bold := UiTheme.bold()
-	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var home_id := str(fx.get("home_club_id", ""))
-	var away_id := str(fx.get("away_club_id", ""))
-	var home_name := str(fx.get("home_name", ""))
-	var hx := 24.0
-	_show_name(_home, home_name, hx, head_y(), interest, home_id)
-	hx += InterestNames.width(bold, home_name, HEAD_SIZE) + 10.0
-	var score := "%d – %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
-	if int(fx.get("pens_home", -1)) >= 0:
-		score += "  (%d–%d PENS)" % [int(fx.get("pens_home", 0)), int(fx.get("pens_away", 0))]
-	WikiText.fill(_score, score, Vector2(hx, head_y()), maxf(size.x - hx, 0.0))
-	_score.visible = true
-	hx += InterestNames.width(bold, score, HEAD_SIZE) + 10.0
-	_show_name(_away, str(fx.get("away_name", "")), hx, head_y(), interest, away_id)
-	var date := str(view.get("day", ""))
-	var label := FixtureCalendar.day_label(date)
-	if str(fx.get("result_kind", "")) != "":
-		label = MatchFloor.label(str(fx.get("result_kind", "")))
-	WikiText.fill(_date, label, Vector2(24.0, date_y()), maxf(size.x - 48.0, 0.0))
-	_date.visible = true
-	if date != "" and hints != null:
-		hints.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, date_y()), DATE_SIZE), date)
-	var places := LeagueReportSheet.columns(size)
-	var pairs := [["home_x", "home_club_id", "home_name"], ["away_x", "away_club_id", "away_name"]]
-	for i in range(2):
-		var pair: Array = pairs[i]
-		var x := float(places[pair[0]])
-		var club := str(fx.get(pair[1], ""))
-		var caption: String = LeagueColumns.fit_name(str(fx.get(pair[2], "")), bold,
-			CAPTION_SIZE, float(places["w"]))
-		var cap := _captions[i] as Label
-		cap.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, club))
-		WikiText.fill(cap, caption, Vector2(x, caption_y()), float(places["w"]))
-		cap.visible = true
-		if names != null:
-			names.add(InterestNames.strip(bold, caption, x, caption_y(), CAPTION_SIZE), club)
+func _leaf(kind: String, index: int, node_name: String, px: int, ink: StringName) -> Label:
+	return BoardPool.leaf(_pool(kind), self, index, node_name, ChromeDensity.read_size(px), true, ink)
 
 
-func _show_name(label: Label, text: String, x: float, baseline: float, interest: Dictionary,
-		club: String) -> void:
-	label.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, club))
-	WikiText.fill(label, text, Vector2(x, baseline), maxf(size.x - x, 0.0))
-	label.visible = true
-	if names != null:
-		names.add(InterestNames.strip(UiTheme.bold(), text, x, baseline, HEAD_SIZE), club)
-
-
-func _head_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var text: String = LeagueExtra.league_head_text(str(item.get("competition", "")),
-		int(item.get("matchday", 1)), str(item.get("stage", "")))
-	var bold := UiTheme.bold()
-	var label := BoardPool.leaf(_head_labels, self, index, "Head",
-		ChromeDensity.read_size(HEAD_LABEL_SIZE), true, &"gold")
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	var base: float = rect.position.y + ChromeRhythm.ascent(bold, HEAD_LABEL_SIZE) + 2.0
-	WikiText.fill(label, text, Vector2(rect.position.x, base), maxf(rect.size.x, 0.0))
-	label.visible = true
-	var rule := BoardPool.rule(_head_rules, self, index, "HeadRule")
-	var width := InterestNames.width(bold, text, HEAD_LABEL_SIZE)
-	rule.position = Vector2(rect.position.x + width + 10.0,
-		base + ChromeRhythm.descent(bold, HEAD_LABEL_SIZE) + 2.0)
-	rule.size = Vector2(maxf(rect.size.x - width - 10.0, 0.0), 1.0)
+func _rule(index: int) -> Panel:
+	var rule := BoardPool.pool(_pool("head_rule"), self, index, "HeadRule", _build_rule)
 	rule.visible = true
+	return rule
 
 
-func _result_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := BoardPool.at(BoardPool.pool(_results, self, index, "Result", _build_result),
-		rect, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"))
-	var fx := LeagueReportCompact.block_fixture(item["report"])
-	var bold := UiTheme.bold()
-	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var place := LeagueReportCompact.cells(rect, fx, bold)
-	var home_id := str(fx.get("home_club_id", ""))
-	var away_id := str(fx.get("away_club_id", ""))
-	var base: float = ChromeRhythm.row_baseline(rect.size.y, bold, RESULT_SIZE)
-	var home := panel.get_node("Home") as Label
-	var home_x := float(place["home"]["x"]) - rect.position.x
-	var home_text := str(place["home"]["text"])
-	home.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, home_id))
-	WikiText.fill(home, home_text, Vector2(home_x, base), float(place["home"]["w"]))
-	var score := panel.get_node("Score") as Label
-	WikiText.center(score, str(place["score"]["text"]),
-		float(place["score"]["x"]) - rect.position.x, base)
-	var away := panel.get_node("Away") as Label
-	var away_text := str(place["away"]["text"])
-	var away_w := InterestNames.width(bold, away_text, RESULT_SIZE)
-	var away_x := float(place["away"]["right"]) - rect.position.x - away_w
-	away.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, away_id))
-	WikiText.fill(away, away_text, Vector2(away_x, base), away_w + 4.0)
-	if names != null:
-		names.add(InterestNames.strip(bold, home_text, rect.position.x + home_x, base,
-			RESULT_SIZE), home_id)
-		names.add(InterestNames.strip(bold, away_text, rect.position.x + away_x, base,
-			RESULT_SIZE), away_id)
+func _build_rule(panel: Panel) -> void:
+	var rule := ColorRect.new()
+	rule.name = "Fill"
+	rule.color = Color(1, 1, 1, 0.10)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(rule)
 
 
-func _news_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := BoardPool.at(BoardPool.texted(_news, self, index, "News",
-		ChromeDensity.read_size(NEWS_SIZE), true, &"gold"), rect,
-		UiTheme.color(&"panel"), 5, UiTheme.color(&"border"))
-	var label := panel.get_node("Text") as Label
-	var bold := UiTheme.bold()
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	var room := ChromeRhythm.room(rect)
-	var text: String = ChromeRhythm.fit(str((item["news"] as Dictionary).get("headline", "")),
-		bold, NEWS_SIZE, room.x)
-	WikiText.fill(label, text, Vector2(ChromeRhythm.INSET_X,
-		ChromeRhythm.row_baseline(rect.size.y, bold, NEWS_SIZE)), room.x)
+func _panel(kind: String, index: int) -> Panel:
+	return BoardPool.pool(_pool(kind), self, index, _node_name(kind), _build_callable(kind))
 
 
-func _play_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := BoardPool.at(BoardPool.texted(_plays, self, index, "Play",
-		ChromeDensity.read_size(PLAY_SIZE), true, &"gold"), rect,
-		UiTheme.color(&"panel_light"), 6, Color(UiTheme.color(&"gold"), 0.55))
-	var label := panel.get_node("Text") as Label
-	var bold := UiTheme.bold()
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	var text: String = ChromeRhythm.chip("PLAY", bold, PLAY_SIZE, rect,
-		ChromeRhythm.mark("pending" if bool(item.get("loading", false)) else "play"))
-	WikiText.center(label, text, rect.size.x * 0.5,
-		ChromeRhythm.row_baseline(rect.size.y, bold, PLAY_SIZE))
+func _pool(kind: String) -> Array:
+	return _pools[kind] as Array
 
 
-func _note_at(index: int, rect: Rect2, item: Dictionary, caption: bool) -> void:
-	var label := BoardPool.leaf(_notes, self, index, "Note",
-		ChromeDensity.read_size(NEWS_SIZE), true, &"soft")
-	var font: Font = UiTheme.bold() if caption else UiTheme.medium()
-	label.add_theme_color_override("font_color",
-		UiTheme.color(&"gold") if caption else UiTheme.color(&"soft"))
-	var base: float = rect.position.y + ChromeRhythm.ascent(font, NEWS_SIZE) + 2.0
-	WikiText.fill(label, ChromeRhythm.fit(str(item.get("label", "")), font, NEWS_SIZE,
-		maxf(rect.size.x, 0.0)), Vector2(rect.position.x, base), maxf(rect.size.x, 0.0))
-	label.visible = true
+func _node_name(kind: String) -> String:
+	return "Result" if kind == "result" else "Play"
+
+
+func _build_callable(kind: String) -> Callable:
+	return _build_result if kind == "result" else _build_play
 
 
 func _build_result(panel: Panel) -> void:
 	WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
-	WikiText.label(panel, "Home", ChromeDensity.read_size(RESULT_SIZE), true,
-		UiTheme.color(&"text"))
-	WikiText.label(panel, "Score", ChromeDensity.read_size(RESULT_SIZE), true,
-		UiTheme.color(&"text"))
-	WikiText.label(panel, "Away", ChromeDensity.read_size(RESULT_SIZE), true,
-		UiTheme.color(&"text"))
+	for part in ["Home", "Score", "Away"]:
+		WikiText.label(panel, part, ChromeDensity.read_size(RESULT_SIZE), true,
+			UiTheme.color(&"text"))
+
+
+func _build_play(panel: Panel) -> void:
+	WikiText.style_panel(panel, UiTheme.color(&"panel_light"), 6,
+		Color(UiTheme.color(&"gold"), 0.55), 1)
+	WikiText.label(panel, "Text", ChromeDensity.read_size(PLAY_SIZE), true,
+		UiTheme.color(&"gold"))

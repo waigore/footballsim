@@ -50,6 +50,7 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
 	PLDatabase.transaction("COMMIT;")
+	FixtureScheduler.apply(save)
 	FixturesConstraints.scan("fixtures")
 	return true
 

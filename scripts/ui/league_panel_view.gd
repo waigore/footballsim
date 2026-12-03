@@ -85,15 +85,8 @@ func _build() -> void:
 
 
 func _label(node_name: String, px: int, ink: Color, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
+	var label := WikiText.label(self, node_name, px, bold, ink)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", ink)
-	add_child(label)
 	return label
 
 

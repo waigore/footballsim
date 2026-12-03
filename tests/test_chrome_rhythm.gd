@@ -7,6 +7,9 @@ const TALL := Vector2(2560, 1440)
 const VIEWPORTS := [DESKTOP, PHONE, TALL]
 const CHROME_SCRIPTS := [
 	"res://scripts/ui/report_board.gd",
+	"res://scripts/ui/report_rows.gd",
+	"res://scripts/ui/report_header.gd",
+	"res://scripts/ui/report_chrome.gd",
 	"res://scripts/ui/table_board.gd",
 	"res://scripts/ui/system_board.gd",
 	"res://scripts/ui/sheet_row.gd",
@@ -57,21 +60,21 @@ func test_the_numeric_floors_are_the_ones_the_rule_names() -> void:
 func test_the_report_header_bands_never_collide() -> void:
 	var bold := _bold()
 	for vp in VIEWPORTS:
-		var head := ReportBoard.head_y()
-		var date := ReportBoard.date_y()
-		var caption := ReportBoard.caption_y()
-		var events := ReportBoard.events_top()
+		var head := ReportChrome.head_y()
+		var date := ReportChrome.date_y()
+		var caption := ReportChrome.caption_y()
+		var events := ReportChrome.events_top()
 		var air := ChromeRhythm.CLEAR
-		assert_gte(ChromeRhythm.top(bold, ReportBoard.DATE_SIZE, date)
-			- ChromeRhythm.bottom(bold, ReportBoard.HEAD_SIZE, head), air,
+		assert_gte(ChromeRhythm.top(bold, ReportChrome.DATE_SIZE, date)
+			- ChromeRhythm.bottom(bold, ReportChrome.HEAD_SIZE, head), air,
 			"the match date sits on the scoreline's glyph box at %s" % vp)
-		assert_gte(ChromeRhythm.top(bold, ReportBoard.CAPTION_SIZE, caption)
-			- ChromeRhythm.bottom(bold, ReportBoard.DATE_SIZE, date), air,
+		assert_gte(ChromeRhythm.top(bold, ReportChrome.CAPTION_SIZE, caption)
+			- ChromeRhythm.bottom(bold, ReportChrome.DATE_SIZE, date), air,
 			"the club captions sit on the match date at %s" % vp)
-		assert_gte(events - ChromeRhythm.bottom(bold, ReportBoard.CAPTION_SIZE, caption), air,
+		assert_gte(events - ChromeRhythm.bottom(bold, ReportChrome.CAPTION_SIZE, caption), air,
 			"the event column starts on the club caption at %s" % vp)
-		assert_gte(ChromeRhythm.top(bold, ReportBoard.CAPTION_SIZE, caption),
-			ChromeRhythm.bottom(bold, ReportBoard.HEAD_SIZE, head) + air,
+		assert_gte(ChromeRhythm.top(bold, ReportChrome.CAPTION_SIZE, caption),
+			ChromeRhythm.bottom(bold, ReportChrome.HEAD_SIZE, head) + air,
 			"the caption band still collides at %s" % vp)
 
 
@@ -91,7 +94,7 @@ func test_the_report_event_pitch_leaves_the_label_its_own_air() -> void:
 		var cols := _columns(sheet.layout(vp, _report_view(false)))
 		assert_eq((cols["home"] as Array).size(), 1, "the home column lost its row at %s" % vp)
 		assert_eq((cols["away"] as Array).size(), 1, "the away column lost its row at %s" % vp)
-		var label_box := ChromeRhythm.box_h(bold, ReportBoard.RESULT_SIZE)
+		var label_box := ChromeRhythm.box_h(bold, ReportChrome.RESULT_SIZE)
 		var pitch: float = LeagueReportSheet.row_h()
 		assert_gte(pitch, label_box + ChromeRhythm.ROW_PAD,
 			"the event pitch is shorter than its label plus air at %s" % vp)
@@ -117,7 +120,7 @@ func test_a_tall_column_keeps_its_rows_apart() -> void:
 	for vp in VIEWPORTS:
 		var rows: Array = _columns(sheet.layout(vp, view))["home"]
 		assert_eq(rows.size(), 3, "a stacked column lost a row at %s" % vp)
-		var label_box := ChromeRhythm.box_h(bold, ReportBoard.RESULT_SIZE)
+		var label_box := ChromeRhythm.box_h(bold, ReportChrome.RESULT_SIZE)
 		for i in range(1, rows.size()):
 			var gap: float = (rows[i] as Rect2).position.y - (rows[i - 1] as Rect2).end.y
 			assert_gte(gap, 0.0, "event rows %d and %d overlap at %s" % [i - 1, i, vp])
@@ -145,28 +148,28 @@ func test_the_play_door_holds_its_label_inside_its_plate() -> void:
 		var plate: Rect2 = doors[0]
 		var line: Rect2 = rows[0]
 		assert_true(line.encloses(plate), "the play door left its row at %s" % vp)
-		assert_gte(line.size.y, ChromeRhythm.box_h(bold, ReportBoard.RESULT_SIZE)
+		assert_gte(line.size.y, ChromeRhythm.box_h(bold, ReportChrome.RESULT_SIZE)
 			+ ChromeRhythm.ROW_PAD, "the clip row crushed its own label at %s" % vp)
 		for loading in [false, true]:
-			var label: String = ReportBoard.play_label(loading)
-			assert_true(ChromeRhythm.inscribed(label, bold, ReportBoard.PLAY_SIZE, plate),
+			var label: String = ReportChrome.play_label(loading)
+			assert_true(ChromeRhythm.inscribed(label, bold, ReportChrome.PLAY_SIZE, plate),
 				"the play door's %s label overflows its plate at %s: %.1f in %.1f" % [
-					label, vp, _style(label, bold, ReportBoard.PLAY_SIZE),
+					label, vp, _style(label, bold, ReportChrome.PLAY_SIZE),
 					ChromeRhythm.room(plate).x])
-		assert_true(ChromeRhythm.legible(bold, ReportBoard.play_label(false)),
+		assert_true(ChromeRhythm.legible(bold, ReportChrome.play_label(false)),
 			"the play door paints a glyph the chrome font does not carry")
 
 
 func test_the_play_door_is_measured_around_its_label_not_a_fixed_width() -> void:
 	var bold := _bold()
-	var label: String = ReportBoard.play_label(false)
-	var plate: Rect2 = ReportBoard.play_rect(Rect2(24.0, 100.0, 700.0, 20.0))
+	var label: String = ReportChrome.play_label(false)
+	var plate: Rect2 = ReportChrome.play_rect(Rect2(24.0, 100.0, 700.0, 20.0))
 	assert_almost_eq(plate.size.x,
-		maxf(maxf(_style(label, bold, ReportBoard.PLAY_SIZE),
-			_style(ReportBoard.play_label(true), bold, ReportBoard.PLAY_SIZE))
-			+ ChromeRhythm.INSET_X * 2.0, ReportBoard.PLAY_FLOOR_W), 0.01,
+		maxf(maxf(_style(label, bold, ReportChrome.PLAY_SIZE),
+			_style(ReportChrome.play_label(true), bold, ReportChrome.PLAY_SIZE))
+			+ ChromeRhythm.INSET_X * 2.0, ReportChrome.PLAY_FLOOR_W), 0.01,
 		"the play door's width is not its widest label plus the control inset")
-	assert_gte(plate.size.y, ChromeRhythm.box_h(bold, ReportBoard.PLAY_SIZE) + ChromeRhythm.ROW_PAD,
+	assert_gte(plate.size.y, ChromeRhythm.box_h(bold, ReportChrome.PLAY_SIZE) + ChromeRhythm.ROW_PAD,
 		"the play door's height is under its label plus air")
 
 
@@ -186,15 +189,18 @@ func test_a_competition_head_keeps_its_rule_clear_of_its_text() -> void:
 	var bold := _bold()
 	for vp in VIEWPORTS:
 		sheet.layout(vp, _report_view(false))
-		for i in range(sheet.board._head_labels.size()):
-			var label := sheet.board._head_labels[i] as Label
+		var labels: Array = sheet.board._pools["head_label"]
+		var rules: Array = sheet.board._pools["head_rule"]
+		for i in range(labels.size()):
+			var label := labels[i] as Label
 			if not label.visible:
 				continue
-			var rule := sheet.board._head_rules[i] as ColorRect
+			var rule := rules[i] as Panel
 			assert_true(rule.visible, "a competition head lost its rule at %s" % vp)
+			var fill := rule.get_node("Fill") as ColorRect
 			var ink_bottom: float = label.position.y + ChromeRhythm.box_h(bold,
-				ReportBoard.HEAD_LABEL_SIZE)
-			assert_lte(ink_bottom, rule.position.y,
+				ReportChrome.HEAD_LABEL_SIZE)
+			assert_lte(ink_bottom, fill.position.y,
 				"the rule cuts the head's own label at %s" % vp)
 
 
@@ -272,7 +278,7 @@ func test_every_non_match_chip_paints_a_glyph_the_chrome_font_carries() -> void:
 			"%s paints a glyph the chrome font falls back on" % path)
 	assert_true(ChromeRhythm.legible(bold, LeagueBusy.loading(LeagueBusy.CONTINUE)),
 		"a busy door still paints a fallback glyph")
-	assert_true(ChromeRhythm.legible(bold, ReportBoard.play_label(true)),
+	assert_true(ChromeRhythm.legible(bold, ReportChrome.play_label(true)),
 		"a loading play door still paints a fallback glyph")
 
 
