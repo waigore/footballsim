@@ -684,6 +684,8 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
+  # The season-scoped scheduler that postpones a colliding league fixture (#985).
+  "test_fixture_scheduler.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -3054,6 +3056,20 @@ domain = "substitutions_constraints"
 # The fixtures domain (#675): the schedule oracle and its writers.
 [[rules]]
 match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "fixtures_constraints"
+
+# The season-scoped scheduler (#985): postpones a colliding league fixture to
+# the next free midweek, keeps fixed ties put and repairs an old save on open.
+[[rules]]
+match = "scripts/sim/league/fixture_scheduler.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "scripts/sim/league/fixture_schedule_index.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tests/test_fixture_scheduler.gd*"
 domain = "fixtures_constraints"
 
 [[rules]]
