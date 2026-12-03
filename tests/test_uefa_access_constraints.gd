@@ -15,6 +15,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	LeagueSave.create("_uefa_constraints", LeagueRules.defaults(), 0, ["PL"])
 
 
 func after_all() -> void:
