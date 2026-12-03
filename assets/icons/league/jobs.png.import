@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bretj28qmtuhe"
-path="res://.godot/imported/jobs.png-61e19644b5fa62efaacaa89a6257d3a1.ctex"
+path="res://.godot/imported/jobs.png-a2ec23607a828b10f30c87cccfb648ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/league/jobs.png"
-dest_files=["res://.godot/imported/jobs.png-61e19644b5fa62efaacaa89a6257d3a1.ctex"]
+source_file="res://assets/icons/league/jobs.png"
+dest_files=["res://.godot/imported/jobs.png-a2ec23607a828b10f30c87cccfb648ab.ctex"]
 
 [params]
 
