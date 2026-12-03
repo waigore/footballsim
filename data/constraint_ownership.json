@@ -18,8 +18,9 @@
     "fouls",
     "conditions",
     "stamina",
+    "jobs",
     "league-setup",
-    "jobs"
+    "uefa-access"
   ],
   "facts": [
     {
@@ -1073,6 +1074,51 @@
     {
       "id": "C-JOB-09",
       "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-01",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-02",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-03",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-04",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-05",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-06",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-07",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-08",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-09",
+      "owner": "uefa-access",
       "cited_by": []
     },
     {

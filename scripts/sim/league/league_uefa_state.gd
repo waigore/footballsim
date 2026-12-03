@@ -10,17 +10,94 @@ static func start(season: LeagueSeason) -> void:
 
 
 static func resume(season: LeagueSeason, competition_id: String) -> void:
-	if not LeagueUefa.has_stage(competition_id, LeagueUefa.first_round(competition_id)):
-		var first := LeagueUefa.first_round(competition_id)
-		draw_stage(season, competition_id, first,
-			LeagueUefa.entrants(competition_id, first))
+	_open_first_round(season, competition_id)
+	pump(season)
+
+
+static func _open_first_round(season: LeagueSeason, competition_id: String) -> void:
+	if LeagueUefa.has_stage(competition_id, LeagueUefa.first_round(competition_id)):
 		return
-	for round_id in LeagueUefa.round_ids(competition_id):
-		if not LeagueUefa.has_stage(competition_id, round_id):
-			continue
-		if not LeagueUefa.stage_complete(competition_id, round_id):
-			continue
-		advance(season, competition_id, round_id)
+	var first := LeagueUefa.first_round(competition_id)
+	draw_stage(season, competition_id, first,
+		LeagueUefa.entrants(competition_id, first))
+
+
+static func pump(season: LeagueSeason) -> int:
+	"""Draw every round whose feeders and drop sources are complete.
+
+	A qualifying round can depend on two things at once: the feeder rounds inside
+	its own competition, and the rounds in other competitions whose losers drop
+	into it. A competition advanced one round at a time cannot satisfy that, so
+	the pump re-checks every undrawn round until nothing more can open.
+	"""
+	if season == null or season.save == null:
+		return 0
+	var drawn := 0
+	var moved := true
+	while moved:
+		moved = false
+		for cid in LeagueUefa.IDS:
+			var competition_id := str(cid)
+			for round_id in LeagueUefa.round_ids(competition_id):
+				var rid := str(round_id)
+				if rid == LeagueUefa.LEAGUE_STAGE:
+					if LeagueUefa.has_stage(competition_id, rid):
+						continue
+					if not ready_for_league_phase(competition_id):
+						continue
+					if draw_league_phase(season, competition_id):
+						drawn += 1
+						moved = true
+					continue
+				if LeagueUefa.has_stage(competition_id, rid):
+					continue
+				if not _ready(competition_id, rid):
+					continue
+				var pool := _pool_for(competition_id, rid)
+				if pool.size() < 2:
+					continue
+				if draw_stage(season, competition_id, rid, pool):
+					drawn += 1
+					moved = true
+	return drawn
+
+
+static func _ready(competition_id: String, round_id: String) -> bool:
+	var rule := LeagueUefa.round_rule(competition_id, round_id)
+	var ids := LeagueUefa.round_ids(competition_id)
+	var at := ids.find(round_id)
+	if at > 0:
+		var previous := str(ids[at - 1])
+		if LeagueUefa.has_stage(competition_id, previous) \
+				and not LeagueUefa.stage_complete(competition_id, previous):
+			return false
+	for feeder in (rule.get("feeds", []) as Array):
+		var feeder_id := str(feeder)
+		if not LeagueUefa.has_stage(competition_id, feeder_id):
+			return false
+		if not LeagueUefa.stage_complete(competition_id, feeder_id):
+			return false
+	for source in _drop_sources(competition_id, round_id):
+		if not LeagueUefa.stage_complete(str(source["competition"]), str(source["round"])):
+			return false
+	return true
+
+
+static func _drop_sources(competition_id: String, round_id: String) -> Array:
+	var out: Array = []
+	for source_cid in LeagueUefa.IDS:
+		var source_id := str(source_cid)
+		for source_round in LeagueUefa.round_ids(source_id):
+			var rid := str(source_round)
+			for drop in LeagueUefa.drops(source_id, rid):
+				var row: Dictionary = drop
+				if str(row.get("to", "")) != competition_id:
+					continue
+				if str(row.get("round", "")) != round_id:
+					continue
+				if not out.has({"competition": source_id, "round": rid}):
+					out.append({"competition": source_id, "round": rid})
+	return out
 
 
 static func advance(season: LeagueSeason, competition_id: String, round_id: String) -> void:
@@ -28,13 +105,22 @@ static func advance(season: LeagueSeason, competition_id: String, round_id: Stri
 		_seed_knockout(season, competition_id)
 		return
 	_route_drops(season, competition_id, round_id)
-	var next := LeagueUefa.after(competition_id, round_id)
-	if next == "" or LeagueUefa.has_stage(competition_id, next):
-		return
-	if next == LeagueUefa.LEAGUE_STAGE:
-		draw_league_phase(season, competition_id)
-		return
-	draw_stage(season, competition_id, next, _pool_for(competition_id, next))
+	pump(season)
+
+
+static func ready_for_league_phase(competition_id: String) -> bool:
+	for feeder in _feeder_rounds(competition_id):
+		if not LeagueUefa.has_stage(competition_id, feeder):
+			return false
+		if LeagueUefa.stage_complete(competition_id, feeder):
+			continue
+		if _pool_for(competition_id, feeder).size() >= 2:
+			return false
+	return true
+
+
+static func _feeder_rounds(competition_id: String) -> Array:
+	return LeagueUefaLeaguePhase._feeder_rounds(competition_id)
 
 
 static func _pool_for(competition_id: String, round_id: String) -> Array:

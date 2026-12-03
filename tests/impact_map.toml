@@ -1130,6 +1130,19 @@ suites = [
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
   "test_ui_europe_boards.gd",
+  "test_uefa_live_access.gd",
+]
+
+# Live UEFA coefficients and the access-list roll (#1016): the ledger, the
+# access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
+[domains.uefa_access]
+suites = [
+  "test_uefa_live_access.gd",
+  "test_uefa_coefficients.gd",
+  "test_uefa_season.gd",
+  "test_league_europe.gd",
+  "test_season_rollover.gd",
+  "test_constraint_registry.gd",
 ]
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
@@ -1629,6 +1642,13 @@ domain = "stamina_constraints"
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "stamina_constraints"
+
+# A declared rollover-step edit (#1016) belongs to the rollover domain, not the
+# stamina family it once rode. Ahead of the stamina_* rule below so a step edit
+# runs the two rollover suites instead of the eleven-suite stamina group.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "rollover_constraints"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
@@ -2743,9 +2763,41 @@ domain = "market_prize"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "market_prize"
 
+# The UEFA qualifying pump (#1016) draws the stage bracket and its drops; it
+# rides the Europe suites, not the knockout domain.
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "knockout_constraints"
+domain = "europe"
+
+# Live UEFA coefficients and access roll (#1016): ahead of the league_*
+# catch-all so the ledger and access edits stay on the access suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_pots.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_table.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/uefa_access_constraints.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_live_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_coefficients.gd*"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -2933,6 +2985,13 @@ domain = "market_arrears"
 [[rules]]
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
+
+# The repository's per-competition table read (#1016) sorts a continental
+# table by the Article 18 chain, so an edit there rides the Europe suites, not
+# the broad pl_data seed group. Ahead of the scripts/data/** catch-all.
+[[rules]]
+match = "scripts/data/pl_repository_season.gd*"
+domain = "europe"
 
 # Save schema and migrate stay on the small save domain so a market table bump
 # (shed / event) does not pull the knockout suite set past the tier-1 budget.
@@ -3503,11 +3562,12 @@ domain = "lineup_constraints"
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
 
-# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
-# clip_draw registration stays on match_report suites, not knockout.
+# The access oracle registration (#1016) on the shared dispatch. The uefa-access
+# suites prove the registration, so a dispatch edit rides them instead of the
+# match_report family. Ahead of the constraint_* seam rule.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "match_report_constraints"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"

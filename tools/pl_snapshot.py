@@ -971,6 +971,23 @@ CREATE INDEX fixture_away_idx ON fixture (away_club_id);
 CREATE INDEX fixture_comp_idx ON fixture (competition_id);
 CREATE INDEX table_comp_idx ON table_row (competition_id);
 CREATE INDEX member_comp_idx ON competition_member (competition_id);
+CREATE TABLE uefa_access_rank (
+    rank INTEGER NOT NULL, competition_id TEXT NOT NULL, round_id TEXT NOT NULL,
+    slot_index INTEGER NOT NULL, slot_kind TEXT NOT NULL, slot_detail TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (rank, competition_id, round_id, slot_index)
+);
+CREATE TABLE uefa_club_prior (
+    club_id TEXT NOT NULL, season_index INTEGER NOT NULL, coefficient REAL NOT NULL,
+    PRIMARY KEY (club_id, season_index)
+);
+CREATE TABLE uefa_association_prior (
+    association TEXT NOT NULL, season_index INTEGER NOT NULL, coefficient REAL NOT NULL,
+    clubs INTEGER NOT NULL, points REAL NOT NULL,
+    PRIMARY KEY (association, season_index)
+);
+CREATE TABLE uefa_rank_prior (
+    association TEXT PRIMARY KEY, rank INTEGER NOT NULL
+);
 """
 
 # ------------------------------------------------------------------ helpers --
@@ -1888,6 +1905,82 @@ def cmd_seed_cups(args: argparse.Namespace) -> int:
     return 0
 
 
+def reserve_clubs(snapshot: dict) -> list[dict]:
+    """Mint each association's authored reserve stubs deterministically.
+
+    A reserve stub is a real club row (identity, colours, an eleven-player squad)
+    that carries no competition membership until a gained place pulls it. It is
+    generated here rather than stored in the snapshot so the readable source
+    stays small; the ids are UUIDs from the same namespace, so a rebuild mints
+    the same club and players every time (never minted at runtime, `C-UEFA-08`).
+    """
+    import uefa_coefficients
+
+    taken_clubs = {str(c["id"]) for c in snapshot["clubs"]}
+    taken_players = {str(p["id"]) for c in snapshot["clubs"] for p in c["players"]}
+    out: list[dict] = []
+    for iso, stubs in uefa_coefficients.reserve().items():
+        entrant = _uefa_entrant_competition(iso)
+        for label, abbr, city, band in stubs:
+            club = _uefa_stub_club(entrant, iso, label, abbr, city, band)
+            club["players"] = club["players"][:15]
+            club["id"] = club_id_for(entrant, abbr, taken_clubs, iso)
+            taken_clubs.add(str(club["id"]))
+            club["reserve_stub"] = 1
+            club["preferred_formation"] = DEFAULT_FORMATION
+            club["formation_source"] = "stub"
+            for player in club["players"]:
+                minted = player_id_for("", label, str(player["name"]), taken_players)
+                player["id"] = minted
+                taken_players.add(minted)
+            out.append(club)
+    return out
+
+
+def _insert_uefa_ranking(con: sqlite3.Connection, snapshot: dict) -> None:
+    """Ship the access-by-rank table, the priors and the end-of-prior ranking."""
+    priors = UEFA_prior_rows(snapshot)
+    con.executemany(
+        "INSERT OR REPLACE INTO uefa_access_rank "
+        "VALUES (?,?,?,?,?,?)", priors["access"])
+    con.executemany(
+        "INSERT OR REPLACE INTO uefa_club_prior VALUES (?,?,?)", priors["club"])
+    con.executemany(
+        "INSERT OR REPLACE INTO uefa_association_prior VALUES (?,?,?,?,?)",
+        priors["association"])
+    con.executemany(
+        "INSERT OR REPLACE INTO uefa_rank_prior VALUES (?,?)", priors["rank"])
+
+
+def UEFA_prior_rows(snapshot: dict) -> dict:
+    """Resolve the derived ranking tables against the shipped club ids."""
+    import uefa_coefficients
+
+    by_name = {str(club.get("name", "")): str(club["id"]) for club in snapshot["clubs"]}
+    access: list[tuple] = []
+    for rank, cid, rid, index, kind, detail in uefa_coefficients.access_rows():
+        access.append((rank, cid, rid, index, kind, detail))
+    club: list[tuple] = []
+    for name, seasons in uefa_coefficients.club_priors().items():
+        club_id = by_name.get(name)
+        if club_id is None:
+            continue
+        for season, coefficient in seasons.items():
+            club.append((club_id, int(season), round(float(coefficient), 3)))
+    association: list[tuple] = []
+    for iso, seasons in uefa_coefficients.association_priors().items():
+        for season, row in seasons.items():
+            association.append((iso, int(season), round(float(row["coefficient"]), 3),
+                                int(row["clubs"]), round(float(row["points"]), 3)))
+    ranks: list[tuple] = []
+    five_year = uefa_coefficients.association_five_year(
+        uefa_coefficients.association_priors())
+    ordered = sorted(five_year, key=lambda iso: (-five_year[iso], iso))
+    for position, iso in enumerate(ordered):
+        ranks.append((iso, position + 1))
+    return {"access": access, "club": club, "association": association, "rank": ranks}
+
+
 def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: str,
                     band: int) -> dict:
     """A continental entrant's identity: no licensed squad, a playable band."""
@@ -2021,7 +2114,39 @@ def seed_uefa(snapshot: dict) -> dict:
     kept = [m for m in snapshot.get("members", [])
             if str(m.get("competition_id", "")) not in UEFA_COMPETITIONS]
     snapshot["members"] = kept + _uefa_members(snapshot)
+    _seed_uefa_reserve(snapshot)
     return snapshot
+
+
+def _seed_uefa_reserve(snapshot: dict) -> None:
+    """Author each association's reserve stubs so a gained place never mints a club.
+
+    A reserve stub is an ordinary club record below the association's current
+    entrants; it carries no competition_member row until a place is gained.
+    """
+    import uefa_coefficients
+
+    by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
+    for iso, stubs in uefa_coefficients.reserve().items():
+        entrant = _uefa_entrant_competition(iso)
+        for label, abbr, city, band in stubs:
+            if label in by_name:
+                continue
+            club = _uefa_stub_club(entrant, iso, label, abbr, city, band)
+            club["reserve_stub"] = 1
+            club["preferred_formation"] = DEFAULT_FORMATION
+            club["formation_source"] = "stub"
+            snapshot["clubs"].append(club)
+            by_name[label] = club
+
+
+def _uefa_entrant_competition(iso: str) -> str:
+    for cid, rounds in UEFA_ENTRANTS.items():
+        for entrants in rounds.values():
+            for entrant_iso, _name in entrants:
+                if entrant_iso == iso:
+                    return cid
+    return "UECL"
 
 
 def cmd_seed_uefa(args: argparse.Namespace) -> int:
@@ -2545,6 +2670,8 @@ def build_db(snapshot: dict) -> dict:
     con = sqlite3.connect(SEED_DB)
     con.executescript(SCHEMA)
     con.executemany("INSERT INTO metadata VALUES (?, ?)", meta.items())
+    reserves = reserve_clubs(snapshot)
+    all_clubs = list(snapshot["clubs"]) + reserves
     for comp in competitions:
         con.execute(
             "INSERT INTO competition (id, name, short_name, season_label, country, rules) "
@@ -2552,7 +2679,7 @@ def build_db(snapshot: dict) -> dict:
             (comp["id"], comp["name"], comp["short_name"], snapshot["season_label"],
              comp.get("country", ""), json.dumps(comp.get("rules", {}), sort_keys=True)),
         )
-    for club in snapshot["clubs"]:
+    for club in all_clubs:
         comp_id = str(club.get("competition_id", primary["id"]))
         style = club.get("style", {})
         con.execute(
@@ -2627,6 +2754,7 @@ def build_db(snapshot: dict) -> dict:
             "INSERT INTO career_stat VALUES (?,?,?,?)",
             (c["player_id"], c["matches"], c["goals"], c["assists"]),
         )
+    _insert_uefa_ranking(con, snapshot)
     con.commit()
     clubs = con.execute("SELECT COUNT(*) FROM club").fetchone()[0]
     players = con.execute("SELECT COUNT(*) FROM player").fetchone()[0]
@@ -2867,13 +2995,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
             problems.append("seed db_version does not match the snapshot; run build")
         if meta.get("schema_version") != str(SCHEMA_VERSION):
             problems.append("seed schema_version does not match the tool; run build")
-        if clubs != len(snapshot["clubs"]):
-            problems.append("club count differs from the snapshot")
+        expected_clubs = len(snapshot["clubs"]) + len(reserve_clubs(snapshot))
+        if clubs != expected_clubs:
+            problems.append("club count differs from the snapshot plus its reserve stubs")
         if sorted(comp_rows) != sorted(comps):
             problems.append("competition rows differ from the snapshot")
         if memberships < clubs + players // 2:
             problems.append("competition membership rows are missing")
-        if starters != 11 * len(snapshot["clubs"]):
+        if starters != 11 * expected_clubs:
             problems.append("every club must ship eleven starters")
         print(f"seed: {len(comp_rows)} competitions, {clubs} clubs, {players} players, "
               f"starters {starters}, metadata {meta}")

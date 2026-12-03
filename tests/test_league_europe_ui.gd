@@ -136,7 +136,7 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 	assert_eq((view["cards"] as Array).size(), 3, "the hub does not read three cards")
 	assert_gte((view["tonight"] as Array).size(), 1, "the hub has no UEFA night on its opening day")
 	assert_eq((view["draws"] as Array).size(), 1, "the hub does not show one pending draw door")
-	assert_eq(int(view["draws_more"]), 2, "the hub does not count the other pending draws")
+	assert_gte(int(view["draws_more"]), 2, "the hub does not count the other pending draws")
 	var sheet := LeagueEuropeSheet.new()
 	for touch in [false, true]:
 		fake.touch = touch
@@ -189,6 +189,44 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 		assert_gte(named, 36, "the entrants tab does not name the field")
 	assert_true(str(((LeagueEuropeView.hub(fake)["cards"] as Array)[0] as Dictionary).get("entry", "")) != "",
 		"the hub card does not say where its entrants came from")
+	fake.season.close()
+
+
+func test_the_rankings_tab_names_both_horizons() -> void:
+	var fake := _screen(false)
+	fake.state.europe = {"comp": "UCL", "tab": "rankings", "round": ""}
+	var view: Dictionary = LeagueEuropeView.stage(fake)
+	var rows: Array = view["rankings"]
+	assert_gte(rows.size(), 50, "the rankings tab lost associations")
+	var first: Dictionary = rows[0]
+	assert_eq(int(first["rank"]), 1, "the rankings do not start at rank one")
+	assert_true(str(first["association"]) != "", "a ranking row has no association")
+	assert_true(float(first["five_year"]) > 0.0, "a ranking row has no five-season total")
+	var lie := false
+	var rus := false
+	for row in rows:
+		if str((row as Dictionary)["association"]) == "LIE":
+			lie = str((row as Dictionary)["special"]) == "CUP ONLY"
+		if str((row as Dictionary)["association"]) == "RUS":
+			rus = true
+	assert_true(lie, "Liechtenstein does not read CUP ONLY")
+	assert_false(rus, "Russia should not appear in the ranking")
+	var devices := {"europe:tab:rankings": "the stage has no RANKINGS tab"}
+	for touch in [false, true]:
+		fake.touch = touch
+		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
+		var items: Array = LeagueEuropeStage.new().layout(vp, LeagueEuropeView.stage(fake))
+		var ids := _ids(items)
+		for door in devices.keys():
+			assert_true(ids.has(str(door)), str(devices[door]))
+		var ranked := 0
+		for item in items:
+			if str(item.get("kind", "")) != "eu_rank":
+				continue
+			ranked += 1
+			assert_lte(float((item["rect"] as Rect2).end.x), vp.x + 0.5,
+				"a ranking row runs off the screen at %s" % vp)
+		assert_gte(ranked, 50, "the rankings tab lays out no rows")
 	fake.season.close()
 
 

@@ -1,0 +1,79 @@
+class_name LeagueUefaTable
+extends RefCounted
+
+
+static func order(rows: Array, competition_id: String, season_index: int) -> Array:
+	if rows.is_empty():
+		return []
+	var opponents := _opponents(competition_id, rows)
+	var discipline := _discipline(competition_id, season_index)
+	var values := LeagueUefaCoefficients.club_five_year(LeagueSave.current, season_index)
+	var out: Array = rows.duplicate()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var left := str(a.get("club_id", ""))
+		var right := str(b.get("club_id", ""))
+		var chain_a := _chain(a, left, opponents, discipline, values)
+		var chain_b := _chain(b, right, opponents, discipline, values)
+		for index in range(chain_a.size()):
+			if chain_a[index] != chain_b[index]:
+				return chain_a[index] > chain_b[index]
+		return str(a.get("club_name", left)) < str(b.get("club_name", right))
+	)
+	for index in range(out.size()):
+		out[index]["position"] = index + 1
+	return out
+
+
+static func _chain(row: Dictionary, club_id: String, opponents: Dictionary,
+		discipline: Dictionary, values: Dictionary) -> Array:
+	var agg: Dictionary = opponents.get(club_id, {"points": 0, "gd": 0, "gf": 0})
+	return [
+		int(row.get("points", 0)),
+		int(row.get("gf", 0)) - int(row.get("ga", 0)),
+		int(row.get("gf", 0)),
+		int(row.get("away_gf", 0)),
+		int(row.get("won", 0)),
+		int(row.get("away_won", 0)),
+		int(agg["points"]),
+		int(agg["gd"]),
+		int(agg["gf"]),
+		int(discipline.get(club_id, 0)),
+		float(values.get(club_id, 0.0)),
+	]
+
+
+static func _opponents(competition_id: String, rows: Array) -> Dictionary:
+	var aggs: Dictionary = {}
+	for row in rows:
+		aggs[str(row.get("club_id", ""))] = {"points": 0, "gd": 0, "gf": 0}
+	for fx in PLDatabase.rows(
+			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
+			+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
+			[competition_id, LeagueUefa.LEAGUE_STAGE]):
+		var home := str(fx["home_club_id"])
+		var away := str(fx["away_club_id"])
+		_tally(aggs, home, int(fx["home_goals"]), int(fx["away_goals"]))
+		_tally(aggs, away, int(fx["away_goals"]), int(fx["home_goals"]))
+	return aggs
+
+
+static func _tally(aggs: Dictionary, club_id: String, gf: int, ga: int) -> void:
+	if not aggs.has(club_id):
+		return
+	var row: Dictionary = aggs[club_id]
+	row["gf"] = int(row["gf"]) + gf
+	row["gd"] = int(row["gd"]) + gf - ga
+	if gf > ga:
+		row["points"] = int(row["points"]) + 3
+	elif gf == ga:
+		row["points"] = int(row["points"]) + 1
+
+
+static func _discipline(competition_id: String, season_index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row in PLDatabase.rows(
+			"SELECT club_id, SUM(yellow) AS yellow, SUM(red) AS red FROM league_player_stat "
+			+ "WHERE competition_id = ? AND season_index = ? GROUP BY club_id;",
+			[competition_id, season_index]):
+		out[str(row["club_id"])] = int(row.get("yellow", 0)) + 3 * int(row.get("red", 0))
+	return out
