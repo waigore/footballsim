@@ -48,6 +48,18 @@ must not. The pick now excludes every ineligible player before any refill, so
 (`C-LINEUP-02`) can field an injured or suspended body, and only when the fit
 list is short of eleven.
 
+## Tier B calibration census
+
+`tests/test_lineup_calibration.gd` measures `C-LINEUP-09` on the shipped seed:
+for every club with a distinct catalogue second shape, it removes each
+preferred-XI starter in turn and records whether the pick leaves the preferred
+shape. Bucketing the clubs at the shipped stubbornness boundaries (bottom
+`<= 0.35`, top `>= 0.55`) shows the flexible quartile switches more than the
+middle band and the middle more than the stubborn one, the top quartile switches
+in no more than 10% of sampled fixtures, and the bottom leads the top by at least
+10 percentage points. The absolute 50%/10% target and the whole-family-out case
+are deferred to a follow-up calibration issue, not gated here.
+
 ## Plant corpus
 
 `data/lineup_plants.json` names every known-defect plant once: `name`,

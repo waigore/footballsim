@@ -66,11 +66,14 @@ static func build(season: LeagueSeason) -> Dictionary:
 
 static func _legs(season: LeagueSeason, seed: int, top_club: String, second_club: String) -> Array:
 	var out: Array = []
+	var conditions := FixtureConditions.of(int(season.rng.seed), "relegation",
+		str(season.save.current_date()))
 	var pairings := [[top_club, second_club], [second_club, top_club]]
 	for i in range(pairings.size()):
 		var home := str(pairings[i][0])
 		var away := str(pairings[i][1])
-		var model := PoissonModel.new(seed + 1301 + i * 977, home, away)
+		var model := PoissonModel.new(seed + 1301 + i * 977, home, away,
+			str(conditions["weather"]), conditions)
 		var score := model.sample()
 		out.append({
 			"leg": i + 1, "home": home, "away": away,

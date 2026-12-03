@@ -32,10 +32,7 @@ static func page(club_id: String) -> Dictionary:
 		"blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "kv", "items": [
-		["FORMATION", board.formation, true],
-		["MENTALITY", mentality(board), true],
-	]})
+	out["blocks"].append({"k": "kv", "items": shape_items(club, board)})
 	if ManagerData.has_persona(club_id):
 		out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
 		var bars: Array = []
@@ -53,6 +50,20 @@ static func page(club_id: String) -> Dictionary:
 		"accent": WikiModel.hex(club.get("color", Color.WHITE)),
 	}]})
 	return out
+
+
+static func shape_items(club: Dictionary, board: Tactics) -> Array:
+	var preferred := str(club.get("preferred_formation", ""))
+	if preferred == "" or not TeamData.is_catalogue(preferred):
+		preferred = str(club.get("formation", ""))
+	var items: Array = []
+	if preferred != "":
+		items.append(["PREFERRED", preferred, true])
+	var chosen := str(board.formation)
+	if chosen != "" and chosen != preferred:
+		items.append(["TODAY", chosen, false])
+	items.append(["MENTALITY", mentality(board), true])
+	return items
 
 
 static func mentality(board: Tactics) -> String:

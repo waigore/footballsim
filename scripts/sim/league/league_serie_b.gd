@@ -85,11 +85,13 @@ static func playout(season: LeagueSeason, competition_id: String, rules: Diction
 	var high_goals := 0
 	var low_goals := 0
 	var seed := int(season.rng.seed) + _hash("playout|" + competition_id)
+	var conditions := FixtureConditions.of(int(season.rng.seed),
+		"playout|" + competition_id, str(season.save.current_date()))
 	for i in range(2):
 		var high_home := i == 1
 		var home := str(high["club_id"]) if high_home else str(low["club_id"])
 		var away := str(low["club_id"]) if high_home else str(high["club_id"])
-		var score := LeaguePlayoffs._ninety(seed + 2063 + i * 883, home, away)
+		var score := LeaguePlayoffs._ninety(seed + 2063 + i * 883, home, away, conditions)
 		legs.append({
 			"leg": i + 1, "home": home, "away": away,
 			"home_name": _club_name(home), "away_name": _club_name(away),
@@ -159,7 +161,11 @@ static func _skipped(season: LeagueSeason, competition_id: String, seeds: Array)
 static func _preliminary(season: LeagueSeason, competition_id: String,
 		label: String, high: Dictionary, low: Dictionary) -> Dictionary:
 	var seed := _seed_of(season, competition_id, label, str(high["club_id"]), str(low["club_id"]))
-	var score := LeaguePlayoffs._ninety(seed + 1301, str(high["club_id"]), str(low["club_id"]))
+	var conditions := FixtureConditions.of(int(season.rng.seed),
+		"serie_b|%s|%s|%s|%s" % [competition_id, label, str(high["club_id"]),
+			str(low["club_id"])], str(season.save.current_date()))
+	var score := LeaguePlayoffs._ninety(seed + 1301, str(high["club_id"]),
+		str(low["club_id"]), conditions)
 	var high_goals: int = score.x
 	var low_goals: int = score.y
 	var extra_time := false
@@ -168,7 +174,7 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 	var decided := "ninety"
 	if high_goals == low_goals:
 		var et := PoissonModel.extra_time_goals(seed + 4177, str(high["club_id"]),
-			str(low["club_id"]))
+			str(low["club_id"]), conditions, str(conditions["weather"]))
 		high_extra = et.x
 		low_extra = et.y
 		high_goals += et.x
@@ -192,6 +198,9 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		label: String, high: Dictionary, low: Dictionary, equal_points: bool) -> Dictionary:
 	var seed := _seed_of(season, competition_id, label, str(high["club_id"]), str(low["club_id"]))
+	var conditions := FixtureConditions.of(int(season.rng.seed),
+		"serie_b|%s|%s|%s|%s" % [competition_id, label, str(high["club_id"]),
+			str(low["club_id"])], str(season.save.current_date()))
 	var legs: Array = []
 	var high_goals := 0
 	var low_goals := 0
@@ -201,7 +210,7 @@ static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dicti
 		var high_home := i == 1
 		var home := str(high["club_id"]) if high_home else str(low["club_id"])
 		var away := str(low["club_id"]) if high_home else str(high["club_id"])
-		var score := LeaguePlayoffs._ninety(seed + 1301 + i * 977, home, away)
+		var score := LeaguePlayoffs._ninety(seed + 1301 + i * 977, home, away, conditions)
 		var home_goals: int = score.x
 		var away_goals: int = score.y
 		var high_for: int = home_goals if high_home else away_goals
@@ -229,7 +238,7 @@ static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dicti
 		extra_time = true
 		var final_leg: Dictionary = legs[1]
 		var et := PoissonModel.extra_time_goals(seed + 4177, str(final_leg["home"]),
-			str(final_leg["away"]))
+			str(final_leg["away"]), conditions, str(conditions["weather"]))
 		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
 		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
 		final_leg["home_extra"] = et.x
