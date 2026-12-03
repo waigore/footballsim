@@ -12,8 +12,7 @@ static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 	var first: Dictionary = screen.state.roundup[0]
 	var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
 	return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
-		"filters": screen.state.report_filter, "market_news": MarketNews.digest(day),
-		"day": day, "touch": bool(screen.touch)}
+		"filters": screen.state.report_filter, "day": day, "touch": bool(screen.touch)}
 
 
 static func _card(screen: Object, state: Dictionary) -> Dictionary:

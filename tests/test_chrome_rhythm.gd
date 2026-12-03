@@ -170,31 +170,15 @@ func test_the_play_door_is_measured_around_its_label_not_a_fixed_width() -> void
 		"the play door's height is under its label plus air")
 
 
-func test_a_news_row_fits_its_headline_inside_the_row() -> void:
+func test_a_roundup_keeps_transfer_news_off_the_sheet() -> void:
 	var sheet := LeagueReportSheet.new()
-	var bold := _bold()
 	var view := {"roundup": [{"fixture": _fixture(), "events": [], "score": [2, 0],
-		"played": true}], "interests": [], "day": "2026-08-15", "touch": false,
-		"market_news": [{"headline": "Chelsea sign a striker from a rival club on deadline day",
-			"war_id": "", "deal_id": "d1"}]}
+		"played": true}], "interests": [], "day": "2026-08-15", "touch": false}
 	for vp in VIEWPORTS:
-		sheet.board.view = view
 		var items: Array = sheet.layout(vp, view)
-		var news: Array = []
 		for item in items:
-			if str(item.get("kind", "")) == "news":
-				news.append(item["rect"])
-		assert_eq(news.size(), 1, "the report lost its transfer-news row at %s" % vp)
-		var row: Rect2 = news[0]
-		for i in range(sheet.board._news.size()):
-			var panel := sheet.board._news[i] as Panel
-			if not panel.visible:
-				continue
-			var label := panel.get_node("Text") as Label
-			assert_false(label.text.is_empty(),
-				"the news row was left with no readable headline at %s" % vp)
-			assert_true(ChromeRhythm.inscribed(label.text, bold, ReportBoard.NEWS_SIZE,
-				panel.get_rect()), "the headline overflows its row at %s" % vp)
+			assert_ne(str(item.get("kind", "")), "news",
+				"RESULTS still draws transfer news at %s" % vp)
 
 
 func test_a_competition_head_keeps_its_rule_clear_of_its_text() -> void:
