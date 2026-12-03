@@ -46,8 +46,7 @@ func _roundup_view() -> Dictionary:
 	var first := _fixture(true)
 	return {"roundup": [{"fixture": first, "events": first.get("events", []),
 		"score": [2, 0], "played": true}], "interests": [], "day": "2026-08-15",
-		"market_news": [{"headline": "Chelsea sign a striker", "war_id": "",
-			"deal_id": "d1"}], "touch": false}
+		"touch": false}
 
 
 func _open(vp: Vector2, view: Dictionary) -> Array:
@@ -125,11 +124,11 @@ func test_a_roundup_row_names_both_clubs() -> void:
 			"the roundup away club has no name zone")
 
 
-func test_a_transfer_news_line_is_a_control() -> void:
-	_open(DESKTOP, _roundup_view())
-	var shown := _shown(sheet.board._news)
-	assert_eq(shown.size(), 1, "the report lost its transfer-news line")
-	assert_true(sheet.board._head_labels.is_empty(), "a news line posed as a competition head")
+func test_a_roundup_draws_no_transfer_news() -> void:
+	var items := _open(DESKTOP, _roundup_view())
+	for item in items:
+		assert_ne(str(item.get("kind", "")), "news", "RESULTS still draws transfer news")
+	assert_eq(_shown(sheet.board._news).size(), 0, "RESULTS still painted a news control")
 
 
 func test_a_goal_clip_adds_a_play_door_on_its_corner() -> void:

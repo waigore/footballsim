@@ -181,7 +181,7 @@ func test_every_item_links_to_its_deal_player_and_clubs() -> void:
 	assert_true(str(item.get("headline", "")) != "", "the item has no headline")
 
 
-func test_the_roundup_digest_never_blocks_continue() -> void:
+func test_the_day_digest_lives_on_the_transfer_hub_not_results() -> void:
 	var season := _fresh("News Digest")
 	var from := _club(0, true)
 	var to := _club(1, true)
@@ -196,17 +196,26 @@ func test_the_roundup_digest_never_blocks_continue() -> void:
 		"status": "played", "home_name": "Home", "away_name": "Away"}
 	var items: Array = LeagueReportSheet.new().layout(Vector2(1600, 900), {
 		"roundup": [{"fixture": fixture, "events": [], "score": [1, 0], "played": true}],
-		"market_news": digest, "day": DATE,
+		"day": DATE,
 	})
 	var has_continue := false
-	var has_news := false
 	for item in items:
 		if str(item["id"]) == "continue":
 			has_continue = true
-		if str(item["kind"]) == "news":
-			has_news = true
-	assert_true(has_continue, "the digest cost the roundup its CONTINUE")
-	assert_true(has_news, "the digest drew no news row")
+		assert_ne(str(item.get("kind", "")), "news", "RESULTS still draws transfer news")
+	assert_true(has_continue, "RESULTS lost CONTINUE")
+	var hub: Array = LeagueTransferSheet.new().layout(Vector2(1600, 900), {
+		"date": DATE, "windows": [], "any_open": false, "news": digest,
+		"free_agents": [], "movers": [], "wars": [], "recent_wars": [], "loans": [],
+		"touch": false,
+	})
+	var news_rows := 0
+	for item in hub:
+		if str(item.get("kind", "")) == "market_row":
+			news_rows += 1
+		if str(item.get("id", "")) == "transfer:news":
+			news_rows += 1
+	assert_gt(news_rows, 0, "the transfer hub drew no news")
 
 
 func test_the_isolated_news_run_builds_every_kind_and_repeats() -> void:
