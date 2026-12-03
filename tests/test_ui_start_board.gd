@@ -40,9 +40,9 @@ func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view())
 		var choices: Array = []
 		for item in items:
-			if str(item.get("kind", "")) == "choice":
+			if str(item.get("kind", "")) == "choice" and not bool(item.get("pinned", false)):
 				choices.append(item)
-		var shown := _shown(sheet.wizard_board._choices)
+		var shown := _shown(sheet.wizard_board.controls("choice"))
 		assert_eq(shown.size(), choices.size(), "a choice lost its Control at %s" % vp)
 		for i in range(choices.size()):
 			var rect: Rect2 = (choices[i] as Dictionary)["rect"]
@@ -53,7 +53,7 @@ func test_every_wizard_choice_lands_on_its_layout_rect() -> void:
 
 func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view({"name": "Derby"}))
-	var field := _shown(sheet.wizard_board._fields)[0] as Panel
+	var field := _shown(sheet.wizard_board.controls("field"))[0] as Panel
 	assert_eq((field.get_node("Value") as Label).text, "Derby", "the field lost its value")
 	assert_false((field.get_node("Caret") as ColorRect).visible,
 		"a resting field drew a caret")
@@ -63,16 +63,42 @@ func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 
 func test_a_domestic_cups_switch_lands_as_a_control() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
-	var switches := _shown(sheet.wizard_board._switches)
+	var switches := _shown(sheet.wizard_board.controls("switch"))
 	assert_eq(switches.size(), 1, "the England cups switch has no Control")
 	assert_true((switches[0] as Control).has_node("Track"), "the switch lost its track")
 	assert_true((switches[0] as Control).has_node("Dot"), "the switch lost its knob")
 
 
+func test_the_cups_stripe_clears_the_rounded_corners() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var panel := _shown(sheet.wizard_board.controls("switch"))[0] as Panel
+	var stripe := panel.get_node("Stripe") as ColorRect
+	assert_gte(stripe.position.y, StartBoard.STRIPE_PAD - 0.01,
+		"the cups stripe sat on the top corner")
+	assert_lte(stripe.position.y + stripe.size.y, panel.size.y - StartBoard.STRIPE_PAD + 0.01,
+		"the cups stripe sat on the bottom corner")
+	assert_lt(stripe.size.y, panel.size.y,
+		"the cups stripe still ran the full plate height")
+
+
+func test_a_choice_label_sits_on_the_row_baseline() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var shown := _shown(sheet.wizard_board.controls("choice"))
+	assert_true(not shown.is_empty(), "the wizard laid out no choice")
+	var bold := UiTheme.bold()
+	for node in shown:
+		var panel := node as Panel
+		var label := panel.get_node("Text") as Label
+		var base := label.position.y + ChromeRhythm.ascent(bold, StartBoard.CHOICE_SIZE)
+		var want := ChromeRhythm.row_baseline(panel.size.y, bold, StartBoard.CHOICE_SIZE)
+		assert_lte(absf(base - want), 0.51,
+			"choice %s left the row baseline" % label.text)
+
+
 func test_the_wizard_states_its_fixtures_and_advance_captions() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var labels: Array = []
-	for node in _shown(sheet.wizard_board._inline):
+	for node in _shown(sheet.wizard_board.controls("inline")):
 		labels.append((node as Label).text)
 	assert_true(labels.has("FIXTURES"), "the fixture-mode caption went missing")
 	assert_true(labels.has("ADVANCE"), "the advance caption went missing")
@@ -85,16 +111,16 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 			"competitions": "PL,CH", "uefa": "on"}]
 	for vp in VIEWPORTS:
 		sheet.load_layout(vp, {"saves": saves, "touch": vp == PHONE})
-		var rows := _shown(sheet.load_board._save_rows)
+		var rows := _shown(sheet.load_board.controls("save_row"))
 		assert_eq(rows.size(), saves.size(), "a save row lost its Control at %s" % vp)
-		var deletes := _shown(sheet.load_board._deletes)
+		var deletes := _shown(sheet.load_board.controls("delete"))
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
 
 
 func test_an_empty_load_sheet_names_the_menu() -> void:
 	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	var labels: Array = []
-	for node in _shown(sheet.load_board._inline):
+	for node in _shown(sheet.load_board.controls("inline")):
 		labels.append((node as Label).text)
 	var found := false
 	for text in labels:
@@ -110,9 +136,60 @@ func test_the_layer_follows_the_last_layout() -> void:
 	assert_is(sheet.start_layer(), sheet.load_board, "the load sheet did not publish its board")
 
 
+func test_the_scrolling_board_leaves_the_pinned_tail_to_the_strip() -> void:
+	for vp in [Vector2(1280, 720), Vector2(960, 540), Vector2(913, 411)]:
+		var items: Array = sheet.wizard_layout(vp, _wizard_view())
+		var tail: Array = []
+		for item in items:
+			if bool(item.get("pinned", false)):
+				tail.append(str((item as Dictionary).get("label", "")))
+		assert_gte(tail.size(), 2, "the wizard pinned no door at %s" % vp)
+		for node in _painted(sheet.wizard_board):
+			var text := ""
+			if node.has_node("Text"):
+				text = (node.get_node("Text") as Label).text
+			elif node is Label:
+				text = (node as Label).text
+			assert_false(tail.has(text), "%s rode the scroll at %s" % [text, vp])
+
+
+func test_the_pinned_tail_band_stays_out_of_the_scrolling_board() -> void:
+	var vp := Vector2(1280, 720)
+	var items: Array = sheet.wizard_layout(vp, _wizard_view())
+	assert_gte(LeagueStartSheet.bar_of(items), LeagueStartSheet.bar_h(false) * 2.0,
+		"the 720-unit wizard kept its fixture rows in the scroll")
+	assert_eq(_shown(sheet.wizard_board._buttons).size(), 0,
+		"the scrolling board painted CREATE SEASON beside the pinned bar")
+	var pinned: Array = []
+	for item in items:
+		if bool(item.get("pinned", false)):
+			pinned.append(item)
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.size = vp
+	strip.settle(pinned, vp)
+	await get_tree().process_frame
+	var bars := 0
+	for node in strip._doors:
+		if (node as Control).visible:
+			bars += 1
+	assert_eq(bars, pinned.size(), "the strip painted %d of %d pinned rows" % [bars, pinned.size()])
+	strip.queue_free()
+
+
+func _painted(board: StartBoard) -> Array:
+	var out: Array = []
+	for pool in [board._countries, board._country_rules, board._captions, board._fields,
+			board._choices, board._buttons, board._switches, board.controls("inline")]:
+		for node in pool:
+			if (node as Control).visible:
+				out.append(node)
+	return out
+
+
 func test_a_centered_label_stays_inside_its_rect() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
-	var shown := _shown(sheet.wizard_board._choices)
+	var shown := _shown(sheet.wizard_board.controls("choice"))
 	assert_true(not shown.is_empty(), "the wizard laid out no choice")
 	for node in shown:
 		var panel := node as Panel
@@ -127,3 +204,123 @@ func test_a_centered_label_stays_inside_its_rect() -> void:
 			"a centered choice label started left of its control")
 		assert_lte(ink.end.x, rect.end.x + 1.0,
 			"a centered choice label ran off its control")
+
+
+func _ink(label: Label) -> Rect2:
+	var width := UiTheme.bold().get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, label.get_theme_font_size("font_size")).x
+	return Rect2(label.position, Vector2(width, label.size.y))
+
+
+func test_the_wide_wizard_uses_more_than_two_columns() -> void:
+	var wide := Vector2(1600, 900)
+	var items: Array = sheet.wizard_layout(wide, _wizard_view())
+	var xs: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "choice" and str(item.get("id", "")).begins_with("wleague:"):
+			var x: float = (item["rect"] as Rect2).position.x
+			if not xs.has(x):
+				xs.append(x)
+	assert_gte(xs.size(), 3, "the wide wizard kept a two-column league grid")
+	assert_lte(xs.size(), LeagueStartSheet.COLS_MAX, "the wide wizard outgrew its column cap")
+	var cols := xs.size()
+	var counts: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "choice" and str(item.get("id", "")).begins_with("wleague:"):
+			counts.append(item)
+	assert_gte(counts.size(), 5, "the wide wizard lost league chips")
+	var chip_w: float = (counts[0] as Dictionary)["rect"]["size"].x
+	assert_gte(chip_w, LeagueStartSheet.CHIP_MIN - 0.5, "a wide chip fell under the minimum width")
+
+
+func test_the_narrow_wizard_keeps_its_two_column_form() -> void:
+	for vp in VIEWPORTS:
+		if vp == DESKTOP:
+			continue
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": true}))
+		var xs: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "choice" and str(item.get("id", "")).begins_with("wleague:"):
+				var x: float = (item["rect"] as Rect2).position.x
+				if not xs.has(x):
+					xs.append(x)
+		assert_eq(xs.size(), 2, "the narrow wizard lost its two-column form at %s" % vp)
+
+
+func test_the_league_heading_and_the_first_country_never_share_pixels() -> void:
+	for vp in VIEWPORTS:
+		sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
+		var head := _shown(sheet.wizard_board._captions)[0] as Label
+		var first := _shown(sheet.wizard_board._countries)[0] as Label
+		assert_eq(head.text, "LEAGUES", "the league heading went missing at %s" % vp)
+		assert_eq(first.text, "ENGLAND", "the first country heading went missing at %s" % vp)
+		assert_false(_ink(head).intersects(_ink(first)),
+			"LEAGUES stacked on ENGLAND at %s" % vp)
+		assert_lt(_ink(head).end.y, _ink(first).position.y,
+			"LEAGUES and ENGLAND shared a line at %s" % vp)
+
+
+func test_the_fixture_and_advance_captions_clear_their_chips() -> void:
+	for vp in VIEWPORTS:
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
+		var captions := {"FIXTURES": Rect2(), "ADVANCE": Rect2()}
+		var rows: Array = items.duplicate()
+		rows.append_array(sheet.wizard_board.extras)
+		for row in rows:
+			var label := str((row as Dictionary).get("label", ""))
+			if captions.has(label) and str((row as Dictionary).get("kind", "")) in ["inline", "caption"]:
+				captions[label] = (row as Dictionary)["rect"]
+		var chips: Array = []
+		for item in items:
+			var id := str(item.get("id", ""))
+			if id.begins_with("mode:") or id.begins_with("adv:"):
+				chips.append(item)
+		assert_eq(chips.size(), 4, "the wizard lost a fixture or advance chip at %s" % vp)
+		for name in captions:
+			var cap: Rect2 = captions[name]
+			assert_true(cap.size.y > 0.0, "the %s caption went missing at %s" % [name, vp])
+			for item in chips:
+				var id := str(item.get("id", ""))
+				var belongs := id.begins_with("mode:") if name == "FIXTURES" \
+					else id.begins_with("adv:")
+				var hit: Rect2 = (item as Dictionary)["rect"]
+				if belongs:
+					assert_lte(cap.end.y, hit.position.y,
+						"%s ran into %s at %s" % [name, id, vp])
+				else:
+					assert_false(cap.intersects(hit),
+						"%s overlapped %s at %s" % [name, id, vp])
+
+
+func test_the_load_list_widens_on_a_wide_viewport() -> void:
+	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
+	sheet.load_layout(PHONE, {"saves": saves, "touch": true})
+	var narrow: Rect2 = (sheet.load_board.controls("save_row")[0] as Control).get_rect()
+	sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
+	var wide: Rect2 = (sheet.load_board.controls("save_row")[0] as Control).get_rect()
+	assert_gt(wide.size.x, narrow.size.x, "the wide Load sheet kept its narrow save column")
+	assert_lte(wide.end.x, DESKTOP.x - 24.0, "a wide save row ran off the screen")
+	var delete := sheet.load_board.controls("delete")[0] as Control
+	assert_lte(delete.get_rect().end.x, wide.end.x, "the delete door ran past its save row")
+	assert_gte(delete.position.x, wide.end.x - 100.0, "the delete door left its save row")
+
+
+func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
+	for vp in VIEWPORTS:
+		sheet.wizard_layout(vp, _wizard_view())
+		var field := _shown(sheet.wizard_board._fields)[0] as Panel
+		var caption := Rect2(field.position + (field.get_node("Caption") as Label).position,
+			(field.get_node("Caption") as Label).size)
+		assert_eq((field.get_node("Caption") as Label).text, "SAVE NAME",
+			"the field lost its caption at %s" % vp)
+		assert_lte(caption.end.y, field.position.y,
+			"the name caption ran into its field at %s" % vp)
+		var leagues := _shown(sheet.wizard_board._captions)[0] as Label
+		var leagues_ink := _ink(leagues)
+		assert_false(caption.intersects(leagues_ink),
+			"the name caption stacked on the LEAGUES heading at %s" % vp)
+		var england := _shown(sheet.wizard_board._countries)[0] as Label
+		var england_ink := _ink(england)
+		assert_false(caption.intersects(england_ink),
+			"the name caption stacked on the ENGLAND heading at %s" % vp)

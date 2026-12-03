@@ -17,6 +17,8 @@ const LEGEND_SHORT := "PLAYED / TOTAL"
 
 const LEGEND_SIZE := 10
 
+const WEEKDAY_BAND := 24.0
+
 
 static func cell_pitch(vp: Vector2, touch: bool) -> float:
 	var base: float = CELL_H if vp.y < COMPACT_H else CELL_H_TALL
@@ -55,7 +57,7 @@ static func chip_rects(vp: Vector2, view: Dictionary) -> Array:
 static func grid_top(touch: bool, filters: bool = false) -> float:
 	var out: float = HEADER + 4.0 + UiChrome.TAP_H + 20.0 if touch else HEADER + 50.0
 	if filters:
-		out = maxf(out, chips_top(touch) + chip_h(touch) + 10.0)
+		out = maxf(out, chips_top(touch) + chip_h(touch) + WEEKDAY_BAND)
 	return out
 
 
@@ -123,7 +125,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"info": info, "selected": str(view.get("day", "")) == date,
 			"rect": Rect2(24.0 + float(col) * cw, top + float(row) * ch, cw - 2.0, ch - 2.0),
 		})
-	var y := top + 6.0 * ch + 10.0
+	var rows := int(ceil(float(first + count) / 7.0))
+	var y := top + float(rows) * ch + 10.0
 	var last_comp := ""
 	for fx in view.get("day_fixtures", []):
 		var comp := str(fx.get("competition_id", ""))

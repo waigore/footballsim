@@ -4,17 +4,35 @@ extends "res://scripts/sim/match_engine/match_engine_squad.gd"
 func attacking_dir(t: int) -> int:
 	return teams[t]["dir"]
 
+func pitch_x(t: int, attacking_x_pos: float) -> float:
+	if attacking_dir(t) == 1:
+		return attacking_x_pos
+	return L - attacking_x_pos
+
 func own_goal_pos(t: int) -> Vector2:
-	return Vector2(0.0 if teams[t]["dir"] == 1 else L, W * 0.5)
+	return Vector2(pitch_x(t, 0.0), W * 0.5)
 
 func target_goal_pos(t: int) -> Vector2:
-	return Vector2(L if teams[t]["dir"] == 1 else 0.0, W * 0.5)
+	return Vector2(pitch_x(t, L), W * 0.5)
+
+func penalty_spot_pos(t: int) -> Vector2:
+	return Vector2(pitch_x(t, L - PEN_D), W * 0.5)
+
+func goal_kick_pos(t: int) -> Vector2:
+	return Vector2(pitch_x(t, 5.5), W * 0.5)
+
+func defending_team(at_ball: Vector2) -> int:
+	var own_end := 0.0 if at_ball.x <= L * 0.5 else L
+	for t in range(2):
+		if is_equal_approx(own_goal_pos(t).x, own_end):
+			return t
+	return -1
 
 
-func line_save_chance(gk: Player, defending_team: int, cross_y: float, speed: float) -> float:
+func line_save_chance(gk: Player, side: int, cross_y: float, speed: float) -> float:
 	if gk == null or gk.sent_off:
 		return 0.0
-	var gpos := Vector2(own_goal_pos(defending_team).x, cross_y)
+	var gpos := Vector2(own_goal_pos(side).x, cross_y)
 	var gd: float = gk.pos.distance_to(gpos)
 	var reach: float = AttrKeeper.dive_reach(gk) + 1.05
 	if gd >= reach + 3.2:
@@ -23,22 +41,20 @@ func line_save_chance(gk: Player, defending_team: int, cross_y: float, speed: fl
 	return clampf(save_p, 0.18, 0.985)
 
 func to_world(t: int, norm: Vector2) -> Vector2:
-	if teams[t]["dir"] == 1:
-		return Vector2(norm.x * L, norm.y * W)
-	return Vector2((1.0 - norm.x) * L, norm.y * W)
+	return Vector2(pitch_x(t, norm.x * L), norm.y * W)
 
 func to_norm(t: int, world: Vector2) -> Vector2:
-	if teams[t]["dir"] == 1:
-		return Vector2(world.x / L, world.y / W)
-	return Vector2(1.0 - world.x / L, world.y / W)
+	return Vector2(attacking_x(t, world) / L, world.y / W)
 
 func attacking_x(t: int, world: Vector2) -> float:
-	return world.x if teams[t]["dir"] == 1 else L - world.x
+	if attacking_dir(t) == 1:
+		return world.x
+	return L - world.x
 
-func in_penalty_box(pos: Vector2, defending_team: int) -> bool:
-	if teams[defending_team]["dir"] == 1:
-		return pos.x <= BOX_D and absf(pos.y - W * 0.5) <= BOX_W * 0.5
-	return pos.x >= L - BOX_D and absf(pos.y - W * 0.5) <= BOX_W * 0.5
+func in_penalty_box(pos: Vector2, side: int) -> bool:
+	if absf(pos.y - W * 0.5) > BOX_W * 0.5:
+		return false
+	return attacking_x(side, pos) <= BOX_D
 
 func is_attacking_third(t: int, pos: Vector2) -> bool:
 	var ax = attacking_x(t, pos)

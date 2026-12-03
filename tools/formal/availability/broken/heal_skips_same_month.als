@@ -7,8 +7,8 @@ module availability_broken_heal_skips_same_month
 sig Absence {}
 
 sig Heal {
-  before: set Absence,
-  after: set Absence,
+  beforeTick: set Absence,
+  afterTick: set Absence,
   stale: set Absence
 }
 

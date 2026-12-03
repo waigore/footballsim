@@ -265,6 +265,7 @@ static func _boundary_breaches() -> Array:
 			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_NO_STRANDED,
 				"%s's surviving suspension has no fixture to serve it (%s)"
 				% [player_id, competition]))
+	found.append_array(AvailabilityBoundarySnapshot.carried_breaches())
 	return found
 
 

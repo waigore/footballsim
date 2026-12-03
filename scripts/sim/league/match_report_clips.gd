@@ -50,6 +50,8 @@ static func _motion_checks(frames: Array, goal_frame: int) -> Array:
 	var stepped := 0
 	var still_last := 0
 	var last := goal_frame
+	var window := maxi(1, int(round(1.0 / SAMPLE_DT)))
+	var start := maxi(1, last - window + 1)
 	for i in range(n):
 		var base := player_at(frames[0], i)
 		var far := 0.0
@@ -62,8 +64,10 @@ static func _motion_checks(frames: Array, goal_frame: int) -> Array:
 			travelled += 1
 		if step >= 0.08:
 			stepped += 1
-		var tail := player_at(frames[last], i).distance_to(player_at(frames[last - 1], i))
-		if tail >= 0.02:
+		var tail := 0.0
+		for f in range(start, last + 1):
+			tail = maxf(tail, player_at(frames[f], i).distance_to(player_at(frames[f - 1], i)))
+		if tail >= 0.08:
 			still_last += 1
 	var found: Array = []
 	if travelled < int(ceil(0.68 * float(n))):

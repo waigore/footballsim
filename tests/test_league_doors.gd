@@ -86,9 +86,11 @@ func test_enter_continues_the_hub_and_escape_walks_it_back() -> void:
 	screen.click("table")
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
 	assert_true(screen.key(KEY_ESCAPE), "Esc was not taken on a reading")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "Esc did not return to the hub")
 
 	assert_true(screen.key(KEY_BACKSPACE), "Backspace was not taken on the hub")
+	LeagueBusy.tick(screen)
 	assert_true(screen.visible, "BACK at the root closed the season")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
 	screen.pages.close()
@@ -114,10 +116,13 @@ func test_the_pose_doors_move_the_surface_between_its_sheets() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "the podium door did not open the podium")
 
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "BACK did not return to the calendar")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "BACK did not return to the table")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
 	assert_true(screen.visible, "BACK at the root closed the surface")
 	screen.click("")
@@ -315,8 +320,10 @@ func test_the_panel_doors_jump_pose_and_bind_the_table() -> void:
 
 func test_deleting_the_open_save_unloads_it_first() -> void:
 
-	var throwaway := LeagueSeason.create("Doors Throwaway", "generated", "fixture_days", SEED + 1)
-	assert_not_null(throwaway, "the throwaway season was not created")
+	var copy_slug := season.save.write_copy("Doors Throwaway")
+	assert_true(copy_slug != "", "the throwaway save was not written")
+	var throwaway := LeagueSeason.open(copy_slug)
+	assert_not_null(throwaway, "the throwaway season was not opened")
 	screen.season = throwaway
 	screen.mode = LeagueScreen.MODE_LOAD
 	screen.state.saves = LeagueSaveCatalog.list()

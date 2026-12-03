@@ -72,6 +72,7 @@ func test_back_at_the_root_is_disabled_and_never_leaves_the_season() -> void:
 	assert_false(door.is_empty(), "the root has no BACK door")
 	assert_true(bool(door.get("disabled", false)), "the root BACK door is not disabled")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_true(screen.visible, "pressing the disabled BACK door left the season")
 
 func test_a_panel_jump_pushes_a_page_and_back_undoes_it() -> void:
@@ -84,9 +85,11 @@ func test_a_panel_jump_pushes_a_page_and_back_undoes_it() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the calendar did not open")
 	assert_eq(screen.nav.depth(), 2, "the calendar did not leave a page behind")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "BACK did not return to the table")
 	assert_eq(screen.nav.depth(), 1, "BACK did not pop one page")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
 	assert_eq(screen.nav.depth(), 0, "the root still holds a page")
 
@@ -107,9 +110,11 @@ func test_the_calendar_day_and_stats_are_pages_of_their_own() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "Stats did not open")
 
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "BACK did not return to the calendar")
 	assert_eq(screen.state.day, date, "the calendar forgot its day")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the calendar's page was lost")
 
 func test_a_report_returns_to_the_page_that_opened_it() -> void:
@@ -139,6 +144,7 @@ func test_a_report_returns_to_the_page_that_opened_it() -> void:
 	screen.click(day)
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a matchday did not open its roundup")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "BACK did not return to Stats")
 
 	screen.mode = LeagueScreen.MODE_HUB
@@ -146,6 +152,7 @@ func test_a_report_returns_to_the_page_that_opened_it() -> void:
 	screen.pages.show_report(played)
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the report did not open")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
 
 func test_the_system_sheet_returns_to_the_page_it_covered() -> void:
@@ -155,6 +162,7 @@ func test_the_system_sheet_returns_to_the_page_it_covered() -> void:
 	screen.click("system")
 	assert_eq(screen.mode, LeagueScreen.MODE_SYSTEM, "System did not open over the calendar")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR,
 		"BACK from System did not return to the page it covered")
 
@@ -162,8 +170,10 @@ func test_the_system_sheet_returns_to_the_page_it_covered() -> void:
 	screen.click("sys:load")
 	assert_eq(screen.mode, LeagueScreen.MODE_LOAD, "Load did not open over the season")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_SYSTEM, "BACK from Load did not return to System")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "BACK from System lost the calendar")
 
 func test_main_menu_leaves_the_season_and_clears_the_history() -> void:
@@ -171,6 +181,7 @@ func test_main_menu_leaves_the_season_and_clears_the_history() -> void:
 	screen.click("table")
 	assert_eq(screen.nav.depth(), 1, "the table left no page")
 	screen.click("back")
+	LeagueBusy.tick(screen)
 	screen.click("system")
 	screen.click("sys:menu")
 	assert_false(screen.visible, "MAIN MENU left the season on screen")

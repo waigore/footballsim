@@ -7,9 +7,9 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 		return
 	_note_penalty_clear()
 	if kind == "goal_kick":
-		pos = Vector2(5.5 if teams[team]["dir"] == 1 else L - 5.5, W * 0.5)
+		pos = goal_kick_pos(team)
 	elif kind == "penalty":
-		pos = Vector2(L - PEN_D if teams[team]["dir"] == 1 else PEN_D, W * 0.5)
+		pos = penalty_spot_pos(team)
 	phase = "restart"
 	possession_team = team
 	possession_loose = false
@@ -83,7 +83,7 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 
 
 func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
-	var dir: int = teams[team]["dir"]
+	var dir: int = attacking_dir(team)
 	for q in players:
 		if q.sent_off:
 			continue
@@ -128,7 +128,7 @@ func _update_restart(dt: float) -> void:
 		taker.target = stand
 		taker.speed_scale = 1.0
 		if restart["type"] == "penalty":
-			taker.target = restart["pos"] + Vector2(-teams[taker.team]["dir"] * 2.2, 0)
+			taker.target = restart["pos"] + Vector2(-attacking_dir(taker.team) * 2.2, 0)
 			taker.pos = taker.target
 
 	if restart["type"] == "corner":
@@ -189,9 +189,9 @@ func _execute_restart() -> void:
 	MatchPhaseConstraints.audit("play", self)
 	match kind:
 		"kickoff":
-			var mate = _nearest_teammate_to(taker.pos + Vector2(-teams[team]["dir"] * 6.0, 0.0), team, false, taker.id)
+			var mate = _nearest_teammate_to(taker.pos + Vector2(-attacking_dir(team) * 6.0, 0.0), team, false, taker.id)
 			if mate != null:
-				pass_ball(taker, mate.pos + Vector2(-teams[team]["dir"] * 2.0, rng.randf_range(-1.0, 1.0)))
+				pass_ball(taker, mate.pos + Vector2(-attacking_dir(team) * 2.0, rng.randf_range(-1.0, 1.0)))
 			else:
 				_claim_ball(taker)
 		"throw_in":
@@ -213,7 +213,7 @@ func _execute_restart() -> void:
 		"corner":
 			var target = Vector2(L - 7.5 if restart["pos"].x > L * 0.5 else 7.5, _corner_aim(team) + rng.randf_range(-1.5, 1.5))
 			var short: bool = manager != null and manager.tactics_for(team).corner_routine() == "short"
-			var near = _nearest_teammate_to(restart["pos"] + Vector2(-teams[team]["dir"] * 6.0, 0.0), team, false, taker.id)
+			var near = _nearest_teammate_to(restart["pos"] + Vector2(-attacking_dir(team) * 6.0, 0.0), team, false, taker.id)
 			if short and near != null:
 				pass_ball(taker, near.pos, false, near, "pass", false)
 			else:
@@ -230,12 +230,12 @@ func _execute_restart() -> void:
 			if d < 27.0 and opponent_goal_angle(taker) > 0.16 and rng.randf() < shoot_p:
 				shoot_ball(taker, rng.randf_range(-2.6, 2.6), rng.randf_range(0.4, 1.9), 1.0, "freekick")
 			elif d < 45.0 and absf(taker.pos.y - W * 0.5) > 12.0:
-				var target = Vector2(goal.x - teams[team]["dir"] * 8.0, W * 0.5 + rng.randf_range(-3.0, 3.0))
+				var target = Vector2(goal.x - attacking_dir(team) * 8.0, W * 0.5 + rng.randf_range(-3.0, 3.0))
 				pass_ball(taker, target, true, null, "cross")
 			else:
 				var mate = _best_short_outlet(team, taker)
 				if mate != null:
-					pass_ball(taker, mate.pos + Vector2(teams[team]["dir"] * 3.0, 0.0), false, mate)
+					pass_ball(taker, mate.pos + Vector2(attacking_dir(team) * 3.0, 0.0), false, mate)
 				else:
 					_claim_ball(taker)
 		"penalty":
@@ -297,7 +297,7 @@ func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
 	clear_ball(p, landing, mark_offside)
 
 func _clear_long(taker: Player, team: int) -> void:
-	var aim = Vector2(L * 0.5 + teams[team]["dir"] * 12.0, W * 0.5 + rng.randf_range(-16.0, 16.0))
+	var aim = Vector2(L * 0.5 + attacking_dir(team) * 12.0, W * 0.5 + rng.randf_range(-16.0, 16.0))
 	keeper_clear(taker, aim, false)
 
 

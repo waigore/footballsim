@@ -40,6 +40,8 @@ static func from_team(data: Dictionary, profile: Dictionary = {}) -> Tactics:
 	var style: Dictionary = data.get("style", {})
 	t.base = style.duplicate(true)
 	t.formation = str(data.get("formation", "4-2-3-1"))
+	if profile.has("mentality") and MENTALITIES.has(str(profile["mentality"])):
+		t.mentality = str(profile["mentality"])
 	t.tempo = float(style.get("tempo", 0.5))
 	t.width = float(style.get("width", 0.5))
 	t.line = float(style.get("line", 0.5))

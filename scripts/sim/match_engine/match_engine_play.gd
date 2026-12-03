@@ -34,13 +34,22 @@ func _move_players(dt: float) -> void:
 				p.dive = Vector2.ZERO
 		if p.celebrate > 0.0:
 			p.celebrate = maxf(0.0, p.celebrate - dt)
-			continue
+			if p.celebrate <= 0.0:
+				p.speed_scale = 1.0
+			else:
+				p.speed_scale = 0.58
+		elif phase == "goal":
+			p.target = p.pos
+			p.vel *= 0.82
 
 		var to := p.target - p.pos
 		var d := to.length()
 		var fat := 0.70 + 0.30 * p.stamina
 		var spd_cap := p.spd_max * fat * p.speed_scale
 		var acc := p.acc * fat
+		if p.celebrate > 0.0:
+			spd_cap = minf(spd_cap, 4.2)
+			acc *= 0.75
 		if ball.owner_id == p.id:
 			spd_cap = p.dri_speed * fat * p.speed_scale
 			acc *= 0.86
@@ -155,7 +164,20 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 func _ball_interactions(dt: float) -> void:
 	if ball.planned_goal:
 		return
+	var owned_at_entry := _settle_possession(dt)
+	var in_flight := _ball_in_flight()
+	if not owned_at_entry:
+		_try_loose_control(in_flight)
+	if ball.owner_id >= 0:
+		_smother_carrier()
+		if ball.owner_id >= 0:
+			return
+	_claim_keeper_window(in_flight)
+	_resolve_shot_block()
+	_scatter_loose_crowd()
+	_resolve_aerial()
 
+func _settle_possession(dt: float) -> bool:
 	var owned_at_entry: bool = ball.owner_id >= 0
 	if owned_at_entry:
 		var own = by_id.get(ball.owner_id, null)
@@ -163,7 +185,6 @@ func _ball_interactions(dt: float) -> void:
 			ball.owner_id = -1
 		else:
 			ball.loose_t = 0.0
-
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 					continue
@@ -175,37 +196,32 @@ func _ball_interactions(dt: float) -> void:
 						break
 	else:
 		ball.loose_t += dt
-	var in_flight: bool = ball.shot_team >= 0 and ball.vel.length() > 14.0
-	if not owned_at_entry:
-		for p in players:
-			if p.sent_off or p.cooldown > 0.0 or in_flight:
-				continue
-			if p.is_gk:
-				continue
-			var dx = p.pos.x - ball.pos.x
-			if absf(dx) > 2.2:
-				continue
-			var d = p.pos.distance_to(ball.pos)
-			var cr = Attrs.control_radius(p)
-			if d <= cr and ball.z < 2.1:
-				if ball.owner_id >= 0:
-					continue
-				if clip_guard >= 0 and p.team != clip_guard \
-						and ball.last_touch_team == clip_guard:
-					continue
-				_try_control(p, d)
+	return owned_at_entry
 
+func _ball_in_flight() -> bool:
+	return ball.shot_team >= 0 and ball.vel.length() > 14.0
 
-	if ball.owner_id >= 0:
-		_smother_carrier()
-		if ball.owner_id >= 0:
-			_after_owner_checks()
-			return
+func _try_loose_control(in_flight: bool) -> void:
+	for p in players:
+		if p.sent_off or p.cooldown > 0.0 or in_flight:
+			continue
+		if p.is_gk:
+			continue
+		var dx = p.pos.x - ball.pos.x
+		if absf(dx) > 2.2:
+			continue
+		var d = p.pos.distance_to(ball.pos)
+		var cr = Attrs.control_radius(p)
+		if d <= cr and ball.z < 2.1:
+			if ball.owner_id >= 0:
+				continue
+			if clip_guard >= 0 and p.team != clip_guard \
+					and ball.last_touch_team == clip_guard:
+				continue
+			_try_control(p, d)
 
-	var def_team := 0
-	for t in range(2):
-		if (teams[t]["dir"] == 1) == (ball.pos.x < L * 0.5):
-			def_team = t
+func _claim_keeper_window(in_flight: bool) -> void:
+	var def_team := defending_team(ball.pos)
 	var kgk = _gk_of(def_team)
 	var keeper_guard: bool = clip_guard >= 0 and def_team != clip_guard
 	if kgk != null and not kgk.sent_off and kgk.cooldown <= 0.0 and ball.owner_id < 0 \
@@ -217,71 +233,74 @@ func _ball_interactions(dt: float) -> void:
 			if d < reach:
 				_gk_claim(kgk, d)
 
-
-	if ball.shot_team >= 0 and ball.z < 1.9 and clock - ball.shot_time < 0.9:
-		for q in players:
-			if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:
-				continue
-			if q.pos.distance_to(ball.pos) < 1.75:
-				if rng.randf() < HANDBALL_P:
-					_award_handball(q)
-					break
-				var phase: Dictionary = offside_keep_snapshot()
-				var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
-				if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
-					defl = Vector2(teams[q.team]["dir"], rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
-				ball.vel = defl
-				ball.vz = rng.randf_range(0.5, 2.0)
-				ball.z = maxf(ball.z, 0.3)
-				ball.shot_team = -1
-				ball.planned_goal = false
-				ball.last_touch_id = q.id
-				ball.last_touch_team = q.team
-				q.cooldown = 0.5
-				_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
-				_flash(0.35)
-				if not phase.is_empty():
-					MatchPhaseOffside.audit(self, "keep", phase)
+func _resolve_shot_block() -> void:
+	if ball.shot_team < 0 or ball.z >= 1.9 or clock - ball.shot_time >= 0.9:
+		return
+	for q in players:
+		if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:
+			continue
+		if q.pos.distance_to(ball.pos) < 1.75:
+			if rng.randf() < HANDBALL_P:
+				_award_handball(q)
 				break
+			var phase: Dictionary = offside_keep_snapshot()
+			var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
+			if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
+				defl = Vector2(attacking_dir(q.team), rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
+			ball.vel = defl
+			ball.vz = rng.randf_range(0.5, 2.0)
+			ball.z = maxf(ball.z, 0.3)
+			ball.shot_team = -1
+			ball.planned_goal = false
+			ball.last_touch_id = q.id
+			ball.last_touch_team = q.team
+			q.cooldown = 0.5
+			_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
+			_flash(0.35)
+			if not phase.is_empty():
+				MatchPhaseOffside.audit(self, "keep", phase)
+			break
 
-	if ball.owner_id < 0 and ball.loose_t > 1.2:
-		var crowd = 0
-		for p in players:
-			if not p.sent_off and p.pos.distance_to(ball.pos) < 2.6:
-				crowd += 1
-		if crowd >= 3:
-			ball.loose_t = 0.0
-			var dir_out := Vector2.from_angle(rng.randf_range(0.0, TAU))
-			if ball.pos.x < 12.0:
-				dir_out = Vector2(1.0, rng.randf_range(-0.8, 0.8)).normalized()
-			elif ball.pos.x > L - 12.0:
-				dir_out = Vector2(-1.0, rng.randf_range(-0.8, 0.8)).normalized()
-			ball.vel = dir_out * rng.randf_range(5.0, 9.0)
-			ball.vz = rng.randf_range(0.5, 2.5)
-			ball.z = 0.3
-			for p in players:
-				if not p.sent_off and p.pos.distance_to(ball.pos) < 2.0:
-					p.cooldown = maxf(p.cooldown, 0.3)
+func _scatter_loose_crowd() -> void:
+	if ball.owner_id >= 0 or ball.loose_t <= 1.2:
+		return
+	var crowd := 0
+	for p in players:
+		if not p.sent_off and p.pos.distance_to(ball.pos) < 2.6:
+			crowd += 1
+	if crowd < 3:
+		return
+	ball.loose_t = 0.0
+	var dir_out := Vector2.from_angle(rng.randf_range(0.0, TAU))
+	if ball.pos.x < 12.0:
+		dir_out = Vector2(1.0, rng.randf_range(-0.8, 0.8)).normalized()
+	elif ball.pos.x > L - 12.0:
+		dir_out = Vector2(-1.0, rng.randf_range(-0.8, 0.8)).normalized()
+	ball.vel = dir_out * rng.randf_range(5.0, 9.0)
+	ball.vz = rng.randf_range(0.5, 2.5)
+	ball.z = 0.3
+	for p in players:
+		if not p.sent_off and p.pos.distance_to(ball.pos) < 2.0:
+			p.cooldown = maxf(p.cooldown, 0.3)
 
-	if ball.z > 0.9 and ball.z < 3.1 and ball.owner_id < 0:
-		var winner = null
-		var wscore = -1.0
-		for p in players:
-			if p.sent_off or p.cooldown > 0.0:
-				continue
-			if clip_guard >= 0 and p.team != clip_guard:
-				continue
-			var d = p.pos.distance_to(ball.pos)
-			if d < 1.35:
-				var a = Attrs.aerial(p)
-				if a > wscore:
-					wscore = a
-					winner = p
-		if winner != null:
-			_header(winner)
-
-func _after_owner_checks() -> void:
-	pass
+func _resolve_aerial() -> void:
+	if ball.z <= 0.9 or ball.z >= 3.1 or ball.owner_id >= 0:
+		return
+	var winner = null
+	var wscore := -1.0
+	for p in players:
+		if p.sent_off or p.cooldown > 0.0:
+			continue
+		if clip_guard >= 0 and p.team != clip_guard:
+			continue
+		var d = p.pos.distance_to(ball.pos)
+		if d < 1.35:
+			var a = Attrs.aerial(p)
+			if a > wscore:
+				wscore = a
+				winner = p
+	if winner != null:
+		_header(winner)
 
 
 func _check_offside_involvement() -> void:
@@ -346,10 +365,7 @@ func _offside_blocks_run(p: Player, t: int) -> bool:
 
 
 func _smother_carrier() -> void:
-	var def_team := 0
-	for t in range(2):
-		if (teams[t]["dir"] == 1) == (ball.pos.x < L * 0.5):
-			def_team = t
+	var def_team := defending_team(ball.pos)
 	var gk = _gk_of(def_team)
 	if gk == null or gk.sent_off or gk.cooldown > 0.0:
 		return

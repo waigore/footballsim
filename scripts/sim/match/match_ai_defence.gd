@@ -101,7 +101,7 @@ func _hold_line(p: Variant, target: Vector2, dlines: Dictionary) -> Vector2:
 	var line_ax: float = e.attacking_x(p.team, defensive_line)
 	ax = clampf(ax, line_ax - 11.0, line_ax + 1.5)
 	var out := target
-	out.x = ax if e.teams[p.team]["dir"] == 1 else e.L - ax
+	out.x = e.pitch_x(p.team, ax)
 	return out
 
 

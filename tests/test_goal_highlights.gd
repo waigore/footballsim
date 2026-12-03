@@ -131,10 +131,13 @@ func test_the_clip_ends_with_the_reported_goal() -> void:
 	var frames: Array = clip["frames"]
 	var first: Dictionary = frames[0]
 	var last: Dictionary = frames[frames.size() - 1]
+	var gf := int((clip["goal"] as Dictionary).get("goal_frame", -1))
 	assert_eq(int(first["g"]), 0, "the clip opened with the goal already scored")
 	assert_eq(int(last["g"]), 1, "the clip never shows the goal")
 	assert_eq(int(last["s"][0]), 2, "the clip's final score is wrong")
-	assert_gte(float(last["c"]), 63.0 * 60.0, "the clip clock is before the goal's minute")
+	assert_gt(gf, 0, "the pack names no goal frame")
+	assert_eq(int(ceil(float(frames[gf]["c"]) / 60.0)), 63,
+		"the goal frame reads the wrong minute")
 	var scored := 0
 	for frame in frames:
 		if int(frame["g"]) == 1:
@@ -254,6 +257,21 @@ func test_after_draw_is_gated_and_records_a_breach() -> void:
 	MatchReportConstraints.clear()
 	MatchReportConstraints.assert_on_breach = true
 
+func test_the_cast_stage_carries_the_build_beats() -> void:
+	var seed := GoalHighlight.seed_for(SEED, "gw01-MUN-MCI", 1)
+	var build := GoalClipBuild.new()
+	build.begin(GoalHighlight.request_of(_goal()), _sides(), seed)
+	var stage: GoalClipStage = build.cast
+	assert_not_null(stage, "the build never staged its cast")
+	assert_eq(stage.engine, build.engine, "the stage played on another engine")
+	assert_eq(stage.team, build.team, "the stage played for the other side")
+	assert_eq(stage.penalty, build.penalty, "the stage misread the penalty flag")
+	assert_not_null(stage.scorer, "the stage lost the reported scorer")
+	assert_eq(str(stage.scorer.key), str(_goal()["player_id"]),
+		"the stage staged the wrong scorer")
+	assert_not_null(stage.assister, "the stage lost the reported assister")
+
+
 func test_the_director_is_gone() -> void:
 	for gone in ["goal_vignette", "goal_clip_director", "goal_clip_drive", "goal_clip_cast"]:
 		assert_false(FileAccess.file_exists("res://scripts/sim/goal/%s.gd" % gone),
@@ -299,6 +317,72 @@ func test_the_whole_cast_moves_before_the_goal() -> void:
 		"the pack did not reach its goal on the report's actors: %s" % str(ids))
 
 
+func test_the_cast_opens_in_an_attacking_shape() -> void:
+	var clip := _clip(_goal(), _sides(), 1)
+	var frames: Array = clip["frames"]
+	var first: Dictionary = frames[0]
+	var attack_past_half := 0
+	var defence_near_goal := 0
+	var kickoff_deep := 0
+	for i in range(22):
+		var at := GoalHighlight.player_at(first, i)
+		if at.x < 45.0:
+			kickoff_deep += 1
+		if at.x >= 52.5:
+			attack_past_half += 1
+		if at.x >= 75.0:
+			defence_near_goal += 1
+	assert_lt(kickoff_deep, 4,
+		"the cast still opens from a kickoff shape (%d bodies in the wrong half)" % kickoff_deep)
+	assert_gte(attack_past_half, 14,
+		"the attacking block did not open past halfway (%d)" % attack_past_half)
+	assert_gte(defence_near_goal, 6,
+		"the defence did not open near its goal (%d)" % defence_near_goal)
+
+
+func test_the_clip_stops_before_the_kickoff_reset() -> void:
+	for seed in [1, 2, 3, 42]:
+		var clip := _clip(_goal(), _sides(), seed)
+		var frames: Array = clip["frames"]
+		var gf := int((clip["goal"] as Dictionary).get("goal_frame", -1))
+		assert_gt(gf, 0, "seed %d never scored" % seed)
+		assert_lt(gf, frames.size() - 1, "seed %d ends on the goal frame" % seed)
+		var center := Vector2(52.5, 34.0)
+		for f in range(gf, frames.size()):
+			var ball := GoalHighlight.ball_at(frames[f])
+			assert_gt(Vector2(ball.x, ball.y).distance_to(center), 12.0,
+				"seed %d frame %d reset to kickoff at (%.1f,%.1f)" % [seed, f, ball.x, ball.y])
+		var tail := float(frames[frames.size() - 1]["t"]) - float(frames[gf]["t"])
+		assert_lt(tail, 2.2, "seed %d kept %.2fs after the goal" % [seed, tail])
+
+
+func test_the_defence_does_not_chase_after_the_goal() -> void:
+	var clip := _clip(_goal(), _sides(), 2)
+	var frames: Array = clip["frames"]
+	var gf := int((clip["goal"] as Dictionary).get("goal_frame", -1))
+	assert_gt(gf, 0, "the pack never scored")
+	var chase := 0.0
+	for i in range(11, 22):
+		var at_goal := GoalHighlight.player_at(frames[gf], i)
+		for f in range(gf + 1, frames.size()):
+			chase = maxf(chase, GoalHighlight.player_at(frames[f], i).distance_to(at_goal))
+	assert_lt(chase, 2.5, "the defence still chased the ball after the goal (%.1fm)" % chase)
+
+
+func test_the_scoring_side_eases_together_after_the_goal() -> void:
+	var clip := _clip(_goal(), _sides(), 2)
+	var frames: Array = clip["frames"]
+	var gf := int((clip["goal"] as Dictionary).get("goal_frame", -1))
+	assert_gt(gf, 0, "the pack never scored")
+	var gathered := 0.0
+	for i in range(0, 11):
+		var at_goal := GoalHighlight.player_at(frames[gf], i)
+		var at_end := GoalHighlight.player_at(frames[frames.size() - 1], i)
+		gathered = maxf(gathered, at_goal.distance_to(at_end))
+	assert_gt(gathered, 1.0,
+		"the scoring side stayed planted after the goal (%.2fm)" % gathered)
+
+
 func test_a_still_pack_trips_the_motion_oracle() -> void:
 	var goal := _goal(34)
 	var clip := _clip(goal, _sides(), 1)
@@ -310,6 +394,24 @@ func test_a_still_pack_trips_the_motion_oracle() -> void:
 	assert_true(ids.has(MatchReportConstraints.ID_CLIP_MOTION),
 		"a frozen cast passed the motion oracle (got %s)" % str(ids))
 
+
+func test_a_two_centimetre_drift_does_not_count_as_last_second_motion() -> void:
+	var goal := _goal(34)
+	var clip := _clip(goal, _sides(), 1)
+	var frames: Array = clip["frames"]
+	var goal_frame := int((clip["goal"] as Dictionary).get("goal_frame", -1))
+	var window := int(round(1.0 / MatchReportClips.SAMPLE_DT))
+	assert_gt(goal_frame, window, "the clip is too short to test the last second")
+	var start := maxi(1, goal_frame - window + 1)
+	var base: Array = (frames[start - 1]["p"] as Array).duplicate()
+	for f in range(start, goal_frame + 1):
+		var drift: Array = base.duplicate()
+		for i in range(drift.size()):
+			drift[i] = float(drift[i]) + 0.03 * float(f - start + 1)
+		(frames[f] as Dictionary)["p"] = drift
+	var ids := _breach_ids(MatchReportClips.pack_checks(clip, GoalHighlight.request_of(goal)))
+	assert_true(ids.has(MatchReportConstraints.ID_CLIP_MOTION),
+		"a pack drifting under 8 cm in the last second passed the motion oracle (got %s)" % str(ids))
 
 func test_a_pack_without_its_goal_trips_the_inevitability_oracle() -> void:
 	var goal := _goal(34)
@@ -961,6 +1063,19 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 		[GoalHighlight.pack(legacy), fx])
 	assert_true(season.record.clips.pack(fx, 0).is_empty(),
 		"a retired watch row was redrawn as an AUTO clip")
+	assert_true(season.record.clips.begin_build(fx, 0) == null,
+		"the play path started an AUTO build for a retired watch row")
+	assert_false(season.record.clips.finish_build(fx, 0, GoalClipBuild.new()),
+		"the play path redrew a retired watch row")
+	var kept := PLDatabase.row(
+		"SELECT version FROM goal_highlight WHERE fixture_id = ? AND goal_index = 0;",
+		[fx])
+	assert_eq(int(kept.get("version", -1)), 1,
+		"finishing a watch row rewrote the stored clip")
+	assert_true(season.record.clips.begin_build(fx, 4) == null,
+		"the play path built a goal that was never stored")
+	assert_false(season.record.clips.finish_build(fx, 4, null),
+		"the play path stored a goal that was never recorded")
 	season.record.clips.clear(fx)
 	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
 		"minute": 34, "source": "auto", "home_club_id": home,
@@ -971,7 +1086,27 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	var drawn := season.record.clips.pack(fx, 0)
 	assert_false(drawn.is_empty(), "a stale auto row did not redraw")
 	assert_eq(int(drawn.get("version", 0)), GoalHighlight.VERSION, "the redraw kept the old version")
+	var build := season.record.clips.begin_build(fx, 0)
+	assert_not_null(build, "the play path refused to rebuild a stale auto row")
+	build = null
 	season.record.clips.clear(fx)
+
+func test_a_first_open_builds_in_bounded_slices() -> void:
+	var clips: LeagueClips = season.record.clips
+	var build = clips.begin_build(str((season.record.fixtures.all()[0] as Dictionary)["id"]), 0)
+	assert_not_null(build, "the play path refused to start an AUTO build")
+	assert_false(build.advance(LeagueWatch.BUILD_TICKS),
+		"one slice drew the whole 600-tick run, so the wait would block a frame")
+	var slices := 1
+	var guard := 0
+	while not build.advance(LeagueWatch.BUILD_TICKS) and guard < 200:
+		slices += 1
+		guard += 1
+	assert_gt(slices, 1, "the build finished in one slice")
+	assert_gt(LeagueWatch.BUILD_SLICE_USEC, 0,
+		"a zero slice budget would block every frame until the run ended")
+	assert_lt(LeagueWatch.BUILD_SLICE_USEC, 100000,
+		"a slice this long would hold the frame for a visible stall before yielding")
 
 func test_the_schema_migrates_an_older_save() -> void:
 	var save := LeagueSave.create("Migrating", LeagueRules.defaults())

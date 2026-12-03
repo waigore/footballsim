@@ -76,11 +76,12 @@ func _insert_absence(player_id: String, competition_id: String, club: String, ki
 
 
 func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionary:
-	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 	var injuries: Array = []
 	var league_bans: Array = []
 	var cup_bans: Array = []
 	var yellow_bans: Array = []
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 	for id in roster:
 		if rng.randf() < 0.25:
 			injuries.append(id)
@@ -94,6 +95,7 @@ func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionar
 		if rng.randf() < 0.15:
 			cup_bans.append(id)
 			_insert_absence(id, CUP, club, "suspension", "red", 0, rng.randi_range(1, 3))
+	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return {"injuries": injuries, "league_bans": league_bans, "cup_bans": cup_bans,
 		"yellow_bans": yellow_bans}
@@ -221,6 +223,66 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 				"the seeded return date does not follow the days left")
 		date = next
 	assert_eq(remaining, 0, "the seeded moves never reached the return day")
+
+
+func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> void:
+	var season := _fresh("fuzz_boundary")
+	var club := _club()
+	var roster := _roster(club)
+	assert_gte(roster.size(), 6, "the club has too few players to seed a boundary")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 4404
+	var heal_from := "2027-06-01"
+	var crossing := 41
+	var heal_to := FixtureCalendar.add_days(heal_from, crossing)
+	season.save.set_date(heal_from)
+	var seeded := {}
+	for index in range(6):
+		var player := str(roster[index])
+		var days := rng.randi_range(85, 240)
+		var rate := rng.randf_range(SeasonAvailability.RATE_MIN, SeasonAvailability.RATE_MAX)
+		SeasonAvailability.injure(player, club, heal_from, "severe", days, rate)
+		seeded[player] = {"days": days, "rate": rate}
+	PLRepository.shared().invalidate()
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
+	var report := AvailabilityConstraints.scan("boundary")
+	assert_true(bool(report.get("ok", false)),
+		"the seeded boundary reported before the wipe %s"
+		% JSON.stringify(report.get("breaches")))
+	assert_true(SeasonArchive.clear_live(season), "the boundary did not run")
+	PLRepository.shared().invalidate()
+	var clean := AvailabilityConstraints.scan("boundary")
+	assert_true(bool(clean.get("ok", false)),
+		"clear_live wiped an open injury: %s" % JSON.stringify(clean.get("breaches")))
+	SeasonAvailability.day_tick(heal_from, heal_to)
+	season.save.set_date(heal_to)
+	PLRepository.shared().invalidate()
+	var survived := 0
+	var finished := 0
+	for player in seeded:
+		var drawn: Dictionary = seeded[player]
+		var left := maxi(int(drawn["days"])
+			- int(round(float(crossing) * float(drawn["rate"]))), 0)
+		var row := PLDatabase.row(
+			"SELECT days_left, due_on FROM league_absence WHERE player_id = ? AND kind = 'injury';",
+			[str(player)])
+		if left <= 0:
+			finished += 1
+			assert_true(row.is_empty(), "%s's injury finished but stayed on the books" % str(player))
+			assert_false(SeasonAvailability.unavailable(club).has(str(player)),
+				"%s healed across the boundary but is still OUT" % str(player))
+			continue
+		survived += 1
+		assert_false(row.is_empty(), "%s's open injury was wiped at the boundary" % str(player))
+		assert_eq(int(row.get("days_left", -1)), left,
+			"%s's carried injury lost its crossing tick" % str(player))
+		assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+			"%s's carried return date does not follow its days left" % str(player))
+		assert_true(SeasonAvailability.unavailable(club).has(str(player)),
+			"%s's carried injury no longer keeps him OUT" % str(player))
+	assert_gte(survived, 1, "the seed healed every injury before the boundary")
+	assert_true(survived + finished == seeded.size(),
+		"an injury neither survived nor finished")
 
 
 func test_the_same_seed_draws_the_same_masks() -> void:

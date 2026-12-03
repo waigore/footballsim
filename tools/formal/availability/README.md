@@ -39,12 +39,17 @@ counterexample fails the job.
 |---------|-----------|
 | `broken/ban_leaks.als` | C-AVAIL-01 |
 | `broken/injury_scoped.als` | C-AVAIL-02 |
+| `broken/boundary_wipes_injury.als` | C-AVAIL-05 |
 | `broken/yellow_outside_league.als` | C-AVAIL-06 |
 | `broken/fifteen_hardcoded.als` | C-AVAIL-07 |
 | `broken/ban_count_zero.als` | C-AVAIL-09 |
 | `broken/ban_print_mismatch.als` | C-AVAIL-10 |
 | `broken/heal_skips_same_month.als` | C-AVAIL-12 |
 | `broken/due_date_skewed.als` | C-AVAIL-13 |
+
+The `Boundary` signature keeps a row set through the boundary, so
+`boundary_wipes_injury.als` drops an open injury from the survivors and forces a
+counterexample for `C_AVAIL_05`.
 
 ## Tier B
 
@@ -53,7 +58,10 @@ for C-AVAIL-01…03, C-AVAIL-05 and C-AVAIL-07: it draws injury and ban masks fr
 a fixed seed and asserts a ban stays in its competition, an injury applies in
 every competition, the OUT list is the rows that apply, every shipped league
 clamps the house cut-offs to its own last scheduled matchday, and short knocks
-heal over seeded calendar moves including the season boundary.
+heal over seeded calendar moves including the season boundary. A seeded
+boundary-crossing corpus seeds six open injuries, runs the boundary clear and a
+crossing tick, and asserts each row carries its elapsed×rate tick into the new
+season while a finished row leaves the player eligible.
 
 ## Run
 

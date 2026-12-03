@@ -41,7 +41,7 @@ static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
 	else:
 		var status := LeagueEuropeStage._status(tie)
 		tail.add_theme_color_override("font_color",
-			UiTheme.color(&"gold") if status == "▶" else UiTheme.color(&"dim"))
+			UiTheme.color(&"gold") if status == ChromeRhythm.PLAY else UiTheme.color(&"dim"))
 		WikiText.right(tail, status, rect.size.x - 8.0, bottom)
 	var agg := panel.get_node("Agg") as Label
 	agg.visible = not followed

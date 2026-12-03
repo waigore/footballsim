@@ -15,8 +15,14 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	billing.bind_fixture(home_id, fixture, away_id)
 	var competition_id := str(fixture.get("competition_id", ""))
 	var stage := str(fixture.get("stage", ""))
-	var home_xi := StrongestXI.pick(home, competition_id, stage)
-	var away_xi := StrongestXI.pick(away, competition_id, stage)
+	var home_choice := StrongestXI.choose(home, competition_id, stage)
+	var away_choice := StrongestXI.choose(away, competition_id, stage)
+	var home_xi: Array = home_choice.get("xi", [])
+	var away_xi: Array = away_choice.get("xi", [])
+	var home_formation := str(home_choice.get("chosen", home.get("formation", "")))
+	var away_formation := str(away_choice.get("chosen", away.get("formation", "")))
+	var home_preferred := _preferred(home)
+	var away_preferred := _preferred(away)
 	var seed := _seed(home_id, away_id, fixture)
 	var table := _positions(season) if live else {}
 	var home_pos := int(table.get(home_id, 0))
@@ -45,6 +51,8 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	return {
 		"home": home, "away": away,
 		"home_xi": home_xi, "away_xi": away_xi,
+		"home_formation": home_formation, "away_formation": away_formation,
+		"home_preferred": home_preferred, "away_preferred": away_preferred,
 		"home_stand_in": _stand_in(home_xi), "away_stand_in": _stand_in(away_xi),
 		"home_captain": _captain(home_xi), "away_captain": _captain(away_xi),
 		"home_short": MatchFloor.is_short(home_xi.size()),
@@ -68,6 +76,13 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"back": "BACK",
 		"auto_seconds": 10.0,
 	}
+
+
+static func _preferred(team: Dictionary) -> String:
+	var preferred := str(team.get("preferred_formation", ""))
+	if preferred != "" and TeamData.is_catalogue(preferred):
+		return preferred
+	return str(team.get("formation", ""))
 
 
 static func _absences(club_id: String, competition_id: String, stage: String) -> Array:

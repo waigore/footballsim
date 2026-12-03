@@ -8,10 +8,8 @@ func _check_rules() -> void:
 
 	if ball.pos.x <= 0.0 or ball.pos.x >= L:
 		var at_left: bool = ball.pos.x <= 0.0
-		var goal_team := -1
-		for tt in range(2):
-			if (teams[tt]["dir"] == 1) == at_left:
-				goal_team = tt
+		var goal_line: float = 0.0 if at_left else L
+		var goal_team: int = defending_team(ball.pos)
 		if goal_team < 0:
 			return
 		if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H:
@@ -20,7 +18,7 @@ func _check_rules() -> void:
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
 				if carrier != null and carrier.is_gk and carrier.team == goal_team:
-					ball.pos.x = 0.45 if at_left else L - 0.45
+					ball.pos.x = pitch_x(goal_team, 0.45)
 					return
 				if carrier != null and carrier.team != goal_team:
 
@@ -34,14 +32,14 @@ func _check_rules() -> void:
 			var gk = _gk_of(goal_team)
 			if gk != null:
 				var cross_y: float = MatchStats.goal_plane_point(
-					ball.pos, ball.vel, ball.z, ball.vz, 0.0 if at_left else L).x
+					ball.pos, ball.vel, ball.z, ball.vz, goal_line).x
 				var save_p: float = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
 				var kept_out: bool = save_p > 0.0 and rng.randf() < save_p
 				if kept_out and not ball.planned_goal:
 
-					var push: Vector2 = Vector2(teams[goal_team]["dir"], rng.randf_range(-1.0, 1.0)).normalized()
-					ball.pos = Vector2(0.7 if own_goal_pos(goal_team).x < 1.0 else L - 0.7, clampf(ball.pos.y, 1.0, W - 1.0))
+					var push: Vector2 = Vector2(attacking_dir(goal_team), rng.randf_range(-1.0, 1.0)).normalized()
+					ball.pos = Vector2(pitch_x(goal_team, 0.7), clampf(ball.pos.y, 1.0, W - 1.0))
 					ball.vel = push * rng.randf_range(7.0, 13.0)
 					ball.z = 0.3
 					ball.vz = 1.8
@@ -65,9 +63,9 @@ func _check_rules() -> void:
 
 		if not ball.planned_goal:
 			var cross: Vector2 = MatchStats.goal_plane_point(
-				ball.pos, ball.vel, ball.z, ball.vz, 0.0 if at_left else L)
+				ball.pos, ball.vel, ball.z, ball.vz, goal_line)
 			var frame: String = MatchStats.frame_hit(W * 0.5, GOAL_W, GOAL_H, cross.x, cross.y)
-			if frame != "" and _woodwork(goal_team, frame):
+			if frame != "" and _woodwork(goal_team, frame, goal_line):
 				return
 		_goal_line_out(goal_team)
 		return
@@ -128,9 +126,7 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 		"minute": minute_of(clock)}, 0 if own_goal else 1), scoring_team, scorer,
 		goal_extra)
 	flash = 1.0
-	for p in players:
-		if p.team == scoring_team:
-			p.celebrate = 2.6
+	_begin_celebration(scoring_team, scorer, own_goal)
 	_flash(1.0)
 
 	if not directed:
@@ -141,6 +137,34 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	if end_period:
 		kickoff_after_period_goal = false
 	MatchPhaseConstraints.audit("goal", self)
+
+
+func _begin_celebration(scoring_team: int, scorer: Variant, own_goal: bool) -> void:
+	var hub: Vector2 = ball.pos
+	if scorer != null and not own_goal:
+		hub = scorer.pos
+	for p in players:
+		if p.sent_off:
+			continue
+		if p.team != scoring_team:
+			p.target = p.pos
+			p.vel *= 0.2
+			p.run_until = 0.0
+			continue
+		var is_scorer: bool = scorer != null and p.id == scorer.id
+		p.celebrate = 3.0 if is_scorer else 2.6
+		p.speed_scale = 0.58
+		if p.is_gk:
+			p.target = p.pos
+			p.vel *= 0.35
+			continue
+		if is_scorer:
+			p.target = hub
+			continue
+		var ang := float((p.id * 47) % 360) * TAU / 360.0
+		var rad := 1.8 + float(p.id % 5) * 0.65
+		p.target = hub + Vector2(cos(ang), sin(ang)) * rad
+		p.run_until = 0.0
 
 
 func _assister_for(scorer: Variant, scoring_team: int) -> Variant:
@@ -154,17 +178,14 @@ func _assister_for(scorer: Variant, scoring_team: int) -> Variant:
 	return helper
 
 
-func _woodwork(goal_team: int, frame: String) -> bool:
+func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	var shooting: int = 1 - goal_team
 	var shooter = by_id.get(ball.last_touch_id, null)
 	if ball.last_touch_team != shooting:
 		return false
 	stats[shooting]["woodwork"] += 1
-	var at_left: bool = ball.pos.x <= 0.0
-
-
-	ball.pos = Vector2((0.55 if at_left else L - 0.55), clampf(ball.pos.y, 1.0, W - 1.0))
-	var into_play: float = 1.0 if at_left else -1.0
+	var into_play: float = -signf(goal_line - L * 0.5)
+	ball.pos = Vector2(pitch_x(goal_team, 0.55), clampf(ball.pos.y, 1.0, W - 1.0))
 	if frame == "bar":
 		ball.z = maxf(ball.z, GOAL_H * 0.5)
 		ball.vz = -absf(ball.vz) * 0.45 - 1.2

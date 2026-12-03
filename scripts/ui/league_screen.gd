@@ -48,6 +48,7 @@ var holding := false
 var clip_loading := false
 
 var busy := false
+var busy_hold := 0
 var busy_door := ""
 var busy_work := Callable()
 var busy_finish := Callable()
@@ -134,7 +135,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	LeagueBusy.tick(self, delta)
+	if busy_hold > 0:
+		busy_hold -= 1
+	else:
+		LeagueBusy.tick(self, delta)
 	if interest.tick(delta):
 		overlay.queue_redraw()
 	if visible and panel.update(delta):

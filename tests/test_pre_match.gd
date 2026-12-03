@@ -104,6 +104,34 @@ func _fixture() -> Dictionary:
 	return rows[0] if not rows.is_empty() else {}
 
 
+func test_the_briefing_carries_the_preferred_and_chosen_shape() -> void:
+	var fx := _fixture()
+	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
+	for key in ["home", "away"]:
+		var preferred := str(view[key + "_preferred"])
+		var chosen := str(view[key + "_formation"])
+		assert_true(TeamData.is_catalogue(preferred), "%s preferred is off the catalogue" % key)
+		assert_true(TeamData.is_catalogue(chosen), "%s chosen is off the catalogue" % key)
+		assert_eq(chosen, str((view[key] as Dictionary).get("formation", "")),
+			"%s briefing chose a shape the club row does not carry" % key)
+		assert_eq(str(view[key + "_xi"][0].get("shirt", 0)), "1",
+			"%s XI lost its shirt index" % key)
+
+
+func test_the_briefing_shape_is_the_shape_the_engine_fields() -> void:
+	var fx := _fixture()
+	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
+	for t in range(2):
+		var key := "home" if t == 0 else "away"
+		var team: Dictionary = view[key]
+		var club_id := str(team.get("id", ""))
+		assert_eq(str(view[key + "_formation"]), str(team.get("formation", "")),
+			"the %s briefing shape is not the shape the engine reads from the club row" % key)
+		assert_eq(str(Tactics.from_team(team, ManagerData.profile(club_id)).formation),
+			str(view[key + "_formation"]),
+			"the %s live tactics lost the chosen shape" % key)
+
+
 func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 	var fx := _fixture()
 	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
@@ -560,9 +588,13 @@ func test_a_table_place_reads_as_a_real_ordinal() -> void:
 
 
 	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 2, "W D L W W"),
-		"4-2-3-1 · 2ND · W D L W W", "the club strip lost its ordinal place")
-	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 0, ""), "4-2-3-1",
+		"PREFERRED 4-2-3-1 · 2ND · W D L W W", "the club strip lost its ordinal place")
+	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 0, ""), "PREFERRED 4-2-3-1",
 		"an unplaced club grew a place out of nothing")
+	assert_eq(PreMatchScreen.shape_line("4-3-3", "4-1-4-1", 7, ""),
+		"PREFERRED 4-3-3 · TODAY 4-1-4-1 · 7TH", "a changed shape lost its TODAY line")
+	assert_eq(PreMatchScreen.shape_line("4-3-3", "4-3-3", 7, ""), "PREFERRED 4-3-3 · 7TH",
+		"a matching shape repeated itself")
 	assert_eq(PreMatchScreen.strip_line({}, 11, ""), "11TH", "a place needs its shape to print")
 
 
@@ -570,9 +602,9 @@ func test_the_briefing_strip_never_prints_a_hard_coded_suffix() -> void:
 	for n in [1, 2, 3, 4, 7]:
 		var line := PreMatchScreen.strip_line({"formation": "4-2-3-1"}, n, "")
 		assert_false(line.ends_with("TH") and n <= 3, "place %d still reads TH" % n)
-	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 1, ""), "4-2-3-1 · 1ST",
+	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 1, ""), "PREFERRED 4-2-3-1 · 1ST",
 		"first place did not read 1ST")
-	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 2, ""), "4-2-3-1 · 2ND",
+	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 2, ""), "PREFERRED 4-2-3-1 · 2ND",
 		"second place did not read 2ND")
 
 

@@ -116,15 +116,20 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 		11,
 		maxf(pitch_rect.end.x - name_x, 0.0)
 	)
-	_strip.text = PreMatchScreen.strip_line(
-		team, int(data.get(key + "_position", 0)), str(data.get(key + "_form", ""))
+	_strip.text = PreMatchScreen.shape_line(
+		str(data.get(key + "_preferred", team.get("formation", ""))),
+		str(data.get(key + "_formation", team.get("formation", ""))),
+		int(data.get(key + "_position", 0)),
+		str(data.get(key + "_form", ""))
 	)
 	LeafText.place(
 		_strip, Vector2(pitch_rect.position.x, pitch_rect.position.y - 7.0), 10, pitch_rect.size.x
 	)
 	_pitch.position = pitch_rect.position
 	_pitch.size = pitch_rect.size
-	_pitch.set_side(team, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
+	var shaped: Dictionary = team.duplicate()
+	shaped["formation"] = str(data.get(key + "_formation", team.get("formation", "")))
+	_pitch.set_side(shaped, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
 	_settle_out(key, out_rect, rows)
 	_settle_quote(key, quote_rect)
 

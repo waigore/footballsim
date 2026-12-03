@@ -82,9 +82,7 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 	m.changes[t] += 1
 	m.last_change[t] = m.e.clock
 	if change.has("formation"):
-		for q in m.e.players:
-			if q.team == t:
-				q.base = TeamData.formation_slot_for(m.tactics[t].formation, q.role)
+		_reseat(m, t)
 	m.e.live_style[t] = m.tactics[t].style()
 	var short: String = str(m.e.teams[t]["data"]["short"])
 	var text: String = m.e._narrate("tactics", {"manager": m.manager_name(t), "team_short": short, "changes": labels})
@@ -95,6 +93,21 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 	m._record(t, "tactics", MatchManager._join(labels))
 	react_to(m, t)
 	return true
+
+
+static func _reseat(m: MatchManager, t: int) -> void:
+	var formation: String = m.tactics[t].formation
+	var seated := {}
+	for q in m.e.players:
+		if q.team != t or q.sent_off:
+			continue
+		var job: String = "GK" if q.is_gk else str(q.role)
+		var index := TeamData.shirt_for(formation, job, seated)
+		if index < 0:
+			q.base = TeamData.formation_slot_for(formation, q.role)
+			continue
+		seated[index] = true
+		q.base = TeamData.slot_at(formation, index)
 
 
 static func react_to(m: MatchManager, t: int) -> void:

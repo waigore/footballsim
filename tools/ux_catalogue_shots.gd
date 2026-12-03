@@ -21,6 +21,12 @@ func _initialize() -> void:
 	scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await _frames(3)
+	scene.paused = true
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	league = scene.menus.league
 	await _maybe("main-menu", _menu)
 	await _maybe("settings", _settings)
@@ -117,11 +123,16 @@ func _season_block() -> void:
 	if not need_season:
 		return
 	await _maybe("new-league", _new_league)
-	await _maybe("load-league", _load_league)
-	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
+		["PL"], false, [], true)
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return
+	await _maybe("load-league", _load_league)
+	# Sheet shots grade the sheet. The match arena behind a transparent page
+	# reads as a live pitch and fails contrast on empty pages.
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.show_season(season)
 	await _frames(3)
 	await _maybe("league-hub", func() -> void: await _shot("league-hub"))

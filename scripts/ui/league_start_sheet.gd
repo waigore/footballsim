@@ -14,8 +14,26 @@ static func save_name(typed: String) -> String:
 
 const TOGGLE_H := 40.0
 const TOGGLE_PITCH := 46.0
-const MODE_AFTER := 12.0
-const ADVANCE_AFTER := 14.0
+const ADVANCE_AFTER := 10.0
+const CAP_AFTER := 9.0
+const CAP_LIP := 4.0
+
+const FORM_W := 520.0
+const FORM_WIDE := 1120.0
+const LOAD_W := 620.0
+const LOAD_WIDE := 1120.0
+const WIDE_AT := 1000.0
+
+const HEAD_SIZE := 10
+const CHIP_MIN := 240.0
+const CHIP_MAX := 340.0
+const COLS_MAX := 4
+const GUTTER := 12.0
+
+const HEAD_GAP := 6.0
+const SEC_GAP := 12.0
+const GRID_GAP := 4.0
+const SECTION_TAIL := 4.0
 
 const CREATE_W := 240.0
 const CREATE_H := 46.0
@@ -73,10 +91,38 @@ static func _league_groups(comps: Array) -> Array:
 		out.append({"id": str(country), "label": str(country).to_upper(), "leagues": sorted})
 	return out
 
+static func form_width(vp: Vector2) -> float:
+	var cap: float = FORM_WIDE if vp.x >= WIDE_AT else FORM_W
+	return minf(cap, vp.x - 48.0)
+
+
+static func load_width(vp: Vector2) -> float:
+	var cap: float = LOAD_WIDE if vp.x >= WIDE_AT else LOAD_W
+	return minf(cap, vp.x - 48.0)
+
+
+static func chip_cols(room: float) -> int:
+	return clampi(int(floor((room + GUTTER) / (CHIP_MIN + GUTTER))), 1, COLS_MAX)
+
+
+static func chip_width(room: float, cols: int) -> float:
+	var span := (room - GUTTER * float(cols - 1)) / float(cols)
+	return clampf(span, CHIP_MIN, CHIP_MAX)
+
+
+static func head_h() -> float:
+	return float(ChromeDensity.read_size(HEAD_SIZE)) * 1.4
+
+
+static func head_item(label: String, x: float, y: float, room: float, kind: String) -> Dictionary:
+	return {"id": "", "kind": kind, "label": label,
+		"rect": Rect2(x, y, room, head_h())}
+
+
 func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
-	var w := minf(520.0, vp.x - 48.0)
+	var w := form_width(vp)
 	var toggle_h: float = UiChrome.tap_h(TOGGLE_H, touch)
 	var pitch: float = toggle_h + (TOGGLE_PITCH - TOGGLE_H)
 	var y := HEADER + 30.0
@@ -84,34 +130,36 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": Rect2(24.0, y, w, 38.0), "value": str(view.get("name", ""))})
 	y += 66.0
 
-
-	items.append({"id": "", "kind": "caption", "label": "LEAGUES",
-		"rect": Rect2(24.0, y - 8.0, w, 10.0)})
+	items.append(head_item("LEAGUES", 24.0, y, w, "caption"))
+	y += head_h() + SEC_GAP
+	var cols := chip_cols(w)
+	var chip_w := chip_width(w, cols)
 	var chosen: Array = view.get("competitions", ["PL"])
 	var groups := _league_groups(PLRepository.shared().leagues())
 	for group in groups:
-		items.append({"id": "", "kind": "country", "label": str(group["label"]),
-			"rect": Rect2(24.0, y, w, 16.0)})
-		y += 22.0
+		items.append(head_item(str(group["label"]), 24.0, y, w, "country"))
+		y += head_h() + HEAD_GAP
 		var leagues: Array = group["leagues"]
 		for i in range(leagues.size()):
 			var row: Dictionary = leagues[i]
 			var cid := str(row["id"])
-			var col := i % 2
-			var line := i / 2
+			var col := i % cols
+			var line := i / cols
 			items.append({"id": "wleague:" + cid, "kind": "choice",
 				"label": str(row.get("short_name", row.get("name", cid))),
-				"rect": Rect2(24.0 + float(col) * w * 0.52, y + float(line) * pitch, w * 0.48, toggle_h),
+				"rect": Rect2(24.0 + float(col) * (chip_w + GUTTER),
+					y + float(line) * pitch, chip_w, toggle_h),
 				"selected": chosen.has(cid)})
-		y += pitch * float(ceili(float(leagues.size()) / 2.0)) + 6.0
+		y += pitch * float(ceili(float(leagues.size()) / float(cols))) + GRID_GAP
 		if cup_ready(view, str(group["id"])):
 			items.append({"id": "wcups:" + str(group["id"]), "kind": "switch",
 				"label": "DOMESTIC CUPS — %s" % str(group["label"]),
 				"rect": Rect2(24.0, y, w, toggle_h),
 				"selected": not (view.get("cups_off", []) as Array).has(str(group["id"]))})
 			y += pitch + 2.0
-	items.append({"id": "", "kind": "country", "label": "EUROPE", "rect": Rect2(24.0, y, w, 16.0)})
-	y += 22.0
+		y += SECTION_TAIL
+	items.append(head_item("EUROPE", 24.0, y, w, "country"))
+	y += head_h() + HEAD_GAP
 	if LeagueEurope.available():
 		items.append({"id": "wuefa", "kind": "choice",
 			"label": "UEFA CLUB COMPETITIONS (2026/27)",
@@ -119,36 +167,52 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	else:
 		items.append({"id": "", "kind": "caption",
 			"label": "NOT IN THIS SEED", "rect": Rect2(24.0, y, w, toggle_h)})
-	y += toggle_h + MODE_AFTER
-	var mode_y: float = y
-	var advanced_y: float = y + toggle_h + MODE_AFTER
+	y += toggle_h
+	var cap_h := head_h()
+	var mode_cap_y: float = y + CAP_AFTER
+	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
+	var adv_cap_y: float = mode_y + toggle_h + CAP_AFTER
+	var advanced_y: float = adv_cap_y + cap_h + CAP_LIP
 	var door_y: float = advanced_y + toggle_h + ADVANCE_AFTER
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var bar: float = 0.0
 	if door_y + door_h > vp.y - CREATE_EDGE:
 		var band_top: float = vp.y - bar_h(touch)
 		door_y = vp.y - TAIL_LIP - door_h
-		if mode_y < vp.y and advanced_y + toggle_h > band_top:
+		if mode_cap_y < vp.y - bar_h(touch):
 			advanced_y = door_y - ADVANCE_AFTER - toggle_h
-			mode_y = advanced_y - MODE_AFTER - toggle_h
-			bar = vp.y - mode_y
+			adv_cap_y = advanced_y - CAP_LIP - cap_h
+			mode_y = adv_cap_y - CAP_AFTER - toggle_h
+			mode_cap_y = mode_y - CAP_LIP - cap_h
+			bar = vp.y - mode_cap_y
 	var pinned := bar > 0.0
+	var inset := bar
+	if bar > bar_h(touch):
+		inset = vp.y - _fold(items, vp.y - bar)
 	reserved = bar
 	var tail: Array = []
+	var half := (w - GUTTER) * 0.5
 	tail.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
-		"rect": Rect2(24.0, mode_y, w * 0.48, toggle_h),
+		"rect": Rect2(24.0, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "real", "pinned": pinned})
 	tail.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
-		"rect": Rect2(24.0 + w * 0.52, mode_y, w * 0.48, toggle_h),
+		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "generated", "pinned": pinned})
 	tail.append({"id": "adv:fixture_days", "kind": "choice", "label": "FIXTURE DAYS",
-		"rect": Rect2(24.0, advanced_y, w * 0.48, toggle_h),
+		"rect": Rect2(24.0, advanced_y, half, toggle_h),
 		"selected": str(view.get("advance_mode", "")) == "fixture_days", "pinned": pinned})
 	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
-		"rect": Rect2(24.0 + w * 0.52, advanced_y, w * 0.48, toggle_h),
+		"rect": Rect2(24.0 + half + GUTTER, advanced_y, half, toggle_h),
 		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
-	var door := create_item(view, vp, door_y, w, touch, bar)
+	var door := create_item(view, vp, door_y, w, touch, bar, inset)
+	var caps: Array = [
+		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
+		head_item("ADVANCE", 24.0, adv_cap_y, half, "inline"),
+	]
+	for cap in caps:
+		cap["pinned"] = pinned
 	if pinned:
+		items.append_array(caps)
 		items.append(door)
 	items.append_array(tail)
 	if not pinned:
@@ -157,12 +221,28 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	board = wizard_board
 	board.view = view
 	board.hints = hints
-	board.extras = [] if pinned else [
-		{"label": "FIXTURES", "rect": Rect2(24.0, mode_y - 16.0, w * 0.48, 10.0)},
-		{"label": "ADVANCE", "rect": Rect2(24.0, advanced_y - 16.0, w * 0.48, 10.0)},
-	]
-	board.settle(items, _field_live(view))
+	board.extras = [] if pinned else caps
+	board.settle(_scrolling(items), _field_live(view))
 	return items
+
+
+static func _scrolling(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if not bool(item.get("pinned", false)):
+			out.append(item)
+	return out
+
+
+static func _fold(items: Array, top: float) -> float:
+	var fold := 0.0
+	for item in items:
+		if bool(item.get("pinned", false)) or str(item.get("kind", "")) in ["caption", "country"]:
+			continue
+		var rect: Rect2 = item["rect"]
+		if rect.end.y <= top + 0.01:
+			fold = maxf(fold, rect.end.y)
+	return fold if fold > 0.0 else top
 
 
 static func cup_ready(view: Dictionary, country: String) -> bool:
@@ -173,7 +253,7 @@ static func cup_ready(view: Dictionary, country: String) -> bool:
 
 
 static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch: bool,
-		bar: float = 0.0) -> Dictionary:
+		bar: float = 0.0, inset: float = -1.0) -> Dictionary:
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var door_w: float = minf(CREATE_W, w)
 	var busy := str(view.get("busy", "")) == "create"
@@ -187,7 +267,8 @@ static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch
 	if bar <= 0.0:
 		top = vp.y - reserved + (reserved - door_h) * 0.5
 	return {"id": "create", "kind": "button", "label": label, "disabled": busy, "primary": true,
-		"pinned": true, "bar": reserved, "rect": Rect2(24.0, top, door_w, door_h)}
+		"pinned": true, "bar": reserved, "inset": reserved if inset <= 0.0 else inset,
+		"rect": Rect2(24.0, top, door_w, door_h)}
 
 
 static func bar_h(touch: bool) -> float:
@@ -201,11 +282,18 @@ static func bar_of(items: Array) -> float:
 	return 0.0
 
 
+static func inset_of(items: Array) -> float:
+	for item in items:
+		if str(item.get("id", "")) == "create":
+			return float(item.get("inset", item.get("bar", 0.0)))
+	return 0.0
+
+
 func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var saves: Array = view.get("saves", [])
-	var w := minf(620.0, vp.x - 48.0)
+	var w := load_width(vp)
 	var y := HEADER + 26.0
 	var row_h: float = UiChrome.tap_h(40.0, touch)
 	var del_h: float = UiChrome.tap_h(32.0, touch)
@@ -261,6 +349,11 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 
 func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
+	if c is LeagueChromeView:
+		for child in (c as LeagueChromeView).get_children():
+			if child is ColorRect and (child as ColorRect).size.is_equal_approx(vp):
+				(child as ColorRect).color = Color(0.008, 0.014, 0.018, 1.0)
+				break
 	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
 		bool(view.get("touch", false)), false)
 
