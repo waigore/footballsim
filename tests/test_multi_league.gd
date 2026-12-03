@@ -63,6 +63,29 @@ func test_same_day_fixtures_are_grouped_by_league() -> void:
 			seen = cid
 	assert_eq(switches, 2, "the day is not grouped into two league blocks")
 
+func test_unsaved_competitions_keep_one_block_per_league() -> void:
+	var save := LeagueSave.new()
+	save.actives = ["PL"]
+	var fixtures := LeagueFixtures.new(save)
+	var rows: Array = []
+	for spec in [["UCL-Q1", "12:30"], ["UECL-Q1", "12:30"], ["UCL-Q1", "15:00"],
+			["UECL-Q1", "15:00"], ["UCL-Q1", "17:30"]]:
+		rows.append({"id": "%s-%s" % [spec[0], spec[1]], "competition_id": spec[0],
+			"kickoff": "2026-07-14", "kickoff_time": spec[1], "status": "pending"})
+	var ordered := fixtures._in_save_order(rows)
+	var comps: Array = []
+	for fx in ordered:
+		var cid := str(fx["competition_id"])
+		if comps.is_empty() or comps[-1] != cid:
+			comps.append(cid)
+	assert_eq(comps, ["UCL-Q1", "UECL-Q1"],
+		"an interleaved kick-off reopens a league's block mid-day")
+	var heads: Array = []
+	for item in LeaguePlanSheet.layout(ordered, {}, 0.0, 800.0, 0.0):
+		if str(item["kind"]) == "league_head":
+			heads.append(str(item["competition"]))
+	assert_eq(heads, ["UCL-Q1", "UECL-Q1"], "the day heads one league twice")
+
 func test_the_roundup_groups_by_league() -> void:
 	var reports: Array = []
 	for fx in season.plan():

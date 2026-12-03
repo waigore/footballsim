@@ -88,6 +88,10 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 		high: Dictionary, low: Dictionary) -> Dictionary:
 	var seed := LeaguePlayoffs._tie_seed(season, competition_id, label,
 		str(high["club_id"]), str(low["club_id"]))
+	var key := "segunda|%s|%s|%s|%s" % [competition_id, label,
+		str(high["club_id"]), str(low["club_id"])]
+	var conditions := FixtureConditions.of(int(season.rng.seed), key,
+		str(season.save.current_date()))
 	var legs: Array = []
 	var high_goals := 0
 	var low_goals := 0
@@ -95,7 +99,7 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 		var high_home := i == 1
 		var home := str(high["club_id"]) if high_home else str(low["club_id"])
 		var away := str(low["club_id"]) if high_home else str(high["club_id"])
-		var score := LeaguePlayoffs._ninety(seed + 1301 + i * 977, home, away)
+		var score := LeaguePlayoffs._ninety(seed + 1301 + i * 977, home, away, conditions)
 		legs.append({
 			"leg": i + 1, "home": home, "away": away,
 			"home_name": _club_name(home), "away_name": _club_name(away),
@@ -108,7 +112,7 @@ static func _tie(season: LeagueSeason, competition_id: String, label: String,
 	if high_goals == low_goals:
 		var back: Dictionary = legs[1]
 		var et := PoissonModel.extra_time_goals(seed + 4177, str(back["home"]),
-			str(back["away"]))
+			str(back["away"]), conditions, str(conditions["weather"]))
 		back["home_goals"] = int(back["home_goals"]) + et.x
 		back["away_goals"] = int(back["away_goals"]) + et.y
 		back["home_extra"] = et.x

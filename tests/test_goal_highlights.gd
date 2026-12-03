@@ -1147,3 +1147,18 @@ func test_the_schema_migrates_an_older_save() -> void:
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_false(back.is_empty(), "opening an old save did not add the clip table")
 	LeagueSave.open(season.save.slug)
+
+
+func test_the_clip_engine_carries_fixture_conditions() -> void:
+	ConditionsConstraints.enabled = true
+	ConditionsConstraints.assert_on_breach = false
+	ConditionsConstraints.clear()
+	var conditions := {"weather": "snow", "home": 1.0, "away": 1.0, "total": 1.0}
+	var eng := MatchEngine.new(SEED, "ENG-MUN1", "ENG-MCI1", Callable(),
+		{"conditions": conditions})
+	ConditionsConstraints.enabled = false
+	assert_eq(eng.condition_weather, "snow", "the clip engine lost the weather")
+	assert_almost_eq(float(eng.condition_speed), 0.96, 0.0001,
+		"snow did not set the player speed carrier")
+	assert_true(ConditionsConstraints.breaches().is_empty(),
+		"the condition price tripped the oracle")
