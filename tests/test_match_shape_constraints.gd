@@ -1,0 +1,221 @@
+extends GdToolsTest
+
+
+func before_all() -> void:
+	MatchShapeConstraints.assert_on_breach = false
+	MatchShapeConstraints.enabled = true
+	MatchShapeConstraints.clear()
+
+
+func after_all() -> void:
+	MatchShapeConstraints.enabled = false
+	MatchShapeConstraints.assert_on_breach = false
+	MatchShapeConstraints.clear()
+
+
+func _engine(seed_in: int) -> MatchEngine:
+	MatchShapeConstraints.clear()
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.ball.owner_id = -1
+	eng.ball.vel = Vector2.ZERO
+	eng.possession_team = 0
+	return eng
+
+
+func _ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		if not out.has(str(item.get("id", ""))):
+			out.append(str(item.get("id", "")))
+	return out
+
+
+func _backs(eng: MatchEngine, t: int) -> Array:
+	var out: Array = []
+	for p in eng.players:
+		if p.team == t and not p.sent_off and not p.is_gk and AttrRoles.is_defender(p.role):
+			out.append(p)
+	return out
+
+
+func _style(eng: MatchEngine, t: int, patch: Dictionary) -> void:
+	var style: Dictionary = eng.live_style[t].duplicate(true)
+	for key in patch.keys():
+		style[key] = patch[key]
+	eng.live_style[t] = style
+
+
+func _park(eng: MatchEngine, t: int, depth: float) -> void:
+	for p in eng.players:
+		if p.team == t:
+			p.pos = eng.to_world(t, Vector2(depth / eng.L, p.base.y))
+
+
+func test_the_registry_reads_five_predicates() -> void:
+	var counts := MatchShapeConstraints.registry_counts()
+	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
+	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(MatchShapeConstraints.checked_ids().size(), 5, "five predicates run at the oracle")
+
+
+func test_line_holds_the_published_table() -> void:
+	for line in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		var held: float = MatchAIDefence.held_depth(
+			{"line": line, "press": 0.5, "press_trigger": "standard"}, 52.5)
+		assert_almost_eq(held, MatchShapeConstraints.publish_held(line), 0.0001,
+			"line %.2f broke the published table" % line)
+	var deep: float = MatchAIDefence.held_depth({"line": 0.0}, 52.5)
+	var high: float = MatchAIDefence.held_depth({"line": 1.0}, 52.5)
+	assert_almost_eq(deep, 8.0, 0.5, "line 0 should hold about 8 m")
+	assert_almost_eq(high, 42.0, 0.5, "line 1 should hold about 42 m")
+
+
+func test_a_higher_line_never_holds_lower() -> void:
+	var previous := -1.0
+	for step in range(0, 21):
+		var line: float = float(step) / 20.0
+		var held: float = MatchAIDefence.held_depth({"line": line}, 52.5)
+		assert_true(held >= previous - 0.0001,
+			"line %.2f held %.2f m, below the previous %.2f" % [line, held, previous])
+		previous = held
+
+
+func test_the_line_is_flat_between_its_widest_bodies() -> void:
+	var eng := _engine(9001)
+	_park(eng, 0, 40.0)
+	eng.ball.pos = eng.to_world(0, Vector2(0.55, 0.5))
+	eng.brain._update_shapes()
+	var backs := _backs(eng, 1)
+	assert_true(backs.size() >= 4, "the fixture did not field a back four")
+	var depths: Array = []
+	for p in backs:
+		depths.append(eng.attacking_x(1, p.target))
+	depths.sort()
+	assert_lte(float(depths[depths.size() - 1]) - float(depths[0]), 6.0,
+		"the back line spread wider than a 6 m band: %s" % str(depths))
+	assert_false(_ids(MatchShapeConstraints.audit(eng, "shape")).has(
+		MatchShapeConstraints.ID_FLAT), "the flat-line oracle tripped on a clean shape")
+
+
+func test_one_body_presses_an_owned_ball_outside_the_box() -> void:
+	var eng := _engine(9002)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(1, Vector2(0.60, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.brain._update_shapes()
+	var report := MatchShapeConstraints.audit(eng, "shape")
+	assert_false(_ids(report).has(MatchShapeConstraints.ID_PRESS),
+		"an owned ball drew a swarm: %s" % JSON.stringify(_ids(report)))
+	var near := 0
+	for p in eng.players:
+		if p.team != 1 or p.is_gk or p.sent_off:
+			continue
+		if str(p.state) == "press":
+			near += 1
+	assert_lte(near, 1, "%d defenders pressed one carrier" % near)
+
+
+func test_centre_backs_do_not_press_high() -> void:
+	var eng := _engine(9003)
+	eng.ball.pos = eng.to_world(1, Vector2(0.70, 0.5))
+	eng.brain._update_shapes()
+	for p in _backs(eng, 1):
+		if MatchAIDefence.is_centre_back(p):
+			assert_ne(str(p.state), "press",
+				"a centre-back chased the ball in the final third")
+
+
+func test_the_cover_stands_goal_side_of_the_ball() -> void:
+	var eng := _engine(9004)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(0, Vector2(0.62, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.live_style[1] = {"line": 0.5, "press": 0.5, "press_trigger": "standard",
+		"width": 0.5, "possession": 0.5, "marking": "zonal"}
+	eng.brain._update_shapes()
+	var own: Vector2 = eng.own_goal_pos(1)
+	var axis: Vector2 = (own - eng.ball.pos).normalized()
+	var found := false
+	for p in eng.players:
+		if p.team != 1 or p.is_gk or p.sent_off or str(p.state) != "cover":
+			continue
+		found = true
+		var offset: Vector2 = p.target - eng.ball.pos
+		var behind: float = offset.dot(axis)
+		assert_true(behind >= 1.0 and behind <= 13.0,
+			"the cover stood %.2f m goal-side of the ball" % behind)
+		assert_gte(p.target.distance_to(carrier.pos), 1.5,
+			"the cover stood on the carrier's toes")
+	assert_true(found, "nobody covered the owned carrier")
+
+
+func test_the_line_stays_goal_side_of_a_deep_ball() -> void:
+	var eng := _engine(9005)
+	eng.ball.pos = eng.to_world(1, Vector2(0.20, 0.5))
+	var plan := MatchAIDefence.plan(eng, 1)
+	assert_almost_eq(float(plan["held"]), float(plan["ball_depth"]) - 4.0, 0.01,
+		"a ball in the defensive third did not floor the held line 4 m behind it")
+	assert_gte(float(plan["ball_depth"]) - float(plan["held"]), 3.0,
+		"the held line sat level with or ahead of a ball in the defensive third")
+
+
+func test_the_box_is_the_only_collapse() -> void:
+	var eng := _engine(9006)
+	eng.ball.pos = eng.to_world(1, Vector2(0.10, 0.5))
+	var plan := MatchAIDefence.plan(eng, 1)
+	assert_true(bool(plan["in_box"]), "a ball 10.5 m out read as outside the box")
+	var outside := _engine(9007)
+	outside.ball.pos = outside.to_world(1, Vector2(0.30, 0.5))
+	assert_false(bool(MatchAIDefence.plan(outside, 1)["in_box"]),
+		"a ball 31.5 m out read as inside the box")
+
+
+func test_a_marked_back_is_clamped_to_the_line() -> void:
+	var eng := _engine(9008)
+	eng.live_style[1] = {"line": 0.5, "press": 0.5, "press_trigger": "standard",
+		"width": 0.5, "possession": 0.5, "marking": "zonal"}
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	carrier.pos = eng.to_world(1, Vector2(0.62, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	var back = _backs(eng, 1)[0]
+	assert_not_null(back, "the fixture fielded no back")
+	back.mark_id = carrier.id
+	carrier.pos = eng.to_world(1, Vector2(0.85, 0.5))
+	eng.brain._update_shapes()
+	var depth: float = eng.attacking_x(1, back.target)
+	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+		"a marked back was sent %.2f m off the line by his man" % absf(depth - held))
+
+
+func test_a_clean_shape_reports_nothing() -> void:
+	var eng := _engine(9009)
+	_park(eng, 0, 45.0)
+	eng.brain._update_shapes()
+	var report := MatchShapeConstraints.audit(eng, "shape")
+	assert_true(bool(report.get("ok", false)),
+		"a clean shape reported %s" % JSON.stringify(_ids(report)))
+	assert_eq(int(report["total"]), 5, "the report dropped the registry total")

@@ -8,27 +8,28 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 |------|-------|
 | Match lifecycle, open play, restarts | `scripts/sim/`; DR-20261126-12 |
 | Added time; ET benches; injuries; bans; re-scope | DR-20261122-03..30-05 |
-| Live tactics + IFAB substitutions; tempo; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..05, 25-11 |
+| Live tactics + IFAB subs; tempo; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06 |
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
 | PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
-| Season saves; multi-league; play-offs; relegation; settle, archive, age/retire | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
+| Season saves; multi-league; play-offs; relegation; settle, archive, retire | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
 | Chrome: system, Resume Season, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01..03-01 |
 | Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04..30-10 |
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20 |
-| Cups + pools; rail; draw reveal; FA Cup first-drawn; neutral venues, no home edge; cup-tied + oracle; cup AUTO cards | DR-20261128-15..17, 28-36; DR-20261129-10; DR-20261130-07; DR-20261201-04 |
+| Cups + pools; rail; draw reveal; FA Cup first-drawn; neutral venues; cup-tied; AUTO cards | DR-20261128-15..17, 28-36; DR-20261129-10; DR-20261130-07; DR-20261201-04 |
 | Contracts, windows, deals, loans, clearance | DR-20261130-06..09 |
-| Market AI; youth; news; god UX; sandbox; wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #450–#453, #473 |
+| Market AI; youth; news; god UX; sandbox; wars; wage; arrears; prize | DR-20261129-05..11; #450–#453, #473 |
 | Registration; permits; repair; FFP sanctions; U21 | DR-20261128-41..30-04; DR-20261201-02 |
 | Constraint registry; amortisation; season + match-phase | DR-20261129-04 |
-| Offside; box handball; penalty mark; seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-03..05, 11..12; C-PHASE-07..11, C-HANDBALL-01..03 |
+| Offside; box handball; penalty mark; seven-player floor; abandon; forfeit; last-man foul | DR-20261201-03..05, 11..12; C-PHASE-07..11, C-HANDBALL-01..03 |
 | House yellow; per-league cut-offs | DR-20261129-12 |
-| Watched knockout; shootout + takers oracle; added-time catalog; Law 14 penalty period; healing; clip re-enactment | DR-20261130-02, 20261201-07..10 |
+| Watched knockout; shootout + takers; added-time catalog; Law 14 period; healing; clips | DR-20261130-02, 20261201-07..10 |
 | Manager shapes + matchday choice | DR-20261202-01 |
 | Weather on both scoreline paths | `fixture_conditions.gd` |
 | Fixture yielding; auto own goals | `fixture_scheduler.gd`; DR-20261203-03..04 |
 | Stamina law: one carried condition | DR-20261203-05 |
 | New League nation floors + setup constraints | `league_floors.gd`; DR-20261203-10 |
+| Held line: one presser, one cover, box-only collapse | DR-20261203-12; #1033 |
 
 ## Remaining gaps (impact order)
 
