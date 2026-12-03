@@ -8,18 +8,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 |------|-------|
 | Match lifecycle, open play, restarts, ET/pens | `scripts/sim/`; DR-20261126-12 |
 | Added time; ET benches; injuries; bans; re-scope | DR-20261122-03..30-05; #492/#721 |
-| Live tactics + IFAB substitutions | DR-20261122-05 |
+| Live tactics, IFAB substitutions | DR-20261122-05 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06; #792/#876 |
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
 | PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
 | Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01..26-17 |
 | Chrome: system, Resume Season, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01..03-01; #805/#960/#984–#990 |
 | Live `tempo`; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..25-11 |
-| Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04..30-10; #753/#780–#784 |
+| Whistle, roundup, encyclopedia, ToI, goal clips | DR-20261125-04..30-10; #753/#780–#784 |
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20; #454/#581 |
 | Cups + pools; rail; draw reveal; FA Cup first-drawn | DR-20261128-17..36; DR-20261201-04; #455–#850 |
-| Neutral cup venues, no home edge; UEFA sim/hub, pots, lists, List A reopen | `match_venue.gd`; DR-20261128-15..38; DR-20261130-07; C-KO-05..07; #455–#850 |
-| Live UEFA coefficients, access roll, EPS, title holders | DR-20261203-09; C-UEFA-01..09; #1016–#1022 |
+| Neutral cup venues; UEFA sim/hub, pots, lists; live coefficients + access roll | `match_venue.gd`; DR-20261128-15..38; DR-20261203-09; C-KO-05..07; C-UEFA-01..09; #455–#850; #1016–#1022 |
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
 | Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06..09 |
 | Market AI; youth; news; god UX; sandbox | #450–#453, #473 |
@@ -30,7 +29,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Wars; wage; arrears; prize + C-PRIZE | DR-20261129-05..11; #597–#599 |
 | House yellow; per-league cut-offs | DR-20261129-12; #660; #704 |
 | Watched knockout; shootout + takers oracle | DR-20261130-02; #702; #848/#854 |
-| Added-time catalog; Law 14 penalty period; calendar-day healing; clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
+| Added-time catalog, Law 14 period, calendar healing, clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
 | Seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-11..12; #856/#865/#893/#894 |
 | Manager preferred shapes; matchday shape choice | DR-20261202-01; #958 |
 | Weather conditions; both scoreline paths agree | `fixture_conditions.gd`; #963 |
