@@ -219,12 +219,13 @@ func _head_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var text: String = LeagueExtra.league_head_text(str(item.get("competition", "")),
 		int(item.get("matchday", 1)), str(item.get("stage", "")))
 	var bold := UiTheme.bold()
-	var label := _head_label(index)
+	var label := BoardPool.leaf(_head_labels, self, index, "Head",
+		ChromeDensity.read_size(HEAD_LABEL_SIZE), true, &"gold")
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	var base: float = rect.position.y + ChromeRhythm.ascent(bold, HEAD_LABEL_SIZE) + 2.0
 	WikiText.fill(label, text, Vector2(rect.position.x, base), maxf(rect.size.x, 0.0))
 	label.visible = true
-	var rule := _head_rule(index)
+	var rule := BoardPool.rule(_head_rules, self, index, "HeadRule")
 	var width := InterestNames.width(bold, text, HEAD_LABEL_SIZE)
 	rule.position = Vector2(rect.position.x + width + 10.0,
 		base + ChromeRhythm.descent(bold, HEAD_LABEL_SIZE) + 2.0)
@@ -233,10 +234,8 @@ func _head_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _result_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _result(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
+	var panel := BoardPool.at(BoardPool.pool(_results, self, index, "Result", _build_result),
+		rect, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"))
 	var fx := LeagueReportCompact.block_fixture(item["report"])
 	var bold := UiTheme.bold()
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
@@ -266,10 +265,9 @@ func _result_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _news_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _news_panel(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
+	var panel := BoardPool.at(BoardPool.texted(_news, self, index, "News",
+		ChromeDensity.read_size(NEWS_SIZE), true, &"gold"), rect,
+		UiTheme.color(&"panel"), 5, UiTheme.color(&"border"))
 	var label := panel.get_node("Text") as Label
 	var bold := UiTheme.bold()
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
@@ -281,10 +279,9 @@ func _news_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _play_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _play_panel(index)
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
+	var panel := BoardPool.at(BoardPool.texted(_plays, self, index, "Play",
+		ChromeDensity.read_size(PLAY_SIZE), true, &"gold"), rect,
+		UiTheme.color(&"panel_light"), 6, Color(UiTheme.color(&"gold"), 0.55))
 	var label := panel.get_node("Text") as Label
 	var bold := UiTheme.bold()
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
@@ -295,7 +292,8 @@ func _play_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _note_at(index: int, rect: Rect2, item: Dictionary, caption: bool) -> void:
-	var label := _note(index)
+	var label := BoardPool.leaf(_notes, self, index, "Note",
+		ChromeDensity.read_size(NEWS_SIZE), true, &"soft")
 	var font: Font = UiTheme.bold() if caption else UiTheme.medium()
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if caption else UiTheme.color(&"soft"))
@@ -305,70 +303,11 @@ func _note_at(index: int, rect: Rect2, item: Dictionary, caption: bool) -> void:
 	label.visible = true
 
 
-func _head_label(index: int) -> Label:
-	while _head_labels.size() <= index:
-		_head_labels.append(WikiText.label(self, "Head%d" % _head_labels.size(),
-			ChromeDensity.read_size(HEAD_LABEL_SIZE), true, UiTheme.color(&"gold")))
-	return _head_labels[index] as Label
-
-
-func _head_rule(index: int) -> ColorRect:
-	while _head_rules.size() <= index:
-		var rule := ColorRect.new()
-		rule.name = "HeadRule%d" % _head_rules.size()
-		rule.color = Color(1, 1, 1, 0.10)
-		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(rule)
-		_head_rules.append(rule)
-	return _head_rules[index] as ColorRect
-
-
-func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		_notes.append(WikiText.label(self, "Note%d" % _notes.size(),
-			ChromeDensity.read_size(NEWS_SIZE), true, UiTheme.color(&"soft")))
-	return _notes[index] as Label
-
-
-func _result(index: int) -> Panel:
-	while _results.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Result%d" % _results.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
-		WikiText.label(panel, "Home", ChromeDensity.read_size(RESULT_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "Score", ChromeDensity.read_size(RESULT_SIZE), true,
-			UiTheme.color(&"text"))
-		WikiText.label(panel, "Away", ChromeDensity.read_size(RESULT_SIZE), true,
-			UiTheme.color(&"text"))
-		add_child(panel)
-		_results.append(panel)
-	return _results[index] as Panel
-
-
-func _news_panel(index: int) -> Panel:
-	while _news.size() <= index:
-		var panel := Panel.new()
-		panel.name = "News%d" % _news.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
-		WikiText.label(panel, "Text", ChromeDensity.read_size(NEWS_SIZE), true,
-			UiTheme.color(&"gold"))
-		add_child(panel)
-		_news.append(panel)
-	return _news[index] as Panel
-
-
-func _play_panel(index: int) -> Panel:
-	while _plays.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Play%d" % _plays.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		WikiText.style_panel(panel, UiTheme.color(&"panel_light"), 6,
-			Color(UiTheme.color(&"gold"), 0.55), 1)
-		WikiText.label(panel, "Text", ChromeDensity.read_size(PLAY_SIZE), true,
-			UiTheme.color(&"gold"))
-		add_child(panel)
-		_plays.append(panel)
-	return _plays[index] as Panel
+func _build_result(panel: Panel) -> void:
+	WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
+	WikiText.label(panel, "Home", ChromeDensity.read_size(RESULT_SIZE), true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Score", ChromeDensity.read_size(RESULT_SIZE), true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Away", ChromeDensity.read_size(RESULT_SIZE), true,
+		UiTheme.color(&"text"))
