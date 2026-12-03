@@ -212,6 +212,9 @@ screens:
   - scripts/ui/league_report_view.gd
   - scripts/ui/league_report_actions.gd
   - scripts/ui/report_board.gd
+  - scripts/ui/report_chrome.gd
+  - scripts/ui/report_header.gd
+  - scripts/ui/report_rows.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
