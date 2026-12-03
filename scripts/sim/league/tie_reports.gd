@@ -62,11 +62,8 @@ static func _write_tie(season: LeagueSeason, competition_id: String, tie: Dictio
 		_install_fixture(fixture_id, competition_id, home, away, home_goals, away_goals,
 			extra, date, matchday, winner)
 		var seed := LeagueSeasonSim.seed_for(season, fixture_id)
-		var events: Array = []
-		events.append_array(MatchEvents.side(seed + 11, fixture_id, home, hxi, home_goals,
-			extra_home))
-		events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, away_goals,
-			extra_away))
+		var events := MatchEvents.with_own_goals(seed, fixture_id, home, away, hxi, axi,
+			home_goals, away_goals, Vector2i(extra_home, extra_away))
 		season.record.report.add_events(events)
 		LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 			date, season.save.matchday(), competition_id)

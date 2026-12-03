@@ -83,12 +83,12 @@ func _move_players(dt: float) -> void:
 			p.facing = p.vel.normalized()
 
 		var intensity := clampf(vl / maxf(1.0, p.spd_max), 0.0, 1.0)
-		var per_sec := 0.00055 + intensity * intensity * 0.0026
+		var per_sec := Attrs.STAMINA_BASE + intensity * intensity * Attrs.STAMINA_EXERTION
 		var venue_drain: float = 1.0
 		if not neutral_venue:
 			venue_drain = 0.96 if p.team == home_team else 1.02
 		var drain: float = per_sec * dt * p.drain_phy * venue_drain
-		p.stamina = maxf(0.25, p.stamina - drain)
+		p.stamina = maxf(Attrs.STAMINA_FLOOR, p.stamina - drain)
 
 		p.pos.x = clampf(p.pos.x, -3.0, L + 3.0)
 		p.pos.y = clampf(p.pos.y, -3.0, W + 3.0)

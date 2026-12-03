@@ -121,13 +121,8 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 
 static func _events(fx: Dictionary, score: Vector2i, seed: int, hxi: Array,
 		axi: Array, extra: Vector2i = Vector2i.ZERO) -> Array:
-	var fixture_id := str(fx["id"])
-	var home := str(fx["home_club_id"])
-	var away := str(fx["away_club_id"])
-	var events: Array = []
-	events.append_array(MatchEvents.side(seed + 11, fixture_id, home, hxi, score.x, extra.x))
-	events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, score.y, extra.y))
-	return events
+	return MatchEvents.with_own_goals(seed, str(fx["id"]), str(fx["home_club_id"]),
+		str(fx["away_club_id"]), hxi, axi, score.x, score.y, extra)
 
 
 static func _record_appearances(record: LeagueRecord, fixture_id: String, competition_id: String,

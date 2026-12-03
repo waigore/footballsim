@@ -75,6 +75,99 @@ func test_goal_clip_edits_stay_off_the_league_domain() -> void:
 		"the clip store left goal_clips: %s" % JSON.stringify(store))
 
 
+func test_goal_clip_writer_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/sim/league/league_highlights.gd"))
+	assert_true(suites.has("tests/test_goal_highlights.gd"),
+		"a goal-clip writer edit lost the highlights suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_match_laws.gd"),
+		"a goal-clip writer edit lost the engine's goal-card suite: %s"
+		% JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a goal-clip writer edit expanded to %d suites; the writer must stay on "
+		% suites.size() + "highlights_write so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a goal-clip writer edit rode the season engine: %s" % JSON.stringify(suites))
+
+
+func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
+	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
+	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_wiki_model.gd"),
+		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_attr_view.gd"),
+		"a player-log edit lost the attribute-sheet suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a player-log edit expanded to %d suites; the log must stay on the player "
+		% suites.size() + "page suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_wiki_screen.gd"),
+		"a player-log edit rode the full encyclopedia group: %s" % JSON.stringify(suites))
+	assert_false(suites.has("tests/test_hud_chrome.gd"),
+		"a player-log edit rode the chrome group: %s" % JSON.stringify(suites))
+
+
+func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
+	var settle := _lines(_selection("scripts/sim/league/league_settle.gd"))
+	assert_true(settle.has("tests/test_league_rules.gd"),
+		"a settle edit lost the rules suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_league_season.gd"),
+		"a settle edit lost the season suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_cup_settle.gd"),
+		"a settle edit lost the settle-harness suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_goal_highlights.gd"),
+		"a settle edit lost the clip suite: %s" % JSON.stringify(settle))
+	assert_true(settle.size() <= 5,
+		"a settle edit expanded to %d suites; settle wiring must stay on the lean "
+		% settle.size() + "settle group so tier 1 fits five minutes")
+	assert_false(settle.has("tests/test_market_prize.gd"),
+		"a settle edit rode the prize group: %s" % JSON.stringify(settle))
+	assert_false(settle.has("tests/test_ui_result_lines.gd"),
+		"a settle edit rode the floor reads: %s" % JSON.stringify(settle))
+	var sim := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
+	assert_true(sim.has("tests/test_cup_settle.gd"),
+		"a season-sim settle edit lost the harness suite: %s" % JSON.stringify(sim))
+	assert_true(sim.size() <= 6,
+		"a season-sim settle edit expanded to %d suites; the sim must stay on the "
+		% sim.size() + "lean settle group so tier 1 fits five minutes")
+
+
+func test_a_save_column_edit_stays_on_the_save_suites() -> void:
+	var suites := _lines(_selection("scripts/data/league_save_migrate.gd"))
+	assert_true(suites.has("tests/test_league_save.gd"),
+		"a migration edit lost the save suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 3,
+		"a migration edit expanded to %d suites; a column bump must stay on the "
+		% suites.size() + "save suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_ui_result_lines.gd"),
+		"a migration edit rode the floor reads: %s" % JSON.stringify(suites))
+
+
+func test_a_report_row_edit_stays_on_the_report_readers() -> void:
+	var suites := _lines(_selection("scripts/data/league_report.gd"))
+	assert_true(suites.has("tests/test_league_europe.gd"),
+		"a report-row edit lost the Europe suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a report-row edit expanded to %d suites; report rows must stay on the "
+		% suites.size() + "reader suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_ui_pre_match.gd"),
+		"a report-row edit rode the floor reads: %s" % JSON.stringify(suites))
+
+
+func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
+	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+		"a ledger edit lost the player log suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_position_race.gd"),
+		"a ledger edit lost the position race suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_season.gd"),
+		"a ledger edit lost the season suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a ledger edit expanded to %d suites; the ledger reads must stay on "
+		% suites.size() + "season_ledger so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_cups.gd"),
+		"a ledger edit rode the cup group: %s" % JSON.stringify(suites))
+
+
 func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_body.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
@@ -125,7 +218,7 @@ func test_interest_controls_stay_off_the_league_catch_all() -> void:
 	var sheet := _lines(_selection("scripts/ui/league_interest_sheet.gd"))
 	assert_true(sheet.has("tests/test_ui_interest_board.gd"),
 		"a shortlist sheet edit lost the board suite: %s" % JSON.stringify(sheet))
-	assert_true(sheet.has("tests/test_league_text_fields.gd"),
+	assert_true(sheet.has("tests/test_league_surface.gd"),
 		"a shortlist sheet edit lost the search suite: %s" % JSON.stringify(sheet))
 	assert_true(sheet.size() <= 12,
 		"a shortlist sheet edit expanded to %d suites; the interest Controls must stay on "
@@ -138,7 +231,7 @@ func test_the_busy_door_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_busy.gd"))
 	assert_true(suites.has("tests/test_league_busy.gd"),
 		"a busy-door edit lost its suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_league_doors.gd"),
+	assert_true(suites.has("tests/test_league_surface.gd"),
 		"a busy-door edit lost the door suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_league_chunked_work.gd"),
 		"a busy-door edit lost the chunked-work suite: %s" % JSON.stringify(suites))

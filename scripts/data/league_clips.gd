@@ -17,8 +17,8 @@ func add(rows: Array) -> void:
 		PLDatabase.execute(
 			"INSERT INTO goal_highlight (fixture_id, goal_index, match_event_id, minute, "
 			+ "club_id, scorer_id, scorer_name, assist_id, assist_name, commentary, source, "
-			+ "codec, version, home_club_id, away_club_id, bytes, penalty) "
-			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+			+ "codec, version, home_club_id, away_club_id, bytes, penalty, own_goal) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 			+ "ON CONFLICT(fixture_id, goal_index) DO UPDATE SET "
 			+ "match_event_id = excluded.match_event_id, minute = excluded.minute, "
 			+ "club_id = excluded.club_id, scorer_id = excluded.scorer_id, "
@@ -26,7 +26,7 @@ func add(rows: Array) -> void:
 			+ "assist_name = excluded.assist_name, commentary = excluded.commentary, "
 			+ "source = excluded.source, codec = excluded.codec, version = excluded.version, "
 			+ "home_club_id = excluded.home_club_id, away_club_id = excluded.away_club_id, "
-			+ "bytes = excluded.bytes, penalty = excluded.penalty;",
+			+ "bytes = excluded.bytes, penalty = excluded.penalty, own_goal = excluded.own_goal;",
 			[
 				fixture_id, int(row.get("goal_index", 0)), int(row.get("match_event_id", 0)),
 				int(row.get("minute", 0)), str(row.get("club_id", "")),
@@ -37,6 +37,7 @@ func add(rows: Array) -> void:
 				str(row.get("home_club_id", "")), str(row.get("away_club_id", "")),
 				row.get("bytes", PackedByteArray()),
 				1 if bool(row.get("penalty", false)) else 0,
+				1 if bool(row.get("own_goal", false)) else 0,
 			],
 		)
 
@@ -45,8 +46,8 @@ func list(fixture_id: String) -> Array:
 	save.ensure_open()
 	return PLDatabase.rows(
 		"SELECT fixture_id, goal_index, match_event_id, minute, club_id, scorer_id, "
-		+ "scorer_name, assist_id, assist_name, commentary, source, codec, version, penalty "
-		+ "FROM goal_highlight WHERE fixture_id = ? ORDER BY goal_index;",
+		+ "scorer_name, assist_id, assist_name, commentary, source, codec, version, penalty, "
+		+ "own_goal FROM goal_highlight WHERE fixture_id = ? ORDER BY goal_index;",
 		[fixture_id],
 	)
 
@@ -107,6 +108,7 @@ func _prepare(row: Dictionary) -> Dictionary:
 		"source": str(row.get("source", "auto")),
 		"commentary": str(row.get("commentary", "")),
 		"penalty": int(row.get("penalty", 0)) == 1,
+		"own_goal": int(row.get("own_goal", 0)) == 1,
 	}
 	var sides := {
 		"home": StrongestXI.pick(TeamData.get_team(home)),

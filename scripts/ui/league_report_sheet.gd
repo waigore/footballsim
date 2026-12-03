@@ -5,7 +5,7 @@ extends RefCounted
 const HEADER := 58.0
 
 const PLAY_W := 44.0
-const PLAY_H := ReportBoard.PLAY_H
+const PLAY_H := ReportChrome.PLAY_H
 const GUTTER := 16.0
 
 const COMPACT_H := LeagueReportCompact.COMPACT_H
@@ -17,19 +17,19 @@ const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
 static func caption_y() -> float:
-	return ReportBoard.caption_y()
+	return ReportChrome.caption_y()
 
 
 static func events_top() -> float:
-	return ReportBoard.events_top()
+	return ReportChrome.events_top()
 
 
 static func row_h() -> float:
-	return ChromeRhythm.pitch(ReportBoard.ROW_H, UiTheme.bold(), ReportBoard.RESULT_SIZE)
+	return ChromeRhythm.pitch(ReportChrome.ROW_H, UiTheme.bold(), ReportChrome.RESULT_SIZE)
 
 
 static func clip_h() -> float:
-	return maxf(ReportBoard.CLIP_H, row_h())
+	return maxf(ReportChrome.CLIP_H, row_h())
 
 var hints := DateHints.new()
 
@@ -112,7 +112,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		if not clip.is_empty():
 			items.append({"id": "goal:%d" % int(item["goal"]), "kind": "play", "clip": clip,
 				"loading": bool(view.get("clip_loading", false)),
-				"rect": ReportBoard.play_rect(line)})
+				"rect": ReportChrome.play_rect(line)})
 		cursors[side] = float(cursors[side]) + h + 1.0
 	board.settle(items, vp)
 	return items

@@ -106,6 +106,28 @@ suites = [
   "test_managers.gd",
 ]
 
+# The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
+# plus the selection, engine and surface suites that read it.
+[domains.stamina_constraints]
+suites = [
+  "test_stamina_law.gd",
+  "test_strongest_xi.gd",
+  "test_attributes.gd",
+  "test_engine_rules.gd",
+  "test_pre_match.gd",
+  "test_ui_pre_match.gd",
+  "test_wiki_model.gd",
+  "test_wiki_season.gd",
+  "test_attr_view.gd",
+  "test_season_availability.gd",
+  "test_league_save.gd",
+]
+
+[domains.stamina_fuzz]
+suites = [
+  "test_stamina_fuzz.gd",
+]
+
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
 # shared non-match reading density (ChromeDensity).
 # Play-scene glue — input routing, the fixture picker and the design-space
@@ -151,7 +173,7 @@ suites = [
 suites = [
   "test_ui_state.gd",
   "test_league_ui.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_hud_layout.gd",
 ]
 
@@ -161,11 +183,36 @@ suites = [
 [domains.league_busy]
 suites = [
   "test_league_busy.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_ui.gd",
   "test_league_system.gd",
   # The chunked create/Continue work the gate pumps (#875).
   "test_league_chunked_work.gd",
+]
+
+# The league surface as one boot (#996): the doors, the page stack, the painted
+# text fields and the shortlist all mount the same hub over one save, so each
+# file's body paid a full-plan instrumentation boot for a handful of taps. One
+# suite mints the season once; a tier-1 league-surface edit boots it once.
+[domains.league_surface]
+suites = [
+  "test_league_surface.gd",
+]
+
+# The season clock and its fixture scheduling (#985): the advance path, the
+# season state and the hub caption. Narrowed off the 44-suite league group
+# because that group carries test_season_rollover, over four minutes on its own,
+# which would bust the tier-1 five-minute budget; the rollover still runs in tier 2.
+[domains.season_clock]
+suites = [
+  "test_league_season.gd",
+  "test_fixture_scheduler.gd",
+  "test_fixtures_constraints.gd",
+  "test_fixture_calendar.gd",
+  "test_multi_league.gd",
+  "test_league_busy.gd",
+  "test_league_chunked_work.gd",
+  "test_season_availability.gd",
 ]
 
 # Pure league screen wiring: the screen node, its pages/input, the host and the
@@ -180,10 +227,8 @@ suites = [
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
   "test_ui_league_drawer.gd",
   "test_league_sheets.gd",
-  "test_league_nav_stack.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
-  "test_league_text_fields.gd",
   "test_league_table_chrome.gd",
   "test_league_table_order.gd",
   "test_league_interest.gd",
@@ -230,7 +275,7 @@ suites = [
   "test_ui_cup_rounds.gd",
   "test_cup_season.gd",
   "test_cup_settle.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
 ]
 
@@ -256,8 +301,7 @@ suites = [
 suites = [
   "test_ui_stats_board.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_multi_ui.gd",
 ]
 
@@ -301,8 +345,7 @@ suites = [
   "test_ui_calendar_board.gd",
   "test_league_sheets.gd",
   "test_ui_result_lines.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_multi_ui.gd",
 ]
 
@@ -314,10 +357,8 @@ suites = [
 suites = [
   "test_ui_interest_board.gd",
   "test_league_sheets.gd",
-  "test_league_text_fields.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
   "test_multi_ui.gd",
   "test_ux_parity.gd",
   "test_league_ui.gd",
@@ -330,8 +371,7 @@ suites = [
 suites = [
   "test_ui_system_board.gd",
   "test_league_system.gd",
-  "test_league_text_fields.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_league_ui.gd",
 ]
 
@@ -356,10 +396,9 @@ suites = [
 suites = [
   "test_ui_start_board.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_cup_ui.gd",
   "test_league_europe_ui.gd",
-  "test_league_text_fields.gd",
   "test_league_ui.gd",
 ]
 
@@ -709,6 +748,8 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
+  # The season-scoped scheduler that postpones a colliding league fixture (#985).
+  "test_fixture_scheduler.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -916,11 +957,10 @@ suites = [
   "test_market_move.gd",
   "test_league_ui.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
   "test_ui_league_drawer.gd",
-  "test_league_nav_stack.gd",
   "test_wiki_render.gd",
   "test_squad_list.gd",
 ]
@@ -992,7 +1032,6 @@ suites = [
 [domains.league_rules]
 suites = [
   "test_league_rules.gd",
-  "test_league_rules_migration.gd",
   "test_german_relegation.gd",
   "test_league_season.gd",
   "test_season_rollover.gd",
@@ -1005,7 +1044,6 @@ suites = [
 [domains.league]
 suites = [
   "test_league_rules.gd",
-  "test_league_rules_migration.gd",
   "test_league_save.gd",
   "test_fixture_calendar.gd",
   "test_strongest_xi.gd",
@@ -1018,15 +1056,13 @@ suites = [
   "test_league_table_chrome.gd",
   "test_league_panel_ui.gd",
   "test_league_ui.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_league_system.gd",
   "test_league_interest.gd",
   "test_uefa_seed.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
   "test_league_europe_ui.gd",
-  "test_league_sheets.gd",  "test_goal_highlights.gd",
   # Multi-league saves and their chrome (#185): both calendars, the shared
   # clock, the league-scoped tables/filters and the picker.
   "test_multi_league.gd",
@@ -1034,7 +1070,6 @@ suites = [
   # The long press reads the club strips these sheets paint (#107).
   "test_interest_long_press.gd",
   # The painted name fields and the keyboard they hand to the platform (#201).
-  "test_league_text_fields.gd",
   # Phone↔desktop league-panel intent parity (REQ-P5-07).
   "test_ux_parity.gd",
   # The German pair starts and runs a season from the shipped seed (#239).
@@ -1191,6 +1226,19 @@ suites = [
   "test_touch_flow.gd",
 ]
 
+# The player page's match-by-match log: the log itself, the page data through
+# the model, the body and render shells that lay it out and the attribute sheet
+# that calls the page directly. Narrow so a log-row edit does not pull the whole
+# encyclopedia group past the tier-1 five minutes.
+[domains.wiki_player_log]
+suites = [
+  "test_wiki_player_log.gd",
+  "test_wiki_model.gd",
+  "test_wiki_render.gd",
+  "test_ui_wiki_body.gd",
+  "test_attr_view.gd",
+]
+
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
 [domains.wiki_host]
 suites = [
@@ -1250,6 +1298,27 @@ suites = [
   "test_position_race.gd",
 ]
 
+# The season ledger's reads (#1001): a table, a club record, fixtures, the
+# player line and a player's match-by-match events. Its own suites so a ledger
+# edit stays off the forty-suite league group.
+[domains.season_ledger]
+suites = [
+  "test_form_guide.gd",
+  "test_german_relegation.gd",
+  "test_league_season.gd",
+  "test_position_race.gd",
+  "test_wiki_player_log.gd",
+]
+
+# The goal-clip writer (#1001): goal rows off an event list and the engine's
+# own goal cards. Narrower than goal_clips, which also owns the clip pack.
+[domains.highlights_write]
+suites = [
+  "test_goal_highlights.gd",
+  "test_match_laws.gd",
+  "test_match_report_fuzz.gd",
+]
+
 # The market's league surfaces (#452/#453): their own sheets, the navigation
 # they add to, and the pages that read their lists. Ahead of the league/wiki
 # rules so a market UI edit rides the narrow market_ui domain.
@@ -1283,6 +1352,102 @@ suites = [
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
 # of the broad wildcards, so the tier-1 job stays inside its five minutes.
+
+# The stamina law (#965) is one carried condition read by the engine, the XI and
+# three surfaces. These stamina-primary files ride the lean stamina suites ahead
+# of the broad attrs/wiki/engine catch-alls, so a law edit stays inside tier 1.
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/match_bench_rules.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_player.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_side.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_decider.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_law.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "tests/test_stamina_fuzz.gd*"
+domain = "stamina_fuzz"
+
+[[rules]]
+match = "data/stamina_constraints.json"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_constraints.md"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "data/stamina_plants.json"
+domain = "stamina_constraints"
+
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "floor_reads"
@@ -1325,6 +1490,42 @@ domain = "lineup_constraints"
 [[rules]]
 match = "scripts/sim/league/lineup_*.gd*"
 domain = "lineup_constraints"
+
+# The league settle module wires its own event build: the league season, rules
+# and clip suites prove it, ahead of the cup_settle group (#597) so a league
+# settle edit does not drag the cup group into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_settle.gd*"
+domain = "league_settle"
+
+# The season sim's settle edits ride the same lean settle group: the sim only
+# wires the event build, and the cup group stays off tier 1 (#597).
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "league_settle"
+
+# A save column added by the migration (#930): the save suites own the schema,
+# ahead of the floor block so a column bump stays on the small save domain.
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save"
+
+# Report-row readers (#653): the cup/UEFA/Europe suites own them, ahead of the
+# floor block.
+[[rules]]
+match = "scripts/data/league_report.gd*"
+domain = "knockout_constraints"
+
+# The league settle group: the season, rules and clip suites that settle a
+# season through the wired event build. Narrow so a settle edit does not pull
+# the cup or floor groups past the tier-1 five minutes.
+[domains.league_settle]
+suites = [
+  "test_league_rules.gd",
+  "test_league_season.gd",
+  "test_cup_settle.gd",
+  "test_goal_highlights.gd",
+]
 
 # The seven-player floor (#856): the shared rule, the league gate and the engine
 # abandon. Before the league_* / match_engine catch-alls so a floor edit runs
@@ -1655,6 +1856,13 @@ domain = "market_ffp"
 match = "scripts/ui/league_report_sheet.gd*"
 domain = "report_ui"
 
+# The report board's own pieces (header band, pooled row painters, chrome
+# metrics) split out of report_board.gd. Every one of them is painted by the
+# same report suites, so they ride the narrow report_ui domain too.
+[[rules]]
+match = "scripts/ui/report_*.gd*"
+domain = "report_ui"
+
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 domain = "market_ffp"
@@ -1805,11 +2013,12 @@ match = "scripts/sim/shared/league_busy_job.gd*"
 domain = "league_busy"
 
 # The stepped advance the Continue door hands the gate (#875). A scheduling seam,
-# not a rule change; ahead of the broad league_*.gd catch-all so it rides the
-# gate suites inside the tier-1 5 min budget.
+# not a rule change; the advance now also schedules and defers colliding fixtures
+# (#985), so it rides the season_clock set, which carries the busy and chunked
+# suites without the wider UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_advance.gd*"
-domain = "league_busy"
+domain = "season_clock"
 
 # The Continue door hands its advance job to the gate (#875). Kept off the broad
 # league catch-all (42 suites) so a door edit rides the gate suites inside the
@@ -2099,9 +2308,29 @@ match = "scripts/sim/shared/tactics.gd*"
 domain = "tactics"
 
 # Season clock, calendar, synthetic events and the strongest XI: one theme.
+# The clock and its state (#985) ride season_clock first, so an advance or state
+# edit stays out of the 44-suite league group whose four-minute rollover busts
+# the tier-1 budget; the rest of the theme keeps the league group.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-domain = "league"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season_state.gd*"
+domain = "season_clock"
+
+# The hub caption carries the schedule notice (#985): keep it on the clock set
+# instead of the 20-suite league_ui group.
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
+domain = "season_clock"
+
+# Season creation runs the final cross-competition repair (#985). Before the
+# squad_list rule so a boot-hook edit rides the clock set, which already sits in
+# the selection, instead of the five extra squad suites.
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "season_clock"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
@@ -2360,6 +2589,13 @@ domain = "save"
 [[rules]]
 match = "scripts/sim/league/league_relegation.gd*"
 domain = "relegation_conditions"
+
+# The goal-clip writer (#1001). Before the league_*.gd* catch-all so an edit to
+# how a report's goals become clip rows stays on its three suites, not the whole
+# season group.
+[[rules]]
+match = "scripts/sim/league/league_highlights.gd*"
+domain = "highlights_write"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -2938,7 +3174,7 @@ match = "scripts/sim/shared/fixture_calendar.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/league/match_events.gd*"
+match = "scripts/sim/league/match_event*.gd*"
 domain = "match_report_constraints"
 
 # Competition bench budgets feed match setup: the laws suite pins the grants.
@@ -3094,6 +3330,20 @@ domain = "substitutions_constraints"
 match = "scripts/sim/league/fixtures_constraints.gd*"
 domain = "fixtures_constraints"
 
+# The season-scoped scheduler (#985): postpones a colliding league fixture to
+# the next free midweek, keeps fixed ties put and repairs an old save on open.
+[[rules]]
+match = "scripts/sim/league/fixture_scheduler.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "scripts/sim/league/fixture_schedule_index.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tests/test_fixture_scheduler.gd*"
+domain = "fixtures_constraints"
+
 [[rules]]
 match = "tests/test_fixtures_constraints.gd*"
 domain = "fixtures_constraints"
@@ -3189,7 +3439,7 @@ match = "tools/formal/availability/**"
 domain = "availability_constraints"
 
 # The match-report constraint domain (#690/#691/#692): the report oracle, its
-# plant loader and the registry. match_events.gd is remapped above.
+# plant loader and the registry. The match_event*.gd split is remapped above.
 [[rules]]
 match = "scripts/sim/league/match_report_*.gd*"
 domain = "match_report_constraints"
@@ -3444,6 +3694,13 @@ domain = "interest_constraints"
 match = "scripts/data/league_fixtures.gd*"
 domain = "interest_constraints"
 
+# The season ledger's reads (#1001): the table, club record, fixtures and the
+# player's match-by-match events. Before the scripts/data/league_*.gd* catch-all
+# so a ledger edit runs its five suites instead of the whole season group.
+[[rules]]
+match = "scripts/data/league_ledger.gd*"
+domain = "season_ledger"
+
 # Per-goal report clips (#781): pack, vignette, store and replay — goal_clips
 # so a clip edit never pulls the whole league domain past five minutes.
 [[rules]]
@@ -3466,10 +3723,6 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/data/league_clips.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/league/league_highlights.gd*"
 domain = "goal_clips"
 
 [[rules]]
@@ -3546,6 +3799,26 @@ domain = "league_rules"
 [[rules]]
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
+
+[[rules]]
+match = "tests/test_league_rules_migration.gd*"
+domain = "league_rules"
+
+[[rules]]
+match = "tests/test_league_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_nav_stack.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_text_fields.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_surface.gd*"
+domain = "league_surface"
 
 # Fixture queries hide TIE-stage legs (#694): on the match-report domain so a
 # tie-filter edit does not pull league_season via fixtures_constraints.
@@ -3688,6 +3961,12 @@ domain = "league_ui"
 [[rules]]
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
+
+# The player page's log rows (DR-20261203-04): ahead of wiki_*.gd* so a log
+# edit stays on the player-page suites instead of the whole encyclopedia group.
+[[rules]]
+match = "scripts/ui/wiki_player_log.gd*"
+domain = "wiki_player_log"
 
 # Encyclopedia row, strip and chrome widgets (#514): their own suite and the
 # wiki suites that mount them, ahead of ui/components/** so a widget edit does
