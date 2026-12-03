@@ -3338,11 +3338,12 @@ domain = "lineup_constraints"
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
 
-# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
-# clip_draw registration stays on match_report suites, not knockout.
+# The access oracle registration (#1016) on the shared dispatch. The uefa-access
+# suites prove the registration, so a dispatch edit rides them instead of the
+# match_report family. Ahead of the constraint_* seam rule.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "match_report_constraints"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
