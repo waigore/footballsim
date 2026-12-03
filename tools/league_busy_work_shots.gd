@@ -27,7 +27,7 @@ func _initialize() -> void:
 	league.screen.season.record.fixtures.set_watch(
 		str((season.record.fixtures.pending_upto(season.save.current_date())[0])["id"]), false)
 	league.screen.click("continue")
-	await _frames(1)
+	await _frames(2)
 	print("BUSY continue busy=%s door=%s done=%d/%d" % [league.screen.busy,
 		league.screen.busy_door, league.screen.busy_done, league.screen.busy_total])
 	await _shot("league_work_busy_continue", 1)
@@ -36,12 +36,21 @@ func _initialize() -> void:
 	league.screen.pages.open_wizard()
 	await _frames(2)
 	league.screen.click("create")
-	await _frames(1)
+	await _frames(2)
 	print("BUSY create busy=%s door=%s done=%d/%d" % [league.screen.busy,
 		league.screen.busy_door, league.screen.busy_done, league.screen.busy_total])
 	await _shot("league_work_busy_create", 1)
 	LeagueBusy.run_to_end(league.screen)
 	await _frames(2)
+	league.screen.pages.open_wizard()
+	await _frames(2)
+	league.screen.click("back")
+	await RenderingServer.frame_post_draw
+	print("BUSY back busy=%s door=%s mode=%s" % [league.screen.busy,
+		league.screen.busy_door, league.screen.mode])
+	_save("league_work_busy_back")
+	await _frames(3)
+	print("BUSY back landed mode=%s busy=%s" % [league.screen.mode, league.screen.busy])
 	print("EXIT mode=%s busy=%s" % [league.screen.mode, league.screen.busy])
 	quit()
 
@@ -51,6 +60,9 @@ func _frames(count: int) -> void:
 
 func _shot(name: String, settle: int = 3) -> void:
 	await _frames(settle)
+	_save(name)
+
+func _save(name: String) -> void:
 	var tex: ViewportTexture = scene.get_viewport().get_texture()
 	if tex == null:
 		print("SHOT %s skipped (no renderer)" % name)

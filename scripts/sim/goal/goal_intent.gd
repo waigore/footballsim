@@ -37,7 +37,7 @@ func late() -> bool:
 
 
 func _dir() -> int:
-	return int(e.teams[team]["dir"])
+	return e.attacking_dir(team)
 
 
 func _goal_dist(pos: Vector2) -> float:

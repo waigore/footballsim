@@ -53,7 +53,8 @@ static func captions(places: Dictionary, y: float) -> Array:
 			bands[bands.size() - 1]["right"] = float(col["right"])
 	for band in bands:
 		out.append({"id": "", "kind": "caption", "label": str(band["label"]),
-			"rect": Rect2(float(band["left"]), y, float(band["right"]) - float(band["left"]), 11.0)})
+			"rect": Rect2(float(band["left"]), y, float(band["right"]) - float(band["left"]),
+				GROUPS_H)})
 	return out
 
 static func cell(y: float, x: float, w: float, label: String, key: String,

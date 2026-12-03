@@ -89,6 +89,14 @@ static func profile(club_id: String) -> Dictionary:
 	out["name"] = str(data.get("manager", "The manager"))
 	out["club"] = str(data.get("short", club_id))
 	out["levers"] = (out["levers"] as Array).duplicate()
+	out["preferred_formation"] = str(data.get("preferred_formation", ""))
+	out["second_formation"] = str(data.get("second_formation", ""))
+	out["formation_source"] = str(data.get("formation_source", ""))
+	if str(out["preferred_formation"]) == "":
+		out["preferred_formation"] = str(out["formation"])
+	for key in ["reactive", "stubborn", "risk", "patience", "sub_style"]:
+		if data.has("formation_profile") and (data["formation_profile"] as Dictionary).has(key):
+			out[key] = float(data["formation_profile"][key])
 	return out
 
 static func has_persona(club_id: String) -> bool:

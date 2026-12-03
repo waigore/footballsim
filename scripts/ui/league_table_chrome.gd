@@ -47,6 +47,8 @@ const NARROW_VP := 620.0
 
 const SENTENCE_VP := 760.0
 const GAP := 8.0
+const LEGEND_SIZE := 9
+const SENTENCE_SIZE := 8
 
 
 static func sentence(touch: bool) -> String:
@@ -58,16 +60,20 @@ static func narrow(vp: Vector2) -> bool:
 	return vp.x < NARROW_VP
 
 
+static func sentence_rect(vp: Vector2) -> Rect2:
+	if narrow(vp) or vp.x < SENTENCE_VP:
+		return Rect2()
+	var box: float = ChromeRhythm.box_h(UiTheme.medium(), SENTENCE_SIZE)
+	return Rect2(24.0, vp.y - LeagueChrome.BAR_H, vp.x - 48.0, box)
+
+
 static func legend_rect(vp: Vector2) -> Rect2:
 	if narrow(vp):
 		return Rect2(24.0, 48.0, vp.x - 48.0, 1.0)
-	return Rect2(350.0, vp.y - LeagueChrome.BAR_H + 24.0, vp.x - 24.0 - 350.0, 0.0)
-
-
-static func sentence_rect(vp: Vector2) -> Rect2:
-	if narrow(vp):
-		return Rect2()
-	return Rect2(24.0, vp.y - LeagueChrome.BAR_H + 12.0, vp.x - 48.0, 16.0)
+	var strip := sentence_rect(vp)
+	var base: float = strip.end.y + ChromeRhythm.CLEAR + ChromeRhythm.ascent(UiTheme.bold(),
+		LEGEND_SIZE)
+	return Rect2(350.0, base, vp.x - 24.0 - 350.0, 0.0)
 
 
 static func caption(view: Dictionary, label: String) -> String:
@@ -92,8 +98,9 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var spot := legend_rect(vp)
 	var strip := sentence_rect(vp)
 	if strip != Rect2():
-		UiChrome.text_r(c, vp.x - 24.0, strip.end.y - 4.0, sentence(bool(view.get("touch", false))),
-			8, UiChrome.C_DIM, fonts["med"])
+		UiChrome.text_r(c, vp.x - 24.0,
+			strip.end.y + ChromeRhythm.ascent(fonts["med"], SENTENCE_SIZE),
+			sentence(bool(view.get("touch", false))), SENTENCE_SIZE, UiChrome.C_DIM, fonts["med"])
 	var rules: Dictionary = view.get("rules", {})
 	_legend(c, spot, fonts, bands_for(rules))
 
@@ -101,7 +108,7 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array) -> void:
 	var phone := strip.size.y > 0.0
 	var labels: Array = labels_for(bands, phone)
-	var size: int = 8 if phone else 9
+	var size: int = 8 if phone else LEGEND_SIZE
 	var bold: Font = fonts["bold"]
 	var x: float = strip.end.x - legend_width(bold, labels, size) if phone else strip.position.x
 	for i in range(labels.size()):

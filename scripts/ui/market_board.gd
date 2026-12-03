@@ -173,8 +173,9 @@ func _door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
 	label.visible = true
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(15 if primary else 12))
 	label.add_theme_color_override("font_color", ink)
-	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5,
-		rect.size.y * 0.5 + SheetRow.RISE)
+	WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
+		15 if primary else 12, rect), rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 15 if primary else 12))
 
 
 func _label(index: int) -> Label:

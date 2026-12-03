@@ -32,6 +32,7 @@ func _initialize() -> void:
 
 	await _scale(0.0)
 	league.screen.click("back")
+	LeagueBusy.tick(league.screen)
 	await _frames(3)
 	var day := str(season.state()["date"])
 	var held := str(league.screen.current_view()["plan"][0]["id"])

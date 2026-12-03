@@ -49,10 +49,10 @@ func _gk_distribute(gk) -> void:
 	if style["possession"] > 0.58 and press < 0.9 and e.rng.randf() < 0.62:
 		var mate = e._best_short_outlet(gk.team, gk)
 		if mate != null:
-			e.pass_ball(gk, mate.pos + Vector2(e.teams[gk.team]["dir"] * 2.0, 0.0), false, mate)
+			e.pass_ball(gk, mate.pos + Vector2(e.attacking_dir(gk.team) * 2.0, 0.0), false, mate)
 			gk.state = "gk"
 			return
-	e.keeper_clear(gk, Vector2(e.L * 0.5 + e.teams[gk.team]["dir"] * 10.0, 34.0 + e.rng.randf_range(-18.0, 18.0)))
+	e.keeper_clear(gk, Vector2(e.L * 0.5 + e.attacking_dir(gk.team) * 10.0, 34.0 + e.rng.randf_range(-18.0, 18.0)))
 
 func decide(p) -> void:
 	if not _due(p):
@@ -76,7 +76,7 @@ func decide(p) -> void:
 	var clear_score: float = _clear_score(p, pressure, own_third)
 
 	if clear_score > drib_score and clear_score > best["score"]:
-		var aim: Vector2 = Vector2(e.L * 0.5 + e.teams[p.team]["dir"] * 14.0, clampf(34.0 + e.rng.randf_range(-18.0, 18.0), 8.0, e.W - 8.0))
+		var aim: Vector2 = Vector2(e.L * 0.5 + e.attacking_dir(p.team) * 14.0, clampf(34.0 + e.rng.randf_range(-18.0, 18.0), 8.0, e.W - 8.0))
 		e.clear_ball(p, aim)
 		return
 	if best["mate"] != null and best["score"] > drib_score and best["score"] > 0.40:
@@ -192,7 +192,7 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 		if prog > 0.18 and e.push_of(q) > 0.6 and d < 24.0:
 			var space_behind: float = pq.space_behind(p.team, q)
 			if space_behind > 4.0:
-				var thru: Vector2 = q.pos + Vector2(e.teams[p.team]["dir"] * clampf(space_behind * 0.5, 4.0, 9.0), q.vel.y * 0.15)
+				var thru: Vector2 = q.pos + Vector2(e.attacking_dir(p.team) * clampf(space_behind * 0.5, 4.0, 9.0), q.vel.y * 0.15)
 				var tlane: float = pq.lane_risk(p.pos, thru, p.team)
 				var ts: float = s + 0.20 - tlane * 1.2
 				if ts > best_s:
@@ -206,7 +206,7 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 		var wide: bool = absf(p.pos.y - 34.0) > 18.0
 		var in_box: bool = e.attacking_x(p.team, q.pos) > e.L - 18.0 and absf(q.pos.y - 34.0) < 13.0
 		if wide and in_box and d > 11.0 and d < 32.0:
-			var cross_pt: Vector2 = q.pos + Vector2(e.teams[p.team]["dir"] * 2.2, 0.0)
+			var cross_pt: Vector2 = q.pos + Vector2(e.attacking_dir(p.team) * 2.2, 0.0)
 			var cs: float = s + cross_pull(style)
 			if cs > best_s:
 				best_s = cs

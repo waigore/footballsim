@@ -254,6 +254,108 @@ func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
 		"the discipline tally survived the boundary")
 
 
+func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -> void:
+	var season := _fresh("boundary_oracle")
+	var club := _club()
+	var hurt := _bench_player(club)
+	assert_true(hurt != "", "the squad has no bench player")
+	var today := str(season.save.current_date())
+	SeasonAvailability.injure(hurt, club, today, "muscle", 30, 1.0)
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
+	PLRepository.shared().invalidate()
+	var clean := _ids(AvailabilityConstraints.scan("boundary"))
+	assert_false(clean.has(AvailabilityConstraints.ID_BOUNDARY),
+		"a carried injury was reported before any wipe (%s)" % str(clean))
+	PLDatabase.execute(
+		"DELETE FROM league_absence WHERE player_id = ? AND kind = 'injury';", [hurt])
+	PLRepository.shared().invalidate()
+	var wiped := _ids(AvailabilityConstraints.scan("boundary"))
+	assert_true(wiped.has(AvailabilityConstraints.ID_BOUNDARY),
+		"a wiped open injury slipped past the boundary oracle (%s)" % str(wiped))
+
+
+func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
+	var season := _fresh("boundary_carry")
+	var club := _club()
+	var carried := _bench_player(club)
+	var stale := _bench_player(club, "ST")
+	var migrated := _bench_player(club, "CB")
+	if stale == carried:
+		stale = _bench_player(club, "LW")
+	if migrated == carried or migrated == stale:
+		migrated = _bench_player(club, "RW")
+	assert_true(carried != "" and stale != "" and migrated != "",
+		"the squad needs three distinct bench players")
+	var today := str(season.save.current_date())
+	var snapshot := {
+		"date": FixtureCalendar.add_days(today, -5),
+		"injuries": {
+			carried: {"days": 20, "rate": 1.0, "club": club},
+			stale: {"days": 20, "rate": 1.0, "club": club},
+			migrated: {"days": 20, "rate": 1.0, "club": club},
+			"GHOST": {"days": 20, "rate": 1.0, "club": club},
+			"FIT": {"days": 3, "rate": 1.0, "club": club},
+		},
+	}
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, JSON.stringify(snapshot))
+	SeasonAvailability.injure(carried, club, today, "muscle", 15, 1.0)
+	SeasonAvailability.injure(stale, club, today, "muscle", 18, 1.0)
+	SeasonAvailability.injure(migrated, club, today, "muscle", 15, 1.0)
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [_other_club(), migrated])
+	PLRepository.shared().invalidate()
+	var report := AvailabilityConstraints.scan("boundary")
+	var ids := _ids(report)
+	assert_true(ids.has(AvailabilityConstraints.ID_BOUNDARY),
+		"the mismatched carried injury was not reported (%s)" % str(ids))
+	var details := ""
+	for item in report.get("breaches", []):
+		if str(item.get("id", "")) == AvailabilityConstraints.ID_BOUNDARY:
+			details += str(item.get("detail", ""))
+	assert_true(details.contains(stale), "the stale-day carried injury was not named")
+	assert_false(details.contains(carried), "a matching carried injury was reported")
+	assert_false(details.contains(migrated), "a departed player's injury was reported")
+	assert_false(details.contains("GHOST"), "a ghost player's injury was reported")
+	assert_false(details.contains("FIT"), "a finished injury was reported")
+
+
+func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() -> void:
+	var season := _fresh("boundary_owner")
+	LeagueSeason.active = null
+	assert_eq(AvailabilityBoundarySnapshot.carried_breaches(), [],
+		"a carried boundary read without a live season")
+	LeagueSeason.active = season
+	assert_false(AvailabilityBoundarySnapshot.still_rostered("GHOST", ""),
+		"a ghost player was treated as rostered")
+	var club := _club()
+	var player := _bench_player(club)
+	assert_true(player != "", "the squad has no bench player")
+	assert_true(AvailabilityBoundarySnapshot.still_rostered(player, ""),
+		"a rostered player was dropped by an empty club filter")
+	assert_true(AvailabilityBoundarySnapshot.still_rostered(player, club),
+		"a rostered player was dropped by his own club filter")
+
+
+func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot() -> void:
+	AvailabilityBoundarySnapshot.snapshot_boundary_prior(null)
+	var season := _fresh("boundary_guards")
+	var club := _club()
+	var hurt := _bench_player(club)
+	assert_true(hurt != "", "the squad has no bench player")
+	SeasonAvailability.injure(hurt, club, str(season.save.current_date()), "muscle", 15, 1.0)
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, JSON.stringify({
+		"date": "", "injuries": {hurt: {"days": 15, "rate": 1.0, "club": club}}}))
+	PLRepository.shared().invalidate()
+	var report := AvailabilityConstraints.scan("boundary")
+	assert_true(bool(report.get("ok", false)),
+		"a dateless snapshot with a matching row reported %s"
+		% JSON.stringify(report.get("breaches")))
+	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, "")
+	LeagueSeason.active = null
+	assert_true(bool(AvailabilityConstraints.scan("boundary").get("ok", false)),
+		"the boundary scan reported without a live season")
+	LeagueSeason.active = season
+
+
 func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 	var season := _fresh("heal_tick")
 	var club := _club()
@@ -524,6 +626,13 @@ func _probe(name: String) -> void:
 	var pre := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+	for statement in spec.get("pre_sql", []):
+		var binds: Array = []
+		for key_name in (statement as Dictionary).get("binds", []):
+			binds.append(club if str(key_name) == "club" else str(key_name))
+		PLDatabase.execute(str((statement as Dictionary).get("sql", "")), binds)
+	if bool(overrides.get("snapshot_prior", false)):
+		AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	TestPlants.apply_sql(spec, {"club": club})
 	PLRepository.shared().invalidate()
 	var after := _ids(AvailabilityConstraints.scan(scope, club))
@@ -539,8 +648,8 @@ func _probe(name: String) -> void:
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
 			"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
-			"yellow_ban_outside_league", "league_without_length", "ban_stranded",
-			"accumulation_crosses_association", "ban_duplicated_family",
+			"boundary_wiped_injury", "yellow_ban_outside_league", "league_without_length",
+			"ban_stranded", "accumulation_crosses_association", "ban_duplicated_family",
 			"ban_printed_not_served"]:
 		_probe(name)
 

@@ -83,15 +83,10 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	restart_timer = 1.6
 	for p in players:
 		p.pos = to_world(p.team, p.base)
-
-		var own_half_x = L * 0.5
-		if teams[p.team]["dir"] == 1:
-			p.pos.x = minf(p.pos.x, own_half_x - 1.0)
-		else:
-			p.pos.x = maxf(p.pos.x, own_half_x + 1.0)
+		p.pos.x = pitch_x(p.team, minf(attacking_x(p.team, p.pos), L * 0.5 - 1.0))
 		p.vel = Vector2.ZERO
 		p.target = p.pos
-		p.facing = Vector2(teams[p.team]["dir"], 0)
+		p.facing = Vector2(attacking_dir(p.team), 0)
 		p.has_ball = false
 		p.cooldown = 0.0
 		p.state = "idle"
@@ -104,12 +99,12 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 			if dc < 9.15:
 				var away: Vector2 = (p.pos - CENTER).normalized()
 				if away.length() < 0.1:
-					away = Vector2(-teams[p.team]["dir"], 0.0)
+					away = Vector2(-attacking_dir(p.team), 0.0)
 				p.pos = CENTER + away * 9.6
 
 	var taker = _nearest_teammate_to(CENTER, kicking_team, true)
 	if taker != null:
-		taker.pos = CENTER + Vector2(-0.7 * teams[kicking_team]["dir"], 0.0)
+		taker.pos = CENTER + Vector2(-0.7 * attacking_dir(kicking_team), 0.0)
 		ball.owner_id = taker.id
 		ball.last_touch_id = taker.id
 		ball.last_touch_team = kicking_team
@@ -186,24 +181,22 @@ func tick() -> void:
 		_tick_injuries(DT)
 
 func _tick_clock_end() -> void:
-	if half == 1:
-		if added[0] < 0.0 and clock >= 2700.0:
-			_add_first_half_board()
-		if clock >= 2700.0 + maxf(float(added[0]), 0.0):
-			if _period_holds_open():
-				_arm_period_extension()
-				return
-			_end_first_half()
-	elif half == 2:
-		if added[1] < 0.0 and clock >= 5400.0:
-			_add_second_half_board()
-		if clock >= 5400.0 + maxf(float(added[1]), 0.0):
-			if _period_holds_open():
-				_arm_period_extension()
-				return
-			_second_half_over()
-	else:
+	if half != 1 and half != 2:
 		_tick_extra_time_period()
+		return
+	var half_added: float = float(added[half - 1])
+	if MatchClockWindows.board_due(half, clock, half_added):
+		if half == 1:
+			_add_first_half_board()
+		else:
+			_add_second_half_board()
+		half_added = float(added[half - 1])
+	if not MatchClockWindows.end_due(half, clock, half_added):
+		return
+	if _period_holds_open():
+		_arm_period_extension()
+		return
+	_close_period()
 
 
 func _close_period() -> void:

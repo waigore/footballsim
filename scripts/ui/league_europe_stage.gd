@@ -226,7 +226,7 @@ static func _legs(tie: Dictionary) -> String:
 
 static func _status(tie: Dictionary) -> String:
 	if bool(tie.get("played", false)):
-		return "▶"
+		return ChromeRhythm.PLAY
 	return "WATCH" if int(tie.get("watched", 0)) == 1 else "AUTO"
 
 # gd-tools: no cover end

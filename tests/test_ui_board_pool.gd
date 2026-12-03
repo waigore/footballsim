@@ -35,6 +35,9 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		"static func league_badges(",
 		"static func chip(",
 		"static func chip_at(",
+		"static func pool(",
+		"static func at(",
+		"static func text(",
 	]:
 		assert_true(text.contains(helper), "the board pool module lost %s" % helper)
 	for path in BOARDS:
@@ -42,6 +45,9 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		assert_false(board.is_empty(), "%s did not load" % path)
 		for helper in ["func _hide_from(", "func _box(", "func _text(", "_league_badge"]:
 			assert_eq(board.find(helper), -1, "%s still copies %s" % [path, helper])
+	var start := FileAccess.get_file_as_string("scripts/ui/start_board.gd")
+	for helper in ["BoardPool.pool(", "BoardPool.at(", "BoardPool.leaf(", "BoardPool.hide_tail("]:
+		assert_true(start.contains(helper), "start_board stopped pooling through %s" % helper)
 
 
 func test_the_league_badges_join_names_behind_a_uefa_toggle() -> void:
@@ -117,3 +123,47 @@ func test_the_chip_pools_its_centred_text() -> void:
 	box = chip.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_eq(box.bg_color, UiTheme.color(&"panel"), "the off chip lost its panel")
 	host.free()
+
+
+func test_the_pool_builds_one_ignored_panel_per_index() -> void:
+	var pool: Array = []
+	var host := Control.new()
+	var panel := BoardPool.pool(pool, host, 0, "Plate", func(node: Panel) -> void:
+		WikiText.label(node, "Text", 11, true, UiTheme.color(&"text")))
+	assert_eq(panel.name, "Plate0", "the pool lost its plate name")
+	assert_eq(panel.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the plate took the mouse")
+	assert_eq(panel.get_parent(), host, "the plate lost its parent")
+	add_child(host)
+	assert_true(panel.has_node("Text"), "the builder did not fill the plate")
+	assert_eq(pool.size(), 1, "the pool built no entry")
+	var again := BoardPool.pool(pool, host, 0, "Plate", func(_node: Panel) -> void: pass)
+	assert_is(again, panel, "the pool rebuilt a used plate")
+	assert_eq(pool.size(), 1, "the pool grew past its index")
+	host.free()
+
+
+func test_the_pool_places_a_plate_on_its_rect() -> void:
+	var panel := Panel.new()
+	add_child(panel)
+	BoardPool.at(panel, Rect2(8.0, 12.0, 40.0, 20.0), Color.BLACK, 6, Color.WHITE)
+	assert_eq(panel.position, Vector2(8.0, 12.0), "the plate lost its rect")
+	assert_eq(panel.size, Vector2(40.0, 20.0), "the plate lost its size")
+	var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(box.bg_color, Color.BLACK, "the plate lost its fill")
+	assert_eq(box.border_width_left, 1, "the plate lost its edge")
+	panel.free()
+
+
+func test_the_pool_dresses_its_label_flat_or_centred() -> void:
+	var panel := Panel.new()
+	panel.size = Vector2(60.0, 24.0)
+	var label := WikiText.label(panel, "Text", 11, true, UiTheme.color(&"text"))
+	var flat := BoardPool.text(panel, "Text", "SAVE", UiTheme.color(&"dim"), false)
+	assert_eq(flat.text, "SAVE", "the flat label lost its text")
+	assert_eq(flat.position.x, 0.0, "the flat label left its plate edge")
+	assert_true(flat.visible, "the flat label stayed hidden")
+	var centred := BoardPool.text(panel, "Text", "AUTO", UiTheme.color(&"ink"), true)
+	assert_eq(centred.text, "AUTO", "the centred label lost its text")
+	assert_gt(centred.position.x, 0.0, "the centred label sat on the plate edge")
+	assert_is(label, centred, "the plate pooled a second label")
+	panel.free()

@@ -16,6 +16,12 @@ const FAMILY_BONUS := 5.0
 
 
 static func pick(team: Dictionary, competition_id: String = "", stage: String = "") -> Array:
+	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	return pick_in(team, formation, competition_id, stage)
+
+
+static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
+		stage: String = "") -> Array:
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
@@ -36,7 +42,7 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 			fallback.append(p)
 		else:
 			fit.append(p)
-	var slots: Array = TeamData.slots(str(team.get("formation", "4-2-3-1"))).keys()
+	var slots: Array = TeamData.jobs(formation)
 	var used := {}
 	var chosen := {}
 	_fill(chosen, used, fit, slots)
@@ -62,8 +68,40 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 	var out: Array = []
 	for i in range(slots.size()):
 		if chosen.has(i):
-			out.append(chosen[i])
+			var pd: Dictionary = (chosen[i] as Dictionary).duplicate()
+			pd["shirt"] = i + 1
+			out.append(pd)
 	return out
+
+
+static func choose(team: Dictionary, competition_id: String = "", stage: String = "") -> Dictionary:
+	var chosen_now := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	var preferred := str(team.get("preferred_formation", ""))
+	if preferred == "" or not TeamData.is_catalogue(preferred):
+		preferred = chosen_now
+	var second := str(team.get("second_formation", ""))
+	if second == "" or not TeamData.is_catalogue(second) or second == preferred:
+		return {"chosen": preferred, "xi": pick_in(team, preferred, competition_id, stage)}
+	var preferred_xi := pick_in(team, preferred, competition_id, stage)
+	var second_xi := pick_in(team, second, competition_id, stage)
+	var gap := shirt_score_sum(second_xi) - shirt_score_sum(preferred_xi)
+	if gap <= stubbornness_bar(ManagerData.profile(str(team.get("id", "")))):
+		return {"chosen": preferred, "xi": preferred_xi}
+	return {"chosen": second, "xi": second_xi}
+
+
+static func stubbornness_bar(profile: Dictionary) -> float:
+	var stubborn := float(profile.get("stubborn", 0.5))
+	var reactive := float(profile.get("reactive", 0.5))
+	var risk := float(profile.get("risk", 0.5))
+	return clampf(4.0 + 16.0 * stubborn - 4.0 * reactive - 2.0 * risk, 0.0, 24.0)
+
+
+static func shirt_score_sum(xi: Array) -> float:
+	var total := 0.0
+	for p in xi:
+		total += float(p.get("ovr", 0))
+	return total
 
 
 static func _top_up(chosen: Dictionary, used: Dictionary, fit: Array, fallback: Array,
@@ -201,9 +239,17 @@ static func apply(club_id: String, competition_id: String = "", stage: String = 
 	var team := TeamData.get_team(club_id)
 	if team.is_empty():
 		return false
-	var xi := pick(team, competition_id, stage)
-	if xi.is_empty():
+	var choice := choose(team, competition_id, stage)
+	if bool(choice.get("xi", []).is_empty()):
 		return false
+	write(club_id, str(choice["chosen"]), choice["xi"])
+	LineupConstraints.after_xi(team, competition_id, stage, choice["xi"])
+	return true
+
+
+static func write(club_id: String, formation: String, xi: Array) -> void:
+	if TeamData.is_catalogue(formation):
+		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [formation, club_id])
 	var order := {}
 	for i in range(xi.size()):
 		order[str(xi[i]["id"])] = i + 1
@@ -215,8 +261,6 @@ static func apply(club_id: String, competition_id: String = "", stage: String = 
 			"UPDATE player SET squad = ?, ord = ? WHERE id = ?;",
 			["starters" if starter else "bench", int(order.get(id, 100 + i)), id],
 		)
-	LineupConstraints.after_xi(team, competition_id, stage, xi)
-	return true
 
 
 static func apply_all() -> int:

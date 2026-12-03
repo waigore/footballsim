@@ -67,11 +67,11 @@ func _header(p) -> void:
 		stats[p.team]["xg"] += hxg
 	elif p.team == possession_team or attacking:
 		var mate = _best_outlet(p)
-		var tp: Vector2 = mate.pos if mate != null else p.pos + Vector2(teams[p.team]["dir"] * 8.0, 0.0)
+		var tp: Vector2 = mate.pos if mate != null else p.pos + Vector2(attacking_dir(p.team) * 8.0, 0.0)
 		ball.vel = (tp - ball.pos).normalized() * 9.0
 		ball.vz = 1.0
 	else:
-		var away = Vector2(teams[p.team]["dir"] * 24.0, rng.randf_range(-14.0, 14.0))
+		var away = Vector2(attacking_dir(p.team) * 24.0, rng.randf_range(-14.0, 14.0))
 		ball.vel = away.normalized() * rng.randf_range(10.0, 16.0)
 		ball.vz = 5.5
 		ball.z = maxf(ball.z, 1.8)
@@ -107,7 +107,7 @@ func _attempt_tackle(d, carrier) -> void:
 		ball.shot_team = -1
 		ball.assist_id = -1
 		ball.pos = carrier.pos + (d.pos - carrier.pos).normalized() * 0.35
-		var away_dir := Vector2(teams[d.team]["dir"], rng.randf_range(-0.75, 0.75)).normalized()
+		var away_dir := Vector2(attacking_dir(d.team), rng.randf_range(-0.75, 0.75)).normalized()
 		ball.vel = away_dir * rng.randf_range(2.0, 4.5)
 		ball.z = 0.0
 		ball.vz = 0.0
@@ -168,7 +168,7 @@ func _award_foul(fouler, victim) -> void:
 		_send_off_or_book(fouler, card, "penalty" if box else "free_kick")
 	var spot = victim.pos
 	if box:
-		spot = Vector2(PEN_D if fouler.team == 1 else L - PEN_D, W * 0.5)
+		spot = penalty_spot_pos(victim.team)
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": true}), victim.team, victim)
 		_start_restart("penalty", victim.team, spot, 3.6)
 	else:
@@ -209,7 +209,7 @@ func _award_handball(q) -> void:
 	_emit("handball", _narrate("handball", {"player": q.name, "penalty": box}), attack, q)
 	_add_involvement(q, "handball", "Handball", q.pos)
 	if box:
-		var spot := Vector2(L - PEN_D if teams[attack]["dir"] == 1 else PEN_D, W * 0.5)
+		var spot := penalty_spot_pos(attack)
 		_start_restart("penalty", attack, spot, 3.6)
 	else:
 		_start_restart("free_kick", attack, q.pos, 2.6)
@@ -232,14 +232,14 @@ func _book_handball(q: Player) -> String:
 func _audit_handball(q: Player, record: Dictionary) -> void:
 	if not HandballConstraints.enabled:
 		return
-	record["defending_dir"] = int(teams[q.team]["dir"])
+	record["defending_dir"] = attacking_dir(q.team)
 	HandballConstraints.audit("handball", record)
 
 
 func _audit_foul(fouler: Player, record: Dictionary) -> void:
 	if not FoulConstraints.enabled:
 		return
-	record["defending_dir"] = int(teams[fouler.team]["dir"])
+	record["defending_dir"] = attacking_dir(fouler.team)
 	FoulConstraints.audit("foul", record)
 
 
