@@ -52,20 +52,6 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 			ReportChrome.RESULT_SIZE), away_id)
 
 
-static func news(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
-	var label := panel.get_node("Text") as Label
-	var bold := UiTheme.bold()
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	var room := ChromeRhythm.room(rect)
-	var text: String = ChromeRhythm.fit(str((item["news"] as Dictionary).get("headline", "")),
-		bold, ReportChrome.NEWS_SIZE, room.x)
-	WikiText.fill(label, text, Vector2(ChromeRhythm.INSET_X,
-		ChromeRhythm.row_baseline(rect.size.y, bold, ReportChrome.NEWS_SIZE)), room.x)
-
-
 static func play(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size

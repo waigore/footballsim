@@ -49,8 +49,7 @@ var _score: Label = null
 var _away: Label = null
 var _date: Label = null
 var _captions: Array = []
-var _pools := {"head_label": [], "head_rule": [], "note": [], "result": [], "news": [],
-	"play": []}
+var _pools := {"head_label": [], "head_rule": [], "note": [], "result": [], "play": []}
 
 
 func _init() -> void:
@@ -80,7 +79,7 @@ func settle(items: Array, vp: Vector2) -> void:
 		names.clear()
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
-	var used := {"head": 0, "result": 0, "news": 0, "play": 0, "note": 0}
+	var used := {"head": 0, "result": 0, "play": 0, "note": 0}
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
 	var strip_items: Array = []
@@ -98,9 +97,6 @@ func settle(items: Array, vp: Vector2) -> void:
 			"result":
 				ReportRows.result(_panel("result", used["result"]), rect, item, _interest(), names)
 				used["result"] += 1
-			"news":
-				ReportRows.news(_panel("news", used["news"]), rect, item)
-				used["news"] += 1
 			"play":
 				ReportRows.play(_panel("play", used["play"]), rect, item)
 				used["play"] += 1
@@ -119,7 +115,6 @@ func settle(items: Array, vp: Vector2) -> void:
 	BoardPool.hide_tail(_pool("head_rule"), used["head"])
 	BoardPool.hide_tail(_pool("note"), used["note"])
 	BoardPool.hide_tail(_pool("result"), used["result"])
-	BoardPool.hide_tail(_pool("news"), used["news"])
 	BoardPool.hide_tail(_pool("play"), used["play"])
 	if names != null:
 		for zone in strip.name_zones():
@@ -183,11 +178,11 @@ func _pool(kind: String) -> Array:
 
 
 func _node_name(kind: String) -> String:
-	return {"result": "Result", "news": "News"}.get(kind, "Play")
+	return "Result" if kind == "result" else "Play"
 
 
 func _build_callable(kind: String) -> Callable:
-	return {"result": _build_result, "news": _build_news}.get(kind, _build_play)
+	return _build_result if kind == "result" else _build_play
 
 
 func _build_result(panel: Panel) -> void:
@@ -195,12 +190,6 @@ func _build_result(panel: Panel) -> void:
 	for part in ["Home", "Score", "Away"]:
 		WikiText.label(panel, part, ChromeDensity.read_size(RESULT_SIZE), true,
 			UiTheme.color(&"text"))
-
-
-func _build_news(panel: Panel) -> void:
-	WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
-	WikiText.label(panel, "Text", ChromeDensity.read_size(NEWS_SIZE), true,
-		UiTheme.color(&"gold"))
 
 
 func _build_play(panel: Panel) -> void:

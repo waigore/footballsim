@@ -49,6 +49,30 @@ func _roundup_view() -> Dictionary:
 		"touch": false}
 
 
+func _rich_roundup_view() -> Dictionary:
+	var first := _fixture(true)
+	first["competition_id"] = "premier_league"
+	(first["events"] as Array).append(
+		{"minute": 80, "kind": "goal", "club_id": "CFC", "player_name": "D. Winger"})
+	first["home_goals"] = 2
+	first["away_goals"] = 1
+	first["pens_home"] = 4
+	first["pens_away"] = 3
+	var second := _fixture(true)
+	second["id"] = "gw01-LIV-MCI"
+	second["competition_id"] = "efl_cup"
+	second["home_club_id"] = "LIV"
+	second["away_club_id"] = "MCI"
+	second["home_name"] = "Liverpool"
+	second["away_name"] = "Manchester City"
+	second["home_goals"] = 0
+	second["away_goals"] = 0
+	return {"roundup": [
+		{"fixture": first, "events": first.get("events", []), "score": [2, 1], "played": true},
+		{"fixture": second, "events": [], "score": [0, 0], "played": false},
+	], "interests": ["ARS", "CFC"], "day": "2026-08-15", "touch": false}
+
+
 func _open(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = sheet.layout(vp, view)
 	sheet.board.size = vp
@@ -128,11 +152,12 @@ func test_a_roundup_row_names_both_clubs() -> void:
 			"the roundup away club has no name zone")
 
 
-func test_a_roundup_draws_no_transfer_news() -> void:
-	var items := _open(DESKTOP, _roundup_view())
-	for item in items:
-		assert_ne(str(item.get("kind", "")), "news", "RESULTS still draws transfer news")
-	assert_eq(_shown(_pool("news")).size(), 0, "RESULTS still painted a news control")
+func test_a_roundup_has_no_transfer_news_pool_to_draw_from() -> void:
+	_open(DESKTOP, _roundup_view())
+	assert_false(sheet.board._pools.has("news"),
+		"RESULTS still keeps a news pool for transfer news to land in")
+	for item in sheet.board.view.get("roundup", []):
+		assert_true((item as Dictionary).has("fixture"), "a roundup row lost its fixture")
 
 
 func test_a_goal_clip_adds_a_play_door_on_its_corner() -> void:
@@ -160,11 +185,56 @@ func test_the_board_hides_the_header_when_a_roundup_opens() -> void:
 func test_the_pools_are_reused_across_frames() -> void:
 	_open(DESKTOP, _roundup_view())
 	var pooled_results := _pool("result").size()
-	var pooled_news := _pool("news").size()
 	_open(DESKTOP, _single_view())
 	_open(DESKTOP, _roundup_view())
 	assert_eq(_pool("result").size(), pooled_results, "the result pool was rebuilt")
-	assert_eq(_pool("news").size(), pooled_news, "the news pool was rebuilt")
+
+
+func test_a_rich_roundup_paints_pens_interests_and_both_league_heads() -> void:
+	for vp in VIEWPORTS:
+		var items := _open(vp, _rich_roundup_view())
+		var heads: Array = []
+		var rows: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "league_head":
+				heads.append(item)
+			if str(item.get("kind", "")) == "result":
+				rows.append(item)
+		assert_eq(heads.size(), 2, "the mixed day lost a competition head at %s" % vp)
+		assert_eq(_shown(_pool("head_rule")).size(), 2, "a head lost its rule at %s" % vp)
+		assert_eq(_shown(_pool("result")).size(), 2, "the rich day lost a result row at %s" % vp)
+		var scores: Array = []
+		for node in _shown(_pool("result")):
+			var score := (node as Panel).get_node("Score") as Label
+			scores.append(score.text)
+			var home := (node as Panel).get_node("Home") as Label
+			var away := (node as Panel).get_node("Away") as Label
+			assert_true(home.text.length() > 0, "a home name went blank at %s" % vp)
+			assert_true(away.text.length() > 0, "an away name went blank at %s" % vp)
+			assert_true(home.position.x >= 0.0 and away.position.x >= 0.0,
+				"a club name left its row at %s" % vp)
+		assert_true(scores.has("2  –  1"), "the roundup scoreline left the board at %s" % vp)
+		var followed: Array = []
+		for node in _shown(_pool("result")):
+			var home := (node as Panel).get_node("Home") as Label
+			if home.get_theme_color("font_color") != UiTheme.color(&"text"):
+				followed.append(home)
+		assert_gte(followed.size(), 1, "no interest row was marked at %s" % vp)
+
+
+func test_a_filtered_to_nothing_roundup_names_the_reason() -> void:
+	for vp in VIEWPORTS:
+		var view := _rich_roundup_view()
+		view["interests"] = ["LIV"]
+		view["filters"] = {"league": "premier_league", "interest": true}
+		var items := _open(vp, view)
+		var notes: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "note":
+				notes.append(item)
+		assert_eq(notes.size(), 1, "a hidden day did not say why at %s" % vp)
+		assert_eq(str((notes[0] as Dictionary).get("label", "")), "No results match these filters.",
+			"the note lost its copy at %s" % vp)
 
 
 func test_a_forfeit_report_names_the_reason() -> void:
