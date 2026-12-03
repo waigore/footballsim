@@ -106,6 +106,53 @@ func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 		"a player-log edit rode the chrome group: %s" % JSON.stringify(suites))
 
 
+func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
+	var settle := _lines(_selection("scripts/sim/league/league_settle.gd"))
+	assert_true(settle.has("tests/test_league_rules.gd"),
+		"a settle edit lost the rules suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_league_season.gd"),
+		"a settle edit lost the season suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_cup_settle.gd"),
+		"a settle edit lost the settle-harness suite: %s" % JSON.stringify(settle))
+	assert_true(settle.has("tests/test_goal_highlights.gd"),
+		"a settle edit lost the clip suite: %s" % JSON.stringify(settle))
+	assert_true(settle.size() <= 5,
+		"a settle edit expanded to %d suites; settle wiring must stay on the lean "
+		% settle.size() + "settle group so tier 1 fits five minutes")
+	assert_false(settle.has("tests/test_market_prize.gd"),
+		"a settle edit rode the prize group: %s" % JSON.stringify(settle))
+	assert_false(settle.has("tests/test_ui_result_lines.gd"),
+		"a settle edit rode the floor reads: %s" % JSON.stringify(settle))
+	var sim := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
+	assert_true(sim.has("tests/test_cup_settle.gd"),
+		"a season-sim settle edit lost the harness suite: %s" % JSON.stringify(sim))
+	assert_true(sim.size() <= 6,
+		"a season-sim settle edit expanded to %d suites; the sim must stay on the "
+		% sim.size() + "lean settle group so tier 1 fits five minutes")
+
+
+func test_a_save_column_edit_stays_on_the_save_suites() -> void:
+	var suites := _lines(_selection("scripts/data/league_save_migrate.gd"))
+	assert_true(suites.has("tests/test_league_save.gd"),
+		"a migration edit lost the save suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 3,
+		"a migration edit expanded to %d suites; a column bump must stay on the "
+		% suites.size() + "save suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_ui_result_lines.gd"),
+		"a migration edit rode the floor reads: %s" % JSON.stringify(suites))
+
+
+func test_a_report_row_edit_stays_on_the_report_readers() -> void:
+	var suites := _lines(_selection("scripts/data/league_report.gd"))
+	assert_true(suites.has("tests/test_league_europe.gd"),
+		"a report-row edit lost the Europe suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 8,
+		"a report-row edit expanded to %d suites; report rows must stay on the "
+		% suites.size() + "reader suites so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_ui_pre_match.gd"),
+		"a report-row edit rode the floor reads: %s" % JSON.stringify(suites))
+
+
 func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
 	assert_true(suites.has("tests/test_wiki_player_log.gd"),

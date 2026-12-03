@@ -1373,6 +1373,42 @@ domain = "lineup_constraints"
 match = "scripts/sim/league/lineup_*.gd*"
 domain = "lineup_constraints"
 
+# The league settle module wires its own event build: the league season, rules
+# and clip suites prove it, ahead of the cup_settle group (#597) so a league
+# settle edit does not drag the cup group into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_settle.gd*"
+domain = "league_settle"
+
+# The season sim's settle edits ride the same lean settle group: the sim only
+# wires the event build, and the cup group stays off tier 1 (#597).
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "league_settle"
+
+# A save column added by the migration (#930): the save suites own the schema,
+# ahead of the floor block so a column bump stays on the small save domain.
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save"
+
+# Report-row readers (#653): the cup/UEFA/Europe suites own them, ahead of the
+# floor block.
+[[rules]]
+match = "scripts/data/league_report.gd*"
+domain = "knockout_constraints"
+
+# The league settle group: the season, rules and clip suites that settle a
+# season through the wired event build. Narrow so a settle edit does not pull
+# the cup or floor groups past the tier-1 five minutes.
+[domains.league_settle]
+suites = [
+  "test_league_rules.gd",
+  "test_league_season.gd",
+  "test_cup_settle.gd",
+  "test_goal_highlights.gd",
+]
+
 # The seven-player floor (#856): the shared rule, the league gate and the engine
 # abandon. Before the league_* / match_engine catch-alls so a floor edit runs
 # its own suite instead of the whole season or engine group.
