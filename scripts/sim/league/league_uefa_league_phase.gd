@@ -184,6 +184,8 @@ static func _install_fixtures(competition_id: String, ranked: Array, pairs: Arra
 			 str(pair["home"]), str(pair["away"]), LeagueUefa.LEAGUE_STAGE, season_index])
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
+	FixtureScheduler.apply(LeagueSave.current)
+	FixturesConstraints.scan("fixtures")
 
 
 static func _matchdays(matches: int, anchor: String) -> Array:

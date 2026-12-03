@@ -129,13 +129,18 @@ func advance() -> Dictionary:
 	var pending: Array = []
 
 
+	var due := record.fixtures.pending_upto(date)
+	var playable := FixtureScheduler.playable(save, due)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	for fx in record.fixtures.pending_upto(date):
+	for fx in playable:
 		if int(fx["watched"]) == 1:
 			pending.append(fx)
 		else:
 			played.append(LeagueSeasonSim.fixture(self, fx))
 	PLDatabase.transaction("COMMIT;")
+	var held := FixtureScheduler.deferred(save, due)
+	if not held.is_empty():
+		FixtureScheduler.reschedule(save, held, date)
 	if not pending.is_empty():
 		last_advance = {"ok": true, "date": date, "played": played, "pending": pending, "complete": false}
 		return last_advance

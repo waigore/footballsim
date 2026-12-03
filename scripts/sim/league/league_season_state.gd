@@ -40,6 +40,19 @@ static func build(season: LeagueSeason) -> Dictionary:
 			ready += 1
 	var league_played := season.record.fixtures.played()
 	var league_total := league_played + season.record.fixtures.unplayed()
+	var conflicts := FixtureScheduler.conflicts(save)
+	var calendar_errors := FixtureScheduler.errors(save)
+	var schedule_notice := ""
+	if not calendar_errors.is_empty():
+		var first: Dictionary = calendar_errors[0]
+		schedule_notice = "CALENDAR ERROR · %s TWICE ON %s" % [
+			_club_name(str(first.get("club", ""))),
+			FixtureCalendar.day_label(str(first.get("date", "")))]
+	elif not conflicts.is_empty():
+		var first: Dictionary = conflicts[0]
+		schedule_notice = "SCHEDULE CONFLICT · %s TWICE ON %s" % [
+			_club_name(str(first.get("club", ""))),
+			FixtureCalendar.day_label(str(first.get("date", "")))]
 	return {
 		"slug": save.slug,
 		"name": save.name(),
@@ -64,7 +77,15 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"advance_mode": save.advance_mode(),
 		"rules": season.rules.duplicate(true),
 		"rules_by": season.rules_by.duplicate(true),
+		"schedule_conflicts": conflicts,
+		"schedule_errors": calendar_errors,
+		"schedule_notice": schedule_notice,
 		"complete": complete,
 		"continental": LeagueEurope.honours(save),
 		"summary": season.summary() if complete else {},
 	}
+
+
+static func _club_name(club_id: String) -> String:
+	var name := str(PLRepository.shared().club(club_id).get("name", club_id))
+	return name.to_upper()

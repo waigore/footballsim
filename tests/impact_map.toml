@@ -168,6 +168,22 @@ suites = [
   "test_league_chunked_work.gd",
 ]
 
+# The season clock and its fixture scheduling (#985): the advance path, the
+# season state and the hub caption. Narrowed off the 44-suite league group
+# because that group carries test_season_rollover, over four minutes on its own,
+# which would bust the tier-1 five-minute budget; the rollover still runs in tier 2.
+[domains.season_clock]
+suites = [
+  "test_league_season.gd",
+  "test_fixture_scheduler.gd",
+  "test_fixtures_constraints.gd",
+  "test_fixture_calendar.gd",
+  "test_multi_league.gd",
+  "test_league_busy.gd",
+  "test_league_chunked_work.gd",
+  "test_season_availability.gd",
+]
+
 # Pure league screen wiring: the screen node, its pages/input, the host and the
 # view builder. These files move what a sheet shows, not what the season does,
 # so the UI suites that mount the hub cover them; the season loop, doors, cups
@@ -709,6 +725,8 @@ suites = [
   "test_league_season.gd",
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
+  # The season-scoped scheduler that postpones a colliding league fixture (#985).
+  "test_fixture_scheduler.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -1805,11 +1823,12 @@ match = "scripts/sim/shared/league_busy_job.gd*"
 domain = "league_busy"
 
 # The stepped advance the Continue door hands the gate (#875). A scheduling seam,
-# not a rule change; ahead of the broad league_*.gd catch-all so it rides the
-# gate suites inside the tier-1 5 min budget.
+# not a rule change; the advance now also schedules and defers colliding fixtures
+# (#985), so it rides the season_clock set, which carries the busy and chunked
+# suites without the wider UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_advance.gd*"
-domain = "league_busy"
+domain = "season_clock"
 
 # The Continue door hands its advance job to the gate (#875). Kept off the broad
 # league catch-all (42 suites) so a door edit rides the gate suites inside the
@@ -2099,9 +2118,29 @@ match = "scripts/sim/shared/tactics.gd*"
 domain = "tactics"
 
 # Season clock, calendar, synthetic events and the strongest XI: one theme.
+# The clock and its state (#985) ride season_clock first, so an advance or state
+# edit stays out of the 44-suite league group whose four-minute rollover busts
+# the tier-1 budget; the rest of the theme keeps the league group.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-domain = "league"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season_state.gd*"
+domain = "season_clock"
+
+# The hub caption carries the schedule notice (#985): keep it on the clock set
+# instead of the 20-suite league_ui group.
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
+domain = "season_clock"
+
+# Season creation runs the final cross-competition repair (#985). Before the
+# squad_list rule so a boot-hook edit rides the clock set, which already sits in
+# the selection, instead of the five extra squad suites.
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "season_clock"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
@@ -3092,6 +3131,20 @@ domain = "substitutions_constraints"
 # The fixtures domain (#675): the schedule oracle and its writers.
 [[rules]]
 match = "scripts/sim/league/fixtures_constraints.gd*"
+domain = "fixtures_constraints"
+
+# The season-scoped scheduler (#985): postpones a colliding league fixture to
+# the next free midweek, keeps fixed ties put and repairs an old save on open.
+[[rules]]
+match = "scripts/sim/league/fixture_scheduler.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "scripts/sim/league/fixture_schedule_index.gd*"
+domain = "fixtures_constraints"
+
+[[rules]]
+match = "tests/test_fixture_scheduler.gd*"
 domain = "fixtures_constraints"
 
 [[rules]]
