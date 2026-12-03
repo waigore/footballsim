@@ -19,6 +19,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20; #454/#581 |
 | Cups + pools; rail; draw reveal; FA Cup first-drawn | DR-20261128-17..36; DR-20261201-04; #455–#850 |
 | Neutral cup venues, no home edge; UEFA sim/hub, pots, lists, List A reopen | `match_venue.gd`; DR-20261128-15..38; DR-20261130-07; C-KO-05..07; #455–#850 |
+| Live UEFA coefficients, access roll, EPS, title holders | DR-20261203-09; C-UEFA-01..09; #1016–#1022 |
 | Multi-season settle, archive, age/retire | DR-20261128-30; #440 |
 | Contracts, windows, money, deals, loans, clearance | #441–#447; DR-20261130-06..09 |
 | Market AI; youth; news; god UX; sandbox | #450–#453, #473 |
@@ -53,8 +54,8 @@ Draw reveal is live (`league_cup_draw_sheet.gd`); wiki "Ahead" is stale.
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D:
   Match Out.
-- Training, live data, mid-season seed refresh, development, coefficient roll:
-  Season Out; DR-20261128-25..30.
+- Training, live data, mid-season seed refresh, development: Season Out;
+  DR-20261128-25..30.
 - Concussion subs, extra injury stoppage: Substitutions Out; DR-20261122-05.
 - Licensed data past ENG/ESP/GER/ITA: DR-20261123-01..28-33.
 - Serie C, Primera Federación, ITA Relegation: Season Out.
