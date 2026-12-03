@@ -4,6 +4,7 @@ extends Control
 const CHIP_W := 68.0
 
 var _rows: Array = []
+var _cards: Array = []
 var _chips: Array = []
 var _heads: Array = []
 var _notes: Array = []
@@ -19,7 +20,7 @@ func _init() -> void:
 
 
 func settle(items: Array) -> void:
-	var used := {"row": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
+	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
 	for item in items:
 		var kind := str(item.get("kind", ""))
 		var rect: Rect2 = item["rect"]
@@ -33,6 +34,16 @@ func settle(items: Array) -> void:
 				head.text = LeagueExtra.league_head_text(str(item.get("competition", "")),
 					int(item.get("matchday", 1)), str(item.get("stage", "")))
 			"row":
+				if bool(item.get("compact", false)):
+					var card := _card(used["card"])
+					used["card"] += 1
+					card.position = rect.position
+					card.size = rect.size
+					card.visible = true
+					card.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
+					card.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
+					card.show_result(item["fixture"])
+					continue
 				var row := _row(used["row"])
 				used["row"] += 1
 				row.position = rect.position
@@ -58,6 +69,7 @@ func settle(items: Array) -> void:
 				_note_at(_note(used["note"]), rect, kind, str(item.get("label", "")))
 				used["note"] += 1
 	BoardPool.hide_tail(_rows, used["row"])
+	BoardPool.hide_tail(_cards, used["card"])
 	BoardPool.hide_tail(_chips, used["chip"])
 	BoardPool.hide_tail(_heads, used["head"])
 	BoardPool.hide_tail(_notes, used["note"])
@@ -135,6 +147,15 @@ func _row(index: int) -> PlanRow:
 	return _rows[index]
 
 
+func _card(index: int) -> PlanCompactCard:
+	while _cards.size() <= index:
+		var card := PlanCompactCard.new()
+		card.name = "Card%d" % _cards.size()
+		add_child(card)
+		_cards.append(card)
+	return _cards[index] as PlanCompactCard
+
+
 func _chip(index: int) -> PlanChip:
 	while _chips.size() <= index:
 		var chip := PlanChip.new()
@@ -154,6 +175,14 @@ func name_zones() -> Array:
 	var out: Array = []
 	for row in _rows:
 		var node := row as PlanRow
+		if not node.visible:
+			continue
+		for zone in node.name_zones():
+			var rect: Rect2 = zone["rect"]
+			out.append({"club_id": zone["club_id"],
+				"rect": Rect2(rect.position + node.position, rect.size)})
+	for row in _cards:
+		var node := row as PlanCompactCard
 		if not node.visible:
 			continue
 		for zone in node.name_zones():

@@ -3840,6 +3840,12 @@ domain = "league_ui"
 match = "scripts/ui/plan_row_strip.gd*"
 domain = "league_ui"
 
+# The hub's compact score line for a played fixture (#978), beside the strip
+# that pools it so the grid edit rides the hub's thin domain.
+[[rules]]
+match = "scripts/ui/plan_compact_card.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_stats_view.gd*"
 domain = "league_ui"
