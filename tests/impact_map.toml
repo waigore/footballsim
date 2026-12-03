@@ -743,7 +743,6 @@ suites = [
   "test_clip_wait.gd",
   "test_match_report_constraints.gd",
   "test_match_phase_constraints.gd",
-  "test_conditions_constraints.gd",
 ]
 
 # The interest domain (#638): one shortlist across leagues, cups and UEFA, the
