@@ -1349,14 +1349,16 @@ suites = [
 ]
 
 # Managerial job market (parent #1015): the jobs package, its registry and the
-# surfaces that read the seat. Kept ahead of the broad league wildcards.
+# sim surfaces that read the seat. The rollover trace predicate is proven by
+# test_rollover_constraints (a real rollover in ~2 s) rather than the heavy
+# test_season_rollover suite, so a jobs edit stays inside the tier-1 5 min budget.
 [domains.jobs]
 suites = [
   "test_jobs.gd",
   "test_jobs_constraints.gd",
   "test_managers.gd",
   "test_league_season.gd",
-  "test_season_rollover.gd",
+  "test_rollover_constraints.gd",
   "test_wiki_model.gd",
   "test_market_constraints.gd",
 ]
