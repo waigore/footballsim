@@ -69,6 +69,8 @@ DOMAINS = {
                 "oracle": "scripts/sim/league/stamina_constraints.gd"},
     "uefa-access": {"slug": "uefa_access", "family": "UEFA",
                     "oracle": "scripts/sim/league/uefa_access_constraints.gd"},
+    "league-setup": {"slug": "league_setup", "family": "SETUP",
+                     "oracle": "scripts/sim/league/league_setup_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
@@ -578,7 +580,7 @@ def commit_lint(root: Path = ROOT) -> list[str]:
             if re.search(r"\b(MarketConstraints|LineupConstraints|RolloverConstraints|"
                          r"SubstitutionsConstraints|FixturesConstraints|"
                          r"AvailabilityConstraints|SeasonGeometryConstraints|"
-                         r"MatchReportConstraints)\b", stripped):
+                         r"MatchReportConstraints|LeagueSetupConstraints)\b", stripped):
                 problems.append(
                     f"{label}:{number}: a domain touches the commit site directly; "
                     "register a check with ConstraintOracles.after")

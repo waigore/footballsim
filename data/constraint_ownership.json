@@ -18,7 +18,8 @@
     "fouls",
     "conditions",
     "stamina",
-    "uefa-access"
+    "uefa-access",
+    "league-setup"
   ],
   "facts": [
     {
@@ -1072,6 +1073,21 @@
     {
       "id": "C-UEFA-09",
       "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-01",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-02",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-03",
+      "owner": "league-setup",
       "cited_by": []
     }
   ]

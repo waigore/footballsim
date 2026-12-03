@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-SETUP-01",
+      "text": "Every seeded country appears in exactly one region, and no country is listed twice.",
+      "tiers": ["A"],
+      "scope": "league_setup",
+      "owner": "league-setup",
+      "cites": ["C-FIX-01"]
+    },
+    {
+      "id": "C-SETUP-02",
+      "text": "A create payload's competitions equal the close-up of the chosen floors, so a floor means that league and every league above it.",
+      "tiers": ["A"],
+      "scope": "league_setup",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-03",
+      "text": "Cups run only for a nation whose floor is set, and a create payload carries at least one competition.",
+      "tiers": ["A"],
+      "scope": "league_setup",
+      "owner": "league-setup"
+    }
+  ]
+}
