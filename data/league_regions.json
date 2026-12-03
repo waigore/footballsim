@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "regions": [
+    {
+      "id": "europe",
+      "label": "Europe",
+      "order": 0,
+      "continental": {
+        "id": "UEFA",
+        "label": "UEFA CLUB COMPETITIONS (2026/27)",
+        "adds": "ADDS UCL · UEL · UECL",
+        "default_on": true
+      },
+      "countries": ["England", "Spain", "Germany", "Italy"]
+    }
+  ]
+}

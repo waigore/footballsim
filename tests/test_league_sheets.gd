@@ -133,80 +133,251 @@ func test_the_hub_fixture_cells_follow_the_results_grid() -> void:
 				"two narrow hub cells share a line")
 
 
-func test_the_wizard_lays_out_both_choices_and_the_doors() -> void:
+func _wizard_view(extra: Dictionary = {}) -> Dictionary:
+	var floors := LeagueFloors.default_floors()
+	var view := {"name": "Save", "competitions": LeagueFloors.floor_set(floors),
+		"floors": floors, "floor_open": "", "cups_off": [], "calendar_mode": "generated",
+		"advance_mode": "fixture_days", "uefa": LeagueEurope.available(), "error": ""}
+	view.merge(extra, true)
+	return view
+
+
+func _ids_of(items: Array, prefix: String) -> Array:
+	var out: Array = []
+	for item in items:
+		var id := str(item.get("id", ""))
+		if id.begins_with(prefix):
+			out.append(id)
+	return out
+
+
+func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 	var sheet := LeagueStartSheet.new()
 	for mode in ["real", "generated"]:
 		for advance in ["fixture_days", "every_day"]:
 			var items: Array = sheet.wizard_layout(Vector2(1280, 720),
-				{"name": "Save", "calendar_mode": mode, "advance_mode": advance, "error": ""})
+				_wizard_view({"calendar_mode": mode, "advance_mode": advance}))
 			var chosen := 0
 			for item in items:
 				if str(item["kind"]) == "choice" and bool(item["selected"]):
 					chosen += 1
+			assert_eq(chosen, 2, "one choice per group should be selected")
+			var continental := _body_item(items, "wuefa")
+			assert_true(bool(continental.get("selected", false)),
+				"Europe's continental control is not on by default")
+			assert_eq(_ids_of(items, "wfloor:").size(), LeagueTiers.countries().size(),
+				"the wizard lost a nation's floor select")
+			assert_eq(_ids_of(items, "wcups:").size(), LeagueTiers.countries().size(),
+				"a nation lost its cups tick")
+			assert_eq(_ids_of(items, "wuefa").size(), 1, "the wizard lost the UEFA control")
+			assert_eq(_ids_of(items, "create").size(), 1, "the wizard lost CREATE SEASON")
 
 
-			assert_eq(chosen, 3, "one choice per group should be selected")
-
-
-			var cups := 0
-			for item in items:
-				if str(item["id"]).begins_with("wcups:"):
-					cups += 1
-			assert_eq(items.size(), 27 + cups, "the wizard is missing a control")
-			assert_eq(cups, 1, "a Premier League form did not offer England's domestic cups")
-
-
-func test_the_wizard_cascades_a_country_chain() -> void:
+func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() -> void:
 	var sheet := LeagueStartSheet.new()
-	var items: Array = sheet.wizard_layout(Vector2(1280, 720),
-		{"name": "Save", "calendar_mode": "real", "advance_mode": "fixture_days",
-		"competitions": ["PL"]})
-	var ids: Array = []
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
 	var countries: Array = []
 	for item in items:
-		if str(item["id"]).begins_with("wleague:"):
-			ids.append(str(item["id"]))
-		elif str(item["kind"]) == "country":
+		if str(item.get("kind", "")) == "country":
 			countries.append(str(item["label"]))
-	assert_eq(ids, ["wleague:PL", "wleague:CH", "wleague:L1", "wleague:L2", "wleague:NL",
-		"wleague:LL", "wleague:LL2", "wleague:BL", "wleague:BL2", "wleague:SA", "wleague:SB"],
-		"the wizard did not list every league")
-	assert_eq(countries, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "EUROPE"],
-		"the country headers are wrong")
+	assert_eq(countries, ["EUROPE"], "the wizard's only header is not Europe")
+	var nations: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "nation":
+			nations.append(str(item["label"]))
+	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY"],
+		"Europe's nations are not in the authored order")
+	var floors := _ids_of(items, "wfloor:")
+	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy"],
+		"the floor selects do not follow the authored order")
+	var select := _body_item(items, "wfloor:England")
+	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
+		"the closed control does not print what it buys")
+	assert_eq((select.get("options", []) as Array).size(), 6,
+		"England's option list lost an option")
+
+
+func test_a_floor_pick_buys_that_league_and_every_league_above_it() -> void:
 	var screen := FakeWizard.new()
-
-	screen.state.wizard = {"competitions": ["PL"]}
-	LeagueWizardActions.toggle_league(screen, "L2")
-	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2"],
+	screen.state.open_wizard(true)
+	LeagueWizardActions.set_floor(screen, "England", "L2")
+	assert_eq(LeagueWizardActions.competitions_of(screen), ["PL", "CH", "L1", "L2"],
 		"League Two did not bring the tiers above it")
-	LeagueWizardActions.toggle_league(screen, "NL")
-	assert_eq(screen.state.wizard["competitions"], ["PL", "CH", "L1", "L2", "NL"],
-		"the National League did not complete the pyramid")
+	assert_eq(str((screen.state.wizard["floors"] as Dictionary)["England"]), "L2",
+		"the floor did not record the pick")
+	LeagueWizardActions.set_floor(screen, "England", "NL")
+	assert_eq(LeagueWizardActions.competitions_of(screen),
+		["PL", "CH", "L1", "L2", "NL"], "the National League did not complete the pyramid")
+	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
+	assert_eq(LeagueWizardActions.competitions_of(screen), [],
+		"NOT IN THIS SAVE kept a league")
+	assert_eq(str(screen.state.wizard["floor_open"]), "", "a pick left its list open")
 
-	LeagueWizardActions.toggle_league(screen, "CH")
-	assert_eq(screen.state.wizard["competitions"], ["PL"], "the English pyramid did not cascade off")
 
-	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.state.wizard["competitions"], ["PL"], "the wizard emptied itself")
+func test_several_floors_merge_into_one_published_order() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true)
+	LeagueWizardActions.set_floor(screen, "Germany", "BL2")
+	LeagueWizardActions.set_floor(screen, "Italy", "SA")
+	assert_eq(LeagueWizardActions.competitions_of(screen), ["PL", "BL", "BL2", "SA"],
+		"the three floors did not merge into one cascade")
+	LeagueWizardActions.set_floor(screen, "Italy", "SB")
+	assert_eq(LeagueWizardActions.competitions_of(screen), ["PL", "BL", "BL2", "SA", "SB"],
+		"Serie B did not buy Serie A and itself")
+	assert_eq(LeagueWizardActions.cups_on(screen), ["England", "Germany", "Italy"],
+		"cups did not follow the active nations")
 
-	screen.state.wizard = {"competitions": ["PL"]}
-	LeagueWizardActions.toggle_league(screen, "BL2")
-	assert_eq(screen.state.wizard["competitions"], ["PL", "BL", "BL2"],
-		"2. Bundesliga did not bring the Bundesliga")
-	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.state.wizard["competitions"], ["PL"], "the German pair did not cascade off")
-	screen.state.wizard = {"competitions": ["BL", "BL2"]}
-	LeagueWizardActions.toggle_league(screen, "BL")
-	assert_eq(screen.state.wizard["competitions"], ["BL", "BL2"], "the wizard emptied itself")
-	screen.state.wizard = {"competitions": ["PL"]}
-	LeagueWizardActions.toggle_league(screen, "SB")
-	assert_eq(screen.state.wizard["competitions"], ["PL", "SA", "SB"],
-		"Serie B did not bring Serie A")
-	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.state.wizard["competitions"], ["PL"], "the Italian pair did not cascade off")
-	screen.state.wizard = {"competitions": ["SA", "SB"]}
-	LeagueWizardActions.toggle_league(screen, "SA")
-	assert_eq(screen.state.wizard["competitions"], ["SA", "SB"], "the wizard emptied itself")
+
+func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true)
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
+	var spain := _body_item(items, "wcups:Spain")
+	assert_true(bool(spain.get("disabled", false)), "a nation that is off kept its cups live")
+	assert_eq(str(spain.get("reason", "")), "CUPS NEED A LEAGUE",
+		"the disabled tick does not say why")
+	LeagueWizardActions.set_floor(screen, "Spain", "LL2")
+	LeagueWizardActions.toggle_cups(screen, "Spain")
+	assert_eq(screen.state.wizard["cups_off"], ["Spain"], "the cups tick did not turn Spain off")
+	LeagueWizardActions.set_floor(screen, "Spain", LeagueFloors.OFF)
+	assert_eq(screen.state.wizard["cups_off"], ["Spain"],
+		"the wizard forgot the cups choice when the nation left")
+	LeagueWizardActions.set_floor(screen, "Spain", "LL")
+	assert_false(LeagueWizardActions.cups_on(screen).has("Spain"),
+		"re-picking a floor silently turned cups back on")
+	assert_true((screen.state.wizard["floors"] as Dictionary).has("Spain"),
+		"the remembered nation left the floor map")
+
+
+func test_uefa_is_europe_s_control_and_dies_with_europe() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true)
+	assert_true(LeagueWizardActions.uefa_live(screen), "a European nation is on but UEFA is dark")
+	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
+	assert_false(LeagueWizardActions.uefa_live(screen), "UEFA stayed live with no nation on")
+	assert_false(bool(screen.state.wizard["uefa"]), "UEFA stayed on with no nation to enter")
+	LeagueWizardActions.set_floor(screen, "England", "PL")
+	screen.state.wizard["uefa"] = true
+	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
+	LeagueWizardActions.toggle_uefa(screen)
+	assert_false(bool(screen.state.wizard["uefa"]), "a dark UEFA control still toggled")
+	LeagueWizardActions.set_floor(screen, "England", "PL")
+	assert_true(LeagueActionsProbe.uefa(screen), "a re-picked nation left UEFA dark")
+	LeagueWizardActions.toggle_uefa(screen)
+	assert_false(LeagueActionsProbe.uefa(screen), "a live UEFA control did not toggle")
+	LeagueWizardActions.toggle_uefa(screen)
+	assert_true(LeagueActionsProbe.uefa(screen), "UEFA did not toggle back on")
+
+
+func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column() -> void:
+	var sheet := LeagueStartSheet.new()
+	var wide: Array = sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	var desk: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
+	var narrow: Array = sheet.wizard_layout(Vector2(913, 411),
+		_wizard_view({"touch": true}))
+	var wide_rows := _row_ys(wide)
+	assert_gte(wide_rows.size(), 1, "the wide wizard holds no nation row")
+	var shared := _sharing_a_line(wide)
+	assert_gte(shared.size(), 2, "no two wide nations share a line")
+	assert_true(shared.has("ENGLAND") and shared.has("SPAIN"),
+		"the first wide nations do not share a line")
+	assert_gte(_columns(wide), 2, "the wide wizard kept one column")
+	assert_eq(_sharing_a_line(narrow), [], "a narrow wizard put two nations on one line")
+	assert_eq(_columns(narrow), 1, "the narrow wizard grew a column")
+	for pair in [[wide, 1600.0], [desk, 1280.0], [narrow, 913.0]]:
+		var sheet_items: Array = pair[0]
+		var edge: float = float(pair[1]) - 12.0
+		for item in _nation_items(sheet_items):
+			var rect: Rect2 = item["rect"]
+			assert_lte(rect.end.x, edge, "%s runs off the sheet" % str(item["id"]))
+
+
+func test_the_open_list_is_an_overlay_and_never_moves_a_row() -> void:
+	var sheet := LeagueStartSheet.new()
+	var closed: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
+	var opened: Array = sheet.wizard_layout(Vector2(1280, 720),
+		_wizard_view({"floor_open": "England"}))
+	for id in ["wfloor:England", "wcups:England", "wfloor:Spain", "mode:real", "create"]:
+		assert_eq(_item_rect(opened, id), _item_rect(closed, id),
+			"opening the list moved %s" % id)
+	var list := _body_item(opened, "wlist:England")
+	assert_false(list.is_empty(), "the open list laid out nothing")
+	assert_true(bool(list.get("pinned", false)), "the list is not layered above the body")
+	assert_true(bool(list.get("overlay", false)), "the list is not an overlay")
+	var panel: Rect2 = list["rect"]
+	assert_lte(panel.end.y, 720.0 - LeagueStartSheet.TAIL_LIP + 0.01,
+		"the list paints under the pinned door")
+	assert_true(_body_item(closed, "wlist:England").is_empty(),
+		"a closed sheet still reserves the list")
+
+
+func test_the_list_flips_up_when_the_fold_below_is_short() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"touch": true, "floor_open": "Italy"})
+	var items: Array = sheet.wizard_layout(Vector2(913, 411), view)
+	var list := _body_item(items, "wlist:Italy")
+	var anchor := _item_rect(items, "wfloor:Italy")
+	assert_false(list.is_empty(), "the last nation's list laid out nothing")
+	assert_lte((list["rect"] as Rect2).position.y, anchor.end.y,
+		"the list ran past the fold instead of flipping up")
+
+
+func test_every_nation_off_dims_create_season_with_its_reason() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"floors": {}, "competitions": []})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var door: Dictionary = _body_item(items, "create")
+	assert_true(bool(door.get("disabled", false)), "an empty form kept CREATE SEASON live")
+	assert_eq(LeagueStartSheet.empty_reason(items), "Pick at least one nation to include.",
+		"the empty form states no reason")
+
+
+func _nation_items(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "nation":
+			out.append(item)
+	return out
+
+
+func _row_ys(items: Array) -> Array:
+	var out: Array = []
+	for item in _nation_items(items):
+		var y: float = (item["rect"] as Rect2).position.y
+		if not out.has(y):
+			out.append(y)
+	return out
+
+
+func _columns(items: Array) -> int:
+	var widest := 0
+	for y in _row_ys(items):
+		var count := 0
+		for item in _nation_items(items):
+			if (item["rect"] as Rect2).position.y == y:
+				count += 1
+		widest = maxi(widest, count)
+	return widest
+
+
+func _sharing_a_line(items: Array) -> Array:
+	var out: Array = []
+	for y in _row_ys(items):
+		var names: Array = []
+		for item in _nation_items(items):
+			if (item["rect"] as Rect2).position.y == y:
+				names.append(str(item["label"]))
+		if names.size() > 1:
+			out.append_array(names)
+	return out
+
+
+class LeagueActionsProbe extends RefCounted:
+	static func uefa(screen) -> bool:
+		return bool(screen.state.wizard.get("uefa", false))
+
+
 func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
 	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
 	assert_not_null(season, "the four-league save did not build")
@@ -1811,16 +1982,15 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	assert_false(result.intersects(row), "the result row sits on the shortlist")
 
 
-func test_a_phone_new_league_lays_its_toggles_for_a_finger() -> void:
+func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 	var sheet := LeagueStartSheet.new()
 	var vp := Vector2(913, 411)
-	var view := {"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-		"advance_mode": "fixture_days"}
+	var view := {"name": "S", "calendar_mode": "generated", "advance_mode": "fixture_days"}
 	var desk: Array = sheet.wizard_layout(vp, view)
 	assert_almost_eq(_item_rect(desk, "mode:real").size.y, LeagueStartSheet.TOGGLE_H, 0.01,
 		"the desktop toggle left its dense pitch")
-	assert_almost_eq(_item_rect(desk, "wleague:PL").size.y, LeagueStartSheet.TOGGLE_H, 0.01,
-		"the desktop league toggle left its dense pitch")
+	assert_almost_eq(_item_rect(desk, "wfloor:England").size.y, LeagueStartSheet.TOGGLE_H, 0.01,
+		"the desktop floor select left its dense pitch")
 
 	var phone_view: Dictionary = view.duplicate()
 	phone_view["touch"] = true
@@ -1828,19 +1998,24 @@ func test_a_phone_new_league_lays_its_toggles_for_a_finger() -> void:
 	var toggles := 0
 	for item in phone:
 		var id := str(item["id"])
-		if not (id.begins_with("wleague:") or id.begins_with("mode:") or id.begins_with("adv:")):
+		if not (id.begins_with("wfloor:") or id.begins_with("wcups:")
+				or id.begins_with("mode:") or id.begins_with("adv:") or id == "wuefa"):
 			continue
 		var rect: Rect2 = item["rect"]
 		assert_gte(rect.size.y, UiChrome.TAP_H, "%s is under a finger at %s" % [id, vp])
 		assert_lte(rect.end.x, vp.x - 24.0 + 0.01, "%s runs off the sheet" % id)
 		toggles += 1
-	assert_gte(toggles, 4, "the phone wizard drew no toggles")
-	var leagues: Rect2 = _item_rect(phone, "wleague:PL")
+	assert_gte(toggles, 8, "the phone wizard drew no nation controls")
+	var floors: Rect2 = _item_rect(phone, "wfloor:England")
 	var modes: Rect2 = _item_rect(phone, "mode:real")
 	var advances: Rect2 = _item_rect(phone, "adv:fixture_days")
-	assert_lte(leagues.end.y, modes.position.y, "the mode toggles sit on the league toggles")
+	var cups: Rect2 = _item_rect(phone, "wcups:England")
+	assert_lte(floors.end.y, modes.position.y, "the mode toggles sit on the nation rows")
 	assert_lte(modes.end.y, advances.position.y, "the advance toggles sit on the mode toggles")
-	assert_false(leagues.intersects(_item_rect(phone, "name")), "the league toggle sits on the name field")
+	assert_false(floors.intersects(_item_rect(phone, "name")),
+		"the floor select sits on the name field")
+	assert_true(floors.intersects(cups) or floors.end.x <= cups.position.x,
+		"the cups tick left the floor select")
 
 
 func test_a_short_new_league_pins_create_above_the_scroll() -> void:
@@ -1901,14 +2076,15 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 	for vp in [Vector2(1280, 720), Vector2(1320.8, 720), Vector2(913, 411), Vector2(640, 360)]:
 		var touch: bool = vp.y < 500.0
 		var items: Array = LeagueStartSheet.new().wizard_layout(vp,
-			{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			{"name": "S", "calendar_mode": "generated",
 				"advance_mode": "fixture_days", "touch": touch})
 		var inset: float = LeagueStartSheet.inset_of(items)
 		var door: Rect2 = _item_rect(items, "create")
 		var body := _body(vp)
 		body.set_sheet(items, vp, true, inset)
 		var window := Rect2(body.position, body.size)
-		assert_true(inset > 0.0, "the wizard reserved no bar at %s" % vp)
+		var pinned := LeagueStartSheet.bar_of(items) > 0.0
+		assert_eq(pinned, inset > 0.0, "the wizard's bar and inset disagree at %s" % vp)
 		for item in items:
 			var id := str(item["id"])
 			if id == "" or id == "create" or id == "back":

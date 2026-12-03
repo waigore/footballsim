@@ -38,6 +38,9 @@ var _country_rules: Array = []
 var _captions: Array = []
 var _fields: Array = []
 var _choices: Array = []
+var _floors: Array = []
+var _ticks: Array = []
+var _continentals: Array = []
 var _buttons: Array = []
 var _switches: Array = []
 var _save_rows: Array = []
@@ -61,6 +64,9 @@ func _publish() -> void:
 	_captions = _pool("caption")
 	_fields = _pool("field")
 	_choices = _pool("choice")
+	_floors = _pool("floor")
+	_ticks = _pool("tick")
+	_continentals = _pool("continental")
 	_buttons = _pool("button")
 	_switches = _pool("switch")
 	_save_rows = _pool("save_row")
@@ -70,7 +76,8 @@ func _publish() -> void:
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
-		"switch": 0, "save_row": 0, "delete": 0, "inline": 0}
+		"switch": 0, "save_row": 0, "delete": 0, "inline": 0, "nation": 0, "floor": 0,
+		"tick": 0, "continental": 0}
 	for item in extras:
 		var rect: Rect2 = item["rect"]
 		_inline_at(used["inline"], rect, item)
@@ -87,6 +94,14 @@ func settle(items: Array, live: bool) -> void:
 				_field_at(used["field"], rect, item, live)
 			"choice":
 				_choice_at(used["choice"], rect, item)
+			"nation":
+				_head_leaf(_pool("nation"), used["nation"], rect, item)
+			"floor":
+				_floor_at(used["floor"], rect, item)
+			"tick":
+				_tick_at(used["tick"], rect, item)
+			"continental":
+				_continental_at(used["continental"], rect, item)
 			"button":
 				_button_at(used["button"], rect, item)
 			"switch":
@@ -171,6 +186,73 @@ func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"border"))
 	BoardPool.centred(panel, "Text", str(item.get("label", "")),
 		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"), FIELD_SIZE)
+
+
+func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := BoardPool.leaf(pool, self, index, "Nation",
+		ChromeDensity.read_size(COUNTRY_SIZE), true, &"text")
+	label.clip_text = true
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label_at(label, rect, str(item.get("label", "")))
+
+
+func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var select := _floor_control(index)
+	select.set_options(LeagueWizardNations.labels_of(item.get("options", [])), 0)
+	select.index = _floor_choice(item)
+	select.set_open(bool(item.get("open", false)))
+	select.set_disabled(bool(item.get("disabled", false)))
+	select.settle(rect)
+
+
+func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var tick := _tick_control(index, "tick")
+	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
+		bool(item.get("disabled", false)), str(item.get("reason", "")))
+	tick.settle(rect)
+
+
+func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var tick := _tick_control(index, "continental")
+	tick.label = str(item.get("label", ""))
+	tick.reason = str(item.get("sub", ""))
+	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
+		bool(item.get("disabled", false)), str(item.get("reason", "")))
+	tick.set_sub(str(item.get("sub", "")))
+	tick.settle(rect)
+
+
+func _floor_control(index: int) -> FloorSelect:
+	var seats: Array = _pool("floor")
+	while seats.size() <= index:
+		var select := FloorSelect.new()
+		select.name = "Floor%d" % seats.size()
+		add_child(select)
+		seats.append(select)
+	var out: FloorSelect = seats[index]
+	out.visible = true
+	return out
+
+
+func _tick_control(index: int, kind: String = "tick") -> TickButton:
+	var seats: Array = _pool(kind)
+	while seats.size() <= index:
+		var tick := TickButton.new()
+		tick.name = "%sTick%d" % [kind.capitalize(), seats.size()]
+		add_child(tick)
+		seats.append(tick)
+	var out: TickButton = seats[index]
+	out.visible = true
+	return out
+
+
+static func _floor_choice(item: Dictionary) -> int:
+	var chosen := str(item.get("chosen", ""))
+	var options: Array = item.get("options", [])
+	for i in range(options.size()):
+		if str((options[i] as Dictionary).get("id", "")) == chosen:
+			return i
+	return 0
 
 
 func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
