@@ -13,6 +13,7 @@ var _notes: Array = []
 var _ties: Array = []
 var _entrants: Array = []
 var _table: Array = []
+var _ranks: Array = []
 
 
 func _init() -> void:
@@ -24,11 +25,15 @@ func _init() -> void:
 
 func settle(items: Array) -> void:
 	var used := {"chip": 0, "tab": 0, "col": 0, "group": 0, "note": 0, "tie": 0,
-		"entrant": 0, "table": 0}
+		"entrant": 0, "table": 0, "rank": 0}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
 		if LeagueEuropeTable.KINDS.has(kind):
+			if kind == "eu_legend":
+				_legend_at(used["note"], rect, item)
+				used["note"] += 1
+				continue
 			_table_at(used["table"], rect, item)
 			used["table"] += 1
 			continue
@@ -54,6 +59,9 @@ func settle(items: Array) -> void:
 			"eu_entrant":
 				_entrant_at(used["entrant"], rect, item)
 				used["entrant"] += 1
+			"eu_rank":
+				_rank_at(used["rank"], rect, item)
+				used["rank"] += 1
 	WikiNodePool.hide_tail(_chips, used["chip"])
 	WikiNodePool.hide_tail(_tabs, used["tab"])
 	WikiNodePool.hide_tail(_cols, used["col"])
@@ -62,6 +70,7 @@ func settle(items: Array) -> void:
 	WikiNodePool.hide_tail(_ties, used["tie"])
 	WikiNodePool.hide_tail(_entrants, used["entrant"])
 	WikiNodePool.hide_tail(_table, used["table"])
+	WikiNodePool.hide_tail(_ranks, used["rank"])
 
 
 func _chip_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -131,6 +140,14 @@ func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	label.visible = true
 
 
+func _legend_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := _note(index)
+	WikiText.fill_color(label, UiTheme.color(&"dim"))
+	WikiText.fill(label, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
+	label.visible = true
+
+
 func _entrant_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var row: Dictionary = item["row"]
 	var root := _entrant(index)
@@ -172,6 +189,37 @@ func _table_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	panel.visible = true
 
 
+func _rank_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var root := _rank(index)
+	root.position = rect.position
+	root.size = rect.size
+	var row: Dictionary = item["row"]
+	var special := str(row.get("special", ""))
+	var line := rect.position.y + rect.size.y * 0.5 + 3.0
+	var left := rect.position.x
+	var fields := [
+		"%02d" % int(row.get("rank", 0)),
+		str(row.get("association", "")),
+		"%.2f" % float(row.get("five_year", 0.0)),
+		"%.2f" % float(row.get("this_season", 0.0)),
+		str(int(row.get("places_now", 0))),
+		str(int(row.get("places_next", 0))),
+	]
+	if special != "":
+		fields[1] = "%s · %s" % [str(row.get("association", "")), special]
+	var widths := [34.0, 140.0, 70.0, 70.0, 60.0, 60.0]
+	var x := left
+	for i in range(fields.size()):
+		var cell := _rank_cell(root, i)
+		WikiText.fill(cell, str(fields[i]), Vector2(x, line),
+			maxf(float(widths[i]) - 4.0, 10.0))
+		cell.add_theme_color_override("font_color",
+			UiTheme.color(&"gold") if i == 0 else UiTheme.color(&"text"))
+		cell.visible = true
+		x += float(widths[i])
+	root.visible = true
+
+
 func _chip(index: int) -> Panel:
 	return WikiNodePool.borrow(_chips, self, "Chip", index, EuropeChromeParts.chip) as Panel
 
@@ -204,3 +252,18 @@ func _entrant(index: int) -> Control:
 func _table_row(index: int) -> Panel:
 	return WikiNodePool.borrow(_table, self, "Table", index,
 		EuropeChromeParts.table_row) as Panel
+
+
+func _rank(index: int) -> Control:
+	return WikiNodePool.borrow(_ranks, self, "Rank", index, EuropeChromeParts.rank) as Control
+
+
+func _rank_cell(root: Control, index: int) -> Label:
+	var name := "Cell%d" % index
+	var found := root.get_node_or_null(name) as Label
+	if found != null:
+		return found
+	var label := EuropeChromeParts.rank_cell()
+	label.name = name
+	root.add_child(label)
+	return label

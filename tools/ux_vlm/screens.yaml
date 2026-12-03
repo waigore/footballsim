@@ -180,9 +180,10 @@ screens:
   kind: flow
   scripts:
   - scripts/ui/league_start_sheet.gd
+  - scripts/ui/league_wizard_actions.gd
+  - scripts/ui/league_wizard_nations.gd
   - scripts/ui/start_board.gd
   - scripts/ui/pinned_strip.gd
-  - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
@@ -331,6 +332,18 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-transfers-16.png
+- id: league-jobs
+  title: Jobs hub
+  kind: browse
+  scripts:
+  - scripts/ui/league_jobs_sheet.gd
+  - scripts/ui/league_job_sheet.gd
+  - scripts/ui/league_job_doors.gd
+  - scripts/ui/market_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261203-jobs-hub-1600.png
 - id: league-news
   title: News
   kind: browse

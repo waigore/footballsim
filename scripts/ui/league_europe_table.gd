@@ -17,6 +17,7 @@ static func layout(vp: Vector2, view: Dictionary, y: float) -> Array:
 	var row_w: float = maxf(vp.x - 48.0, MIN_ROW_W)
 	var out: Array = []
 	out.append({"id": "", "kind": "eu_legend",
+		"label": "PTS · GD · GF · AWAY GF · WINS · AWAY WINS · OPPONENTS · DISCIPLINE · COEFFICIENT",
 		"rect": Rect2(24.0, y, row_w, 16.0)})
 	y += 18.0
 	if rows.is_empty():

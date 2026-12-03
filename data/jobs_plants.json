@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "seat_removed",
+      "expected": ["C-JOB-01"],
+      "scope": "seated",
+      "sql": [
+        "DELETE FROM club_seat WHERE club_id = (SELECT club_id FROM club_seat ORDER BY club_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "double_contract",
+      "expected": ["C-JOB-02"],
+      "scope": "appoint",
+      "sql": [
+        "INSERT OR REPLACE INTO manager_contract (manager_id, club_id, role, wage, started_on, expires_on, status) SELECT manager_id, (SELECT id FROM club WHERE id <> club_id ORDER BY id LIMIT 1), 'permanent', 1000, '2000-01-01', '2099-01-01', 'active' FROM manager_contract WHERE status = 'active' ORDER BY id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "stamp_mismatch",
+      "expected": ["C-JOB-06"],
+      "scope": "accrue",
+      "sql": [
+        "UPDATE job_fixture_stat SET manager_id = 'MGR-999999' WHERE fixture_id = (SELECT fixture_id FROM job_fixture_stat ORDER BY fixture_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-JOB-01"],
+      "scope": "seated",
+      "miss": true,
+      "sql": [
+        "UPDATE manager SET updated_on = updated_on WHERE manager_id = (SELECT manager_id FROM manager ORDER BY manager_id LIMIT 1);"
+      ]
+    }
+  ]
+}

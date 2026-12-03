@@ -378,6 +378,32 @@ jobs:
       - name: Check the Alloy model declares every tier-C id
         run: python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
 
+  # The held-line block (#1033): the out-of-possession shape at Tier A and B.
+  match-shape-constraints-lint:
+    name: match-shape-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_match_shape_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_match_shape_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_match_shape_constraints.py --plants --print-summary
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_match_shape_constraints.py --oracle scripts/sim/match_engine/match_shape_constraints.gd
+
 
   match-clock-constraints-lint:
     name: match-clock-constraints-lint
@@ -544,6 +570,34 @@ jobs:
 
       - name: Check the Alloy model declares every tier-C id
         run: python tools/check_stamina_constraints.py --alloy tools/formal/stamina/model.als
+
+  league-setup-constraints-lint:
+    name: league-setup-constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the checker catches its samples
+        run: python tools/check_league_setup_constraints.py --self-test
+
+      - name: Check the registry against the prose mirror
+        run: python tools/check_league_setup_constraints.py --check --print-summary
+
+      - name: Check the plant corpus against the registry
+        run: python tools/check_league_setup_constraints.py --plants --print-summary
+
+      - name: Prove the predicates against the shipped regions and plants
+        run: python tools/check_league_setup_constraints.py --prove
+
+      - name: Check the oracle's deferred table
+        run: python tools/check_league_setup_constraints.py --oracle scripts/sim/league/league_setup_constraints.gd
 
   tools-hygiene:
     name: tools-hygiene

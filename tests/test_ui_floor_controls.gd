@@ -1,0 +1,183 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(913, 411)
+
+
+func _select() -> FloorSelect:
+	var select := FloorSelect.new()
+	add_child(select)
+	return select
+
+
+func _list() -> FloorList:
+	var list := FloorList.new()
+	add_child(list)
+	return list
+
+
+func test_the_select_prints_the_option_it_would_open_on() -> void:
+	var select := _select()
+	select.set_options(["NOT IN THIS SAVE", "PREMIER LEAGUE · 1 LEAGUE",
+		"CHAMPIONSHIP · 2 LEAGUES"], 2)
+	assert_eq(select.value(), "CHAMPIONSHIP · 2 LEAGUES",
+		"the closed control does not print the chosen option")
+	assert_eq((select.get_node("Row/Value") as Label).text, "CHAMPIONSHIP · 2 LEAGUES",
+		"the closed control paints another string than its value")
+	select.set_options(["NOT IN THIS SAVE"], 0)
+	assert_eq(select.value(), "NOT IN THIS SAVE", "the off option lost its copy")
+	select.queue_free()
+
+
+func test_the_select_never_shows_a_blank() -> void:
+	var select := _select()
+	select.set_options([], 0)
+	assert_eq(select.value(), "", "an empty list grew a label out of nothing")
+	select.set_options(["ONLY"], 9)
+	assert_eq(select.value(), "ONLY", "an out-of-range index did not clamp")
+	select.queue_free()
+
+
+func test_the_select_paints_every_state_from_its_own_rect() -> void:
+	var select := _select()
+	select.set_options(["A", "B"], 0)
+	select.settle(Rect2(24.0, 40.0, 240.0, FloorSelect.HEIGHT))
+	assert_eq(select.position, Vector2(24.0, 40.0), "the select left its rect")
+	assert_eq(select.size, Vector2(240.0, FloorSelect.HEIGHT), "the select lost its size")
+	assert_gte(select.size.y, 34.0, "the select fell under a finger")
+	select.set_open(true)
+	assert_true(select.opened, "the caret state did not read open")
+	select.set_disabled(true)
+	assert_true(select.disabled, "the select did not read disabled")
+	select.queue_free()
+
+
+func test_the_list_caps_at_five_rows_and_scrolls_the_rest() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2", "3", "4", "5", "6"], 0)
+	assert_eq(list.visible_rows(), FloorList.VISIBLE_CAP, "the list lost its five-row cap")
+	assert_eq(list.items().size(), FloorList.VISIBLE_CAP, "the list painted more than its cap")
+	assert_gt(list.max_scroll(), 0.0, "a longer list does not scroll")
+	list.scroll_by(1000.0)
+	assert_eq(str(list.items()[list.items().size() - 1]["label"]), "6",
+		"scrolling to the end did not reach the last option")
+	list.queue_free()
+
+
+func test_a_long_list_shrinks_its_height_before_it_clips() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 0)
+	assert_eq(list.visible_rows(), 3, "a short list claimed five rows")
+	var short := list.list_height()
+	list.set_options(["0", "1", "2", "3", "4"], 0)
+	assert_gt(list.list_height(), short, "a long list did not grow its box")
+	assert_eq(list.visible_rows(), 5, "a five-row list lost a row")
+	assert_eq(list.max_scroll(), 0.0, "a list that fits still scrolls")
+	list.set_options(["0", "1", "2", "3", "4", "5"], 0)
+	assert_gt(list.max_scroll(), 0.0, "a six-row list does not scroll its sixth row")
+	list.queue_free()
+
+
+func test_the_list_flips_up_when_the_fold_below_is_short() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 0)
+	var anchor := Rect2(24.0, 300.0, 240.0, 34.0)
+	var vp := Vector2(913, 411)
+	var below := list.place(anchor, vp, vp.y - 60.0)
+	assert_lte(below.position.y, anchor.position.y, "the list did not flip up near the fold")
+	assert_gte(below.position.y, FloorList.EDGE_INSET, "the flipped list left the sheet edge")
+	assert_lte(below.end.y, anchor.position.y, "the flipped list sits on its own row")
+	var tall := Rect2(24.0, 100.0, 240.0, 34.0)
+	var roomy := list.place(tall, Vector2(913, 600), 600.0)
+	assert_gte(roomy.position.y, tall.end.y, "a roomy list opened upwards")
+	assert_lte(roomy.end.y, 600.0 - FloorList.EDGE_INSET + 0.01,
+		"a roomy list ran past the fold")
+	assert_lte(roomy.end.x, 913.0 - FloorList.EDGE_INSET + 0.01, "the list ran off the sheet")
+	assert_gte(roomy.position.x, FloorList.EDGE_INSET - 0.01, "the list touched the sheet edge")
+	list.queue_free()
+
+
+func test_only_the_marked_row_wins_a_press_and_a_press_picks_it() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 1)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	var second := list.row_rect(1)
+	var third := list.row_rect(2)
+	assert_eq(list.row_at(second.get_center()), 1, "the second row did not answer its own rect")
+	assert_eq(list.row_at(third.get_center()), 2, "the third row did not answer its own rect")
+	assert_eq(list.row_at(Vector2(4.0, 4.0)), -1, "a press outside a row hit a row")
+	assert_eq(list.row_at(Vector2(600.0, 40.0)), -1, "a press off the panel hit a row")
+	var seen: Array = []
+	list.picked.connect(func(index: int) -> void: seen.append(index))
+	assert_true(list.pick(2), "a legal pick was refused")
+	assert_eq(seen, [2], "the pick did not announce its index")
+	assert_eq(list.selected, 2, "the picked row did not keep the mark")
+	assert_false(list.pick(9), "an out-of-range pick was accepted")
+	list.queue_free()
+
+
+func test_the_list_moves_its_mark_with_the_keyboard() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2", "3", "4", "5", "6"], 0)
+	list.move_mark(1)
+	assert_eq(list.mark, 1, "Down did not move the mark")
+	list.move_mark(-5)
+	assert_eq(list.mark, 0, "Up ran the mark off the top")
+	list.mark_last()
+	assert_eq(list.mark, 6, "End did not reach the last option")
+	assert_eq(str(list.items()[list.items().size() - 1]["label"]), "6",
+		"the mark moved without scrolling its row into view")
+	list.mark_first()
+	assert_eq(list.mark, 0, "Home did not return the mark")
+	assert_eq(list.scroll, 0.0, "Home did not return the scroll")
+	list.queue_free()
+
+
+func test_the_tick_keeps_its_label_tick_and_reason_when_disabled() -> void:
+	var tick := TickButton.new()
+	add_child(tick)
+	tick.setup("DOMESTIC CUPS", true, false, "")
+	tick.settle(Rect2(24.0, 40.0, 240.0, TickButton.HEIGHT))
+	assert_true(tick.checked, "the tick did not start checked")
+	assert_eq((tick.get_node("Text") as Label).text, "DOMESTIC CUPS", "the tick lost its label")
+	assert_false((tick.get_node("Reason") as Label).visible, "a tick with no reason painted one")
+	var roomy := tick.size.y
+	tick.set_disabled(true, "CUPS NEED A LEAGUE")
+	assert_eq(tick.size.y, roomy, "the disabled tick changed the row height")
+	assert_eq((tick.get_node("Reason") as Label).text, "CUPS NEED A LEAGUE",
+		"the disabled tick lost its reason")
+	assert_true((tick.get_node("Reason") as Label).visible, "the disabled tick hid its reason")
+	assert_true((tick.get_node("Text") as Label).text == "DOMESTIC CUPS",
+		"the disabled tick dropped its label")
+	assert_true((tick.get_node("Box") as Panel).visible, "the disabled tick dropped its box")
+	assert_false(tick.toggle(), "a disabled tick toggled anyway")
+	tick.queue_free()
+
+
+func test_the_tick_toggles_only_when_live() -> void:
+	var tick := TickButton.new()
+	add_child(tick)
+	tick.setup("DOMESTIC CUPS", true, false, "")
+	assert_true(tick.toggle(), "a live tick refused to toggle")
+	assert_false(tick.checked, "the tick did not turn off")
+	assert_true((tick.get_node("Box") as Panel).visible, "the tick lost its box")
+	tick.queue_free()
+
+
+func test_no_control_reaches_for_a_window_or_a_popup() -> void:
+	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
+			"res://ui/components/tick_button.gd"]:
+		var source := FileAccess.get_file_as_string(path)
+		assert_true(source != "", "%s is missing" % path)
+		for banned in ["OptionButton", "PopupMenu", "popup(", "Window"]:
+			assert_false(source.contains(banned), "%s reaches for %s" % [path, banned])
+
+
+func test_the_controls_are_container_built_and_theme_read() -> void:
+	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
+			"res://ui/components/tick_button.gd"]:
+		var source := FileAccess.get_file_as_string(path)
+		assert_false(source.contains("func _draw("), "%s paints its layout" % path)
+		assert_true(source.contains("UiTheme.color("), "%s forks its own palette" % path)
+		assert_false(source.contains("OS.get_name"), "%s branches on the platform" % path)

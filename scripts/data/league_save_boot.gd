@@ -63,7 +63,9 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		_discard(save.path)
 		return null
 	save.put_meta(MarketTick.AI_KEY, "on")
+	save.put_meta(JobTick.ENABLED_KEY, "on")
 	MarketConstraints.after_bootstrap()
+	JobBootstrap.ensure(save)
 	return save
 
 
@@ -122,6 +124,7 @@ static func open(slug_or_path: String) -> LeagueSave:
 	LeagueSave.current = save
 	MarketTick.invalidate()
 	MarketShortlist.reset()
+	JobBootstrap.ensure(save)
 	return save
 
 

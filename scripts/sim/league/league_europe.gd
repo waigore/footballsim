@@ -41,11 +41,15 @@ static func round_title(competition_id: String, round_id: String) -> String:
 
 
 static func stage_of(competition_id: String) -> String:
-	var out := ""
+	var last := ""
 	for rid in LeagueUefa.round_ids(competition_id):
-		if LeagueUefa.has_stage(competition_id, str(rid)):
-			out = str(rid)
-	return out
+		var round_id := str(rid)
+		if not LeagueUefa.has_stage(competition_id, round_id):
+			continue
+		if not LeagueUefa.stage_complete(competition_id, round_id):
+			return round_id
+		last = round_id
+	return last
 
 
 static func stage_label(competition_id: String) -> String:

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "a_country_listed_in_two_regions",
+      "expected": [
+        "C-SETUP-01"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "regions": [
+          {
+            "id": "europe",
+            "label": "Europe",
+            "order": 0,
+            "countries": [
+              "England",
+              "Spain"
+            ]
+          },
+          {
+            "id": "south_america",
+            "label": "South America",
+            "order": 1,
+            "countries": [
+              "Spain"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_seeded_country_with_no_region",
+      "expected": [
+        "C-SETUP-01"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "regions": [
+          {
+            "id": "europe",
+            "label": "Europe",
+            "order": 0,
+            "countries": [
+              "England",
+              "Spain",
+              "Germany"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_floor_payload_that_drops_the_league_above",
+      "expected": [
+        "C-SETUP-02"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "floors": {
+          "England": "CH"
+        },
+        "competitions": [
+          "CH"
+        ]
+      }
+    },
+    {
+      "name": "cups_for_a_nation_that_is_not_in_this_save",
+      "expected": [
+        "C-SETUP-03"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "floors": {
+          "England": "PL",
+          "Spain": ""
+        },
+        "competitions": [
+          "PL"
+        ],
+        "cups": [
+          "England",
+          "Spain"
+        ]
+      }
+    },
+    {
+      "name": "a_create_payload_with_no_competition",
+      "expected": [
+        "C-SETUP-03"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "floors": {
+          "England": "",
+          "Spain": ""
+        },
+        "competitions": [],
+        "cups": []
+      }
+    },
+    {
+      "name": "a_clean_europe_seed",
+      "miss": true,
+      "expected": [
+        "C-SETUP-01",
+        "C-SETUP-02",
+        "C-SETUP-03"
+      ],
+      "scope": "league_setup",
+      "overrides": {
+        "regions": [
+          {
+            "id": "europe",
+            "label": "Europe",
+            "order": 0,
+            "countries": [
+              "England",
+              "Spain",
+              "Germany",
+              "Italy"
+            ]
+          }
+        ],
+        "floors": {
+          "England": "CH",
+          "Spain": "",
+          "Germany": "",
+          "Italy": ""
+        },
+        "competitions": [
+          "PL",
+          "CH"
+        ],
+        "cups": [
+          "England"
+        ]
+      }
+    }
+  ]
+}

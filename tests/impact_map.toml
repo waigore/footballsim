@@ -395,6 +395,8 @@ suites = [
 [domains.start_ui]
 suites = [
   "test_ui_start_board.gd",
+  "test_ui_floor_controls.gd",
+  "test_league_setup.gd",
   "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_cup_ui.gd",
@@ -471,6 +473,24 @@ suites = [
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
   "test_conditions_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_shape_fuzz.gd",
+]
+
+# The held-line shape domain (#1033): the out-of-possession block, its oracle
+# and the lattice it proves. Its own domain so a shape edit stays on the shape
+# suites instead of the whole match_engine group.
+[domains.match_shape_constraints]
+suites = [
+  "test_match_shape_constraints.gd",
+  "test_match_ai_shapes.gd",
+  "test_engine_rules.gd",
+]
+
+# The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
+[domains.match_shape_fuzz]
+suites = [
+  "test_match_shape_fuzz.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -1128,6 +1148,19 @@ suites = [
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
   "test_ui_europe_boards.gd",
+  "test_uefa_live_access.gd",
+]
+
+# Live UEFA coefficients and the access-list roll (#1016): the ledger, the
+# access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
+[domains.uefa_access]
+suites = [
+  "test_uefa_live_access.gd",
+  "test_uefa_coefficients.gd",
+  "test_uefa_season.gd",
+  "test_league_europe.gd",
+  "test_season_rollover.gd",
+  "test_constraint_registry.gd",
 ]
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
@@ -1348,6 +1381,230 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Managerial job market (parent #1015): the jobs package, its registry and the
+# sim surfaces that read the seat. The rollover trace predicate is proven by
+# test_rollover_constraints (a real rollover in ~2 s) rather than the heavy
+# test_season_rollover suite, so a jobs edit stays inside the tier-1 5 min budget.
+[domains.jobs]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_ui.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_rollover_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/**"
+domain = "jobs"
+
+# The encyclopedia now keys the manager page by the man, not the club, and the
+# club page carries the seat chip. Those edits ride the page suites that press
+# them rather than the whole wiki pack; the render/season pages do not read the
+# seat.
+[domains.jobs_wiki]
+suites = [
+  "test_wiki_model.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_entry.gd",
+  "test_ui_wiki_body.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/wiki_model.gd*"
+domain = "jobs_wiki"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "jobs_wiki"
+
+# The left rail gained the JOBS row and the icon resolver reads the new asset.
+# That is rail chrome only: it rides the panel, pose and parity suites rather
+# than the wide market pack.
+[domains.jobs_rail]
+suites = [
+  "test_league_panel_ui.gd",
+  "test_league_sheets.gd",
+  "test_ux_parity.gd",
+  "test_market_ui.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_panel_view.gd*"
+domain = "jobs_rail"
+
+# The season sim gained the one job-accrual hook after the auto result lands.
+# That edit rides the settle suite and the jobs suites; it must not drag the
+# goal-clip pack across the tier-1 wall (the clip path does not read the seat).
+[domains.jobs_season_sim]
+suites = [
+  "test_cup_settle.gd",
+  "test_league_season.gd",
+  "test_league_rules.gd",
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "jobs_season_sim"
+
+# The jobs bridge (#1015) is one hook per engine seam: the daily tick, the
+# fixture stamp and accrual, the persona read behind the XI, lineup, match and
+# copy, the seat fields on the club row, the ledger kind and the rollover step.
+# Each of those files changed by a line or two for the job market, so they ride
+# the jobs suites (plus the lean suites that own the seam) ahead of the broad
+# stamina, wiki and cup wildcards, keeping tier 1 inside its five minutes.
+[domains.jobs_bridge]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_league_season.gd",
+  "test_rollover_constraints.gd",
+  "test_league_save.gd",
+  "test_pre_match.gd",
+  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
+  "test_wiki_model.gd",
+  "test_market_finance.gd",
+  "test_market_ffp.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_clock.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/league_floor.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/pre_match_copy.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/season_archive.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_measure.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_manager.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/data/league_save_ddl.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/ui/league_job*.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "scripts/ui/wiki_manager.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "data/jobs_*"
+domain = "jobs"
+
+[[rules]]
+match = "tools/check_jobs_constraints.py"
+domain = "jobs"
+
+[[rules]]
+match = "tools/formal/jobs/**"
+domain = "jobs"
+
+[[rules]]
+match = "tests/test_jobs*.gd*"
+domain = "jobs"
+
+# Season-rail wiring the jobs hub hangs on (#1015): the pose table, the sheet
+# registry, the screen host, the nav stack and the panel/door rows. Screen
+# wiring only, so it rides the suites that press those rows rather than the
+# wide league_ui, market_ui and goal_clips domains, keeping tier 1 inside its
+# five-minute budget — the same convention as league_screen_pages above.
+[domains.league_wiring]
+suites = [
+  "test_league_ui.gd",
+  "test_league_sheets.gd",
+  "test_league_panel_ui.gd",
+  "test_ux_parity.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_host.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_nav_stack.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "league_wiring"
+
+
+
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
@@ -1403,6 +1660,13 @@ domain = "stamina_constraints"
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "stamina_constraints"
+
+# A declared rollover-step edit (#1016) belongs to the rollover domain, not the
+# stamina family it once rode. Ahead of the stamina_* rule below so a step edit
+# runs the two rollover suites instead of the eleven-suite stamina group.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "rollover_constraints"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
@@ -1675,6 +1939,20 @@ domain = "foul_and_handball_constraints"
 [[rules]]
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
 domain = "match_clock_constraints"
+
+# The held-line oracle (#1033): its own domain so a shape-rule edit runs the
+# shape suites instead of the whole engine group.
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_fuzz.gd*"
+domain = "match_shape_fuzz"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
@@ -2297,13 +2575,15 @@ domain = "match_engine"
 match = "scripts/sim/match/match_ai_attack.gd*"
 domain = "match_engine"
 
+# The held-line block, its press and cover (#1033): the shape domain's own
+# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"
@@ -2528,9 +2808,47 @@ domain = "market_prize"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "market_prize"
 
+# The UEFA qualifying pump (#1016) draws the stage bracket and its drops; it
+# rides the Europe suites, not the knockout domain.
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "knockout_constraints"
+domain = "europe"
+
+# The retired frozen-band module (#1016) is replaced by live pots; its deletion
+# rides the Europe suites, not the league catch-all.
+[[rules]]
+match = "scripts/sim/league/league_uefa_bands.gd*"
+domain = "europe"
+
+# Live UEFA coefficients and access roll (#1016): ahead of the league_*
+# catch-all so the ledger and access edits stay on the access suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_pots.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_table.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/uefa_access_constraints.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_live_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_coefficients.gd*"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -2615,6 +2933,29 @@ domain = "relegation_conditions"
 match = "scripts/sim/league/league_highlights.gd*"
 domain = "highlights_write"
 
+# The season-setup theme (#1027): the region records, the floor cascade, the
+# setup predicate registry and the nations layout. Ahead of the league catch-alls
+# so a setup edit runs the start suites, not all 39 league suites.
+[[rules]]
+match = "scripts/data/league_regions.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/data/league_floors.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/sim/league/league_setup_constraints.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_wizard_nations.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "tests/test_league_setup.gd*"
+domain = "start_ui"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -2695,6 +3036,13 @@ domain = "market_arrears"
 [[rules]]
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
+
+# The repository's per-competition table read (#1016) sorts a continental
+# table by the Article 18 chain, so an edit there rides the Europe suites, not
+# the broad pl_data seed group. Ahead of the scripts/data/** catch-all.
+[[rules]]
+match = "scripts/data/pl_repository_season.gd*"
+domain = "europe"
 
 # Save schema and migrate stay on the small save domain so a market table bump
 # (shed / event) does not pull the knockout suite set past the tier-1 budget.
@@ -3265,11 +3613,12 @@ domain = "lineup_constraints"
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
 
-# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
-# clip_draw registration stays on match_report suites, not knockout.
+# The access oracle registration (#1016) on the shared dispatch. The uefa-access
+# suites prove the registration, so a dispatch edit rides them instead of the
+# match_report family. Ahead of the constraint_* seam rule.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "match_report_constraints"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"
@@ -3996,6 +4345,25 @@ domain = "wiki"
 [[rules]]
 match = "tests/test_ui_wiki_body.gd*"
 domain = "wiki"
+
+# The season-setup kit: the floor select, its overlay list and the cups tick
+# (#1029). Ahead of ui/components/** so a widget edit runs the suites that mount
+# them rather than only the theme suite.
+[[rules]]
+match = "ui/components/floor_select.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "ui/components/floor_list.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "ui/components/tick_button.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "tests/test_ui_floor_controls.gd*"
+domain = "start_ui"
 
 [[rules]]
 match = "ui/components/**"

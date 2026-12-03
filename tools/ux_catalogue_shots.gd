@@ -27,6 +27,7 @@ func _initialize() -> void:
 		scene.actors.flash = 0.0
 		scene.actors.set_process(false)
 		scene.actors.queue_redraw()
+	await _await_pitch()
 	league = scene.menus.league
 	await _maybe("main-menu", _menu)
 	await _maybe("settings", _settings)
@@ -95,6 +96,7 @@ func _match_hud() -> void:
 		scene.prematch.screen.click("kick")
 		await _frames(3)
 	scene.paused = true
+	scene.match_time = 0.0
 	scene.engine.clock = 63.0 * 60.0
 	scene.engine.score[0] = 2
 	scene.engine.score[1] = 1
@@ -115,7 +117,7 @@ func _season_block() -> void:
 		"league-hub", "league-table", "league-calendar", "new-league", "load-league",
 		"match-report", "league-podium", "league-system", "league-stats",
 		"league-interest", "league-europe", "league-cups", "league-transfers",
-		"league-news",
+		"league-jobs", "league-news",
 	]:
 		if _needed(id):
 			need_season = true
@@ -167,6 +169,14 @@ func _season_block() -> void:
 	await _maybe("league-transfers", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "transfers")
 		await _shot("league-transfers"))
+	await _maybe("league-jobs", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "jobs")
+		if league.screen.season != null:
+			var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
+			JobAppoint.sack(league.screen.season.save, club,
+				league.screen.season.save.current_date(), "performance")
+			league.screen.refresh()
+		await _shot("league-jobs"))
 	await _maybe("league-news", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 		league.screen.refresh()
@@ -219,6 +229,7 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
+	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
 	RenderingServer.force_draw(false)
@@ -234,6 +245,31 @@ func _shot(screen_id: String) -> void:
 	img.save_png(path)
 	print("SHOT %-18s %s density=%.2f path=%s" % [
 		screen_id, str(img.get_size()), root.oversampling_override, path])
+
+func _await_pitch() -> void:
+	var pitch: Node = scene.get("pitch")
+	if pitch == null:
+		return
+	var noise: NoiseTexture2D = pitch.get("grass_noise")
+	if noise == null:
+		return
+	while noise.get_image().is_empty():
+		await process_frame
+
+
+func _freeze_backdrop() -> void:
+	var shell: AppShell = scene.menus.shell
+	if shell == null:
+		return
+	shell.set_process(false)
+	shell.motion = 0.0
+	scene.set_process(false)
+	if scene.actors != null:
+		scene.actors.set_process(false)
+	if shell.backdrop != null:
+		shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
+			shell.scrim, shell.design_vp())
+
 
 func _frames(count: int) -> void:
 	for i in range(count):
