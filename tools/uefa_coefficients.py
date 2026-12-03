@@ -1,0 +1,346 @@
+"""Live UEFA ranking data: the access-by-rank table, the league-phase composition,
+five-season priors and the stub reserve.
+
+Everything is **derived from the shipped 2026/27 entry list** in
+`uefa_seed_data`, so the seeded priors reproduce the shipped shape by
+construction (`C-UEFA-09`): the shipped association order is the rank order, and
+each association's shipped slots become the bundle of the rank it occupies. The
+table is keyed by rank, so an association that moves inherits the bundle of the
+rank it reaches.
+
+Two declarations make the league phase close at exactly 36 by construction
+(`C-UEFA-07`):
+
+* the **access-by-rank table** gives each association its places per round;
+* the **composition** says how a league phase is built from them —
+  `1 UCL TH + 1 UEL TH + 2 EPS + rank places + qualifying winners = 36`, where
+  `qualifying winners` is the feeder-round winners plus the drop-ins.
+
+The honour slots are competition-level, so they are not folded into one
+association's bundle.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+PRIOR_SEASONS = 5
+LP_CLUBS = 36
+ASSOCIATION_FLOOR = 0.20
+
+SHIPPED = ("ENG", "ESP", "GER", "ITA")
+SHIPPED_CUPS = {
+    "ENG": {"UEL": "FAC", "UECL": "EFLC"},
+    "ESP": {"UEL": "CDR"},
+    "GER": {"UEL": "DFBP"},
+    "ITA": {"UEL": "CI"},
+}
+SHIPPED_CUP_ROUND = {
+    "ENG": {"UEL": "LP", "UECL": "POMP"},
+    "ESP": {"UEL": "LP"},
+    "GER": {"UEL": "LP"},
+    "ITA": {"UEL": "LP"},
+}
+CUP_ONLY = {"LIE"}
+EXCLUDED = {"RUS"}
+EPS_COUNT = 2
+
+## The honour slots each league phase carries, and the feeder rounds whose
+## winners fill the rest.  The shipped `drops` table supplies the drop-ins.
+COMPOSITION = {
+    "UCL": {"th": ["UCL", "UEL"], "eps": EPS_COUNT,
+            "feeds": ["POCH", "POLP"], "clubs": LP_CLUBS},
+    "UEL": {"th": [], "eps": 0, "feeds": ["PO"], "clubs": LP_CLUBS},
+    "UECL": {"th": [], "eps": 0, "feeds": ["POCH", "POMP"], "clubs": LP_CLUBS},
+}
+
+
+def entrant_rounds() -> dict[str, dict[str, dict[str, int]]]:
+    """association -> competition -> round -> entrant count, from the shipped list."""
+    from uefa_seed_data import ENTRANTS
+
+    out: dict[str, dict[str, dict[str, int]]] = {}
+    for cid, rounds in ENTRANTS.items():
+        for rid, entrants in rounds.items():
+            for iso, _name in entrants:
+                out.setdefault(iso, {}).setdefault(cid, {})
+                out[iso][cid][rid] = out[iso][cid].get(rid, 0) + 1
+    return out
+
+
+def _slot(iso: str, cid: str, rid: str) -> tuple:
+    if iso in SHIPPED and rid == SHIPPED_CUP_ROUND.get(iso, {}).get(cid):
+        return ("cup", SHIPPED_CUPS[iso][cid])
+    return ("place", 0)
+
+
+def access() -> dict[int, dict[str, dict[str, list]]]:
+    """rank -> competition -> round -> slots. Rank 1 holds the strongest bundle.
+
+    The rank is the **entrant order**, not the raw FIFA code order: Russia is
+    excluded, so its gap closes and the 54 remaining associations occupy ranks
+    1..54. The prior ranking is over the same 54, so the two line up exactly and
+    the shipped shape is reproduced (`C-UEFA-09`).
+
+    The Champions League league phase carries four honour slots — two title
+    holders and two European Performance Spots — inside its 29 direct places.
+    They are **not** part of any association's rank bundle: `honour_rows()`
+    declares them once per competition, and the rank bundles carry the remaining
+    25 places. Adding the two back gives the shipped 29, so the composition still
+    closes at exactly 36.
+    """
+    from uefa_seed_data import ASSOCIATIONS
+
+    by_iso = entrant_rounds()
+    entrant_order = [iso for _rank, (iso, _name) in sorted(ASSOCIATIONS.items())
+                     if iso not in EXCLUDED]
+    rank_of = {iso: index + 1 for index, iso in enumerate(entrant_order)}
+    table: dict[int, dict[str, dict[str, list]]] = {
+        rank: {} for rank in range(1, len(entrant_order) + 1)}
+    for iso, comps in by_iso.items():
+        if iso in EXCLUDED:
+            continue
+        rank = rank_of.get(iso)
+        if rank is None:
+            continue
+        bundle: dict[str, dict[str, list]] = {}
+        for cid, rounds in comps.items():
+            bundle[cid] = {}
+            for rid, count in rounds.items():
+                bundle[cid][rid] = [_slot(iso, cid, rid) for _ in range(count)]
+        if iso in CUP_ONLY:
+            bundle = _cup_only(bundle)
+        table[rank] = bundle
+    return table
+
+
+def _cup_only(bundle: dict[str, dict[str, list]]) -> dict[str, dict[str, list]]:
+    out: dict[str, dict[str, list]] = {}
+    for cid, rounds in bundle.items():
+        if cid == "UECL" and "Q2MP" in rounds:
+            out.setdefault(cid, {})["Q2MP"] = [("cup", "LIE") for _ in rounds["Q2MP"]]
+    return out
+
+
+def _road(cid: str) -> dict:
+    from uefa_seed_data import COMPETITIONS
+
+    return {r["id"]: r for r in COMPETITIONS[cid]["rules"]["rounds"]}
+
+
+def _drops(cid: str) -> dict:
+    from uefa_seed_data import COMPETITIONS
+
+    return COMPETITIONS[cid]["rules"].get("drops", {})
+
+
+def _field(cid: str, rid: str, drops_into: dict, winners: dict) -> int:
+    """A qualifying round's field: entrants + feeder winners + drop-ins."""
+    base = sum(count for rounds in entrant_rounds().values()
+               for count in [rounds.get(cid, {}).get(rid, 0)] if count)
+    total = base + drops_into.get((cid, rid), 0)
+    for feeder in _road(cid)[rid].get("feeds", []):
+        total += winners.get((cid, feeder), 0)
+    return total
+
+
+def composition_check() -> dict[str, dict]:
+    """Prove every round's field is even and each league phase sums to 36."""
+    from uefa_seed_data import COMPETITIONS
+
+    winners: dict[tuple[str, str], int] = {}
+    drops_into: dict[tuple[str, str], int] = {}
+    fluent = ["Q1", "Q2", "Q2CH", "Q2LP", "Q3CH", "Q3LP", "Q2MP", "Q3MP", "Q3CH",
+              "PO", "POCH", "POLP", "POMP"]
+    out: dict[str, dict] = {}
+    for cid in COMPETITIONS:
+        rounds = [r["id"] for r in COMPETITIONS[cid]["rules"]["rounds"]
+                  if r["id"] != "LP"]
+        for _ in range(len(fluent) + 1):
+            for rid in rounds:
+                if (cid, rid) in winners:
+                    continue
+                feeds = _road(cid)[rid].get("feeds", [])
+                if any((cid, f) not in winners for f in feeds):
+                    continue
+                field = _field(cid, rid, drops_into, winners)
+                winners[(cid, rid)] = field // 2
+                for drop in _drops(cid).get(rid, []):
+                    drops_into[(drop["to"], drop["round"])] = \
+                        drops_into.get((drop["to"], drop["round"]), 0) + drop["count"]
+        comp = COMPOSITION[cid]
+        direct = sum(r.get(cid, {}).get("LP", 0) for r in entrant_rounds().values())
+        feeders = sum(winners.get((cid, f), 0) for f in comp["feeds"])
+        lps = [k for k in drops_into if k[0] == cid and k[1] == "LP"]
+        drop_in = sum(drops_into[k] for k in lps)
+        honours = len(comp["th"]) + comp["eps"]
+        rank_places = direct - honours
+        total = honours + rank_places + feeders + drop_in
+        even = all(_field(cid, rid, drops_into, winners) % 2 == 0
+                   for rid in rounds if _field(cid, rid, drops_into, winners) > 0)
+        out[cid] = {"direct": direct, "drop_in": drop_in, "honours": honours,
+                    "rank_places": rank_places, "feeders": feeders,
+                    "total": total, "even": even,
+                    "closes": total == comp["clubs"] and even}
+    return out
+
+
+def league_phase_composition() -> dict[str, dict]:
+    """The composition each league phase must satisfy, read from the shipped table."""
+    checked = composition_check()
+    out: dict[str, dict] = {}
+    for cid, row in checked.items():
+        comp = COMPOSITION[cid]
+        out[cid] = {"clubs": comp["clubs"], "th": list(comp["th"]), "eps": comp["eps"],
+                    "rank_places": row["rank_places"], "qualifying": row["feeders"],
+                    "drop_ins": row["drop_in"], "closes": row["closes"]}
+    return out
+
+
+def association_priors() -> dict[str, dict[int, dict[str, float]]]:
+    """Five prior seasons of association coefficient, ranked by entrant order.
+
+    The five-season total falls strictly with rank, so ranking the end of every
+    prior season reproduces the shipped order (`C-UEFA-09`).
+    """
+    from uefa_seed_data import ASSOCIATIONS
+
+    by_iso = entrant_rounds()
+    entrant_order = [iso for _rank, (iso, _name) in sorted(ASSOCIATIONS.items())
+                     if iso not in EXCLUDED]
+    out: dict[str, dict[int, dict[str, float]]] = {}
+    for position, iso in enumerate(entrant_order):
+        rank = position + 1
+        total = max(58.0 - float(rank) * 0.9, 2.0)
+        clubs = max(sum(count for rounds in by_iso.get(iso, {}).values()
+                        for count in rounds.values()), 1)
+        seasons: dict[int, dict[str, float]] = {}
+        for offset in range(PRIOR_SEASONS):
+            season = -PRIOR_SEASONS + offset
+            coefficient = round(total / PRIOR_SEASONS, 3)
+            seasons[season] = {"coefficient": coefficient, "clubs": clubs,
+                               "points": round(coefficient * clubs, 3)}
+        out[iso] = seasons
+    return out
+
+
+def association_five_year(priors: dict[str, dict[int, dict[str, float]]],
+                          through: int = -1) -> dict[str, float]:
+    return {iso: round(sum(seasons[s]["coefficient"]
+                           for s in range(through - PRIOR_SEASONS + 1, through + 1)
+                           if s in seasons), 3)
+            for iso, seasons in priors.items()}
+
+
+def club_bands() -> dict[str, int]:
+    """The pot band the seed mints: the shipped entrant order cut into four."""
+    from uefa_seed_data import ENTRANTS
+
+    order: dict[str, int] = {}
+    for cid in ("UCL", "UEL", "UECL"):
+        for entrants in ENTRANTS.get(cid, {}).values():
+            for _iso, name in entrants:
+                if name not in order:
+                    order[name] = len(order)
+    names = sorted(order, key=lambda name: order[name])
+    bands: dict[str, int] = {}
+    size = max(len(names) // 4, 1)
+    for index, name in enumerate(names):
+        bands[name] = min(4, 1 + index // size)
+    return bands
+
+
+def band_floor(band: int) -> float:
+    return {1: 30.0, 2: 22.0, 3: 15.0, 4: 9.0}.get(band, 9.0)
+
+
+def _band_total(band: int, key: str) -> float:
+    digest = hashlib.sha1(("club|" + key).encode("utf-8")).hexdigest()
+    jitter = int(digest[:6], 16) % 101 - 50
+    return round(max(band_floor(band) + float(jitter) / 100.0, 0.5), 3)
+
+
+def club_priors() -> dict[str, dict[int, float]]:
+    """Five prior seasons of club coefficient for every authored and reserve club.
+
+    A total tracks its pot band, so the season-one pots hold; every total sits
+    below its association's five-season figure, so the seeding value — and the
+    association floor — is meaningful.
+    """
+    five_year = association_five_year(association_priors())
+    priors: dict[str, dict[int, float]] = {}
+    for name, band in club_bands().items():
+        cap = five_year.get(_association_of(name), 60.0) / PRIOR_SEASONS
+        total = min(_band_total(band, name), cap * 0.9)
+        priors[name] = {(-PRIOR_SEASONS + off): round(max(total / PRIOR_SEASONS, 0.05), 3)
+                        for off in range(PRIOR_SEASONS)}
+    for iso, stubs in reserve().items():
+        cap = five_year.get(iso, 60.0) / PRIOR_SEASONS
+        for label, _abbr, _city, band in stubs:
+            total = min(band_floor(band) * 0.7, cap * 0.9)
+            priors[label] = {(-PRIOR_SEASONS + off): round(max(total / PRIOR_SEASONS, 0.05), 3)
+                             for off in range(PRIOR_SEASONS)}
+    return priors
+
+
+def _association_of(name: str) -> str:
+    from uefa_seed_data import ENTRANTS, STUBS
+
+    for rounds in ENTRANTS.values():
+        for entrants in rounds.values():
+            for iso, entrant in entrants:
+                if entrant == name:
+                    return iso
+    for label, _abbr, _city, _band, iso in STUBS:
+        if label == name:
+            return iso
+    return ""
+
+
+def max_reachable_slots() -> int:
+    best = 0
+    for bundle in access().values():
+        total = sum(len(slots) for rounds in bundle.values() for slots in rounds.values())
+        best = max(best, total)
+    return best
+
+
+def reserve() -> dict[str, list[tuple[str, str, str, int]]]:
+    """association -> authored reserve stubs up to the table's maximum reach."""
+    from uefa_seed_data import ASSOCIATIONS
+
+    by_iso = entrant_rounds()
+    ceiling = max_reachable_slots()
+    out: dict[str, list[tuple[str, str, str, int]]] = {}
+    for rank in sorted(ASSOCIATIONS):
+        iso, name = ASSOCIATIONS[rank]
+        if iso in EXCLUDED or iso in CUP_ONLY:
+            continue
+        current = sum(count for rounds in by_iso.get(iso, {}).values()
+                      for count in rounds.values())
+        out[iso] = [_reserve_stub(iso, name, index) for index in range(max(ceiling - current, 0))]
+    return out
+
+
+def _reserve_stub(iso: str, name: str, index: int) -> tuple[str, str, str, int]:
+    digest = hashlib.sha1(("%s|reserve|%d" % (iso, index)).encode("utf-8")).hexdigest()
+    word = ["Athletic", "Sporting", "Union", "Rovers", "Town", "City", "County",
+            "Wanderers", "Albion", "Rangers"][int(digest[:2], 16) % 10]
+    stem = name.split(" ")[0]
+    label = "%s %s %d" % (stem, word, index + 1)
+    abbr = ("%sR%d" % (iso, index + 1))[:6]
+    band = 60 + (int(digest[2:4], 16) % 12)
+    return (label, abbr, label, band)
+
+
+def access_rows() -> list[tuple[int, str, str, int, str, str]]:
+    """Flat seed rows: (rank, competition, round, slot_index, kind, detail)."""
+    rows: list[tuple[int, str, str, int, str, str]] = []
+    for rank in sorted(access()):
+        bundle = access()[rank]
+        for cid in sorted(bundle):
+            for rid in sorted(bundle[cid]):
+                for index, slot in enumerate(bundle[cid][rid]):
+                    kind, detail = slot
+                    rows.append((rank, cid, rid, index, str(kind), str(detail)))
+    return rows

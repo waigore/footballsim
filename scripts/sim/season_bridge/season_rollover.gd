@@ -18,6 +18,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("ffp_sanctions")
 	var archived := SeasonArchive.write(season, played_index)
 	trace.append("archive")
+	var coefficients := LeagueUefaCoefficients.settle_all(season.save, played_index)
+	trace.append("uefa_coefficients")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index, season.save.current_date())
 	trace.append("amortise")
 	var cup_winners := _cup_winners()
@@ -103,7 +105,7 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		"amortised": amortised,
 		"loans": loans, "contracts": contracts, "youth": youth, "fixtures": installed,
 		"entries": entries, "pools": pools, "lists": lists,
-		"sanctions": sanctioned, "applied": applied,
+		"sanctions": sanctioned, "applied": applied, "coefficients": coefficients,
 	}
 
 

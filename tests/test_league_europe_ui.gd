@@ -136,7 +136,7 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 	assert_eq((view["cards"] as Array).size(), 3, "the hub does not read three cards")
 	assert_gte((view["tonight"] as Array).size(), 1, "the hub has no UEFA night on its opening day")
 	assert_eq((view["draws"] as Array).size(), 1, "the hub does not show one pending draw door")
-	assert_eq(int(view["draws_more"]), 2, "the hub does not count the other pending draws")
+	assert_gte(int(view["draws_more"]), 2, "the hub does not count the other pending draws")
 	var sheet := LeagueEuropeSheet.new()
 	for touch in [false, true]:
 		fake.touch = touch

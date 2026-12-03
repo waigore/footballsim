@@ -3,18 +3,19 @@ extends RefCounted
 
 
 const META := "uefa_entries"
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA"}
 const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
 	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA",
 }
-const LEAGUE_NAMES := {
-	"ENG": "PL", "ESP": "LALIGA", "GER": "BUNDESLIGA", "ITA": "SERIE A",
-}
+const SOURCES := ["EPS", "UCL TITLE HOLDER", "UEL TITLE HOLDER", "LEAGUE PLACE",
+	"CUP WINNER", "CASCADE FALLBACK", "CARRIED OVER", "STUB SLOT"]
+const CUP_ONLY := ["LIE"]
+const EXCLUDED := ["RUS"]
 
 
 static func published(competition_id: String) -> bool:
-	var access: Variant = LeagueUefa.rules(competition_id).get("access", {})
-	return access is Dictionary and not (access as Dictionary).is_empty()
+	return not LeagueUefa.round_ids(competition_id).is_empty()
 
 
 static func regenerate(season: LeagueSeason, played_index: int, cups: Dictionary) -> Dictionary:
@@ -23,54 +24,75 @@ static func regenerate(season: LeagueSeason, played_index: int, cups: Dictionary
 		return out
 	if str(season.save.meta.get("uefa", "off")) != "on":
 		return out
-	var competitions := _published_ids()
-	if competitions.is_empty():
+	if not published("UCL"):
+		return out
+	var effective := played_index + 1
+	LeagueUefaAccess.bootstrap(season.save, effective)
+	LeagueUefaAccess.bootstrap(season.save, effective + 1)
+	var bound := LeagueUefaAccess.binding(season.save, effective)
+	if bound.is_empty():
 		return out
 	var entries: Dictionary = {}
 	var carried: Array = []
-	for iso in _associations(competitions):
-		var league := _league_of(competitions, iso)
-		var places := _places(played_index, league)
-		if places.is_empty():
-			carried.append(iso)
+	for iso in _associations(bound):
+		if EXCLUDED.has(iso):
 			continue
-		var picks := _fill(iso, competitions, places, cups)
+		var picks := _association_picks(iso, bound, played_index, cups)
 		if picks.is_empty():
+			var places := _places(played_index, str(ASSOCIATION_LEAGUE.get(iso, "")))
+			if places.is_empty():
+				carried.append(iso)
 			continue
 		_write(iso, picks)
 		for pick in picks:
-			var cid := str((pick as Dictionary).get("comp", ""))
-			var rows: Dictionary = entries.get(cid, {})
+			var target := str((pick as Dictionary).get("comp", ""))
+			var rows: Dictionary = entries.get(target, {})
 			rows[str(pick["club"])] = {"round": str(pick["round"]),
 				"source": str(pick["source"]), "kind": str(pick["kind"]),
 				"association": iso}
-			entries[cid] = rows
+			entries[target] = rows
 	out["ok"] = true
 	out["carried"] = carried
 	out["entries"] = entries
 	season.save.put_meta(META, JSON.stringify({"season": played_index,
-		"carried": carried, "entries": entries}))
+		"effective": effective, "carried": carried, "entries": entries}))
 	season.save.reload()
 	return out
 
 
+static func _association_picks(iso: String, bound: Dictionary, played_index: int,
+		cups: Dictionary) -> Array:
+	var picks: Array = []
+	var taken := {}
+	var places := _places(played_index, str(ASSOCIATION_LEAGUE.get(iso, "")))
+	for cid in LeagueUefa.IDS:
+		var competition_id := str(cid)
+		var rows: Variant = bound.get(competition_id, {})
+		if not (rows is Dictionary) or not (rows as Dictionary).has(iso):
+			continue
+		picks.append_array(_fill(iso, competition_id, (rows as Dictionary)[iso], places,
+			cups, taken))
+	return picks
+
+
 static func reading(save: LeagueSave, competition_id: String) -> Dictionary:
-	var parsed: Variant = {} if save == null else JSON.parse_string(str(save.meta.get(META, "{}")))
-	if not (parsed is Dictionary):
-		return {}
-	var rows: Variant = (parsed as Dictionary).get("entries", {})
-	if not (rows is Dictionary):
-		return {}
-	var comp: Variant = (rows as Dictionary).get(competition_id, {})
-	return comp if comp is Dictionary else {}
+	return _all_entries(save).get(competition_id, {})
 
 
 static func carried(save: LeagueSave) -> Array:
-	var parsed: Variant = {} if save == null else JSON.parse_string(str(save.meta.get(META, "{}")))
-	if not (parsed is Dictionary):
-		return []
-	var list: Variant = (parsed as Dictionary).get("carried", [])
+	var parsed := _parsed(save)
+	var list: Variant = parsed.get("carried", [])
 	return list if list is Array else []
+
+
+static func sources(save: LeagueSave, competition_id: String) -> Array:
+	var rows := reading(save, competition_id)
+	var out: Array = []
+	for key in rows:
+		var source := str((rows[key] as Dictionary).get("source", ""))
+		if source != "" and not out.has(source):
+			out.append(source)
+	return out
 
 
 static func summary(save: LeagueSave, competition_id: String) -> String:
@@ -81,12 +103,28 @@ static func summary(save: LeagueSave, competition_id: String) -> String:
 		return "SEASON ONE ENTRY LIST"
 	var places := 0
 	var cups := 0
+	var eps := 0
+	var holders := 0
 	for key in rows:
 		var row: Dictionary = rows[key]
-		if str(row.get("kind", "")) == "cup":
+		var source := str(row.get("source", ""))
+		if source == "EPS":
+			eps += 1
+		elif source.ends_with("TITLE HOLDER"):
+			holders += 1
+		elif str(row.get("kind", "")) == "cup":
 			cups += 1
 		else:
 			places += 1
+	var parts: Array = []
+	if places > 0:
+		parts.append("%d FROM PLACES" % places)
+	if cups > 0:
+		parts.append("%d CUP WINNER%s" % [cups, "" if cups == 1 else "S"])
+	if eps > 0:
+		parts.append("%d EPS" % eps)
+	if holders > 0:
+		parts.append("%d TITLE HOLDER%s" % [holders, "" if holders == 1 else "S"])
 	var carried_count := 0
 	var moving: Array = carried(save)
 	for row in PLDatabase.rows(
@@ -94,42 +132,33 @@ static func summary(save: LeagueSave, competition_id: String) -> String:
 			+ "AND member_kind = 'club';", [competition_id]):
 		if moving.has(LeagueUefa.association_of(str(row["member_id"]))):
 			carried_count += 1
-	var parts: Array = []
-	if places > 0:
-		parts.append("%d FROM PLACES" % places)
-	if cups > 0:
-		parts.append("%d CUP WINNER%s" % [cups, "" if cups == 1 else "S"])
 	if carried_count > 0:
 		parts.append("%d CARRIED OVER" % carried_count)
 	return " · ".join(PackedStringArray(parts))
 
 
-static func _published_ids() -> Array:
+static func _parsed(save: LeagueSave) -> Dictionary:
+	if save == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(META, "{}")))
+	return parsed if parsed is Dictionary else {}
+
+
+static func _all_entries(save: LeagueSave) -> Dictionary:
+	var rows: Variant = _parsed(save).get("entries", {})
+	return rows if rows is Dictionary else {}
+
+
+static func _associations(bound: Dictionary) -> Array:
 	var out: Array = []
 	for cid in LeagueUefa.IDS:
-		if published(str(cid)):
-			out.append(str(cid))
-	return out
-
-
-static func _associations(competitions: Array) -> Array:
-	var out: Array = []
-	for cid in competitions:
-		var access: Variant = LeagueUefa.rules(str(cid)).get("access", {})
-		if not (access is Dictionary):
+		var rows: Variant = bound.get(str(cid), {})
+		if not (rows is Dictionary):
 			continue
-		for iso in (access as Dictionary).keys():
+		for iso in (rows as Dictionary).keys():
 			if not out.has(str(iso)):
 				out.append(str(iso))
 	return out
-
-
-static func _league_of(competitions: Array, iso: String) -> String:
-	for cid in competitions:
-		var leagues: Variant = LeagueUefa.rules(str(cid)).get("leagues", {})
-		if leagues is Dictionary and (leagues as Dictionary).has(iso):
-			return str((leagues as Dictionary)[iso])
-	return ""
 
 
 static func _places(played_index: int, league: String) -> Array:
@@ -141,84 +170,207 @@ static func _places(played_index: int, league: String) -> Array:
 	return out
 
 
-static func _access(competition_id: String, iso: String) -> Dictionary:
-	var access: Variant = LeagueUefa.rules(competition_id).get("access", {})
-	if not (access is Dictionary):
-		return {}
-	var rows: Variant = (access as Dictionary).get(iso, {})
-	return rows if rows is Dictionary else {}
-
-
-static func _fill(iso: String, competitions: Array, places: Array, cups: Dictionary) -> Array:
+static func _fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
+		cups: Dictionary, taken: Dictionary = {}) -> Array:
 	var picks: Array = []
-	var taken := {}
-	var cursor := 0
-	var league := str(LEAGUE_NAMES.get(iso, iso))
-	for cid in competitions:
-		var rounds := _access(str(cid), iso)
-		for round_id in rounds.keys():
-			for slot in rounds[round_id]:
-				var cell := (slot as Array)
-				var kind := str(cell[0])
-				var club := ""
-				var source := ""
-				var counted := "place"
-				if kind == "cup":
-					var cup := str(cell[1])
-					var name := str(CUP_NAMES.get(cup, cup))
-					var winner := str(cups.get(cup, ""))
-					if winner != "" and not taken.has(winner):
-						club = winner
-						source = name + " WINNER"
-						counted = "cup"
-					else:
-						source = name + " OFF" if winner == "" else name + " WINNER IN"
-						counted = "fallback"
-				if club == "":
-					while cursor < places.size() and taken.has(str(places[cursor])):
-						cursor += 1
-					if cursor >= places.size():
-						break
-					club = str(places[cursor])
-					cursor += 1
-					var place := "%s %s" % [league, ordinal(cursor)]
-					source = place if source == "" else source + " · " + place
-				if taken.has(club):
-					continue
-				taken[club] = true
-				picks.append({"comp": str(cid), "round": str(round_id),
-					"club": club, "source": source, "kind": counted})
+	var league := str(ASSOCIATION_LEAGUE.get(iso, iso))
+	for round_id in rounds.keys():
+		var entry: Dictionary = rounds[round_id]
+		var slots := int(entry.get("slots", 0))
+		var source := str(entry.get("source", "base"))
+		var kind := str(entry.get("slot_kind", "place"))
+		for _slot in range(slots):
+			var pick := _one(iso, str(round_id), source, kind, places, taken, league,
+				competition_id, cups)
+			if pick.is_empty():
+				continue
+			taken[str(pick["club"])] = true
+			picks.append(pick)
 	return picks
 
 
+static func _one(iso: String, round_id: String, source: String, slot_kind: String,
+		places: Array, taken: Dictionary, league: String, competition_id: String,
+		cups: Dictionary = {}) -> Dictionary:
+	if source == "eps":
+		var holder := _best_unentered(iso, taken)
+		if holder == "":
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": holder,
+			"source": "EPS", "kind": "eps"}
+	if source == "th":
+		var champion := _title_holder(iso, taken)
+		if champion == "":
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": champion,
+			"source": _holder_label(champion, competition_id), "kind": "holder"}
+	if slot_kind == "cup":
+		var cup := _cup_of(competition_id, round_id)
+		var winner := str(cups.get(cup, ""))
+		if winner != "" and not taken.has(winner):
+			return {"comp": competition_id, "round": round_id, "club": winner,
+				"source": str(CUP_NAMES.get(cup, cup)) + " WINNER", "kind": "cup"}
+	var club := _first(places, taken)
+	var label := ""
+	var kind := "place"
+	if club == "":
+		if iso in ASSOCIATION_LEAGUE:
+			club = _carried(iso, taken)
+			label = "CARRIED OVER"
+			kind = "fallback"
+		if club == "":
+			return {}
+	elif iso in ASSOCIATION_LEAGUE:
+		label = "%s %s" % [league, ordinal(_place_index(places, club) + 1)]
+		kind = "place"
+	else:
+		label = "STUB SLOT"
+		kind = "place"
+	if slot_kind == "cup":
+		kind = "fallback"
+		label = "CASCADE FALLBACK · " + label
+	return {"comp": competition_id, "round": round_id, "club": club,
+		"source": label, "kind": kind}
+
+
+static func _cup_of(competition_id: String, round_id: String) -> String:
+	for row in PLDatabase.rows(
+			"SELECT slot_detail FROM uefa_access_rank WHERE competition_id = ? "
+			+ "AND round_id = ? AND slot_kind = 'cup' LIMIT 1;", [competition_id, round_id]):
+		return str(row["slot_detail"])
+	return ""
+
+
+static func _place_index(places: Array, club_id: String) -> int:
+	var at := places.find(club_id)
+	return maxi(at, 0)
+
+
+static func _first(places: Array, taken: Dictionary) -> String:
+	for club_id in places:
+		if not taken.has(str(club_id)):
+			return str(club_id)
+	return ""
+
+
+static func _best_unentered(iso: String, taken: Dictionary) -> String:
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE country = ? ORDER BY id;", [iso]):
+		ids.append(str(row["id"]))
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return _strength(a) > _strength(b)
+	)
+	for club_id in ids:
+		if taken.has(club_id):
+			continue
+		if _has_entry(club_id):
+			continue
+		return club_id
+	return ""
+
+
+static func _strength(club_id: String) -> float:
+	var row := PLDatabase.row(
+		"SELECT AVG(ovr) AS s FROM player WHERE club_id = ? AND squad = 'starter';", [club_id])
+	return float(row.get("s", 0.0))
+
+
+static func _has_entry(club_id: String) -> bool:
+	var row := PLDatabase.row(
+		"SELECT 1 AS n FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
+		+ "AND role NOT LIKE 'drop:%' LIMIT 1;", [club_id])
+	return not row.is_empty()
+
+
+static func _title_holder(iso: String, taken: Dictionary) -> String:
+	var row := PLDatabase.row(
+		"SELECT winner_club_id, competition_id FROM uefa_honours WHERE winner_club_id <> '' "
+		+ "ORDER BY season_index DESC, competition_id LIMIT 1;")
+	var club_id := str(row.get("winner_club_id", ""))
+	if club_id == "" or taken.has(club_id):
+		return ""
+	if club_id != "" and LeagueUefa.association_of(club_id) != iso:
+		return ""
+	return club_id
+
+
+static func _holder_label(club_id: String, competition_id: String) -> String:
+	if club_id == "":
+		return ""
+	var row := PLDatabase.row(
+		"SELECT competition_id FROM uefa_honours WHERE winner_club_id = ? "
+		+ "ORDER BY season_index DESC, competition_id LIMIT 1;", [club_id])
+	var won := str(row.get("competition_id", ""))
+	if won == "UCL":
+		return "UCL TITLE HOLDER"
+	if won == "UEL":
+		return "UEL TITLE HOLDER"
+	return competition_id + " TITLE HOLDER"
+
+
+static func _carried(iso: String, taken: Dictionary) -> String:
+	for row in PLDatabase.rows(
+			"SELECT m.member_id FROM competition_member m WHERE m.member_kind = 'club' "
+			+ "AND m.role NOT LIKE 'drop:%' AND m.competition_id IN ('UCL','UEL','UECL') "
+			+ "AND m.member_id IN (SELECT id FROM club WHERE country = ?) "
+			+ "ORDER BY m.competition_id, m.member_id;", [iso]):
+		var club_id := str(row["member_id"])
+		if taken.has(club_id):
+			continue
+		return club_id
+	return ""
+
+
 static func entrants(save: LeagueSave, competition_id: String) -> Array:
-	var notes := reading(save, competition_id)
-	var moving: Array = carried(save)
+	var notes := _all_entries(save)
+	var season_index := save.season_index() if save != null else 0
 	var rounds := LeagueUefa.round_ids(competition_id)
 	rounds.reverse()
 	var clubs: Array = []
 	for rid in rounds:
 		clubs.append_array(LeagueUefa.entrants(competition_id, str(rid)))
-	var known := LeagueUefaBands.ensure_bands(save, competition_id, clubs)
 	var out: Array = []
 	for rid in rounds:
 		var round_id := str(rid)
 		for club_id in LeagueUefa.entrants(competition_id, round_id):
-			var note: Dictionary = notes.get(club_id, {})
+			var note: Dictionary = _note(notes, competition_id, club_id)
 			var iso := LeagueUefa.association_of(club_id)
 			var source := str(note.get("source", ""))
 			if source == "":
-				if not notes.is_empty() and moving.has(iso):
-					source = "CARRIED OVER"
-				elif not notes.is_empty():
-					source = "STUB SLOT"
-				else:
-					source = "SEASON ONE LIST"
+				source = _fallback_source(save, notes, iso)
 			out.append({"club": club_id, "name": LeagueUefa.club_name(club_id),
 				"association": iso, "round": round_id,
 				"badge": LeagueEurope.badge(round_id),
 				"source": source, "kind": str(note.get("kind", "")),
-				"band": LeagueUefaBands.band(known, club_id)})
+				"band": LeagueUefaPots.band(save, competition_id, season_index,
+					_competition_clubs(competition_id), club_id)})
+	return out
+
+
+static func _note(notes: Dictionary, competition_id: String, club_id: String) -> Dictionary:
+	var comp: Variant = notes.get(competition_id, {})
+	if not (comp is Dictionary):
+		return {}
+	var row: Variant = (comp as Dictionary).get(club_id, {})
+	return row if row is Dictionary else {}
+
+
+static func _fallback_source(save: LeagueSave, notes: Dictionary, iso: String) -> String:
+	if save == null or notes.is_empty():
+		return "SEASON ONE LIST"
+	if carried(save).has(iso):
+		return "CARRIED OVER"
+	return "STUB SLOT"
+
+
+static func _competition_clubs(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT club_id FROM league_table WHERE competition_id = ? "
+			+ "UNION SELECT DISTINCT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY 1;", [competition_id, competition_id]):
+		out.append(str(row["club_id"]))
 	return out
 
 

@@ -9,7 +9,8 @@ const SIDE_COLUMNS := [
 const SEASON_TABLES := [
 	"league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
 	"season_archive", "player_season_archive", "player_history", "player_contract",
-	"player_condition",
+	"player_condition", "uefa_club_coefficient", "uefa_association_coefficient",
+	"uefa_honours", "uefa_access_binding",
 ]
 
 const TABLES := [
@@ -210,6 +211,24 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
 	+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS uefa_club_coefficient (season_index INTEGER NOT NULL, "
+	+ "club_id TEXT NOT NULL, association TEXT NOT NULL DEFAULT '', "
+	+ "match_points REAL NOT NULL DEFAULT 0, bonus REAL NOT NULL DEFAULT 0, "
+	+ "minimum REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, "
+	+ "PRIMARY KEY (season_index, club_id));",
+	"CREATE TABLE IF NOT EXISTS uefa_association_coefficient (season_index INTEGER NOT NULL, "
+	+ "association TEXT NOT NULL, club_points REAL NOT NULL DEFAULT 0, "
+	+ "clubs_entered INTEGER NOT NULL DEFAULT 0, coefficient REAL NOT NULL DEFAULT 0, "
+	+ "PRIMARY KEY (season_index, association));",
+	"CREATE TABLE IF NOT EXISTS uefa_honours (season_index INTEGER NOT NULL, "
+	+ "competition_id TEXT NOT NULL, winner_club_id TEXT NOT NULL DEFAULT '', "
+	+ "runner_up_club_id TEXT NOT NULL DEFAULT '', "
+	+ "PRIMARY KEY (season_index, competition_id));",
+	"CREATE TABLE IF NOT EXISTS uefa_access_binding (effective_season INTEGER NOT NULL, "
+	+ "competition_id TEXT NOT NULL, association TEXT NOT NULL, round_id TEXT NOT NULL, "
+	+ "slots INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'base', "
+	+ "slot_kind TEXT NOT NULL DEFAULT 'place', "
+	+ "PRIMARY KEY (effective_season, competition_id, association, round_id, source));",
 ]
 
 const INDEXES := [
@@ -238,6 +257,10 @@ const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS market_bid_buyer_idx ON market_bid (buyer_id, state);",
 	"CREATE INDEX IF NOT EXISTS market_war_event_war_idx ON market_war_event (war_id);",
 	"CREATE INDEX IF NOT EXISTS market_war_block_player_idx ON market_war_block (player_id);",
+	"CREATE INDEX IF NOT EXISTS uefa_club_coefficient_season_idx "
+	+ "ON uefa_club_coefficient (season_index, association);",
+	"CREATE INDEX IF NOT EXISTS uefa_access_binding_season_idx "
+	+ "ON uefa_access_binding (effective_season, competition_id);",
 ]
 
 
