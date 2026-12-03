@@ -413,6 +413,27 @@ func test_an_older_save_gains_the_penalty_columns_when_it_opens() -> void:
 	assert_not_null(reopened, "the older save did not open")
 	assert_true(_columns("match_event").has("penalty"), "opening an older save did not add the tag")
 	assert_true(_columns("goal_highlight").has("penalty"), "opening an older save did not add the clip tag")
+	assert_true(_columns("match_event").has("own_goal"), "opening an older save did not add the own-goal tag")
+	assert_true(_columns("goal_highlight").has("own_goal"), "opening an older save did not add the clip own-goal tag")
+
+
+func test_a_report_keeps_its_own_goal_tag_across_a_reopen() -> void:
+	var save := _fresh("Own Goal Tags")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	var record := LeagueRecord.new(save)
+	record.report.add_events([
+		{"fixture_id": "og-fx", "minute": 12, "kind": "goal", "player_id": "p1",
+			"club_id": "ENG-MCI1", "detail": "D. Back", "own_goal": true},
+		{"fixture_id": "og-fx", "minute": 40, "kind": "goal", "player_id": "p2",
+			"club_id": "ENG-MCI1", "detail": "B. Winger"},
+	])
+	LeagueSave.close()
+	var reopened := LeagueSave.open(save.slug)
+	assert_not_null(reopened, "the save did not reopen")
+	var rows := LeagueRecord.new(reopened).report.events("og-fx")
+	assert_eq(rows.size(), 2, "the report lost rows")
+	assert_eq(int(rows[0].get("own_goal", 0)), 1, "the own-goal tag did not survive the save")
+	assert_eq(int(rows[1].get("own_goal", 0)), 0, "an open-play goal was saved as an own goal")
 
 
 func test_table_choices_belong_to_their_own_save() -> void:

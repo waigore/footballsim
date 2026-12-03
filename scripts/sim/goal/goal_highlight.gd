@@ -29,7 +29,7 @@ static func commentary(goal: Dictionary, seed: int) -> String:
 		rng,
 		str(goal.get("player_name", "Unknown")),
 		str(goal.get("assist_name", "")),
-		false,
+		bool(goal.get("own_goal", false)),
 		str(goal.get("club_short", "")),
 		str(goal.get("opp_short", "")),
 		maxi(goals_for - 1, 0),
@@ -52,6 +52,7 @@ static func request_of(goal: Dictionary) -> Dictionary:
 		"assist_id": str(goal.get("assist_id", "")),
 		"assist_name": str(goal.get("assist_name", "")),
 		"penalty": bool(goal.get("penalty", false)),
+		"own_goal": bool(goal.get("own_goal", false)),
 		"score_after":
 		[
 			int((goal.get("score_after", [0, 0]) as Array)[0]),
@@ -86,6 +87,7 @@ static func assemble(goal: Dictionary, sides: Dictionary, seed: int, run: Dictio
 		"assist_id": str(goal.get("assist_id", "")),
 		"commentary": str(goal.get("commentary", "")),
 		"source": str(goal.get("source", "auto")),
+		"own_goal": bool(goal.get("own_goal", false)),
 		"score": [int(score[0]), int(score[1])],
 		"sides": sides,
 		"keys": run.get("keys", []),

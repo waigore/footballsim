@@ -313,3 +313,90 @@ func test_a_tie_leg_draws_its_goals_and_extra_time_like_any_auto_fixture() -> vo
 						beyond += 1
 			assert_eq(counted, goals, "the tie leg's goals do not number its score at seed %d" % seed)
 			assert_eq(beyond, extra, "the tie leg's extra-time goals were mis-stamped at seed %d" % seed)
+
+
+func _own_goal_pair() -> Dictionary:
+	return {
+		"home": "ENG-MCI1", "away": "ENG-BUR1",
+		"hxi": StrongestXI.pick(TeamData.get_team("ENG-MCI1")),
+		"axi": StrongestXI.pick(TeamData.get_team("ENG-BUR1")),
+	}
+
+
+func _own_goal_report(seed: int, pair: Dictionary, fixture_id: String) -> Array:
+	var events: Array = []
+	events.append_array(MatchEvents.side(seed + 11, fixture_id, str(pair["home"]),
+		pair["hxi"], 4))
+	events.append_array(MatchEvents.side(seed + 23, fixture_id, str(pair["away"]),
+		pair["axi"], 3))
+	return MatchEvents.promote_own_goals(events, seed, fixture_id, str(pair["home"]),
+		str(pair["away"]), pair["hxi"], pair["axi"])
+
+
+func test_every_seeded_own_goal_tag_is_lawful() -> void:
+	var pair := _own_goal_pair()
+	var marked := 0
+	var roles := {}
+	var clubs := {}
+	for p in pair["hxi"]:
+		roles[str(p["id"])] = str(p["role"])
+		clubs[str(p["id"])] = str(pair["home"])
+	for p in pair["axi"]:
+		roles[str(p["id"])] = str(p["role"])
+		clubs[str(p["id"])] = str(pair["away"])
+	for seed in range(1, SEEDS + 1):
+		var events := _own_goal_report(seed, pair, "fuzz-OG")
+		var goals := 0
+		for e in events:
+			if str(e["kind"]) != "goal":
+				continue
+			goals += 1
+			if not bool(e.get("own_goal", false)):
+				continue
+			marked += 1
+			var gaining := str(e["club_id"])
+			var conceding := str(pair["away"]) if gaining == str(pair["home"]) \
+				else str(pair["home"])
+			assert_false(bool(e.get("penalty", false)),
+				"an own goal was also a penalty at seed %d" % seed)
+			assert_in(str(roles.get(str(e["player_id"]), "")),
+				["GK", "CB", "LCB", "RCB", "LB", "RB"],
+				"the tagged man was not a defender at seed %d" % seed)
+			assert_eq(str(clubs.get(str(e["player_id"]), "")), conceding,
+				"the tagged man did not play for the conceding side at seed %d" % seed)
+		assert_eq(goals, 7, "an own-goal tag moved the goal count at seed %d" % seed)
+	assert_gt(marked, 0, "no seed ever marked an own goal")
+
+
+func test_every_seeded_own_goal_tag_is_repeatable() -> void:
+	var pair := _own_goal_pair()
+	for seed in range(1, SEEDS + 1):
+		var a := _own_goal_report(seed, pair, "fuzz-OG-REPLAY")
+		var b := _own_goal_report(seed, pair, "fuzz-OG-REPLAY")
+		assert_eq(a.size(), b.size(), "one seed produced two reports at seed %d" % seed)
+		for i in range(mini(a.size(), b.size())):
+			assert_eq(bool(a[i].get("own_goal", false)), bool(b[i].get("own_goal", false)),
+				"an own-goal tag drifted at seed %d" % seed)
+			assert_eq(str(a[i]["player_id"]), str(b[i]["player_id"]),
+				"the tagged man drifted at seed %d" % seed)
+
+
+func test_every_seeded_own_goal_assist_belongs_to_the_benefiting_side() -> void:
+	var pair := _own_goal_pair()
+	var clubs := {}
+	for p in pair["hxi"]:
+		clubs[str(p["id"])] = str(pair["home"])
+	for p in pair["axi"]:
+		clubs[str(p["id"])] = str(pair["away"])
+	var assisted := 0
+	for seed in range(1, SEEDS + 1):
+		for e in _own_goal_report(seed, pair, "fuzz-OG-ASSIST"):
+			if str(e["kind"]) != "goal" or not bool(e.get("own_goal", false)):
+				continue
+			var helper := str(e.get("assist_id", ""))
+			if helper == "":
+				continue
+			assisted += 1
+			assert_eq(str(clubs.get(helper, "")), str(e["club_id"]),
+				"the own-goal assist came from the wrong side at seed %d" % seed)
+	assert_gt(assisted, 0, "no own goal carried an assist to check")

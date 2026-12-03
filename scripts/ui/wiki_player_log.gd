@@ -44,6 +44,9 @@ static func parts(events: Array) -> String:
 	var counts := {}
 	for e in events:
 		var kind := str(e.get("kind", ""))
+		if kind == "goal" and bool(e.get("own_goal", false)):
+			counts["own"] = int(counts.get("own", 0)) + 1
+			continue
 		if kind == "goal" and bool(e.get("penalty", false)):
 			counts["pen"] = int(counts.get("pen", 0)) + 1
 		counts[kind] = int(counts.get(kind, 0)) + 1
@@ -57,6 +60,12 @@ static func parts(events: Array) -> String:
 		if pens > 0:
 			goal_text += " (%d PEN)" % pens
 		out.append(goal_text)
+	var own := int(counts.get("own", 0))
+	if own > 0:
+		var own_text := "%d OWN GOALS" % own
+		if own == 1:
+			own_text = "1 OWN GOAL"
+		out.append(own_text)
 	var assists := int(counts.get("assist", 0))
 	if assists > 0:
 		var assist_text := "%d ASSISTS" % assists
