@@ -74,7 +74,7 @@ func _claim_ball(p) -> void:
 func _gk_claim(gk, d: float) -> void:
 	var speed = ball.vel.length()
 	var handle = AttrKeeper.handling(gk)
-	var catch_chance = clampf(0.55 + handle * 0.5 - speed * 0.018, 0.25, 0.98)
+	var catch_chance = clampf(0.55 + handle * 0.5 - speed * 0.018 - condition_parry, 0.25, 0.98)
 	var was_shot: bool = ball.shot_team == 1 - gk.team and clock - ball.shot_time < 4.0 and not ball.shot_saved
 	var phase: Dictionary = offside_keep_snapshot()
 	gk.cooldown = 0.4

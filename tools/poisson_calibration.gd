@@ -30,12 +30,18 @@ static func load_envelope(path: String = ENVELOPE_PATH) -> Dictionary:
 static func season_fixtures(clubs: Array) -> Array:
 	var out: Array = []
 	var rounds := FixtureCalendar.pairings(clubs)
-	for round_pairs in rounds:
-		for pair in round_pairs:
-			out.append([str(pair[0]), str(pair[1])])
-	for round_pairs in rounds:
-		for pair in round_pairs:
-			out.append([str(pair[1]), str(pair[0])])
+	var dates := FixtureCalendar.round_dates(
+		str(LeagueRules.DEFAULTS["season_start"]), str(LeagueRules.DEFAULTS["season_end"]),
+		rounds.size() * 2, int(LeagueRules.DEFAULTS["midweek_matchdays"]))
+	var first := maxi(dates.size() - 1, 0)
+	for r in range(rounds.size()):
+		for pair in rounds[r]:
+			out.append([str(pair[0]), str(pair[1]),
+				str(dates[mini(r, first)]) if not dates.is_empty() else ""])
+	for r in range(rounds.size()):
+		for pair in rounds[r]:
+			out.append([str(pair[1]), str(pair[0]),
+				str(dates[mini(r + rounds.size(), first)]) if not dates.is_empty() else ""])
 	return out
 
 # -------------------------------------------------------------- seasons -----
@@ -44,11 +50,18 @@ static func season_fixtures(clubs: Array) -> Array:
 ## score table read the two clubs, which side is at home and the calibration,
 ## not the season, so a twenty-season gate reuses its 380 tables instead of
 ## rebuilding them 7,600 times — the bulk of its run time under coverage.
-static func models_for(fixtures: Array, cal: Dictionary) -> Dictionary:
+static func models_for(fixtures: Array, cal: Dictionary, seed0: int = -1) -> Dictionary:
 	var out := {}
 	for pair in fixtures:
 		var key := pair_key(str(pair[0]), str(pair[1]))
-		if not out.has(key):
+		if out.has(key):
+			continue
+		if seed0 >= 0:
+			var kickoff := str(pair[2]) if pair.size() > 2 else ""
+			var conditions := FixtureConditions.of(seed0, key, kickoff)
+			out[key] = PoissonModel.new(0, str(pair[0]), str(pair[1]),
+				str(conditions["weather"]), conditions, cal)
+		else:
 			out[key] = PoissonModel.new(0, str(pair[0]), str(pair[1]), "clear", {}, cal)
 	return out
 
@@ -174,12 +187,11 @@ static func _champion(points: Dictionary, goals_for: Dictionary, goals_against: 
 	return best
 
 ## Seasons of sampled football, aggregated into the envelope's metrics.
-static func run(seasons: int, seed0: int, cal: Dictionary, clubs: Array = []) -> Dictionary:
-	# The envelope gates the Premier League's scoring bands, so the sampled
-	# league is the Premier League even when the seed carries more competitions.
+static func run(seasons: int, seed0: int, cal: Dictionary, clubs: Array = [],
+		weather: bool = false) -> Dictionary:
 	var ids: Array = clubs.duplicate() if not clubs.is_empty() else TeamData.team_ids("PL")
 	var fixtures := season_fixtures(ids)
-	var models := models_for(fixtures, cal)
+	var models := models_for(fixtures, cal, seed0 if weather else -1)
 	var matches := 0
 	var goals := 0
 	var home_goals := 0
