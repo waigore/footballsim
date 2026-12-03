@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-COND-01",
+      "text": "One resolver: every shipped auto caller and the watched path build their model or engine from the same fixture conditions value, no shipped caller passes a weather literal, and the season sets total to 1.0.",
+      "tiers": ["A", "B"],
+      "scope": "resolver",
+      "owner": "conditions"
+    },
+    {
+      "id": "C-COND-02",
+      "text": "Purity: the conditions are a function of the save seed, fixture id and kickoff date only, so replaying a save settles every fixture at the same weather and the same multipliers.",
+      "tiers": ["A", "B"],
+      "scope": "resolver",
+      "owner": "conditions"
+    },
+    {
+      "id": "C-COND-03",
+      "text": "Same fixture, same price: a watched fixture and the auto replay of it use the same weather and the same neutral flatten.",
+      "tiers": ["A", "B"],
+      "scope": "price",
+      "owner": "conditions"
+    },
+    {
+      "id": "C-COND-04",
+      "text": "One factor: the live engine's displayed xG per side and the Poisson lambda per side carry the same weather and modifier factor.",
+      "tiers": ["A", "B"],
+      "scope": "price",
+      "owner": "conditions"
+    },
+    {
+      "id": "C-COND-05",
+      "text": "Envelope: with the shipped climate mix on, a sampled season stays inside every envelope band and the pre-tune 1X2 drift gate.",
+      "tiers": ["A", "B"],
+      "scope": "price",
+      "owner": "conditions"
+    },
+    {
+      "id": "C-COND-06",
+      "text": "Variance: for every rung in the shipped ladder, the census dispersion against the grid's lambda mixture and the mean goals versus mean displayed xG stay inside the CensusLib bands.",
+      "tiers": ["A", "B"],
+      "scope": "price",
+      "owner": "conditions"
+    }
+  ],
+  "conditions": {
+    "ladder": {
+      "clear": 1.0,
+      "cloudy": 0.99,
+      "rain": 0.94,
+      "wind": 0.91,
+      "snow": 0.84
+    },
+    "climate": {
+      "clear": 60,
+      "cloudy": 24,
+      "rain": 11,
+      "wind": 4,
+      "snow": 1
+    },
+    "snow_months": [12, 1, 2],
+    "physical": {
+      "clear": {"pass_sigma": 1.0, "shot_sigma": 1.0, "speed": 1.0, "parry": 0.0},
+      "cloudy": {"pass_sigma": 1.0, "shot_sigma": 1.0, "speed": 1.0, "parry": 0.0},
+      "rain": {"pass_sigma": 1.06, "shot_sigma": 1.0, "speed": 1.0, "parry": 0.06},
+      "wind": {"pass_sigma": 1.10, "shot_sigma": 1.10, "speed": 1.0, "parry": 0.0},
+      "snow": {"pass_sigma": 1.10, "shot_sigma": 1.0, "speed": 0.96, "parry": 0.0}
+    }
+  }
+}

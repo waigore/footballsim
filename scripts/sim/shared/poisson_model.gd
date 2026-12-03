@@ -23,10 +23,6 @@ const DEFAULT_CALIBRATION := {
 
 const MAX_GOALS := 9
 
-const WEATHER_MULT := {
-	"clear": 1.0, "cloudy": 0.99, "rain": 0.94, "wind": 0.91, "snow": 0.84,
-}
-
 var home_id := ""
 var away_id := ""
 var weather := "clear"
@@ -159,7 +155,7 @@ static func side_exponents(home: String, away: String, cal: Dictionary = DEFAULT
 
 func _recompute() -> void:
 	var ex := side_exponents(home_id, away_id, cal)
-	var cond: float = float(WEATHER_MULT.get(weather, 1.0))
+	var cond := FixtureConditions.multiplier(weather)
 	var home_mod: float = float(modifiers.get("home", 1.0))
 	var away_mod: float = float(modifiers.get("away", 1.0))
 	var total_mod: float = float(modifiers.get("total", 1.0))
@@ -189,8 +185,8 @@ static func draw_goals(seed: int, mean: float) -> int:
 
 
 static func extra_time_goals(seed: int, home: String, away: String,
-		mods: Dictionary = {}) -> Vector2i:
-	var goals := PoissonModel.new(seed, home, away, "clear", mods).expected_goals()
+		mods: Dictionary = {}, weather: String = "clear") -> Vector2i:
+	var goals := PoissonModel.new(seed, home, away, weather, mods).expected_goals()
 	return Vector2i(draw_goals(seed + 31, goals.x / 3.0),
 		draw_goals(seed + 61, goals.y / 3.0))
 

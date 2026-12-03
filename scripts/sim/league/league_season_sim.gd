@@ -16,7 +16,9 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var sizes := LeagueFloor.sizes(home, away, cid, stage)
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
-	var score := PoissonModel.new(seed, home, away).sample()
+	var conditions := LeagueCupTie.conditions_for(season, fx)
+	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
+		conditions).sample()
 	_record(season, fx, score, seed)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
@@ -48,7 +50,9 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 		return LeagueFloor.resolve(season, fx, sizes)
 	var score := Vector2i.ZERO
 	if stage == LeagueUefa.LEAGUE_STAGE:
-		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"])).sample()
+		var conditions := LeagueCupTie.conditions_for(season, fx)
+		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"]),
+			str(conditions["weather"]), conditions).sample()
 		_record_league(season, fx, score, seed)
 	else:
 		var sim := LeagueCupTie.simulate(season, fx)

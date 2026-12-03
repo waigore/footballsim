@@ -32,6 +32,7 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 		home_advantage = 0.0
 		neutral_venue = true
 		venue_name = str(bench_rules.get("venue", ""))
+	_apply_conditions(bench_rules.get("conditions", {}))
 	_calibrate_finishing()
 	_build_squads()
 	_sub_short_at_kickoff = MatchFloor.any_short(int(team_players(0).size()),
@@ -58,6 +59,20 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 		check_floor()
 		return
 	setup_kickoff(0 if rng.randf() < 0.5 else 1, false)
+
+
+func _apply_conditions(raw: Variant) -> void:
+	if not raw is Dictionary or (raw as Dictionary).is_empty():
+		return
+	var conditions: Dictionary = raw
+	condition_weather = str(conditions.get("weather", "clear"))
+	condition_home = float(conditions.get("home", 1.0))
+	condition_away = float(conditions.get("away", 1.0))
+	condition_total = float(conditions.get("total", 1.0))
+	condition_pass_sigma = FixtureConditions.pass_sigma_factor(condition_weather)
+	condition_shot_sigma = FixtureConditions.shot_sigma_factor(condition_weather)
+	condition_speed = FixtureConditions.speed_factor(condition_weather)
+	condition_parry = FixtureConditions.parry_factor(condition_weather)
 
 
 func short_at_kickoff() -> bool:

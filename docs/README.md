@@ -37,5 +37,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [handball-constraints.md](handball-constraints.md) | Handball booking, penalty mark and keeper exemption predicate registry + checker |
 | [fouls-constraints.md](fouls-constraints.md) | Last-man (DOGSO) geometry, card and restart predicate registry + checker |
 | [added-time-constraints.md](added-time-constraints.md) | Post-2022 added-time credit catalog predicate registry + checker |
+| [conditions-constraints.md](conditions-constraints.md) | Fixture weather + modifier resolver shared by both scoreline paths |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |
