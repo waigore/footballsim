@@ -184,36 +184,23 @@ func test_a_watched_tie_aggregates_both_legs() -> void:
 	season.close()
 
 
-func test_an_unbanded_club_takes_its_association_median_or_pot_three() -> void:
+func test_a_club_with_no_coefficient_reads_the_association_floor() -> void:
 	var season := _season()
 	var save: LeagueSave = season.save
-	var seeded := LeagueUefaBands.pot_bands("UCL")
-	var peers: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = 'UCL' "
-			+ "AND member_kind = 'club';"):
-		var other := str(row["member_id"])
-		if LeagueUefa.association_of(other) == "ENG" and seeded.has(other) and not peers.has(other):
-			peers.append(int(seeded[other]))
-	assert_gte(peers.size(), 2, "the seed carries no English banded entrants")
-	var club := ""
-	var spare := ""
-	for row in PLDatabase.rows("SELECT id FROM club WHERE country = 'ENG' ORDER BY id;"):
-		if seeded.has(str(row["id"])):
-			continue
-		if club == "":
-			club = str(row["id"])
-		else:
-			spare = str(row["id"])
-			break
-	assert_true(club != "" and spare != "", "every English club already carries a band")
-	var known := LeagueUefaBands.ensure_bands(save, "UCL", [club])
-	peers.sort()
-	var expected := int(peers[peers.size() / 2])
-	assert_eq(int(known[club]), expected, "an unbanded club took no association median")
-	assert_eq(int(LeagueUefaBands.saved_bands(save)[club]), expected, "the inherited band did not stick")
-	assert_eq(int(LeagueUefaBands.ensure_bands(save, "", [spare])[spare]), 3,
-		"a club with no association peers did not take pot three")
+	var values := LeagueUefaCoefficients.seeding_values(save, save.season_index())
+	var assoc := LeagueUefaCoefficients.five_year(save, save.season_index())
+	assert_gte(values.size(), 30, "the seeding values lost the field")
+	var measured := 0
+	for club_id in values.keys():
+		var club_five := LeagueUefaCoefficients.club_five_year(save, save.season_index())
+		var iso := LeagueUefa.association_of(str(club_id))
+		var floor_value := 0.20 * float(assoc.get(iso, 0.0))
+		var expected := maxf(float(club_five.get(club_id, 0.0)), floor_value)
+		assert_almost_eq(float(values[club_id]), expected, 0.0001,
+			"%s seeding value is not max(club, 0.20 x association)" % club_id)
+		if floor_value > float(club_five.get(club_id, 0.0)):
+			measured += 1
+	assert_gte(measured, 1, "no club was lifted by the association floor")
 	season.close()
 
 
@@ -221,16 +208,15 @@ func test_a_complete_bracket_keeps_its_table_and_names_three_winners() -> void:
 	var season := _season()
 	for cid in LeagueUefa.IDS:
 		_run_to(season, str(cid), "F")
-	var seeded := LeagueUefaBands.pot_bands("UCL")
-	assert_gte(seeded.size(), 36, "the seed carries no frozen bands")
+	var values := LeagueUefaCoefficients.seeding_values(season.save, season.save.season_index())
 	var pots := LeagueEuropeDraws.pots(season.save, "UCL", LeagueUefa.LEAGUE_STAGE)
 	assert_eq(pots.size(), 4, "the league phase is not four pots")
-	var last := 0
+	var last := 999999.0
 	for pot in pots:
 		for club in pot:
-			var band := LeagueUefaBands.band(seeded, str((club as Dictionary)["id"]))
-			assert_gte(band, last, "a pot mixes a better band below a worse one")
-			last = band
+			var value := float(values.get(str((club as Dictionary)["id"]), 0.0))
+			assert_lte(value, last + 0.0001, "a pot places a stronger club below a weaker one")
+			last = value
 	var matches := LeagueUefa.league_matches("UCL")
 	var knockout := PLDatabase.row(
 		"SELECT home_club_id, away_club_id FROM league_fixture "

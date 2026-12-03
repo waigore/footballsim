@@ -30,6 +30,10 @@ func settle(items: Array) -> void:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
 		if LeagueEuropeTable.KINDS.has(kind):
+			if kind == "eu_legend":
+				_legend_at(used["note"], rect, item)
+				used["note"] += 1
+				continue
 			_table_at(used["table"], rect, item)
 			used["table"] += 1
 			continue
@@ -131,6 +135,14 @@ func _group_at(index: int, rect: Rect2, item: Dictionary) -> void:
 func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _note(index)
 	WikiText.fill_color(label, UiTheme.color(&"soft"))
+	WikiText.fill(label, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
+	label.visible = true
+
+
+func _legend_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := _note(index)
+	WikiText.fill_color(label, UiTheme.color(&"dim"))
 	WikiText.fill(label, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
 	label.visible = true
