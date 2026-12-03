@@ -204,8 +204,12 @@ func _match_report(season: LeagueSeason) -> void:
 	await _shot("match-report")
 
 func _wiki() -> void:
+	if scene.prematch != null and scene.prematch.is_open():
+		scene.prematch.close()
+		await _frames(3)
 	scene.menus.close()
 	scene.wiki_host.open_page(WikiModel.LEAGUE, "")
+	await _frames(4)
 	await _shot("encyclopedia")
 	scene.wiki_host.close()
 	await _frames(2)
