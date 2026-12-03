@@ -6,6 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_uefa_ledger")
 const SEED := 909091
 
 var season: LeagueSeason = null
+var played := false
 
 
 func before_all() -> void:
@@ -32,7 +33,7 @@ func after_all() -> void:
 
 
 func test_settlement_writes_a_club_ledger() -> void:
-	_play_through("UCL")
+	_play_once()
 	var settled := LeagueUefaCoefficients.settle(season.save, "UCL", 0)
 	assert_true(bool(settled.get("ok", true)), "settlement refused a played competition")
 	assert_gte(int(settled["written"]), 30, "settlement wrote no club rows")
@@ -49,7 +50,7 @@ func test_settlement_writes_a_club_ledger() -> void:
 
 
 func test_the_association_coefficient_divides_by_clubs_entered() -> void:
-	_play_through("UCL")
+	_play_once()
 	LeagueUefaCoefficients.settle(season.save, "UCL", 0)
 	var unmatched := 0
 	for row in PLDatabase.rows(
@@ -63,7 +64,7 @@ func test_the_association_coefficient_divides_by_clubs_entered() -> void:
 
 
 func test_the_five_seasons_window_is_never_short() -> void:
-	_play_through("UCL")
+	_play_once()
 	LeagueUefaCoefficients.settle(season.save, "UCL", 0)
 	var five := LeagueUefaCoefficients.five_year(season.save, 0)
 	assert_gte(five.size(), 50, "the five-season window lost associations")
@@ -81,7 +82,7 @@ func test_the_seeding_value_lifts_a_weak_club_to_the_association_floor() -> void
 
 
 func test_the_pots_read_monotonic_in_the_seeding_value() -> void:
-	_play_through("UCL")
+	_play_once()
 	LeagueUefaCoefficients.settle(season.save, "UCL", 0)
 	var clubs: Array = []
 	for row in PLDatabase.rows(
@@ -97,7 +98,7 @@ func test_the_pots_read_monotonic_in_the_seeding_value() -> void:
 
 
 func test_a_reload_reproduces_the_ledger() -> void:
-	_play_through("UCL")
+	_play_once()
 	LeagueUefaCoefficients.settle(season.save, "UCL", 0)
 	var before := PLDatabase.rows(
 		"SELECT club_id, total FROM uefa_club_coefficient WHERE season_index = 0 "
@@ -111,6 +112,13 @@ func test_a_reload_reproduces_the_ledger() -> void:
 		assert_eq(float((before[index] as Dictionary)["total"]),
 			float((after[index] as Dictionary)["total"]),
 			"a reload changed a club's coefficient")
+
+
+func _play_once() -> void:
+	if played:
+		return
+	_play_through("UCL")
+	played = true
 
 
 func _play_through(competition_id: String) -> void:
