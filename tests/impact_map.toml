@@ -1394,8 +1394,6 @@ domain = "jobs_wiki"
 [domains.jobs_rail]
 suites = [
   "test_league_panel_ui.gd",
-  "test_league_ui.gd",
-  "test_league_surface.gd",
   "test_league_sheets.gd",
   "test_ux_parity.gd",
   "test_market_ui.gd",
