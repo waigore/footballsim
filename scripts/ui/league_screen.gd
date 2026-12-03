@@ -8,6 +8,8 @@ signal season_opened(season: LeagueSeason)
 
 signal club_requested(club_id: String)
 
+signal manager_requested(manager_id: String)
+
 signal goal_highlight_requested(fixture_id: String, goal_index: int)
 
 signal quit_requested
@@ -37,6 +39,9 @@ const MODE_TRANSFERS := "transfers"
 const MODE_DEAL := "deal"
 const MODE_WAR := "war"
 const MODE_NEWS := "news"
+
+const MODE_JOBS := "jobs"
+const MODE_JOB := "job"
 
 
 var ui_scale := 1.0
@@ -106,6 +111,10 @@ var sheet_news := LeagueNewsSheet.new()
 var deal_id := ""
 var war_id := ""
 var market_view := ""
+
+var sheet_jobs := LeagueJobsSheet.new()
+var sheet_job := LeagueJobSheet.new()
+var job_id := ""
 
 var nav := LeagueNavStack.new()
 
