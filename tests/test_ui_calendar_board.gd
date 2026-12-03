@@ -248,16 +248,29 @@ func test_a_cup_day_reads_its_cup_count() -> void:
 		UiTheme.color(&"gold"), "a cup mark left its gold ink")
 
 
-func test_a_many_league_day_steps_its_marks() -> void:
+func test_a_many_league_day_names_each_league() -> void:
 	var days := {_date(15): {"n": 3, "played": 0, "by_league": {
 		"PL": {"n": 2, "played": 0}, "UCL": {"n": 1, "played": 0}}}}
 	_open(DESKTOP, _view({"days": days, "day_fixtures": [], "day": ""}))
 	var marks: Array = _shown(_shown_cells()[14]["marks"])
-	assert_eq(marks.size(), 2, "a multi-league day lost a mark")
-	assert_gt((marks[1] as Label).position.x, (marks[0] as Label).position.x,
-		"the second league mark did not step right")
+	assert_eq(marks.size(), 1, "a multi-league day drew a stray mark")
+	assert_eq((marks[0] as Label).text, "PL2 · UCL1", "a multi-league day lost a mark")
 	assert_eq((marks[0] as Label).get_theme_color("font_color"),
 		UiTheme.color(&"soft"), "a league mark left its soft ink")
+
+
+func test_a_uefa_day_separates_champions_from_conference() -> void:
+	var days := {_date(15): {"n": 40, "played": 0, "by_league": {
+		"UCL": {"n": 14, "played": 0}, "UECL": {"n": 26, "played": 0}}}}
+	_open(DESKTOP, _view({"days": days, "day_fixtures": [], "day": ""}))
+	var cell: Dictionary = _shown_cells()[14]
+	var marks: Array = _shown(cell["marks"])
+	assert_eq(marks.size(), 1, "a mixed UEFA day lost its marks")
+	assert_eq((marks[0] as Label).text, "UCL14 · UECL26",
+		"a mixed UEFA day collapsed its competitions")
+	var panel: Panel = cell["panel"]
+	_inside(marks[0] as Control, Rect2(panel.global_position, panel.size),
+		"the mixed UEFA mark", DESKTOP)
 
 
 func test_a_single_league_day_keeps_its_cell_clean() -> void:
