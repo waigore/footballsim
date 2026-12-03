@@ -2769,6 +2769,12 @@ domain = "market_prize"
 match = "scripts/sim/league/league_uefa_state.gd*"
 domain = "europe"
 
+# The retired frozen-band module (#1016) is replaced by live pots; its deletion
+# rides the Europe suites, not the league catch-all.
+[[rules]]
+match = "scripts/sim/league/league_uefa_bands.gd*"
+domain = "europe"
+
 # Live UEFA coefficients and access roll (#1016): ahead of the league_*
 # catch-all so the ledger and access edits stay on the access suites.
 [[rules]]
