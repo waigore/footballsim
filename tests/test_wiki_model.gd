@@ -180,6 +180,36 @@ func test_a_snapshot_manager_reads_a_name_and_no_invented_temperament() -> void:
 	assert_true(text.contains("BARCELONA"), "the manager page does not name his club")
 
 
+func test_the_manager_page_shows_the_preferred_shape_and_today_when_it_differs() -> void:
+	var the_club := "ENG-CHE1"
+	var club := WikiModel.repo().club(the_club)
+	assert_true(TeamData.is_catalogue(str(club.get("preferred_formation", ""))),
+		"the probe club has no preferred shape")
+	var preferred := str(club["preferred_formation"])
+	var page := WikiModel.page(WikiModel.MANAGER, the_club)
+	assert_true(_kv_has(page, "PREFERRED"), "the manager page hides the preferred shape")
+	assert_false(_kv_has(page, "FORMATION"), "the manager page still labels the shape FORMATION")
+	assert_eq(_kv_value(page, "PREFERRED"), preferred,
+		"the manager page printed a shape that is not the preferred one")
+	var chosen := StrongestXI.choose(TeamData.get_team(the_club), "", "")
+	var expected_today := str(chosen["chosen"])
+	if expected_today == preferred:
+		assert_false(_kv_has(page, "TODAY"), "a side in its preferred shape still grew a TODAY row")
+	else:
+		assert_eq(_kv_value(page, "TODAY"), expected_today,
+			"the manager page TODAY row is not the chosen shape")
+
+
+func _kv_value(page: Dictionary, label: String) -> String:
+	for block in page.get("blocks", []):
+		if str((block as Dictionary).get("k", "")) != "kv":
+			continue
+		for item in block.get("items", []):
+			if str((item as Array)[0]) == label:
+				return str((item as Array)[1])
+	return ""
+
+
 func test_the_club_page_offers_the_manager() -> void:
 	var page := WikiModel.page(WikiModel.TEAM, "ENG-MUN1")
 	var found := false
