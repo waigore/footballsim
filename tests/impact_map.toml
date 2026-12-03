@@ -1948,6 +1948,13 @@ domain = "start_ui"
 match = "scripts/ui/league_start_sheet.gd*"
 domain = "start_ui"
 
+# The Load League sheet split out of the wizard (#1032): its save rows, board,
+# hints and chrome ride the start suites with the wizard and start board, not
+# the 44-suite league catch-all that carries test_season_rollover.
+[[rules]]
+match = "scripts/ui/league_load_sheet.gd*"
+domain = "start_ui"
+
 [[rules]]
 match = "scripts/ui/league_wizard_actions.gd*"
 domain = "start_ui"

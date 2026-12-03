@@ -294,7 +294,7 @@ func _save_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var dated: String = FixtureCalendar.day_label(current)
 	var leagues := BoardPool.league_badges(str(save.get("competitions", "PL")),
 		str(save.get("uefa", "off")))
-	var status := LeagueStartSheet.status_label(str(save.get("status", "")))
+	var status := LeagueLoadSheet.status_label(str(save.get("status", "")))
 	var line: String = "%s · %s · %s" % [dated, status, leagues] if dated != "" \
 		else "%s · %s" % [status, leagues]
 	var sub := panel.get_node("Line") as Label

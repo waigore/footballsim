@@ -86,6 +86,7 @@ var pinned: LeaguePinned = null
 var hub: LeagueSheet = LeagueSheet.new()
 
 var start := LeagueStartSheet.new()
+var load_sheet := LeagueLoadSheet.new()
 var book: LeagueBook = LeagueBook.new()
 
 var system := LeagueSystemSheet.new()

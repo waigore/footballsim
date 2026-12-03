@@ -392,7 +392,7 @@ class FakeWizard extends RefCounted:
 		pass
 
 func test_the_load_list_lays_out_zero_and_many_saves() -> void:
-	var sheet := LeagueStartSheet.new()
+	var sheet := LeagueLoadSheet.new()
 	var empty: Array = sheet.load_layout(Vector2(1280, 720), {"saves": []})
 	assert_eq(empty.size(), 1, "an empty load list should only have BACK")
 	var saves: Array = []
@@ -419,7 +419,7 @@ func test_the_load_list_lays_out_zero_and_many_saves() -> void:
 
 
 func test_a_phone_load_row_and_its_delete_door_are_finger_sized() -> void:
-	var sheet := LeagueStartSheet.new()
+	var sheet := LeagueLoadSheet.new()
 	var saves: Array = [{"slug": "s0", "name": "Save 0", "status": "in_progress",
 		"current_date": "2026-09-01", "matchday": 1, "path": "", "modified": 0}]
 	var desk: Array = sheet.load_layout(Vector2(913, 411), {"saves": saves})
@@ -804,15 +804,15 @@ func test_an_untouched_name_falls_back_to_my_league_sim() -> void:
 
 
 func test_the_load_row_status_reads_as_player_copy() -> void:
-	assert_eq(LeagueStartSheet.status_label("in_progress"), "IN PROGRESS",
+	assert_eq(LeagueLoadSheet.status_label("in_progress"), "IN PROGRESS",
 		"an unfinished save still prints its stored token")
-	assert_eq(LeagueStartSheet.status_label("complete"), "COMPLETE",
+	assert_eq(LeagueLoadSheet.status_label("complete"), "COMPLETE",
 		"a complete save prints its stored token")
-	assert_eq(LeagueStartSheet.status_label(""), "", "an empty status grew words")
-	assert_eq(LeagueStartSheet.status_label("paused_by_user"), "PAUSED BY USER",
+	assert_eq(LeagueLoadSheet.status_label(""), "", "an empty status grew words")
+	assert_eq(LeagueLoadSheet.status_label("paused_by_user"), "PAUSED BY USER",
 		"an unknown token is not read as words")
 	for token in ["in_progress", "complete", "paused_by_user"]:
-		assert_false(LeagueStartSheet.status_label(token).contains("_"),
+		assert_false(LeagueLoadSheet.status_label(token).contains("_"),
 			"a raw token reached the load row: %s" % token)
 
 
@@ -955,7 +955,7 @@ func test_the_shortest_captions_fit_after_the_floor() -> void:
 
 func test_every_phone_sheet_overflows_into_the_scroll_window() -> void:
 	var sheet := LeagueSheet.new()
-	var start := LeagueStartSheet.new()
+	var load := LeagueLoadSheet.new()
 	var book := LeagueBook.new()
 	var vp := Vector2(913, 411)
 	var window := vp.y - LeagueChrome.BAR_H
@@ -968,7 +968,7 @@ func test_every_phone_sheet_overflows_into_the_scroll_window() -> void:
 	for i in range(7):
 		saves.append({"slug": "s%d" % i, "name": "Save %d" % i, "status": "in_progress",
 			"current_date": "2026-09-0%d" % (i + 1), "matchday": i + 1, "path": "", "modified": i})
-	assert_gt(_bottom(start.load_layout(vp, {"saves": saves})), window,
+	assert_gt(_bottom(load.load_layout(vp, {"saves": saves})), window,
 		"a full load list should scroll on a phone")
 	var events: Array = []
 	for i in range(14):

@@ -6,18 +6,19 @@ const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
 
 var sheet := LeagueStartSheet.new()
+var load_sheet := LeagueLoadSheet.new()
 
 
 func before_all() -> void:
 	add_child(sheet.wizard_board)
-	add_child(sheet.load_board)
+	add_child(load_sheet.board)
 
 
 func after_all() -> void:
 	if is_instance_valid(sheet.wizard_board):
 		sheet.wizard_board.queue_free()
-	if is_instance_valid(sheet.load_board):
-		sheet.load_board.queue_free()
+	if is_instance_valid(load_sheet.board):
+		load_sheet.board.queue_free()
 
 
 func _wizard_view(extra: Dictionary = {}) -> Dictionary:
@@ -131,17 +132,17 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 		{"slug": "b", "name": "Second", "status": "complete", "current_date": "",
 			"competitions": "PL,CH", "uefa": "on"}]
 	for vp in VIEWPORTS:
-		sheet.load_layout(vp, {"saves": saves, "touch": vp == PHONE})
-		var rows := _shown(sheet.load_board.controls("save_row"))
+		load_sheet.load_layout(vp, {"saves": saves, "touch": vp == PHONE})
+		var rows := _shown(load_sheet.board.controls("save_row"))
 		assert_eq(rows.size(), saves.size(), "a save row lost its Control at %s" % vp)
-		var deletes := _shown(sheet.load_board.controls("delete"))
+		var deletes := _shown(load_sheet.board.controls("delete"))
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
 
 
 func test_an_empty_load_sheet_names_the_menu() -> void:
-	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
+	load_sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	var labels: Array = []
-	for node in _shown(sheet.load_board.controls("inline")):
+	for node in _shown(load_sheet.board.controls("inline")):
 		labels.append((node as Label).text)
 	var found := false
 	for text in labels:
@@ -153,8 +154,8 @@ func test_an_empty_load_sheet_names_the_menu() -> void:
 func test_the_layer_follows_the_last_layout() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	assert_is(sheet.start_layer(), sheet.wizard_board, "the wizard did not publish its board")
-	sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
-	assert_is(sheet.start_layer(), sheet.load_board, "the load sheet did not publish its board")
+	load_sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
+	assert_is(load_sheet.start_layer(), load_sheet.board, "the load sheet did not publish its board")
 
 
 func test_the_scrolling_board_leaves_the_pinned_tail_to_the_strip() -> void:
@@ -314,13 +315,13 @@ func test_the_fixture_and_advance_captions_clear_their_chips() -> void:
 func test_the_load_list_widens_on_a_wide_viewport() -> void:
 	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
 		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
-	sheet.load_layout(PHONE, {"saves": saves, "touch": true})
-	var narrow: Rect2 = (sheet.load_board.controls("save_row")[0] as Control).get_rect()
-	sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
-	var wide: Rect2 = (sheet.load_board.controls("save_row")[0] as Control).get_rect()
+	load_sheet.load_layout(PHONE, {"saves": saves, "touch": true})
+	var narrow: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
+	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
+	var wide: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
 	assert_gt(wide.size.x, narrow.size.x, "the wide Load sheet kept its narrow save column")
 	assert_lte(wide.end.x, DESKTOP.x - 24.0, "a wide save row ran off the screen")
-	var delete := sheet.load_board.controls("delete")[0] as Control
+	var delete := load_sheet.board.controls("delete")[0] as Control
 	assert_lte(delete.get_rect().end.x, wide.end.x, "the delete door ran past its save row")
 	assert_gte(delete.position.x, wide.end.x - 100.0, "the delete door left its save row")
 
@@ -343,3 +344,13 @@ func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
 		var england_ink := _ink(england)
 		assert_false(caption.intersects(england_ink),
 			"the name caption stacked on the ENGLAND heading at %s" % vp)
+
+
+func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
+	var screen := LeagueScreen.new()
+	var pose: Array = LeagueView.sheets()[LeagueScreen.MODE_LOAD]
+	assert_eq(str(pose[0]), "load", "the load screen went back to borrowing the wizard sheet")
+	assert_false(screen.load_sheet == screen.start, "load and wizard share one sheet again")
+	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.load_sheet,
+		"the load pose resolved the wrong sheet")
+	screen.free()
