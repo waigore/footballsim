@@ -24,8 +24,9 @@ static func goal_rows(events: Array) -> Array:
 	var ordered: Array = []
 	for i in range(events.size()):
 		var e: Dictionary = events[i]
-		if str(e.get("kind", "")) == "goal":
-			ordered.append({"i": i, "e": e})
+		if str(e.get("kind", "")) != "goal":
+			continue
+		ordered.append({"i": i, "e": e})
 	ordered.sort_custom(func(a, b):
 		var ma := int((a["e"] as Dictionary).get("minute", 0))
 		var mb := int((b["e"] as Dictionary).get("minute", 0))
@@ -138,6 +139,7 @@ static func _generated_row(save_seed: int, fixture_id: String, event: Dictionary
 		"assist_id": str(fields["assist_id"]), "assist_name": str(fields["assist_name"]),
 		"commentary": str(fields["commentary"]), "source": "auto",
 		"penalty": bool(fields.get("penalty", false)),
+		"own_goal": bool(fields.get("own_goal", false)),
 		"codec": GoalHighlight.CODEC, "version": GoalHighlight.VERSION,
 		"home_club_id": home, "away_club_id": away,
 		"bytes": PackedByteArray(),
@@ -159,6 +161,7 @@ static func _goal_fields(source: Dictionary, event: Dictionary, fixture_id: Stri
 		"assist_id": str(source.get("assist_id", event.get("assist_id", ""))),
 		"assist_name": str(source.get("assist_name", event.get("assist_name", ""))),
 		"penalty": bool(event.get("penalty", source.get("penalty", false))),
+		"own_goal": bool(event.get("own_goal", source.get("own_goal", false))),
 		"club_short": short_name(club), "opp_short": short_name(other),
 		"score_after": [int(score_after[0]), int(score_after[1])],
 	}
@@ -198,6 +201,7 @@ static func engine_events(engine, fixture_id: String) -> Array:
 			"player_id": key,
 			"club_id": club_id,
 			"detail": name,
+			"own_goal": bool(e.get("own_goal", false)),
 		})
 		if mapped != "goal":
 			continue

@@ -53,7 +53,8 @@ const TABLES := [
 	+ "fixture_id TEXT NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, "
 	+ "player_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL DEFAULT '', "
 	+ "detail TEXT NOT NULL DEFAULT '', penalty INTEGER NOT NULL DEFAULT 0, "
-	+ "second_yellow INTEGER NOT NULL DEFAULT 0);",
+	+ "second_yellow INTEGER NOT NULL DEFAULT 0, "
+	+ "own_goal INTEGER NOT NULL DEFAULT 0);",
 	"CREATE TABLE IF NOT EXISTS league_player_stat (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, "
@@ -80,7 +81,8 @@ const TABLES := [
 	+ "source TEXT NOT NULL DEFAULT 'auto', codec TEXT NOT NULL DEFAULT '', "
 	+ "version INTEGER NOT NULL DEFAULT 0, home_club_id TEXT NOT NULL DEFAULT '', "
 	+ "away_club_id TEXT NOT NULL DEFAULT '', bytes BLOB, "
-	+ "penalty INTEGER NOT NULL DEFAULT 0, UNIQUE(fixture_id, goal_index));",
+	+ "penalty INTEGER NOT NULL DEFAULT 0, own_goal INTEGER NOT NULL DEFAULT 0, "
+	+ "UNIQUE(fixture_id, goal_index));",
 	"CREATE TABLE IF NOT EXISTS season_archive (season_index INTEGER NOT NULL, "
 	+ "competition_id TEXT NOT NULL, club_id TEXT NOT NULL, "
 	+ "club_name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, "

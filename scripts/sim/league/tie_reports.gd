@@ -67,6 +67,7 @@ static func _write_tie(season: LeagueSeason, competition_id: String, tie: Dictio
 			extra_home))
 		events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, away_goals,
 			extra_away))
+		events = MatchEvents.promote_own_goals(events, seed, fixture_id, home, away, hxi, axi)
 		season.record.report.add_events(events)
 		LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 			date, season.save.matchday(), competition_id)
