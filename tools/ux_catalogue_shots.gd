@@ -242,6 +242,9 @@ func _freeze_backdrop() -> void:
 		return
 	shell.set_process(false)
 	shell.motion = 0.0
+	scene.set_process(false)
+	if scene.actors != null:
+		scene.actors.set_process(false)
 	if shell.backdrop != null:
 		shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
 			shell.scrim, shell.design_vp())
