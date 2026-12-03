@@ -432,6 +432,7 @@ func test_a_lone_tier_settles_nothing() -> void:
 		"a lone Premier League played a play-off")
 	assert_true((summary.get("pyramid", {}) as Dictionary).is_empty(),
 		"a lone Premier League swapped clubs")
+	assert_false(summary.has("playout"), "a Premier League season grew a play-out")
 	assert_eq(int(PLCompetitions.clubs("PL")), 20, "the Premier League lost clubs with nowhere to go")
 	alone.close()
 	_reopen_main()
