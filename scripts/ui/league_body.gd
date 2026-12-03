@@ -24,6 +24,8 @@ var _pinned_doors: Array = []
 
 var frozen := false
 
+var scroll_locked := false
+
 
 var content: Array = []
 var pinned: Array = []
@@ -83,6 +85,8 @@ func max_hscroll() -> float:
 	return maxf(0.0, content_width - size.x)
 
 func scroll_by(delta: float) -> void:
+	if scroll_locked:
+		return
 	scroll_to(scroll + delta)
 
 func scroll_to(at: float) -> void:

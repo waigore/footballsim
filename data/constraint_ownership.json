@@ -17,7 +17,8 @@
     "added-time",
     "fouls",
     "conditions",
-    "stamina"
+    "stamina",
+    "league-setup"
   ],
   "facts": [
     {
@@ -1026,6 +1027,21 @@
     {
       "id": "C-STAM-08",
       "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-01",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-02",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-03",
+      "owner": "league-setup",
       "cited_by": []
     }
   ]

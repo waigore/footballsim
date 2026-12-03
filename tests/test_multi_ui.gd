@@ -379,17 +379,20 @@ func test_the_league_view_builders_cover_their_edges() -> void:
 			var euro := LeagueCalendarViewBuilder.filters(season, str(cid))
 			assert_gt(euro.size(), 1, "an active European competition offered no chips")
 
-func test_the_wizard_league_toggle_keeps_one_on() -> void:
+func test_the_wizard_floor_keeps_the_cascade_and_repaints() -> void:
 	var screen := FakeWizard.new()
-	LeagueWizardActions.toggle_league(screen, "PL")
-	assert_eq(screen.state.wizard["competitions"], ["PL"], "the wizard switched its only league off")
-	LeagueWizardActions.toggle_league(screen, "LL")
+	LeagueWizardActions.set_floor(screen, "England", "PL")
+	assert_eq(screen.state.wizard["competitions"], ["PL"], "England's top floor left the form")
+	LeagueWizardActions.set_floor(screen, "Spain", "LL")
 	assert_eq(screen.state.wizard["competitions"], ["PL", "LL"], "La Liga did not join the wizard")
-	assert_eq(screen.refreshes, 1, "the wizard did not repaint after a pick")
-	LeagueWizardActions.toggle_league(screen, "PL")
+	assert_eq(screen.refreshes, 2, "the wizard did not repaint after a pick")
+	LeagueWizardActions.set_floor(screen, "England", LeagueFloors.OFF)
 	assert_eq(screen.state.wizard["competitions"], ["LL"], "the Premier League did not come off")
-	LeagueWizardActions.toggle_league(screen, "")
-	assert_eq(screen.state.wizard["competitions"], ["LL"], "an empty id changed the set")
+	LeagueWizardActions.set_floor(screen, "", "SB")
+	assert_eq(screen.state.wizard["competitions"], ["LL"], "an empty nation changed the set")
+	LeagueWizardActions.set_floor(screen, "Spain", "LL2")
+	assert_eq(screen.state.wizard["competitions"], ["LL", "LL2"],
+		"La Liga 2 did not bring La Liga with it")
 
 func test_the_system_sheet_can_switch_the_advance_mode() -> void:
 	assert_not_null(season, "the shared season was not created")

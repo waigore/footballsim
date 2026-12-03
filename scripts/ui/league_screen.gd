@@ -75,7 +75,9 @@ var delete := LeagueDelete.new()
 
 var buttons: Array:
 	get:
-		return body.doors() if body != null else []
+		var out: Array = body.doors() if body != null else []
+		out.append_array(list_doors())
+		return out
 var body: LeagueBody = null
 
 
@@ -178,6 +180,18 @@ func on_season_changed() -> void:
 func on_session_changed() -> void:
 	if bus != null and season != null and bus.season != season:
 		bus.bind_season(season)
+
+
+func list_doors() -> Array:
+	if pinned == null or not pinned.list_open() or pinned.list == null:
+		return []
+	var out: Array = []
+	for row in pinned.list.items():
+		var option := pinned.list.option_at(int(row["index"]))
+		out.append({"id": "wpick:%s:%s" % [str(pinned.nation()), option],
+			"kind": "choice", "label": str(row["label"]), "rect": row["rect"],
+			"selected": bool(row["selected"]), "option": option, "overlay": true})
+	return out
 
 
 func delete_confirm_open() -> bool:

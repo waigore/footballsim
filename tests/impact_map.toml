@@ -395,6 +395,8 @@ suites = [
 [domains.start_ui]
 suites = [
   "test_ui_start_board.gd",
+  "test_ui_floor_controls.gd",
+  "test_league_setup.gd",
   "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_cup_ui.gd",
@@ -2597,6 +2599,29 @@ domain = "relegation_conditions"
 match = "scripts/sim/league/league_highlights.gd*"
 domain = "highlights_write"
 
+# The season-setup theme (#1027): the region records, the floor cascade, the
+# setup predicate registry and the nations layout. Ahead of the league catch-alls
+# so a setup edit runs the start suites, not all 39 league suites.
+[[rules]]
+match = "scripts/data/league_regions.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/data/league_floors.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/sim/league/league_setup_constraints.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_wizard_nations.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "tests/test_league_setup.gd*"
+domain = "start_ui"
+
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
 domain = "league"
@@ -3978,6 +4003,25 @@ domain = "wiki"
 [[rules]]
 match = "tests/test_ui_wiki_body.gd*"
 domain = "wiki"
+
+# The season-setup kit: the floor select, its overlay list and the cups tick
+# (#1029). Ahead of ui/components/** so a widget edit runs the suites that mount
+# them rather than only the theme suite.
+[[rules]]
+match = "ui/components/floor_select.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "ui/components/floor_list.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "ui/components/tick_button.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "tests/test_ui_floor_controls.gd*"
+domain = "start_ui"
 
 [[rules]]
 match = "ui/components/**"
