@@ -27,10 +27,8 @@ static func config() -> Dictionary:
 	var f := FileAccess.open(REGISTRY, FileAccess.READ)
 	if f != null:
 		parsed = JSON.parse_string(f.get_as_text())
-	if parsed is Dictionary and (parsed as Dictionary).get("conditions") is Dictionary:
-		_config = (parsed as Dictionary)["conditions"]
-	else:
-		_config = {}
+	var found: Variant = (parsed as Dictionary).get("conditions") if parsed is Dictionary else null
+	_config = found as Dictionary if found is Dictionary else {}
 	return _config
 
 
@@ -49,8 +47,8 @@ static func climate() -> Dictionary:
 
 
 static func physical(weather: String) -> Dictionary:
-	var table: Variant = config().get("physical", DEFAULT_PHYSICAL)
-	var row: Variant = (table as Dictionary).get(weather, {}) if table is Dictionary else {}
+	var table: Dictionary = config().get("physical", DEFAULT_PHYSICAL)
+	var row: Variant = table.get(weather, {})
 	return row as Dictionary if row is Dictionary else {}
 
 
@@ -99,12 +97,8 @@ static func pick(seed: int, fixture_key: String, kickoff: String) -> String:
 		if name == "snow" and not allow_snow:
 			continue
 		var weight := float(mix.get(name, 0.0))
-		if weight <= 0.0:
-			continue
 		entries.append([name, weight])
 		total += weight
-	if entries.is_empty():
-		return "clear"
 	var roll := float(hash_of(seed, fixture_key, kickoff) % 1000003) / 1000003.0 * total
 	var acc := 0.0
 	for entry in entries:

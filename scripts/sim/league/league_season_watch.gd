@@ -34,6 +34,8 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 
 
 static func conditions(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+	if season == null or fixture.is_empty():
+		return {}
 	return LeagueCupTie.conditions_for(season, fixture)
 
 

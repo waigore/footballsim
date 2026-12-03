@@ -140,3 +140,42 @@ func test_the_runtime_oracle_catches_a_planted_literal() -> void:
 	assert_false(bool(leak["ok"]), "a missing home factor was not flagged")
 	ConditionsConstraints.enabled = false
 	ConditionsConstraints.clear()
+
+
+func test_month_of_reads_only_a_dated_kickoff() -> void:
+	assert_eq(FixtureConditions.month_of(""), 0, "an empty date found a month")
+	assert_eq(FixtureConditions.month_of("2027"), 0, "a short date found a month")
+	assert_eq(FixtureConditions.month_of("2027-xx-01"), 0, "a text month was read as a number")
+	assert_eq(FixtureConditions.month_of("2027-01-01"), 1, "a January date lost its month")
+	assert_eq(FixtureConditions.month_of("2027-12-01"), 12, "a December date lost its month")
+
+
+func test_the_oracle_flags_each_bad_shape() -> void:
+	ConditionsConstraints.enabled = true
+	ConditionsConstraints.assert_on_breach = false
+	ConditionsConstraints.clear()
+	assert_false(bool(ConditionsConstraints.audit("moon", {})["ok"]),
+		"an unknown scope was accepted")
+	assert_false(bool(ConditionsConstraints.audit("resolver", {"conditions": "clear"})["ok"]),
+		"a string conditions value was accepted")
+	assert_false(bool(ConditionsConstraints.audit("resolver", {
+		"conditions": {"weather": "fog", "home": 1.0, "away": 1.0, "total": 1.0}})["ok"]),
+		"an unknown weather was accepted")
+	assert_false(bool(ConditionsConstraints.audit("resolver", {
+		"conditions": {"weather": "rain", "home": 0.0, "away": 1.0, "total": 1.0}})["ok"]),
+		"a zero home modifier was accepted")
+	assert_false(bool(ConditionsConstraints.audit("resolver", {
+		"conditions": {"weather": "rain", "home": 1.0, "away": 0.0, "total": 1.0}})["ok"]),
+		"a zero away modifier was accepted")
+	assert_false(bool(ConditionsConstraints.audit("resolver", {
+		"seed": 1, "key": "fx", "kickoff": "2027-07-15",
+		"conditions": {"weather": "snow", "home": 1.0, "away": 1.0, "total": 1.0}})["ok"]),
+		"a summer snow value was accepted")
+	assert_false(bool(ConditionsConstraints.audit("price", {"conditions": "clear"})["ok"]),
+		"the engine price accepted a string conditions value")
+	assert_false(bool(ConditionsConstraints.audit("price", {
+		"conditions": {"weather": "rain", "home": 1.0, "away": 1.0, "total": 1.0},
+		"auto": {"a": 1}, "watch": {"a": 2}})["ok"]),
+		"a watched and auto mismatch was accepted")
+	ConditionsConstraints.enabled = false
+	ConditionsConstraints.clear()

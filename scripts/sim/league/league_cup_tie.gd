@@ -273,8 +273,6 @@ static func _model(competition_id: String, round_id: String, seed: int, home: St
 
 
 static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
-	if season == null or fixture.is_empty():
-		return {"weather": "clear", "home": 1.0, "away": 1.0, "total": 1.0}
 	var seed := int(season.rng.seed)
 	var key := str(fixture.get("id", ""))
 	var kickoff := str(fixture.get("kickoff", ""))
