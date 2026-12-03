@@ -97,6 +97,8 @@ func sheet(pose: Array) -> RefCounted:
 	match str(pose[0]):
 		"start":
 			return screen.start
+		"load":
+			return screen.load_sheet
 		"book":
 			return screen.book
 		"system":

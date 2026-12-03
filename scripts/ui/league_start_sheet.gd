@@ -20,8 +20,6 @@ const CAP_LIP := 4.0
 
 const FORM_W := 520.0
 const FORM_WIDE := 1120.0
-const LOAD_W := 620.0
-const LOAD_WIDE := 1120.0
 const WIDE_AT := 1000.0
 
 const HEAD_SIZE := 10
@@ -41,17 +39,9 @@ const CREATE_EDGE := 8.0
 
 const TAIL_LIP := 4.0
 
-var cache := {}
-
 var hints := DateHints.new()
 
 var wizard_board := StartBoard.new()
-
-var load_board := StartBoard.new()
-
-var board: StartBoard = wizard_board
-
-var error_line := ""
 
 var reserved := 0.0
 
@@ -91,14 +81,13 @@ static func _league_groups(comps: Array) -> Array:
 		out.append({"id": str(country), "label": str(country).to_upper(), "leagues": sorted})
 	return out
 
+static func capped_width(vp: Vector2, narrow: float, wide: float) -> float:
+	var cap: float = wide if vp.x >= WIDE_AT else narrow
+	return minf(cap, vp.x - 48.0)
+
+
 static func form_width(vp: Vector2) -> float:
-	var cap: float = FORM_WIDE if vp.x >= WIDE_AT else FORM_W
-	return minf(cap, vp.x - 48.0)
-
-
-static func load_width(vp: Vector2) -> float:
-	var cap: float = LOAD_WIDE if vp.x >= WIDE_AT else LOAD_W
-	return minf(cap, vp.x - 48.0)
+	return capped_width(vp, FORM_W, FORM_WIDE)
 
 
 static func chip_cols(room: float) -> int:
@@ -218,11 +207,10 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	if not pinned:
 		items.append(door)
 	items.append(LeagueExtra.back_item(touch))
-	board = wizard_board
-	board.view = view
-	board.hints = hints
-	board.extras = [] if pinned else caps
-	board.settle(_scrolling(items), _field_live(view))
+	wizard_board.view = view
+	wizard_board.hints = hints
+	wizard_board.extras = [] if pinned else caps
+	wizard_board.settle(_scrolling(items), _field_live(view))
 	return items
 
 
@@ -289,52 +277,12 @@ static func inset_of(items: Array) -> float:
 	return 0.0
 
 
-func load_layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	var saves: Array = view.get("saves", [])
-	var w := load_width(vp)
-	var y := HEADER + 26.0
-	var row_h: float = UiChrome.tap_h(40.0, touch)
-	var del_h: float = UiChrome.tap_h(32.0, touch)
-	var del_w: float = UiChrome.tap_h(40.0, touch)
-	var del_x: float = w - 16.0 - del_w if touch else w - 84.0
-
-	for i in range(saves.size()):
-		var save: Dictionary = saves[i]
-		var row := Rect2(24.0, y, w, row_h)
-		items.append({"id": "open:" + str(save["slug"]), "kind": "save_row",
-			"rect": row, "save": save})
-		items.append({"id": "delete:" + str(save["slug"]), "kind": "delete",
-			"rect": Rect2(24.0 + del_x, row.position.y + (row_h - del_h) * 0.5, del_w, del_h),
-			"slug": str(save["slug"])})
-		y += row_h + 6.0
-	items.append(LeagueExtra.back_item(touch))
-	board = load_board
-	board.view = view
-	board.hints = hints
-	board.extras = [] if not saves.is_empty() else [{"label":
-		"No saves yet — start a New League from the menu.",
-		"rect": Rect2(24.0, HEADER + 26.0, w, 18.0)}]
-	board.settle(items, false)
-	return items
-
-
 static func _field_live(view: Dictionary) -> bool:
 	return str(view.get("focus", "")) == LeagueFieldFocus.WIZARD
 
 
 func start_layer() -> Control:
-	return board
-
-
-static func status_label(status: String) -> String:
-	var token := status.strip_edges()
-	if token == "in_progress":
-		return "IN PROGRESS"
-	if token == "complete":
-		return "COMPLETE"
-	return token.replace("_", " ").to_upper()
+	return wizard_board
 
 # gd-tools: no cover start
 
@@ -346,15 +294,5 @@ func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dic
 		var bar: float = reserved if reserved > 0.0 else bar_h(bool(view.get("touch", false)))
 		UiChrome.text(c, Vector2(24.0, vp.y - bar - 8.0), str(view["error"]), 12,
 			UiChrome.C_DANGER, fonts["med"])
-
-func draw_load_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
-	if c is LeagueChromeView:
-		for child in (c as LeagueChromeView).get_children():
-			if child is ColorRect and (child as ColorRect).size.is_equal_approx(vp):
-				(child as ColorRect).color = Color(0.008, 0.014, 0.018, 1.0)
-				break
-	LeagueExtra.header(c, vp, fonts, "LOAD LEAGUE", "NAMED SEASONS", 0.0, true,
-		bool(view.get("touch", false)), false)
 
 # gd-tools: no cover end
