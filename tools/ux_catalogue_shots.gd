@@ -27,6 +27,7 @@ func _initialize() -> void:
 		scene.actors.flash = 0.0
 		scene.actors.set_process(false)
 		scene.actors.queue_redraw()
+	await _await_pitch()
 	league = scene.menus.league
 	await _maybe("main-menu", _menu)
 	await _maybe("settings", _settings)
@@ -235,6 +236,17 @@ func _shot(screen_id: String) -> void:
 	img.save_png(path)
 	print("SHOT %-18s %s density=%.2f path=%s" % [
 		screen_id, str(img.get_size()), root.oversampling_override, path])
+
+func _await_pitch() -> void:
+	var pitch: Node = scene.get("pitch")
+	if pitch == null:
+		return
+	var noise: NoiseTexture2D = pitch.get("grass_noise")
+	if noise == null:
+		return
+	while noise.get_image().is_empty():
+		await process_frame
+
 
 func _freeze_backdrop() -> void:
 	var shell: AppShell = scene.menus.shell
