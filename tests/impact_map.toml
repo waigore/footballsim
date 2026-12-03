@@ -168,6 +168,25 @@ suites = [
   "test_league_chunked_work.gd",
 ]
 
+# The season clock and its fixture scheduling (#985): the advance path, the
+# season state and the hub caption. Narrowed off the 44-suite league group
+# because that group carries test_season_rollover, over four minutes on its own,
+# which would bust the tier-1 five-minute budget; the rollover still runs in tier 2.
+[domains.season_clock]
+suites = [
+  "test_league_season.gd",
+  "test_fixture_scheduler.gd",
+  "test_fixtures_constraints.gd",
+  "test_fixture_calendar.gd",
+  "test_form_guide.gd",
+  "test_league_interest.gd",
+  "test_multi_league.gd",
+  "test_league_busy.gd",
+  "test_league_chunked_work.gd",
+  "test_league_sheets.gd",
+  "test_season_availability.gd",
+]
+
 # Pure league screen wiring: the screen node, its pages/input, the host and the
 # view builder. These files move what a sheet shows, not what the season does,
 # so the UI suites that mount the hub cover them; the season loop, doors, cups
@@ -2101,9 +2120,22 @@ match = "scripts/sim/shared/tactics.gd*"
 domain = "tactics"
 
 # Season clock, calendar, synthetic events and the strongest XI: one theme.
+# The clock and its state (#985) ride season_clock first, so an advance or state
+# edit stays out of the 44-suite league group whose four-minute rollover busts
+# the tier-1 budget; the rest of the theme keeps the league group.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-domain = "league"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season_state.gd*"
+domain = "season_clock"
+
+# The hub caption carries the schedule notice (#985): keep it on the clock set
+# instead of the 20-suite league_ui group.
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
+domain = "season_clock"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
