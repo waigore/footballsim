@@ -261,11 +261,6 @@ func _penalty_touch_by(p: Player) -> bool:
 	return true
 
 
-var _sep_x := PackedFloat64Array()
-var _sep_y := PackedFloat64Array()
-var _sep_count := 0
-
-
 var _squad_rev := 0
 var _team_cache := [[], []]
 var _team_cache_rev := -1
