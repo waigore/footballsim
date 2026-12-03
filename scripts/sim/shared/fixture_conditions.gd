@@ -105,9 +105,7 @@ static func pick(seed: int, fixture_key: String, kickoff: String) -> String:
 		total += weight
 	if entries.is_empty():
 		return "clear"
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash_of(seed, fixture_key, kickoff)
-	var roll := rng.randf() * total
+	var roll := float(hash_of(seed, fixture_key, kickoff) % 1000003) / 1000003.0 * total
 	var acc := 0.0
 	for entry in entries:
 		acc += float(entry[1])
