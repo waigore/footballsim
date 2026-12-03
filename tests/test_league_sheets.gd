@@ -152,7 +152,7 @@ func test_the_wizard_lays_out_both_choices_and_the_doors() -> void:
 			for item in items:
 				if str(item["id"]).begins_with("wcups:"):
 					cups += 1
-			assert_eq(items.size(), 27 + cups, "the wizard is missing a control")
+			assert_eq(items.size(), 28 + cups, "the wizard is missing a control")
 			assert_eq(cups, 1, "a Premier League form did not offer England's domestic cups")
 
 
@@ -169,9 +169,10 @@ func test_the_wizard_cascades_a_country_chain() -> void:
 		elif str(item["kind"]) == "country":
 			countries.append(str(item["label"]))
 	assert_eq(ids, ["wleague:PL", "wleague:CH", "wleague:L1", "wleague:L2", "wleague:NL",
-		"wleague:LL", "wleague:LL2", "wleague:BL", "wleague:BL2", "wleague:SA", "wleague:SB"],
+		"wleague:LL", "wleague:LL2", "wleague:BL", "wleague:BL2", "wleague:SA", "wleague:SB",
+		"wleague:ER", "wleague:ED"],
 		"the wizard did not list every league")
-	assert_eq(countries, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "EUROPE"],
+	assert_eq(countries, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "EUROPE"],
 		"the country headers are wrong")
 	var screen := FakeWizard.new()
 
@@ -1868,7 +1869,7 @@ func test_a_short_new_league_pins_create_above_the_scroll() -> void:
 
 func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
 	var sheet := LeagueStartSheet.new()
-	var vp := Vector2(1600, 900)
+	var vp := Vector2(1600, 1200)
 	var items: Array = sheet.wizard_layout(vp, {"name": "S", "competitions": ["PL"],
 		"calendar_mode": "generated", "advance_mode": "fixture_days"})
 	var create: Dictionary = _body_item(items, "create")
@@ -1936,7 +1937,7 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 
 
 func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
-	var vp := Vector2(1280, 720)
+	var vp := Vector2(1280, 1000)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})
@@ -1954,7 +1955,7 @@ func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
 
 
 func test_advance_answers_its_own_chip_on_a_desktop_wizard() -> void:
-	var vp := Vector2(1280, 720)
+	var vp := Vector2(1280, 1000)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"advance_mode": "fixture_days"})

@@ -446,6 +446,20 @@
       "home": false
     },
     {
+      "code": "IRN",
+      "name": "Iran",
+      "association": "IRN",
+      "eu": false,
+      "home": false
+    },
+    {
+      "code": "IRQ",
+      "name": "Iraq",
+      "association": "IRQ",
+      "eu": false,
+      "home": false
+    },
+    {
       "code": "ISR",
       "name": "Israel",
       "association": "ISR",
@@ -519,6 +533,13 @@
       "code": "LIB",
       "name": "Lebanon",
       "association": "LIB",
+      "eu": false,
+      "home": false
+    },
+    {
+      "code": "LBR",
+      "name": "Liberia",
+      "association": "LBR",
       "eu": false,
       "home": false
     },
@@ -810,6 +831,13 @@
       "home": false
     },
     {
+      "code": "SXM",
+      "name": "Sint Maarten",
+      "association": "SXM",
+      "eu": false,
+      "home": false
+    },
+    {
       "code": "SVK",
       "name": "Slovakia",
       "association": "SVK",
@@ -859,6 +887,20 @@
       "home": false
     },
     {
+      "code": "",
+      "name": "Stateless",
+      "association": "",
+      "eu": false,
+      "home": false
+    },
+    {
+      "code": "SDN",
+      "name": "Sudan",
+      "association": "SDN",
+      "eu": false,
+      "home": false
+    },
+    {
       "code": "SUR",
       "name": "Suriname",
       "association": "SUR",
@@ -876,6 +918,13 @@
       "code": "SUI",
       "name": "Switzerland",
       "association": "SUI",
+      "eu": false,
+      "home": false
+    },
+    {
+      "code": "SYR",
+      "name": "Syria",
+      "association": "SYR",
       "eu": false,
       "home": false
     },
@@ -981,13 +1030,6 @@
       "code": "ZIM",
       "name": "Zimbabwe",
       "association": "ZIM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "",
-      "name": "Stateless",
-      "association": "",
       "eu": false,
       "home": false
     }

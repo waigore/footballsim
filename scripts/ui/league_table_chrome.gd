@@ -14,7 +14,11 @@ static func bands_for(rules: Dictionary) -> Array:
 		if int(rules.get("promotion_playoff_places", 0)) > 0:
 			out.append("playoff")
 	else:
-		out.append_array(BANDS.slice(0, BANDS.size() - 1))
+		for band in BANDS.slice(0, BANDS.size() - 1):
+			if int(rules.get(band + "_places", 0)) > 0:
+				out.append(str(band))
+		if int(rules.get("europe_playoff_places", 0)) > 0:
+			out.append("europe_playoff")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
 	out.append("relegation")
