@@ -110,6 +110,10 @@ func _in_save_order(rows: Array) -> Array:
 		var cb := int(order.get(str(b.get("competition_id", "")), 99))
 		if ca != cb:
 			return ca < cb
+		var ida := str(a.get("competition_id", ""))
+		var idb := str(b.get("competition_id", ""))
+		if ida != idb:
+			return ida < idb
 		var da := str(a.get("kickoff", ""))
 		var db := str(b.get("kickoff", ""))
 		if da != db:
