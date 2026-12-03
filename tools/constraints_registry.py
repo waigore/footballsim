@@ -67,6 +67,8 @@ DOMAINS = {
                    "oracle": "scripts/sim/shared/conditions_constraints.gd"},
     "stamina": {"slug": "stamina", "family": "STAM",
                 "oracle": "scripts/sim/league/stamina_constraints.gd"},
+    "league-setup": {"slug": "league_setup", "family": "SETUP",
+                     "oracle": "scripts/sim/league/league_setup_constraints.gd"},
     "jobs": {"slug": "jobs", "family": "JOB",
              "oracle": "scripts/sim/jobs/jobs_constraints.gd"},
 }
@@ -578,7 +580,7 @@ def commit_lint(root: Path = ROOT) -> list[str]:
             if re.search(r"\b(MarketConstraints|LineupConstraints|RolloverConstraints|"
                          r"SubstitutionsConstraints|FixturesConstraints|"
                          r"AvailabilityConstraints|SeasonGeometryConstraints|"
-                         r"MatchReportConstraints)\b", stripped):
+                         r"MatchReportConstraints|LeagueSetupConstraints)\b", stripped):
                 problems.append(
                     f"{label}:{number}: a domain touches the commit site directly; "
                     "register a check with ConstraintOracles.after")

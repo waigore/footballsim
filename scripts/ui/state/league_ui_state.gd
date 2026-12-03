@@ -6,7 +6,8 @@ signal changed(scope: String)
 
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
-	"competitions": ["PL"], "uefa": true, "error": ""}
+	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
+	"uefa": true, "error": ""}
 var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
 var stats_filter := {"league": "", "month": "", "team": "", "stat": "goals"}
@@ -41,8 +42,10 @@ func mark(scope: String) -> void:
 
 func open_wizard(uefa_available: bool) -> void:
 	mode = "wizard"
+	var floors := LeagueFloors.default_floors()
 	wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
-		"competitions": ["PL"], "uefa": uefa_available, "cups_off": [], "error": ""}
+		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
+		"uefa": uefa_available, "cups_off": [], "error": ""}
 	mark("wizard")
 
 

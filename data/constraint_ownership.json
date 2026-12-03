@@ -18,6 +18,7 @@
     "fouls",
     "conditions",
     "stamina",
+    "league-setup",
     "jobs"
   ],
   "facts": [
@@ -1032,7 +1033,7 @@
     {
       "id": "C-JOB-01",
       "owner": "jobs",
-      "cited_by": ["lineup"]
+      "cited_by": []
     },
     {
       "id": "C-JOB-02",
@@ -1072,6 +1073,21 @@
     {
       "id": "C-JOB-09",
       "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-01",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-02",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-03",
+      "owner": "league-setup",
       "cited_by": []
     }
   ]
