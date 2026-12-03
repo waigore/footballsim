@@ -55,6 +55,10 @@ func _open(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
+func _pool(kind: String) -> Array:
+	return sheet.board._pools[kind] as Array
+
+
 func _shown(pool: Array) -> Array:
 	var out: Array = []
 	for node in pool:
@@ -102,7 +106,7 @@ func test_a_roundup_row_lands_on_its_layout_rect() -> void:
 		for item in items:
 			if str(item.get("kind", "")) == "result":
 				rows.append(item)
-		var shown := _shown(sheet.board._results)
+		var shown := _shown(_pool("result"))
 		assert_eq(shown.size(), rows.size(), "a roundup row lost its Control at %s" % vp)
 		for i in range(rows.size()):
 			var rect: Rect2 = (rows[i] as Dictionary)["rect"]
@@ -128,7 +132,7 @@ func test_a_roundup_draws_no_transfer_news() -> void:
 	var items := _open(DESKTOP, _roundup_view())
 	for item in items:
 		assert_ne(str(item.get("kind", "")), "news", "RESULTS still draws transfer news")
-	assert_eq(_shown(sheet.board._news).size(), 0, "RESULTS still painted a news control")
+	assert_eq(_shown(_pool("news")).size(), 0, "RESULTS still painted a news control")
 
 
 func test_a_goal_clip_adds_a_play_door_on_its_corner() -> void:
@@ -140,7 +144,7 @@ func test_a_goal_clip_adds_a_play_door_on_its_corner() -> void:
 		if str(item.get("kind", "")) == "play":
 			doors.append(item)
 	assert_eq(doors.size(), 1, "the report lost its play door")
-	var shown := _shown(sheet.board._plays)
+	var shown := _shown(_pool("play"))
 	assert_eq(shown.size(), 1, "the play door has no Control")
 	var rect: Rect2 = (doors[0] as Dictionary)["rect"]
 	assert_eq((shown[0] as Control).position, rect.position, "the play door left its rect")
@@ -155,12 +159,12 @@ func test_the_board_hides_the_header_when_a_roundup_opens() -> void:
 
 func test_the_pools_are_reused_across_frames() -> void:
 	_open(DESKTOP, _roundup_view())
-	var pooled_results := sheet.board._results.size()
-	var pooled_news := sheet.board._news.size()
+	var pooled_results := _pool("result").size()
+	var pooled_news := _pool("news").size()
 	_open(DESKTOP, _single_view())
 	_open(DESKTOP, _roundup_view())
-	assert_eq(sheet.board._results.size(), pooled_results, "the result pool was rebuilt")
-	assert_eq(sheet.board._news.size(), pooled_news, "the news pool was rebuilt")
+	assert_eq(_pool("result").size(), pooled_results, "the result pool was rebuilt")
+	assert_eq(_pool("news").size(), pooled_news, "the news pool was rebuilt")
 
 
 func test_a_forfeit_report_names_the_reason() -> void:

@@ -1655,6 +1655,13 @@ domain = "market_ffp"
 match = "scripts/ui/league_report_sheet.gd*"
 domain = "report_ui"
 
+# The report board's own pieces (header band, pooled row painters, chrome
+# metrics) split out of report_board.gd. Every one of them is painted by the
+# same report suites, so they ride the narrow report_ui domain too.
+[[rules]]
+match = "scripts/ui/report_*.gd*"
+domain = "report_ui"
+
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 domain = "market_ffp"
