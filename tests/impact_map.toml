@@ -1417,6 +1417,13 @@ domain = "stamina_constraints"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "stamina_constraints"
 
+# A declared rollover-step edit (#1016) belongs to the rollover domain, not the
+# stamina family it once rode. Ahead of the stamina_* rule below so a step edit
+# runs the two rollover suites instead of the eleven-suite stamina group.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "rollover_constraints"
+
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 domain = "stamina_constraints"
