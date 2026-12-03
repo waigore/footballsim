@@ -2539,9 +2539,11 @@ domain = "market_prize"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "market_prize"
 
+# The UEFA qualifying pump (#1016) draws the stage bracket and its drops; it
+# rides the Europe suites, not the knockout domain.
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "knockout_constraints"
+domain = "europe"
 
 # Live UEFA coefficients and access roll (#1016): ahead of the league_*
 # catch-all so the ledger and access edits stay on the access suites.
