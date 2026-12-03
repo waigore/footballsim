@@ -36,6 +36,9 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		"static func chip(",
 		"static func chip_at(",
 		"static func pool(",
+		"static func texted(",
+		"static func rule(",
+		"static func centred(",
 		"static func at(",
 		"static func text(",
 	]:
@@ -48,6 +51,8 @@ func test_the_board_pool_is_the_only_copy() -> void:
 	var start := FileAccess.get_file_as_string("scripts/ui/start_board.gd")
 	for helper in ["BoardPool.pool(", "BoardPool.at(", "BoardPool.leaf(", "BoardPool.hide_tail("]:
 		assert_true(start.contains(helper), "start_board stopped pooling through %s" % helper)
+	var ties := FileAccess.get_file_as_string("scripts/ui/cup_tie_list.gd")
+	assert_eq(ties.find("func _rule("), -1, "cup_tie_list still builds its own hairline")
 
 
 func test_the_league_badges_join_names_behind_a_uefa_toggle() -> void:
@@ -166,4 +171,54 @@ func test_the_pool_dresses_its_label_flat_or_centred() -> void:
 	assert_eq(centred.text, "AUTO", "the centred label lost its text")
 	assert_gt(centred.position.x, 0.0, "the centred label sat on the plate edge")
 	assert_is(label, centred, "the plate pooled a second label")
+	panel.free()
+
+
+func test_the_texted_panel_pools_its_own_label() -> void:
+	var pool: Array = []
+	var host := Control.new()
+	add_child(host)
+	var panel := BoardPool.texted(pool, host, 0, "Choice", 12, true, &"text")
+	assert_eq(panel.name, "Choice0", "the texted panel lost its pool name")
+	assert_eq(panel.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the texted panel took the mouse")
+	var label := panel.get_node("Text") as Label
+	assert_eq(label.get_theme_font_size("font_size"), 12, "the texted label lost its size")
+	assert_eq(label.get_theme_color("font_color"), UiTheme.color(&"text"),
+		"the texted label lost its ink")
+	assert_eq(pool.size(), 1, "the texted panel built no entry")
+	var again := BoardPool.texted(pool, host, 0, "Choice", 12, true, &"gold")
+	assert_is(again, panel, "the texted panel rebuilt a used plate")
+	assert_eq(pool.size(), 1, "the texted panel grew past its index")
+	host.free()
+
+
+func test_the_rule_pools_one_hairline() -> void:
+	var pool: Array = []
+	var host := Control.new()
+	add_child(host)
+	var rule := BoardPool.rule(pool, host, 0, "HeadRule")
+	assert_eq(rule.name, "HeadRule0", "the rule lost its pool name")
+	assert_eq(rule.color, Color(1, 1, 1, 0.10), "the rule lost its default hairline")
+	assert_eq(rule.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the rule took the mouse")
+	var edge := BoardPool.rule(pool, host, 1, "BandRule", UiTheme.color(&"border"))
+	assert_eq(edge.color, UiTheme.color(&"border"), "the rule lost its custom colour")
+	var again := BoardPool.rule(pool, host, 0, "HeadRule")
+	assert_is(again, rule, "the rule rebuilt a used hairline")
+	assert_eq(pool.size(), 2, "the rule grew past its index")
+	host.free()
+
+
+func test_the_centred_label_sits_on_the_row_baseline() -> void:
+	var panel := Panel.new()
+	panel.size = Vector2(80.0, 26.0)
+	var label := WikiText.label(panel, "Text", 12, true, UiTheme.color(&"text"))
+	var out := BoardPool.centred(panel, "Text", "CREATE", UiTheme.color(&"ink"), 12)
+	assert_is(out, label, "the centred helper pooled a second label")
+	assert_eq(out.text, "CREATE", "the centred label lost its text")
+	assert_eq(out.get_theme_color("font_color"), UiTheme.color(&"ink"),
+		"the centred label lost its ink")
+	assert_true(out.visible, "the centred label stayed hidden")
+	var base := out.position.y + ChromeRhythm.ascent(UiTheme.bold(), 12)
+	var want := ChromeRhythm.row_baseline(panel.size.y, UiTheme.bold(), 12)
+	assert_lte(absf(base - want), 0.51, "the centred label left the row baseline")
 	panel.free()
