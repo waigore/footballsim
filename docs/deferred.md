@@ -1,6 +1,5 @@
 # Deferred
 
-Refresh: [`audit-deferred-agent`](../.agents/skills/audit-deferred-agent/SKILL.md).
 Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 ## Already live
@@ -44,16 +43,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 1 | Painted cup bracket tree | UX Cups "ahead" |
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
-Draw reveal is live (`league_cup_draw_sheet.gd`,
-`tests/test_league_cup_ui.gd`); the wiki "Ahead" note is stale.
+In flight: DR-20261203-03 fixture yielding (PR #994; clears bug #985).
+
+Draw reveal is live (`league_cup_draw_sheet.gd`); wiki "Ahead" is stale.
 
 ## Next pick
 
 **Painted cup bracket tree.**
 
-## Out of scope / blocked
+## Out of scope
 
-- Club-manager career, player tactics, VAR, referee bias, photoreal/3D:
+- Club-manager career, tactics, VAR, referee bias, photoreal/3D:
   Match Out.
 - Training, live data, mid-season seed refresh, development, coefficient roll:
   Season Out; DR-20261128-25..30.
@@ -62,6 +62,6 @@ Draw reveal is live (`league_cup_draw_sheet.gd`,
 - Serie C, Primera Federación, ITA Relegation: Season Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
-- Penalty retakes for encroachment or keeper movement: Restarts Out;
+- Penalty retakes (encroachment, keeper movement): Restarts Out;
   DR-20261201-08.
 - Match HUD under the non-match type rule: DR-20261124-03.
