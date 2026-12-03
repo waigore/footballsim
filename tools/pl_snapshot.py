@@ -1923,6 +1923,7 @@ def reserve_clubs(snapshot: dict) -> list[dict]:
         entrant = _uefa_entrant_competition(iso)
         for label, abbr, city, band in stubs:
             club = _uefa_stub_club(entrant, iso, label, abbr, city, band)
+            club["players"] = club["players"][:15]
             club["id"] = club_id_for(entrant, abbr, taken_clubs, iso)
             taken_clubs.add(str(club["id"]))
             club["reserve_stub"] = 1
