@@ -151,7 +151,7 @@ suites = [
 suites = [
   "test_ui_state.gd",
   "test_league_ui.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_hud_layout.gd",
 ]
 
@@ -161,11 +161,20 @@ suites = [
 [domains.league_busy]
 suites = [
   "test_league_busy.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_ui.gd",
   "test_league_system.gd",
   # The chunked create/Continue work the gate pumps (#875).
   "test_league_chunked_work.gd",
+]
+
+# The league surface as one boot (#996): the doors, the page stack, the painted
+# text fields and the shortlist all mount the same hub over one save, so each
+# file's body paid a full-plan instrumentation boot for a handful of taps. One
+# suite mints the season once; a tier-1 league-surface edit boots it once.
+[domains.league_surface]
+suites = [
+  "test_league_surface.gd",
 ]
 
 # The season clock and its fixture scheduling (#985): the advance path, the
@@ -196,10 +205,8 @@ suites = [
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
   "test_ui_league_drawer.gd",
   "test_league_sheets.gd",
-  "test_league_nav_stack.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
-  "test_league_text_fields.gd",
   "test_league_table_chrome.gd",
   "test_league_table_order.gd",
   "test_league_interest.gd",
@@ -246,7 +253,7 @@ suites = [
   "test_ui_cup_rounds.gd",
   "test_cup_season.gd",
   "test_cup_settle.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
 ]
 
@@ -272,8 +279,7 @@ suites = [
 suites = [
   "test_ui_stats_board.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_multi_ui.gd",
 ]
 
@@ -317,8 +323,7 @@ suites = [
   "test_ui_calendar_board.gd",
   "test_league_sheets.gd",
   "test_ui_result_lines.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_multi_ui.gd",
 ]
 
@@ -330,10 +335,8 @@ suites = [
 suites = [
   "test_ui_interest_board.gd",
   "test_league_sheets.gd",
-  "test_league_text_fields.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
   "test_multi_ui.gd",
   "test_ux_parity.gd",
   "test_league_ui.gd",
@@ -346,8 +349,7 @@ suites = [
 suites = [
   "test_ui_system_board.gd",
   "test_league_system.gd",
-  "test_league_text_fields.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_league_ui.gd",
 ]
 
@@ -372,10 +374,9 @@ suites = [
 suites = [
   "test_ui_start_board.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_cup_ui.gd",
   "test_league_europe_ui.gd",
-  "test_league_text_fields.gd",
   "test_league_ui.gd",
 ]
 
@@ -934,11 +935,10 @@ suites = [
   "test_market_move.gd",
   "test_league_ui.gd",
   "test_league_sheets.gd",
-  "test_league_doors.gd",
+  "test_league_surface.gd",
   "test_league_panel_ui.gd",
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
   "test_ui_league_drawer.gd",
-  "test_league_nav_stack.gd",
   "test_wiki_render.gd",
   "test_squad_list.gd",
 ]
@@ -1010,7 +1010,6 @@ suites = [
 [domains.league_rules]
 suites = [
   "test_league_rules.gd",
-  "test_league_rules_migration.gd",
   "test_german_relegation.gd",
   "test_league_season.gd",
   "test_season_rollover.gd",
@@ -1023,7 +1022,6 @@ suites = [
 [domains.league]
 suites = [
   "test_league_rules.gd",
-  "test_league_rules_migration.gd",
   "test_league_save.gd",
   "test_fixture_calendar.gd",
   "test_strongest_xi.gd",
@@ -1036,15 +1034,13 @@ suites = [
   "test_league_table_chrome.gd",
   "test_league_panel_ui.gd",
   "test_league_ui.gd",
-  "test_league_doors.gd",
-  "test_league_nav_stack.gd",
+  "test_league_surface.gd",
   "test_league_system.gd",
   "test_league_interest.gd",
   "test_uefa_seed.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
   "test_league_europe_ui.gd",
-  "test_league_sheets.gd",  "test_goal_highlights.gd",
   # Multi-league saves and their chrome (#185): both calendars, the shared
   # clock, the league-scoped tables/filters and the picker.
   "test_multi_league.gd",
@@ -1052,7 +1048,6 @@ suites = [
   # The long press reads the club strips these sheets paint (#107).
   "test_interest_long_press.gd",
   # The painted name fields and the keyboard they hand to the platform (#201).
-  "test_league_text_fields.gd",
   # Phone↔desktop league-panel intent parity (REQ-P5-07).
   "test_ux_parity.gd",
   # The German pair starts and runs a season from the shipped seed (#239).
@@ -3606,6 +3601,26 @@ domain = "league_rules"
 [[rules]]
 match = "tests/test_league_rules*.gd*"
 domain = "league_rules"
+
+[[rules]]
+match = "tests/test_league_rules_migration.gd*"
+domain = "league_rules"
+
+[[rules]]
+match = "tests/test_league_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_nav_stack.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_text_fields.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "tests/test_league_surface.gd*"
+domain = "league_surface"
 
 # Fixture queries hide TIE-stage legs (#694): on the match-report domain so a
 # tie-filter edit does not pull league_season via fixtures_constraints.
