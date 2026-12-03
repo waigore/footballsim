@@ -1648,7 +1648,7 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/league/geometry_constraints.gd*"
-domain = "constraints_seam"
+domain = "constraint_registry"
 
 [[rules]]
 match = "scripts/sim/league/interest_constraints.gd*"
