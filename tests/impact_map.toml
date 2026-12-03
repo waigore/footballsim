@@ -1392,6 +1392,54 @@ domain = "jobs"
 match = "tests/test_jobs*.gd*"
 domain = "jobs"
 
+# Season-rail wiring the jobs hub hangs on (#1015): the pose table, the sheet
+# registry, the screen host, the nav stack and the panel/door rows. Screen
+# wiring only, so it rides the suites that press those rows rather than the
+# wide league_ui, market_ui and goal_clips domains, keeping tier 1 inside its
+# five-minute budget — the same convention as league_screen_pages above.
+[domains.league_wiring]
+suites = [
+  "test_league_ui.gd",
+  "test_league_sheets.gd",
+  "test_league_panel_ui.gd",
+  "test_ux_parity.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_host.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_nav_stack.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_panel.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "league_wiring"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "league_wiring"
+
+
+
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead
