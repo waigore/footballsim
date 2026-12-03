@@ -45,13 +45,13 @@ func _move_players(dt: float) -> void:
 		var to := p.target - p.pos
 		var d := to.length()
 		var fat := 0.70 + 0.30 * p.stamina
-		var spd_cap := p.spd_max * fat * p.speed_scale
+		var spd_cap := p.spd_max * fat * p.speed_scale * condition_speed
 		var acc := p.acc * fat
 		if p.celebrate > 0.0:
 			spd_cap = minf(spd_cap, 4.2)
 			acc *= 0.75
 		if ball.owner_id == p.id:
-			spd_cap = p.dri_speed * fat * p.speed_scale
+			spd_cap = p.dri_speed * fat * p.speed_scale * condition_speed
 			acc *= 0.86
 		elif p.is_gk:
 			spd_cap = minf(spd_cap, 5.6 + float(p.gk["spd"]) * 0.022)

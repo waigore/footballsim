@@ -17,9 +17,24 @@ suites = [
   "test_poisson_model.gd",
 ]
 
+[domains.conditions_constraints]
+suites = [
+  "test_conditions_constraints.gd",
+  "test_poisson_model.gd",
+  "test_census_stats.gd",
+]
+
+[domains.relegation_conditions]
+suites = [
+  "test_german_relegation.gd",
+  "test_match_report_constraints.gd",
+  "test_conditions_constraints.gd",
+]
+
 [domains.finishing]
 suites = [
   "test_finishing.gd",
+  "test_conditions_constraints.gd",
 ]
 
 [domains.match_laws]
@@ -416,6 +431,7 @@ suites = [
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -602,6 +618,14 @@ suites = [
   "test_lineup_fuzz.gd",
 ]
 
+# The matchday-pick calibration (#933): how often an absence moves a side off its
+# preferred shape, bucketed by stubbornness. Its own domain, kept out of the
+# merge gate like the other seeded corpora.
+[domains.lineup_calibration]
+suites = [
+  "test_lineup_calibration.gd",
+]
+
 # The season-geometry constraint domain (#672): the membership, European access,
 # pyramid balance and cup pool oracle, its plants and the registry. Its own
 # domain so an oracle edit never drags the whole league group into tier 1.
@@ -624,6 +648,7 @@ suites = [
 [domains.constraints_seam]
 suites = [
   "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_availability_constraints.gd",
   "test_fixtures_constraints.gd",
@@ -989,6 +1014,7 @@ suites = [
   "test_league_season.gd",
   "test_season_availability.gd",
   "test_pre_match.gd",
+  "test_conditions_constraints.gd",
   "test_league_sheets.gd",
   "test_league_table_order.gd",
   "test_league_table_chrome.gd",
@@ -1888,6 +1914,14 @@ match = "scripts/sim/shared/poisson_model.gd*"
 domain = "poisson"
 
 [[rules]]
+match = "scripts/sim/shared/fixture_conditions.gd*"
+domain = "conditions_constraints"
+
+[[rules]]
+match = "scripts/sim/shared/conditions_constraints.gd*"
+domain = "conditions_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_actions.gd*"
 domain = "finishing"
 
@@ -2324,6 +2358,10 @@ domain = "cup_settle"
 [[rules]]
 match = "scripts/sim/league/league_save_migrate.gd*"
 domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/league_relegation.gd*"
+domain = "relegation_conditions"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"

@@ -14,7 +14,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
 | PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
 | Season saves; multi-league; play-offs; Relegation | `league_season.gd`; DR-20261124-01..26-17 |
-| Chrome: system, Resume Season, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01; DR-20261202-02; #805/#960 |
+| Chrome: system, Resume Season, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01; DR-20261202-02; DR-20261203-01; #805/#960/#984–#990 |
 | Live `tempo`; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..25-11 |
 | Whistle; roundup; encyclopedia; ToI; goal clips | DR-20261125-04..30-10; #753/#780–#784 |
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20; #454/#581 |
@@ -35,24 +35,25 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Added-time catalog; Law 14 penalty period; calendar-day healing; clip re-enactment | DR-20261201-07..10; #812/#837/#878/#885 |
 | Seven-player floor; abandon; forfeit; last-man foul geometry | DR-20261201-11..12; #856/#865/#893/#894 |
 | Manager preferred shapes; matchday shape choice | DR-20261202-01; #958 |
+| Weather + conditions resolver; both scoreline paths agree | `fixture_conditions.gd`; #963 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Painted cup bracket tree | UX Cups Ahead; rail + columns ship |
-| 2 | Native match hot loop | DR-20261123-02; GDScript; `playtests/census/census_lib.gd` |
+| 1 | Painted cup bracket tree | UX Cups "ahead" |
+| 2 | Native match hot loop | DR-20261123-02; GDScript |
 
-Wiki “draw reveal Ahead” is stale (`league_cup_draw_sheet.gd`).
+Draw reveal is live (`league_cup_draw_sheet.gd`,
+`tests/test_league_cup_ui.gd`); the wiki "Ahead" note is stale.
 
 ## Next pick
 
-**Painted cup bracket tree** — the rail ships; the tree is the only player
-gap.
+**Painted cup bracket tree.**
 
 ## Out of scope / blocked
 
-- Club-manager career, player tactics, VAR, weather, referee bias, photoreal/3D:
+- Club-manager career, player tactics, VAR, referee bias, photoreal/3D:
   Match Out.
 - Training, live data, mid-season seed refresh, development, coefficient roll:
   Season Out; DR-20261128-25..30.

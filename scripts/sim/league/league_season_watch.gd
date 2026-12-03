@@ -24,12 +24,21 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 			"short": true, "report": settled}
 	season.watching_fixture = fixture_id
 	season.captured = []
+	var staged := conditions(season, fx)
+	MatchBenchRules.pending_conditions = staged.duplicate(true)
 	return {
 		"fixture_id": fixture_id,
 		"home": str(fx["home_club_id"]), "away": str(fx["away_club_id"]),
 		"competition_id": cid,
 		"competition": PLRepository.shared().competition_name(cid),
+		"conditions": staged,
 	}
+
+
+static func conditions(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+	if season == null or fixture.is_empty():
+		return {}
+	return LeagueCupTie.conditions_for(season, fixture)
 
 
 static func cancel(season: LeagueSeason) -> void:
