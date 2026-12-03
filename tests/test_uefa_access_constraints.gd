@@ -94,3 +94,40 @@ func test_the_plants_are_known_shape() -> void:
 		if bool((plant as Dictionary).get("miss", false)):
 			controls += 1
 	assert_eq(controls, 1, "the corpus should hold exactly one control plant")
+
+
+func test_every_scope_reads_green_on_a_clean_reading() -> void:
+	UefaAccessConstraints.assert_on_breach = false
+	var clean := {
+		"expected": {"UCL|Q1": 28}, "bound": {"UCL|Q1": 28},
+		"eps": ["ENG", "ESP"], "title_holders": {"UCL": "ENG-MCI1", "UEL": "ENG-ARS1"},
+		"need": 36, "direct": 24, "winners": 8, "drops": 0, "honours": 4,
+		"order": ["ENG-MCI1", "ENG-ARS1"], "values": {"ENG-MCI1": 40.0, "ENG-ARS1": 20.0},
+		"points": 20.0, "clubs": 2, "coefficient": 10.0,
+		"played": 0, "base_season": 2, "honour_season": 1,
+		"reserve": 6, "places": 5,
+		"shipped": {"UCL|Q1": 28}, "derived": {"UCL|Q1": 28},
+	}
+	for scope in ["access", "composition", "pots", "ledger", "lag", "reserve", "priors"]:
+		var report := UefaAccessConstraints.scan(str(scope), clean)
+		assert_true(bool(report.get("ok", false)), "%s read red on a clean reading" % scope)
+	UefaAccessConstraints.assert_on_breach = true
+
+
+func test_every_scope_can_report_its_breach() -> void:
+	UefaAccessConstraints.assert_on_breach = false
+	var readings := {
+		"access": {"expected": {"UCL|Q1": 28}, "bound": {},
+			"eps": ["ENG", "ESP", "ITA"], "title_holders": {}},
+		"composition": {"need": 36, "direct": 20, "winners": 3, "drops": 0,
+			"title_holders": {"UCL": "", "UEL": ""}},
+		"pots": {"order": ["A", "B"], "values": {"A": 1.0, "B": 9.0}},
+		"ledger": {"points": 20.0, "clubs": 2, "coefficient": 99.0},
+		"lag": {"played": 0, "base_season": 1, "honour_season": 5},
+		"reserve": {"reserve": 1, "places": 9},
+		"priors": {"shipped": {"UCL|Q1": 28}, "derived": {"UCL|Q1": 2}},
+	}
+	for scope in readings.keys():
+		var report := UefaAccessConstraints.scan(str(scope), readings[scope])
+		assert_false(bool(report.get("ok", true)), "%s did not report its breach" % scope)
+	UefaAccessConstraints.assert_on_breach = true
