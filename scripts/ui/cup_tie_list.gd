@@ -129,8 +129,7 @@ func _band(index: int) -> Label:
 		var label := _label("Band%d" % _bands.size(), BAND_SIZE, true)
 		add_child(label)
 		_bands.append(label)
-		var rule := _rule("BandRule%d" % _rules.size())
-		_rules.append(rule)
+		BoardPool.rule(_rules, self, _rules.size(), "BandRule", UiTheme.color(&"border"))
 	return _bands[index] as Label
 
 
@@ -144,17 +143,9 @@ func _head(index: int) -> Label:
 		sub.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 		add_child(sub)
 		_head_subs.append(sub)
-		_head_rules.append(_rule("HeadRule%d" % _head_rules.size()))
+		BoardPool.rule(_head_rules, self, _head_rules.size(), "HeadRule",
+			UiTheme.color(&"border"))
 	return _heads[index] as Label
-
-
-func _rule(node_name: String) -> ColorRect:
-	var line := ColorRect.new()
-	line.name = node_name
-	line.color = UiTheme.color(&"border")
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(line)
-	return line
 
 
 func _tie(index: int) -> CupTieCard:
