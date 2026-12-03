@@ -39,6 +39,18 @@ func _items(plan: Array, touch: bool = false) -> Array:
 	return items
 
 
+func _grid_items(plan: Array, vp: Vector2, touch: bool = false) -> Array:
+	return LeaguePlanSheet.layout(plan, {}, 24.0, vp.x - 24.0, 72.0, touch, vp)
+
+
+func _cells(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "row":
+			out.append(item)
+	return out
+
+
 func _open(vp: Vector2, plan: Array, touch: bool = false) -> Array:
 	strip.position = Vector2.ZERO
 	strip.size = vp
@@ -265,9 +277,111 @@ func test_the_interest_ink_marks_the_followed_club() -> void:
 	assert_false(away_ink.is_equal_approx(gold), "the unfollowed club picked up the gold ink")
 
 
+func test_a_wide_hub_fills_two_columns_left_to_right() -> void:
+	var cells := _cells(_grid_items([_fixture(1), _fixture(2), _fixture(3)], DESKTOP))
+	assert_eq(cells.size(), 3, "three fixtures lost a hub row")
+	var first: Rect2 = cells[0]["rect"]
+	var second: Rect2 = cells[1]["rect"]
+	var third: Rect2 = cells[2]["rect"]
+	assert_eq(first.position.x, LeagueReportCompact.GRID_EDGE,
+		"the first hub cell left the sheet margin")
+	assert_gt(second.position.x, first.position.x,
+		"the second fixture did not take the right column")
+	assert_eq(second.position.y, first.position.y, "the first two fixtures are not on one line")
+	assert_eq(third.position.x, first.position.x, "the third fixture did not return to the left")
+	assert_gt(third.position.y, first.position.y, "the second hub line sits on the first")
+	assert_almost_eq(first.size.x, second.size.x, 0.01, "the two hub columns are not equal")
+	assert_lte(second.end.x, DESKTOP.x - LeagueReportCompact.GRID_EDGE + 0.01,
+		"the right hub column runs off the sheet")
+
+
+func test_a_narrow_hub_keeps_one_column() -> void:
+	for vp in [PHONE, Vector2(730.0, 411.0)]:
+		var cells := _cells(_grid_items([_fixture(1), _fixture(2), _fixture(3)], vp))
+		assert_eq(cells.size(), 3, "a narrow hub lost a fixture at %s" % vp)
+		for i in range(cells.size()):
+			var rect: Rect2 = cells[i]["rect"]
+			assert_eq(rect.position.x, LeagueReportCompact.GRID_EDGE,
+				"a narrow hub cell left the single column at %s" % vp)
+			if i > 0:
+				assert_gt(rect.position.y, (cells[i - 1]["rect"] as Rect2).position.y,
+					"two narrow hub cells share a line at %s" % vp)
+
+
+func test_a_played_hub_row_is_a_compact_score_line() -> void:
+	var items := _grid_items([_fixture(1, true)], DESKTOP)
+	var cells := _cells(items)
+	assert_eq(cells.size(), 1, "the played fixture lost its hub row")
+	assert_true(bool(cells[0].get("compact", false)), "a played hub row still asks for event columns")
+	assert_eq((cells[0]["rect"] as Rect2).size.y, LeagueReportCompact.COMPACT_H,
+		"a played hub row is taller than one score line")
+	strip.position = Vector2.ZERO
+	strip.size = DESKTOP
+	strip.settle(items)
+	assert_eq(strip._cards.size(), 1, "the played row drew no compact card")
+	var card := strip._cards[0] as PlanCompactCard
+	assert_true(card.visible, "the compact score card was left hidden")
+	assert_eq(card._home.text, "Home 1", "the compact row lost the home club")
+	assert_eq(card._away.text, "Away 1", "the compact row lost the away club")
+	assert_true(card._score.text.contains("2") and card._score.text.contains("1"),
+		"the compact row lost its score: %s" % card._score.text)
+	for child in card.get_children():
+		assert_false(child is ResultMark, "a compact hub row still carries an event mark")
+	var zones := strip.name_zones()
+	assert_eq(zones.size(), 2, "the compact row lost its club name zones")
+	for zone in zones:
+		assert_gt((zone["rect"] as Rect2).size.x, 0.0, "a compact name zone has no width")
+
+
+func test_a_played_hub_row_keeps_its_match_door() -> void:
+	var played := _fixture(1, true)
+	var cells := _cells(_grid_items([played], DESKTOP))
+	assert_eq(str(cells[0]["id"]), "fixture:" + str(played["id"]),
+		"a compact hub row lost its match door")
+
+
+func test_a_phone_compact_hub_row_meets_the_tap_floor() -> void:
+	var cells := _cells(_grid_items([_fixture(1, true)], PHONE, true))
+	assert_gte((cells[0]["rect"] as Rect2).size.y, UiChrome.TAP_H,
+		"a phone compact score line is under a finger")
+
+
+func test_a_wide_hub_keeps_each_toggle_inside_its_cell() -> void:
+	var items := _grid_items([_fixture(1), _fixture(2)], DESKTOP)
+	var cells := _cells(items)
+	var chip_at := 0
+	for item in items:
+		if str(item.get("kind", "")) != "chip":
+			continue
+		var cell: Rect2 = cells[chip_at]["rect"]
+		var chip: Rect2 = item["rect"]
+		assert_true(cell.encloses(chip), "a wide AUTO/WATCH toggle left its own cell")
+		chip_at += 1
+	assert_eq(chip_at, 2, "a wide cell lost its AUTO/WATCH toggle")
+
+
+func test_a_competition_head_restarts_the_hub_grid() -> void:
+	var plan: Array = [_fixture(1), _fixture(2)]
+	plan[0]["competition_id"] = "PL"
+	plan[1]["competition_id"] = "LL"
+	var items := _grid_items(plan, DESKTOP)
+	var head := Rect2()
+	for item in items:
+		if str(item.get("kind", "")) == "league_head":
+			head = item["rect"]
+	assert_eq(head.position.x, 24.0, "the hub head left the sheet margin")
+	assert_almost_eq(head.size.x, DESKTOP.x - 48.0, 0.01, "the hub head is not full width")
+	var cells := _cells(items)
+	assert_eq((cells[1]["rect"] as Rect2).position.x, LeagueReportCompact.GRID_EDGE,
+		"the second league did not restart the hub grid")
+	assert_gte((cells[1]["rect"] as Rect2).position.y, head.end.y,
+		"a hub fixture climbed over its competition head")
+
+
 func test_the_strip_paints_nothing_by_hand() -> void:
 	for path in ["res://ui/components/plan_row.gd", "res://ui/components/plan_chip.gd",
-			"res://ui/components/result_mark.gd", "res://scripts/ui/plan_row_strip.gd"]:
+			"res://ui/components/result_mark.gd", "res://scripts/ui/plan_row_strip.gd",
+			"res://scripts/ui/plan_compact_card.gd"]:
 		var text := FileAccess.get_file_as_string(path)
 		assert_false(text.is_empty(), "%s did not load" % path)
 		assert_eq(text.find("func _draw("), -1, "%s still owns a _draw" % path)

@@ -1,0 +1,66 @@
+class_name PlanCompactCard
+extends Panel
+
+const NAME_SIZE := 13
+const SCORE_SIZE := 13
+
+var _home_club := ""
+var _away_club := ""
+
+var _home: Label = null
+var _score: Label = null
+var _away: Label = null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	var box := UiTheme.box(&"Panel", &"panel")
+	if box != null:
+		box.set_corner_radius_all(6)
+		add_theme_stylebox_override("panel", box)
+	_home = LeafText.label("Home", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_home.add_theme_color_override("font_color", UiTheme.color(&"text"))
+	add_child(_home)
+	_score = LeafText.label("Score", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_score.add_theme_color_override("font_color", UiTheme.color(&"text"))
+	add_child(_score)
+	_away = LeafText.label("Away", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_away.add_theme_color_override("font_color", UiTheme.color(&"text"))
+	add_child(_away)
+
+
+func show_result(fx: Dictionary) -> void:
+	_home_club = str(fx.get("home_club_id", ""))
+	_away_club = str(fx.get("away_club_id", ""))
+	var bold := UiTheme.bold()
+	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold)
+	var base: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
+	_home.text = str((place["home"] as Dictionary)["text"])
+	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), NAME_SIZE,
+		float((place["home"] as Dictionary)["w"]))
+	_home.visible = true
+	_away.text = str((place["away"] as Dictionary)["text"])
+	var away_w: float = InterestNames.width(bold, _away.text, NAME_SIZE)
+	LeafText.place(_away, Vector2(float((place["away"] as Dictionary)["right"]) - away_w, base),
+		NAME_SIZE, away_w + 2.0)
+	_away.visible = true
+	_score.text = str((place["score"] as Dictionary)["text"])
+	var score_w: float = InterestNames.width(bold, _score.text, SCORE_SIZE)
+	LeafText.place(_score, Vector2(float((place["score"] as Dictionary)["x"]) - score_w * 0.5,
+		base), SCORE_SIZE, score_w + 4.0)
+	_score.visible = true
+
+
+func set_ink(side: String, ink: Color) -> void:
+	var label: Label = _home if side == "home" else _away
+	label.add_theme_color_override("font_color", ink)
+
+
+func name_zones() -> Array:
+	var out: Array = []
+	for pair in [[_home_club, _home], [_away_club, _away]]:
+		var zone := ResultLabels.name_zone(str(pair[0]), pair[1] as Label)
+		if not zone.is_empty():
+			out.append(zone)
+	return out

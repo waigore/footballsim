@@ -167,6 +167,7 @@ screens:
   - scripts/ui/leaf_text.gd
   - scripts/ui/chip_pill.gd
   - scripts/ui/plan_row_strip.gd
+  - scripts/ui/plan_compact_card.gd
   - scripts/ui/pinned_strip.gd
   - ui/components/plan_row.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
