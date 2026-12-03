@@ -116,6 +116,8 @@ static func press(screen, id: String) -> void:
 		return
 	if LeagueMarketDoors.press(screen, id):
 		return
+	if LeagueJobDoors.press(screen, id):
+		return
 	if id.begins_with("match:"):
 		screen.pages.show_report(id.substr(6))
 	elif id.begins_with("goal:"):

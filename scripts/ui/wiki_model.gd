@@ -18,7 +18,9 @@ static func has_page(page: String, id: String) -> bool:
 		return id != "" and LeagueCup.is_cup(id)
 	if page == LEAGUE:
 		return id == "" or PLCompetitions.exists(id)
-	if page == TEAM or page == MANAGER:
+	if page == MANAGER:
+		return not JobPeople.manager(id).is_empty() or not repo().club(id).is_empty()
+	if page == TEAM:
 		return not repo().club(id).is_empty()
 	if page == PLAYER:
 		return not repo().player(id).is_empty()
@@ -43,6 +45,9 @@ static func label(page: String, id: String) -> String:
 	if page == PLAYER:
 		return str(repo().player(id).get("name", id))
 	if page == MANAGER:
+		var manager := JobPeople.manager(id)
+		if not manager.is_empty():
+			return str(manager.get("name", id))
 		return str(ManagerData.profile(id).get("name", id))
 	if page == CUP:
 		return str(repo().competition(id).get("short_name", id)).to_upper()
