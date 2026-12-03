@@ -20,7 +20,8 @@
     "stamina",
     "jobs",
     "league-setup",
-    "uefa-access"
+    "uefa-access",
+    "match-shape"
   ],
   "facts": [
     {
@@ -1144,6 +1145,31 @@
     {
       "id": "C-SETUP-03",
       "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-01",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-02",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-03",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-04",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-05",
+      "owner": "match-shape",
       "cited_by": []
     }
   ]

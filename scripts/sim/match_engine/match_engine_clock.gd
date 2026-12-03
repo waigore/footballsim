@@ -184,6 +184,7 @@ func tick() -> void:
 
 	if not directed or clip_ai:
 		brain.update(DT)
+		MatchShapeConstraints.audit(self, "shape")
 	_move_players(DT)
 	_ball_physics(DT)
 	_ball_interactions(DT)

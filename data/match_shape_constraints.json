@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-SHAPE-01",
+      "text": "The back line holds 8 + 34 x line metres from its own goal (clamped to 2-45), moves 7-10 m for each 0.25 step of line, and a higher line never holds lower.",
+      "tiers": ["A", "B"],
+      "scope": "shape",
+      "owner": "match-shape"
+    },
+    {
+      "id": "C-SHAPE-02",
+      "text": "Against an owned ball outside the defending penalty area, at most one defending outfielder targets a point within 2 m of the carrier.",
+      "tiers": ["A", "B"],
+      "scope": "shape",
+      "owner": "match-shape"
+    },
+    {
+      "id": "C-SHAPE-03",
+      "text": "A defending outfielder other than the presser who is sent goal-side of the ball outside the box targets the ball-to-own-goal line, 2-12 m goal-side of the ball and at least 2 m from the carrier.",
+      "tiers": ["A", "B"],
+      "scope": "shape",
+      "owner": "match-shape"
+    },
+    {
+      "id": "C-SHAPE-04",
+      "text": "Outside the defending penalty area every back who is not the presser or the cover targets a depth within 3 m of the held line, marking included, so the line's spread is at most 6 m.",
+      "tiers": ["A", "B"],
+      "scope": "shape",
+      "owner": "match-shape"
+    },
+    {
+      "id": "C-SHAPE-05",
+      "text": "With the ball in the defensive third the held line stays at least 3 m goal-side of the ball.",
+      "tiers": ["A", "B"],
+      "scope": "shape",
+      "owner": "match-shape"
+    }
+  ]
+}
