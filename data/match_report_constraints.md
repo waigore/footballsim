@@ -124,7 +124,8 @@ predicates; its broken variants produce a counterexample on CI tier 2.
 
 ## Where the rules live
 
-- The report builder: `scripts/sim/league/match_events.gd`.
+- The report builder: `scripts/sim/league/match_events.gd` (the draw lives in
+  `match_event_draw.gd`, the own-goal pass in `match_event_own_goals.gd`).
 - The cup and continental legs that add extra time: `LeagueCupTie.simulate`.
 - The season loop that records the report: `LeagueSeasonSim`.
 - The report store: `scripts/data/league_report.gd`.

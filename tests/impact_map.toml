@@ -3174,7 +3174,7 @@ match = "scripts/sim/shared/fixture_calendar.gd*"
 domain = "league"
 
 [[rules]]
-match = "scripts/sim/league/match_events.gd*"
+match = "scripts/sim/league/match_event*.gd*"
 domain = "match_report_constraints"
 
 # Competition bench budgets feed match setup: the laws suite pins the grants.
@@ -3439,7 +3439,7 @@ match = "tools/formal/availability/**"
 domain = "availability_constraints"
 
 # The match-report constraint domain (#690/#691/#692): the report oracle, its
-# plant loader and the registry. match_events.gd is remapped above.
+# plant loader and the registry. The match_event*.gd split is remapped above.
 [[rules]]
 match = "scripts/sim/league/match_report_*.gd*"
 domain = "match_report_constraints"
