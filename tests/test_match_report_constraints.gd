@@ -119,11 +119,11 @@ func test_the_facade_collects_from_event_and_tie_families() -> void:
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	assert_eq(MatchEvents._second_minute(rng, 90, 90), -1,
+	assert_eq(MatchEventDraw._second_minute(rng, 90, 90), -1,
 		"a first booking at 90' still made room for a red")
-	assert_eq(MatchEvents._second_minute(rng, 40, 63), 63,
+	assert_eq(MatchEventDraw._second_minute(rng, 40, 63), 63,
 		"a later drawn minute was not kept")
-	var rolled := MatchEvents._second_minute(rng, 40, 10)
+	var rolled := MatchEventDraw._second_minute(rng, 40, 10)
 	assert_between(rolled, 41, 90, "a too-early draw did not roll a later minute")
 
 

@@ -156,7 +156,7 @@ func test_empty_sides_and_zero_weights_are_safe() -> void:
 		"an empty side kept a score the report cannot attribute")
 	assert_eq(MatchEvents.side(1, "gw07-X-Y", "X", _xi(), 0).size() >= 0, true, "zero goals broke the report")
 	var rng := RandomNumberGenerator.new()
-	assert_true(MatchEvents.pick([], MatchEvents.GOAL_SHARE, "sho", rng).is_empty(),
+	assert_true(MatchEventDraw.pick([], MatchEvents.GOAL_SHARE, "sho", rng).is_empty(),
 		"an empty XI returned a scorer")
 
 
@@ -165,7 +165,7 @@ func test_a_goal_after_the_side_has_left_is_drawn_earlier() -> void:
 	var out: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	MatchEvents._draw_goal(rng, "fx-short", "X", xi, {"p1": 10}, 55, false, out)
+	MatchEventDraw._draw_goal(rng, "fx-short", "X", xi, {"p1": 10}, 55, false, out)
 	var goals := MatchEvents.scored(out, "X")
 	assert_eq(goals, 1, "a lone striker who left at 10' still had a goal at 55'")
 	for e in out:
