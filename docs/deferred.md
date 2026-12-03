@@ -28,39 +28,39 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Weather on both scoreline paths | `fixture_conditions.gd` |
 | Fixture yielding; auto own goals | `fixture_scheduler.gd`; DR-20261203-03..04 |
 | Stamina law: one carried condition | DR-20261203-05 |
+| New League nation floors + setup constraints | `league_floors.gd`; DR-20261203-10 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | UEFA live coefficients | DR-20261203-09; access, EPS and pots move with results; #1016–#1022 |
-| 2 | Painted cup bracket tree | UX Cups "ahead"; `league_cup_bracket.gd` draws columns, not a tree |
-| 3 | Native match hot loop | DR-20261123-02; GDScript |
+| 1 | Painted cup bracket tree | UX Cups "ahead"; `league_cup_bracket.gd` draws columns, not a tree |
+| 2 | Native match hot loop | DR-20261123-02; GDScript |
 
 Draw reveal is live (`league_cup_draw_sheet.gd`); wiki "Ahead" is stale.
 
 ## In flight (not ranked)
 
-- Managerial job market: PR #1035; DR-20261203-06..07.
-- Dutch pyramid + nacompetitie: PR #1038; DR-20261203-08.
+- Managerial job market: PR #1035; DR-20261203-06..07 (#1039 rides it).
+- Dutch pyramid + nacompetitie: PR #1038; DR-20261203-08 (#1046 rides it).
+- UEFA live coefficients: PR #1040; DR-20261203-09.
 
 ## Next pick
 
-**UEFA live coefficients** (DR-20261203-09; #1016) after the in-flight PRs land.
+**Painted cup bracket tree** while the open feature PRs land.
 
 ## Out of scope
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D:
   Match Out.
-- Training, live data, mid-season seed refresh, development:
-  Season Out; DR-20261128-25..30 (coefficient roll leaves this list:
-  DR-20261203-09).
+- Training, live data, mid-season seed refresh, development: Season Out;
+  DR-20261128-25..30, DR-20261203-09.
 - Licensed data past ENG/ESP/GER/ITA; Serie C, Primera Federación,
   ITA Relegation: Out; DR-20261123-01..28-33, 28-18.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
-- Concussion subs, extra injury stoppage, penalty retakes
-  (encroachment, keeper movement): Out; DR-20261122-05, 20261201-08.
+- Concussion subs, extra injury stoppage, penalty retakes: Out;
+  DR-20261122-05, 20261201-08.
 - Match HUD under the non-match type rule: DR-20261124-03.
 - Serious foul play, violent conduct: Fouls Out;
   `docs/fouls-constraints.md`.
