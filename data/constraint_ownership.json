@@ -17,7 +17,8 @@
     "added-time",
     "fouls",
     "conditions",
-    "stamina"
+    "stamina",
+    "jobs"
   ],
   "facts": [
     {
@@ -1026,6 +1027,51 @@
     {
       "id": "C-STAM-08",
       "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-01",
+      "owner": "jobs",
+      "cited_by": ["lineup"]
+    },
+    {
+      "id": "C-JOB-02",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-03",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-04",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-05",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-06",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-07",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-08",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-09",
+      "owner": "jobs",
       "cited_by": []
     }
   ]

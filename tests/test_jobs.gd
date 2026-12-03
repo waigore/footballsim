@@ -1,0 +1,278 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_jobs_1015")
+var CACHE_DIR := TestScratch.dir("cache_jobs_1015")
+const SEED := 1015
+const PRISTINE := "jobs_pristine.sqlite"
+
+var opened: Array = []
+var pristine_ready := false
+
+
+class FakeScreen:
+	var season: LeagueSeason = null
+	var touch := false
+	var job_id := ""
+
+
+func before_all() -> void:
+	JobsConstraints.assert_on_breach = false
+	ConstraintOracles.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_jobs_pristine", "generated", "fixture_days", SEED,
+		["PL"], false)
+	assert_not_null(built, "the jobs pristine season was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
+	built.close()
+	pristine_ready = true
+
+
+func after_all() -> void:
+	JobsConstraints.assert_on_breach = false
+	ConstraintOracles.assert_on_breach = true
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	assert_true(pristine_ready, "the jobs pristine season was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _club(season: LeagueSeason, index: int = 0) -> String:
+	return str(season.save.actives[0]) if index < 0 else str(
+		TeamData.team_ids(str(season.save.actives[0]))[index])
+
+
+func test_bootstrap_seats_every_active_club_and_freezes_the_persona() -> void:
+	var season := _fresh("bootstrap")
+	var clubs := JobBootstrap.active_clubs(season.save)
+	assert_gte(clubs.size(), 20, "the bootstrap did not see the active clubs")
+	for raw in clubs:
+		var club: Dictionary = raw
+		var club_id := str(club.get("id", ""))
+		var seat := JobSeat.row(club_id)
+		assert_false(seat.is_empty(), "%s has no seat" % club_id)
+		assert_eq(str(seat.get("state", "")), JobSeat.SEATED, "%s did not start seated" % club_id)
+		var manager := JobPeople.manager(str(seat.get("manager_id", "")))
+		assert_eq(str(manager.get("status", "")), "employed", "%s manager is not employed" % club_id)
+		assert_true(str(manager.get("manager_id", "")).begins_with("MGR-"),
+			"%s manager id is not opaque" % club_id)
+		assert_gte(JobPeople.active_contracts(str(manager.get("manager_id", ""))).size(), 1,
+			"%s manager has no contract" % club_id)
+		assert_false(JobPeople.live_spell(str(manager.get("manager_id", ""))).is_empty(),
+			"%s manager has no spell" % club_id)
+		var frozen := ManagerData.profile(club_id)
+		var persona := JobPersona.profile(club_id)
+		for key in ["reactive", "stubborn", "risk", "patience", "sub_style"]:
+			assert_between(absf(float(persona[key]) - float(frozen[key])), 0.0, 0.0001,
+				"%s persona drifted on %s" % [club_id, key])
+		assert_eq(str(persona.get("preferred_formation", "")),
+			str(frozen.get("preferred_formation", "")), "%s shape drifted" % club_id)
+	assert_gte(JobPeople.count_unemployed(), 4, "the bootstrap seeded no unemployed pool")
+
+
+func test_sack_opens_a_vacancy_with_a_caretaker_and_closes_the_old_spell() -> void:
+	var season := _fresh("sack")
+	var club_id := _club(season)
+	var seat := JobSeat.row(club_id)
+	var old := str(seat.get("manager_id", ""))
+	var out := JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	assert_true(bool(out.get("ok", false)), "the sack was refused")
+	var after := JobSeat.row(club_id)
+	assert_eq(str(after.get("state", "")), JobSeat.VACANT, "the seat did not empty")
+	assert_ne(str(after.get("caretaker_id", "")), "", "the vacancy has no caretaker")
+	assert_eq(str(JobPeople.manager(str(after.get("caretaker_id", ""))).get("status", "")),
+		"caretaker", "the caretaker carries the wrong status")
+	assert_eq(str(JobPeople.manager(old).get("status", "")), "unemployed", "the old manager stayed employed")
+	assert_true(JobPeople.live_spell(old).is_empty(), "the old spell stayed live")
+	var search := JobSeat.search_row(club_id)
+	assert_eq(str(search.get("state", "")), JobSeat.SEARCHING, "the search did not open")
+	var ledger := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_ledger WHERE kind = 'management' AND club_id = ?;",
+		[club_id])
+	assert_gte(int(ledger.get("n", 0)), 1, "the severance did not post")
+
+
+func test_appoint_clears_the_vacancy_and_stops_the_search() -> void:
+	var season := _fresh("appoint")
+	var club_id := _club(season, 1)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var pick := JobSearch.pick_top(club_id, season.save.current_date())
+	assert_false(pick.is_empty(), "the vacancy drew no shortlist")
+	var manager_id := str(pick.get("manager_id", ""))
+	var out := JobAppoint.appoint(season.save, club_id, manager_id,
+		season.save.current_date(), {"god": true})
+	assert_true(bool(out.get("ok", false)), "the appointment was refused: %s" % str(out))
+	var seat := JobSeat.row(club_id)
+	assert_eq(str(seat.get("state", "")), JobSeat.SEATED, "the seat stayed vacant")
+	assert_eq(str(seat.get("manager_id", "")), manager_id, "the wrong man took the seat")
+	assert_eq(str(seat.get("caretaker_id", "")), "", "the caretaker stayed")
+	var search := JobSeat.search_row(club_id)
+	assert_ne(str(search.get("state", "")), JobSeat.SEARCHING, "the search stayed open")
+	assert_eq(JobPeople.active_contracts(manager_id).size(), 1, "the manager holds two contracts")
+	assert_eq(str(JobPeople.manager(manager_id).get("status", "")), "employed",
+		"the new manager is not employed")
+
+
+func test_a_block_stops_appointment_until_it_is_cleared() -> void:
+	var season := _fresh("block")
+	var club_id := _club(season, 2)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var pick := JobSearch.pick_top(club_id, season.save.current_date())
+	var manager_id := str(pick.get("manager_id", ""))
+	assert_ne(manager_id, "", "the search drew no candidate")
+	var date := season.save.current_date()
+	JobAppoint.block(club_id, manager_id, date, true)
+	var refused := JobAppoint.appoint(season.save, club_id, manager_id, date, {"god": true})
+	assert_false(bool(refused.get("ok", true)), "a blocked manager was appointed")
+	assert_eq(str(refused.get("reason", "")), "blocked", "the refusal named another reason")
+	JobAppoint.block(club_id, manager_id, date, false)
+	var allowed := JobAppoint.appoint(season.save, club_id, manager_id, date, {"god": true})
+	assert_true(bool(allowed.get("ok", false)), "the cleared block still refused")
+
+
+func test_a_poach_posts_compensation_and_vacates_the_old_club() -> void:
+	var season := _fresh("poach")
+	var target := _club(season, 3)
+	var source := _club(season, 4)
+	var date := season.save.current_date()
+	JobAppoint.sack(season.save, target, date, "performance")
+	var poached := str(JobSeat.row(source).get("manager_id", ""))
+	var target_cash := MarketFinance.cash(target)
+	var source_cash := MarketFinance.cash(source)
+	var out := JobAppoint.appoint(season.save, target, poached, date, {})
+	assert_true(bool(out.get("ok", false)), "the poach was refused: %s" % str(out))
+	var compensation := int(out.get("compensation", 0))
+	assert_gt(compensation, 0, "the poach carried no compensation")
+	assert_eq(MarketFinance.cash(target), target_cash - compensation, "the buyer did not pay")
+	assert_eq(MarketFinance.cash(source), source_cash + compensation, "the seller was not paid")
+	var old := JobSeat.row(source)
+	assert_eq(str(old.get("state", "")), JobSeat.VACANT, "the poached club kept its man")
+	assert_ne(str(old.get("caretaker_id", "")), "", "the poached club has no caretaker")
+	assert_eq(JobPeople.active_contracts(poached).size(), 1, "the poached manager kept two contracts")
+
+
+func test_stats_accrue_once_to_the_stamped_manager() -> void:
+	var season := _fresh("accrue")
+	var fx: Dictionary = season.record.fixtures.pending_upto(
+		season.save.current_date())[0]
+	var fixture_id := str(fx.get("id", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	JobCareer.stamp(fixture_id, home, away)
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE id = ?;", [fixture_id])
+	var home_manager := str(JobSeat.current_id(home))
+	var before := int(JobPeople.career(home_manager).get("games", 0))
+	JobCareer.accrue(fixture_id, home, away, 2, 1, "")
+	JobCareer.accrue(fixture_id, home, away, 2, 1, "")
+	assert_eq(int(JobPeople.career(home_manager).get("games", 0)), before + 1,
+		"the fixture accrued twice")
+	var stat := PLDatabase.row(
+		"SELECT * FROM job_fixture_stat WHERE fixture_id = ? AND club_id = ?;",
+		[fixture_id, home])
+	assert_eq(str(stat.get("manager_id", "")), home_manager, "the stat named another manager")
+	assert_eq(str(stat.get("result", "")), "W", "the win was not recorded")
+	assert_eq(int(stat.get("points", 0)), 3, "the win did not pay three points")
+
+
+func test_forfeits_accrue_and_double_voids_do_not() -> void:
+	var season := _fresh("void")
+	var fx: Dictionary = season.record.fixtures.pending_upto(
+		season.save.current_date())[0]
+	var fixture_id := str(fx.get("id", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	JobCareer.stamp(fixture_id, home, away)
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE id = ?;", [fixture_id])
+	JobCareer.accrue(fixture_id, home, away, 0, 0, MatchFloor.REASON_BOTH)
+	assert_true(PLDatabase.row(
+		"SELECT fixture_id FROM job_fixture_stat WHERE fixture_id = ?;", [fixture_id]).is_empty(),
+		"a double void accrued a stat")
+	JobCareer.accrue(fixture_id, home, away, 3, 0, MatchFloor.REASON_SIDE)
+	assert_eq(PLDatabase.rows(
+		"SELECT fixture_id FROM job_fixture_stat WHERE fixture_id = ?;", [fixture_id]).size(), 2,
+		"the forfeit did not accrue both sides")
+
+
+func test_a_retirement_marks_the_manager_and_replaces_a_seated_man() -> void:
+	var season := _fresh("retire")
+	var club_id := _club(season, 5)
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	JobPeople.update(manager_id, {"date_of_birth": "1940-01-01"})
+	var retired := JobRetire.retire_age(season.save, season.save.current_date())
+	assert_gte(retired, 1, "the oldest manager did not retire")
+	assert_eq(str(JobPeople.manager(manager_id).get("status", "")), "retired",
+		"the retired manager kept another status")
+	var seat := JobSeat.row(club_id)
+	assert_eq(str(seat.get("state", "")), JobSeat.VACANT, "the retired manager kept the seat")
+	assert_ne(str(seat.get("caretaker_id", "")), "", "the vacant seat has no caretaker")
+
+
+func test_the_daily_tick_eventually_appoints_a_search() -> void:
+	var season := _fresh("tick")
+	var club_id := _club(season, 7)
+	var date := season.save.current_date()
+	JobAppoint.sack(season.save, club_id, date, "performance")
+	PLDatabase.execute(
+		"UPDATE club_seat SET desperation = 200, cooldown_until = '' WHERE club_id = ?;",
+		[club_id])
+	var seated := false
+	for i in range(60):
+		var day := FixtureCalendar.add_days(date, i + 1)
+		JobTick.advance(season.save, FixtureCalendar.add_days(date, i), day)
+		if str(JobSeat.row(club_id).get("state", "")) == JobSeat.SEATED:
+			seated = true
+			break
+	assert_true(seated, "sixty daily ticks never filled the vacancy")
+	for row in PLDatabase.rows(
+			"SELECT manager_id FROM manager_contract WHERE status = 'active' "
+			+ "GROUP BY manager_id HAVING COUNT(DISTINCT club_id) > 1;"):
+		assert_true(false, "%s ended the tick with two contracts" % str(row.get("manager_id", "")))
+
+
+func test_the_hub_and_episode_views_build() -> void:
+	var season := _fresh("views")
+	var club_id := _club(season, 6)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var screen := FakeScreen.new()
+	screen.season = season
+	var hub := JobView.hub(screen)
+	assert_gte((hub.get("vacancies", []) as Array).size(), 1, "the hub hid the vacancy")
+	assert_false((hub.get("unemployed", []) as Array).is_empty(), "the hub hid the pool")
+	var episode_id := str((hub.get("vacancies", []) as Array)[0].get("episode", ""))
+	assert_ne(episode_id, "", "the vacancy has no episode")
+	screen.job_id = episode_id
+	var episode := JobView.episode(screen)
+	assert_false(bool(episode.get("empty", true)), "the episode did not open")
+	assert_false((episode.get("candidates", []) as Array).is_empty(),
+		"the episode hid the shortlist")
+
+
+func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
+	var season := _fresh("oracle")
+	var report := JobsConstraints.scan("world", {})
+	assert_true(bool(report.get("ok", false)),
+		"a clean season reported %s" % JSON.stringify(report.get("breaches")))
+	assert_eq(int(report.get("checked", 0)), 9, "the scan did not run every predicate")
+	var unknown := JobsConstraints.scan("moon", {})
+	assert_false(bool(unknown.get("ok", true)), "an unknown scope passed")

@@ -103,17 +103,18 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 
 static func choose(team: Dictionary, competition_id: String = "", stage: String = "") -> Dictionary:
 	_conditions_loaded = false
+	var profile := JobPersona.profile(str(team.get("id", "")))
 	var chosen_now := str(team.get("formation", TeamData.DEFAULT_FORMATION))
-	var preferred := str(team.get("preferred_formation", ""))
+	var preferred := str(profile.get("preferred_formation", ""))
 	if preferred == "" or not TeamData.is_catalogue(preferred):
 		preferred = chosen_now
-	var second := str(team.get("second_formation", ""))
+	var second := str(profile.get("second_formation", ""))
 	if second == "" or not TeamData.is_catalogue(second) or second == preferred:
 		return {"chosen": preferred, "xi": pick_in(team, preferred, competition_id, stage)}
 	var preferred_xi := pick_in(team, preferred, competition_id, stage)
 	var second_xi := pick_in(team, second, competition_id, stage)
 	var gap := shirt_score_sum(second_xi) - shirt_score_sum(preferred_xi)
-	if gap <= stubbornness_bar(ManagerData.profile(str(team.get("id", "")))):
+	if gap <= stubbornness_bar(profile):
 		return {"chosen": preferred, "xi": preferred_xi}
 	return {"chosen": second, "xi": second_xi}
 

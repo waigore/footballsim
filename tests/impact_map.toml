@@ -1348,6 +1348,47 @@ suites = [
   "test_squad_list.gd",
 ]
 
+# Managerial job market (parent #1015): the jobs package, its registry and the
+# surfaces that read the seat. Kept ahead of the broad league wildcards.
+[domains.jobs]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+  "test_managers.gd",
+  "test_league_season.gd",
+  "test_season_rollover.gd",
+  "test_wiki_model.gd",
+  "test_market_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/**"
+domain = "jobs"
+
+[[rules]]
+match = "scripts/ui/league_job*.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "scripts/ui/wiki_manager.gd*"
+domain = "jobs"
+
+[[rules]]
+match = "data/jobs_*"
+domain = "jobs"
+
+[[rules]]
+match = "tools/check_jobs_constraints.py"
+domain = "jobs"
+
+[[rules]]
+match = "tools/formal/jobs/**"
+domain = "jobs"
+
+[[rules]]
+match = "tests/test_jobs*.gd*"
+domain = "jobs"
+
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
 # keeper, the engine reads it from the slot, and a stand-in takes the gloves.
 # These files ride the lean domains whose suites actually exercise them, ahead

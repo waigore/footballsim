@@ -145,7 +145,7 @@ static func _selection(team: Dictionary, competition_id: String, stage: String) 
 	else:
 		var second_xi := StrongestXI.pick_in(team, second, competition_id, stage)
 		var gap := StrongestXI.shirt_score_sum(second_xi) - StrongestXI.shirt_score_sum(preferred_xi)
-		var bar := StrongestXI.stubbornness_bar(ManagerData.profile(str(team.get("id", ""))))
+		var bar := StrongestXI.stubbornness_bar(JobPersona.profile(str(team.get("id", ""))))
 		if chosen == preferred and gap > bar:
 			found.append(breach(ID_PREFERRED, "the preferred shape stayed though %d clears %d" % [gap, bar]))
 		elif chosen != preferred and gap <= bar:
@@ -153,7 +153,7 @@ static func _selection(team: Dictionary, competition_id: String, stage: String) 
 	var again := StrongestXI.choose(team, competition_id, stage)
 	if str(again.get("chosen", "")) != chosen:
 		found.append(breach(ID_PURE, "two picks of the same squad chose different shapes"))
-	if str(Tactics.from_team(team, ManagerData.profile(str(team.get("id", "")))).formation) != str(team.get("formation", "")):
+	if str(Tactics.from_team(team, JobPersona.profile(str(team.get("id", "")))).formation) != str(team.get("formation", "")):
 		found.append(breach(ID_ONE_SHAPE, "the engine would field a shape the club row does not carry"))
 	return found
 
