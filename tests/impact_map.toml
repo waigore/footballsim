@@ -2735,6 +2735,13 @@ domain = "market_arrears"
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
 
+# The repository's per-competition table read (#1016) sorts a continental
+# table by the Article 18 chain, so an edit there rides the Europe suites, not
+# the broad pl_data seed group. Ahead of the scripts/data/** catch-all.
+[[rules]]
+match = "scripts/data/pl_repository_season.gd*"
+domain = "europe"
+
 # Save schema and migrate stay on the small save domain so a market table bump
 # (shed / event) does not pull the knockout suite set past the tier-1 budget.
 [[rules]]
