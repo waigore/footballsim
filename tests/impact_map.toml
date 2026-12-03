@@ -1367,6 +1367,61 @@ suites = [
 match = "scripts/sim/jobs/**"
 domain = "jobs"
 
+# The encyclopedia now keys the manager page by the man, not the club, and the
+# club page carries the seat chip. Those edits ride the page suites that press
+# them rather than the whole wiki pack; the render/season pages do not read the
+# seat.
+[domains.jobs_wiki]
+suites = [
+  "test_wiki_model.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_entry.gd",
+  "test_ui_wiki_body.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/wiki_model.gd*"
+domain = "jobs_wiki"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "jobs_wiki"
+
+# The left rail gained the JOBS row and the icon resolver reads the new asset.
+# That is rail chrome only: it rides the panel, pose and parity suites rather
+# than the wide market pack.
+[domains.jobs_rail]
+suites = [
+  "test_league_panel_ui.gd",
+  "test_league_ui.gd",
+  "test_league_surface.gd",
+  "test_league_sheets.gd",
+  "test_ux_parity.gd",
+  "test_market_ui.gd",
+  "test_jobs_ui.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_panel_view.gd*"
+domain = "jobs_rail"
+
+# The season sim gained the one job-accrual hook after the auto result lands.
+# That edit rides the settle suite and the jobs suites; it must not drag the
+# goal-clip pack across the tier-1 wall (the clip path does not read the seat).
+[domains.jobs_season_sim]
+suites = [
+  "test_cup_settle.gd",
+  "test_league_season.gd",
+  "test_league_rules.gd",
+  "test_jobs.gd",
+  "test_jobs_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "jobs_season_sim"
+
 # The jobs bridge (#1015) is one hook per engine seam: the daily tick, the
 # fixture stamp and accrual, the persona read behind the XI, lineup, match and
 # copy, the seat fields on the club row, the ledger kind and the rollover step.
