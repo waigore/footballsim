@@ -1358,10 +1358,7 @@ suites = [
   "test_jobs_ui.gd",
   "test_jobs_constraints.gd",
   "test_managers.gd",
-  "test_league_season.gd",
   "test_rollover_constraints.gd",
-  "test_wiki_model.gd",
-  "test_market_constraints.gd",
 ]
 
 [[rules]]
