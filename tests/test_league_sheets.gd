@@ -1150,6 +1150,25 @@ func test_an_own_goal_is_credited_to_the_side_that_gained_it() -> void:
 		"a normal goal took an own-goal mark")
 
 
+func test_a_flagged_own_goal_reads_as_an_own_goal_on_the_report() -> void:
+	var fixture := _fixture(1)
+	var report := {"fixture": fixture, "events": [
+		{"id": 1, "minute": 12, "kind": "goal", "club_id": "A1", "player_name": "D. Back",
+			"own_goal": true},
+		{"id": 2, "minute": 30, "kind": "goal", "club_id": "A1", "player_name": "Y. Pino"},
+	]}
+	var sides: Dictionary = LeagueRoundup.sides(report)
+	assert_eq((sides["home"] as Array).size(), 2, "the flagged own goal left the gaining side")
+	assert_eq((sides["away"] as Array).size(), 0, "the flagged own goal took the conceding side")
+	assert_eq(LeagueRoundup.line((sides["home"] as Array)[0]), "12' D. Back (OG)",
+		"a flagged own goal lost its mark")
+	assert_eq(LeagueRoundup.line((sides["home"] as Array)[1]), "30' Y. Pino",
+		"a normal goal took an own-goal mark")
+	assert_true(LeagueRoundup.is_own_goal({"kind": "goal", "own_goal": true}),
+		"a flagged goal did not read as an own goal")
+	assert_eq(LeagueRoundup.goals(report).size(), 2, "an own goal stopped counting as a goal")
+
+
 func test_a_penalty_goal_is_marked_on_its_scorer() -> void:
 	var fixture := _fixture(1)
 	assert_eq(LeagueRoundup.line({"minute": 12, "club_id": "A1",

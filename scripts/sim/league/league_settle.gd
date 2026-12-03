@@ -15,7 +15,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			continue
 		var kind := str(e.get("kind", ""))
 		if kind == "goal":
-			lines[id]["goals"] += 1
+			if not bool(e.get("own_goal", false)):
+				lines[id]["goals"] += 1
 		elif kind == "assist":
 			lines[id]["assists"] += 1
 		elif kind == "yellow":

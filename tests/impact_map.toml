@@ -1226,6 +1226,19 @@ suites = [
   "test_touch_flow.gd",
 ]
 
+# The player page's match-by-match log: the log itself, the page data through
+# the model, the body and render shells that lay it out and the attribute sheet
+# that calls the page directly. Narrow so a log-row edit does not pull the whole
+# encyclopedia group past the tier-1 five minutes.
+[domains.wiki_player_log]
+suites = [
+  "test_wiki_player_log.gd",
+  "test_wiki_model.gd",
+  "test_wiki_render.gd",
+  "test_ui_wiki_body.gd",
+  "test_attr_view.gd",
+]
+
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
 [domains.wiki_host]
 suites = [
@@ -1283,6 +1296,27 @@ suites = [
 [domains.position_race]
 suites = [
   "test_position_race.gd",
+]
+
+# The season ledger's reads (#1001): a table, a club record, fixtures, the
+# player line and a player's match-by-match events. Its own suites so a ledger
+# edit stays off the forty-suite league group.
+[domains.season_ledger]
+suites = [
+  "test_form_guide.gd",
+  "test_german_relegation.gd",
+  "test_league_season.gd",
+  "test_position_race.gd",
+  "test_wiki_player_log.gd",
+]
+
+# The goal-clip writer (#1001): goal rows off an event list and the engine's
+# own goal cards. Narrower than goal_clips, which also owns the clip pack.
+[domains.highlights_write]
+suites = [
+  "test_goal_highlights.gd",
+  "test_match_laws.gd",
+  "test_match_report_fuzz.gd",
 ]
 
 # The market's league surfaces (#452/#453): their own sheets, the navigation
@@ -1460,6 +1494,42 @@ domain = "lineup_constraints"
 [[rules]]
 match = "scripts/sim/league/lineup_*.gd*"
 domain = "lineup_constraints"
+
+# The league settle module wires its own event build: the league season, rules
+# and clip suites prove it, ahead of the cup_settle group (#597) so a league
+# settle edit does not drag the cup group into tier 1.
+[[rules]]
+match = "scripts/sim/league/league_settle.gd*"
+domain = "league_settle"
+
+# The season sim's settle edits ride the same lean settle group: the sim only
+# wires the event build, and the cup group stays off tier 1 (#597).
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "league_settle"
+
+# A save column added by the migration (#930): the save suites own the schema,
+# ahead of the floor block so a column bump stays on the small save domain.
+[[rules]]
+match = "scripts/data/league_save_migrate.gd*"
+domain = "save"
+
+# Report-row readers (#653): the cup/UEFA/Europe suites own them, ahead of the
+# floor block.
+[[rules]]
+match = "scripts/data/league_report.gd*"
+domain = "knockout_constraints"
+
+# The league settle group: the season, rules and clip suites that settle a
+# season through the wired event build. Narrow so a settle edit does not pull
+# the cup or floor groups past the tier-1 five minutes.
+[domains.league_settle]
+suites = [
+  "test_league_rules.gd",
+  "test_league_season.gd",
+  "test_cup_settle.gd",
+  "test_goal_highlights.gd",
+]
 
 # The seven-player floor (#856): the shared rule, the league gate and the engine
 # abandon. Before the league_* / match_engine catch-alls so a floor edit runs
@@ -2523,6 +2593,13 @@ domain = "save"
 [[rules]]
 match = "scripts/sim/league/league_relegation.gd*"
 domain = "relegation_conditions"
+
+# The goal-clip writer (#1001). Before the league_*.gd* catch-all so an edit to
+# how a report's goals become clip rows stays on its three suites, not the whole
+# season group.
+[[rules]]
+match = "scripts/sim/league/league_highlights.gd*"
+domain = "highlights_write"
 
 [[rules]]
 match = "scripts/sim/league/league_*.gd*"
@@ -3621,6 +3698,13 @@ domain = "interest_constraints"
 match = "scripts/data/league_fixtures.gd*"
 domain = "interest_constraints"
 
+# The season ledger's reads (#1001): the table, club record, fixtures and the
+# player's match-by-match events. Before the scripts/data/league_*.gd* catch-all
+# so a ledger edit runs its five suites instead of the whole season group.
+[[rules]]
+match = "scripts/data/league_ledger.gd*"
+domain = "season_ledger"
+
 # Per-goal report clips (#781): pack, vignette, store and replay — goal_clips
 # so a clip edit never pulls the whole league domain past five minutes.
 [[rules]]
@@ -3643,10 +3727,6 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/data/league_clips.gd*"
-domain = "goal_clips"
-
-[[rules]]
-match = "scripts/sim/league/league_highlights.gd*"
 domain = "goal_clips"
 
 [[rules]]
@@ -3885,6 +3965,12 @@ domain = "league_ui"
 [[rules]]
 match = "ui/components/result_mark.gd*"
 domain = "league_ui"
+
+# The player page's log rows (DR-20261203-04): ahead of wiki_*.gd* so a log
+# edit stays on the player-page suites instead of the whole encyclopedia group.
+[[rules]]
+match = "scripts/ui/wiki_player_log.gd*"
+domain = "wiki_player_log"
 
 # Encyclopedia row, strip and chrome widgets (#514): their own suite and the
 # wiki suites that mount them, ahead of ui/components/** so a widget edit does
