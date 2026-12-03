@@ -1823,11 +1823,12 @@ match = "scripts/sim/shared/league_busy_job.gd*"
 domain = "league_busy"
 
 # The stepped advance the Continue door hands the gate (#875). A scheduling seam,
-# not a rule change; ahead of the broad league_*.gd catch-all so it rides the
-# gate suites inside the tier-1 5 min budget.
+# not a rule change; the advance now also schedules and defers colliding fixtures
+# (#985), so it rides the season_clock set, which carries the busy and chunked
+# suites without the wider UI group.
 [[rules]]
 match = "scripts/sim/league/league_season_advance.gd*"
-domain = "league_busy"
+domain = "season_clock"
 
 # The Continue door hands its advance job to the gate (#875). Kept off the broad
 # league catch-all (42 suites) so a door edit rides the gate suites inside the
