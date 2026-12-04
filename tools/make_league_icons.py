@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 SIZE = 96
 SS = 4  # supersampling factor
 OUT = Path("assets/ui/league")
-ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system")
+ICONS = ("fixtures", "table", "europe", "conmebol", "calendar", "interest", "stats", "system")
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
@@ -114,6 +114,18 @@ def _draw_europe(d: ImageDraw.ImageDraw) -> None:
     d.line([cx - 32 * s, cy * s, cx + 32 * s, cy * s], fill=WHITE, width=6 * s)
     d.ellipse([cx - 14 * s, cy - 32 * s, cx + 14 * s, cy + 32 * s], outline=WHITE, width=6 * s)
     d.arc([cx - 26 * s, cy - 30 * s, cx + 26 * s, cy + 30 * s], 200, 340, fill=WHITE, width=6 * s)
+
+
+def _draw_conmebol(d: ImageDraw.ImageDraw) -> None:
+    """A trophy cup with a low handle bar, unlike the UEFA globe."""
+    s = SS
+    cx = 48 * s
+    d.rounded_rectangle([cx - 24 * s, 20 * s, cx + 24 * s, 58 * s], radius=10 * s,
+                        outline=WHITE, width=7 * s)
+    d.rectangle([cx - 8 * s, 58 * s, cx + 8 * s, 68 * s], fill=WHITE)
+    d.rectangle([cx - 18 * s, 68 * s, cx + 18 * s, 76 * s], fill=WHITE)
+    d.arc([cx - 36 * s, 24 * s, cx - 16 * s, 52 * s], 90, 270, fill=WHITE, width=6 * s)
+    d.arc([cx + 16 * s, 24 * s, cx + 36 * s, 52 * s], 270, 90, fill=WHITE, width=6 * s)
 
 
 def build(name: str) -> Image.Image:

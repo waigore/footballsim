@@ -10,6 +10,7 @@ static func pose_names() -> Dictionary:
 		LeagueScreen.MODE_REPORT: "fixtures", LeagueScreen.MODE_PODIUM: "stats",
 		LeagueScreen.MODE_EUROPE: "europe", LeagueScreen.MODE_EUROPE_STAGE: "europe",
 		LeagueScreen.MODE_EUROPE_DRAW: "europe",
+		LeagueScreen.MODE_CONMEBOL: "conmebol", LeagueScreen.MODE_CONMEBOL_STAGE: "conmebol",
 		LeagueScreen.MODE_CUPS: "cups", LeagueScreen.MODE_CUP: "cups",
 		LeagueScreen.MODE_BRACKET: "cups", LeagueScreen.MODE_CUP_DRAW: "cups",
 		LeagueScreen.MODE_TRANSFERS: "transfers", LeagueScreen.MODE_DEAL: "transfers",
@@ -41,6 +42,10 @@ static func sheets() -> Dictionary:
 			"stage_layer"],
 		LeagueScreen.MODE_EUROPE_DRAW: ["europe_draw", "layout", "", "draw_chrome",
 			"draw_layer"],
+		LeagueScreen.MODE_CONMEBOL: ["conmebol", "hub_layout", "", "draw_hub_chrome",
+			"conmebol_layer"],
+		LeagueScreen.MODE_CONMEBOL_STAGE: ["conmebol", "stage_layout", "", "draw_stage_chrome",
+			"conmebol_layer"],
 		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "", "draw_cups_chrome"],
 		LeagueScreen.MODE_CUP: ["cup", "cup_layout", "", "draw_cup_chrome"],
 		LeagueScreen.MODE_BRACKET: ["bracket", "bracket_layout", "", "draw_chrome"],
@@ -107,6 +112,10 @@ static func build(screen) -> Dictionary:
 		return JobView.pick(screen)
 	if mode == LeagueScreen.MODE_EUROPE:
 		return LeagueEuropeView.hub(screen)
+	if mode == LeagueScreen.MODE_CONMEBOL:
+		return LeagueConmebolView.hub(screen)
+	if mode == LeagueScreen.MODE_CONMEBOL_STAGE:
+		return LeagueConmebolView.stage(screen)
 	if mode == LeagueScreen.MODE_EUROPE_STAGE:
 		return LeagueEuropeView.stage(screen)
 	if mode == LeagueScreen.MODE_EUROPE_DRAW:
