@@ -53,8 +53,8 @@ coefficient roll (DR-20261203-09).
   Match Out.
 - Training, live data, mid-season seed refresh, development: Season Out;
   DR-20261128-25..30.
-- Licensed data past ENG/ESP/GER/ITA/NED; Serie C, Primera Federación,
-  ITA Relegation: Out; DR-20261123-01..28-33, 28-18.
+- Licensed data past ENG/ESP/GER/ITA/NED/BRA/ARG; BR/AR cups, Club World Cup:
+  Out; DR-20261123-01..28-33, 28-18, 20261204-01.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
 - Concussion subs, extra injury stoppage, penalty retakes: Out;
