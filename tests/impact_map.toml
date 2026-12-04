@@ -1798,7 +1798,7 @@ domain = "search"
 
 [[rules]]
 match = "scripts/data/prefs.gd*"
-domain = "search"
+domain = "prefs"
 
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
@@ -4545,6 +4545,20 @@ domain = "pl_data"
 # focus/band helpers and the wiki + season wiring they mount on. One narrow
 # domain so a search edit runs the two search suites and the surfaces that
 # paint the field instead of the whole league season group.
+# The player's stored preferences (#1099 added `ui.search_open` beside the HUD,
+# match-mode and attribute-view keys): the suites that round-trip each key and
+# the sheets and screens that read it. Kept off the search domain, which owns
+# the corpus, because a one-constant edit here belongs with the toggles.
+[domains.prefs]
+suites = [
+  "test_hud_toggle.gd",
+  "test_match_mode.gd",
+  "test_ui_settings_screen.gd",
+  "test_ui_state.gd",
+  "test_menu_nav.gd",
+  "test_ux_parity.gd",
+]
+
 [domains.search]
 suites = [
   "test_entity_search.gd",
