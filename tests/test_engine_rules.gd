@@ -178,6 +178,18 @@ func test_the_whistle_sheet_survives_a_snapshot() -> void:
 	assert_eq(str(other.goal_sheet[0]["scorer"]), str(eng.goal_sheet[0]["scorer"]), "the snapshot renamed the scorer")
 	assert_eq(int(other.goal_sheet[0]["minute"]), 15, "the snapshot lost the goal's minute")
 
+func test_the_snapshot_round_trips_the_whole_match() -> void:
+	var eng := _eng(74)
+	eng.clock = 1234.5
+	eng.half = 2
+	eng.phase = "play"
+	_goal_for(eng, 0)
+	var other := MatchEngine.new(74)
+	other.from_dict(eng.to_dict())
+	assert_eq(JSON.stringify(other.to_dict()), JSON.stringify(eng.to_dict()),
+		"a snapshot round trip changed the match")
+
+
 func test_a_goal_with_no_last_touch_is_still_on_the_sheet() -> void:
 
 
