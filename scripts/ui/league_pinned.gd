@@ -12,7 +12,6 @@ var strip := PinnedStrip.new()
 
 var list: FloorList = null
 
-var _open := false
 var _nation := ""
 
 
@@ -20,6 +19,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(strip)
+	_ensure_list()
+
+
+func _ensure_list() -> FloorList:
+	if list == null:
+		list = FloorList.new()
+		list.name = "FloorList"
+		list.visible = false
+		add_child(list)
+	return list
 
 
 func _process(_delta: float) -> void:
@@ -28,29 +37,26 @@ func _process(_delta: float) -> void:
 	strip.settle(body.pinned, size)
 
 
-func show_list(source: FloorList, nation: String) -> void:
-	if source == null:
+func show_list(item: Dictionary, nation: String) -> void:
+	var target := _ensure_list()
+	if item.is_empty():
 		hide_list()
 		return
-	list = source
 	_nation = nation
-	if list.get_parent() != self:
-		if list.get_parent() != null:
-			list.get_parent().remove_child(list)
-		add_child(list)
-	list.move_to_front()
-	_open = true
+	target.touch = bool(item.get("touch", false))
+	target.set_options(item.get("labels", []), int(item.get("chosen", 0)), item.get("ids", []))
+	target.settle(item.get("rect", Rect2()))
+	target.move_to_front()
 
 
 func hide_list() -> void:
-	_open = false
 	_nation = ""
 	if list != null:
 		list.visible = false
 
 
 func list_open() -> bool:
-	return _open
+	return list != null and list.visible
 
 
 func nation() -> String:
@@ -58,7 +64,7 @@ func nation() -> String:
 
 
 func list_hit(p: Vector2) -> String:
-	if not _open or list == null:
+	if not list_open() or list == null:
 		return ""
 	var found := list.hit_id(p, _nation)
 	if found != "":

@@ -96,32 +96,29 @@ func _match_hud() -> void:
 		scene.prematch.screen.click("kick")
 		await _frames(3)
 	scene.paused = true
-	# The kick click runs a few unpaused frames and the formation drifts by
-	# those sim ticks; the match seed also rolls a randi_range coin for the
-	# kick-off side. Snap team 0 (home) at kickoff and pin the referee walk
-	# and whistle so pitch pixels under the overlay stay SHA-256 stable.
-	scene.engine.setup_kickoff(0, false)
-	var ref = scene.engine.referee
-	ref.pos = scene.engine.CENTER + Vector2(0.0, 2.0)
-	ref.vel = Vector2.ZERO
-	ref.facing = Vector2.RIGHT
-	ref.whistle = 0.0
-	ref.focus = Vector2.ZERO
-	ref.focus_t = 0.0
-	scene.actors.ball_trail.clear()
-	scene.actors.queue_redraw()
 	scene.match_time = 0.0
+	scene.set_process(false)
 	scene.engine.clock = 63.0 * 60.0
+	scene.engine.half = 2
+	scene.engine.teams[0]["dir"] = -1
+	scene.engine.teams[1]["dir"] = 1
 	scene.engine.score[0] = 2
 	scene.engine.score[1] = 1
-	# Kick-off copy is rolled from a pool; pin it so SHA-256 evidence stays stable.
+	scene.engine.setup_kickoff(1, false)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.ball_trail.clear()
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	if scene.hud != null and scene.hud.ticker != null:
-		scene.hud.ticker.label = "KICK OFF"
-		scene.hud.ticker.text = "Manchester City to get us going."
-		scene.hud.ticker.minute = 63
-		scene.hud.ticker.hold = 99.0
-		scene.hud.ticker.ev_id = 0
-		scene.hud.ticker.last_clock = scene.engine.clock
+		var t = scene.hud.ticker
+		t.label = "KICK OFF"
+		t.text = "Manchester City start the second half looking for a way back."
+		t.minute = 63
+		t.hold = 99.0
+		t.ev_id = 9001
+		t.last_clock = scene.engine.clock
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
@@ -208,6 +205,8 @@ func _season_block() -> void:
 
 func _new_league() -> void:
 	scene.menus.close()
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.open_wizard()
 	await _frames(4)
 	await _shot("new-league")
