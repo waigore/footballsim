@@ -63,9 +63,11 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	_away.visible = false
 	_between.visible = false
 	_commentary.visible = false
-	_kick.text = "FT" if str(fixture.get("result_kind", "")) == "" else "FORFEIT"
+	_kick.text = LeaguePlanRows.status_text(fixture)
+	if _kick.text == "":
+		_kick.text = "FT"
 	_kick.visible = true
-	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fixture)))
 	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
 		InterestNames.width(bold, _kick.text, 10) + 2.0)
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
@@ -104,7 +106,7 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	ResultLabels.set_kind(_home, ResultLabels.SMALL_SIZE, med)
 	ResultLabels.set_kind(_away, ResultLabels.SMALL_SIZE, med)
 	_between.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	var kick := str(fixture.get("kickoff_time", ""))
+	var kick := LeaguePlanRows.token(fixture)
 	_kick.visible = kick != ""
 	_kick.text = kick
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"dim"))

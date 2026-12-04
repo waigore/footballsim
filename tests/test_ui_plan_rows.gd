@@ -529,6 +529,124 @@ func test_the_cup_draw_pair_columns_ignore_the_pot_label() -> void:
 	board.queue_free()
 
 
+func test_a_played_row_prints_its_status_in_the_kick_off_gutter() -> void:
+	var played := _fixture(1, true)
+	_open(DESKTOP, [played])
+	var card := strip._cards[0] as PlanCompactCard
+	assert_true(card._kick.visible, "a played hub row left its gutter blank")
+	assert_eq(card._kick.text, "FT", "a played hub row does not read FT")
+	assert_almost_eq(card._kick.position.x, LeagueReportCompact.KICK_INSET, 0.01,
+		"the FT token left the gutter inset")
+	assert_gt(card._kick.size.x, 0.0, "the FT token was placed with no width and clipped")
+	assert_lt(card._kick.size.x, card._home.position.x,
+		"the FT token runs into the home club name")
+
+
+func test_a_played_row_never_prints_a_kick_off_time() -> void:
+	var played := _fixture(1, true)
+	assert_eq(played["kickoff_time"], "15:00", "the fixture lost its stored time")
+	assert_eq(LeaguePlanRows.status_text(played), "FT", "a played row does not read FT")
+	assert_eq(LeaguePlanRows.token(played), "FT",
+		"a played row whose save still holds a time printed that time instead of FT")
+
+
+func test_a_forfeit_row_names_the_forfeit_in_the_gutter() -> void:
+	var played := _fixture(1, true)
+	played["result_kind"] = MatchFloor.REASON_SIDE
+	assert_eq(LeaguePlanRows.status_text(played), "FORFEIT",
+		"a forfeit row lost its name")
+	assert_eq(LeaguePlanRows.status_ink(played), &"soft",
+		"a forfeit took the full-time gold")
+	var voided := _fixture(2, true)
+	voided["result_kind"] = MatchFloor.REASON_BOTH
+	assert_eq(LeaguePlanRows.status_text(voided), "VOID", "a void row lost its name")
+
+
+func test_the_gutter_holds_its_width_when_a_row_settles() -> void:
+	var pending := _fixture(1)
+	pending["kickoff_time"] = "17:30"
+	var played := pending.duplicate(true)
+	played["status"] = "played"
+	played["home_goals"] = 1
+	played["away_goals"] = 0
+	var before := LeaguePlanRows.gutter([pending])
+	var after := LeaguePlanRows.gutter([played])
+	assert_gte(before, after,
+		"the gutter shrank at the whistle, so a settled list indents its clubs differently")
+	assert_gt(before, 0.0, "a timed list reserved no kick-off gutter")
+
+
+func test_a_gutter_wide_enough_for_every_token_the_list_prints() -> void:
+	var plan: Array = [_fixture(1), _fixture(2), _fixture(3, true)]
+	var lead := LeaguePlanRows.gutter(plan)
+	var bold := UiTheme.bold()
+	for fx in plan:
+		var text := LeaguePlanRows.token(fx as Dictionary)
+		if text == "":
+			continue
+		var ink: float = LeagueReportCompact.KICK_INSET * 2.0 + InterestNames.width(bold, text, 10)
+		assert_gte(lead, ink - LeagueReportCompact.NAME_INSET - 0.01,
+			"the %s token would be clipped by the gutter" % text)
+
+
+func test_the_europe_tonight_gutter_matches_the_hub() -> void:
+	var plan: Array = [_fixture(1), _fixture(2, true)]
+	var sheet := LeagueEuropeSheet.new()
+	var view := {"cards": [], "tonight": plan, "touch": false, "day": "", "interests": []}
+	sheet.layout(DESKTOP, view)
+	var strip_eu: PlanRowStrip = sheet.body.strip
+	strip_eu.settle(sheet.layout(DESKTOP, view))
+	assert_almost_eq(strip_eu._lead, LeaguePlanRows.gutter(plan), 0.01,
+		"Europe Tonight sized its gutter apart from the shared helper")
+
+
+func test_a_calendar_played_card_prints_ft_in_its_gutter() -> void:
+	var card := ResultCard.new()
+	add_child(card)
+	card.size = Vector2(460.0, 30.0)
+	card.show_result(_fixture(1, true), [])
+	assert_true((card._kick as Label).visible, "a played calendar card left its gutter blank")
+	assert_eq((card._kick as Label).text, "FT", "a played calendar card does not read FT")
+	assert_gt((card._kick as Label).size.x, 0.0, "the calendar FT was clipped away")
+	var voided := _fixture(1, true)
+	voided["result_kind"] = MatchFloor.REASON_BOTH
+	card.show_result(voided, [])
+	assert_eq((card._kick as Label).text, "VOID",
+		"a void calendar card took the forfeit label")
+	card.queue_free()
+
+
+func test_a_revealed_result_row_prints_ft_with_its_own_width() -> void:
+	var fx := _fixture(1, true)
+	var lead := LeaguePlanRows.gutter([fx])
+	var row := PlanRow.new()
+	add_child(row)
+	row.size = Vector2(700.0, LeagueBlock.BASE)
+	row.show_result(fx, [], lead)
+	assert_true(row._kick.visible, "a revealed result row left its gutter blank")
+	assert_eq(row._kick.text, "FT", "a revealed result row does not read FT")
+	assert_gt(row._kick.size.x, 0.0,
+		"the FT token was placed with no width, so clip_text erased it")
+	assert_lt(row._kick.position.x + row._kick.size.x, row._home_head.position.x,
+		"the FT token runs into the home club heading")
+	row.queue_free()
+
+
+func test_a_revealed_forfeit_row_names_it_in_the_gutter() -> void:
+	var fx := _fixture(1, true)
+	fx["result_kind"] = MatchFloor.REASON_SIDE
+	var lead := LeaguePlanRows.gutter([fx])
+	var row := PlanRow.new()
+	add_child(row)
+	row.size = Vector2(700.0, LeagueBlock.BASE)
+	row.show_result(fx, [], lead)
+	assert_eq(row._kick.text, "FORFEIT", "a revealed forfeit row lost its name")
+	assert_gt(row._kick.size.x, 0.0, "the FORFEIT token was clipped away")
+	assert_lt(row._kick.position.x + row._kick.size.x, row._home_head.position.x,
+		"the FORFEIT token runs into the home club heading")
+	row.queue_free()
+
+
 func test_the_strip_paints_nothing_by_hand() -> void:
 	for path in ["res://ui/components/plan_row.gd", "res://ui/components/plan_chip.gd",
 			"res://ui/components/result_mark.gd", "res://scripts/ui/plan_row_strip.gd",
