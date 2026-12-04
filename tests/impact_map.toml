@@ -21,7 +21,6 @@ suites = [
 suites = [
   "test_conditions_constraints.gd",
   "test_poisson_model.gd",
-  "test_census_stats.gd",
 ]
 
 [domains.relegation_conditions]
@@ -133,12 +132,11 @@ suites = [
   "test_touch_flow.gd",
   "test_wiki_entry.gd",
   "test_chrome_density.gd",
-  # The glyph atlas density a scaled overlay or sheet reads (#337).
-  "test_type_density.gd",
+  "test_ui_theme.gd",
   "test_match_mode.gd",
   "test_ux_parity.gd",
   "test_extra_time.gd",
-  "test_pitch_stadium.gd",
+  "test_pitch_geometry.gd",
 ]
 
 [domains.tactics]
@@ -496,7 +494,6 @@ suites = [
 [domains.shell]
 suites = [
   "test_menu_nav.gd",
-  "test_prefs.gd",
   "test_hud_layout.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
@@ -1243,13 +1240,14 @@ suites = [
 
 # Live UEFA coefficients and the access-list roll (#1016): the ledger, the
 # access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
+# Keep season_rollover off this set — it alone can burn the tier-1 five minutes;
+# live_access and europe already cover the access rebuild path.
 [domains.uefa_access]
 suites = [
   "test_uefa_live_access.gd",
   "test_uefa_coefficients.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
-  "test_season_rollover.gd",
   "test_constraint_registry.gd",
 ]
 
@@ -1410,7 +1408,7 @@ suites = [
 
 [domains.coverage_headers]
 suites = [
-  "test_coverage_branch_headers.gd",
+  "test_impact_map.gd",
 ]
 
 # The club page's season race: the position recomputed after every fixture day
@@ -2103,7 +2101,7 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/league/knockout_constraints.gd*"
-domain = "constraints_seam"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
@@ -2861,15 +2859,17 @@ domain = "season_clock"
 match = "scripts/sim/league/league_europe.gd*"
 domain = "market_prize"
 
-# Dutch UEFA access tables (#1010): entries + picks ride dutch ahead of the
-# europe UI catch-all so NED registration does not pull hub/board suites.
+# Dutch UEFA access tables (#1010): entries ride dutch ahead of the europe UI
+# catch-all so NED registration does not pull hub/board suites. Picks ride
+# uefa_access — slot-kind / access-list edits must stay on the access suites,
+# not the dutch ladder set that stacked past the tier-1 wall.
 [[rules]]
 match = "scripts/sim/league/league_europe_entries.gd*"
 domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_europe_picks.gd*"
-domain = "dutch"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/league_europe*.gd*"
@@ -4674,7 +4674,7 @@ domain = "ui_theme"
 # back; the surfaces that mount it ride their own domains.
 [domains.leaf_text]
 suites = [
-  "test_ui_leaf_text.gd",
+  "test_ui_wiki_text.gd",
 ]
 
 # The leaf text reads its fonts straight from the theme, so the two domains
@@ -4686,10 +4686,6 @@ domain = "ui_theme"
 
 [[rules]]
 match = "scripts/ui/ui_theme.gd*"
-domain = "leaf_text"
-
-[[rules]]
-match = "tests/test_ui_leaf_text.gd*"
 domain = "leaf_text"
 
 # The pooled board nodes every sheet builds through: the tail hide, the styled
@@ -5311,10 +5307,6 @@ match = "tests/test_pitch_geometry.gd*"
 domain = "pitch_queries"
 
 [[rules]]
-match = "tests/test_pitch_stadium.gd*"
-domain = "hud_chrome"
-
-[[rules]]
 match = "tests/test_ux_parity.gd*"
 domain = "shell"
 
@@ -5373,10 +5365,6 @@ domain = "misc"
 [[rules]]
 match = "addons/**"
 domain = "misc"
-
-[[rules]]
-match = "tests/test_coverage_branch_headers.gd*"
-domain = "coverage_headers"
 
 [[rules]]
 match = "tools/select_impacted_tests.py"

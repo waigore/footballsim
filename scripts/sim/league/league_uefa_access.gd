@@ -25,11 +25,13 @@ static func binding(save: LeagueSave, effective_season: int) -> Dictionary:
 		if not (out[cid] as Dictionary).has(iso):
 			(out[cid] as Dictionary)[iso] = {}
 		var round_id := str(row["round_id"])
-		var entry: Dictionary = ((out[cid] as Dictionary)[iso] as Dictionary).get(
-			round_id, {"slots": 0, "source": str(row["source"]),
-			"slot_kind": str(row["slot_kind"])})
+		var slot_kind := str(row["slot_kind"])
+		var key := "%s|%s" % [round_id, slot_kind]
+		var rows: Dictionary = (out[cid] as Dictionary)[iso]
+		var entry: Dictionary = rows.get(key, {"round": round_id, "slots": 0,
+			"source": str(row["source"]), "slot_kind": slot_kind})
 		entry["slots"] = int(entry["slots"]) + int(row["slots"])
-		((out[cid] as Dictionary)[iso] as Dictionary)[round_id] = entry
+		rows[key] = entry
 	return out
 
 
@@ -73,7 +75,7 @@ static func bootstrap(save: LeagueSave, effective_season: int) -> Dictionary:
 
 static func write_base(save: LeagueSave, effective_season: int, rank: Array) -> int:
 	PLDatabase.execute(
-		"DELETE FROM uefa_access_binding WHERE effective_season = ? AND source = 'base';",
+		"DELETE FROM uefa_access_binding WHERE effective_season = ? AND source LIKE 'base%';",
 		[effective_season])
 	var table := _table()
 	var written := 0
@@ -87,7 +89,8 @@ static func write_base(save: LeagueSave, effective_season: int, rank: Array) -> 
 				var round_id := str(parts[0])
 				var kind := str(parts[1]) if parts.size() > 1 else "place"
 				var slots := int((bundle[cid] as Dictionary)[key])
-				if _write(effective_season, str(cid), iso, round_id, slots, "base", kind):
+				if _write(effective_season, str(cid), iso, round_id, slots, "base:" + kind,
+						kind):
 					written += 1
 	return written
 

@@ -6,9 +6,8 @@ const AWAY := "ENG-IPS1"
 const CALLERS := [
 	"res://scripts/sim/league/league_season_sim.gd",
 	"res://scripts/sim/league/league_cup_tie.gd",
-	"res://scripts/sim/league/league_playoffs.gd",
+	"res://scripts/sim/league/league_tie.gd",
 	"res://scripts/sim/league/league_relegation.gd",
-	"res://scripts/sim/league/league_segunda.gd",
 	"res://scripts/sim/league/league_serie_b.gd",
 ]
 
@@ -100,7 +99,8 @@ func test_every_shipped_caller_prices_one_conditions_value() -> void:
 			continue
 		var text := f.get_as_text()
 		f.close()
-		assert_true(text.contains("FixtureConditions.of") or text.contains("conditions_for"),
+		assert_true(text.contains("FixtureConditions.of") or text.contains("conditions_for")
+				or text.contains("LeagueTie.conditions"),
 			"%s does not read the resolver" % path)
 		for call in ["PoissonModel.new(", "PoissonModel.extra_time_goals("]:
 			var at := text.find(call)

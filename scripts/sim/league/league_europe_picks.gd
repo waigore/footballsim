@@ -13,13 +13,14 @@ static func fill(iso: String, competition_id: String, rounds: Dictionary, places
 		cups: Dictionary, taken: Dictionary = {}) -> Array:
 	var picks: Array = []
 	var league := str(ASSOCIATION_LEAGUE.get(iso, iso))
-	for round_id in rounds.keys():
-		var entry: Dictionary = rounds[round_id]
+	for key in rounds.keys():
+		var entry: Dictionary = rounds[key]
+		var round_id := str(entry.get("round", key))
 		var slots := int(entry.get("slots", 0))
 		var source := str(entry.get("source", "base"))
 		var kind := str(entry.get("slot_kind", "place"))
 		for _slot in range(slots):
-			var pick := draw(iso, str(round_id), source, kind, places, taken, league,
+			var pick := draw(iso, round_id, source, kind, places, taken, league,
 				competition_id, cups)
 			if pick.is_empty():
 				continue
@@ -45,21 +46,19 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 			"source": holder_label(champion, competition_id), "kind": "holder"}
 	if slot_kind == "playoff":
 		var playoff := str(cups.get("_europe_playoff_winner", ""))
-		if playoff == "" or taken.has(playoff):
-			return {}
-		return {"comp": competition_id, "round": round_id, "club": playoff,
-			"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
+		if playoff != "" and not taken.has(playoff):
+			return {"comp": competition_id, "round": round_id, "club": playoff,
+				"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
 	if slot_kind == "cup":
 		var cup := cup_of(competition_id, round_id)
 		var winner := str(cups.get(cup, ""))
 		if iso == "NED":
 			var resolved := DutchEurope.cup_slot(places, winner)
 			var dutch := str(resolved["club"])
-			if dutch == "" or taken.has(dutch):
-				return {}
-			return {"comp": competition_id, "round": round_id, "club": dutch,
-				"source": str(resolved["source"]), "kind": "cup"}
-		if winner != "" and not taken.has(winner):
+			if dutch != "" and not taken.has(dutch):
+				return {"comp": competition_id, "round": round_id, "club": dutch,
+					"source": str(resolved["source"]), "kind": "cup"}
+		elif winner != "" and not taken.has(winner):
 			return {"comp": competition_id, "round": round_id, "club": winner,
 				"source": str(CUP_NAMES.get(cup, cup)) + " WINNER", "kind": "cup"}
 	var club := first(places, taken)
