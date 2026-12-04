@@ -250,6 +250,60 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 	fake.season.close()
 
 
+func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
+	var fake := _screen(false)
+	var save: LeagueSave = fake.season.save
+	fake.state.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
+	var view: Dictionary = LeagueEuropeView.stage(fake)
+	assert_eq(str(view["entrants_caption"]), "",
+		"a listing with no recorded holder already captions a rebuild")
+	var entrant := str(((view["entrants"] as Array)[0] as Dictionary).get("club", ""))
+	assert_true(entrant != "", "the UCL names no entrant to hold a title")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO uefa_honours (season_index, competition_id, winner_club_id, "
+		+ "runner_up_club_id) VALUES (?, 'UCL', ?, '');",
+		[save.season_index() - 1, entrant])
+	for touch in [false, true]:
+		fake.touch = touch
+		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
+		view = LeagueEuropeView.stage(fake)
+		assert_eq(str(view["entrants_caption"]), LeagueEuropeEntries.REBUILT_CAPTION,
+			"a holder already qualified does not caption the rebuilt path")
+		var items: Array = LeagueEuropeStage.new().layout(vp, view)
+		var captions := 0
+		var caption_at := -1
+		var group_at := -1
+		for i in range(items.size()):
+			var kind := str((items[i] as Dictionary).get("kind", ""))
+			if kind == "eu_caption":
+				captions += 1
+				caption_at = i
+				assert_eq(str((items[i] as Dictionary)["label"]),
+					LeagueEuropeEntries.REBUILT_CAPTION, "the caption misnames the rebuilt path")
+				assert_lte(float(((items[i] as Dictionary)["rect"] as Rect2).end.x), vp.x + 0.5,
+					"the caption runs off the screen at %s" % vp)
+			elif kind == "eu_group" and group_at < 0:
+				group_at = i
+		assert_eq(captions, 1, "the entrants list captions the rebuilt path %d times" % captions)
+		assert_true(caption_at >= 0 and caption_at < group_at,
+			"the caption does not sit at the top of the entrants list")
+		assert_eq(LeagueEuropeEntries.caption(save, "UEL"), "",
+			"the Europa League list borrows the Champions League caption")
+	var parsed: Dictionary = JSON.parse_string(str(save.meta.get("uefa_entries", "{}")))
+	if parsed.is_empty():
+		parsed = {"season": save.season_index(), "effective": save.season_index() + 1,
+			"carried": [], "entries": {}}
+	var entries: Dictionary = parsed.get("entries", {})
+	entries["UCL"] = {entrant: {"round": "LP", "source": "UCL TITLE HOLDER", "kind": "holder",
+		"association": LeagueUefa.association_of(entrant)}}
+	parsed["entries"] = entries
+	save.put_meta("uefa_entries", JSON.stringify(parsed))
+	save.reload()
+	assert_eq(LeagueEuropeEntries.caption(save, "UCL"), "",
+		"a holder that took its own slot still captions a rebuild")
+	fake.season.close()
+
+
 func test_the_wizard_offers_europe_and_the_panel_fits_a_phone() -> void:
 	var start := LeagueStartSheet.new()
 	var view := {"name": "", "competitions": ["PL"], "calendar_mode": "generated",

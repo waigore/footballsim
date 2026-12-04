@@ -5,6 +5,7 @@ extends RefCounted
 const META := "uefa_entries"
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
 const EXCLUDED := ["RUS"]
+const REBUILT_CAPTION := "TITLE HOLDER ALREADY QUALIFIED · PATH REBUILT"
 
 
 static func published(competition_id: String) -> bool:
@@ -128,6 +129,45 @@ static func summary(save: LeagueSave, competition_id: String) -> String:
 	if carried_count > 0:
 		parts.append("%d CARRIED OVER" % carried_count)
 	return " · ".join(PackedStringArray(parts))
+
+
+static func caption(save: LeagueSave, competition_id: String, rows: Array = []) -> String:
+	if save == null or competition_id != "UCL":
+		return ""
+	var list: Array = rows
+	if list.is_empty():
+		list = entrants(save, competition_id)
+	var holders := title_holders(save)
+	if list.is_empty() or holders.is_empty():
+		return ""
+	var listed := {}
+	for row in list:
+		listed[str((row as Dictionary).get("club", ""))] = str((row as Dictionary).get("source", ""))
+	var rebuilt := false
+	for club_id in holders:
+		if not listed.has(club_id):
+			continue
+		if str(listed[club_id]).ends_with("TITLE HOLDER"):
+			return ""
+		rebuilt = true
+	return REBUILT_CAPTION if rebuilt else ""
+
+
+static func title_holders(save: LeagueSave) -> Array:
+	var out: Array = []
+	if save == null or not save.ensure_open():
+		return out
+	var at := save.season_index() - 1
+	while at >= -5:
+		for row in PLDatabase.rows(
+				"SELECT winner_club_id FROM uefa_honours WHERE season_index = ? "
+				+ "AND competition_id IN ('UCL', 'UEL') AND winner_club_id <> '' "
+				+ "ORDER BY competition_id;", [at]):
+			out.append(str(row["winner_club_id"]))
+		if not out.is_empty():
+			break
+		at -= 1
+	return out
 
 
 static func _parsed(save: LeagueSave) -> Dictionary:
