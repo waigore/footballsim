@@ -119,6 +119,31 @@ const TEMPLATES := {
 		"advance_mode": "fixture_days", "calendar_mode": "generated",
 		"playoff_format": "six_one_leg",
 	},
+	"ER": {
+		"win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+		"relegation_places": 2, "relegation_playoff_places": 1,
+		"promotion_places": 0, "promotion_playoff_places": 0,
+		"promotion_skip_gap": 0, "playout_places": 0,
+		"ucl_places": 3, "uel_places": 1, "uecl_places": 0,
+		"europe_playoff_places": 4, "floor_places": 0, "period_rounds": "",
+		"season_start": "2026-08-08", "season_end": "2027-05-16",
+		"weekend_bias": 0.88, "midweek_matchdays": 5,
+		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"playoff_format": "",
+	},
+	"ED": {
+		"win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+		"promotion_places": 2, "promotion_playoff_places": 6,
+		"relegation_places": 0, "relegation_playoff_places": 0,
+		"promotion_skip_gap": 0, "playout_places": 0,
+		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+		"europe_playoff_places": 0, "floor_places": 2,
+		"period_rounds": "1-9,10-19,20-28,29-38",
+		"season_start": "2026-08-07", "season_end": "2027-05-23",
+		"weekend_bias": 0.85, "midweek_matchdays": 6,
+		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"playoff_format": "dutch_nacompetitie",
+	},
 }
 
 

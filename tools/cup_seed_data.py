@@ -193,7 +193,51 @@ SUPERCOPPA_ITALIANA = {
     },
 }
 
-CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA, DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA)}
+## The KNVB Beker of the real 2026/27 calendar, cut to the seed: the Eredivisie
+## and Eerste Divisie (38 clubs) plus amateur stubs fill a single-leg knockout.
+## The lower-division club hosts until the final, which is neutral, and every
+## round plays extra time and penalties. The winner takes the UEL league-phase
+## place the Dutch access list hands its cup.
+KNVB_BEKER = {
+    "id": "KNVB", "name": "KNVB Beker", "short_name": "KNVB BEKER", "country": "Netherlands",
+    "prefix": "KNVB-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-09-22", "season_end": "2027-04-25",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-09-22", "ties": 32, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-11-03", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-12-15", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-02-02", "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-02", "ties": 2, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-04-25", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "De Kuip", "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "LP"},
+    },
+}
+
+## The Johan Cruijff Schaal: the Eredivisie champion against the KNVB Beker
+## winner, at the champion's ground (a double sends the league runner-up). The
+## seed freezes season one's pair; the rollover writes the venue from the host.
+JOHAN_CRUIJFF_SCHAAL = {
+    "id": "JCS", "name": "Johan Cruijff Schaal", "short_name": "JOHAN CRUIJFF SCHAAL",
+    "country": "Netherlands",
+    "prefix": "JCS-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
+        "season_start": "2026-08-02", "season_end": "2026-08-02",
+        "entrants": {"F": 2},
+        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-02", "ties": 1, "legs": 1, "extra_time": False, "host": "draw", "regional": False}],
+        "europe": {},
+    },
+}
+
+CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
+                             DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
+                             KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -208,6 +252,7 @@ PRIORS = {
         "semi_finals": [["Barcelona", "Atlético Madrid"], ["Real Sociedad", "Real Madrid"]],
     },
     "SCI": {"entrants": ["Internazionale", "Napoli"], "host": "Napoli"},
+    "JCS": {"entrants": ["PSV Eindhoven", "Go Ahead Eagles"], "host": "PSV Eindhoven"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -384,6 +429,38 @@ ITALIAN_STUBS = [
     ('Union Brescia', 'BRE', 'Brescia', 3, 'north', 65),
 ]
 
+## The 26 amateur clubs that top the KNVB Beker's 38 domestic entrants up to the
+## real 64-club bracket. The seed ships no Dutch amateur tier, so each is an
+## identity and a rating band only; the beker's cut follows the issue.
+DUTCH_STUBS = [
+    ('AFC Amsterdam', 'AFC', 'Amsterdam', 4, 'north', 58),
+    ("AFC 't Gooi", 'TGO', 'Naarden', 4, 'north', 55),
+    ('VV Katwijk', 'KAT', 'Katwijk', 4, 'south', 58),
+    ('Quick Boys', 'QBO', 'Katwijk', 4, 'south', 56),
+    ('Rijnsburgse Boys', 'RIJ', 'Rijnsburg', 4, 'south', 56),
+    ('HHC Hardenberg', 'HHC', 'Hardenberg', 4, 'north', 56),
+    ('SV Spakenburg', 'SPA', 'Spakenburg', 4, 'north', 57),
+    ('AFC IJsselmeervogels', 'IJS', 'Spakenburg', 4, 'north', 55),
+    ('ACV Assen', 'ACV', 'Assen', 4, 'north', 53),
+    ('DOVO', 'DOV', 'Veenendaal', 4, 'north', 54),
+    ('Excelsior Maassluis', 'EMA', 'Maassluis', 4, 'south', 53),
+    ('FC Lisse', 'LIS', 'Lisse', 4, 'south', 52),
+    ('GVVV', 'GVV', 'Veenendaal', 4, 'north', 54),
+    ('Harkemase Boys', 'HAR', 'Harkema', 4, 'north', 52),
+    ('VV Noordwijk', 'NOO', 'Noordwijk', 4, 'south', 52),
+    ('BVV Barendrecht', 'BAR', 'Barendrecht', 4, 'south', 53),
+    ('SV Kozakken Boys', 'KOZ', 'Werkendam', 4, 'south', 54),
+    ('VV Sint Bavo', 'BAV', 'Noordwijkerhout', 4, 'south', 51),
+    ('FC Rijnvogels', 'RVG', 'Katwijk', 4, 'south', 51),
+    ('Sportlust \'46', 'SPO', 'Woerden', 4, 'north', 51),
+    ('VV SteDoCo', 'SDC', 'Hoornaar', 4, 'south', 50),
+    ('USV Hercules', 'HER', 'Utrecht', 4, 'north', 52),
+    ('VVOG', 'VOG', 'Harderwijk', 4, 'north', 50),
+    ('SV Urk', 'URK', 'Urk', 4, 'north', 52),
+    ('VV Eemdijk', 'EEM', 'Bunschoten', 4, 'north', 50),
+    ('SV Blauw Geel \'38', 'BLA', 'Veghel', 4, 'south', 50),
+]
+
 
 ## Synthetic squad names for stubs. Real enough to read on a team sheet, and
 ## deliberately plain: a stub is an identity, not a licensed roster.
@@ -403,6 +480,10 @@ NAME_POOLS = {
     "Italy": {
         "first": ["A.", "M.", "G.", "L.", "F.", "D.", "S.", "R.", "P.", "E.", "N.", "C.", "V.", "T.", "M.", "A."],
         "last": ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Costa", "Giordano", "Mancini", "Rizzo", "Lombardi", "Moretti", "Barbieri", "Fontana", "Santoro", "Mariani"],
+    },
+    "Netherlands": {
+        "first": ["J.", "D.", "B.", "S.", "M.", "L.", "T.", "R.", "K.", "N.", "P.", "W.", "G.", "H.", "F.", "V."],
+        "last": ["de Jong", "Jansen", "de Vries", "van den Berg", "van Dijk", "Bakker", "Janssen", "Visser", "Smit", "Meijer", "de Boer", "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit", "Dijkstra", "Smits", "de Graaf"],
     },
 }
 
@@ -428,4 +509,13 @@ NORTH_CITIES = {
 SPANISH_NORTH = {
     "A Coruña", "Barcelona", "Bilbao", "Getafe", "Madrid", "Pamplona",
     "San Sebastián", "Santander", "Valencia", "Vigo", "Villarreal", "Vitoria-Gasteiz",
+}
+
+## The Dutch beker does not split its draw by region, so this set only feeds the
+## club row's display region: the cities north of the great rivers read north.
+DUTCH_NORTH_CITIES = {
+    "Amsterdam", "Alkmaar", "Heerenveen", "Groningen", "Enschede", "Zwolle",
+    "Nijmegen", "Utrecht", "Leeuwarden", "Assen", "Emmen", "Almelo", "Deventer",
+    "Kerkrade", "Sittard", "Venlo", "Rotterdam", "Den Haag", "Breda", "Tilburg",
+    "Eindhoven", "Helmond", "Waalwijk", "Dordrecht", "Barendrecht",
 }

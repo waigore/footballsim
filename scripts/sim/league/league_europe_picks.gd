@@ -4,9 +4,9 @@ extends RefCounted
 
 const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
-	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA",
+	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
 }
-const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA"}
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
@@ -43,9 +43,22 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 			return {}
 		return {"comp": competition_id, "round": round_id, "club": champion,
 			"source": holder_label(champion, competition_id), "kind": "holder"}
+	if slot_kind == "playoff":
+		var playoff := str(cups.get("_europe_playoff_winner", ""))
+		if playoff == "" or taken.has(playoff):
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": playoff,
+			"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
 	if slot_kind == "cup":
 		var cup := cup_of(competition_id, round_id)
 		var winner := str(cups.get(cup, ""))
+		if iso == "NED":
+			var resolved := DutchEurope.cup_slot(places, winner)
+			var dutch := str(resolved["club"])
+			if dutch == "" or taken.has(dutch):
+				return {}
+			return {"comp": competition_id, "round": round_id, "club": dutch,
+				"source": str(resolved["source"]), "kind": "cup"}
 		if winner != "" and not taken.has(winner):
 			return {"comp": competition_id, "round": round_id, "club": winner,
 				"source": str(CUP_NAMES.get(cup, cup)) + " WINNER", "kind": "cup"}
