@@ -94,7 +94,7 @@ func _pre_match() -> void:
 func _match_hud() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
-		await _frames(3)
+		await _frames(2)
 	scene.paused = true
 	scene.match_time = 0.0
 	scene.set_process(false)
@@ -103,16 +103,19 @@ func _match_hud() -> void:
 		scene.actors.flash = 0.0
 		scene.actors.set_process(false)
 		scene.actors.queue_redraw()
-	scene.engine.clock = 63.0 * 60.0
-	scene.engine.score[0] = 2
-	scene.engine.score[1] = 1
+	if scene.engine != null:
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		if scene.engine.events is Array:
+			scene.engine.events.clear()
 	if scene.hud != null and scene.hud.ticker != null:
 		scene.hud.ticker.label = "KICK OFF"
 		scene.hud.ticker.text = "Manchester City kick off"
 		scene.hud.ticker.minute = 63
 		scene.hud.ticker.hold = 99.0
 		scene.hud.ticker.ev_id = 0
-		scene.hud.ticker.last_clock = scene.engine.clock
+		scene.hud.ticker.last_clock = 63.0 * 60.0
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
@@ -201,6 +204,9 @@ func _new_league() -> void:
 	scene.menus.close()
 	league.open_wizard()
 	await _frames(4)
+	if league.screen != null and league.screen.panel != null:
+		league.screen.panel.settle()
+	await _frames(2)
 	await _shot("new-league")
 	league.close()
 	await _frames(2)
