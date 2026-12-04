@@ -21,6 +21,8 @@ even while its old choice is remembered.
 | C-SETUP-01 | Every seeded country appears in exactly one region, and no country is listed twice. | A |
 | C-SETUP-02 | A create payload's competitions equal the close-up of the chosen floors, so a floor means that league and every league above it. | A |
 | C-SETUP-03 | Cups run only for a nation whose floor is set, and a create payload carries at least one competition. | A |
+| C-SETUP-04 | The Season Start default equals south_america if and only if active South American domestic tiers strictly outnumber active European tiers; europe on a tie or when Europe has more; an explicit override is always honoured. | A, B |
+| C-SETUP-05 | Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions. | A, B |
 
 ## Checker
 

@@ -159,10 +159,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
-	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
+	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 3,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 5,
 		"every tiered predicate needs a check")
 
 

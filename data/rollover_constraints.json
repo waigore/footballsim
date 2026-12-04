@@ -1,62 +1,62 @@
 {
- "version": 1,
- "predicates": [
-  {
-   "id": "C-ROLL-01",
-   "text": "season_index and season_label move together by exactly one at a rollover.",
-   "tiers": [
-    "A",
-    "C"
-   ],
-   "scope": "rollover",
-   "owner": "rollover"
-  },
-  {
-   "id": "C-ROLL-02",
-   "text": "Every declared rollover step runs exactly once, in the declared order, and the trace holds one row per step; the boundary outcome itself is cited from availability.",
-   "tiers": [
-    "A",
-    "C"
-   ],
-   "scope": "rollover",
-   "owner": "rollover",
-   "cites": [
-    "C-AVAIL-05",
-    "C-ELIG-09"
-   ]
-  }
- ],
- "steps": [
-  "settle",
-  "ffp_sanctions",
-  "archive",
-  "uefa_coefficients",
-  "amortise",
-  "calendar",
-  "age",
-  "dispose",
-  "loans",
-  "contracts",
-  "jobs_review",
-  "youth",
-  "finance_tick",
-  "clear_live",
-  "reset_wars",
-  "season_bump",
-  "cup_pools_reset",
-  "europe_entries",
-  "conmebol_entries",
-  "cup_pools",
-  "fixtures",
-  "ffp_apply",
-  "lists",
-  "standings",
-  "xi",
-  "finance_roll",
-  "clock",
-  "cup_state",
-  "uefa_state",
-  "interest",
-  "market_scan"
- ]
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-ROLL-01",
+      "text": "On a single-continent save season_index and season_label move together by exactly one; on a two-continent save the finishing hemisphere's pair moves by exactly one while the other hemisphere's pair is unchanged, and current_date is strictly monotonic (never moves backward).",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "rollover",
+      "owner": "rollover"
+    },
+    {
+      "id": "C-ROLL-02",
+      "text": "Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a two-continent save each step runs scoped to the finishing hemisphere's competitions and clubs, mutating nothing in the other hemisphere.",
+      "tiers": [
+        "A",
+        "C"
+      ],
+      "scope": "rollover",
+      "owner": "rollover",
+      "cites": [
+        "C-AVAIL-05",
+        "C-ELIG-09"
+      ]
+    }
+  ],
+  "steps": [
+    "settle",
+    "ffp_sanctions",
+    "archive",
+    "uefa_coefficients",
+    "amortise",
+    "calendar",
+    "age",
+    "dispose",
+    "loans",
+    "contracts",
+    "jobs_review",
+    "youth",
+    "finance_tick",
+    "clear_live",
+    "reset_wars",
+    "season_bump",
+    "cup_pools_reset",
+    "europe_entries",
+    "conmebol_entries",
+    "cup_pools",
+    "fixtures",
+    "ffp_apply",
+    "lists",
+    "standings",
+    "xi",
+    "finance_roll",
+    "clock",
+    "cup_state",
+    "uefa_state",
+    "interest",
+    "market_scan"
+  ]
 }
