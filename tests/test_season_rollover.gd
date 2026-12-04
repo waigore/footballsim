@@ -9,7 +9,7 @@ const SECOND_LABEL := "2027-28"
 const SNAP_OPEN := "_open_pl.sqlite"
 
 var open_seasons: Array = []
-var finished_cache: Dictionary = {}
+static var finished_cache: Dictionary = {}
 var open_ready := false
 
 
