@@ -9,7 +9,7 @@ suites = [
 
 [domains.kits]
 suites = [
-  "test_kits.gd",
+  "test_team_data.gd",
 ]
 
 [domains.poisson]
@@ -42,7 +42,7 @@ suites = [
   "test_league_table_chrome.gd",
   "test_league_season.gd",
   "test_league_setup.gd",
-  "test_uefa_seed.gd",
+  "test_pl_seed.gd",
 ]
 
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
@@ -72,7 +72,6 @@ suites = [
   "test_multi_ui.gd",
   "test_pl_competitions.gd",
   "test_pl_seed.gd",
-  "test_uefa_seed.gd",
 ]
 
 [domains.finishing]
@@ -210,7 +209,6 @@ suites = [
   "test_pre_match.gd",
   "test_ui_pre_match.gd",
 ]
-
 
 [domains.ui_state]
 suites = [
@@ -506,8 +504,6 @@ suites = [
   "test_ui_settings_screen.gd",
   # The menu Control tree and its door widget (#514).
   "test_ui_menu_screen.gd",
-  # The shell's moving backdrop as a Control tree (#514).
-  "test_ui_shell_backdrop.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
   # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
@@ -547,7 +543,6 @@ suites = [
   "test_engine_rules.gd",
   "test_extra_time.gd",
   "test_match_contact.gd",
-  "test_kicking.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
@@ -587,7 +582,6 @@ suites = [
 [domains.teams]
 suites = [
   "test_poisson_model.gd",
-  "test_kits.gd",
   "test_tactics.gd",
   "test_team_data.gd",
 ]
@@ -599,7 +593,7 @@ suites = [
   "test_pl_seed.gd",
   "test_pl_stats.gd",
   "test_poisson_model.gd",
-  "test_kits.gd",
+  "test_team_data.gd",
   "test_tactics.gd",
   "test_managers.gd",
   # The competitions one database carries (#190): data reads and the pages
@@ -1166,7 +1160,7 @@ suites = [
   "test_league_surface.gd",
   "test_league_system.gd",
   "test_league_interest.gd",
-  "test_uefa_seed.gd",
+  "test_pl_seed.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
   "test_league_europe_ui.gd",
@@ -1258,7 +1252,7 @@ suites = [
   "test_pl_seed.gd",
   "test_pl_stats.gd",
   "test_pl_competitions.gd",
-  "test_kits.gd",
+  "test_team_data.gd",
   "test_managers.gd",
   "test_poisson_model.gd",
   "test_pre_match.gd",
@@ -1383,7 +1377,8 @@ suites = [
 # encyclopedia both paint it, so the formatter and the overlay ride together.
 [domains.dates]
 suites = [
-  "test_date_labels.gd",
+  "test_fixture_calendar.gd",
+  "test_ui_interest_board.gd",
   "test_wiki_render.gd",
   "test_ux_parity.gd",
 ]
@@ -1395,7 +1390,7 @@ suites = [
 suites = [
   "test_interest_long_press.gd",
   "test_league_interest.gd",
-  "test_ui_overlay_widgets.gd",
+  "test_ui_interest_board.gd",
   "test_ux_parity.gd",
   "test_wiki_render.gd",
 ]
@@ -1769,7 +1764,6 @@ domain = "league_wiring"
 [[rules]]
 match = "scripts/ui/league_screen.gd*"
 domain = "league_wiring"
-
 
 
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
@@ -2644,10 +2638,6 @@ domain = "match_engine"
 # goal-kick lane and the on-ball keeper distribution both mount it.
 [[rules]]
 match = "scripts/sim/shared/match_kicking.gd*"
-domain = "match_engine"
-
-[[rules]]
-match = "tests/test_kicking.gd*"
 domain = "match_engine"
 
 [[rules]]
@@ -4182,10 +4172,6 @@ match = "tests/test_knockout_constraints.gd*"
 domain = "knockout_constraints"
 
 [[rules]]
-match = "tests/test_knockout_decider.gd*"
-domain = "knockout_constraints"
-
-[[rules]]
 match = "tests/test_knockout_fuzz.gd*"
 domain = "knockout_fuzz"
 
@@ -4493,7 +4479,6 @@ domain = "match_report_constraints"
 match = "scripts/data/league_clips.gd*"
 domain = "goal_clips"
 
-
 [[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
@@ -4612,7 +4597,6 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/settings_card.gd*"
 domain = "shell"
-
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
 # so a row edit runs league_ui, not only the theme suite.
@@ -4921,7 +4905,6 @@ domain = "market_deals"
 match = "scripts/ui/league_doors.gd*"
 domain = "league_ui"
 
-
 [[rules]]
 match = "scripts/ui/league_market_doors.gd*"
 domain = "league_ui"
@@ -5179,10 +5162,6 @@ domain = "dates"
 [[rules]]
 match = "ui/components/date_tooltip.gd*"
 domain = "dates"
-
-[[rules]]
-match = "tests/test_ui_overlay_widgets.gd*"
-domain = "interest"
 
 [[rules]]
 match = "scripts/view/actor_layer.gd*"
