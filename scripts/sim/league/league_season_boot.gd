@@ -4,19 +4,22 @@ extends RefCounted
 
 static func create(name: String, calendar_mode: String, advance_mode: String, seed: int = 0,
 		competitions: Array = ["PL"], cups: bool = false,
-		cup_countries: Array = [], uefa: bool = false) -> LeagueSeason:
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeason:
 	var job := begin_create(name, calendar_mode, advance_mode, seed, competitions, cups,
-		cup_countries, uefa)
+		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeason
 
 
 static func begin_create(name: String, calendar_mode: String, advance_mode: String,
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
-		cup_countries: Array = [], uefa: bool = false) -> LeagueBusyJob:
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode, "advance_mode": advance_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
-		"countries": cup_countries, "uefa": uefa,
+		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
+		"season_start": season_start,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -51,7 +54,8 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 
 static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), str(ctx["saved_advance"]), cid)
-	var fixtures := FixtureCalendar.build(str(ctx["saved_mode"]), comp_rules,
+	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
+	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid)
 	if fixtures.is_empty():
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
@@ -64,6 +68,13 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 	(ctx["built"] as Array).append({"competition_id": cid, "fixtures": fixtures})
 	(ctx["rules_map"] as Dictionary)[cid] = comp_rules
 	return {"ok": true}
+
+
+static func build_fixtures(mode: String, rules: Dictionary, seed: int,
+		competition_id: String) -> Array:
+	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
+		return ArgentinaSchedule.build(competition_id, rules, seed)
+	return FixtureCalendar.build(mode, rules, seed, competition_id)
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
@@ -127,6 +138,10 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("cups", "on" if bool(ctx["cups"]) else "off")
 	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
 	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")
+	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
+	var start := str(ctx.get("season_start", ""))
+	if SeasonStart.valid(start):
+		save.put_meta("season_start_epoch", start)
 	return {"ok": true}
 
 

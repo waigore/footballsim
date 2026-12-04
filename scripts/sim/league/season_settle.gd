@@ -21,11 +21,36 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	write_reports(season, payload)
 	if payload.has("pyramid"):
 		LeaguePyramid.apply(season, payload["pyramid"])
+	if payload.has("direct_swap"):
+		LeagueDirectSwap.apply(season, payload["direct_swap"])
 	if payload.has("promotion"):
 		LeaguePromotion.apply(season, payload["promotion"])
 	BanScope.rescope_leagues_all()
 	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
 	ConstraintOracles.after("settle", {})
+	return payload
+
+
+static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
+	if season == null or season.save == null or season.record == null:
+		return {}
+	var key := "%s_%s" % [LINKED_KEY, SeasonHemisphere.of(str(comps[0]))]
+	var stored: Variant = season.save.meta.get(key, "")
+	if stored is String and str(stored) != "":
+		var parsed: Variant = JSON.parse_string(str(stored))
+		if parsed is Dictionary:
+			return parsed
+	var payload := build_hemisphere(season, comps)
+	season.save.put_meta(key, JSON.stringify(payload))
+	return payload
+
+
+static func build_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
+	var payload := {}
+	var direct := LeagueDirectSwap.build_hemisphere(season, comps)
+	if not direct.is_empty():
+		payload["direct_swap"] = direct
+		LeagueDirectSwap.apply(season, direct)
 	return payload
 
 
@@ -75,6 +100,9 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var playouts := LeagueSerieB.playouts(season)
 	if not playouts.is_empty():
 		payload["playout"] = playouts
+	var direct := LeagueDirectSwap.build(season)
+	if not direct.is_empty():
+		payload["direct_swap"] = direct
 	var tie := LeagueRelegation.build(season)
 	if not tie.is_empty():
 		payload["relegation"] = tie

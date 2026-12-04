@@ -3110,6 +3110,43 @@ domain = "market_prize"
 match = "scripts/sim/league/season_settle.gd*"
 domain = "dutch"
 
+# South America's own sim surface (Brazil + Argentina + the Season Start and the
+# two-continent rollover). Narrow rules ahead of the league catch-all so a change
+# runs the South America suites rather than the whole league group.
+[domains.south_america]
+suites = [
+  "test_sa_argentina.gd",
+  "test_sa_cbf_order.gd",
+  "test_sa_season_start.gd",
+  "test_sa_swap.gd",
+  "test_sa_two_continent.gd",
+  "test_season_rollover.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/argentina_*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_direct_swap.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_start.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_hemisphere.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_hemisphere_rollover.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "tests/test_sa_*.gd*"
+domain = "south_america"
+
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 # The cup-tie installer (#675 / #638 interest re-sync): before the league_*
 # catch-all. Interest owns the install re-sync; fixtures still scan in-process.
