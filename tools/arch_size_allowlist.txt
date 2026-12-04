@@ -3,4 +3,3 @@
 # Shrink-only ratchet, at most 5 entries. Empty is the goal: split oversized
 # scripts instead of listing them here. Arch-lint (tools/lint_arch.py) parses
 # every non-comment line.
-ui/components/search_overlay.gd	528	24
