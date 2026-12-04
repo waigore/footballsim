@@ -1677,10 +1677,6 @@ match = "scripts/data/pl_repository.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
-domain = "stamina_constraints"
-
-[[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "stamina_constraints"
 
@@ -2031,10 +2027,6 @@ domain = "cup_hosting"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "cup_hosting"
 
 [[rules]]
@@ -2542,6 +2534,25 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_pitch.gd*"
+domain = "match_engine"
+
+# Offside involvement moved into the pitch lane with the rest of the law, and
+# the separation grid left play for its own lane. Neither carries the stamina
+# drain, the clip stoppage gate or period hosting any more, so the broad
+# play wildcards below only fire for the movement/dribble suites.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_offside.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_separation.gd*"
+domain = "match_engine"
+
+# Ball flight, possession settling and the loose-ball interactions peeled out of
+# play into their own lane; the engine suites drive them through the public
+# match loop and the direct _ball_interactions calls.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "match_engine"
 
 # Official margin shared with clip constraint packs (#780). Ahead of match_engine.
