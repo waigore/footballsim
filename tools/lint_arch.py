@@ -384,8 +384,9 @@ def parse_project_autoloads() -> list[tuple[str, int]]:
     return found
 
 
-def iter_script_gd() -> list[Path]:
-    return sorted((ROOT / "scripts").rglob("*.gd"))
+def iter_game_gd() -> list[Path]:
+    roots = (ROOT / "scripts", ROOT / "ui")
+    return sorted(path for root in roots for path in root.rglob("*.gd"))
 
 
 def check_layout(failures: list[str]) -> None:
@@ -403,7 +404,7 @@ def check_layout(failures: list[str]) -> None:
 
 
 def check_size(failures: list[str], allowlist: dict[str, tuple[int, int]]) -> None:
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8")
         lines = len(text.splitlines())
@@ -427,7 +428,7 @@ def check_size(failures: list[str], allowlist: dict[str, tuple[int, int]]) -> No
 
 
 def check_reach_ins(failures: list[str]) -> None:
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         raw = path.read_text(encoding="utf-8")
         # Keep original for line numbers; scan a comment-stripped copy carefully.
@@ -538,7 +539,7 @@ def check_core_purity(failures: list[str]) -> None:
 
 def check_layer_imports(failures: list[str]) -> None:
     """RUB-P3-03: ban upward preload/load/extends from core into presentation."""
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         src = _script_layer(rel)
         if src is None or src not in LAYER_FORBIDDEN:
@@ -825,7 +826,7 @@ def check_autoload_usage(
                 own_script[name] = m.group(0).replace("res://", "")
 
     names = [n for n, _ in autoloads]
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         raw = path.read_text(encoding="utf-8")
         scanned = _strip_comments_and_strings(raw)
@@ -952,7 +953,7 @@ def check_typed_diff(failures: list[str], base_ref: str) -> None:
 
 
 def check_platform(failures: list[str]) -> None:
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         if rel.startswith("scripts/platform/"):
             continue
@@ -979,7 +980,7 @@ def _iter_scene_tscn() -> list[Path]:
 
 def check_no_3d_core(failures: list[str]) -> None:
     """REQ-P1-01 / RUB-P1-01: no 3D nodes, scenes, or mesh assets in game paths."""
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         raw = path.read_text(encoding="utf-8")
         ext = EXTENDS_RE.search(raw)
@@ -1067,7 +1068,7 @@ def check_ui_icons(failures: list[str]) -> None:
                     f"(assets/ui/league/{name}.png)"
                 )
 
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         raw = path.read_text(encoding="utf-8")
         for match in DEFAULT_ICON_RE.finditer(raw):
@@ -1083,7 +1084,7 @@ def check_ui_icons(failures: list[str]) -> None:
 
 def check_money_writers(failures: list[str]) -> None:
     """REQ-P3-01 / RUB-P3-07: one module moves club_finance.cash."""
-    for path in iter_script_gd():
+    for path in iter_game_gd():
         rel = path.relative_to(ROOT).as_posix()
         if rel in MONEY_WRITERS:
             continue
