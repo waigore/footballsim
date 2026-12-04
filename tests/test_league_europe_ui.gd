@@ -325,13 +325,17 @@ func test_the_wizard_offers_europe_and_the_panel_fits_a_phone() -> void:
 	var total := LeaguePanel.ITEMS.size()
 	panel.cups = true
 	panel.europe_on = true
+	panel.conmebol_on = true
 	assert_eq(panel.items().size(), total, "the drawer lost a door")
 	panel.europe_on = false
 	assert_eq(panel.items().size(), total - 1,
 		"the drawer still offers EUROPE on a domestic-only save")
-	panel.cups = false
+	panel.conmebol_on = false
 	assert_eq(panel.items().size(), total - 2,
-		"the drawer still offers CUPS or EUROPE on a save without them")
+		"the drawer still offers CONMEBOL on a save without it")
+	panel.cups = false
+	assert_eq(panel.items().size(), total - 3,
+		"the drawer still offers CUPS on a save without them")
 
 
 func test_every_panel_row_fits_a_phone_and_keeps_its_tap() -> void:

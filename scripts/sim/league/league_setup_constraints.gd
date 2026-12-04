@@ -3,12 +3,14 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup"]
+const SCOPES := ["league_setup", "season_start", "continental"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
 const ID_FLOOR := "C-SETUP-02"
 const ID_CUPS := "C-SETUP-03"
+const ID_START := "C-SETUP-04"
+const ID_CONTINENTAL := "C-SETUP-05"
 
 static var assert_on_breach := false
 
@@ -20,7 +22,49 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_regions(LeagueRegions.regions()))
 	found.append_array(_payload(ctx.get("floors", {}), ctx.get("competitions", []),
 		ctx.get("cups", [])))
+	found.append_array(_season_start(ctx))
+	found.append_array(_continental(ctx))
 	return _finish(scope, found)
+
+
+static func _season_start(ctx: Dictionary) -> Array:
+	var found: Array = []
+	if not ctx.has("europe_tiers") and not ctx.has("south_tiers"):
+		return found
+	var europe := int(ctx.get("europe_tiers", 0))
+	var south := int(ctx.get("south_tiers", 0))
+	var expected := "south_america" if south > europe else "europe"
+	if ctx.has("start") and not bool(ctx.get("override", false)):
+		if str(ctx["start"]) != expected:
+			found.append(breach(ID_START, "default start %s should be %s (EU %d, SA %d)"
+				% [str(ctx["start"]), expected, europe, south]))
+	return found
+
+
+static func _continental(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var floors: Dictionary = ctx.get("floors", {})
+	if floors.is_empty():
+		return found
+	for region in LeagueRegions.regions():
+		var region_id := str((region as Dictionary).get("id", ""))
+		var continental: Dictionary = (region as Dictionary).get("continental", {})
+		if continental.is_empty():
+			continue
+		var live := _region_live(floors, region_id)
+		if ctx.has("toggles"):
+			var toggles: Dictionary = ctx.get("toggles", {})
+			if bool(toggles.get(region_id, false)) and not live:
+				found.append(breach(ID_CONTINENTAL,
+					"%s's continental toggle is live with no floor set" % region_id))
+	return found
+
+
+static func _region_live(floors: Dictionary, region_id: String) -> bool:
+	for country in LeagueRegions.countries_in(region_id):
+		if str(floors.get(str(country), LeagueFloors.OFF)) != LeagueFloors.OFF:
+			return true
+	return false
 
 
 static func _regions(records: Array) -> Array:
@@ -64,7 +108,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_REGION, ID_FLOOR, ID_CUPS]
+	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

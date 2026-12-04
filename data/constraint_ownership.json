@@ -21,6 +21,7 @@
     "jobs",
     "league-setup",
     "uefa-access",
+    "conmebol-access",
     "match-shape"
   ],
   "facts": [
@@ -181,7 +182,8 @@
       "id": "C-GEOM-02",
       "owner": "season-geometry",
       "cited_by": [
-        "rollover"
+        "rollover",
+        "conmebol-access"
       ]
     },
     {
@@ -1145,6 +1147,51 @@
     {
       "id": "C-SETUP-03",
       "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-04",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-05",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-01",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-02",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-03",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-04",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-05",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-06",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-07",
+      "owner": "conmebol-access",
       "cited_by": []
     },
     {

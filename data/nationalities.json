@@ -1,1037 +1,1051 @@
 {
-  "version": 1,
-  "permit_min_ovr": {
-    "ENG": 72
+ "version": 1,
+ "permit_min_ovr": {
+  "ENG": 72
+ },
+ "rows": [
+  {
+   "code": "AFG",
+   "name": "Afghanistan",
+   "association": "AFG",
+   "eu": false,
+   "home": false
   },
-  "rows": [
-    {
-      "code": "AFG",
-      "name": "Afghanistan",
-      "association": "AFG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ALB",
-      "name": "Albania",
-      "association": "ALB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ALG",
-      "name": "Algeria",
-      "association": "ALG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "AND",
-      "name": "Andorra",
-      "association": "AND",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ANG",
-      "name": "Angola",
-      "association": "ANG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ATG",
-      "name": "Antigua and Barbuda",
-      "association": "ATG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ARG",
-      "name": "Argentina",
-      "association": "ARG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ARM",
-      "name": "Armenia",
-      "association": "ARM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "AUS",
-      "name": "Australia",
-      "association": "AUS",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "AUT",
-      "name": "Austria",
-      "association": "AUT",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "AZE",
-      "name": "Azerbaijan",
-      "association": "AZE",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BAN",
-      "name": "Bangladesh",
-      "association": "BAN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BRB",
-      "name": "Barbados",
-      "association": "BRB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BLR",
-      "name": "Belarus",
-      "association": "BLR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BEL",
-      "name": "Belgium",
-      "association": "BEL",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "BEN",
-      "name": "Benin",
-      "association": "BEN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BER",
-      "name": "Bermuda",
-      "association": "BER",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BOL",
-      "name": "Bolivia",
-      "association": "BOL",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BIH",
-      "name": "Bosnia and Herzegovina",
-      "association": "BIH",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BRA",
-      "name": "Brazil",
-      "association": "BRA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BUL",
-      "name": "Bulgaria",
-      "association": "BUL",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "BFA",
-      "name": "Burkina Faso",
-      "association": "BFA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "BDI",
-      "name": "Burundi",
-      "association": "BDI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CMR",
-      "name": "Cameroon",
-      "association": "CMR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CAN",
-      "name": "Canada",
-      "association": "CAN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CPV",
-      "name": "Cape Verde Islands",
-      "association": "CPV",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CHA",
-      "name": "Chad",
-      "association": "CHA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CHI",
-      "name": "Chile",
-      "association": "CHI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "COL",
-      "name": "Colombia",
-      "association": "COL",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CGO",
-      "name": "Congo",
-      "association": "CGO",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "COD",
-      "name": "Congo DR",
-      "association": "COD",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CRO",
-      "name": "Croatia",
-      "association": "CRO",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "CUW",
-      "name": "Curaçao",
-      "association": "CUW",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "CYP",
-      "name": "Cyprus",
-      "association": "CYP",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "CZE",
-      "name": "Czechia",
-      "association": "CZE",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "DEN",
-      "name": "Denmark",
-      "association": "DEN",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "DOM",
-      "name": "Dominican Republic",
-      "association": "DOM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ECU",
-      "name": "Ecuador",
-      "association": "ECU",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "EGY",
-      "name": "Egypt",
-      "association": "EGY",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SLV",
-      "name": "El Salvador",
-      "association": "SLV",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ENG",
-      "name": "England",
-      "association": "ENG",
-      "eu": false,
-      "home": true
-    },
-    {
-      "code": "EQG",
-      "name": "Equatorial Guinea",
-      "association": "EQG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "EST",
-      "name": "Estonia",
-      "association": "EST",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "FRO",
-      "name": "Faroe Islands",
-      "association": "FRO",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "FIJ",
-      "name": "Fiji",
-      "association": "FIJ",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "FIN",
-      "name": "Finland",
-      "association": "FIN",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "FRA",
-      "name": "France",
-      "association": "FRA",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "GAB",
-      "name": "Gabon",
-      "association": "GAB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GAM",
-      "name": "Gambia",
-      "association": "GAM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GEO",
-      "name": "Georgia",
-      "association": "GEO",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GER",
-      "name": "Germany",
-      "association": "GER",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "GHA",
-      "name": "Ghana",
-      "association": "GHA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GIB",
-      "name": "Gibraltar",
-      "association": "GIB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GRE",
-      "name": "Greece",
-      "association": "GRE",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "GRN",
-      "name": "Grenada",
-      "association": "GRN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GPE",
-      "name": "Guadeloupe",
-      "association": "GPE",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GUI",
-      "name": "Guinea",
-      "association": "GUI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GNB",
-      "name": "Guinea-Bissau",
-      "association": "GNB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "GUY",
-      "name": "Guyana",
-      "association": "GUY",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "HAI",
-      "name": "Haiti",
-      "association": "HAI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "HUN",
-      "name": "Hungary",
-      "association": "HUN",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "ISL",
-      "name": "Iceland",
-      "association": "ISL",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "IDN",
-      "name": "Indonesia",
-      "association": "IDN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "IRN",
-      "name": "Iran",
-      "association": "IRN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "IRQ",
-      "name": "Iraq",
-      "association": "IRQ",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ISR",
-      "name": "Israel",
-      "association": "ISR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ITA",
-      "name": "Italy",
-      "association": "ITA",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "CIV",
-      "name": "Ivory Coast",
-      "association": "CIV",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "JAM",
-      "name": "Jamaica",
-      "association": "JAM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "JPN",
-      "name": "Japan",
-      "association": "JPN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "JOR",
-      "name": "Jordan",
-      "association": "JOR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "KAZ",
-      "name": "Kazakhstan",
-      "association": "KAZ",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "KEN",
-      "name": "Kenya",
-      "association": "KEN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "KOS",
-      "name": "Kosovo",
-      "association": "KOS",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "LVA",
-      "name": "Latvia",
-      "association": "LVA",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "LIB",
-      "name": "Lebanon",
-      "association": "LIB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "LBR",
-      "name": "Liberia",
-      "association": "LBR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "LIE",
-      "name": "Liechtenstein",
-      "association": "LIE",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "LTU",
-      "name": "Lithuania",
-      "association": "LTU",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "LUX",
-      "name": "Luxembourg",
-      "association": "LUX",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "MAD",
-      "name": "Madagascar",
-      "association": "MAD",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MWI",
-      "name": "Malawi",
-      "association": "MWI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MAS",
-      "name": "Malaysia",
-      "association": "MAS",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MLI",
-      "name": "Mali",
-      "association": "MLI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MLT",
-      "name": "Malta",
-      "association": "MLT",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "MTQ",
-      "name": "Martinique",
-      "association": "MTQ",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MTN",
-      "name": "Mauritania",
-      "association": "MTN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MEX",
-      "name": "Mexico",
-      "association": "MEX",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MDA",
-      "name": "Moldova",
-      "association": "MDA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MNE",
-      "name": "Montenegro",
-      "association": "MNE",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MSR",
-      "name": "Montserrat",
-      "association": "MSR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MAR",
-      "name": "Morocco",
-      "association": "MAR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MOZ",
-      "name": "Mozambique",
-      "association": "MOZ",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NAM",
-      "name": "Namibia",
-      "association": "NAM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NEP",
-      "name": "Nepal",
-      "association": "NEP",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NED",
-      "name": "Netherlands",
-      "association": "NED",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "NZL",
-      "name": "New Zealand",
-      "association": "NZL",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NIG",
-      "name": "Niger",
-      "association": "NIG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NGA",
-      "name": "Nigeria",
-      "association": "NGA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "MKD",
-      "name": "North Macedonia",
-      "association": "MKD",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "NIR",
-      "name": "Northern Ireland",
-      "association": "ENG",
-      "eu": false,
-      "home": true
-    },
-    {
-      "code": "NOR",
-      "name": "Norway",
-      "association": "NOR",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "PAK",
-      "name": "Pakistan",
-      "association": "PAK",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "PLE",
-      "name": "Palestine",
-      "association": "PLE",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "PAN",
-      "name": "Panama",
-      "association": "PAN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "PAR",
-      "name": "Paraguay",
-      "association": "PAR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "PER",
-      "name": "Peru",
-      "association": "PER",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "PHI",
-      "name": "Philippines",
-      "association": "PHI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "POL",
-      "name": "Poland",
-      "association": "POL",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "POR",
-      "name": "Portugal",
-      "association": "POR",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "QAT",
-      "name": "Qatar",
-      "association": "QAT",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "IRL",
-      "name": "Republic of Ireland",
-      "association": "IRL",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "ROU",
-      "name": "Romania",
-      "association": "ROU",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "SMR",
-      "name": "San Marino",
-      "association": "SMR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SCO",
-      "name": "Scotland",
-      "association": "ENG",
-      "eu": false,
-      "home": true
-    },
-    {
-      "code": "SEN",
-      "name": "Senegal",
-      "association": "SEN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SRB",
-      "name": "Serbia",
-      "association": "SRB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SLE",
-      "name": "Sierra Leone",
-      "association": "SLE",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SXM",
-      "name": "Sint Maarten",
-      "association": "SXM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SVK",
-      "name": "Slovakia",
-      "association": "SVK",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "SVN",
-      "name": "Slovenia",
-      "association": "SVN",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "RSA",
-      "name": "South Africa",
-      "association": "RSA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "KOR",
-      "name": "South Korea",
-      "association": "KOR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ESP",
-      "name": "Spain",
-      "association": "ESP",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "SKN",
-      "name": "St Kitts and Nevis",
-      "association": "SKN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "LCA",
-      "name": "St Lucia",
-      "association": "LCA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "",
-      "name": "Stateless",
-      "association": "",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SDN",
-      "name": "Sudan",
-      "association": "SDN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SUR",
-      "name": "Suriname",
-      "association": "SUR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SWE",
-      "name": "Sweden",
-      "association": "SWE",
-      "eu": true,
-      "home": false
-    },
-    {
-      "code": "SUI",
-      "name": "Switzerland",
-      "association": "SUI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "SYR",
-      "name": "Syria",
-      "association": "SYR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "TAN",
-      "name": "Tanzania",
-      "association": "TAN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "THA",
-      "name": "Thailand",
-      "association": "THA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "TOG",
-      "name": "Togo",
-      "association": "TOG",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "TRI",
-      "name": "Trinidad and Tobago",
-      "association": "TRI",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "TUN",
-      "name": "Tunisia",
-      "association": "TUN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "TUR",
-      "name": "Türkiye",
-      "association": "TUR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "UGA",
-      "name": "Uganda",
-      "association": "UGA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "UKR",
-      "name": "Ukraine",
-      "association": "UKR",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "USA",
-      "name": "United States",
-      "association": "USA",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "URU",
-      "name": "Uruguay",
-      "association": "URU",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "UZB",
-      "name": "Uzbekistan",
-      "association": "UZB",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "VEN",
-      "name": "Venezuela",
-      "association": "VEN",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "WAL",
-      "name": "Wales",
-      "association": "ENG",
-      "eu": false,
-      "home": true
-    },
-    {
-      "code": "ZAM",
-      "name": "Zambia",
-      "association": "ZAM",
-      "eu": false,
-      "home": false
-    },
-    {
-      "code": "ZIM",
-      "name": "Zimbabwe",
-      "association": "ZIM",
-      "eu": false,
-      "home": false
-    }
-  ]
+  {
+   "code": "ALB",
+   "name": "Albania",
+   "association": "ALB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ALG",
+   "name": "Algeria",
+   "association": "ALG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "AND",
+   "name": "Andorra",
+   "association": "AND",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ANG",
+   "name": "Angola",
+   "association": "ANG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ATG",
+   "name": "Antigua and Barbuda",
+   "association": "ATG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ARG",
+   "name": "Argentina",
+   "association": "ARG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ARM",
+   "name": "Armenia",
+   "association": "ARM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "AUS",
+   "name": "Australia",
+   "association": "AUS",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "AUT",
+   "name": "Austria",
+   "association": "AUT",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "AZE",
+   "name": "Azerbaijan",
+   "association": "AZE",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BAN",
+   "name": "Bangladesh",
+   "association": "BAN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BRB",
+   "name": "Barbados",
+   "association": "BRB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BLR",
+   "name": "Belarus",
+   "association": "BLR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BEL",
+   "name": "Belgium",
+   "association": "BEL",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "BEN",
+   "name": "Benin",
+   "association": "BEN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BER",
+   "name": "Bermuda",
+   "association": "BER",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BOL",
+   "name": "Bolivia",
+   "association": "BOL",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BIH",
+   "name": "Bosnia and Herzegovina",
+   "association": "BIH",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BRA",
+   "name": "Brazil",
+   "association": "BRA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BUL",
+   "name": "Bulgaria",
+   "association": "BUL",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "BFA",
+   "name": "Burkina Faso",
+   "association": "BFA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "BDI",
+   "name": "Burundi",
+   "association": "BDI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CMR",
+   "name": "Cameroon",
+   "association": "CMR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CAN",
+   "name": "Canada",
+   "association": "CAN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CPV",
+   "name": "Cape Verde Islands",
+   "association": "CPV",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CHA",
+   "name": "Chad",
+   "association": "CHA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CHI",
+   "name": "Chile",
+   "association": "CHI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "COL",
+   "name": "Colombia",
+   "association": "COL",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CGO",
+   "name": "Congo",
+   "association": "CGO",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "COD",
+   "name": "Congo DR",
+   "association": "COD",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CRO",
+   "name": "Croatia",
+   "association": "CRO",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "CUW",
+   "name": "Curaçao",
+   "association": "CUW",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CYP",
+   "name": "Cyprus",
+   "association": "CYP",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "CZE",
+   "name": "Czechia",
+   "association": "CZE",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "DEN",
+   "name": "Denmark",
+   "association": "DEN",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "DOM",
+   "name": "Dominican Republic",
+   "association": "DOM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ECU",
+   "name": "Ecuador",
+   "association": "ECU",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "EGY",
+   "name": "Egypt",
+   "association": "EGY",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SLV",
+   "name": "El Salvador",
+   "association": "SLV",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ENG",
+   "name": "England",
+   "association": "ENG",
+   "eu": false,
+   "home": true
+  },
+  {
+   "code": "EQG",
+   "name": "Equatorial Guinea",
+   "association": "EQG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "EST",
+   "name": "Estonia",
+   "association": "EST",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "FRO",
+   "name": "Faroe Islands",
+   "association": "FRO",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "FIJ",
+   "name": "Fiji",
+   "association": "FIJ",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "FIN",
+   "name": "Finland",
+   "association": "FIN",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "FRA",
+   "name": "France",
+   "association": "FRA",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "GAB",
+   "name": "Gabon",
+   "association": "GAB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GAM",
+   "name": "Gambia",
+   "association": "GAM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GEO",
+   "name": "Georgia",
+   "association": "GEO",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GER",
+   "name": "Germany",
+   "association": "GER",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "GHA",
+   "name": "Ghana",
+   "association": "GHA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GIB",
+   "name": "Gibraltar",
+   "association": "GIB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GRE",
+   "name": "Greece",
+   "association": "GRE",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "GRN",
+   "name": "Grenada",
+   "association": "GRN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GPE",
+   "name": "Guadeloupe",
+   "association": "GPE",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GUA",
+   "name": "Guatemala",
+   "association": "GUA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GUI",
+   "name": "Guinea",
+   "association": "GUI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GNB",
+   "name": "Guinea-Bissau",
+   "association": "GNB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "GUY",
+   "name": "Guyana",
+   "association": "GUY",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "HAI",
+   "name": "Haiti",
+   "association": "HAI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "HUN",
+   "name": "Hungary",
+   "association": "HUN",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "ISL",
+   "name": "Iceland",
+   "association": "ISL",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "IND",
+   "name": "India",
+   "association": "IND",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "IDN",
+   "name": "Indonesia",
+   "association": "IDN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "IRN",
+   "name": "Iran",
+   "association": "IRN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "IRQ",
+   "name": "Iraq",
+   "association": "IRQ",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ISR",
+   "name": "Israel",
+   "association": "ISR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ITA",
+   "name": "Italy",
+   "association": "ITA",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "CIV",
+   "name": "Ivory Coast",
+   "association": "CIV",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "JAM",
+   "name": "Jamaica",
+   "association": "JAM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "JPN",
+   "name": "Japan",
+   "association": "JPN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "JOR",
+   "name": "Jordan",
+   "association": "JOR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KAZ",
+   "name": "Kazakhstan",
+   "association": "KAZ",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KEN",
+   "name": "Kenya",
+   "association": "KEN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KOS",
+   "name": "Kosovo",
+   "association": "KOS",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "LVA",
+   "name": "Latvia",
+   "association": "LVA",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "LIB",
+   "name": "Lebanon",
+   "association": "LIB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "LBR",
+   "name": "Liberia",
+   "association": "LBR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "LIE",
+   "name": "Liechtenstein",
+   "association": "LIE",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "LTU",
+   "name": "Lithuania",
+   "association": "LTU",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "LUX",
+   "name": "Luxembourg",
+   "association": "LUX",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "MAD",
+   "name": "Madagascar",
+   "association": "MAD",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MWI",
+   "name": "Malawi",
+   "association": "MWI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MAS",
+   "name": "Malaysia",
+   "association": "MAS",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MLI",
+   "name": "Mali",
+   "association": "MLI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MLT",
+   "name": "Malta",
+   "association": "MLT",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "MTQ",
+   "name": "Martinique",
+   "association": "MTQ",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MTN",
+   "name": "Mauritania",
+   "association": "MTN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MEX",
+   "name": "Mexico",
+   "association": "MEX",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MDA",
+   "name": "Moldova",
+   "association": "MDA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MNE",
+   "name": "Montenegro",
+   "association": "MNE",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MSR",
+   "name": "Montserrat",
+   "association": "MSR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MAR",
+   "name": "Morocco",
+   "association": "MAR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MOZ",
+   "name": "Mozambique",
+   "association": "MOZ",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NAM",
+   "name": "Namibia",
+   "association": "NAM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NEP",
+   "name": "Nepal",
+   "association": "NEP",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NED",
+   "name": "Netherlands",
+   "association": "NED",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "NZL",
+   "name": "New Zealand",
+   "association": "NZL",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NIG",
+   "name": "Niger",
+   "association": "NIG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NGA",
+   "name": "Nigeria",
+   "association": "NGA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "MKD",
+   "name": "North Macedonia",
+   "association": "MKD",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "NIR",
+   "name": "Northern Ireland",
+   "association": "ENG",
+   "eu": false,
+   "home": true
+  },
+  {
+   "code": "NOR",
+   "name": "Norway",
+   "association": "NOR",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "PAK",
+   "name": "Pakistan",
+   "association": "PAK",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "PLE",
+   "name": "Palestine",
+   "association": "PLE",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "PAN",
+   "name": "Panama",
+   "association": "PAN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "PAR",
+   "name": "Paraguay",
+   "association": "PAR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "PER",
+   "name": "Peru",
+   "association": "PER",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "PHI",
+   "name": "Philippines",
+   "association": "PHI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "POL",
+   "name": "Poland",
+   "association": "POL",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "POR",
+   "name": "Portugal",
+   "association": "POR",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "QAT",
+   "name": "Qatar",
+   "association": "QAT",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "IRL",
+   "name": "Republic of Ireland",
+   "association": "IRL",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "ROU",
+   "name": "Romania",
+   "association": "ROU",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "SMR",
+   "name": "San Marino",
+   "association": "SMR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SCO",
+   "name": "Scotland",
+   "association": "ENG",
+   "eu": false,
+   "home": true
+  },
+  {
+   "code": "SEN",
+   "name": "Senegal",
+   "association": "SEN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SRB",
+   "name": "Serbia",
+   "association": "SRB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SLE",
+   "name": "Sierra Leone",
+   "association": "SLE",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SXM",
+   "name": "Sint Maarten",
+   "association": "SXM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SVK",
+   "name": "Slovakia",
+   "association": "SVK",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "SVN",
+   "name": "Slovenia",
+   "association": "SVN",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "RSA",
+   "name": "South Africa",
+   "association": "RSA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KOR",
+   "name": "South Korea",
+   "association": "KOR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ESP",
+   "name": "Spain",
+   "association": "ESP",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "SKN",
+   "name": "St Kitts and Nevis",
+   "association": "SKN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "LCA",
+   "name": "St Lucia",
+   "association": "LCA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "",
+   "name": "Stateless",
+   "association": "",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SDN",
+   "name": "Sudan",
+   "association": "SDN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SUR",
+   "name": "Suriname",
+   "association": "SUR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SWE",
+   "name": "Sweden",
+   "association": "SWE",
+   "eu": true,
+   "home": false
+  },
+  {
+   "code": "SUI",
+   "name": "Switzerland",
+   "association": "SUI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "SYR",
+   "name": "Syria",
+   "association": "SYR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "TAN",
+   "name": "Tanzania",
+   "association": "TAN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "THA",
+   "name": "Thailand",
+   "association": "THA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "TOG",
+   "name": "Togo",
+   "association": "TOG",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "TRI",
+   "name": "Trinidad and Tobago",
+   "association": "TRI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "TUN",
+   "name": "Tunisia",
+   "association": "TUN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "TUR",
+   "name": "Türkiye",
+   "association": "TUR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "UGA",
+   "name": "Uganda",
+   "association": "UGA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "UKR",
+   "name": "Ukraine",
+   "association": "UKR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "USA",
+   "name": "United States",
+   "association": "USA",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "URU",
+   "name": "Uruguay",
+   "association": "URU",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "UZB",
+   "name": "Uzbekistan",
+   "association": "UZB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "VEN",
+   "name": "Venezuela",
+   "association": "VEN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "WAL",
+   "name": "Wales",
+   "association": "ENG",
+   "eu": false,
+   "home": true
+  },
+  {
+   "code": "ZAM",
+   "name": "Zambia",
+   "association": "ZAM",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "ZIM",
+   "name": "Zimbabwe",
+   "association": "ZIM",
+   "eu": false,
+   "home": false
+  }
+ ]
 }
