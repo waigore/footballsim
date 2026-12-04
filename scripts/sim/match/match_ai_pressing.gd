@@ -66,8 +66,6 @@ func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, in_box: boo
 	var presser: Variant = _committed(t, ranked)
 	_press(presser, owner)
 	_record_presser(t, presser)
-	if in_box:
-		return
 	var cover = _cover_candidate(t, presser)
 	if cover == null:
 		return
