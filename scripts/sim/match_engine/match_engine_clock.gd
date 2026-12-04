@@ -93,6 +93,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	ball.owner_id = -1
 	ball.last_touch_id = -1
 	ball.last_touch_team = -1
+	_forget_touches()
 	phase = "restart"
 	restart = {"type": "kickoff", "team": kicking_team, "pos": CENTER, "timer": 1.6, "taker": -1}
 	restart_timer = 1.6
@@ -123,6 +124,7 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 		ball.owner_id = taker.id
 		ball.last_touch_id = taker.id
 		ball.last_touch_team = kicking_team
+		_note_touch(taker)
 		taker.has_ball = true
 	brain.on_kickoff()
 	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)

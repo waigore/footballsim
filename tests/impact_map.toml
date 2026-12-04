@@ -3945,6 +3945,10 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_goal_checks.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
 domain = "match_phase_constraints"
 

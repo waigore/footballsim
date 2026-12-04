@@ -22,7 +22,10 @@ func to_dict() -> Dictionary:
 		"possession_team": possession_team, "possession_loose": possession_loose,
 		"ball": {"pos": ball.pos, "vel": ball.vel, "z": ball.z, "vz": ball.vz, "spin": ball.spin,
 			"owner_id": ball.owner_id, "last_touch_id": ball.last_touch_id,
-			"last_touch_team": ball.last_touch_team, "last_kick_id": ball.last_kick_id,
+			"last_touch_team": ball.last_touch_team,
+			"last_touch_by_team": (ball.last_touch_by_team as Array).duplicate(),
+			"last_touch_time_by_team": (ball.last_touch_time_by_team as Array).duplicate(),
+			"last_kick_id": ball.last_kick_id,
 			"assist_id": ball.assist_id, "assist_time": ball.assist_time,
 			"shot_team": ball.shot_team, "shot_time": ball.shot_time, "shot_saved": ball.shot_saved,
 			"planned_goal": ball.planned_goal, "loose_t": ball.loose_t,
@@ -88,6 +91,14 @@ func from_dict(d: Dictionary) -> void:
 	ball.owner_id = b["owner_id"]
 	ball.last_touch_id = b["last_touch_id"]
 	ball.last_touch_team = b["last_touch_team"]
+	var touch_by_team: Array = b.get("last_touch_by_team", [-1, -1]).duplicate()
+	var touch_time_by_team: Array = b.get("last_touch_time_by_team", [-10.0, -10.0]).duplicate()
+	while touch_by_team.size() < 2:
+		touch_by_team.append(-1)
+	while touch_time_by_team.size() < 2:
+		touch_time_by_team.append(-10.0)
+	ball.last_touch_by_team = [int(touch_by_team[0]), int(touch_by_team[1])]
+	ball.last_touch_time_by_team = [float(touch_time_by_team[0]), float(touch_time_by_team[1])]
 	ball.last_kick_id = b["last_kick_id"]
 	ball.assist_id = b.get("assist_id", -1)
 	ball.assist_time = b.get("assist_time", -10.0)

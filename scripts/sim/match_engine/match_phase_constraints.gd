@@ -23,6 +23,8 @@ const ID_SCORE := "C-PHASE-05"
 const ID_SENDOFF := "C-PHASE-06"
 const ID_FLOOR := "C-PHASE-12"
 const ID_AWARD := "C-PHASE-13"
+const ID_GOAL_CREDIT := MatchPhaseGoalChecks.ID_GOAL_CREDIT
+const ID_PENALTY_GOAL := MatchPhaseGoalChecks.ID_PENALTY_GOAL
 
 static var enabled := false:
 	set(value):
@@ -42,6 +44,10 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 	var found: Array = []
 	found.append_array(_transition(prev, str(engine.phase)))
 	found.append_array(_goal_once(scope, prev, int(engine.score[0]), int(engine.score[1])))
+	if scope == "goal":
+		var goal_facts := MatchPhaseGoalChecks.engine_facts(engine)
+		found.append_array(MatchPhaseGoalChecks.credit(goal_facts, prev))
+		found.append_array(MatchPhaseGoalChecks.penalty(goal_facts, prev))
 	found.append_array(_gate(scope, prev, str(engine.phase), int(engine.half),
 		int(engine.score[0]), int(engine.score[1]), bool(engine.requires_winner),
 		bool(engine.extra_time_allowed), bool(engine.finished)))
@@ -230,6 +236,10 @@ static func replay(steps: Array) -> Dictionary:
 		found.append_array(_transition(prev, phase))
 		if bool(step.get("goal", false)):
 			found.append_array(_goal_once("goal", prev, home, away))
+			found.append_array(MatchPhaseGoalChecks.credit(
+				MatchPhaseGoalChecks.step_facts(step, home, away), prev))
+			found.append_array(MatchPhaseGoalChecks.penalty(
+				MatchPhaseGoalChecks.step_facts(step, home, away), prev))
 		found.append_array(_gate(scope, prev, phase, half, home, away,
 			bool(step.get("requires_winner", false)),
 			bool(step.get("extra_time_allowed", true)), bool(step.get("finished", true))))
@@ -281,13 +291,18 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 	}
 	if scope == "goal":
 		snap["goal_conceded_by"] = int(engine.last_goal.get("conceded_by", -1))
+		var facts := MatchPhaseGoalChecks.engine_facts(engine)
+		for key in ["last_touch_team", "last_touch_keeper", "own_goal", "scorer_team",
+				"helper_team", "helper_age", "penalty"]:
+			if facts.has(key):
+				snap[key] = facts[key]
 	snap["sent_off"] = MatchPhaseEnd.sent_off_ids(engine)
 	engine.phase_audit = snap
 
 
 static func checked_ids() -> Array:
 	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF, ID_FLOOR,
-		ID_AWARD,
+		ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL,
 		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
 		MatchPhaseOffside.ID_RESET, MatchPhaseOffside.ID_RESTART,
 		MatchPhaseOffside.ID_ONE_WHISTLE]

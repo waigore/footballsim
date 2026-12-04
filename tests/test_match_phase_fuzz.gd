@@ -123,6 +123,12 @@ func _plant_cases() -> Array:
 	var wrong_award := [{"phase": "full_time", "half": 2, "score": [2, 1],
 		"finished": true, "on_pitch": [6, 11], "abandoned": true,
 		"abandon_reason": "forfeit", "abandon_live": [2, 1]}]
+	var keeper_corner := [{"phase": "goal", "half": 1, "score": [1, 0], "goal": true,
+		"goal_conceded_by": 1, "own_goal": false, "last_touch_team": 1,
+		"last_touch_keeper": true, "scorer_team": 0}]
+	var penalty_own := [{"phase": "goal", "half": 1, "score": [1, 0], "goal": true,
+		"goal_conceded_by": 1, "own_goal": true, "penalty": true,
+		"last_touch_team": 1, "scorer_team": 1, "taker_id": 7, "last_touch_id": 7}]
 	return [
 		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
 			"steps": illegal},
@@ -146,6 +152,10 @@ func _plant_cases() -> Array:
 			"steps": short_plays_on},
 		{"name": "abandon_keeps_short_lead", "id": MatchPhaseConstraints.ID_AWARD,
 			"steps": wrong_award},
+		{"name": "keeper_last_touch_not_an_own_goal", "id": MatchPhaseConstraints.ID_GOAL_CREDIT,
+			"steps": keeper_corner},
+		{"name": "penalty_held_and_carried_in", "id": MatchPhaseConstraints.ID_PENALTY_GOAL,
+			"steps": penalty_own},
 		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
 			"oracle": "offside"},
 		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,

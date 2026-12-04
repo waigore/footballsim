@@ -112,6 +112,7 @@ static func _captured_row(pack: Dictionary, fixture_id: String, event: Dictionar
 		"assist_name": str(clip.get("assist", "")),
 		"commentary": commentary, "source": "watch",
 		"penalty": bool(event.get("penalty", false)),
+		"own_goal": bool(event.get("own_goal", false)),
 		"codec": str(clip.get("codec", GoalHighlight.CODEC)),
 		"version": int(clip.get("version", GoalHighlight.VERSION)),
 		"home_club_id": str(clip.get("home", "")), "away_club_id": str(clip.get("away", "")),
@@ -202,6 +203,7 @@ static func engine_events(engine, fixture_id: String) -> Array:
 			"club_id": club_id,
 			"detail": name,
 			"own_goal": bool(e.get("own_goal", false)),
+			"penalty": bool(e.get("penalty", false)),
 		})
 		if mapped != "goal":
 			continue

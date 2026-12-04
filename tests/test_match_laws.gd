@@ -490,3 +490,72 @@ func test_the_second_half_board_uses_only_its_own_credits() -> void:
 	busy.tick()
 	assert_true(float(busy.added[1]) >= 210.0 and float(busy.added[1]) <= 300.0,
 		"a busy second half put the board at %.2f" % float(busy.added[1]))
+
+
+
+func test_a_watched_penalty_goal_reaches_the_report_with_its_mark() -> void:
+	var eng := _offside_engine(6030)
+	_park_keepers_off_the_line(eng)
+	var taker = _outfield(eng, 0)
+	eng.penalty_live = true
+	eng.penalty_live_taker_id = taker.id
+	eng.penalty_live_team = 0
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.4
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock
+	eng.ball.last_touch_id = taker.id
+	eng.ball.last_touch_team = 0
+	eng._check_rules()
+	var rows := LeagueHighlights.engine_events(eng, "fx")
+	assert_eq(rows.size(), 1, "the penalty goal wrote more than one row")
+	assert_true(bool(rows[0].get("penalty", false)), "the watched penalty goal lost its mark")
+	assert_false(bool(rows[0].get("own_goal", false)), "a penalty goal was stored as an own goal")
+
+
+func test_a_watched_own_goal_reaches_the_report_with_its_helper() -> void:
+	var eng := _offside_engine(6031)
+	var shooter = _outfield(eng, 0)
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.3
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	(eng.ball.last_touch_by_team as Array)[0] = shooter.id
+	(eng.ball.last_touch_time_by_team as Array)[0] = eng.clock - 5.0
+	eng._score_goal(1)
+	var rows := LeagueHighlights.engine_events(eng, "fx")
+	assert_eq(rows.size(), 2, "the own goal did not write its goal and assist rows")
+	assert_eq(str(rows[0].get("kind", "")), "goal", "the own goal is not a goal row")
+	assert_true(bool(rows[0].get("own_goal", false)), "the stored own goal lost its flag")
+	assert_eq(str(rows[0].get("player_id", "")), str(defender.key),
+		"the stored own goal names the wrong man")
+	assert_eq(str(rows[0].get("club_id", "")), str(eng.teams[0]["id"]),
+		"the stored own goal sits under the wrong club")
+	assert_eq(str(rows[1].get("kind", "")), "assist", "the own goal lost its assist row")
+	assert_eq(str(rows[1].get("player_id", "")), str(shooter.key),
+		"the own goal's assist names the wrong man")
+	assert_eq(int(rows[1].get("minute", -1)), int(rows[0].get("minute", -2)),
+		"the own goal's assist sits on another minute")
+
+
+func _park_keepers_off_the_line(eng) -> void:
+	for p in eng.players:
+		if p.is_gk:
+			p.pos = Vector2(52.5, 34.0)
+			p.cooldown = 0.0
+
+
+func _offside_engine(seed_in: int = 61) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in)
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	eng.offside_phase_team = -1
+	eng.offside_active = false
+	eng.offside_phases = 0
+	eng.offside_whistles = 0
+	for p in eng.players:
+		p.offside_flag = false
+	return eng

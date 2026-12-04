@@ -205,7 +205,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false, me
 	_touch_squad()
 	if ball.owner_id == off.id:
 		ball.owner_id = np.id
-		ball.last_touch_id = np.id
+		_note_touch(np)
 	teams[t]["subs_made"] = int(teams[t]["subs_made"]) + 1
 	teams[t]["subs_left"] = int(teams[t]["subs_left"]) - 1
 	var info := {"window": int(teams[t]["windows_used"]), "at_half_time": at_half_time}

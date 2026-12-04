@@ -6,6 +6,8 @@ one sig No extends Bool {}
 
 sig Team {}
 
+sig Man { side: one Team }
+
 abstract sig Phase {}
 one sig Play, RestartP, GoalP, HalfT, ETBreak, ShootoutP, FullTime extends Phase {}
 
@@ -51,7 +53,15 @@ sig Goal extends Event {
   concededBy: one Team,
   kickoffTeam: one Team,
   points: one Int,
-  endPeriod: one Bool
+  endPeriod: one Bool,
+  ownGoal: one Bool,
+  penalty: one Bool,
+  lastTouchTeam: one Team,
+  lastTouchKeeper: one Bool,
+  scorer: one Man,
+  helper: lone Man,
+  helperAge: one Int,
+  taker: lone Man
 }
 
 sig Restart extends Event {
@@ -168,6 +178,29 @@ fact endPeriodGoalNoKickoff {
 fact goalScoresOnce {
   all g: Goal |
     g.team != g.concededBy and g.kickoffTeam = g.concededBy and g.points = 1
+}
+
+// The last touch decides: an own goal is exactly a goal whose last touch is a
+// defending player (the keeper included), and the helper is the scoring side's
+// last touch inside the sixteen-second window, never the scorer.
+fact goalCredit {
+  all g: Goal |
+    (g.ownGoal = Yes implies
+      (g.lastTouchTeam = g.concededBy and g.scorer.side = g.concededBy)) and
+    (g.ownGoal = No implies
+      (g.lastTouchTeam = g.team and g.scorer.side = g.team)) and
+    (some g.helper implies
+      (g.helper.side = g.team and g.helper != g.scorer and
+       g.helperAge >= 0 and g.helperAge < 16))
+}
+
+// A goal marked a penalty is always the taker's, never an own goal, and carries
+// no helper.
+fact penaltyGoal {
+  all g: Goal |
+    g.penalty = Yes implies
+      (g.ownGoal = No and g.scorer.side = g.team and no g.helper and
+       (some g.taker implies g.taker.side = g.team))
 }
 
 fact clockGates {
@@ -362,19 +395,44 @@ assert C_PHASE_13 {
         (x.finalFor = 3 and x.finalAgainst = 0))))
 }
 
-check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_04 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_05 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_06 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_07 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_08 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_09 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_10 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_11 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int
-check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int
-check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int
+// C-PHASE-14
+assert C_PHASE_14 {
+  all g: Goal |
+    (g.ownGoal = Yes implies
+      (g.lastTouchTeam = g.concededBy and g.scorer.side = g.concededBy)) and
+    (g.ownGoal = No implies
+      (g.lastTouchTeam = g.team and g.scorer.side = g.team)) and
+    (some g.helper implies
+      (g.helper.side = g.team and g.helper != g.scorer and
+       g.helperAge >= 0 and g.helperAge < 16)) and
+    (g.endPeriod = No implies
+      (some g.next and
+        (some r: Restart | r = g.next and r.kind = Kickoff and r.team = g.concededBy)))
+}
+
+// C-PHASE-15
+assert C_PHASE_15 {
+  all g: Goal |
+    g.penalty = Yes implies
+      (g.ownGoal = No and g.scorer.side = g.team and no g.helper and
+       (some g.taker implies g.taker.side = g.team))
+}
+
+check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_04 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_05 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_06 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_07 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_08 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_09 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_10 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_11 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
+check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man
+check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man
+check C_PHASE_14 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
+check C_PHASE_15 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
 
 run sanity {
   some Offside

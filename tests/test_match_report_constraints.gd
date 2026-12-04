@@ -98,10 +98,10 @@ func _ids(report: Dictionary) -> Array:
 
 func test_the_registry_reads_twenty_seven_tiered_predicates() -> void:
 	var counts := MatchReportConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 27, "the registry should hold twenty-seven predicates")
-	assert_eq(int(counts["checked"]), 27, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 28, "the registry should hold twenty-eight predicates")
+	assert_eq(int(counts["checked"]), 28, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchReportConstraints.checked_ids().size(), 27, "every predicate needs a check")
+	assert_eq(MatchReportConstraints.checked_ids().size(), 28, "every predicate needs a check")
 
 
 func test_the_facade_collects_from_event_and_tie_families() -> void:
@@ -113,7 +113,7 @@ func test_the_facade_collects_from_event_and_tie_families() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean facade scan reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 27, "the facade did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 28, "the facade did not run every predicate")
 
 
 func test_a_second_booking_at_the_ninety_first_minute_has_no_room() -> void:
@@ -137,7 +137,7 @@ func test_a_clean_report_is_green() -> void:
 	var report := MatchReportConstraints.scan("report")
 	assert_true(bool(report.get("ok", false)),
 		"a clean save reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 27, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 28, "the scan did not run every predicate")
 
 
 func test_a_penalty_with_an_assist_is_reported() -> void:
@@ -487,7 +487,8 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 			"second_yellow_with_no_first", "clip_missing_for_a_goal_event",
 			"clips_short_of_the_score", "clips_end_on_the_wrong_score",
 			"score_without_goal_events", "tie_without_events", "tie_winner_outside",
-			"own_goal_by_the_gaining_side", "own_goal_that_is_a_penalty"]:
+			"own_goal_by_the_gaining_side", "own_goal_that_is_a_penalty",
+			"own_goal_counted_in_the_defender_tally"]:
 		_probe(name)
 
 
@@ -724,7 +725,7 @@ func test_a_settled_fixture_with_matching_clips_is_green() -> void:
 	var report := MatchReportConstraints.scan("clips")
 	assert_true(bool(report.get("ok", false)),
 		"a matching fixture reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 27, "the clip scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 28, "the clip scan did not run every predicate")
 
 
 func test_a_goal_event_with_no_clip_is_reported() -> void:
@@ -817,3 +818,43 @@ func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 		["match_report_constraint_breaches"]).is_empty(),
 		"the domain still writes its own breach key")
 	ConstraintOracles.clear()
+
+
+
+func test_a_watched_own_goal_survives_the_store() -> void:
+	var season := _fresh_played("watched_og")
+	var fx := _fixture()
+	var fixture_id := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var defender := PLDatabase.row(
+		"SELECT id, club_id FROM player WHERE club_id = ? "
+		+ "AND role IN ('CB', 'LCB', 'RCB', 'LB', 'RB') ORDER BY id LIMIT 1;", [away])
+	var helper := PLDatabase.row(
+		"SELECT id, club_id FROM player WHERE club_id = ? "
+		+ "AND role IN ('ST', 'LW', 'RW', 'CAM') ORDER BY id LIMIT 1;", [home])
+	assert_false(defender.is_empty(), "the conceding side has no defender")
+	assert_false(helper.is_empty(), "the benefiting side has no attacker")
+	season.record.report.add_events([
+		{"fixture_id": fixture_id, "minute": 30, "kind": "goal",
+			"player_id": str(defender["id"]), "club_id": home, "detail": "D. Back",
+			"own_goal": true, "penalty": false},
+		{"fixture_id": fixture_id, "minute": 30, "kind": "assist",
+			"player_id": str(helper["id"]), "club_id": home, "detail": "A. Forward"},
+	])
+	PLDatabase.execute("UPDATE league_fixture SET home_goals = home_goals + 1 WHERE id = ?;",
+		[fixture_id])
+	var stored := PLDatabase.row(
+		"SELECT kind, own_goal, penalty, player_id, club_id FROM match_event "
+		+ "WHERE fixture_id = ? AND own_goal = 1;", [fixture_id])
+	assert_eq(str(stored.get("kind", "")), "goal", "the stored own goal is not a goal row")
+	assert_eq(int(stored.get("own_goal", 0)), 1, "the stored own goal lost its flag")
+	assert_eq(int(stored.get("penalty", 0)), 0, "the stored own goal is also a penalty")
+	assert_eq(str(stored.get("player_id", "")), str(defender["id"]),
+		"the stored own goal names the wrong man")
+	assert_eq(str(stored.get("club_id", "")), home, "the stored own goal sits under the wrong club")
+	var line := WikiPlayerLog.parts([{"kind": "goal", "own_goal": true}])
+	assert_eq(line, "1 OWN GOAL", "the player line counted the own goal as a goal")
+	var report := MatchReportConstraints.scan("report")
+	assert_true(bool(report.get("ok", true)),
+		"a persisted watched own goal reported %s" % JSON.stringify(report.get("breaches")))
