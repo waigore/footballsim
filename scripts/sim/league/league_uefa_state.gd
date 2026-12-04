@@ -15,9 +15,9 @@ static func resume(season: LeagueSeason, competition_id: String) -> void:
 
 
 static func _open_first_round(season: LeagueSeason, competition_id: String) -> void:
-	if LeagueUefa.has_stage(competition_id, LeagueUefa.first_round(competition_id)):
-		return
 	var first := LeagueUefa.first_round(competition_id)
+	if first == "" or LeagueUefa.has_stage(competition_id, first):
+		return
 	draw_stage(season, competition_id, first,
 		LeagueUefa.entrants(competition_id, first))
 
@@ -182,48 +182,7 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 		pool: Array) -> bool:
 	if season == null or season.save == null:
 		return false
-	var ids := LeagueCupDraw.unique(pool)
-	if ids.size() < 2:
-		return false
-	var rule := LeagueUefa.round_rule(competition_id, round_id)
-	if round_id != LeagueUefa.LEAGUE_STAGE and not LeagueEurope.KO_ROUNDS.has(round_id):
-		return _draw_seeded(season, competition_id, round_id, ids, rule)
-	var pairs := LeagueCupDraw.settle(season, competition_id, round_id, ids)
-	if pairs.is_empty():
-		return false
-	return _install(season, competition_id, round_id, pairs, rule)
-
-
-static func _draw_seeded(season: LeagueSeason, competition_id: String, round_id: String,
-		ids: Array, rule: Dictionary) -> bool:
-	var season_index := season.save.season_index()
-	var values := LeagueUefaCoefficients.seeding_values(season.save, season_index)
-	var ranked := ids.duplicate()
-	ranked.sort_custom(func(a: String, b: String) -> bool:
-		var left := float(values.get(a, 0.0))
-		var right := float(values.get(b, 0.0))
-		if left != right:
-			return left > right
-		return LeagueUefa.club_name(a) < LeagueUefa.club_name(b)
-	)
-	var half := ranked.size() / 2
-	var seeded := ranked.slice(0, half)
-	var unseeded := ranked.slice(half)
-	var pairs: Array = []
-	for i in range(seeded.size()):
-		var high := str(seeded[i])
-		var low := str(unseeded[i])
-		pairs.append({"home": low, "away": high})
-	return _install(season, competition_id, round_id, pairs, rule)
-
-
-static func _install(season: LeagueSeason, competition_id: String, round_id: String,
-		pairs: Array, rule: Dictionary) -> bool:
-	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
-	LeagueCupTie.install_round(competition_id, round_id, position, pairs, rule, "uefa",
-		season.save.season_index())
-	season.save.set_status("in_progress")
-	return true
+	return LeagueEuropeDraws.draw_stage(season, competition_id, round_id, pool)
 
 
 static func draw_league_phase(season: LeagueSeason, competition_id: String) -> bool:
@@ -266,46 +225,4 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 	var round_id := str(fixture.get("stage", ""))
 	if not LeagueUefa.is_continental(competition_id) or round_id == LeagueUefa.LEAGUE_STAGE:
 		return {}
-	var tie_index := LeagueCupTie.tie_index_of(str(fixture.get("id", "")))
-	var tie := LeagueCupTie.one(competition_id, round_id, tie_index)
-	if tie.is_empty():
-		return {}
-	var rule := LeagueUefa.round_rule(competition_id, round_id)
-	var home := str(fixture.get("home_club_id", ""))
-	var tie_home := str(tie.get("home_club_id", ""))
-	var tie_away := str(tie.get("away_club_id", ""))
-	var goals_home := int(tie.get("home_goals", 0))
-	var goals_away := int(tie.get("away_goals", 0))
-	var leg_home := int(engine.score[0])
-	var leg_away := int(engine.score[1])
-	if home == tie_home:
-		goals_home += leg_home
-		goals_away += leg_away
-	else:
-		goals_home += leg_away
-		goals_away += leg_home
-	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
-	var extra_time := engine.extra_time_played()
-	var pens := engine.shootout_pens()
-	if pens.x >= 0 and home != tie_home:
-		pens = Vector2i(pens.y, pens.x)
-	var winner := ""
-	if last:
-		if goals_home == goals_away:
-			winner = engine.winner_club()
-			if winner != tie_home and winner != tie_away:
-				winner = ""
-			if winner == "" and pens.x >= 0:
-				winner = LeagueShootout.winner_of(pens, tie_home, tie_away)
-		else:
-			winner = tie_home if goals_home > goals_away else tie_away
-	PLDatabase.execute(
-		"UPDATE cup_tie SET home_goals = ?, away_goals = ?, winner_club_id = ?, "
-		+ "pens_home = ?, pens_away = ?, extra_time = ? WHERE competition_id = ? "
-		+ "AND round_id = ? AND tie_index = ?;",
-		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
-		 competition_id, round_id, tie_index])
-	return {
-		"pens": pens, "extra_time": extra_time, "winner": winner,
-		"extra": engine.extra_time_goals(),
-	}
+	return LeagueCupTie.record_engine(season, fixture, engine)
