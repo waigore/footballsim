@@ -43,12 +43,12 @@ Wiki drift (read-only): ux/cups still calls the draw reveal "Ahead" — `league_
 
 ## In flight
 
-- Dutch pyramid + nacompetitie: PR #1038; DR-20261203-08 (#1046 merged; wiki current).
+- Dutch pyramid + nacompetitie: PR #1065; DR-20261203-08 (#1046 merged; wiki current).
 - Results name bands: PR #1043; DR-20261203-11.
 
 ## Next pick
 
-**Painted cup bracket tree** while #1038/#1043 land.
+**Painted cup bracket tree** while #1065/#1043 land.
 
 ## Out of scope
 
