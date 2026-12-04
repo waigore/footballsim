@@ -50,7 +50,11 @@ rubrics:
       high or low in its plate — visibly more empty pad above than below, or
       the reverse — so the text does not read as vertically centered. Pass when
       every band clears the one above it, labels sit optically centered in their
-      plates, and the gaps read as one deliberate rhythm. On a live match overlay
+      plates, and the gaps read as one deliberate rhythm. A decorative edge handle
+      (a drawer tab's hamburger or grip glyph, a scrollbar thumb) is not a door
+      label or chip: pass it unless the glyph is clipped, and do not fail it for
+      vertical centering in the whole rail. Judge a section caption's gap to the
+      band below it against the 8-unit floor. On a live match overlay
       (the broadcast HUD) this rubric judges only that the chrome does not collide
       — the overlay keeps its own sizing and is out of the floors.
   - id: density
