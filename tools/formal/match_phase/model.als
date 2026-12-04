@@ -440,4 +440,4 @@ run sanity {
   some g: Goal | some g.next
   some h: Half | h.inExtraTime = No
   some x: Outcome | x.abandoned = Yes
-} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 3 Team, 8 Int
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 3 Team, 2 Man, 8 Int
