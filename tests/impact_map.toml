@@ -2900,6 +2900,16 @@ domain = "market_prize"
 match = "scripts/sim/league/league_uefa_state.gd*"
 domain = "europe"
 
+# The continental facade and its draw install (#1051 spin-off): both are read by
+# the Europe board and draw packs, so keep those edits off the league catch-all.
+[[rules]]
+match = "scripts/sim/league/league_uefa.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_draws.gd*"
+domain = "europe"
+
 # The retired frozen-band module (#1016) is replaced by live pots; its deletion
 # rides the Europe suites, not the league catch-all.
 [[rules]]

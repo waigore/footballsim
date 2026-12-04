@@ -13,13 +13,11 @@ static func is_continental(competition_id: String) -> bool:
 
 
 static func kind(competition_id: String) -> String:
-	return str(rules(competition_id).get("kind", "league"))
+	return LeagueCup.kind(competition_id)
 
 
 static func rules(competition_id: String) -> Dictionary:
-	var row := PLRepository.shared().competition(competition_id)
-	var data: Variant = row.get("rules", {})
-	return data if data is Dictionary else {}
+	return LeagueCup.rules(competition_id)
 
 
 static func active_ids(save: LeagueSave) -> Array:
@@ -33,15 +31,11 @@ static func active_ids(save: LeagueSave) -> Array:
 
 
 static func rounds(competition_id: String) -> Array:
-	var list: Variant = rules(competition_id).get("rounds", [])
-	return list if list is Array else []
+	return LeagueCup.rounds(competition_id)
 
 
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
-	for row in rounds(competition_id):
-		if str((row as Dictionary).get("id", "")) == round_id:
-			return row
-	return {}
+	return LeagueCup.round_rule(competition_id, round_id)
 
 
 static func round_ids(competition_id: String) -> Array:
@@ -57,11 +51,7 @@ static func first_round(competition_id: String) -> String:
 
 
 static func after(competition_id: String, round_id: String) -> String:
-	var ids := round_ids(competition_id)
-	var at := ids.find(round_id)
-	if at < 0 or at + 1 >= ids.size():
-		return ""
-	return str(ids[at + 1])
+	return LeagueCup.next_round(competition_id, round_id)
 
 
 static func league_phase(competition_id: String) -> Dictionary:
@@ -103,46 +93,30 @@ static func club_name(club_id: String) -> String:
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueCup.entrants(competition_id, round_id)
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
-	var row := PLDatabase.row(
-		"SELECT 1 AS n FROM cup_round WHERE competition_id = ? AND round_id = ?;",
-		[competition_id, round_id])
-	if not row.is_empty():
+	if LeagueCup.has_round(competition_id, round_id):
 		return true
-	if round_id == LEAGUE_STAGE:
-		var phase := PLDatabase.row(
-			"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
-			[competition_id, LEAGUE_STAGE])
-		return not phase.is_empty()
-	return false
+	if round_id != LEAGUE_STAGE:
+		return false
+	var phase := PLDatabase.row(
+		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
+		[competition_id, LEAGUE_STAGE])
+	return not phase.is_empty()
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
-	if round_id == LEAGUE_STAGE:
-		var pending := PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
-			+ "AND stage = ? AND status <> 'played';", [competition_id, LEAGUE_STAGE])
-		var total := PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ?;",
-			[competition_id, LEAGUE_STAGE])
-		return int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
-	var total_ties := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
-		[competition_id, round_id])
-	var done_ties := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ? "
-		+ "AND winner_club_id <> '';", [competition_id, round_id])
-	return int(total_ties.get("n", 0)) > 0 \
-		and int(done_ties.get("n", 0)) == int(total_ties.get("n", 0))
+	if round_id != LEAGUE_STAGE:
+		return LeagueCup.round_complete(competition_id, round_id)
+	var pending := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
+		+ "AND stage = ? AND status <> 'played';", [competition_id, LEAGUE_STAGE])
+	var total := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ?;",
+		[competition_id, LEAGUE_STAGE])
+	return int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
 
 
 static func association_of(club_id: String) -> String:

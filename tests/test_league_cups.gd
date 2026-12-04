@@ -427,6 +427,31 @@ func test_the_hub_counts_a_played_cup_tie_on_the_ledger() -> void:
 	assert_eq(int(after["total"]), int(state["total"]),
 		"playing a cup tie changed the season total")
 
+func test_the_continental_facade_reads_the_cup_round_spine() -> void:
+	for cid in ["FAC", "UCL"]:
+		var competition_id := str(cid)
+		var rounds := LeagueCup.rounds(competition_id)
+		assert_eq(LeagueUefa.rounds(competition_id), rounds,
+			"%s continental rounds left the cup spine" % competition_id)
+		var ids: Array = []
+		for row in rounds:
+			ids.append(str((row as Dictionary).get("id", "")))
+		assert_eq(LeagueUefa.round_ids(competition_id), ids,
+			"%s continental round ids left the cup spine" % competition_id)
+		if rounds.is_empty():
+			continue
+		var round_id := str((rounds[0] as Dictionary).get("id", ""))
+		assert_eq(LeagueUefa.round_rule(competition_id, round_id),
+			LeagueCup.round_rule(competition_id, round_id),
+			"%s continental round rule left the cup spine" % competition_id)
+		assert_eq(LeagueUefa.entrants(competition_id, round_id),
+			LeagueCup.entrants(competition_id, round_id),
+			"%s continental entrants left the cup spine" % competition_id)
+		assert_eq(LeagueUefa.stage_complete(competition_id, round_id),
+			LeagueCup.round_complete(competition_id, round_id),
+			"%s continental completion left the cup spine" % competition_id)
+
+
 func _sum_played(sql: String) -> int:
 	var total = PLDatabase.row(sql).get("n")
 	return int(total) if total != null else 0
