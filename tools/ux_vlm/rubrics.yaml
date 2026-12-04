@@ -52,9 +52,11 @@ rubrics:
       every band clears the one above it, labels sit optically centered in their
       plates, and the gaps read as one deliberate rhythm. A decorative edge handle
       (a drawer tab's hamburger or grip glyph, a scrollbar thumb) is not a door
-      label or chip: pass it unless the glyph is clipped, and do not fail it for
-      vertical centering in the whole rail. Judge a section caption's gap to the
-      band below it against the 8-unit floor. On a live match overlay
+      label or chip: skip it under spacing entirely — do not fail it for
+      vertical centering in the rail, and do not call a thumb flush with its
+      track or the sheet or viewport edge a spacing failure. Overflow and
+      clipping already cover real cut-off chrome. Judge a section caption's gap
+      to the band below it against the 8-unit floor. On a live match overlay
       (the broadcast HUD) this rubric judges only that the chrome does not collide
       — the overlay keeps its own sizing and is out of the floors.
   - id: density
