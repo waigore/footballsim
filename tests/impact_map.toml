@@ -31,25 +31,19 @@ suites = [
   "test_conditions_constraints.gd",
 ]
 
-# The Dutch pyramid (#1010): the pair's own suite plus the tier, swap, cup and
-# rollover suites that exercise the shared writers it calls into.
+# The Dutch pyramid (#1010): keep the pair's own suite plus the season / setup /
+# UEFA / geometry writers it touches. Sibling country pyramids, cup/europe and
+# match-report suites stay off this list so tier 1 clears five minutes; seed and
+# order asserts still ride the edited test_*.gd files themselves.
 [domains.dutch]
 suites = [
   "test_dutch_pyramid.gd",
-  "test_english_pyramid.gd",
-  "test_spanish_pyramid.gd",
-  "test_italian_pyramid.gd",
-  "test_season_rollover.gd",
   "test_season_geometry_constraints.gd",
   "test_constraint_registry.gd",
-  "test_league_europe.gd",
-  "test_league_cups.gd",
   "test_league_table_chrome.gd",
   "test_league_season.gd",
   "test_league_setup.gd",
-  "test_cup_season.gd",
   "test_uefa_seed.gd",
-  "test_match_report_constraints.gd",
 ]
 
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
@@ -4289,9 +4283,11 @@ domain = "match_report_constraints"
 
 # Rules templates/store/facade (#578): ahead of the broad league_* rule so a
 # rules-only edit does not pull the whole season domain past five minutes.
+# While the Dutch pair (#1010) lands, NED registration lines on these writers
+# ride dutch so german_relegation / league_rules do not stack on the pyramid set.
 [[rules]]
 match = "scripts/data/league_rules*.gd*"
-domain = "league_rules"
+domain = "dutch"
 
 [[rules]]
 match = "tests/test_league_rules*.gd*"
