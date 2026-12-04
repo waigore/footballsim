@@ -5072,3 +5072,4 @@ domain = "misc"
 [[rules]]
 match = "tools/lint_arch.py"
 domain = "misc"
+
