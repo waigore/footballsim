@@ -190,6 +190,47 @@ func test_the_pools_are_reused_across_frames() -> void:
 	assert_eq(_pool("result").size(), pooled_results, "the result pool was rebuilt")
 
 
+func test_a_competition_head_clears_the_first_card_below_it() -> void:
+	var bold: Font = UiTheme.bold()
+	for case in [[DESKTOP, 1.0], [DESKTOP, 2.625], [PHONE, 2.625], [PHONE, 4.0]]:
+		var vp: Vector2 = case[0]
+		var density := float(case[1])
+		ChromeDensity.sync(ChromeDensity.scale_for(vp), null, density)
+		var painted := ChromeRhythm.ascent(bold, ReportBoard.HEAD_LABEL_SIZE) + 2.0 \
+			+ ChromeRhythm.descent(bold, ReportBoard.HEAD_LABEL_SIZE) + 3.0
+		var items := _open(vp, _rich_roundup_view())
+		var heads: Array = []
+		for item in items:
+			if str(item.get("kind", "")) == "league_head":
+				heads.append(item)
+		assert_eq(heads.size(), 2, "the mixed day lost a head at %s x%.3f" % [vp, density])
+		for head_item in heads:
+			var head: Rect2 = (head_item as Dictionary)["rect"]
+			assert_gte(head.size.y, painted,
+				"a head band is shorter than the ink it paints at %s x%.3f" % [vp, density])
+			assert_almost_eq(head.size.y, ReportBoard.head_band_h(), 0.01,
+				"the head band and the painter disagree at %s x%.3f" % [vp, density])
+			var card := _first_card_below(items, head)
+			assert_gt(card.size.y, 0.0, "a head had no card under it at %s x%.3f" % [vp, density])
+			assert_gte(card.position.y, head.position.y + painted + 4.0,
+				"a card border crowds its head at %s x%.3f: %.1f vs ink end %.1f" % [
+					vp, density, card.position.y, head.position.y + painted])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func _first_card_below(items: Array, head: Rect2) -> Rect2:
+	var best := Rect2()
+	for item in items:
+		if str(item.get("kind", "")) != "result":
+			continue
+		var rect: Rect2 = item["rect"]
+		if rect.position.y < head.position.y:
+			continue
+		if best.size.y == 0.0 or rect.position.y < best.position.y:
+			best = rect
+	return best
+
+
 func test_a_rich_roundup_paints_pens_interests_and_both_league_heads() -> void:
 	for vp in VIEWPORTS:
 		var items := _open(vp, _rich_roundup_view())
