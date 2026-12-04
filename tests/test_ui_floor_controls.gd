@@ -140,7 +140,10 @@ func test_the_list_seats_are_option_rows_that_track_its_state() -> void:
 	var list := _list()
 	list.set_options(["A", "B", "C"], 0)
 	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	assert_true(list.get_node_or_null("Skin") is Panel, "the list lost its plate skin")
 	for seat in list.get_children():
+		if not str(seat.name).begins_with("Option"):
+			continue
 		assert_true(seat is FloorOptionRow, "the list built a row that is not a FloorOptionRow")
 	var first := list.get_node("Option0") as FloorOptionRow
 	var second := list.get_node("Option1") as FloorOptionRow
