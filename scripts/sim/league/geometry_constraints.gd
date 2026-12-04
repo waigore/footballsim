@@ -132,10 +132,11 @@ static func _dutch_balance(top: String, bottom: String, lower: Dictionary,
 		down: int) -> Array:
 	var found: Array = []
 	var up := int(lower.get("promotion_places", 0)) + 1
-	if up != down:
+	var down_total := down + int(LeagueRules.read(top).get("relegation_playoff_places", 0))
+	if up != down_total:
 		found.append(breach(ID_BALANCE,
-			"%s promotes %d (%d direct + the nacompetitie) but %s relegates %d"
-			% [bottom, up, int(lower.get("promotion_places", 0)), top, down]))
+			"%s promotes %d but %s drops %d (direct plus the play-off)"
+			% [bottom, up, top, down_total]))
 	return found
 
 

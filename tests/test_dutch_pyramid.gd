@@ -67,6 +67,13 @@ func _fresh() -> LeagueSeason:
 	return season
 
 
+func _breach_ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
 func test_the_seed_ships_the_dutch_pair() -> void:
 	for cid in DUTCH:
 		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
@@ -366,5 +373,108 @@ func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 		"the European play-off never settled")
 	assert_true((summary.get("pyramid", {}) as Dictionary).has("links"),
 		"the Dutch swap never settled")
+	var winners := SeasonRollover._cup_winners()
+	assert_true(winners.has("_europe_playoff_winner"),
+		"the rollover did not read the European play-off winner")
 	built.close()
 	_fresh().close()
+
+
+func test_the_geometry_scans_cover_the_dutch_pair() -> void:
+	var previous := SeasonGeometryConstraints.assert_on_breach
+	SeasonGeometryConstraints.assert_on_breach = false
+	var current := _fresh()
+	for scope in SeasonGeometryConstraints.SCOPES:
+		var report := SeasonGeometryConstraints.scan(str(scope))
+		assert_true(report.has("checked"), "the Dutch %s scan returned nothing" % str(scope))
+	current.save.put_meta("uefa_entries", JSON.stringify({"entries": {
+		"UECL": {"NED-OK": {"kind": "playoff", "source": "ECL PLAY-OFF WINNER"}},
+		"UEL": {"NED-CUP": {"kind": "cup", "source": "KNVB BEKER WINNER"}},
+	}}))
+	current.save.reload()
+	SeasonGeometryConstraints.scan("europe")
+	current.save.put_meta("uefa_entries", JSON.stringify({"entries": {
+		"UECL": {"NED-FAKE": {"kind": "playoff", "source": "STUB SLOT"}},
+		"UEL": {"NED-A": {"kind": "cup", "source": "A"},
+			"NED-B": {"kind": "cup", "source": "B"}},
+	}}))
+	current.save.reload()
+	var breach := SeasonGeometryConstraints.scan("europe")
+	assert_true(_breach_ids(breach).has(SeasonGeometryConstraints.ID_ACCESS),
+		"the Dutch access breach was not reported")
+	SeasonGeometryConstraints.assert_on_breach = previous
+	current.close()
+
+
+func test_the_period_breaks_ignore_a_malformed_cell() -> void:
+	var current := _fresh()
+	PLDatabase.execute(
+		"UPDATE league_rules SET period_rounds = '1-9,bad,29-38' WHERE competition_id = 'ED';")
+	var spans := DutchPeriods.breaks("ED")
+	assert_eq(spans.size(), 2, "a malformed period cell was not skipped")
+	current.close()
+
+
+func test_the_dutch_europe_helpers_cover_the_edges() -> void:
+	var table: Array = []
+	for i in range(18):
+		table.append("NED-T%d" % i)
+	var low := DutchEurope.cup_slot(table, str(table[8]))
+	assert_eq((low["field"] as Array).size(), 4,
+		"a ninth-placed cup winner should still field four")
+	assert_eq(str((low["field"] as Array)[0]), str(table[4]),
+		"a low cup winner should leave the field at fifth")
+	assert_true(DutchEurope.field_is_top(table, str(table[0])),
+		"a champion cup winner should read top")
+	assert_false(DutchEurope.field_is_top(table, str(table[6])),
+		"a mid-table cup winner should not read top")
+	assert_true(DutchEurope.field_is_top(table, ""), "no cup winner should keep the field top")
+	assert_eq(DutchEurope.ordinal(5), "5TH", "the fifth ordinal is wrong")
+	assert_eq(DutchEurope.ordinal(12), "12TH", "the twelfth ordinal is wrong")
+
+
+func test_the_nacompetitie_readings_refuse_and_order() -> void:
+	var ed := LeagueRules.template("ED")
+	assert_true(DutchNacompetitie.build(null, "ED", ed).is_empty(),
+		"a missing season played a nacompetitie")
+	assert_false(DutchNacompetitie.runs(null, "ED"), "a missing season ran the nacompetitie")
+	assert_true(SeasonSettle._dutch_europe_playoff(null).is_empty(),
+		"a null season settled a European play-off")
+	var current := _fresh()
+	assert_true(DutchNacompetitie.build(current, "ER", ed).is_empty(),
+		"the Eredivisie read as the nacompetitie")
+	var er_table: Array = current.record.standings.table("ER")
+	var ed_table: Array = current.record.standings.table("ED")
+	var er_seed := {"club_id": str((er_table[15] as Dictionary)["club_id"]),
+		"name": str((er_table[15] as Dictionary)["club_name"]),
+		"position": 16, "points": 0, "tier": "ER"}
+	var ed_seed := {"club_id": str((ed_table[2] as Dictionary)["club_id"]),
+		"name": str((ed_table[2] as Dictionary)["club_name"]),
+		"position": 3, "points": 0, "tier": "ED"}
+	var tie := DutchNacompetitie._cross_tie(current, "TEST", ed_seed, er_seed)
+	assert_true(tie.has("winner_club_id"), "the cross-tier tie settled nothing")
+	var fallback := DutchNacompetitie._side([ed_seed],
+		{"winner_club_id": "NED-MISSING", "winner_tier": "ED"})
+	assert_eq(str(fallback["club_id"]), "NED-MISSING", "the missing seed lost its winner")
+	var missing := DutchNacompetitie._seed([], "NED-NONE", "ED")
+	assert_eq(str(missing["club_id"]), "NED-NONE", "the missing seed lost its id")
+	current.close()
+
+
+func test_the_dutch_cup_pool_rows_and_access_picks() -> void:
+	var current := _fresh()
+	var index := current.save.season_index()
+	var rows := LeagueCupPoolRows.for_country("Netherlands", index, {"KNVB": ""}, {})
+	assert_true(rows is Array, "the Dutch cup pool rows were not built")
+	var places: Array = []
+	for i in range(18):
+		places.append("NED-T%d" % i)
+	var playoff := LeagueEuropePicks.draw("NED", "Q2MP", "base", "playoff", places, {},
+		"ER", "UECL", {"_europe_playoff_winner": str(places[7])})
+	assert_eq(str(playoff.get("kind", "")), "playoff", "the play-off slot did not draw")
+	var cup := LeagueEuropePicks.draw("NED", "LP", "base", "cup", places, {}, "ER", "UEL",
+		{"KNVB": str(places[1])})
+	assert_eq(str(cup.get("kind", "")), "cup", "the Dutch cup slot did not draw")
+	assert_eq(str(cup.get("club", "")), str(places[4]),
+		"a UCL cup winner did not hand the UEL slot to the fifth")
+	current.close()
