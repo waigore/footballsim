@@ -102,8 +102,6 @@ func _section(stack: VBoxContainer, section: Dictionary, summary: Dictionary) ->
 		_europe(stack, section, rules)
 	_round_note(stack, summary.get("playoffs", {}), section, "PLAY-OFFS")
 	_round_note(stack, summary.get("playout", {}), section, "PLAY-OUT")
-	_periods(stack, section)
-	_europe_playoff(stack, summary, section)
 	stack.add_child(slot(6.0))
 	stack.add_child(_text_slot("RELEGATED", 10, UiChrome.C_DIM, true, ROW_H))
 	for row in section.get("relegated", []):
@@ -206,30 +204,6 @@ func _round_note(stack: VBoxContainer, rounds: Dictionary, section: Dictionary,
 		return
 	stack.add_child(slot(6.0))
 	stack.add_child(_text_slot("%s  %s" % [prefix, str(note.get("text", ""))], 10,
-		UiChrome.C_GOLD, true, ROW_H))
-
-
-func _periods(stack: VBoxContainer, section: Dictionary) -> void:
-	var periods: Variant = section.get("periods", [])
-	if not (periods is Array) or (periods as Array).is_empty():
-		return
-	stack.add_child(slot(6.0))
-	stack.add_child(_text_slot("PERIOD TITLES", 10, UiChrome.C_DIM, true, ROW_H))
-	for entry in (periods as Array):
-		var row: Dictionary = entry
-		stack.add_child(_text_slot("P%d  %s" % [int(row.get("period", 0)),
-			str(row.get("club", ""))], 10, UiChrome.C_TEXT, false, ROW_H))
-
-
-func _europe_playoff(stack: VBoxContainer, summary: Dictionary, section: Dictionary) -> void:
-	var playoff: Variant = summary.get("europe_playoff", {})
-	if not (playoff is Dictionary) or (playoff as Dictionary).is_empty():
-		return
-	var row: Dictionary = playoff
-	if str(row.get("competition", "")) != str(section.get("id", "")):
-		return
-	stack.add_child(slot(6.0))
-	stack.add_child(_text_slot("EUROPEAN PLAY-OFF  %s" % str(row.get("text", "")), 10,
 		UiChrome.C_GOLD, true, ROW_H))
 
 
