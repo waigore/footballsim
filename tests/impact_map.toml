@@ -3313,15 +3313,9 @@ domain = "south_america"
 # runs the South America suites rather than the whole league group.
 [domains.south_america]
 suites = [
-  "test_sa_argentina.gd",
-  "test_sa_cbf_order.gd",
   "test_sa_conmebol.gd",
-  "test_sa_conmebol_constraints.gd",
-  "test_sa_conmebol_groups.gd",
-  "test_sa_conmebol_ui.gd",
-  "test_sa_season_start.gd",
-  "test_sa_swap.gd",
-  "test_sa_two_continent.gd",
+  "test_sa_pyramid.gd",
+  "test_sa_season.gd",
 ]
 
 [[rules]]
