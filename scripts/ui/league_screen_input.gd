@@ -12,6 +12,10 @@ func delete_confirm_open() -> bool:
 	return screen.mode == LeagueScreen.MODE_LOAD and screen.delete.is_open()
 
 
+func modal() -> bool:
+	return LeagueBusy.busy(screen) or delete_confirm_open() or screen.interest.is_open()
+
+
 func button_at(p: Vector2) -> String:
 	if LeagueBusy.busy(screen):
 		return ""
@@ -19,11 +23,16 @@ func button_at(p: Vector2) -> String:
 		return screen.delete.hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
+	if screen.search_owns(p):
+		var found: String = screen.search_layer.button_at(p)
+		return found if found != "" else "search:outside"
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
 	if screen.pinned != null and screen.pinned.list_open():
 		return screen.pinned.list_hit(p)
+	if screen.search.list_open():
+		return "search:outside"
 	return screen.body.hit(p) if screen.body != null else ""
 
 
@@ -33,6 +42,8 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if delete_confirm_open():
 		return
 	if screen.interest.is_open():
+		return
+	if screen.search.list_open():
 		return
 	if screen.pinned != null and screen.pinned.list_open():
 		screen.pinned.scroll_list(delta)
@@ -52,7 +63,31 @@ func click(id: String) -> void:
 		return
 	if screen.interest.click(id):
 		return
+	if screen.search.handles(id):
+		screen.search.press(id)
+		screen.refresh()
+		return
 	LeagueDoors.press(screen, id)
+
+
+func shortcut(event: InputEventKey) -> bool:
+	if modal() or not screen.search.available():
+		return false
+	if not SearchFocus.wants_focus(event.keycode, modifiers(event), screen.focus.kind != ""):
+		return false
+	screen.search.focus()
+	screen.refresh()
+	return true
+
+
+static func modifiers(event: InputEventKey) -> int:
+	var mods := 0
+	if event.ctrl_pressed:
+		mods |= KEY_MASK_CTRL
+	if event.meta_pressed:
+		mods |= KEY_MASK_META
+	return mods
+
 
 func key(code: int) -> bool:
 	if LeagueBusy.busy(screen):
@@ -71,6 +106,19 @@ func key(code: int) -> bool:
 		screen.interest.close()
 		screen.refresh()
 		return true
+	if screen.search.focused and screen.search.field_shown():
+		if screen.search.ladder(code):
+			screen.refresh()
+			return true
+		if screen.search.key(code):
+			screen.refresh()
+			return true
+		if code in screen.search.field_keys():
+			return true
+		return false
+	if screen.search.ladder(code):
+		screen.refresh()
+		return true
 	return LeagueDoors.key(screen, code)
 
 
@@ -79,4 +127,16 @@ func text_key(code: int, unicode: int) -> bool:
 		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false
-	return LeagueDoors.text_key(screen, code, unicode)
+	if not screen.search.focused:
+		return LeagueDoors.text_key(screen, code, unicode)
+	if not screen.search.field_shown():
+		return false
+	if unicode > 0:
+		var typed: bool = screen.search.unicode(unicode)
+		screen.refresh()
+		return typed
+	if code == KEY_BACKSPACE:
+		var cut: bool = screen.search.code(KEY_BACKSPACE)
+		screen.refresh()
+		return cut
+	return false

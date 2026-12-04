@@ -1,0 +1,377 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_test_league_search")
+var CACHE_DIR := TestScratch.dir("cache_test_league_search")
+var PREFS := TestScratch.file("test_league_search.cfg")
+const SEED := 1099
+
+var game = null
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	TestScratch.clear(CACHE_DIR)
+	TestScratch.clear(SAVE_DIR)
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	EntitySearch.invalidate()
+	var built := LeagueSeason.create("_search_pristine", "generated", "fixture_days", SEED)
+	assert_not_null(built, "the search pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	game = Node2D.new()
+	game.set_script(load("res://scripts/main.gd"))
+	add_child(game)
+	game.menus.shell.prefs_path = PREFS
+	game.menus.open_menu()
+
+
+func after_all() -> void:
+	if game != null:
+		if game.menus.league != null:
+			game.menus.league.close()
+		game.queue_free()
+	LeagueSeason.active = null
+	LeagueSave.close()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	EntitySearch.invalidate()
+	_clean()
+
+
+func _clean() -> void:
+	for folder in [SAVE_DIR, CACHE_DIR]:
+		TestScratch.clear(folder)
+	if FileAccess.file_exists(PREFS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+
+
+func screen() -> LeagueScreen:
+	return game.menus.league.screen
+
+
+func hub() -> void:
+	if wiki() != null and wiki().is_open():
+		wiki().close()
+	game.menus.close()
+	var previous: LeagueSeason = LeagueSeason.active
+	var slug := LeagueSaveCatalog.slugify("Search Hub")
+	var season := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(season, "could not restore the hub: %s" % LeagueSave.last_error)
+	game.menus.league.show_season(season)
+	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the hub did not open")
+	screen().search.prefs_path = PREFS
+	screen().search.load_prefs()
+	screen().refresh()
+
+
+func type_text(text: String) -> void:
+	for i in range(text.length()):
+		var ev := InputEventKey.new()
+		ev.keycode = text.unicode_at(i)
+		ev.unicode = text.unicode_at(i)
+		ev.pressed = true
+		game._input(ev)
+	LeagueBusy.run_to_end(screen())
+
+
+func key(code: int) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.pressed = true
+	game._input(ev)
+	LeagueBusy.run_to_end(screen())
+
+
+func wiki():
+	return game.wiki_host
+
+
+func test_the_hub_paints_the_field_and_typing_lists_the_manchester_clubs() -> void:
+	hub()
+	var s := screen()
+	assert_true(s.has_search(), "the hub has no search")
+	assert_true(s.search.field_shown(), "a desktop hub did not open on the field")
+	assert_false(s.search.field_rect() == Rect2(), "the field laid out no rect")
+	s.search.focus()
+	assert_true(s.search.list_open(), "focusing the field did not open its list")
+	type_text("manchest")
+	assert_gt(s.search.state.rows.size(), 0, "manchest listed nothing")
+	var labels: Array = []
+	var captions: Array = []
+	for row in s.search.state.rows:
+		labels.append(str(row["label"]))
+		if str(row["label"]).begins_with("Manchester"):
+			captions.append(str(row["caption"]))
+	assert_true(labels.has("Manchester United"), "the Manchester clubs are missing: " + str(labels))
+	assert_true(captions.has("PREMIER LEAGUE"), "a club row lost its competition")
+	var doors: Array = []
+	for item in s.buttons:
+		if str(item["id"]).begins_with("search:row:"):
+			doors.append(item)
+	assert_gt(doors.size(), 0, "the list painted no pressable row")
+	for item in doors:
+		var rect: Rect2 = item["rect"]
+		assert_lt(rect.end.y, s.design_vp().y, "a list row runs off the screen")
+		assert_gte(rect.size.y, 16.0, "a list row is unreadable")
+
+
+func test_enter_opens_the_highlighted_club_and_back_returns_to_the_hub() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("manchest")
+	var want := str(s.search.state.rows[0]["id"])
+	key(KEY_ENTER)
+	assert_true(wiki().is_open(), "Enter did not open the encyclopedia")
+	var top: Dictionary = wiki().screen.current()
+	assert_eq(str(top["page"]), WikiModel.TEAM, "Enter opened another page")
+	assert_eq(str(top["id"]), want, "Enter opened another club")
+	assert_eq(str(s.mode), LeagueScreen.MODE_HUB, "the search pushed a season page")
+	assert_eq(s.nav.depth(), 0, "the search leaked into the season's history")
+	wiki().screen.click("back")
+	assert_false(wiki().is_open(), "Back did not give the hub back")
+
+
+func test_the_auto_open_history_grows_by_exactly_one_page() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	key(KEY_ENTER)
+	assert_true(wiki().is_open(), "Enter did not open the encyclopedia")
+	assert_eq(wiki().screen.stack.size(), 1, "a choice pushed more than one page")
+	var chosen: Dictionary = wiki().screen.current()
+	s.search.focus()
+	type_text("chelsea")
+	if s.search.state.rows.is_empty():
+		return
+	key(KEY_ENTER)
+	assert_eq(wiki().screen.stack.size(), 2, "a second choice did not push one page")
+	assert_ne(str(wiki().screen.current().get("id", "")), str(chosen.get("id", "")),
+		"the second choice did not land on its own page")
+
+
+func test_choosing_the_page_already_on_top_pushes_nothing() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	key(KEY_ENTER)
+	var top: Dictionary = wiki().screen.current()
+	var depth: int = wiki().screen.stack.size()
+	s.search.focus()
+	type_text(str(top.get("name", "")))
+	key(KEY_ENTER)
+	assert_eq(wiki().screen.stack.size(), depth, "choosing the top page pushed a duplicate")
+
+
+func test_the_prefix_picks_a_type_and_the_chips_do_the_same() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("player:arn")
+	assert_gt(s.search.state.rows.size(), 0, "the player prefix listed nothing")
+	for row in s.search.state.rows:
+		assert_eq(str(row["type"]), EntitySearch.PLAYER, "a typed query returned another type")
+	s.search.chip(EntitySearch.CLUB)
+	assert_gt(s.search.state.rows.size(), 0, "the CLUB chip listed nothing")
+	for row in s.search.state.rows:
+		assert_eq(str(row["type"]), EntitySearch.CLUB, "the CLUB chip did not filter")
+	s.search.chip("")
+	assert_eq(str(s.search.state.type_filter), "", "the ALL chip did not clear the filter")
+
+
+func test_the_esc_and_back_ladder_steps_one_rung_at_a_time() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	assert_true(s.search.list_open(), "the list did not open")
+	key(KEY_ESCAPE)
+	assert_false(s.search.list_open(), "Esc did not close the list")
+	assert_eq(str(s.search.state.query), "ars", "closing the list threw the query away")
+	assert_eq(str(s.mode), LeagueScreen.MODE_HUB, "closing the list walked the season back")
+	key(KEY_ESCAPE)
+	assert_false(s.search.focused, "Esc did not blur the field")
+	assert_eq(str(s.search.state.query), "", "blurring kept the query")
+	assert_eq(str(s.mode), LeagueScreen.MODE_HUB, "the second Esc walked the season back")
+
+
+func test_arrow_cycling_wraps_and_enter_without_rows_does_nothing() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("zzzzzzzz")
+	assert_eq(s.search.state.rows.size(), 0, "a miss listed a row")
+	key(KEY_ENTER)
+	assert_false(wiki().is_open(), "Enter on no rows opened a page")
+	for i in range(8):
+		key(KEY_BACKSPACE)
+	assert_eq(str(s.search.state.query), "", "Backspace did not empty the field")
+	type_text("a")
+	var rows: int = s.search.state.rows.size()
+	assert_gt(rows, 1, "the query listed fewer than two rows")
+	key(KEY_UP)
+	assert_eq(s.search.state.highlight, rows - 1, "the first Up did not wrap to the last row")
+	key(KEY_DOWN)
+	assert_eq(s.search.state.highlight, 0, "Down did not wrap to the first row")
+
+
+func test_enter_never_answers_the_hubs_continue() -> void:
+	hub()
+	var s := screen()
+	var played := int(LeagueSeason.active.record.fixtures.played())
+	s.search.focus()
+	type_text("zzzzzzzz")
+	key(KEY_ENTER)
+	LeagueBusy.run_to_end(s)
+	assert_eq(int(LeagueSeason.active.record.fixtures.played()), played,
+		"Enter on an empty list advanced the clock")
+
+
+func test_digits_and_w_s_type_instead_of_playing_or_scrolling() -> void:
+	hub()
+	var s := screen()
+	var scroll: float = s.body.scroll
+	s.search.focus()
+	type_text("w1")
+	assert_eq(str(s.search.state.query), "w1", "W or a digit did not type")
+	assert_almost_eq(s.body.scroll, scroll, 0.5, "W scrolled the body under the field")
+
+
+func test_a_slash_and_cmd_k_take_the_field() -> void:
+	hub()
+	var s := screen()
+	var slash := InputEventKey.new()
+	slash.keycode = KEY_SLASH
+	slash.pressed = true
+	game._input(slash)
+	assert_true(s.search.focused, "a slash did not focus the search")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+	assert_false(s.search.focused, "Esc did not let the field go")
+	var combo := InputEventKey.new()
+	combo.keycode = KEY_K
+	combo.meta_pressed = true
+	combo.pressed = true
+	game._input(combo)
+	assert_true(s.search.focused, "Cmd-K did not focus the search")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE)
+
+
+func test_a_phone_hides_the_field_behind_a_door_and_opens_it_on_tap() -> void:
+	hub()
+	if FileAccess.file_exists(PREFS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
+	var s := screen()
+	s.touch = true
+	s.search.load_prefs()
+	assert_false(s.search.field_shown(), "a phone with no preference opened on the field")
+	assert_true(s.search.door_shown(), "a phone has no magnifier door")
+	s.refresh()
+	var door: Rect2 = SearchBand.door_rect(s.design_vp())
+	assert_false(door == Rect2(), "the phone door laid out no rect")
+	assert_gte(door.size.x, 44.0, "the magnifier door is narrower than a finger")
+	assert_gte(door.size.y, 44.0, "the magnifier door is shorter than a finger")
+	var found := false
+	for item in s.buttons:
+		if str(item["id"]) == "search:door":
+			found = true
+	assert_true(found, "the phone door is not pressable")
+	s.search.press("search:door")
+	assert_true(s.search.field_shown(), "the door did not open the field")
+	var field: Rect2 = s.search.field_rect()
+	assert_gte(field.size.y, 44.0, "the phone field is shorter than a finger")
+	s.touch = false
+	s.search.collapse()
+
+
+func test_the_collapse_preference_is_stored_and_read_back() -> void:
+	hub()
+	var s := screen()
+	s.search.collapse()
+	assert_false(Prefs.load_search(false, PREFS), "the collapse preference was not stored")
+	s.search.expand()
+	assert_true(Prefs.load_search(false, PREFS), "the expand preference was not stored")
+
+
+func test_the_field_clears_every_header_door_on_every_sheet() -> void:
+	hub()
+	var s := screen()
+	s.search.load_prefs()
+	s.refresh()
+	var bold: Font = UiChrome.fonts()["bold"]
+	var poses := [LeagueScreen.MODE_HUB, LeagueScreen.MODE_TABLE, LeagueScreen.MODE_STATS,
+		LeagueScreen.MODE_INTEREST, LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_JOBS]
+	for mode in poses:
+		s.mode = mode
+		s.refresh()
+		var lane: Array = s.search.lanes(s.design_vp(), s.touch, s.search_right())
+		var field: Rect2 = lane[0]
+		var door: Rect2 = lane[1]
+		assert_false(field == Rect2(), "no field on the %s sheet" % mode)
+		assert_true(door == Rect2(), "a desktop %s sheet painted the magnifier" % mode)
+		var right: float = s.search_right()
+		var band: Dictionary = LeagueExtra.search_lanes(s.design_vp(), bold, "PAGE NAME",
+			"15/AUG/2026 · 0 OF 380 PLAYED", right, s.touch, true)
+		var title: Rect2 = band["title_rect"]
+		assert_lte(title.end.x, field.position.x - 12.0,
+			"the %s title runs under the field" % mode)
+		assert_gte(title.position.x, LeagueExtra.back_rect(s.touch).end.x,
+			"the %s title starts on BACK" % mode)
+		s.mode = LeagueScreen.MODE_HUB
+
+
+func test_a_header_search_list_stops_at_the_fold() -> void:
+	hub()
+	var s := screen()
+	s.search.load_prefs()
+	s.search.focus()
+	type_text("a")
+	var list: Rect2 = s.search_layer.list_rect()
+	var field: Rect2 = s.search.field_rect()
+	assert_gt(list.position.y, field.position.y, "the list sits above its own field")
+	assert_gte(list.position.y, field.end.y, "the list covers the field it answers")
+	assert_lte(list.end.y, s.design_vp().y, "the list runs off the bottom")
+	var seen := 0
+	for item in s.buttons:
+		if not str(item["id"]).begins_with("search:row:"):
+			continue
+		seen += 1
+		var rect: Rect2 = item["rect"]
+		assert_true(list.has_point(rect.position) and list.has_point(rect.end - Vector2(0.5, 0.5)),
+			"a row paints outside the list skin")
+	assert_gt(seen, 0, "no row is pressable")
+
+
+func test_a_press_outside_keeps_the_list_from_swallowing_the_body() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	var before: float = s.body.scroll
+	s.scroll_by(400.0)
+	assert_almost_eq(s.body.scroll, before, 0.5, "the body scrolled under an open list")
+	s.click("search:outside")
+	s.scroll_by(400.0)
+	assert_true(s.body.scroll > before or s.body.max_scroll() == 0.0,
+		"the body never scrolled once the list closed")
+
+
+func test_a_dialog_takes_the_press_before_the_field() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	assert_true(s.search.list_open(), "the list did not open")
+	var outside := Vector2(s.design_vp().x - 40.0, s.design_vp().y - 40.0)
+	assert_eq(s.button_at(outside), "search:outside", "a press outside the list fell through")
+	s.click("search:outside")
+	assert_false(s.search.list_open(), "a press outside did not close the list")
+	assert_eq(str(s.search.state.query), "ars", "a press outside threw the query away")

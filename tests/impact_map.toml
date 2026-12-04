@@ -1363,10 +1363,10 @@ suites = [
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
 [domains.wiki_host]
 suites = [
-  "test_wiki_screen.gd",
-  "test_wiki_render.gd",
   "test_ui_wiki_body.gd",
   "test_wiki_entry.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_render.gd",
   "test_chrome_density.gd",
 ]
 
@@ -4512,14 +4512,35 @@ domain = "pl_data"
 [domains.search]
 suites = [
   "test_entity_search.gd",
+  "test_league_search.gd",
+  "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
-  "test_league_sheets.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_render.gd",
+  "test_ui_settings_screen.gd",
+  "test_sheet_pointer.gd",
   "test_ui_interest_board.gd",
 ]
 
 [[rules]]
 match = "scripts/data/entity_search.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/search_*.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_search_pick.gd*"
+domain = "search"
+
+[[rules]]
+match = "ui/components/search_overlay.gd*"
+domain = "search"
+
+[[rules]]
+match = "tests/test_league_search.gd*"
 domain = "search"
 
 [[rules]]
