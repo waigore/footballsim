@@ -70,7 +70,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	y += CAPTION_H
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	var tonight: Array = view.get("tonight", [])
-	items.append_array(LeaguePlanSheet.layout(tonight, interest, 24.0, vp.x - 24.0, y, touch))
+	items.append_array(LeaguePlanSheet.layout(tonight, interest, 24.0, vp.x - 24.0, y, touch, vp))
 	if tonight.is_empty() and not cards.is_empty():
 		items.append({"id": "", "kind": "note",
 			"label": "No UEFA fixture is due today — CONTINUE moves the clock.",

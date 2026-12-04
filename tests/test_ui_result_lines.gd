@@ -281,6 +281,53 @@ func test_a_calendar_cell_keeps_its_door_and_leaves_the_painter_empty() -> void:
 	assert_eq(doors, 1, "the fixture door left the calendar")
 
 
+func test_a_pending_calendar_day_shares_one_name_band() -> void:
+	var long_home := _fixture(false)
+	long_home["home_name"] = "Wolverhampton Wanderers"
+	var other := _fixture(false)
+	other["id"] = "gw01-EVE-FUL"
+	other["home_club_id"] = "EVE"
+	other["away_club_id"] = "FUL"
+	other["home_name"] = "Everton"
+	other["away_name"] = "Fulham"
+	var view := _calendar_view(false)
+	view["day_fixtures"] = [long_home, other]
+	calendar.layout(DESKTOP, view)
+	var cards := _cards(calendar.strip)
+	assert_eq(cards.size(), 2, "the calendar lost a pending card")
+	var first := cards[0] as ResultCard
+	var second := cards[1] as ResultCard
+	assert_almost_eq((first._home as Label).position.x, (second._home as Label).position.x,
+		0.01, "the pending home names do not share an edge")
+	assert_almost_eq((first._away as Label).position.x + (first._away as Label).size.x,
+		(second._away as Label).position.x + (second._away as Label).size.x, 0.01,
+		"the pending away names do not share an edge")
+
+
+func test_a_calendar_played_card_keeps_the_pending_bands() -> void:
+	var pending := _fixture(false)
+	pending["home_name"] = "Brighton & Hove Albion"
+	pending["away_name"] = "Nottingham Forest"
+	calendar.layout(DESKTOP, _calendar_view(false))
+	var before := _cards(calendar.strip)[0] as ResultCard
+	var home_x: float = (before._home as Label).position.x
+	var away_r: float = (before._away as Label).position.x + (before._away as Label).size.x
+	var played := pending.duplicate(true)
+	played["status"] = "played"
+	played["home_goals"] = 2
+	played["events"] = []
+	var view := _calendar_view(true)
+	view["day_fixtures"] = [played]
+	calendar.layout(DESKTOP, view)
+	var after := _cards(calendar.strip)[0] as ResultCard
+	assert_eq(after.kind, "result", "the played day drew no result card")
+	var heads := after._heads
+	assert_almost_eq((heads[0] as Label).position.x, home_x, 0.01,
+		"the home name moved sideways at the whistle")
+	assert_almost_eq((heads[1] as Label).position.x + (heads[1] as Label).size.x, away_r, 0.01,
+		"the away name moved sideways at the whistle")
+
+
 func _visible_lines(card: ResultCard) -> Array:
 	var out: Array = []
 	for node in card._lines:

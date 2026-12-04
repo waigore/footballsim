@@ -6,7 +6,6 @@ const LINE_H := ResultEventLine.MARK_BOX
 const EDGE := 8.0
 const NAME_SIZE := 13
 const SCORE_SIZE := 13
-const OPEN_W := 52.0
 const COMMENT_SIZE := 10
 const COMMENT_TOP := 26.0
 
@@ -14,6 +13,7 @@ const COMMENT_TOP := 26.0
 var kind := "result"
 var home_club := ""
 var away_club := ""
+var _lead := 0.0
 
 var _kick: Label = null
 var _score: Label = null
@@ -66,18 +66,25 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	_kick.text = "FT" if str(fixture.get("result_kind", "")) == "" else "FORFEIT"
 	_kick.visible = true
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10)
+	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
+		InterestNames.width(bold, _kick.text, 10) + 2.0)
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
+	var home := _head(0)
+	var away := _head(1)
+	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE,
+		float(place["home_w"]))
+	away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), bold, NAME_SIZE,
+		float(place["away_w"]))
+	ResultLabels.place(home, Vector2(float(place["home_x"]), 15.0), NAME_SIZE,
+		float(place["home_w"]))
+	var away_w: float = InterestNames.width(bold, away.text, NAME_SIZE)
+	ResultLabels.place(away, Vector2(float(place["away_r"]) - away_w, 15.0), NAME_SIZE,
+		away_w + 2.0)
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0))]
 	var score_w: float = InterestNames.width(bold, _score.text, SCORE_SIZE)
-	ResultLabels.place(_score, Vector2(size.x - EDGE - score_w, 16.0), SCORE_SIZE, score_w + 4.0)
-	var half: float = maxf((size.x - score_w - EDGE * 3.0 - 12.0) * 0.5, 40.0)
-	var home := _head(0)
-	var away := _head(1)
-	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE, half)
-	away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), bold, NAME_SIZE, half)
-	ResultLabels.place(home, Vector2(EDGE, 15.0), NAME_SIZE, half)
-	ResultLabels.place(away, Vector2(EDGE + half + 12.0, 15.0), NAME_SIZE, half)
+	ResultLabels.place(_score, Vector2(float(place["score_x"]) - score_w * 0.5, 16.0),
+		SCORE_SIZE, score_w + 4.0)
 	_layout_events(events, rooms)
 	settle()
 
@@ -101,21 +108,26 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	_kick.visible = kick != ""
 	_kick.text = kick
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10)
-	var x: float = EDGE
-	if kick != "":
-		x += InterestNames.width(med, kick, 10) + EDGE
-	var room: float = maxf((size.x - OPEN_W - x) * 0.46, 50.0)
+	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
+		InterestNames.width(med, kick, 10) + 2.0)
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
 	_home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), med,
-		ResultLabels.SMALL_SIZE, room)
-	ResultLabels.place(_home, Vector2(x, 15.0), ResultLabels.SMALL_SIZE, room)
-	x += InterestNames.width(med, _home.text, ResultLabels.SMALL_SIZE) + 5.0
-	ResultLabels.place(_between, Vector2(x, 15.0), 10)
-	x += InterestNames.width(med, "v", 10) + 6.0
+		ResultLabels.SMALL_SIZE, float(place["home_w"]))
+	ResultLabels.place(_home, Vector2(float(place["home_x"]), 15.0), ResultLabels.SMALL_SIZE,
+		float(place["home_w"]))
+	var versus: float = InterestNames.width(med, "v", 10)
+	ResultLabels.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, 15.0), 10,
+		versus + 2.0)
 	_away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), med,
-		ResultLabels.SMALL_SIZE, size.x - OPEN_W - x)
-	ResultLabels.place(_away, Vector2(x, 15.0), ResultLabels.SMALL_SIZE, maxf(size.x - x, 0.0))
+		ResultLabels.SMALL_SIZE, float(place["away_w"]))
+	var away_w: float = InterestNames.width(med, _away.text, ResultLabels.SMALL_SIZE)
+	ResultLabels.place(_away, Vector2(float(place["away_r"]) - away_w, 15.0),
+		ResultLabels.SMALL_SIZE, away_w + 2.0)
 	settle()
+
+
+func set_lead(lead: float) -> void:
+	_lead = lead
 
 
 func set_commentary(text: String, baseline: Vector2) -> void:
@@ -164,22 +176,27 @@ func _shown(side: String, pool: Array) -> Array:
 	return out
 
 
-func _layout_events(events: Array, rooms: Array) -> void:
+func _layout_events(events: Array, _rooms: Array) -> void:
 	var used := {"home": 0, "away": 0}
 	var shown := 0
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
+	var columns := {
+		"home": {"x": float(place["home_x"]), "w": float(place["home_w"])},
+		"away": {"x": float(place["away_r"]) - float(place["away_w"]),
+			"w": float(place["away_w"])},
+	}
 	for event in events:
 		var entry: Dictionary = event
 		var club := str(entry.get("club_id", ""))
 		var side := "home" if home_club == "" or club == home_club else "away"
 		var row := int(used[side])
 		used[side] = row + 1
-		var column := 0 if side == "home" else 1
-		var room: float = float(rooms[column]) if rooms.size() > column else size.x - EDGE * 2.0
+		var column: Dictionary = columns[side]
+		var room: float = float(column["w"])
 		var line := _line(shown)
 		shown += 1
 		line.visible = true
-		var x := EDGE if side == "home" else EDGE + maxf(room, 0.0) + 12.0
-		line.position = Vector2(x, KYLE + float(row) * LINE_H)
+		line.position = Vector2(float(column["x"]), KYLE + float(row) * LINE_H)
 		line.show_event(entry, room)
 	BoardPool.hide_tail(_lines, shown)
 
