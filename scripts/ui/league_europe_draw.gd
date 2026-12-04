@@ -100,3 +100,5 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		var shown := mini(revealed, fixtures.size())
 		UiChrome.text_r(c, vp.x - 24.0, HEADER + 24.0,
 			"REVEALING %d / %d" % [shown, fixtures.size()], 9, UiChrome.C_GOLD, fonts["bold"])
+
+# gd-tools: no cover end

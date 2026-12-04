@@ -20,22 +20,22 @@ one sig ExtraBreak extends Phase {}
 
 // One match tick: the reading before and after, and the phase it happened in.
 sig Tick {
-  before: one Condition,
-  after: one Condition,
+  beforeTick: one Condition,
+  afterTick: one Condition,
   phase: one Phase
 }
 
 // C-STAM-01: every reading stays on the floor-to-full band.
 fact bounds_law {
-  all t: Tick | gte[t.before, floor] and gte[t.after, floor]
+  all t: Tick | gte[t.beforeTick, floor] and gte[t.afterTick, floor]
 }
 
 // C-STAM-03: inside play the reading never rises; a break tops up by at most
 // two atoms (the 0.06 and 0.03 caps) and never drops.
 fact tick_law {
-  all t: Tick | t.phase = Play implies lte[t.after, t.before]
-  all t: Tick | t.phase = HalfTime implies rise_capped[t.before, t.after]
-  all t: Tick | t.phase = ExtraBreak implies rise_capped[t.before, t.after]
+  all t: Tick | t.phase = Play implies lte[t.afterTick, t.beforeTick]
+  all t: Tick | t.phase = HalfTime implies rise_capped[t.beforeTick, t.afterTick]
+  all t: Tick | t.phase = ExtraBreak implies rise_capped[t.beforeTick, t.afterTick]
 }
 
 pred rise_capped[b, a: Condition] {
@@ -112,14 +112,14 @@ fact law_law {
 
 // C-STAM-01
 assert C_STAM_01 {
-  all t: Tick | gte[t.before, floor] and gte[t.after, floor]
+  all t: Tick | gte[t.beforeTick, floor] and gte[t.afterTick, floor]
 }
 
 // C-STAM-03
 assert C_STAM_03 {
-  all t: Tick | t.phase = Play implies lte[t.after, t.before]
-  all t: Tick | t.phase = HalfTime implies rise_capped[t.before, t.after]
-  all t: Tick | t.phase = ExtraBreak implies rise_capped[t.before, t.after]
+  all t: Tick | t.phase = Play implies lte[t.afterTick, t.beforeTick]
+  all t: Tick | t.phase = HalfTime implies rise_capped[t.beforeTick, t.afterTick]
+  all t: Tick | t.phase = ExtraBreak implies rise_capped[t.beforeTick, t.afterTick]
 }
 
 // C-STAM-04
@@ -150,15 +150,22 @@ assert C_STAM_08 {
   all a: AutoPath | a.auto = a.watched
 }
 
-check C_STAM_01 for 3 Tick, 8 Condition
-check C_STAM_03 for 3 Tick, 8 Condition
-check C_STAM_04 for 3 Drain, 8 Condition
-check C_STAM_06 for 3 Carry, 8 Condition
-check C_STAM_07 for 3 Choice, 4 Candidate, 8 Condition
-check C_STAM_08 for 3 AutoPath, 8 Condition
+check C_STAM_01 for 3 Tick, 8 Condition, 3 Phase, 3 Venue, 2 Bool,
+  0 Drain, 0 Carry, 0 Candidate, 0 Choice, 0 AutoPath
+check C_STAM_03 for 3 Tick, 8 Condition, 3 Phase, 3 Venue, 2 Bool,
+  0 Drain, 0 Carry, 0 Candidate, 0 Choice, 0 AutoPath
+check C_STAM_04 for 3 Drain, 8 Condition, 3 Venue, 3 Phase, 2 Bool,
+  0 Tick, 0 Carry, 0 Candidate, 0 Choice, 0 AutoPath
+check C_STAM_06 for 3 Carry, 8 Condition, 3 Venue, 3 Phase, 2 Bool,
+  0 Tick, 0 Drain, 0 Candidate, 0 Choice, 0 AutoPath
+check C_STAM_07 for 3 Choice, 4 Candidate, 8 Condition, 3 Venue, 3 Phase, 2 Bool,
+  0 Tick, 0 Drain, 0 Carry, 0 AutoPath
+check C_STAM_08 for 3 AutoPath, 8 Condition, 3 Venue, 3 Phase, 2 Bool,
+  0 Tick, 0 Drain, 0 Carry, 0 Candidate, 0 Choice
 
 run sanity {
-  some t: Tick | t.phase = Play and lt[t.after, t.before]
-  some t: Tick | t.phase = HalfTime and gt[t.after, t.before]
+  some t: Tick | t.phase = Play and lt[t.afterTick, t.beforeTick]
+  some t: Tick | t.phase = HalfTime and gt[t.afterTick, t.beforeTick]
   some ch: Choice | gte[ch.picked.condition, floor] and ch.short = No
-} for 4 Tick, 8 Condition, 3 Choice, 4 Candidate
+} for 4 Tick, 8 Condition, 3 Choice, 4 Candidate, 3 Venue, 3 Phase, 2 Bool,
+  0 Drain, 0 Carry, 0 AutoPath
