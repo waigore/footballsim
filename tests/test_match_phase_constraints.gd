@@ -40,12 +40,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirteen_predicates() -> void:
+func test_the_registry_reads_fifteen_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
+	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 13, "thirteen predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 15, "fifteen predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -402,7 +402,7 @@ func test_a_block_keeps_the_offside_phase() -> void:
 func test_a_direct_restart_never_opens_an_offside_phase() -> void:
 	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
-	var eng := MatchEngine.new(7113)
+	var eng := MatchEngine.new(7115)
 	var before: int = int(eng.offside_phases)
 	MatchPhaseOffside.audit(eng, "exempt", {"kind": "throw_in", "phases": before})
 	assert_eq(MatchPhaseOffside.breaches().size(), 0,
@@ -642,7 +642,7 @@ func test_a_goal_kick_throw_in_and_corner_are_exempt() -> void:
 
 func test_a_kick_off_and_free_kick_use_the_test() -> void:
 	for pair in [["kickoff", 0], ["free_kick", 1]]:
-		var eng := _offside_engine(6013)
+		var eng := _offside_engine(6015)
 		var team: int = int(pair[1])
 		var spot := Vector2(52.5, 34.0)
 		if str(pair[0]) == "free_kick":
