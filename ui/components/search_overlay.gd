@@ -2,13 +2,6 @@ class_name SearchOverlay
 extends Control
 
 
-const VISIBLE_CAP := EntitySearch.CAP
-
-const TYPE_TAGS := {
-	EntitySearch.CLUB: "CL", EntitySearch.PLAYER: "PL", EntitySearch.MANAGER: "MG",
-	EntitySearch.LEAGUE: "LG", EntitySearch.CUP: "CU",
-}
-
 var state: EntitySearchState = null
 var touch := false
 var vp := Vector2(1600, 900)
@@ -100,43 +93,6 @@ func _build() -> void:
 	_door.add_child(_door_stem)
 
 
-static func fill_style(colour: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = colour
-	box.set_corner_radius_all(radius)
-	return box
-
-
-static func plate(fill: Color, radius: int, edge: Color = Color(0, 0, 0, 0),
-		weight: int = 0) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(radius)
-	if weight > 0:
-		box.border_color = edge
-		box.set_border_width_all(weight)
-	return box
-
-
-static func ring(colour: Color, weight: int, radius: int = 7) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0, 0, 0, 0)
-	box.set_corner_radius_all(radius)
-	box.border_color = colour
-	box.set_border_width_all(weight)
-	return box
-
-
-static func row_h(touch_rows: bool) -> float:
-	return SearchBand.row_h(touch_rows)
-
-
-static func list_height(count: int, touch_rows: bool) -> float:
-	var shown: int = mini(maxi(count, 1), VISIBLE_CAP)
-	return SearchBand.PAD * 2.0 + SearchBand.chips_h(touch_rows) \
-		+ float(shown) * row_h(touch_rows) + float(maxi(shown - 1, 0)) * SearchBand.GAP
-
-
 func settle(state_in: EntitySearchState, viewport: Vector2, touch_in: bool,
 		field_rect: Rect2, fold_y: float, door: Rect2 = Rect2()) -> void:
 	state = state_in
@@ -156,18 +112,6 @@ func settle(state_in: EntitySearchState, viewport: Vector2, touch_in: bool,
 	_settle_list()
 
 
-static func type_ink(kind: String) -> Color:
-	if kind == EntitySearch.CLUB:
-		return UiTheme.color(&"gold")
-	if kind == EntitySearch.PLAYER:
-		return Color(0.82, 0.88, 0.92)
-	if kind == EntitySearch.MANAGER:
-		return UiTheme.color(&"live")
-	if kind == EntitySearch.LEAGUE:
-		return Color(0.55, 0.72, 0.92)
-	return Color(0.93, 0.68, 0.34)
-
-
 func _hide_all() -> void:
 	for node in [_panel, _edge, _glass, _glass_stem, _hint, _text, _caret, _clear,
 			_collapse, _skin, _rule, _note, _door]:
@@ -175,9 +119,9 @@ func _hide_all() -> void:
 	for bar in _collapse_bars:
 		(bar as CanvasItem).visible = false
 	for chip in _chips:
-		(chip as Chip).hide_all()
+		(chip as SearchOverlayChip).hide_all()
 	for row in _rows:
-		(row as Row).hide_all()
+		(row as SearchOverlayRow).hide_all()
 
 
 func _hide_field() -> void:
@@ -186,9 +130,9 @@ func _hide_field() -> void:
 	for bar in _collapse_bars:
 		(bar as CanvasItem).visible = false
 	for chip in _chips:
-		(chip as Chip).hide_all()
+		(chip as SearchOverlayChip).hide_all()
 	for row in _rows:
-		(row as Row).hide_all()
+		(row as SearchOverlayRow).hide_all()
 	_skin.visible = false
 	_rule.visible = false
 	_note.visible = false
@@ -200,17 +144,17 @@ func _settle_door(door: Rect2) -> void:
 		return
 	_door.position = door.position
 	_door.size = door.size
-	_door.add_theme_stylebox_override("panel", plate(Color(0.045, 0.070, 0.085, 0.92), 8,
+	_door.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(Color(0.045, 0.070, 0.085, 0.92), 8,
 		Color(UiTheme.color(&"dim"), 0.55), 1))
 	var cx: float = door.size.x * 0.5
 	var cy: float = door.size.y * 0.5
 	var ink: Color = UiTheme.color(&"soft")
 	_door_ring.position = Vector2(cx - 7.0, cy - 8.0)
 	_door_ring.size = Vector2(12.0, 12.0)
-	_door_ring.add_theme_stylebox_override("panel", ring(ink, 2, 6))
+	_door_ring.add_theme_stylebox_override("panel", SearchOverlaySkin.ring(ink, 2, 6))
 	_door_stem.position = Vector2(cx + 3.0, cy + 3.0)
 	_door_stem.size = Vector2(6.0, 2.0)
-	_door_stem.add_theme_stylebox_override("panel", fill_style(ink, 1))
+	_door_stem.add_theme_stylebox_override("panel", SearchOverlaySkin.fill_style(ink, 1))
 
 
 func _settle_field() -> void:
@@ -222,7 +166,7 @@ func _settle_field() -> void:
 	_panel.size = field.size
 	var fill: Color = Color(0.048, 0.072, 0.088, 0.98) if active \
 		else Color(0.035, 0.055, 0.070, 0.86)
-	_panel.add_theme_stylebox_override("panel", plate(fill, 8,
+	_panel.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(fill, 8,
 		Color(accent, 0.85) if active else Color(1, 1, 1, 0.10), 1))
 	_edge.visible = active
 	_edge.color = accent
@@ -232,11 +176,11 @@ func _settle_field() -> void:
 	_glass.visible = true
 	_glass.position = Vector2(field.position.x + 12.0, mid - 5.5)
 	_glass.size = Vector2(11.0, 11.0)
-	_glass.add_theme_stylebox_override("panel", ring(ink, 2))
+	_glass.add_theme_stylebox_override("panel", SearchOverlaySkin.ring(ink, 2))
 	_glass_stem.visible = true
 	_glass_stem.position = Vector2(field.position.x + 21.0, mid + 3.5)
 	_glass_stem.size = Vector2(5.0, 2.0)
-	_glass_stem.add_theme_stylebox_override("panel", fill_style(ink, 1))
+	_glass_stem.add_theme_stylebox_override("panel", SearchOverlaySkin.fill_style(ink, 1))
 	var text_x: float = field.position.x + 32.0
 	var trail: float = field.end.x - 12.0
 	if touch:
@@ -261,7 +205,7 @@ func _settle_field() -> void:
 	if _clear.visible:
 		_clear.position = Vector2(trail - clear_w, mid - 9.0)
 		_clear.size = Vector2(18.0, 18.0)
-		_clear.add_theme_stylebox_override("panel", plate(Color(1, 1, 1, 0.08), 9))
+		_clear.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(Color(1, 1, 1, 0.08), 9))
 		_clear_label.text = "×"
 		_clear_label.position = Vector2.ZERO
 		_clear_label.size = Vector2(18.0, 18.0)
@@ -270,7 +214,7 @@ func _settle_field() -> void:
 		var door: Rect2 = SearchBand.collapse_door(field)
 		_collapse.position = door.position
 		_collapse.size = door.size
-		_collapse.add_theme_stylebox_override("panel", plate(Color(1, 1, 1, 0.05), 6))
+		_collapse.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(Color(1, 1, 1, 0.05), 6))
 		for i in range(_collapse_bars.size()):
 			var bar := _collapse_bars[i] as CanvasItem
 			bar.visible = true
@@ -281,9 +225,9 @@ func _settle_field() -> void:
 
 func _settle_list() -> void:
 	for chip in _chips:
-		(chip as Chip).hide_all()
+		(chip as SearchOverlayChip).hide_all()
 	for row in _rows:
-		(row as Row).hide_all()
+		(row as SearchOverlayRow).hide_all()
 	_rule.visible = false
 	_note.visible = false
 	_skin.visible = state.open
@@ -297,7 +241,7 @@ func _settle_list() -> void:
 		list.size.y = SearchBand.note_height(touch)
 	_skin.position = list.position
 	_skin.size = list.size
-	_skin.add_theme_stylebox_override("panel", plate(Color(0.020, 0.032, 0.040, 0.995), 10,
+	_skin.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(Color(0.020, 0.032, 0.040, 0.995), 10,
 		Color(accent, 0.24), 1))
 	_rule.visible = true
 	_rule.position = Vector2(list.position.x + 12.0, list.position.y + 4.0)
@@ -328,9 +272,9 @@ func _settle_list() -> void:
 			club and followed.has(str(hit.get("id", ""))), accent)
 
 
-func _chip(index: int) -> Chip:
+func _chip(index: int) -> SearchOverlayChip:
 	while _chips.size() <= index:
-		var chip := Chip.new()
+		var chip := SearchOverlayChip.new()
 		chip.panel = Panel.new()
 		chip.panel.name = "Chip%d" % _chips.size()
 		chip.panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -339,15 +283,15 @@ func _chip(index: int) -> Chip:
 		chip.label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_chips.append(chip)
-	return _chips[index] as Chip
+	return _chips[index] as SearchOverlayChip
 
 
-func _row(index: int) -> Row:
+func _row(index: int) -> SearchOverlayRow:
 	while _rows.size() <= index:
-		var row := Row.new()
+		var row := SearchOverlayRow.new()
 		row.build(self, "Row%d" % _rows.size())
 		_rows.append(row)
-	return _rows[index] as Row
+	return _rows[index] as SearchOverlayRow
 
 
 func set_mouse(p: Vector2) -> void:
@@ -382,13 +326,13 @@ func doors() -> Array:
 	if field != Rect2() and _panel != null and _panel.visible:
 		out.append({"id": "search:field", "kind": "search", "rect": field})
 	for chip in _chips:
-		var item := chip as Chip
+		var item := chip as SearchOverlayChip
 		if item.panel == null or not item.panel.visible:
 			continue
 		out.append({"id": "search:chip:" + item.kind, "kind": "search",
 			"rect": Rect2(item.panel.position, item.panel.size)})
 	for i in range(_rows.size()):
-		var row := _rows[i] as Row
+		var row := _rows[i] as SearchOverlayRow
 		if row.skin == null or not row.skin.visible:
 			continue
 		out.append({"id": "search:row:%d" % i, "kind": "search",
@@ -407,7 +351,7 @@ func button_at(p: Vector2) -> String:
 
 func row_index_at(p: Vector2) -> int:
 	for i in range(_rows.size() - 1, -1, -1):
-		var row := _rows[i] as Row
+		var row := _rows[i] as SearchOverlayRow
 		if row.skin == null or not row.skin.visible:
 			continue
 		if Rect2(row.skin.position, row.skin.size).has_point(p):
@@ -417,7 +361,7 @@ func row_index_at(p: Vector2) -> int:
 
 func chip_at(p: Vector2) -> String:
 	for i in range(_chips.size() - 1, -1, -1):
-		var chip := _chips[i] as Chip
+		var chip := _chips[i] as SearchOverlayChip
 		if chip.panel == null or not chip.panel.visible:
 			continue
 		if Rect2(chip.panel.position, chip.panel.size).has_point(p):
@@ -430,99 +374,3 @@ func list_rect() -> Rect2:
 		return Rect2()
 	return Rect2(_skin.position, _skin.size)
 
-
-class Chip extends RefCounted:
-	var panel: Panel = null
-	var label: Label = null
-	var kind := ""
-
-	func show(rect: Rect2, text: String, chosen: bool, hot: bool) -> void:
-		panel.visible = true
-		panel.position = rect.position
-		panel.size = rect.size
-		var fill: Color = UiTheme.color(&"gold") if chosen \
-			else Color(1, 1, 1, 0.055 if hot else 0.035)
-		panel.add_theme_stylebox_override("panel", SearchOverlay.plate(fill, 6,
-			UiTheme.color(&"gold") if chosen else Color(1, 1, 1, 0.09), 1))
-		label.position = Vector2.ZERO
-		label.size = rect.size
-		label.text = text
-		label.add_theme_color_override("font_color",
-			UiTheme.color(&"ink") if chosen else UiTheme.color(&"soft"))
-
-	func text() -> String:
-		return label.text
-
-	func hide_all() -> void:
-		panel.visible = false
-
-
-class Row extends RefCounted:
-	var skin: Panel = null
-	var edge: ColorRect = null
-	var tag: Panel = null
-	var tag_label: Label = null
-	var name: Label = null
-	var caption: Label = null
-
-	func build(parent: Node, node_name: String) -> void:
-		skin = Panel.new()
-		skin.name = node_name
-		skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		parent.add_child(skin)
-		edge = WikiText.block(skin, "Edge", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(2.0, 1.0))
-		tag = Panel.new()
-		tag.name = "Tag"
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		skin.add_child(tag)
-		tag_label = WikiText.label(tag, "Tag", 9, true, UiTheme.color(&"soft"))
-		tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name = WikiText.label(skin, "Name", 12, true, UiTheme.color(&"text"))
-		caption = WikiText.label(skin, "Caption", 10, false, UiTheme.color(&"dim"))
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
-	func hide_all() -> void:
-		skin.visible = false
-
-	func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
-			accent: Color) -> void:
-		skin.visible = true
-		skin.position = rect.position
-		skin.size = rect.size
-		var fill: Color = Color(1, 1, 1, 0.10) if marked \
-			else Color(1, 1, 1, 0.045 if hot else 0.022)
-		skin.add_theme_stylebox_override("panel", SearchOverlay.plate(fill, 7,
-			Color(accent, 0.32) if marked else Color(0, 0, 0, 0), 1 if marked else 0))
-		edge.visible = marked
-		edge.color = accent
-		edge.position = Vector2(1.5, 7.0)
-		edge.size = Vector2(2.0, maxf(rect.size.y - 14.0, 4.0))
-		var kind := str(hit.get("type", ""))
-		var ink: Color = SearchOverlay.type_ink(kind)
-		var tag_w := 26.0
-		tag.visible = true
-		tag.position = Vector2(10.0, (rect.size.y - 17.0) * 0.5)
-		tag.size = Vector2(tag_w, 17.0)
-		tag.add_theme_stylebox_override("panel", SearchOverlay.plate(
-			Color(ink, 0.15), 5, Color(ink, 0.45), 1))
-		tag_label.position = Vector2.ZERO
-		tag_label.size = Vector2(tag_w, 17.0)
-		tag_label.text = str(SearchOverlay.TYPE_TAGS.get(kind, "?"))
-		tag_label.add_theme_color_override("font_color", ink)
-		var text_x: float = 10.0 + tag_w + 10.0
-		var cap_text := str(hit.get("caption", ""))
-		var cap_w: float = minf(WikiText.width(caption.get_theme_font("font"), cap_text, 10),
-			108.0)
-		var name_room: float = maxf(rect.size.x - text_x - cap_w - 12.0, 30.0)
-		name.visible = true
-		name.position = Vector2(text_x, (rect.size.y - 16.0) * 0.5)
-		name.size = Vector2(name_room, 16.0)
-		name.text = WikiChrome.fit(name.get_theme_font("font"), str(hit.get("label", "")),
-			12, name_room)
-		name.add_theme_color_override("font_color",
-			UiTheme.color(&"gold") if gold else UiTheme.color(&"text"))
-		caption.visible = cap_text != ""
-		caption.position = Vector2(rect.size.x - 10.0 - cap_w, (rect.size.y - 14.0) * 0.5)
-		caption.size = Vector2(cap_w, 14.0)
-		caption.text = cap_text
