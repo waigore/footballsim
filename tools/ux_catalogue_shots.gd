@@ -158,8 +158,8 @@ func _season_block() -> void:
 	for id in [
 		"league-hub", "league-table", "league-calendar", "new-league", "load-league",
 		"match-report", "league-podium", "league-system", "league-stats",
-		"league-interest", "league-europe", "league-cups", "league-transfers",
-		"league-jobs", "league-news",
+		"league-interest", "league-europe", "league-conmebol", "league-cups",
+		"league-transfers", "league-jobs", "league-news",
 	]:
 		if _needed(id):
 			need_season = true
@@ -170,7 +170,7 @@ func _season_block() -> void:
 		scene.prematch.close()
 	await _maybe("new-league", _new_league)
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+		["PL"], false, [], true, _needed("league-conmebol"))
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return
@@ -204,6 +204,9 @@ func _season_block() -> void:
 	await _maybe("league-europe", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "europe")
 		await _shot("league-europe"))
+	await _maybe("league-conmebol", func() -> void:
+		LeaguePanelDoors.nav(league.screen, "conmebol")
+		await _shot("league-conmebol"))
 	await _maybe("league-cups", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
 		league.screen.refresh()

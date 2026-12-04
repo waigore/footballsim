@@ -18,7 +18,9 @@ from PIL import Image, ImageDraw
 SIZE = 96
 SS = 4  # supersampling factor
 OUT = Path("assets/ui/league")
-ICONS = ("fixtures", "table", "europe", "conmebol", "calendar", "interest", "stats", "system")
+EXTRA_OUT = Path("assets/icons/league")
+ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system")
+EXTRA_ICONS = ("conmebol",)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
@@ -137,8 +139,13 @@ def build(name: str) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    EXTRA_OUT.mkdir(parents=True, exist_ok=True)
     for name in ICONS:
         path = OUT / f"{name}.png"
+        build(name).save(path)
+        print(f"wrote {path}")
+    for name in EXTRA_ICONS:
+        path = EXTRA_OUT / f"{name}.png"
         build(name).save(path)
         print(f"wrote {path}")
 
