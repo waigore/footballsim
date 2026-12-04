@@ -465,6 +465,17 @@ func test_the_fixture_card_and_team_sheet_follow_the_scene_billing() -> void:
 	hud.queue_free()
 
 
+func test_a_continental_head_drops_an_empty_stage_badge() -> void:
+	var with_stage := LeagueExtra.league_head_text("UCL", 3, "LP")
+	assert_eq(with_stage, "UEFA NIGHT  ·  CHAMPIONS LEAGUE  ·  LEAGUE PHASE",
+		"a continental head lost its night, name or stage: %s" % with_stage)
+	var no_stage := LeagueExtra.league_head_text("UCL", 3)
+	assert_eq(no_stage, "UEFA NIGHT  ·  CHAMPIONS LEAGUE",
+		"an empty stage badge left a dangling separator: %s" % no_stage)
+	assert_false(no_stage.ends_with("·"), "the head ends on a separator: %s" % no_stage)
+	assert_false(no_stage.contains("  ·  ·"), "the head kept an empty part: %s" % no_stage)
+
+
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
 	var game := FakeGame.new()
 	game.billing = CupRoundBilling.new()

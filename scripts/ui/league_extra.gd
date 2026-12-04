@@ -122,12 +122,21 @@ static func hairline(c: CanvasItem, vp: Vector2) -> void:
 static func league_head_text(competition_id: String, matchday: int,
 		stage: String = "") -> String:
 	var name: String = PLRepository.shared().competition_name(competition_id)
-	var text := "%s  ·  %s" % [name, MatchBilling.matchday_label(matchday)]
-	if LeagueCup.is_cup(competition_id):
-		text = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition_id, stage)]
+	var parts := PackedStringArray()
+	var round := MatchBilling.matchday_label(matchday)
 	if LeagueUefa.is_continental(competition_id):
-		text = "UEFA NIGHT  ·  %s  ·  %s" % [name, LeagueEurope.badge(stage)]
-	return text
+		parts.append("UEFA NIGHT")
+		round = LeagueEurope.badge(stage)
+	elif LeagueCup.is_cup(competition_id):
+		round = LeagueCupView.stage_name(competition_id, stage)
+	parts.append(name)
+	parts.append(round)
+	var shown := PackedStringArray()
+	for part in parts:
+		var text := str(part).strip_edges()
+		if text != "":
+			shown.append(text)
+	return "  ·  ".join(shown)
 
 
 static func distinct_competitions(fixtures: Array) -> int:
