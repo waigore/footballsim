@@ -36,14 +36,23 @@ static func rule(c: CanvasItem, center_x: float, y: float, w: float = 64.0,
 	c.draw_rect(Rect2(center_x - w * 0.5, y, w, 3.0), col)
 
 
+const WORDMARK_GAP := 0.22
+
+
+static func wordmark_span(size: int, font: Font) -> Dictionary:
+	var px: int = ChromeDensity.read_size(size)
+	var head: float = font.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var gap: float = float(px) * WORDMARK_GAP
+	var tail: float = font.get_string_size(UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return {"px": px, "head": head, "gap": gap, "tail": tail, "total": head + gap + tail}
+
+
 static func wordmark(c: CanvasItem, pos: Vector2, size: int, font: Font) -> float:
-	var head: String = UiChrome.PRODUCT
-	var tail: String = UiChrome.PRODUCT_TAIL
-	var hw: float = font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var gap: float = size * 0.22
-	text(c, pos, head, size, UiChrome.C_TEXT, font)
-	text(c, Vector2(pos.x + hw + gap, pos.y), tail, size, UiChrome.C_GOLD, font)
-	return hw + gap + font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var span := wordmark_span(size, font)
+	var tail_x: float = pos.x + float(span["head"]) + float(span["gap"])
+	text(c, pos, UiChrome.PRODUCT, size, UiChrome.C_TEXT, font)
+	text(c, Vector2(tail_x, pos.y), UiChrome.PRODUCT_TAIL, size, UiChrome.C_GOLD, font)
+	return float(span["total"])
 
 
 static func wordmark_c(c: CanvasItem, center_x: float, y: float, size: int, font: Font) -> void:
