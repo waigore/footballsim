@@ -4512,6 +4512,11 @@ match = "ui/components/floor_list.gd*"
 domain = "start_ui"
 
 [[rules]]
+match = "ui/components/floor_option_row.gd*"
+domain = "start_ui"
+# PR 1054 babysit CI synchronize nudge
+
+[[rules]]
 match = "ui/components/tick_button.gd*"
 domain = "start_ui"
 

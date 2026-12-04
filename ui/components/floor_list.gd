@@ -11,8 +11,6 @@ const GAP := 2.0
 const EDGE_INSET := 8.0
 const TOP_FLOOR := LeagueChrome.HEADER
 const VISIBLE_CAP := 5
-const MARK_W := 3.0
-const LABEL_SIZE := 11
 const SCROLL_STEP := 24.0
 
 var options: Array = []
@@ -64,8 +62,7 @@ func items() -> Array:
 		if not seat.visible:
 			continue
 		out.append({"index": i, "label": str(options[i]) if i < options.size() else "",
-			"rect": Rect2(seat.position + position, seat.size), "selected": i == selected,
-			"marked": i == mark})
+			"rect": _rect_of(seat), "selected": i == selected, "marked": i == mark})
 	return out
 
 
@@ -122,8 +119,6 @@ func _scroll_for(at: int) -> float:
 	var step := row_h(touch) + GAP
 	var room := height_for(visible_rows(), touch) - PAD * 2.0
 	var top := float(at) * step
-	if top < 0.0:
-		return 0.0
 	if top + row_h(touch) > room:
 		return clampf(top + row_h(touch) - room, 0.0, max_scroll())
 	return clampf(top, 0.0, max_scroll())
@@ -135,7 +130,7 @@ func row_rect(index: int) -> Rect2:
 	var seat := _rows[index] as Panel
 	if not seat.visible:
 		return Rect2()
-	return Rect2(seat.position + position, seat.size)
+	return _rect_of(seat)
 
 
 func option_at(index: int) -> String:
@@ -162,7 +157,7 @@ func row_at(p: Vector2) -> int:
 		var seat := _rows[i] as Panel
 		if not seat.visible:
 			continue
-		if Rect2(seat.position + position, seat.size).has_point(p):
+		if _rect_of(seat).has_point(p):
 			return i
 	return -1
 
@@ -208,6 +203,10 @@ func pick(index: int) -> bool:
 	return true
 
 
+func _rect_of(seat: Control) -> Rect2:
+	return Rect2(seat.position + position, seat.size)
+
+
 func _settle_rows() -> void:
 	while _rows.size() < options.size():
 		_rows.append(_build_row(_rows.size()))
@@ -228,7 +227,7 @@ func _layout_rows() -> void:
 		seat.visible = line >= -0.5 and line + step <= room + 0.5
 		seat.position = Vector2(PAD, PAD + line)
 		seat.size = Vector2(maxf(size.x - PAD * 2.0, 0.0), step)
-		_paint_row(i, seat)
+		seat.paint(str(options[i]), i == selected, i == mark)
 
 
 func _keep_mark_in_view() -> void:
@@ -243,52 +242,9 @@ func _keep_mark_in_view() -> void:
 	_layout_rows()
 
 
-func _paint_row(index: int, seat: Panel) -> void:
-	var on := index == selected
-	var lit := index == mark
-	var fill := Color(0, 0, 0, 0)
-	var edge := Color(0, 0, 0, 0)
-	var ink := UiTheme.color(&"text")
-	if on:
-		fill = Color(UiTheme.color(&"gold"), 0.16)
-		edge = Color(UiTheme.color(&"gold"), 0.55)
-		ink = UiTheme.color(&"gold")
-	elif lit:
-		fill = UiTheme.color(&"panel_light")
-		edge = UiTheme.color(&"border")
-	seat.add_theme_stylebox_override("panel",
-		BoardPool.plate(fill, 5, edge, 1 if edge.a > 0.0 else 0))
-	var mark_bar := seat.get_node("Mark") as ColorRect
-	mark_bar.visible = lit
-	mark_bar.color = UiTheme.color(&"gold")
-	mark_bar.position = Vector2(2.0, 5.0)
-	mark_bar.size = Vector2(MARK_W, maxf(seat.size.y - 10.0, 0.0))
-	var label := seat.get_node("Text") as Label
-	label.text = str(options[index])
-	label.add_theme_color_override("font_color", ink)
-	label.position = Vector2(MARK_W + 8.0, 0.0)
-	label.size = Vector2(maxf(seat.size.x - MARK_W - 12.0, 0.0), seat.size.y)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-
-func _build_row(index: int) -> Panel:
-	var seat := Panel.new()
+func _build_row(index: int) -> FloorOptionRow:
+	var seat := FloorOptionRow.new()
 	seat.name = "Option%d" % index
-	seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seat.add_theme_stylebox_override("panel",
-		BoardPool.plate(Color(0, 0, 0, 0), 5, Color(0, 0, 0, 0), 0))
-	var mark_bar := ColorRect.new()
-	mark_bar.name = "Mark"
-	mark_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark_bar.visible = false
-	seat.add_child(mark_bar)
-	var label := Label.new()
-	label.name = "Text"
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
-	seat.add_child(label)
 	add_child(seat)
 	return seat
 
