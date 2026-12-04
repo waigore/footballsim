@@ -40,6 +40,8 @@ static func build(season: LeagueSeason, competition_id: String) -> Dictionary:
 		return LeagueSerieB.build(season, competition_id, rules)
 	if format == LeagueSegunda.FORMAT:
 		return LeagueSegunda.build(season, competition_id, rules)
+	if format == DutchNacompetitie.FORMAT:
+		return DutchNacompetitie.build(season, competition_id, rules)
 	if not FORMATS.has(format):
 		return {}
 	var need := int((FORMATS[format] as Dictionary)["places"])

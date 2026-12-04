@@ -85,7 +85,7 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 
 
 static func _floor_key(screen: LeagueScreen, code: int) -> bool:
-	var list := screen.start.open_list as FloorList
+	var list := screen.pinned.list
 	match code:
 		KEY_UP, KEY_W:
 			list.move_mark(-1)

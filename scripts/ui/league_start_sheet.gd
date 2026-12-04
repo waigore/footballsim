@@ -48,8 +48,6 @@ var wizard_board := StartBoard.new()
 
 var board: StartBoard = wizard_board
 
-var open_list := FloorList.new()
-
 var error_line := ""
 
 var reserved := 0.0
@@ -156,7 +154,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	if not pinned:
 		items.append(door)
 	items.append(LeagueExtra.back_item(touch))
-	var list := LeagueWizardNations.open_list(items, view, touch, vp, inset, open_list)
+	var list := LeagueWizardNations.open_list(items, view, touch, vp, inset)
 	if not list.is_empty():
 		items.append(list)
 	wizard_board.view = view

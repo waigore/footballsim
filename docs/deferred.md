@@ -39,12 +39,15 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 1 | Painted cup bracket tree | UX Cups "ahead"; `league_cup_bracket.gd` draws columns, not a tree |
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
-Wiki drift (read-only): ux/cups still calls the draw reveal "Ahead" — `league_cup_draw_sheet.gd` paints it; `season` still bars DR-20261203-09's coefficient roll.
+Wiki drift (read-only): ux/cups still marks draw reveal Ahead though
+`league_cup_draw_sheet.gd` paints it; season still bars the live
+coefficient roll (DR-20261203-09).
 
 ## In flight
 
-- Dutch pyramid + nacompetitie: PR #1065; DR-20261203-08 (#1046 merged; wiki current).
-- Results name bands: PR #1043; DR-20261203-11.
+- Dutch pyramid + nacompetitie: #1065; DR-20261203-08 (UX #1046/#1062
+  on main; sim seed open).
+- Results name bands: #1043; DR-20261203-11.
 
 ## Next pick
 
@@ -55,8 +58,8 @@ Wiki drift (read-only): ux/cups still calls the draw reveal "Ahead" — `league_
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D:
   Match Out.
 - Training, live data, mid-season seed refresh, development: Season Out;
-  DR-20261128-25..30, DR-20261203-09.
-- Licensed data past ENG/ESP/GER/ITA; Serie C, Primera Federación,
+  DR-20261128-25..30.
+- Licensed data past ENG/ESP/GER/ITA/NED; Serie C, Primera Federación,
   ITA Relegation: Out; DR-20261123-01..28-33, 28-18.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.

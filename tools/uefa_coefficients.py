@@ -68,7 +68,21 @@ def entrant_rounds() -> dict[str, dict[str, dict[str, int]]]:
     return out
 
 
-def _slot(iso: str, cid: str, rid: str) -> tuple:
+def _slot(iso: str, cid: str, rid: str, index: int = 0) -> tuple:
+    """The slot kind at `index` in one round of an association's bundle.
+
+    The declared `ACCESS` row owns the kind: a cup winner fills its own slot and
+    the Dutch play-off place is a `playoff` slot, not a league place. A `place`
+    declaration or no declaration falls through to the shipped cup table and
+    then to a plain place.
+    """
+    from uefa_seed_data import ACCESS
+
+    declared = ACCESS.get(iso, {}).get(cid, {}).get(rid)
+    if declared is not None:
+        if index < len(declared):
+            return declared[index]
+        return ("place", 0)
     if iso in SHIPPED and rid == SHIPPED_CUP_ROUND.get(iso, {}).get(cid):
         return ("cup", SHIPPED_CUPS[iso][cid])
     return ("place", 0)
@@ -107,7 +121,7 @@ def access() -> dict[int, dict[str, dict[str, list]]]:
         for cid, rounds in comps.items():
             bundle[cid] = {}
             for rid, count in rounds.items():
-                bundle[cid][rid] = [_slot(iso, cid, rid) for _ in range(count)]
+                bundle[cid][rid] = [_slot(iso, cid, rid, i) for i in range(count)]
         if iso in CUP_ONLY:
             bundle = _cup_only(bundle)
         table[rank] = bundle

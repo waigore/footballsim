@@ -134,6 +134,28 @@ func test_the_list_moves_its_mark_with_the_keyboard() -> void:
 	list.queue_free()
 
 
+func test_the_list_paints_its_plate_through_a_skin_child() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 0)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	var skin := list.get_node_or_null("Skin") as Panel
+	assert_true(skin != null, "the list owns no plate of its own")
+	assert_eq(skin.size, list.size, "the plate does not fill the list")
+	assert_true(skin.visible, "a settled list hid its plate")
+	list.queue_free()
+
+
+func test_the_list_answers_its_rect_without_a_window_probe() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 1)
+	var rect := list.place(Rect2(24.0, 300.0, 240.0, 34.0), Vector2(913, 411), 351.0)
+	var same := list.place_for(Rect2(24.0, 300.0, 240.0, 34.0), Vector2(913, 411), 351.0,
+		list.visible_rows(), false)
+	assert_eq(rect, same, "the placed rect drifted from its static twin")
+	assert_eq(rect.size.y, list.list_height(), "the placed rect lost the list height")
+	list.queue_free()
+
+
 func test_the_tick_keeps_its_label_tick_and_reason_when_disabled() -> void:
 	var tick := TickButton.new()
 	add_child(tick)

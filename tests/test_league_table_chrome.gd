@@ -122,8 +122,10 @@ func test_the_legend_moves_up_on_a_phone_sheet() -> void:
 			"the wide legend left the window at %s" % vp)
 		var sentence := LeagueTableChrome.sentence_rect(vp)
 		assert_almost_eq(sentence.end.x, vp.x - 24.0, 0.01, "the sentence left the sheet at %s" % vp)
-		assert_gte(strip.position.y - sentence.end.y, 8.0,
-			"the wide legend sits on the sort sentence at %s" % vp)
+		assert_lte(sentence.end.y, vp.y - LeagueChrome.BAR_H + 0.01,
+			"the sort sentence rides into the mode buttons at %s" % vp)
+		assert_almost_eq(strip.position.y, sentence.position.y + 9.0, 2.0,
+			"the wide legend does not share the sort line at %s" % vp)
 
 	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 	var short_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.SHORT_LABELS, 8)
