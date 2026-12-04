@@ -69,6 +69,15 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 			screen.refresh()
 			return true
 
+	if screen.mode == screen.MODE_JOB_PICK:
+		var query := str(screen.state.job_query)
+		var typed_job: Array = LeagueTextField.type_char(query, ch) if ch != "" \
+			else LeagueTextField.type_name(query, code)
+		if bool(typed_job[0]):
+			screen.state.job_query = str(typed_job[1]).to_lower()
+			screen.refresh()
+			return true
+
 	if screen.mode == screen.MODE_STATS:
 		var typed_stats: Array = LeagueTextField.type_name(str(screen.state.stats_filter.get("team", "")), code)
 		if bool(typed_stats[0]):

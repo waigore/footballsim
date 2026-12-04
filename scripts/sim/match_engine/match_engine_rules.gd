@@ -17,17 +17,13 @@ func _check_rules() -> void:
 
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
-				if carrier != null and carrier.is_gk and carrier.team == goal_team:
-					ball.pos.x = pitch_x(goal_team, 0.45)
+				if carrier != null:
+					if carrier.team != goal_team:
+						stats[carrier.team]["xg"] += 0.85
+						stats[carrier.team]["shots"] += 1
+						stats[carrier.team]["on_target"] += 1
+					_score_goal(goal_team)
 					return
-				if carrier != null and carrier.team != goal_team:
-
-
-					stats[carrier.team]["xg"] += 0.85
-					stats[carrier.team]["shots"] += 1
-					stats[carrier.team]["on_target"] += 1
-				_score_goal(goal_team)
-				return
 			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
 			var gk = _gk_of(goal_team)
 			if gk != null:
@@ -52,15 +48,8 @@ func _check_rules() -> void:
 						_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 						_flash(1.0)
 					return
-			var lt = by_id.get(ball.last_touch_id, null)
-			if lt != null and lt.team == goal_team and lt.is_gk:
-
-				_start_restart("corner", 1 - goal_team, Vector2(own_goal_pos(goal_team).x, 0.0 if ball.pos.y < W * 0.5 else W))
-				return
 			_score_goal(goal_team)
 			return
-
-
 		if not ball.planned_goal:
 			var cross: Vector2 = MatchStats.goal_plane_point(
 				ball.pos, ball.vel, ball.z, ball.vz, goal_line)
@@ -78,30 +67,35 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	var scoring_team = 1 - conceding_team
 	var scorer = by_id.get(ball.last_touch_id, null)
 	var own_goal: bool = scorer != null and scorer.team == conceding_team
+	var penalty: bool = bool(penalty_live) and penalty_live_team == scoring_team
 	score[scoring_team] += 1
 	teams[scoring_team]["score"] = score[scoring_team]
 	stats[scoring_team]["goals"] += 1
 	var scorer_name = "Unknown"
 	var assister = null
 	if own_goal:
-		scorer_name = "Own goal — " + scorer.name
-		var recent := []
-		for i in range(maxi(0, events.size() - 4), events.size()):
-			recent.append(events[i]["type"])
-		if verbose:
-			_vlog("OWNGOAL %s gk=%s team=%d conceding=%d pos=(%.1f,%.1f) vel=(%.1f,%.1f) z=%.2f lasttouch=%.1fs shot_team=%d dirs=%d/%d recent=%s" % [scorer.name, str(scorer.is_gk), scorer.team, conceding_team, ball.pos.x, ball.pos.y, ball.vel.x, ball.vel.y, ball.z, clock - ball.last_touch_time, ball.shot_team, teams[0]["dir"], teams[1]["dir"], str(recent)])
+		scorer_name = scorer.name
 		scorer.stats["own_goals"] = scorer.stats.get("own_goals", 0) + 1
+		assister = _assister_for(scorer, scoring_team,
+			int((ball.last_touch_by_team as Array)[scoring_team]),
+			float((ball.last_touch_time_by_team as Array)[scoring_team]))
+		if verbose:
+			var recent := []
+			for i in range(maxi(0, events.size() - 4), events.size()):
+				recent.append(events[i]["type"])
+			_vlog("OWNGOAL %s gk=%s team=%d conceding=%d pos=(%.1f,%.1f) vel=(%.1f,%.1f) z=%.2f lasttouch=%.1fs shot_team=%d dirs=%d/%d recent=%s" % [scorer.name, str(scorer.is_gk), scorer.team, conceding_team, ball.pos.x, ball.pos.y, ball.vel.x, ball.vel.y, ball.z, clock - ball.last_touch_time, ball.shot_team, teams[0]["dir"], teams[1]["dir"], str(recent)])
 	elif scorer != null:
 		scorer_name = scorer.name
 		scorer.stats["goals"] += 1
 		scorer.celebrate = 3.0
-		assister = _assister_for(scorer, scoring_team)
-		if assister != null:
-			assister.stats["assists"] += 1
-			_add_involvement(assister, "assist", "Assist for %s" % scorer_name, assister.pos)
+		assister = _assister_for(scorer, scoring_team, int(ball.assist_id), float(ball.assist_time))
+	if assister != null:
+		assister.stats["assists"] += 1
+		_add_involvement(assister, "assist", "Assist for %s" % scorer_name, assister.pos)
 	last_goal = {
 		"team": scoring_team, "conceded_by": conceding_team,
 		"scorer": scorer_name, "minute": minute_of(clock), "own_goal": own_goal,
+		"penalty": penalty,
 		"assist": assister.name if assister != null else "",
 		"assist_key": str(assister.key) if assister != null else "",
 	}
@@ -114,12 +108,13 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	ball.z = 0.0
 	ball.shot_team = -1
 	_credit_stoppage("goal")
-	var goal_extra := {"xg": 0.0, "own_goal": own_goal}
+	var goal_extra := {"xg": 0.0, "own_goal": own_goal, "penalty": penalty}
 	if assister != null:
 		goal_extra["assist_key"] = str(assister.key)
 		goal_extra["assist_name"] = str(assister.name)
 	_emit("goal", _narrate("goal", {"player": scorer.name if scorer != null else "Unknown",
 		"assist": str(last_goal.get("assist", "")), "own_goal": own_goal,
+		"penalty": penalty,
 		"team_short": teams[scoring_team]["data"]["short"],
 		"other_short": teams[conceding_team]["data"]["short"],
 		"before_for": score[scoring_team] - 1, "before_against": score[conceding_team],
@@ -132,7 +127,10 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	if not directed:
 		manager.on_event("goal", {"team": scoring_team})
 	if scorer != null:
-		_add_involvement(scorer, "goal", "Goal", scorer.pos)
+		if own_goal:
+			_add_involvement(scorer, "own_goal", "Own goal", scorer.pos)
+		else:
+			_add_involvement(scorer, "goal", "Goal", scorer.pos)
 	ball.assist_id = -1
 	if end_period:
 		kickoff_after_period_goal = false
@@ -167,13 +165,14 @@ func _begin_celebration(scoring_team: int, scorer: Variant, own_goal: bool) -> v
 		p.run_until = 0.0
 
 
-func _assister_for(scorer: Variant, scoring_team: int) -> Variant:
-	var helper = by_id.get(ball.assist_id, null)
+func _assister_for(scorer: Variant, scoring_team: int, candidate_id: int,
+		candidate_time: float) -> Variant:
+	var helper = by_id.get(candidate_id, null)
 	if helper == null or scorer == null:
 		return null
 	if helper.team != scoring_team or helper.id == scorer.id:
 		return null
-	if clock - ball.assist_time >= ASSIST_WINDOW:
+	if clock - candidate_time >= ASSIST_WINDOW:
 		return null
 	return helper
 

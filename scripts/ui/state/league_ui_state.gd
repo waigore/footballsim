@@ -13,6 +13,7 @@ var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false
 var stats_filter := {"league": "", "month": "", "team": "", "stat": "goals"}
 var report_filter := {"league": "", "interest": false}
 var interest_query := ""
+var job_query := ""
 var calendar_filter := ""
 var cups_round := ""
 var cup_focus := ""

@@ -18,6 +18,7 @@ var home := ""
 var away := ""
 var team := 0
 var penalty := false
+var own_goal := false
 
 var cast: GoalClipStage = null
 var keys: Array = []
@@ -46,6 +47,7 @@ func begin(req: Dictionary, side_arrays: Dictionary, clip_seed: int) -> void:
 	away = str(req.get("away", ""))
 	team = 0 if str(req.get("club_id", home)) == home else 1
 	penalty = bool(req.get("penalty", false))
+	own_goal = bool(req.get("own_goal", false))
 	engine = MatchEngine.new(seed_value, home, away, Callable(), {}, sides, true)
 	engine.clip_ai = true
 	engine.clip_guard = team
@@ -179,7 +181,7 @@ func _goal_block() -> Dictionary:
 		"minute": minute,
 		"clock": float(event.get("clock", engine.clock)),
 		"penalty": penalty,
-		"own_goal": bool(scored.get("own_goal", false)),
+		"own_goal": own_goal,
 		"goal_frame": goal_frame,
 	}
 

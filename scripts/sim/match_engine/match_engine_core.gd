@@ -109,6 +109,8 @@ class Ball:
 	var owner_id := -1
 	var last_touch_id := -1
 	var last_touch_team := -1
+	var last_touch_by_team := [-1, -1]
+	var last_touch_time_by_team := [-10.0, -10.0]
 	var last_kick_id := -1
 	var assist_id := -1
 	var assist_time := -10.0
@@ -260,6 +262,26 @@ func _penalty_touch_by(p: Player) -> bool:
 	ball.vz = 0.0
 	ball.z = 0.0
 	return true
+
+
+func _note_touch(p: Player) -> void:
+	if p == null:
+		return
+	if penalty_live and p.id != penalty_live_taker_id:
+		penalty_live = false
+	var team: int = clampi(int(p.team), 0, 1)
+	ball.last_touch_id = p.id
+	ball.last_touch_team = team
+	ball.last_touch_time = clock
+	(ball.last_touch_by_team as Array)[team] = p.id
+	(ball.last_touch_time_by_team as Array)[team] = clock
+
+
+func _forget_touches() -> void:
+	(ball.last_touch_by_team as Array)[0] = -1
+	(ball.last_touch_by_team as Array)[1] = -1
+	(ball.last_touch_time_by_team as Array)[0] = -10.0
+	(ball.last_touch_time_by_team as Array)[1] = -10.0
 
 
 var _squad_rev := 0

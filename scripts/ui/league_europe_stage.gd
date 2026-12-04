@@ -154,6 +154,11 @@ func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 		out.append({"id": "", "kind": "note", "label": "NO ENTRANTS YET",
 			"rect": Rect2(24.0, y, width, 20.0)})
 		return out
+	var caption := str(view.get("entrants_caption", ""))
+	if caption != "":
+		out.append({"id": "", "kind": "eu_caption", "label": caption,
+			"rect": Rect2(24.0, y, width, 18.0)})
+		y += 22.0
 	var row_h: float = ROW_TOUCH_H if touch else ROW_H
 	var round := ""
 	for row in rows:

@@ -55,10 +55,7 @@ static func lines(report: Dictionary) -> Array:
 		if kind == "assist":
 			continue
 		var row: Dictionary = (e as Dictionary).duplicate()
-		if is_own_goal(row):
-
-			row.erase("assist_name")
-		elif is_goal(row) and str(row.get("assist_name", "")) == "":
+		if is_goal(row) and str(row.get("assist_name", "")) == "":
 			var helper := _take_assist(assists, str(row.get("club_id", "")), int(row.get("minute", 0)))
 			if helper != "":
 				row["assist_name"] = helper
