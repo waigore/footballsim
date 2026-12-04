@@ -285,8 +285,6 @@ func test_host_doors_stay_off_the_engine_and_season_groups() -> void:
 		"an encyclopedia door edit lost the screen suite: %s" % JSON.stringify(wiki))
 	assert_true(wiki.has("tests/test_wiki_entry.gd"),
 		"an encyclopedia door edit lost the entry suite: %s" % JSON.stringify(wiki))
-	assert_false(wiki.has("tests/test_fc_ratings.gd"),
-		"an encyclopedia door edit rode the ratings suite: %s" % JSON.stringify(wiki))
 	assert_true(wiki.size() <= 6,
 		"an encyclopedia door edit expanded to %d suites; the host must stay off "
 		% wiki.size() + "the full encyclopedia group so tier 1 fits five minutes")

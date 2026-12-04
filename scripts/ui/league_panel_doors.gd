@@ -2,6 +2,38 @@ class_name LeaguePanelDoors
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id == "panel":
+		screen.panel.open()
+		screen.overlay.queue_redraw()
+		return true
+	if id == "panel:close":
+		screen.panel.close()
+		screen.overlay.queue_redraw()
+		return true
+	if id.begins_with("nav:"):
+		nav(screen, id.substr(4))
+		return true
+	if id.begins_with("stats:"):
+		stats(screen, id)
+		return true
+	if id.begins_with("tbl:"):
+		if screen.season != null and screen.book.table.press(id, screen.season.save):
+			screen.refresh()
+		return true
+	if id.begins_with("interest:add:"):
+		return _interest(screen, id.substr(13), true)
+	if id.begins_with("interest:remove:"):
+		return _interest(screen, id.substr(16), false)
+	return false
+
+
+static func _interest(screen: Object, club_id: String, follow: bool) -> bool:
+	if LeagueSeasonDoors.set_interest(screen, club_id, follow):
+		screen.refresh()
+	return true
+
+
 static func nav(screen, pose: String) -> void:
 	screen.panel.close()
 	if LeagueCupDoors.nav(screen, pose):
@@ -16,6 +48,9 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_HUB)
 	elif pose == "europe":
 		LeagueEuropeActions.open(screen)
+		return
+	elif pose == "conmebol":
+		LeagueConmebolActions.open(screen)
 		return
 	elif pose == "table":
 		LeagueDoors.go(screen, LeagueScreen.MODE_TABLE)

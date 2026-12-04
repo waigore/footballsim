@@ -39,6 +39,7 @@ func _panel_nav_ids(vp: Vector2, touch: bool) -> Array:
 	panel.touch = touch
 	panel.cups = true
 	panel.europe_on = true
+	panel.conmebol_on = true
 	panel.open()
 	panel.settle()
 	var ids: Array = []

@@ -17,6 +17,9 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS save_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
 	"CREATE TABLE IF NOT EXISTS save_competition (competition_id TEXT PRIMARY KEY, "
 	+ "active INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS group_member (competition_id TEXT NOT NULL, "
+	+ "group_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
+	+ "PRIMARY KEY (competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS league_interest (club_id TEXT PRIMARY KEY);",
 	"CREATE TABLE IF NOT EXISTS cup_round (competition_id TEXT NOT NULL, "
 	+ "round_id TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, "

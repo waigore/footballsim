@@ -61,22 +61,10 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 		return true
 
 	if screen.mode == screen.MODE_INTEREST:
-		var query := str(screen.state.interest_query)
-		var typed: Array = LeagueTextField.type_char(query, ch) if ch != "" \
-			else LeagueTextField.type_name(query, code)
-		if bool(typed[0]):
-			screen.state.interest_query = str(typed[1]).to_lower()
-			screen.refresh()
-			return true
+		return _type_query(screen, "interest_query", code, ch)
 
 	if screen.mode == screen.MODE_JOB_PICK:
-		var query := str(screen.state.job_query)
-		var typed_job: Array = LeagueTextField.type_char(query, ch) if ch != "" \
-			else LeagueTextField.type_name(query, code)
-		if bool(typed_job[0]):
-			screen.state.job_query = str(typed_job[1]).to_lower()
-			screen.refresh()
-			return true
+		return _type_query(screen, "job_query", code, ch)
 
 	if screen.mode == screen.MODE_STATS:
 		var typed_stats: Array = LeagueTextField.type_name(str(screen.state.stats_filter.get("team", "")), code)
@@ -90,6 +78,17 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if not LeagueGoalDoors.has_clip(screen, want):
 		return false
 	LeagueGoalDoors.play(screen, want)
+	return true
+
+
+static func _type_query(screen: Object, field: String, code: int, ch: String) -> bool:
+	var query := str(screen.state.get(field))
+	var typed: Array = LeagueTextField.type_char(query, ch) if ch != "" \
+		else LeagueTextField.type_name(query, code)
+	if not bool(typed[0]):
+		return false
+	screen.state.set(field, str(typed[1]).to_lower())
+	screen.refresh()
 	return true
 
 
@@ -110,18 +109,11 @@ static func _floor_key(screen: LeagueScreen, code: int) -> bool:
 			list.scroll_by(FloorList.SCROLL_STEP)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			LeagueWizardActions.set_floor(screen, LeagueWizardActions.floor_open(screen),
-				_floor_at(screen, list.mark))
+				LeagueWizardActions.floor_at(screen, list.mark))
 		_:
 			return false
 	screen.refresh()
 	return true
-
-
-static func _floor_at(screen: LeagueScreen, index: int) -> String:
-	var options: Array = LeagueFloors.floor_choices(LeagueWizardActions.floor_open(screen))
-	if index < 0 or index >= options.size():
-		return ""
-	return str((options[index] as Dictionary).get("id", ""))
 
 
 static func _edit(state: Dictionary, code: int, ch: String) -> bool:
@@ -129,126 +121,76 @@ static func _edit(state: Dictionary, code: int, ch: String) -> bool:
 		else LeagueTextField.type_name_into(state, code)
 
 
-static func press(screen, id: String) -> void:
+static func press(screen, id: String) -> bool:
 	if id == "":
-		return
+		return false
 	if LeagueBusy.busy(screen):
-		return
+		return false
 	if LeagueBusy.gated(id):
 		_slow(screen, id)
-		return
-
-
+		return true
 	if LeagueFieldFocus.kind_of(id) != "":
 		LeagueFieldFocus.press(screen, LeagueFieldFocus.kind_of(id))
 		screen.refresh()
-		return
+		return true
 	screen.focus.blur()
-
-
 	if id == "delete_yes":
 		screen.delete.answer(screen)
-		return
+		return true
 	if id == "delete_no":
 		screen.delete.cancel(screen)
-		return
+		return true
+	if _action(screen, id):
+		return true
+	return false
+
+
+static func _action(screen: Object, id: String) -> bool:
 	if LeagueStatsActions.press(screen, id):
-		return
+		return true
 	if LeagueEuropeActions.press(screen, id):
-		return
+		return true
+	if LeagueConmebolActions.press(screen, id):
+		return true
 	if LeagueReportActions.press(screen, id):
-		return
+		return true
 	if LeagueCupDoors.press(screen, id):
-		return
+		return true
 	if LeagueMarketDoors.press(screen, id):
-		return
+		return true
 	if LeagueJobDoors.press(screen, id):
-		return
-	if id.begins_with("match:"):
-		screen.pages.show_report(id.substr(6))
-	elif id.begins_with("goal:"):
-		LeagueGoalDoors.play(screen, int(id.substr(5)))
-	elif id.begins_with("club:"):
+		return true
+	if LeagueGoalDoors.press(screen, id):
+		return true
+	if LeagueSeasonDoors.press(screen, id):
+		return true
+	if LeagueSaveDoors.press(screen, id):
+		return true
+	if LeagueWizardActions.press(screen, id):
+		return true
+	if LeagueSystemActions.press(screen, id):
+		return true
+	if LeaguePanelDoors.press(screen, id):
+		return true
+	if id.begins_with("club:"):
 		screen.club_requested.emit(id.substr(5))
-	elif id.begins_with("toggle:"):
-		LeagueSeasonDoors.toggle_fixture(screen, id.substr(7))
-		screen.refresh()
-	elif id.begins_with("fixture:"):
-		LeagueSeasonDoors.press_fixture(screen, id.substr(8))
-	elif id.begins_with("open:"):
-		LeagueSaveDoors.open_save(screen, id.substr(5))
-	elif id.begins_with("delete:"):
-		screen.delete.ask_from(screen.state.saves, id.substr(7))
-		screen.refresh()
-	elif id.begins_with("wfloor:"):
-		LeagueWizardActions.open_floor(screen, id.substr(7))
-	elif id.begins_with("wpick:"):
-		_floor_pick(screen, id.substr(6))
-	elif id == "wlist:close":
-		LeagueWizardActions.close_floor(screen)
-	elif id == "wuefa":
-		LeagueWizardActions.toggle_uefa(screen)
-	elif id.begins_with("wcups:"):
-		LeagueWizardActions.toggle_cups(screen, id.substr(6))
-	elif id.begins_with("mode:"):
-		screen.state.wizard["calendar_mode"] = id.substr(5)
-		screen.refresh()
-	elif id.begins_with("adv:"):
-		screen.state.wizard["advance_mode"] = id.substr(4)
-		screen.refresh()
-	elif id.begins_with("day:"):
-		LeagueCalendar.pick(screen, id.substr(4))
-	elif id.begins_with("cal:"):
-		LeagueCalendar.set_filter(screen, id.substr(4))
-	elif id.begins_with("month:"):
-		LeagueCalendar.shift(screen, int(id.substr(6)))
-	elif id.begins_with("tbl:"):
-		if screen.season != null and screen.book.table.press(id, screen.season.save):
-			screen.refresh()
-	elif id == "panel":
-		screen.panel.open()
-		screen.overlay.queue_redraw()
-	elif id == "panel:close":
-		screen.panel.close()
-		screen.overlay.queue_redraw()
-	elif id.begins_with("nav:"):
-		LeaguePanelDoors.nav(screen, id.substr(4))
-	elif id.begins_with("stats:"):
-		LeaguePanelDoors.stats(screen, id)
-	elif id.begins_with("statsday:"):
-		LeagueSeasonDoors.open_day(screen, id.substr(9))
-		screen.refresh()
-	elif id.begins_with("interest:add:"):
-		_set_interest(screen, id.substr(13), true)
-	elif id.begins_with("interest:remove:"):
-		_set_interest(screen, id.substr(16), false)
-	elif id.begins_with("sys:"):
-		LeagueSystemActions.act(screen, id)
-	elif id == "menu":
+		return true
+	if id == "menu":
 		screen.pages.close()
-	elif id == "table":
+		return true
+	if id == "table":
 		open_table(screen)
-	elif id == "calendar":
+		return true
+	if id == "calendar":
 		open_calendar(screen)
-	elif id == "podium":
+		return true
+	if id == "podium":
 		read_podium(screen)
-	elif id == "suggest":
-		screen.season.suggest()
-		screen.refresh()
-	elif id == "system":
+		return true
+	if id == "system":
 		LeagueSystemActions.open(screen)
-	elif id == "season:new":
-		LeagueSaveDoors.start_season(screen)
-
-
-static func _floor_pick(screen: LeagueScreen, rest: String) -> void:
-	var parts: PackedStringArray = rest.split(":", true, 1)
-	if parts.size() != 2:
-		return
-	LeagueWizardActions.set_floor(screen, str(parts[0]), str(parts[1]))
-
-
-
+		return true
+	return false
 
 
 static func _slow(screen: LeagueScreen, id: String) -> void:
@@ -330,8 +272,3 @@ static func open_calendar(screen) -> void:
 static func read_podium(screen) -> void:
 	go(screen, screen.MODE_PODIUM)
 	screen.refresh()
-
-
-static func _set_interest(screen, club_id: String, follow: bool) -> void:
-	if LeagueSeasonDoors.set_interest(screen, club_id, follow):
-		screen.refresh()

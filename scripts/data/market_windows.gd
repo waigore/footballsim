@@ -70,14 +70,10 @@ static func name(country: String) -> String:
 
 static func country_of_club(club: Dictionary) -> String:
 	var from_competition := LeagueTiers.country_of(str(club.get("competition_id", "")))
-	if from_competition == "England":
-		return "ENG"
-	if from_competition == "Spain":
-		return "ESP"
-	if from_competition == "Germany":
-		return "GER"
-	if from_competition == "Italy":
-		return "ITA"
+	if from_competition != "":
+		for code in codes():
+			if name(code) == from_competition:
+				return code
 	var country := str(club.get("country", ""))
 	return country if known(country) else ""
 

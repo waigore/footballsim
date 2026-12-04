@@ -41,3 +41,17 @@ static func advance_mode(save: LeagueSave) -> String:
 	if save == null:
 		return "fixture_days"
 	return str(save.meta.get("advance_mode", save.rules.get("advance_mode", "fixture_days")))
+
+
+static func season_start_epoch(save: LeagueSave) -> String:
+	if save == null:
+		return "europe"
+	return str(save.meta.get("season_start_epoch", "europe"))
+
+
+static func conmebol_on(save: LeagueSave) -> bool:
+	return save != null and str(save.meta.get("conmebol", "off")) == "on"
+
+
+static func uefa_on(save: LeagueSave) -> bool:
+	return save != null and str(save.meta.get("uefa", "off")) == "on"

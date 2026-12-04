@@ -4,23 +4,51 @@
     {
       "id": "C-SETUP-01",
       "text": "Every seeded country appears in exactly one region, and no country is listed twice.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "league_setup",
       "owner": "league-setup",
-      "cites": ["C-FIX-01"]
+      "cites": [
+        "C-FIX-01"
+      ]
     },
     {
       "id": "C-SETUP-02",
       "text": "A create payload's competitions equal the close-up of the chosen floors, so a floor means that league and every league above it.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "league_setup",
       "owner": "league-setup"
     },
     {
       "id": "C-SETUP-03",
       "text": "Cups run only for a nation whose floor is set, and a create payload carries at least one competition.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "league_setup",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-04",
+      "text": "The Season Start default equals south_america if and only if active South American domestic tiers strictly outnumber active European domestic tiers; it equals europe on a tie or when Europe has more, and an explicit player override is always honoured and persisted, including in a single-continent save.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "season_start",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-05",
+      "text": "Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "continental",
       "owner": "league-setup"
     }
   ]

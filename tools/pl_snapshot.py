@@ -57,6 +57,16 @@ from uefa_seed_data import (  # noqa: E402
     ASSOCIATIONS, CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
     ENTRANTS as UEFA_ENTRANTS, STUB_NAMES, STUBS as UEFA_STUBS, TIER as UEFA_TIER,
 )
+from conmebol_seed_data import (  # noqa: E402
+    ASSOCIATIONS as CONMEBOL_ASSOCIATIONS,
+    CLUB_RANKING as CONMEBOL_RANKING,
+    COMPETITIONS as CONMEBOL_COMPETITIONS,
+    CUPS as CONMEBOL_CUPS,
+    ASSOCIATION_LEAGUE as CONMEBOL_ASSOCIATION_LEAGUE,
+    BRA_CUP_STUBS, ARG_CUP_STUBS,
+    STUB_NAMES as CONMEBOL_STUB_NAMES,
+    entrants as conmebol_entrants, stubs as conmebol_stubs,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in _sys.path:
@@ -79,7 +89,8 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 
 ## FIFA alpha-3 codes for the associations the seed ships.
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
-                "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED"}
+                "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
+                "Brazil": "BRA", "Argentina": "ARG"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -584,6 +595,83 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
+    # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
+    # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
+    # promotes four and its bottom four read RELEGATED with nowhere further to
+    # go (Série C is out of scope). The real CBF order sorts standings by
+    # points, then WINS, then goal difference (`wins_before_gd`). Brazilian ids
+    # carry `BRA-`.
+    "BSA": {
+        "espn": "bra.1",
+        "name": "Brasileirão Série A",
+        "short_name": "SÉRIE A",
+        "country": "Brazil",
+        "strength": (80.0, 68.0),
+        "capacity": (78000, 9000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "relegation_places": 4, "wins_before_gd": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-01-28", "season_end": "2026-12-06",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    "BSB": {
+        "espn": "bra.2",
+        "name": "Brasileirão Série B",
+        "short_name": "SÉRIE B",
+        "country": "Brazil",
+        "strength": (72.0, 62.0),
+        "capacity": (36000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "promotion_places": 4, "relegation_places": 4, "wins_before_gd": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-01-28", "season_end": "2026-12-06",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Argentine pair (DR-20261204-01): the full 2026 AFA law. Primera
+    # División is 30 clubs in two 15-club zones, Apertura and Clausura, each a
+    # 16-club single-leg play-off, plus a 32-match Annual Table and a 3-year
+    # Promedio. Primera Nacional is 36 clubs in two 18-club zones with a
+    # neutral Final and a Reducido. Two up, two down. The multi-table state is
+    # built by `ArgentinaSeason` at runtime; the seed carries the clubs, their
+    # zones (`zone`) and the Promedio priors. Argentine ids carry `ARG-`.
+    "APD": {
+        "espn": "arg.1",
+        "name": "Primera División",
+        "short_name": "PRIMERA DIVISIÓN",
+        "country": "Argentina",
+        "strength": (80.0, 66.0),
+        "capacity": (70000, 9000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 30, "matchdays": 16,
+            "relegation_places": 2, "playoff_format": "argentina_apd",
+            "zones": 2, "zone_size": 15, "annual_matchdays": 32,
+            "promedio_years": 3,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-01-25", "season_end": "2026-12-13",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    "APN": {
+        "espn": "arg.2",
+        "name": "Primera Nacional",
+        "short_name": "PRIMERA NACIONAL",
+        "country": "Argentina",
+        "strength": (72.0, 62.0),
+        "capacity": (34000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 36, "matchdays": 34,
+            "promotion_places": 2, "relegation_places": 4,
+            "playoff_format": "argentina_apn",
+            "zones": 2, "zone_size": 18,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-01-25", "season_end": "2026-11-22",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
 }
 
 ## The club count a competition ships, used by seed/fetch/verify instead of a
@@ -1032,6 +1120,16 @@ CREATE TABLE uefa_association_prior (
 CREATE TABLE uefa_rank_prior (
     association TEXT PRIMARY KEY, rank INTEGER NOT NULL
 );
+CREATE TABLE conmebol_club_ranking (
+    club_id TEXT PRIMARY KEY, association TEXT NOT NULL, score REAL NOT NULL
+);
+CREATE TABLE club_zone (
+    club_id TEXT PRIMARY KEY, competition_id TEXT NOT NULL, zone TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE promedio_prior (
+    club_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0,
+    played INTEGER NOT NULL DEFAULT 0
+);
 """
 
 # ------------------------------------------------------------------ helpers --
@@ -1098,11 +1196,18 @@ def upgrade(data: dict) -> dict:
 def spec_for(competition_id: str) -> dict:
     if competition_id in CUPS:
         return CUPS[competition_id]
+    if competition_id in CONMEBOL_CUPS:
+        return CONMEBOL_CUPS[competition_id]
     if competition_id in UEFA_COMPETITIONS:
         return UEFA_COMPETITIONS[competition_id]
+    if competition_id in CONMEBOL_COMPETITIONS:
+        return CONMEBOL_COMPETITIONS[competition_id]
     if competition_id not in COMPETITIONS:
         raise SystemExit(f"unknown competition {competition_id}; known: "
-                         + ", ".join(list(COMPETITIONS) + list(CUPS) + list(UEFA_COMPETITIONS)))
+                         + ", ".join(list(COMPETITIONS) + list(CUPS)
+                                     + list(UEFA_COMPETITIONS)
+                                     + list(CONMEBOL_COMPETITIONS)
+                                     + list(CONMEBOL_CUPS)))
     return COMPETITIONS[competition_id]
 
 
@@ -1123,7 +1228,7 @@ def club_id_for(competition_id: str, abbr: str, taken: set[str],
 
 
 def club_country(competition_id: str, abbr: str, declared: str = "") -> str:
-    if competition_id in UEFA_COMPETITIONS:
+    if competition_id in UEFA_COMPETITIONS or competition_id in CONMEBOL_COMPETITIONS:
         if len(declared) == 3 and declared.isupper():
             return declared
         return FIFA_COUNTRY.get(declared, "ENG")
@@ -1205,7 +1310,7 @@ def fetch_table(competition_id: str, season: int, snapshot: dict) -> dict[str, s
     """Fill table rows; return ESPN team id -> club id."""
     league = spec_for(competition_id)["espn"]
     data = get_json(f"https://site.api.espn.com/apis/v2/sports/soccer/{league}/standings?season={season}")
-    entries = data["children"][0]["standings"]["entries"]
+    entries = [entry for entry, _zone in _standing_entries(data)]
     clubs = comp_clubs(snapshot, competition_id)
     by_abbr = {c["abbr"].upper(): c["id"] for c in clubs}
     by_name = {slug(c["name"]): c["id"] for c in clubs}
@@ -1213,9 +1318,9 @@ def fetch_table(competition_id: str, season: int, snapshot: dict) -> dict[str, s
     espn_ids: dict[str, str] = {}
     for entry in entries:
         abbr = entry["team"]["abbreviation"].upper()
-        club_id = by_abbr.get(shippable_abbr(competition_id, abbr, entry["team"].get("id", "")))
+        club_id = by_name.get(slug(entry["team"].get("displayName", "")))
         if club_id is None:
-            club_id = by_name.get(slug(entry["team"].get("displayName", "")))
+            club_id = by_abbr.get(shippable_abbr(competition_id, abbr, entry["team"].get("id", "")))
         if club_id is None:
             continue
         espn_ids[str(entry["team"]["id"])] = club_id
@@ -1539,12 +1644,29 @@ def _ground(competition_id: str, season: int, team: dict, abbr: str,
     return ground, city, max(2000, min(int(high), capacity))
 
 
+def _standing_entries(data: dict) -> list[tuple[dict, str]]:
+    """Every standings entry under a league, paired with its zone label.
+
+    A single-table league keeps one `children` node and the zone is ""; the
+    Argentine pair splits its field into two `children` (Group A / Group B) and
+    every entry carries its group's name, so the seed can write `zone`.
+    """
+    out: list[tuple[dict, str]] = []
+    for child in data.get("children", []):
+        zone = str(child.get("name", "")) if len(data.get("children", [])) > 1 else ""
+        for entry in child.get("standings", {}).get("entries", []):
+            out.append((entry, zone))
+    return out
+
+
 def seed_competition(competition_id: str, season: int, snapshot: dict) -> None:
     """Create a competition's clubs and squads from ESPN rosters."""
     spec = spec_for(competition_id)
     league = spec["espn"]
     data = get_json(f"https://site.api.espn.com/apis/v2/sports/soccer/{league}/standings?season={season}")
-    entries = data["children"][0]["standings"]["entries"]
+    pairs = _standing_entries(data)
+    entries = [entry for entry, _zone in pairs]
+    zone_of = {str(entry["team"]["id"]): zone for entry, zone in pairs}
     size = max(len(entries), 2)
     rank_of = {}
     for entry in entries:
@@ -1555,14 +1677,16 @@ def seed_competition(competition_id: str, season: int, snapshot: dict) -> None:
     # same league mints the same suffixes.
     taken = {str(c["id"]) for c in snapshot.get("clubs", [])
              if str(c.get("competition_id", "PL")) != competition_id}
-    prior = {str(c.get("abbr", "")): str(c["id"]) for c in snapshot.get("clubs", [])
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
              if str(c.get("competition_id", "PL")) == competition_id
              and CLUB_ID_RE.match(str(c.get("id", "")))}
     club_of: dict[str, dict] = {}
     for entry in sorted(entries, key=lambda e: str(e["team"].get("displayName", ""))):
         team = entry["team"]
         abbr = shippable_abbr(competition_id, team["abbreviation"], team.get("id", ""))
-        club_id = prior.get(abbr) or club_id_for(competition_id, abbr, taken)
+        club_id = prior.get((abbr, str(team.get("displayName", "")))) \
+            or club_id_for(competition_id, abbr, taken)
         taken.add(club_id)
         club_of[str(team["id"])] = {"id": club_id, "abbr": abbr}
 
@@ -1658,6 +1782,7 @@ def seed_competition(competition_id: str, season: int, snapshot: dict) -> None:
             "shorts": "#ffffff", "gk_color": "#1a1a1a", "text": _ink(color),
             "style": style, "players": players,
             "reserve_of": "",
+            "zone": zone_of.get(str(team["id"]), ""),
         }
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -1992,6 +2117,52 @@ def reserve_clubs(snapshot: dict) -> list[dict]:
     return out
 
 
+def _zoned(competition_id: str) -> bool:
+    """A competition whose field is split into two zones (the Argentine pair)."""
+    spec = COMPETITIONS.get(competition_id, {})
+    return int(spec.get("rules", {}).get("zones", 0)) > 1
+
+
+def _insert_conmebol_extras(con: sqlite3.Connection, snapshot: dict) -> None:
+    """Ship the frozen 2026 CONMEBOL ranking, the zoned leagues' zones and the
+    Argentine Promedio priors."""
+    by_id = {str(c["id"]): c for c in snapshot["clubs"]}
+    ranking = snapshot.get("conmebol_ranking", {})
+    rows = [(club_id, str(by_id[club_id].get("country", "")), float(score))
+            for club_id, score in ranking.items() if club_id in by_id]
+    con.executemany(
+        "INSERT OR REPLACE INTO conmebol_club_ranking VALUES (?,?,?)", rows)
+    zones = [(str(c["id"]), str(c.get("competition_id", "")), str(c.get("zone", "")))
+             for c in snapshot["clubs"] if str(c.get("zone", "")) != ""]
+    con.executemany("INSERT OR REPLACE INTO club_zone VALUES (?,?,?)", zones)
+    con.executemany("INSERT OR REPLACE INTO promedio_prior VALUES (?,?,?)",
+                    _promedio_priors(snapshot))
+
+
+def _promedio_priors(snapshot: dict) -> list[tuple[str, int, int]]:
+    """Frozen 2024+2025 Primera División points and matches per APD club.
+
+    The 3-year Promedio needs two prior seasons. This seeds deterministic,
+    balanced priors around the club's current table place so season one's
+    Promedio table orders sensibly without inventing licensed history: a
+    higher 2026 place carries a stronger 2024-25 total. A club gets 60 matches
+    (30 per season) and a points total that steps down with its place.
+    """
+    import hashlib
+
+    apd = [c for c in snapshot["clubs"] if str(c.get("competition_id", "")) == "APD"]
+    apd.sort(key=lambda c: str(c["name"]))
+    out: list[tuple[str, int, int]] = []
+    size = max(len(apd), 1)
+    for i, club in enumerate(apd):
+        digest = hashlib.sha1(str(club["id"]).encode()).hexdigest()
+        wobble = int(digest[:2], 16) % 7 - 3
+        base = round(52.0 - float(i) * (22.0 / float(max(size - 1, 1))))
+        points = max(20, int(round(base)) + wobble)
+        out.append((str(club["id"]), points, 60))
+    return out
+
+
 def _insert_uefa_ranking(con: sqlite3.Connection, snapshot: dict) -> None:
     """Ship the access-by-rank table, the priors and the end-of-prior ranking."""
     priors = UEFA_prior_rows(snapshot)
@@ -2180,6 +2351,276 @@ def _uefa_entrant_competition(iso: str) -> str:
                 if entrant_iso == iso:
                     return cid
     return "UECL"
+
+
+def seed_conmebol(snapshot: dict) -> dict:
+    """Add the three CONMEBOL competitions, the 72 stubs and season-one fields.
+
+    Brazil and Argentina enter from real seeded clubs (their frozen 2026 table
+    order); the other eight associations enter authored stubs. A stub is minted
+    once here and never at runtime (`C-CONM-06`).
+    """
+    for cid, spec in CONMEBOL_COMPETITIONS.items():
+        row = {
+            "id": cid, "name": spec["name"], "short_name": spec["short_name"],
+            "country": spec["country"], "espn": "",
+            "rules": dict(spec["rules"], kind=spec["kind"],
+                          confederation=spec["confederation"]),
+        }
+        existing = next((c for c in snapshot["competitions"] if str(c["id"]) == cid), None)
+        if existing is None:
+            snapshot["competitions"].append(row)
+        else:
+            existing.update(row)
+    _ensure_conmebol_stubs(snapshot)
+    kept = [m for m in snapshot.get("members", [])
+            if str(m.get("competition_id", "")) not in CONMEBOL_COMPETITIONS]
+    snapshot["members"] = kept + _conmebol_members(snapshot)
+    _seed_conmebol_ranking(snapshot)
+    return snapshot
+
+
+def _ensure_conmebol_stubs(snapshot: dict) -> None:
+    """Mint the 72 authored CONMEBOL stubs (9 per non-BRA/ARG association)."""
+    by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
+    for name, abbr, city, band, iso, slot in conmebol_stubs():
+        existing = by_name.get(name)
+        if existing is not None and int(existing.get("stub", 0)) == 0:
+            continue
+        club = _uefa_stub_club(slot if slot != "RES" else "LIB", iso, name, abbr, city, band)
+        club["region"] = iso
+        club["conmebol_slot"] = slot
+        if slot == "RES":
+            club["reserve_stub"] = 1
+        if existing is not None:
+            snapshot["clubs"].remove(existing)
+        snapshot["clubs"].append(club)
+        by_name[name] = club
+
+
+def _conmebol_members(snapshot: dict) -> list[dict]:
+    """The season-one fields as `competition_member` rows (role = entry round).
+
+    The field is `conmebol_entrants()`: the frozen 2026 domestic places, already
+    partitioned so no club holds two entries. On top of them sit the two
+    title-holder berths (§C-CONM-01): the 2025 Libertadores and Sudamericana
+    champions each grant their association an extra Libertadores group-stage
+    berth. When the champion already holds a domestic place, the extra berth
+    cascades down that association's frozen order, so the field stays 47 distinct
+    clubs and no club is double-entered.
+    """
+    by_name = {str(c["name"]): c for c in snapshot["clubs"]}
+    members: list[dict] = []
+    used: set[str] = set()
+    field = conmebol_entrants()
+    for cid, rounds in field.items():
+        for round_id, pool in rounds.items():
+            for iso, name in pool:
+                club = _conmebol_club(by_name, iso, name)
+                used.add(str(club["id"]))
+                members.append({"competition_id": cid, "member_id": str(club["id"]),
+                                "role": round_id})
+    champions = [("BRA", "Flamengo"), ("ARG", "Racing Club")]
+    for iso, _name in champions:
+        club = _conmebol_berth_club(by_name, iso, used)
+        used.add(str(club["id"]))
+        members.append({"competition_id": "LIB", "member_id": str(club["id"]),
+                        "role": "GS"})
+    for iso, name in champions:
+        club = _conmebol_club(by_name, iso, name)
+        members.append({"competition_id": "REC", "member_id": str(club["id"]), "role": "F"})
+    return members
+
+
+def _conmebol_club(by_name: dict[str, dict], iso: str, name: str) -> dict:
+    club = by_name.get(name)
+    if club is None or str(club.get("country", "")) != iso:
+        raise SystemExit(f"CONMEBOL entrant {name} ({iso}) is not in the seed")
+    return club
+
+
+def _conmebol_berth_club(by_name: dict[str, dict], iso: str, used: set[str]) -> dict:
+    """The next club in an association's frozen order that holds no entry yet."""
+    for name in CONMEBOL_RANKING.get(iso, []):
+        club = by_name.get(name)
+        if club is None or str(club.get("country", "")) != iso:
+            continue
+        if str(club["id"]) not in used:
+            return club
+    raise SystemExit(f"no free {iso} club for a title-holder berth")
+
+
+def _seed_conmebol_ranking(snapshot: dict) -> None:
+    """Freeze the 2026 CONMEBOL club ranking onto the snapshot.
+
+    The ranking is a seeding score, high first. It is stored so pots and
+    qualifying seeding are deterministic and never recomputed from a live
+    table. A seeded club not named in the authored order takes the next score
+    below its association's last named club.
+    """
+    by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
+    ranking: dict[str, float] = {}
+    for iso, names in CONMEBOL_RANKING.items():
+        score = 1000.0
+        for name in names:
+            club = by_name.get(name)
+            if club is None:
+                continue
+            ranking[str(club["id"])] = round(score, 1)
+            score -= 1.0
+        floor = max(score, 1.0)
+        for club in snapshot["clubs"]:
+            cid = str(club.get("competition_id", ""))
+            if str(club.get("country", "")) == iso and str(club["id"]) not in ranking:
+                if cid in CONMEBOL_ASSOCIATION_LEAGUE.values() or cid in CONMEBOL_COMPETITIONS:
+                    ranking[str(club["id"])] = round(floor, 1)
+                    floor = max(floor - 1.0, 1.0)
+    snapshot["conmebol_ranking"] = ranking
+
+
+def cmd_seed_conmebol(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    snapshot = upgrade(snapshot)
+    seed_conmebol(snapshot)
+    snapshot = remap_ids(snapshot)
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    for cid in CONMEBOL_COMPETITIONS:
+        roles: dict[str, int] = {}
+        for row in snapshot["members"]:
+            if row["competition_id"] == cid:
+                roles[row["role"]] = roles.get(row["role"], 0) + 1
+        print(f"{cid}: {sum(roles.values())} entrants {roles}")
+    return 0
+
+
+def seed_south_american_cups(snapshot: dict) -> dict:
+    """Add the four South American cups, their lower-tier stubs and entry pools.
+
+    Copa do Brasil (92) = 20 Série A + 20 Série B + 52 authored lower-tier stubs;
+    the 20 league clubs enter at R3 and the 72 lower clubs at R1. Copa Argentina
+    (64) = 30 Primera División + 15 of the 36 Primera Nacional + 19 authored
+    stubs, all at R1. The Supercopa Rei and Supercopa Argentina are two-club
+    neutral one-offs from the frozen 2026 champions. Every pool keeps its own
+    competition's clubs distinct, so no club holds two entries.
+    """
+    for cid, spec in CONMEBOL_CUPS.items():
+        row = {
+            "id": cid, "name": spec["name"], "short_name": spec["short_name"],
+            "country": spec["country"], "espn": "",
+            "rules": dict(spec["rules"], kind=spec["kind"]),
+        }
+        existing = next((c for c in snapshot["competitions"] if str(c["id"]) == cid), None)
+        if existing is None:
+            snapshot["competitions"].append(row)
+        else:
+            existing.update(row)
+    _ensure_sa_cup_stubs(snapshot)
+    kept = [m for m in snapshot.get("members", [])
+            if str(m.get("competition_id", "")) not in CONMEBOL_CUPS]
+    snapshot["members"] = kept + _sa_cup_members(snapshot)
+    return snapshot
+
+
+def _ensure_sa_cup_stubs(snapshot: dict) -> None:
+    by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
+    for country, cup_id, rows in (
+            ("Brazil", "CDB", BRA_CUP_STUBS), ("Argentina", "CAR", ARG_CUP_STUBS)):
+        for name, abbr, city, band in rows:
+            if name in by_name:
+                continue
+            club = _stub_club(cup_id, country, name, abbr, city, 3, "south", band,
+                              pool=CONMEBOL_STUB_NAMES)
+            club["id"] = f"STUB-{name}"
+            snapshot["clubs"].append(club)
+            by_name[name] = club
+
+
+def _sa_cup_members(snapshot: dict) -> list[dict]:
+    by_name = {str(c["name"]): c for c in snapshot["clubs"]}
+    by_comp: dict[str, list[dict]] = {}
+    for club in snapshot["clubs"]:
+        by_comp.setdefault(str(club.get("competition_id", "")), []).append(club)
+    members: list[dict] = []
+
+    def add(cup_id: str, club: dict, role: str) -> None:
+        members.append({"competition_id": cup_id, "member_id": str(club["id"]), "role": role})
+
+    def ordered(cid: str, count: int) -> list[dict]:
+        pool = sorted(by_comp.get(cid, []), key=lambda c: str(c["name"]))
+        return pool[:count]
+
+    ## Copa do Brasil: 92 clubs. The 12 strongest Série A clubs enter at R3 (the
+    ## Libertadores giants); the other 28 league clubs join the 52 lower-tier
+    ## stubs at R1 (80 clubs -> 40 ties). R2 takes the 40 winners (20 ties), and
+    ## R3 is those 20 winners plus the 12 seeds (16 ties).
+    seeded = _brazil_seed_clubs(snapshot, 12)
+    seeded_ids = {str(c["id"]) for c in seeded}
+    for club in seeded:
+        add("CDB", club, "R3")
+    for cid in ("BSA", "BSB"):
+        for club in by_comp.get(cid, []):
+            if str(club["id"]) not in seeded_ids:
+                add("CDB", club, "R1")
+    for name, _abbr, _city, _band in BRA_CUP_STUBS:
+        add("CDB", by_name[name], "R1")
+
+    ## Copa Argentina: 30 APD + 15 APN (top half of the sorted zone) + 19 stubs.
+    for club in by_comp.get("APD", []):
+        add("CAR", club, "R1")
+    for club in ordered("APN", 15):
+        add("CAR", club, "R1")
+    for name, _abbr, _city, _band in ARG_CUP_STUBS:
+        add("CAR", by_name[name], "R1")
+
+    ## Supercopa Rei: Série A 2026 champion v Copa do Brasil winner (priors).
+    for name in ("Palmeiras", "Cruzeiro"):
+        add("SCB", by_name[name], "F")
+    ## Supercopa Argentina: Primera División champion v Copa Argentina winner.
+    for name in ("River Plate", "Boca Juniors"):
+        add("SCA", by_name[name], "F")
+    return members
+
+
+def _brazil_seed_clubs(snapshot: dict, count: int) -> list[dict]:
+    """The `count` Brazilian clubs that enter the Copa do Brasil at R3.
+
+    They are the Brazilian clubs holding a Libertadores group-stage entry — the
+    strongest 2026 Brazilian sides, by the frozen CONMEBOL ranking — read from
+    the already-built `LIB` membership. No club is invented; the order is the
+    ranking score, high first.
+    """
+    lib_gs = {str(m["member_id"]) for m in snapshot.get("members", [])
+              if str(m.get("competition_id", "")) == "LIB"
+              and str(m.get("role", "")) == "GS"}
+    by_id = {str(c["id"]): c for c in snapshot["clubs"]}
+    ranking = snapshot.get("conmebol_ranking", {})
+    ranked = [by_id[cid] for cid in lib_gs
+              if cid in by_id and str(by_id[cid].get("country", "")) == "BRA"]
+    ranked.sort(key=lambda c: -float(ranking.get(str(c["id"]), 0.0)))
+    if len(ranked) >= count:
+        return ranked[:count]
+    ## Fall back to the strongest Série A clubs not already chosen, by ranking.
+    chosen = {str(c["id"]) for c in ranked}
+    extra = [c for c in snapshot["clubs"]
+             if str(c.get("competition_id", "")) == "BSA" and str(c["id"]) not in chosen]
+    extra.sort(key=lambda c: -float(ranking.get(str(c["id"]), 0.0)))
+    return (ranked + extra)[:count]
+
+
+def cmd_seed_sa_cups(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    snapshot = upgrade(snapshot)
+    seed_south_american_cups(snapshot)
+    snapshot = remap_ids(snapshot)
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    for cid in CONMEBOL_CUPS:
+        count = sum(1 for m in snapshot["members"] if m["competition_id"] == cid)
+        print(f"{cid}: {count} entrants")
+    return 0
 
 
 def cmd_seed_uefa(args: argparse.Namespace) -> int:
@@ -2788,6 +3229,7 @@ def build_db(snapshot: dict) -> dict:
             (c["player_id"], c["matches"], c["goals"], c["assists"]),
         )
     _insert_uefa_ranking(con, snapshot)
+    _insert_conmebol_extras(con, snapshot)
     con.commit()
     clubs = con.execute("SELECT COUNT(*) FROM club").fetchone()[0]
     players = con.execute("SELECT COUNT(*) FROM player").fetchone()[0]
@@ -2816,6 +3258,8 @@ def remap_ids(snapshot: dict) -> dict:
     suffixes.
     """
     order = {cid: i for i, cid in enumerate(COMPETITIONS)}
+    for cid in list(CONMEBOL_COMPETITIONS) + list(CONMEBOL_CUPS):
+        order.setdefault(cid, len(order))
     clubs = snapshot["clubs"]
 
     def by_club(club: dict) -> tuple[int, str]:
@@ -2875,6 +3319,11 @@ def remap_ids(snapshot: dict) -> dict:
         stat["player_id"] = _stat_player_id(str(stat["player_id"]), player_map)
     for career in snapshot.get("career", []):
         career["player_id"] = _stat_player_id(str(career["player_id"]), player_map)
+    ranking = snapshot.get("conmebol_ranking")
+    if isinstance(ranking, dict):
+        snapshot["conmebol_ranking"] = {
+            club_map.get(str(club_id), str(club_id)): score
+            for club_id, score in ranking.items()}
     return snapshot
 
 
@@ -3043,14 +3492,15 @@ def cmd_verify(args: argparse.Namespace) -> int:
         problems.append(f"missing {SEED_DB.relative_to(ROOT)}; run build")
     known_clubs = {str(c["id"]) for c in snapshot["clubs"]}
     for cid in comps:
-        if cid in UEFA_COMPETITIONS:
+        if cid in UEFA_COMPETITIONS or cid in CONMEBOL_COMPETITIONS:
             for row in snapshot.get("members", []):
                 if str(row.get("competition_id", "")) != cid:
                     continue
                 if str(row.get("member_id", "")) not in known_clubs:
                     problems.append(f"{cid}: entry {row.get('member_id', '')} has no club")
             continue
-        if cid in CUPS:
+        if cid in CUPS or cid in CONMEBOL_CUPS:
+            spec = CUPS.get(cid) or CONMEBOL_CUPS[cid]
             roles: dict[str, int] = {}
             for row in snapshot.get("members", []):
                 if str(row.get("competition_id", "")) != cid:
@@ -3058,11 +3508,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 roles[str(row.get("role", ""))] = roles.get(str(row.get("role", "")), 0) + 1
                 if str(row.get("member_id", "")) not in known_clubs:
                     problems.append(f"{cid}: entry {row.get('member_id', '')} has no club")
-            for role, need in CUPS[cid]["rules"].get("entrants", {}).items():
+            for role, need in spec["rules"].get("entrants", {}).items():
                 if roles.get(role, 0) != need:
                     problems.append(f"{cid}: {roles.get(role, 0)} entrants in {role}, expected {need}")
-            if cid in ("CS", "DFLS", "SCE") and CUPS[cid]["rules"].get("entrants"):
-                pass
             continue
         need = CLUB_COUNTS.get(cid, 20)
         clubs = comp_clubs(snapshot, cid)
@@ -3074,6 +3522,17 @@ def cmd_verify(args: argparse.Namespace) -> int:
             problems.append(f"{cid}: {len(table_rows)} table rows, expected {need}")
         fixtures = [fx for fx in snapshot.get("fixtures", [])
                     if str(fx.get("competition_id", "PL")) == cid]
+        if _zoned(cid):
+            ## A zoned league's fixtures are the two zones' double round robins
+            ## plus the interzonal derby; the exact total is the competition's
+            ## own, stated on its rules, and `verify` only checks the field is
+            ## non-empty and every club plays.
+            if not fixtures:
+                problems.append(f"{cid}: no fixtures")
+            for club in clubs:
+                if not any(str(club["id"]) in (fx["home"], fx["away"]) for fx in fixtures):
+                    problems.append(f"{cid}: {club['id']} has no fixture")
+            continue
         expected_fixtures = need * (need - 1)
         if len(fixtures) != expected_fixtures:
             problems.append(f"{cid}: {len(fixtures)} fixtures, expected {expected_fixtures}")
@@ -3129,6 +3588,16 @@ def main(argv: list[str] | None = None) -> int:
     uefa.add_argument("--season", type=int, default=2026)
     uefa.add_argument("--bump-version", action="store_true")
     uefa.set_defaults(func=cmd_seed_uefa)
+    conmebol = sub.add_parser(
+        "conmebol", help="add LIB/SUD/REC, their 2026 entrants, stubs and ranking")
+    conmebol.add_argument("--season", type=int, default=2026)
+    conmebol.add_argument("--bump-version", action="store_true")
+    conmebol.set_defaults(func=cmd_seed_conmebol)
+    sa_cups = sub.add_parser(
+        "sa-cups", help="add the Copa do Brasil, Supercopa Rei, Copa Argentina and Supercopa Argentina")
+    sa_cups.add_argument("--season", type=int, default=2026)
+    sa_cups.add_argument("--bump-version", action="store_true")
+    sa_cups.set_defaults(func=cmd_seed_sa_cups)
     systems = sub.add_parser("systems", help="infer each manager's preferred shape from the source")
     systems.add_argument("--competition", default="all", choices=list(TOP_FLIGHTS) + ["all"])
     systems.add_argument("--bump-version", action="store_true")
