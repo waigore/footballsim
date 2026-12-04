@@ -12,19 +12,19 @@ one sig Play extends Phase {}
 one sig HalfTime extends Phase {}
 
 sig Tick {
-  beforeTick: one Condition,
-  afterTick: one Condition,
+  pre: one Condition,
+  post: one Condition,
   phase: one Phase
 }
 
 // Broken: no fact holds the tick on the floor, so play may run a body below it.
 fact play_can_fall {
-  some t: Tick | t.phase = Play and lt[t.afterTick, floor]
+  some t: Tick | t.phase = Play and lt[t.post, floor]
 }
 
 // C-STAM-01
 assert C_STAM_01 {
-  all t: Tick | gte[t.afterTick, floor]
+  all t: Tick | gte[t.post, floor]
 }
 
 check C_STAM_01 for 3 Tick, 8 Condition

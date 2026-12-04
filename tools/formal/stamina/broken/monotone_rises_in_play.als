@@ -9,19 +9,19 @@ one sig Play extends Phase {}
 one sig HalfTime extends Phase {}
 
 sig Tick {
-  beforeTick: one Condition,
-  afterTick: one Condition,
+  pre: one Condition,
+  post: one Condition,
   phase: one Phase
 }
 
 // Broken: a play tick may raise the reading.
 fact play_can_rise {
-  some t: Tick | t.phase = Play and gt[t.afterTick, t.beforeTick]
+  some t: Tick | t.phase = Play and gt[t.post, t.pre]
 }
 
 // C-STAM-03
 assert C_STAM_03 {
-  all t: Tick | t.phase = Play implies lte[t.afterTick, t.beforeTick]
+  all t: Tick | t.phase = Play implies lte[t.post, t.pre]
 }
 
 check C_STAM_03 for 3 Tick, 8 Condition

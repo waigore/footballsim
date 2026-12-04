@@ -32,6 +32,8 @@ static func zone_color(band: String) -> Color:
 		return UiChrome.C_LIVE
 	if band == "uecl":
 		return Color(0.55, 0.72, 0.92)
+	if band == "europe_playoff":
+		return Color(0.42, 0.78, 0.72)
 	if band == "out":
 		return Color(0.42, 0.44, 0.50)
 	if band == "promotion":

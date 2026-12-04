@@ -14,7 +14,7 @@ const HEAD_SIZE := 10
 const EDGE := 24.0
 const CELL_GAP := 2.0
 const WEEK_OFFSET := 8.0
-const MARK_STEP := 12.0
+const MARK_SEP := " · "
 
 var results := ResultEventList.new()
 
@@ -148,31 +148,77 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 func _marks_at(cell: Dictionary, rect: Rect2, info: Dictionary, ink: Color,
 		selected: bool) -> void:
 	var by_league: Dictionary = info.get("by_league", {})
-	var cup_only := _cup_only(by_league)
-	var shown := 0
-	if cup_only:
-		_mark_at(cell, shown, rect, 0.0, "CUP %d" % _cup_count(by_league), ink if selected
-			else UiTheme.color(&"gold"))
-		shown += 1
+	var cup := _cup_only(by_league)
+	var text := ""
+	if cup:
+		text = "CUP %d" % _cup_count(by_league)
 	elif by_league.size() > 1:
-		for cid in by_league:
-			var short: String = PLRepository.shared().competition_name(str(cid)).substr(0, 1)
-			_mark_at(cell, shown, rect, float(shown) * MARK_STEP,
-				"%s%d" % [short, int((by_league[cid] as Dictionary).get("n", 0))],
-				ink if selected else UiTheme.color(&"soft"))
-			shown += 1
+		var ids: Array = by_league.keys()
+		ids.sort()
+		var parts: Array = []
+		for cid in ids:
+			parts.append("%s%d" % [mark_token(str(cid)),
+				int((by_league[cid] as Dictionary).get("n", 0))])
+		text = MARK_SEP.join(parts)
+	var shown := 0
+	if text != "":
+		var tone: Color = ink if selected else (
+			UiTheme.color(&"gold") if cup else UiTheme.color(&"soft"))
+		_mark_at(cell, 0, rect, text, tone, _mark_room(cell, rect))
+		shown = 1
 	var marks: Array = cell["marks"]
 	for i in range(shown, marks.size()):
 		(marks[i] as Label).visible = false
 
 
-func _mark_at(cell: Dictionary, index: int, rect: Rect2, offset: float, text: String,
-		ink: Color) -> void:
+func _mark_room(cell: Dictionary, rect: Rect2) -> float:
+	var count := cell["count"] as Label
+	var font: Font = count.get_theme_font("font")
+	var taken := WikiText.width(font, count.text, ROW_SIZE) + 8.0
+	return maxf(rect.size.x - 8.0 - taken, 0.0)
+
+
+func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Color,
+		room: float) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
-	WikiText.fill(label, text, Vector2(4.0 + offset, rect.size.y - 4.0),
-		maxf(rect.size.x - 8.0 - offset, 0.0))
+	var fitted := WikiText.fit(label.get_theme_font("font"), text, MARK_SIZE, room)
+	WikiText.fill(label, fitted, Vector2(4.0, rect.size.y - 4.0), room)
 	WikiText.fill_color(label, ink)
+
+
+static func mark_token(competition_id: String) -> String:
+	var id := competition_id.strip_edges().to_upper()
+	if id.length() > 0 and id.length() <= 5:
+		return id
+	var name := PLRepository.shared().competition_name(competition_id).to_upper()
+	var token := ""
+	for word in name.split(" ", false):
+		token += word.substr(0, 1)
+		if token.length() >= 4:
+			break
+	var out: String = token if token != "" else id
+	return out
+
+
+static func mark_legend(days: Dictionary) -> String:
+	var seen := {}
+	for date in days:
+		var by: Dictionary = (days[date] as Dictionary).get("by_league", {})
+		if by.size() > 1 and not _cup_only(by):
+			for cid in by:
+				seen[str(cid)] = true
+	var ids: Array = seen.keys()
+	ids.sort()
+	var parts: Array = []
+	for cid in ids:
+		var token := mark_token(str(cid))
+		var name := PLRepository.shared().competition_name(str(cid)).to_upper()
+		if name == token or name == "":
+			parts.append(token)
+		else:
+			parts.append("%s %s" % [token, name])
+	return MARK_SEP.join(parts)
 
 
 func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
