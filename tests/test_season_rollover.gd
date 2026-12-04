@@ -14,6 +14,7 @@ var open_ready := false
 
 
 func before_all() -> void:
+	finished_cache.clear()
 	PLDatabase.cache_dir = CACHE_DIR
 	LeagueSave.dir = SAVE_DIR
 	_clean()
