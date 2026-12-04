@@ -2223,6 +2223,12 @@ domain = "report_ui"
 match = "scripts/ui/start_board.gd*"
 domain = "start_ui"
 
+# The save rows split out of the start board: the pooled save row, delete door
+# and inline hint ride the start suites with the board they paint.
+[[rules]]
+match = "scripts/ui/start_save_rows.gd*"
+domain = "start_ui"
+
 [[rules]]
 match = "scripts/ui/league_start_sheet.gd*"
 domain = "start_ui"
