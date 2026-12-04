@@ -127,11 +127,46 @@ func test_the_hub_shows_its_hint_and_empty_state_without_painting() -> void:
 	add_child(strip)
 	strip.settle(items)
 	var shown := ""
+	var empty_rect := Rect2()
+	for item in items:
+		if str(item["kind"]) == "empty":
+			empty_rect = item["rect"]
 	for child in strip.get_children():
 		if child is Label and (child as Label).visible and \
 				(child as Label).text.contains("CONTINUE moves the clock"):
 			shown = (child as Label).text
+			assert_almost_eq((child as Label).position.x, empty_rect.position.x, 0.5,
+				"the empty note left its lane")
+			assert_between((child as Label).position.y, empty_rect.position.y - 4.0,
+				empty_rect.end.y, "the empty note sits outside its lane")
 	assert_true(shown != "", "the empty day drew no note")
+	strip.queue_free()
+	_hub_hint_sits_in_its_lane()
+
+
+func _hub_hint_sits_in_its_lane() -> void:
+	var sheet := LeagueSheet.new()
+	var state := {"plan": [{"id": "f1", "status": "pending", "watched": 0,
+		"home_name": "HOME", "away_name": "AWAY"}], "can_suggest": false, "touch": false}
+	var items: Array = sheet.hub_layout(DESKTOP, state)
+	var hint_rect := Rect2()
+	for item in items:
+		if str(item["kind"]) == "hint":
+			hint_rect = item["rect"]
+	assert_gt(hint_rect.size.y, 0.0, "the hub laid out no hint")
+	var strip := sheet.strip
+	add_child(strip)
+	strip.settle(items)
+	var placed := false
+	for child in strip.get_children():
+		if child is Label and (child as Label).visible and \
+				(child as Label).text.contains("CLICK A GAME"):
+			assert_almost_eq((child as Label).position.x, hint_rect.position.x, 0.5,
+				"the hint left the header strip")
+			assert_between((child as Label).position.y, hint_rect.position.y - 4.0,
+				hint_rect.end.y, "the hint sits off the strip it belongs to")
+			placed = true
+	assert_true(placed, "the hint never reached the strip")
 	strip.queue_free()
 
 
