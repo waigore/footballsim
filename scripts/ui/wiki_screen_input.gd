@@ -12,10 +12,34 @@ func _init(host: Control) -> void:
 func button_at(p: Vector2) -> String:
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
 		return screen.ffp_clear.hit(p)
+	if layer() != null and layer().owns(p):
+		var found: String = layer().button_at(p)
+		return found if found != "" else "search:outside"
 	for b in screen.buttons:
 		if (b["rect"] as Rect2).has_point(p):
 			return str(b["id"])
+	if search_open():
+		return "search:outside"
 	return ""
+
+
+func layer() -> SearchOverlay:
+	if screen == null or not ("search_layer" in screen):
+		return null
+	var found = screen.search_layer
+	return found as SearchOverlay if found is SearchOverlay else null
+
+
+func field() -> SearchFocus:
+	if screen == null or not ("search" in screen):
+		return null
+	var found = screen.search
+	return found as SearchFocus if found is SearchFocus else null
+
+
+func search_open() -> bool:
+	var own := field()
+	return own != null and own.list_open()
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
@@ -44,6 +68,11 @@ func scroll_to(at: float) -> void:
 func click(id: String) -> void:
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
 		input_clear(id)
+		return
+	var own := field()
+	if own != null and own.handles(id):
+		own.press(id)
+		screen.queue_redraw()
 		return
 	if screen.interest.click(id):
 		return
@@ -173,6 +202,8 @@ func key(code: int) -> bool:
 		screen.interest.close()
 		screen.queue_redraw()
 		return true
+	if edge(code):
+		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()
 	elif code == KEY_UP or code == KEY_W:
@@ -190,3 +221,62 @@ func key(code: int) -> bool:
 	else:
 		return false
 	return true
+
+
+func shortcut(event: InputEventKey) -> bool:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		return false
+	var own := field()
+	if own == null or not own.available():
+		return false
+	if not SearchFocus.wants_focus(event.keycode, modifiers(event), false):
+		return false
+	own.focus()
+	screen.queue_redraw()
+	return true
+
+
+static func modifiers(event: InputEventKey) -> int:
+	var mods := 0
+	if event.ctrl_pressed:
+		mods |= KEY_MASK_CTRL
+	if event.meta_pressed:
+		mods |= KEY_MASK_META
+	return mods
+
+
+func text_key(code: int, unicode: int) -> bool:
+	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+		return false
+	var own := field()
+	if own == null or not own.focused or not own.field_shown():
+		return false
+	if unicode > 0:
+		var typed: bool = own.unicode(unicode)
+		screen.queue_redraw()
+		return typed
+	if code == KEY_BACKSPACE:
+		var cut: bool = own.code(KEY_BACKSPACE)
+		screen.queue_redraw()
+		return cut
+	return false
+
+
+func edge(code: int) -> bool:
+	var own := field()
+	if own == null:
+		return false
+	if own.focused and own.field_shown():
+		if own.ladder(code):
+			screen.queue_redraw()
+			return true
+		if own.key(code):
+			screen.queue_redraw()
+			return true
+		if code in own.field_keys():
+			return true
+		return false
+	if own.ladder(code):
+		screen.queue_redraw()
+		return true
+	return false

@@ -4505,6 +4505,55 @@ domain = "league"
 match = "scripts/data/pl_competitions.gd*"
 domain = "pl_data"
 
+# Global entity search (#1098/#1099): the data-layer corpus, the field/list/
+# focus/band helpers and the wiki + season wiring they mount on. One narrow
+# domain so a search edit runs the two search suites and the surfaces that
+# paint the field instead of the whole league season group.
+[domains.search]
+suites = [
+  "test_entity_search.gd",
+  "test_league_search.gd",
+  "test_league_sheets.gd",
+  "test_league_ui.gd",
+  "test_league_surface.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_render.gd",
+  "test_ui_settings_screen.gd",
+  "test_sheet_pointer.gd",
+]
+
+[[rules]]
+match = "scripts/data/entity_search.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/search_*.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_search_pick.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_search.gd*"
+domain = "search"
+
+[[rules]]
+match = "ui/components/search_overlay.gd*"
+domain = "search"
+
+[[rules]]
+match = "tools/search_*.gd*"
+domain = "search"
+
+[[rules]]
+match = "tests/test_entity_search.gd*"
+domain = "search"
+
+[[rules]]
+match = "tests/test_league_search.gd*"
+domain = "search"
+
 # The market's data tables (#441): the revenue anchor, ticket prices and the
 # contract terms the season suites read. Never the snapshot's own suites.
 [[rules]]
@@ -5156,6 +5205,12 @@ domain = "goal_clips"
 [[rules]]
 match = "scripts/ui/league_roundup.gd*"
 domain = "roundup_lines"
+
+# The shared club matcher (#1098): the rows the interest sheet and the stats
+# filter paint ride those sheets' own suites, not the 40-suite league group.
+[[rules]]
+match = "scripts/ui/league_clubs.gd*"
+domain = "interest_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"

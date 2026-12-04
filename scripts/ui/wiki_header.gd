@@ -111,6 +111,8 @@ static func paint(screen: WikiScreen) -> void:
 		Vector2(br.position.x + br.size.x, br.position.y - 6.0), Color(1, 1, 1, 0.07), 1)
 	_furniture(screen, view, vp, br)
 	view.end()
+	if screen.search_layer != null:
+		screen.search.settle()
 
 
 static func _cover_band(view: WikiChromeView, vp: Vector2, band: Rect2) -> void:

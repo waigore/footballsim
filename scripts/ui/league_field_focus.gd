@@ -6,6 +6,7 @@ const WIZARD := "wizard"
 const SYSTEM := "system"
 const INTEREST := "interest"
 const JOB_FILTER := "job_filter"
+const SEARCH := "search"
 
 
 var kind := ""
