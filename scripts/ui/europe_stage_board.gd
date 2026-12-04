@@ -50,6 +50,9 @@ func settle(items: Array) -> void:
 			"eu_group":
 				_group_at(used["group"], rect, item)
 				used["group"] += 1
+			"eu_caption":
+				_caption_at(used["note"], rect, item)
+				used["note"] += 1
 			"note":
 				_note_at(used["note"], rect, item)
 				used["note"] += 1
@@ -143,6 +146,14 @@ func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
 func _legend_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _note(index)
 	WikiText.fill_color(label, UiTheme.color(&"dim"))
+	WikiText.fill(label, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
+	label.visible = true
+
+
+func _caption_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var label := _note(index)
+	WikiText.fill_color(label, UiTheme.color(&"gold"))
 	WikiText.fill(label, str(item.get("label", "")),
 		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
 	label.visible = true
