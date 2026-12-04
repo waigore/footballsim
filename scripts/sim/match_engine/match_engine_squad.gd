@@ -56,8 +56,20 @@ func _calibrate_finishing() -> void:
 	var open_home: float = minf(open_total, sqrt(open_total * exp(ex.x)))
 	var open_away: float = minf(open_total, sqrt(open_total * exp(ex.y)))
 	var venue: float = exp(XG_HOME_EDGE)
-	xg_form[0] = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
-	xg_form[1] = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
+	var base_home: float = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
+	var base_away: float = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
+	var factor := FixtureConditions.multiplier(condition_weather) * condition_total
+	xg_form[0] = base_home * factor * condition_home
+	xg_form[1] = base_away * factor * condition_away
+	if ConditionsConstraints.enabled:
+		ConditionsConstraints.audit("price", {
+			"conditions": {
+				"weather": condition_weather, "home": condition_home,
+				"away": condition_away, "total": condition_total,
+			},
+			"base_home": base_home, "base_away": base_away,
+			"xg_form_home": xg_form[0], "xg_form_away": xg_form[1],
+		})
 
 
 func team_players(t: int) -> Array:
@@ -151,7 +163,8 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 	p.pos_label = pd["pos"]
 	p.attr = {
 		"ovr": pd["ovr"], "pac": pd["pac"], "sho": pd["sho"], "pas": pd["pas"],
-		"dri": pd["dri"], "def": pd["def"], "phy": pd["phy"], "height": pd.get("height", 180),
+		"dri": pd["dri"], "def": pd["def"], "phy": pd["phy"],
+		"sta": pd.get("sta", pd["phy"]), "height": pd.get("height", 180),
 	}
 	p.gk = pd.get("gk", {}).duplicate(true)
 	p.is_gk = keeper or p.role == "GK"
@@ -164,6 +177,8 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 		p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)
 	p.target = Vector2.ZERO
 	_fill_attr_cache(p)
+	p.stamina_start = clampf(_carried_condition(p.key), 0.25, 1.0)
+	p.stamina = p.stamina_start
 	return p
 
 

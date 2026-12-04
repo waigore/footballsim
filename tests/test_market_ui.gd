@@ -436,7 +436,8 @@ func test_the_market_views_and_their_edge_states() -> void:
 		"events": [], "score": [1, 0], "played": true}]
 	fake.state.report_filter = {}
 	var roundup := LeagueView.build(fake)
-	assert_true(roundup.has("market_news"), "the roundup view lost its digest")
+	assert_false(roundup.has("market_news"), "RESULTS still carries a transfer digest")
+	assert_true(roundup.has("roundup"), "the roundup view lost its results")
 	LeagueMarketDoors.open_deal(fake, "")
 	var clubs := _clubs()
 	var from: String = str(clubs[2])

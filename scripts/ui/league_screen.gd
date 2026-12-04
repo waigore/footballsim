@@ -8,6 +8,8 @@ signal season_opened(season: LeagueSeason)
 
 signal club_requested(club_id: String)
 
+signal manager_requested(manager_id: String)
+
 signal goal_highlight_requested(fixture_id: String, goal_index: int)
 
 signal quit_requested
@@ -37,6 +39,9 @@ const MODE_TRANSFERS := "transfers"
 const MODE_DEAL := "deal"
 const MODE_WAR := "war"
 const MODE_NEWS := "news"
+
+const MODE_JOBS := "jobs"
+const MODE_JOB := "job"
 
 
 var ui_scale := 1.0
@@ -75,7 +80,9 @@ var delete := LeagueDelete.new()
 
 var buttons: Array:
 	get:
-		return body.doors() if body != null else []
+		var out: Array = body.doors() if body != null else []
+		out.append_array(list_doors())
+		return out
 var body: LeagueBody = null
 
 
@@ -84,6 +91,7 @@ var pinned: LeaguePinned = null
 var hub: LeagueSheet = LeagueSheet.new()
 
 var start := LeagueStartSheet.new()
+var load_sheet := LeagueLoadSheet.new()
 var book: LeagueBook = LeagueBook.new()
 
 var system := LeagueSystemSheet.new()
@@ -106,6 +114,10 @@ var sheet_news := LeagueNewsSheet.new()
 var deal_id := ""
 var war_id := ""
 var market_view := ""
+
+var sheet_jobs := LeagueJobsSheet.new()
+var sheet_job := LeagueJobSheet.new()
+var job_id := ""
 
 var nav := LeagueNavStack.new()
 
@@ -178,6 +190,18 @@ func on_season_changed() -> void:
 func on_session_changed() -> void:
 	if bus != null and season != null and bus.season != season:
 		bus.bind_season(season)
+
+
+func list_doors() -> Array:
+	if pinned == null or not pinned.list_open() or pinned.list == null:
+		return []
+	var out: Array = []
+	for row in pinned.list.items():
+		var option := pinned.list.option_at(int(row["index"]))
+		out.append({"id": "wpick:%s:%s" % [str(pinned.nation()), option],
+			"kind": "choice", "label": str(row["label"]), "rect": row["rect"],
+			"selected": bool(row["selected"]), "option": option, "overlay": true})
+	return out
 
 
 func delete_confirm_open() -> bool:

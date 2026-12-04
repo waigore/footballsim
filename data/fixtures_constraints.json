@@ -10,7 +10,7 @@
     },
     {
       "id": "C-FIX-02",
-      "text": "No club appears in two fixtures on the same date across all active competitions, with no exception.",
+      "text": "No club appears in two scheduled fixtures on the same date across all active competitions, with no exception. Played fixtures and post-season TIE report rows are outside the schedule.",
       "tiers": ["A", "C"],
       "scope": "fixtures",
       "owner": "fixtures"

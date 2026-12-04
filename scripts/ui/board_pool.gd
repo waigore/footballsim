@@ -80,10 +80,39 @@ static func pool(pool: Array, parent: Node, index: int, node_name: String,
 	return pool[index] as Panel
 
 
+static func texted(pool: Array, parent: Node, index: int, node_name: String, px: int,
+		bold: bool, ink: StringName) -> Panel:
+	return pool(pool, parent, index, node_name, func(panel: Panel) -> void:
+		WikiText.label(panel, "Text", px, bold, UiTheme.color(ink)))
+
+
+static func rule(pool: Array, parent: Node, index: int, node_name: String,
+		colour: Color = Color(1, 1, 1, 0.10)) -> ColorRect:
+	while pool.size() <= index:
+		var line := ColorRect.new()
+		line.name = "%s%d" % [node_name, pool.size()]
+		line.color = colour
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(line)
+		pool.append(line)
+	return pool[index] as ColorRect
+
+
+static func centred(panel: Panel, node_name: String, value: String, ink: Color,
+		px: int) -> Label:
+	var label := panel.get_node(node_name) as Label
+	WikiText.fill_color(label, ink)
+	WikiText.center(label, value, panel.size.x * 0.5,
+		ChromeRhythm.row_baseline(panel.size.y, UiTheme.bold(), px))
+	label.visible = true
+	return label
+
+
 static func at(panel: Panel, rect: Rect2, fill: Color, radius: int, edge: Color,
 		width: int = 1) -> Panel:
 	panel.position = rect.position
 	panel.size = rect.size
+	panel.visible = true
 	WikiText.style_panel(panel, fill, radius, edge, width)
 	return panel
 

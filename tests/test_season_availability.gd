@@ -36,6 +36,7 @@ func _wipe() -> void:
 	PLDatabase.execute("DELETE FROM league_absence;")
 	PLDatabase.execute("DELETE FROM league_discipline;")
 	PLDatabase.execute("DELETE FROM league_player_stat;")
+	PLDatabase.execute("DELETE FROM player_condition;")
 
 func _first_club() -> String:
 	return str(TeamData.team_ids("PL")[0])

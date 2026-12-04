@@ -1,0 +1,208 @@
+class_name FixtureScheduleIndex
+extends RefCounted
+
+
+const REPORT_STAGE := "TIE"
+
+
+static func build(save: LeagueSave) -> Dictionary:
+	var order := {}
+	for i in range(save.actives.size()):
+		order[str(save.actives[i])] = i
+	var rows := {}
+	var on := {}
+	var last := {}
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id, matchday, kickoff, kickoff_time, home_club_id, "
+			+ "away_club_id, status, stage FROM league_fixture WHERE status <> 'played' "
+			+ "AND stage <> ?;", [REPORT_STAGE]):
+		var clean := {}
+		for key in (row as Dictionary):
+			clean[str(key)] = row[key]
+		var id := str(clean["id"])
+		rows[id] = clean
+		_track_final(last, clean)
+		var date := str(clean["kickoff"])
+		if not on.has(date):
+			on[date] = {}
+		var cell: Dictionary = on[date]
+		for club in [str(clean["home_club_id"]), str(clean["away_club_id"])]:
+			if not cell.has(club):
+				cell[club] = []
+			(cell[club] as Array).append(id)
+	var final := {}
+	for competition_id in last:
+		final[str(competition_id)] = str((last[competition_id] as Dictionary)["date"])
+	return {
+		"rows": rows, "on": on, "order": order, "final": final,
+		"reserved": reservations(save),
+	}
+
+
+static func reservations(save: LeagueSave) -> Dictionary:
+	var out := {}
+	for raw_id in LeagueCup.active_ids(save):
+		var competition_id := str(raw_id)
+		if LeagueCup.kind(competition_id) != "supercup":
+			continue
+		for row in LeagueCup.rounds(competition_id):
+			var round_id := str((row as Dictionary).get("id", ""))
+			var date := str((row as Dictionary).get("date", ""))
+			if date == "" or LeagueCup.has_round(competition_id, round_id):
+				continue
+			var clubs := LeagueCup.entrants(competition_id, round_id)
+			if clubs.size() < 2:
+				continue
+			if not out.has(date):
+				out[date] = {}
+			var cell: Dictionary = out[date]
+			for club in clubs:
+				cell[str(club)] = true
+	return out
+
+
+static func _extra(index: Dictionary, date: String, club: String) -> int:
+	var reserved: Dictionary = index["reserved"].get(date, {})
+	return 1 if reserved.has(club) else 0
+
+
+static func collisions(index: Dictionary) -> Array:
+	var out: Array = []
+	var on: Dictionary = index["on"]
+	for date in sorted_keys(on):
+		var cell: Dictionary = on[date]
+		for club in sorted_keys(cell):
+			var ids: Array = (cell[club] as Array).duplicate()
+			ids.sort_custom(func(a: String, b: String) -> bool:
+				return sort_key(index, a) < sort_key(index, b)
+			)
+			if ids.size() + _extra(index, str(date), club) > 1:
+				out.append({"date": str(date), "club": club, "ids": ids})
+	return out
+
+
+static func first(index: Dictionary, blocked: Dictionary) -> Dictionary:
+	var on: Dictionary = index["on"]
+	for date in sorted_keys(on):
+		var cell: Dictionary = on[date]
+		for club in sorted_keys(cell):
+			if blocked.has("%s|%s" % [str(date), str(club)]):
+				continue
+			var ids: Array = cell[club]
+			if ids.size() + _extra(index, str(date), club) > 1:
+				return {"date": str(date), "club": str(club), "ids": ids.duplicate()}
+	return {}
+
+
+static func describe(index: Dictionary, hit: Dictionary) -> Dictionary:
+	var club := str(hit["club"])
+	var date := str(hit["date"])
+	var reserved: Dictionary = index["reserved"].get(date, {})
+	var fixed := 1 if reserved.has(club) else 0
+	for raw_id in hit["ids"]:
+		if str((index["rows"][str(raw_id)] as Dictionary).get("stage", "")) != "":
+			fixed += 1
+	return {
+		"date": date, "club": club, "ids": (hit["ids"] as Array).duplicate(),
+		"fixed": fixed >= 2,
+	}
+
+
+static func yielder(index: Dictionary, hit: Dictionary) -> String:
+	var reserved: Dictionary = index["reserved"].get(str(hit["date"]), {})
+	var fixed := 1 if reserved.has(str(hit["club"])) else 0
+	var league: Array = []
+	for raw_id in hit["ids"]:
+		var row: Dictionary = index["rows"][str(raw_id)]
+		if str(row.get("stage", "")) != "":
+			fixed += 1
+		else:
+			league.append(str(raw_id))
+	if fixed >= 2 or league.is_empty():
+		return ""
+	league.sort_custom(func(a: String, b: String) -> bool:
+		return sort_key(index, a) < sort_key(index, b)
+	)
+	return str(league[0]) if fixed == 1 else str(league[1])
+
+
+static func sort_key(index: Dictionary, fixture_id: String) -> Array:
+	var row: Dictionary = index["rows"][fixture_id]
+	var rank := int((index["order"] as Dictionary).get(str(row.get("competition_id", "")), 99))
+	return [rank, int(row.get("matchday", 0)), fixture_id]
+
+
+static func final_date(index: Dictionary, save: LeagueSave, competition_id: String) -> String:
+	var season_end := str(save.rules_for(competition_id).get("season_end", ""))
+	if season_end != "":
+		return season_end
+	return str((index["final"] as Dictionary).get(competition_id, ""))
+
+
+static func is_free(index: Dictionary, date: String, home: String, away: String) -> bool:
+	var cell: Dictionary = index["on"].get(date, {})
+	if cell.has(home) or cell.has(away):
+		return false
+	var reserved: Dictionary = index["reserved"].get(date, {})
+	return not reserved.has(home) and not reserved.has(away)
+
+
+static func move(index: Dictionary, fixture_id: String, target: String) -> void:
+	var row: Dictionary = index["rows"][fixture_id]
+	var old := str(row["kickoff"])
+	release(index, fixture_id, old, row)
+	row["kickoff"] = target
+	occupy(index, target, str(row["home_club_id"]), str(row["away_club_id"]), fixture_id)
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE id = ?;", [target, fixture_id])
+
+
+static func occupy(index: Dictionary, date: String, home: String, away: String,
+		fixture_id: String = "") -> void:
+	var on: Dictionary = index["on"]
+	if not on.has(date):
+		on[date] = {}
+	var cell: Dictionary = on[date]
+	for club in [home, away]:
+		if not cell.has(club):
+			cell[club] = []
+		if fixture_id != "":
+			(cell[club] as Array).append(fixture_id)
+
+
+static func release(index: Dictionary, fixture_id: String, date: String,
+		row: Dictionary) -> void:
+	var on: Dictionary = index["on"]
+	if not on.has(date):
+		return
+	var cell: Dictionary = on[date]
+	for club in [str(row["home_club_id"]), str(row["away_club_id"])]:
+		if not cell.has(club):
+			continue
+		var ids: Array = cell[club]
+		ids.erase(fixture_id)
+		if ids.is_empty():
+			cell.erase(club)
+	if cell.is_empty():
+		on.erase(date)
+
+
+static func sorted_keys(cell: Dictionary) -> Array:
+	var out: Array = []
+	for key in cell.keys():
+		out.append(str(key))
+	out.sort()
+	return out
+
+
+static func _track_final(last: Dictionary, row: Dictionary) -> void:
+	var competition_id := str(row.get("competition_id", ""))
+	var matchday := int(row.get("matchday", 0))
+	var date := str(row.get("kickoff", ""))
+	if not last.has(competition_id):
+		last[competition_id] = {"matchday": matchday, "date": date}
+		return
+	var marks: Dictionary = last[competition_id]
+	if matchday > int(marks["matchday"]) \
+			or (matchday == int(marks["matchday"]) and date > str(marks["date"])):
+		marks["matchday"] = matchday
+		marks["date"] = date

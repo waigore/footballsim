@@ -76,14 +76,29 @@ func test_the_keeper_holds_his_line_until_his_reaction_expires() -> void:
 
 func test_the_shape_sends_closest_man_to_press_a_loose_ball() -> void:
 	var eng := _scene(63)
-	var ball: Vector2 = eng.ball.pos
+	var hunter = _role(eng, 1, "ST")
+	assert_not_null(hunter, "the fixture has no away striker")
+	var station: Vector2 = eng.to_world(1, hunter.base)
+	eng.ball.pos = station + Vector2(4.0, 0.0)
 	for p in eng.players:
 		if p.is_gk:
 			continue
-		p.pos = Vector2(eng.L * (0.85 if p.team == 0 else 0.15), 8.0 + float(p.id % 60))
+		p.pos = eng.to_world(p.team, p.base)
+	eng.brain._update_shapes()
+	assert_eq(hunter.state, "press", "the nearest station did not close a loose ball")
+	assert_lte(hunter.target.distance_to(eng.ball.pos), 1.5, "the presser ran away from the ball")
+
+
+func test_a_body_outside_the_press_travel_does_not_chase() -> void:
+	var eng := _scene(65)
 	var hunter = _role(eng, 1, "ST")
 	assert_not_null(hunter, "the fixture has no away striker")
-	hunter.pos = ball + Vector2(1.0, 0.0)
+	for p in eng.players:
+		if p.is_gk:
+			continue
+		p.pos = eng.to_world(p.team, p.base)
+	var far: Vector2 = eng.to_world(1, Vector2(0.15, 0.5))
+	eng.ball.pos = far
 	eng.brain._update_shapes()
-	assert_eq(hunter.state, "press", "nobody closed down a loose ball at the halfway line")
-	assert_lte(hunter.target.distance_to(ball), 1.5, "the presser ran away from the ball")
+	assert_ne(hunter.state, "press",
+		"a striker 40 m from his station chased a ball outside his travel")

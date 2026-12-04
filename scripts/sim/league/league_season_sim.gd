@@ -5,6 +5,7 @@ extends RefCounted
 static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var fixture_id := str(fx["id"])
 	var seed := seed_for(season, fixture_id)
+	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
 	if LeagueUefa.is_continental(str(fx.get("competition_id", ""))):
 		return _uefa_fixture(season, fx, seed)
 	if LeagueCup.is_cup_fixture(fx):
@@ -16,7 +17,9 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var sizes := LeagueFloor.sizes(home, away, cid, stage)
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
-	var score := PoissonModel.new(seed, home, away).sample()
+	var conditions := LeagueCupTie.conditions_for(season, fx)
+	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
+		conditions).sample()
 	_record(season, fx, score, seed)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
@@ -48,7 +51,9 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 		return LeagueFloor.resolve(season, fx, sizes)
 	var score := Vector2i.ZERO
 	if stage == LeagueUefa.LEAGUE_STAGE:
-		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"])).sample()
+		var conditions := LeagueCupTie.conditions_for(season, fx)
+		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"]),
+			str(conditions["weather"]), conditions).sample()
 		_record_league(season, fx, score, seed)
 	else:
 		var sim := LeagueCupTie.simulate(season, fx)
@@ -89,6 +94,8 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events,
 		home, away)
+	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
+		str(fx["kickoff"]))
 
 
 static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed: int,
@@ -113,17 +120,14 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	LeagueSettle.auto(season.record, fixture_id, home, away, hxi, axi, events, seed,
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events, home, away)
+	JobTick.after_fixture(season.save, fixture_id, home, away, score.x, score.y, "",
+		str(fx["kickoff"]))
 
 
 static func _events(fx: Dictionary, score: Vector2i, seed: int, hxi: Array,
 		axi: Array, extra: Vector2i = Vector2i.ZERO) -> Array:
-	var fixture_id := str(fx["id"])
-	var home := str(fx["home_club_id"])
-	var away := str(fx["away_club_id"])
-	var events: Array = []
-	events.append_array(MatchEvents.side(seed + 11, fixture_id, home, hxi, score.x, extra.x))
-	events.append_array(MatchEvents.side(seed + 23, fixture_id, away, axi, score.y, extra.y))
-	return events
+	return MatchEvents.with_own_goals(seed, str(fx["id"]), str(fx["home_club_id"]),
+		str(fx["away_club_id"]), hxi, axi, score.x, score.y, extra)
 
 
 static func _record_appearances(record: LeagueRecord, fixture_id: String, competition_id: String,

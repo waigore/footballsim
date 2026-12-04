@@ -4,6 +4,7 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_league_chunked")
 var CACHE_DIR := TestScratch.dir("cache_test_league_chunked")
 const SEED := 875
+const BASE_SNAP := "_chunked_base.sqlite"
 const ADVANCE_SNAP := "_chunked_advance.sqlite"
 const RESUME_SNAP := "_chunked_resume.sqlite"
 
@@ -14,6 +15,11 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	var base := LeagueSeason.create("Chunked Base", "generated", "fixture_days", SEED + 1)
+	assert_not_null(base, "the base season was not created")
+	TestSeasonMint.snapshot(base, SAVE_DIR, BASE_SNAP)
+	base.close()
+	LeagueSeason.active = null
 
 func after_all() -> void:
 	_close()
@@ -32,6 +38,12 @@ func _close() -> void:
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
+
+func _restore(name: String, snap: String = BASE_SNAP) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, LeagueSeason.active)
+	assert_not_null(season, "%s was not restored" % name)
+	season.save.put_meta("name", name)
+	return season
 
 func _snapshot(season: LeagueSeason) -> Dictionary:
 	var fixtures: Array = []
@@ -75,7 +87,7 @@ func test_a_stepped_create_matches_a_synchronous_one() -> void:
 			"the stepped create built other fixtures")
 
 func test_a_stepped_advance_matches_a_synchronous_one() -> void:
-	var sync := LeagueSeason.create("Stepped Advance", "generated", "fixture_days", SEED + 1)
+	var sync := _restore("Stepped Advance")
 	assert_not_null(sync, "the synchronous season was not created")
 	TestSeasonMint.snapshot(sync, SAVE_DIR, ADVANCE_SNAP)
 	var result: Dictionary = sync.advance()
@@ -107,7 +119,7 @@ func test_a_stepped_advance_matches_a_synchronous_one() -> void:
 		assert_eq(int(a[3]), int(b[3]), "the stepped advance gave %s another away score" % str(a[0]))
 
 func test_an_interrupted_advance_resumes_the_same_day() -> void:
-	var whole := LeagueSeason.create("Resume Whole", "generated", "fixture_days", SEED + 2)
+	var whole := _restore("Resume Whole")
 	assert_not_null(whole, "the whole season was not created")
 	TestSeasonMint.snapshot(whole, SAVE_DIR, RESUME_SNAP)
 	whole.advance()
@@ -142,7 +154,7 @@ func test_a_building_save_is_neither_listed_nor_offered() -> void:
 		slugs.append(str(entry["slug"]))
 	assert_false(slugs.has("building-season"), "a building save was offered by the load list")
 	_close()
-	var done := LeagueSeason.create("Finished Season", "generated", "fixture_days", SEED + 4)
+	var done := _restore("Finished Season")
 	assert_not_null(done, "the finished season was not created")
 	var after: Array = []
 	for entry in LeagueSaveCatalog.list():
@@ -151,7 +163,7 @@ func test_a_building_save_is_neither_listed_nor_offered() -> void:
 
 
 func test_a_clock_move_refreshes_the_league_mean_after_a_squad_change() -> void:
-	var season := LeagueSeason.create("Mean Season", "generated", "fixture_days", SEED + 5)
+	var season := _restore("Mean Season")
 	assert_not_null(season, "the mean season was not created")
 	season.advance()
 	var before := float((PoissonModel.league_means("PL") as Dictionary).get("attack", 0.0))

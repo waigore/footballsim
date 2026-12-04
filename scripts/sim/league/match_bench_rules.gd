@@ -11,8 +11,11 @@ const DEFAULT := {
 }
 
 
+static var pending_conditions: Dictionary = {}
+
+
 static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
-		aggregate_level: bool = true) -> Dictionary:
+		aggregate_level: bool = true, conditions: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = DEFAULT.duplicate(true)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
@@ -29,6 +32,12 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	out["venue"] = str(round.get("venue", ""))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
+	out["stamina"] = SeasonCondition.map_all()
+	if conditions.is_empty():
+		out["conditions"] = pending_conditions.duplicate(true)
+		pending_conditions = {}
+	else:
+		out["conditions"] = conditions.duplicate(true)
 	return out
 
 

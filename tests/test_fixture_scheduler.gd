@@ -1,0 +1,309 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_fixture_scheduler_985")
+var CACHE_DIR := TestScratch.dir("cache_fixture_scheduler_985")
+const SEED := 9850
+const SNAP_REAL := "_real.sqlite"
+const SNAP_GENERATED := "_generated.sqlite"
+
+var opened: Array = []
+
+
+func before_all() -> void:
+	FixturesConstraints.assert_on_breach = false
+	ConstraintOracles.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	_mint(String(SNAP_REAL), "Real Calendar", "real", ["PL", "SA"])
+	_mint(String(SNAP_GENERATED), "Generated Calendar", "generated", ["PL", "SA"])
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	FixturesConstraints.assert_on_breach = true
+	ConstraintOracles.assert_on_breach = true
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _mint(snap: String, name: String, mode: String, comps: Array) -> void:
+	var built := LeagueSeason.create(name, mode, "fixture_days", SEED, comps, true, [], false)
+	assert_not_null(built, "the %s season was not created" % name)
+	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+	built.close()
+
+
+func _season(name: String, snap: String) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, LeagueSeason.active)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _clashes() -> Array:
+	return PLDatabase.rows(
+		"SELECT kickoff, club_id, COUNT(*) AS n FROM ("
+		+ "SELECT kickoff, home_club_id AS club_id FROM league_fixture "
+		+ "WHERE status <> 'played' AND stage <> 'TIE' "
+		+ "UNION ALL SELECT kickoff, away_club_id AS club_id FROM league_fixture "
+		+ "WHERE status <> 'played' AND stage <> 'TIE') "
+		+ "GROUP BY kickoff, club_id HAVING COUNT(*) > 1 ORDER BY kickoff, club_id;")
+
+
+func _league_between(home: String, away: String) -> Dictionary:
+	return PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND stage = '' "
+		+ "AND ((home_club_id = ? AND away_club_id = ?) OR (home_club_id = ? AND away_club_id = ?)) "
+		+ "ORDER BY kickoff LIMIT 1;", [home, away, away, home])
+
+
+func _row(fixture_id: String) -> Dictionary:
+	return PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [fixture_id])
+
+
+func test_the_real_calendar_boots_without_a_double_booking() -> void:
+	var season := _season("Real Clean", String(SNAP_REAL))
+	assert_eq(_clashes().size(), 0, "the real save booted with a club booked twice")
+	var report := FixturesConstraints.scan("fixtures")
+	assert_true(bool(report.get("ok", false)),
+		"the real save failed C-FIX-02: %s" % JSON.stringify(report.get("breaches")))
+	assert_true((FixtureScheduler.conflicts(season.save) as Array).is_empty(),
+		"the scheduler still reports a conflict on a clean boot")
+	assert_true((FixtureScheduler.errors(season.save) as Array).is_empty(),
+		"the scheduler reports a fixed-vs-fixed calendar error on a clean boot")
+
+
+func test_the_generated_calendar_boots_without_a_double_booking() -> void:
+	var season := _season("Generated Clean", String(SNAP_GENERATED))
+	assert_eq(_clashes().size(), 0, "the generated save booted with a club booked twice")
+	var report := FixturesConstraints.scan("fixtures")
+	assert_true(bool(report.get("ok", false)),
+		"the generated save failed C-FIX-02: %s" % JSON.stringify(report.get("breaches")))
+	assert_true((FixtureScheduler.conflicts(season.save) as Array).is_empty(),
+		"the scheduler still reports a conflict on a clean boot")
+
+
+func test_a_supercup_date_is_reserved_and_the_league_game_yields() -> void:
+	var season := _season("Supercoppa", String(SNAP_REAL))
+	var final := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'SCI' AND stage = 'F' LIMIT 1;")
+	assert_false(final.is_empty(), "the Supercoppa did not install at boot")
+	assert_eq(str(final["kickoff"]), "2027-01-06", "the fixed Supercoppa date moved")
+	var field := [str(final["home_club_id"]), str(final["away_club_id"])]
+	field.sort()
+	assert_eq(field, ["ITA-INT1", "ITA-NAP1"], "the Supercoppa field drifted")
+	for club in ["ITA-INT1", "ITA-NAP1"]:
+		var booked := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE kickoff = '2027-01-06' "
+			+ "AND competition_id = 'SA' AND stage = '' AND status <> 'played' "
+			+ "AND (home_club_id = ? OR away_club_id = ?);", [club, club])
+		assert_eq(int(booked["n"]), 0,
+			"%s keeps a Serie A fixture on the Supercoppa date" % club)
+
+
+func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
+	var season := _season("Carabao", String(SNAP_REAL))
+	var league := _league_between("ENG-FUL1", "ENG-CHE1")
+	assert_false(league.is_empty(), "the seed lost Fulham v Chelsea")
+	var original := str(league["kickoff"])
+	var matchday := int(league["matchday"])
+	var rule := LeagueCup.round_rule("EFLC", "R2")
+	assert_eq(str(rule.get("date", "")), original,
+		"the seed no longer dates the Carabao second round on the league game")
+	LeagueCupTie.install_round("EFLC", "R2", 2, [{"home": "ENG-FUL1", "away": "ENG-CHE1"}],
+		rule, "cup", season.save.season_index())
+	var tie := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'R2' LIMIT 1;")
+	assert_false(tie.is_empty(), "the cup tie did not install")
+	assert_eq(str(tie["kickoff"]), original, "the fixed cup tie moved off its round date")
+	var after := _league_between("ENG-FUL1", "ENG-CHE1")
+	assert_true(str(after["kickoff"]) > original,
+		"the league fixture did not yield to the cup tie")
+	assert_eq(int(after["matchday"]), matchday, "the postponed league game lost its matchday")
+	assert_true(FixtureCalendar.weekday_of(FixtureCalendar.days_from(str(after["kickoff"])))
+		in FixtureScheduler.MIDWEEK, "the postponed game did not land on a midweek")
+	assert_eq(_clashes().size(), 0, "the cup draw double-booked a club")
+	assert_true(bool(FixturesConstraints.scan("fixtures").get("ok", false)),
+		"the cup draw left C-FIX-02 red")
+
+
+func test_a_uefa_league_phase_install_never_double_books() -> void:
+	var season := _season("UEFA Install", String(SNAP_GENERATED))
+	assert_eq(_clashes().size(), 0, "the UEFA install double-booked a club")
+	assert_true((FixtureScheduler.conflicts(season.save) as Array).is_empty(),
+		"the UEFA install left a conflict")
+
+
+func test_the_clock_never_plays_a_club_twice() -> void:
+	var season := _season("Clock Advance", String(SNAP_REAL))
+	var guard := 0
+	while guard < 120 and season.save.status() != "complete":
+		if season.save.current_date() >= "2026-11-01":
+			break
+		TestSeasonMint.fast_advance(season)
+		guard += 1
+		assert_eq(_clashes().size(), 0,
+			"a club was booked twice on %s" % season.save.current_date())
+
+
+func test_the_clock_crosses_a_supercup_date_without_a_double_booking() -> void:
+	var season := _season("Clock Supercoppa", String(SNAP_REAL))
+	season.save.set_date("2027-01-05")
+	season.save.reload()
+	assert_eq(season.save.current_date(), "2027-01-05", "the date was not moved")
+	TestSeasonMint.fast_advance(season)
+	assert_eq(_clashes().size(), 0, "the Supercoppa date ran two fixtures for one club")
+	var final := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'SCI' AND stage = 'F' LIMIT 1;")
+	assert_eq(str(final.get("kickoff", "")), "2027-01-06", "the Supercoppa date moved")
+
+
+func test_the_scheduler_is_deterministic_for_one_save() -> void:
+	var first := _season("Determinism A", String(SNAP_REAL))
+	var before := _league_dates()
+	first.close()
+	var second := _season("Determinism B", String(SNAP_REAL))
+	assert_eq(before, _league_dates(), "the same save repaired to different dates")
+	second.close()
+
+
+func _league_dates() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id, kickoff FROM league_fixture WHERE competition_id IN ('PL', 'SA') "
+			+ "AND stage = '' ORDER BY id;"):
+		out.append("%s:%s" % [row["id"], row["kickoff"]])
+	return out
+
+
+func test_every_install_after_a_draw_leaves_no_collision() -> void:
+	var season := _season("Draw Install", String(SNAP_GENERATED))
+	var drawn := 0
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM league_fixture WHERE stage <> '';"):
+		var competition_id := str(row["competition_id"])
+		if not LeagueCup.is_cup(competition_id):
+			continue
+		var stage := LeagueCup.next_round(competition_id,
+			str(PLDatabase.row(
+				"SELECT stage FROM league_fixture WHERE competition_id = ? AND stage <> '' "
+				+ "ORDER BY kickoff DESC LIMIT 1;", [competition_id]).get("stage", "")))
+		if stage == "" or LeagueCup.has_round(competition_id, stage):
+			continue
+		var pool: Array = LeagueCup.entrants(competition_id, stage)
+		if pool.size() < 2:
+			continue
+		if LeagueCupState.draw_round(season, competition_id, stage, pool):
+			drawn += 1
+		assert_eq(_clashes().size(), 0,
+			"the %s %s draw double-booked a club" % [competition_id, stage])
+	assert_gte(drawn, 1, "the install probe drew no cup round")
+
+
+func test_played_results_are_left_alone_by_the_repair() -> void:
+	var season := _season("Played Kept", String(SNAP_REAL))
+	var played := PLDatabase.rows(
+		"SELECT id, kickoff FROM league_fixture WHERE stage = '' ORDER BY id LIMIT 8;")
+	assert_true(played.size() > 0, "the real save restored no fixtures")
+	for row in played:
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played' WHERE id = ?;", [str(row["id"])])
+	var before := {}
+	for row in played:
+		before[str(row["id"])] = str(row["kickoff"])
+	var live := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE status <> 'played' AND stage = '' LIMIT 1;")
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage) SELECT 'plant-clash', 'PL', 999, "
+		+ "kickoff, '', home_club_id, away_club_id, 'pending', '' "
+		+ "FROM league_fixture WHERE id = ?;", [str(live["id"])])
+	FixtureScheduler.apply(season.save)
+	for row in PLDatabase.rows("SELECT id, kickoff FROM league_fixture WHERE status = 'played';"):
+		var id := str(row["id"])
+		if before.has(id):
+			assert_eq(str(row["kickoff"]), str(before[id]), "the repair moved a played fixture")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'plant-clash';")
+
+
+func test_a_conflict_shows_on_the_hub_caption() -> void:
+	var season := _season("Hub Notice", String(SNAP_GENERATED))
+	var clean := season.state()
+	assert_eq(str(clean.get("schedule_notice", "")), "",
+		"a clean save painted a schedule notice")
+	var live := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND stage = '' "
+		+ "AND status <> 'played' ORDER BY kickoff LIMIT 1;")
+	var rules := season.save.rules_for("PL").duplicate(true)
+	rules["season_end"] = str(live["kickoff"])
+	LeagueRules.write("PL", rules)
+	season.save.reload()
+	season.save.set_date(str(live["kickoff"]))
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage, leg) VALUES ('notice-cup', 'FAC', 901, ?, "
+		+ "'', ?, 'ITA-INT1', 'pending', 'R9', 1);",
+		[str(live["kickoff"]), str(live["home_club_id"])])
+	FixtureScheduler.apply(season.save)
+	var state := season.state()
+	assert_true(str(state.get("schedule_notice", "")).begins_with("SCHEDULE CONFLICT"),
+		"the hub did not name the schedule conflict: %s" % state.get("schedule_notice"))
+	assert_true(str(state.get("schedule_notice", "")).length() > len("SCHEDULE CONFLICT"),
+		"the notice does not name the double-booked club or the date")
+	assert_eq((state.get("schedule_conflicts", []) as Array).size() >= 1, true,
+		"the state did not expose the conflict rows")
+	assert_true(LeagueSheet.hub_caption(state).begins_with("SCHEDULE CONFLICT"),
+		"the hub caption did not carry the notice")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'notice-cup';")
+	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
+	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")
+
+
+func test_an_exhausted_window_reports_a_conflict_and_moves_nothing() -> void:
+	var season := _season("No Room", String(SNAP_GENERATED))
+	var last := PLDatabase.row(
+		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND stage = '' AND status <> 'played';")
+	var date := str(last.get("d", ""))
+	assert_true(date != "", "the generated save holds no league fixture")
+	var league := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND kickoff = ? "
+		+ "AND stage = '' AND status <> 'played' ORDER BY id LIMIT 1;", [date])
+	assert_false(league.is_empty(), "the final matchday holds no league fixture")
+	var rules := season.save.rules_for("PL").duplicate(true)
+	rules["season_end"] = date
+	LeagueRules.write("PL", rules)
+	season.save.reload()
+	season.save.set_date(date)
+	PLDatabase.execute(
+		"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
+		+ "home_club_id, away_club_id, status, stage, leg) VALUES ('late-cup', 'FAC', 900, ?, "
+		+ "'', ?, 'ITA-INT1', 'pending', 'R9', 1);", [date, str(league["home_club_id"])])
+	var out := FixtureScheduler.apply(season.save)
+	assert_false(bool(out.get("ok", true)),
+		"a schedule with no free date still reported clean")
+	assert_true((out.get("conflicts", []) as Array).size() >= 1,
+		"the exhausted window named no conflict")
+	assert_false(str(season.save.meta.get(FixtureScheduler.CONFLICT_KEY, "")) in ["", "[]"],
+		"the conflict was not recorded on the save")
+	assert_eq(str(_row("late-cup").get("kickoff", "")), date,
+		"a fixed cup tie moved instead of the league game yielding")
+	assert_eq(str(_row(str(league["id"])).get("kickoff", "")), date,
+		"the league game moved past the end of its window")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'late-cup';")
+	season.save.put_meta(FixtureScheduler.CONFLICT_KEY, "[]")
+	season.save.put_meta(FixtureScheduler.ERROR_KEY, "[]")

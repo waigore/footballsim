@@ -22,6 +22,8 @@ func button_at(p: Vector2) -> String:
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
+	if screen.pinned != null and screen.pinned.list_open():
+		return screen.pinned.list_hit(p)
 	return screen.body.hit(p) if screen.body != null else ""
 
 
@@ -31,6 +33,9 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if delete_confirm_open():
 		return
 	if screen.interest.is_open():
+		return
+	if screen.pinned != null and screen.pinned.list_open():
+		screen.pinned.scroll_list(delta)
 		return
 	if screen.body != null:
 		screen.body.pan_by(Vector2(dx, delta))

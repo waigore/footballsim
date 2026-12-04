@@ -184,6 +184,26 @@
         "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, home_club_id, away_club_id, home_goals, away_goals, status, stage, leg, tie_winner) SELECT 'plant-tie-winner', f.competition_id, 1000, f.kickoff, f.home_club_id, f.away_club_id, 0, 0, 'played', 'TIE', 1, 'plant-outsider' FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
         "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id) SELECT 'plant-tie-winner', 20, 'yellow', (SELECT p.id FROM player p WHERE p.club_id = (SELECT home_club_id FROM league_fixture WHERE id = 'plant-tie-winner') ORDER BY p.id LIMIT 1), (SELECT home_club_id FROM league_fixture WHERE id = 'plant-tie-winner');"
       ]
+    },
+    {
+      "name": "own_goal_by_the_gaining_side",
+      "expected": ["C-MATCH-27"],
+      "scope": "report",
+      "sql": [
+        "UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'PL' ORDER BY id LIMIT 1);",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, own_goal) SELECT f.id, 20, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.home_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "own_goal_by_gaining_side"}
+    },
+    {
+      "name": "own_goal_that_is_a_penalty",
+      "expected": ["C-MATCH-27"],
+      "scope": "report",
+      "sql": [
+        "UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'PL' ORDER BY id LIMIT 1);",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, own_goal, penalty) SELECT f.id, 20, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.away_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
+      ],
+      "alloy": {"broken": "own_goal_on_penalty"}
     }
   ]
 }

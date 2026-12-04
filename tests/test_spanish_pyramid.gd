@@ -102,6 +102,32 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
+func _lone(drop: String) -> LeagueSeason:
+	var current := _fresh()
+	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
+	var keep: Array = []
+	for cid in current.save.actives:
+		if str(cid) != drop:
+			keep.append(str(cid))
+	current.save.put_meta("competitions", ",".join(PackedStringArray(keep)))
+	current.save.reload()
+	current.rules_by = current.save.rules_by
+	current.rules = current.save.rules
+	return current
+
+
+func _unfinished() -> LeagueSeason:
+	var current := _fresh()
+	PLDatabase.execute("UPDATE league_fixture SET status = 'pending', home_goals = 0, "
+		+ "away_goals = 0, pens_home = -1, pens_away = -1, watched = 0;")
+	current.record.standings.recompute()
+	current.save.set_status("in_progress")
+	current.save.reload()
+	current.rules_by = current.save.rules_by
+	current.rules = current.save.rules
+	return current
+
+
 func test_the_seed_ships_the_spanish_pair() -> void:
 	for cid in SPANISH:
 		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
@@ -346,9 +372,8 @@ func test_a_filial_never_takes_a_promotion_place() -> void:
 
 
 func test_a_lone_tier_plays_no_spanish_tie() -> void:
-	var solo := LeagueSeason.create("La Liga Alone", "generated", "fixture_days", 21, ["LL"])
-	assert_not_null(solo, "the lone La Liga season was not created")
-	_mark_finished(solo)
+	var solo := _lone("LL2")
+	assert_eq(solo.save.actives, ["LL"], "the lone save still carries La Liga 2")
 	assert_true(LeaguePlayoffs.build(solo, "LL2").is_empty(),
 		"La Liga 2 played a bracket without La Liga above it")
 	solo.close()
@@ -374,8 +399,7 @@ func test_the_readings_refuse_what_they_cannot_settle() -> void:
 	assert_eq(LeagueSegunda.ladder(open_season, "LL2", LeagueRules.template("LL2"))["automatic"].size(),
 		2, "the ladder doesn't promote two")
 	open_season.close()
-	var early := LeagueSeason.create("Early", "generated", "fixture_days", 5, SPANISH)
-	assert_not_null(early, "the early season was not created")
+	var early := _unfinished()
 	assert_true(LeagueSegunda.build(early, "LL2", LeagueRules.template("LL2")).is_empty(),
 		"an unfinished season played a bracket")
 	early.close()

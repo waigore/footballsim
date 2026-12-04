@@ -132,6 +132,33 @@ func test_the_briefing_shape_is_the_shape_the_engine_fields() -> void:
 			"the %s live tactics lost the chosen shape" % key)
 
 
+func test_a_cup_briefing_reads_its_own_chosen_shape_not_the_league_row() -> void:
+	var cup_season := _uefa("Cup Shape")
+	var leg := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
+	assert_false(leg.is_empty(), "the UCL Q1 tie has no first leg")
+	var home := str(leg["home_club_id"])
+	var away := str(leg["away_club_id"])
+	var competition_id := str(leg.get("competition_id", ""))
+	var stage := str(leg.get("stage", ""))
+	var league_shape := str(TeamData.get_team(home).get("formation", ""))
+	var choice := StrongestXI.choose(TeamData.get_team(home), competition_id, stage)
+	if str(choice["chosen"]) != league_shape:
+		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [league_shape, home])
+		PLRepository.shared().invalidate()
+		var pre := PreMatchModel.build(home, away, leg, cup_season)
+		assert_eq(str(pre["home_formation"]), str(choice["chosen"]),
+			"the cup briefing read the league row instead of its own chosen shape")
+	assert_true(StrongestXI.apply(home, competition_id, stage), "the cup XI was not applied")
+	PLRepository.shared().invalidate()
+	var view := PreMatchModel.build(home, away, leg, cup_season)
+	assert_eq(str(view["home_formation"]),
+		str(Tactics.from_team(TeamData.get_team(home), ManagerData.profile(home)).formation),
+		"the cup briefing shape is not the shape the engine kicks off in")
+	cup_season.close()
+	_reopen_briefing()
+
+
 func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 	var fx := _fixture()
 	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season)
@@ -606,6 +633,29 @@ func test_the_briefing_strip_never_prints_a_hard_coded_suffix() -> void:
 		"first place did not read 1ST")
 	assert_eq(PreMatchScreen.strip_line({"formation": "4-2-3-1"}, 2, ""), "PREFERRED 4-2-3-1 · 2ND",
 		"second place did not read 2ND")
+
+
+func test_a_narrow_strip_drops_the_word_preferred_and_keeps_both_shapes() -> void:
+	var bold := UiTheme.bold()
+	var wide := bold.get_string_size("PREFERRED 4-3-3 · TODAY 4-1-4-1 · 7TH · W D L W W",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 1.0
+	assert_eq(
+		PreMatchScreen.strip_fit("4-3-3", "4-1-4-1", 7, "W D L W W", bold, 10, wide),
+		"PREFERRED 4-3-3 · TODAY 4-1-4-1 · 7TH · W D L W W",
+		"a strip with room turned its back on the full line"
+	)
+	var narrow := bold.get_string_size("4-3-3 · TODAY 4-1-4-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	var shown := PreMatchScreen.strip_fit("4-3-3", "4-1-4-1", 7, "W D L W W", bold, 10, narrow)
+	assert_eq(shown, "4-3-3 · TODAY 4-1-4-1",
+		"a narrow strip lost the word PREFERRED but must keep both shapes")
+	assert_false(shown.contains("PREFERRED"), "a narrow strip still printed PREFERRED")
+	assert_true(shown.contains("4-3-3") and shown.contains("4-1-4-1"),
+		"a narrow strip dropped a shape: %s" % shown)
+	var same := PreMatchScreen.strip_fit("4-3-3", "4-3-3", 7, "W D L W W", bold, 10, narrow)
+	assert_eq(same, "4-3-3 · 7TH", "a narrow matching strip repeated the shape")
+	assert_false(same.contains("TODAY"), "a narrow matching strip grew a TODAY tag")
+	assert_lte(bold.get_string_size(same, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, narrow,
+		"the narrow strip still runs past its lane")
 
 
 func test_a_league_match_names_its_competition_everywhere() -> void:

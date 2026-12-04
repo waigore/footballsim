@@ -52,6 +52,9 @@ static func body_hint(state: Dictionary) -> String:
 
 
 static func hub_caption(state: Dictionary) -> String:
+	var notice := str(state.get("schedule_notice", ""))
+	if notice != "":
+		return notice
 	var date := str(state.get("date", ""))
 	var label: String = FixtureCalendar.day_label(date) if date != "" else str(state.get("day", ""))
 	var caption := ""
@@ -83,7 +86,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var top := float(lane["chrome_top"])
 	var interest := interest_view(state)
 	var items: Array = LeaguePlanSheet.layout(state.get("plan", []), interest,
-		float(lane["left"]), float(lane["right"]), float(lane["top"]), touch)
+		float(lane["left"]), float(lane["right"]), float(lane["top"]), touch, vp)
 	if can_suggest:
 		var left_w: float = float(lane["right"]) - 24.0
 		items.append({"id": "suggest", "kind": "chip", "label": "SUGGEST WATCHES",

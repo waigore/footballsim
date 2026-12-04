@@ -40,9 +40,17 @@ const ANCHORS := {
 }
 
 
+static func weather_for_seed(seed_in: int) -> String:
+	var order := FixtureConditions.ORDER
+	return str(order[absi(seed_in) % order.size()])
+
+
 static func run_match(home: String, away: String, seed_in: int) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
-	var eng := MatchEngine.new(seed_in, home, away)
+	var weather := weather_for_seed(seed_in)
+	var conditions := {"weather": weather, "home": 1.0, "away": 1.0, "total": 1.0}
+	var eng := MatchEngine.new(seed_in, home, away, Callable(),
+		{"conditions": conditions})
 	var guard := 0
 	while eng.phase != "full_time" and guard < 60 * 60 * 400:
 		if eng.phase == "half_time":
@@ -50,8 +58,11 @@ static func run_match(home: String, away: String, seed_in: int) -> Dictionary:
 		eng.tick()
 		guard += 1
 	var ms := Time.get_ticks_msec() - t0
+	var model := PoissonModel.new(seed_in, home, away, weather, conditions)
 	return {
-		"seed": seed_in, "home_goals": int(eng.score[0]), "away_goals": int(eng.score[1]),
+		"seed": seed_in, "weather": weather,
+		"lambda_home": model.lambda_home, "lambda_away": model.lambda_away,
+		"home_goals": int(eng.score[0]), "away_goals": int(eng.score[1]),
 		"ms": ms, "xg_home": float(eng.stats[0]["xg"]), "xg_away": float(eng.stats[1]["xg"]),
 		"shots_home": int(eng.stats[0]["shots"]), "shots_away": int(eng.stats[1]["shots"]),
 		"ot_home": int(eng.stats[0]["on_target"]), "ot_away": int(eng.stats[1]["on_target"]),
@@ -238,6 +249,12 @@ static func anchor_lambda(anchor: String) -> Array:
 	return [model.lambda_home, model.lambda_away]
 
 
+static func _mixture_lambda(lambdas: Array, fallback: float) -> float:
+	if lambdas.is_empty():
+		return fallback
+	return mean(lambdas) + sample_variance(lambdas)
+
+
 static func summarise(anchor: String, rows: Array) -> Dictionary:
 	var home: Array = []
 	var away: Array = []
@@ -253,7 +270,16 @@ static func summarise(anchor: String, rows: Array) -> Dictionary:
 		xg_h += float(r["xg_home"])
 		xg_a += float(r["xg_away"])
 	var n := rows.size()
-	var lam := anchor_lambda(anchor)
+	var lam_h: Array = []
+	var lam_a: Array = []
+	for r in rows:
+		if r.has("lambda_home"):
+			lam_h.append(float(r["lambda_home"]))
+		if r.has("lambda_away"):
+			lam_a.append(float(r["lambda_away"]))
+	var base := anchor_lambda(anchor)
+	var mix_h := _mixture_lambda(lam_h, float(base[0]))
+	var mix_a := _mixture_lambda(lam_a, float(base[1]))
 	var var_h := sample_variance(home)
 	var var_a := sample_variance(away)
 	var xg_h_mean: float = xg_h / maxf(float(n), 1.0)
@@ -263,10 +289,10 @@ static func summarise(anchor: String, rows: Array) -> Dictionary:
 	return {
 		"anchor": anchor, "n": n,
 		"mean_home": mean_h, "mean_away": mean_a,
-		"lambda_home": lam[0], "lambda_away": lam[1],
+		"lambda_home": mix_h, "lambda_away": mix_a,
 		"var_home": var_h, "var_away": var_a,
-		"gap_home": rel_gap(var_h, lam[0]), "gap_away": rel_gap(var_a, lam[1]),
-		"tol_home": variance_tolerance(lam[0], n), "tol_away": variance_tolerance(lam[1], n),
+		"gap_home": rel_gap(var_h, mix_h), "gap_away": rel_gap(var_a, mix_a),
+		"tol_home": variance_tolerance(mix_h, n), "tol_away": variance_tolerance(mix_a, n),
 		"xg_home": xg_h_mean, "xg_away": xg_a_mean,
 		"xg_gap_home": rel_gap(mean_h, xg_h_mean), "xg_gap_away": rel_gap(mean_a, xg_a_mean),
 		"xg_tol_home": goals_tolerance(xg_h_mean, sqrt(sample_variance(diff_h)), n),

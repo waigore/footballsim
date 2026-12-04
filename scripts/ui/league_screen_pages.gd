@@ -12,9 +12,7 @@ func open_wizard() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
 	screen.delete.clear()
 	screen.nav.clear()
-	screen.state.wizard = {"name": "",
-		"calendar_mode": "generated", "advance_mode": "fixture_days",
-		"competitions": ["PL"], "uefa": LeagueEurope.available(), "cups_off": [], "error": ""}
+	screen.state.open_wizard(LeagueEurope.available())
 	screen.visible = true
 	screen.refresh()
 
@@ -97,6 +95,8 @@ func sheet(pose: Array) -> RefCounted:
 	match str(pose[0]):
 		"start":
 			return screen.start
+		"load":
+			return screen.load_sheet
 		"book":
 			return screen.book
 		"system":
@@ -127,6 +127,10 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_war
 		"news":
 			return screen.sheet_news
+		"jobs":
+			return screen.sheet_jobs
+		"job":
+			return screen.sheet_job
 	return screen.hub
 
 
@@ -146,6 +150,7 @@ func refresh() -> void:
 	if screen.mode != screen._last_mode:
 		screen.interest.close()
 	var items: Array = Callable(owned, str(pose[1])).call(vp, view)
+	screen.start.create_list = items
 
 
 	var can_back: bool = LeagueDoors.can_back(screen)
@@ -169,6 +174,9 @@ func refresh() -> void:
 	screen.pinned.cache = screen.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
+	_sync_list(screen, screen.start.open_list,
+		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
+	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
@@ -190,6 +198,13 @@ func refresh() -> void:
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
 	paint(vp)
+
+
+static func _sync_list(screen: LeagueScreen, source: FloorList, open: String) -> void:
+	if open == "":
+		screen.pinned.hide_list()
+		return
+	screen.pinned.show_list(source, open)
 
 
 static func _layer(owned: RefCounted, pose: Array) -> Control:

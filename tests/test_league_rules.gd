@@ -156,7 +156,7 @@ func test_empty_sides_and_zero_weights_are_safe() -> void:
 		"an empty side kept a score the report cannot attribute")
 	assert_eq(MatchEvents.side(1, "gw07-X-Y", "X", _xi(), 0).size() >= 0, true, "zero goals broke the report")
 	var rng := RandomNumberGenerator.new()
-	assert_true(MatchEvents.pick([], MatchEvents.GOAL_SHARE, "sho", rng).is_empty(),
+	assert_true(MatchEventDraw.pick([], MatchEvents.GOAL_SHARE, "sho", rng).is_empty(),
 		"an empty XI returned a scorer")
 
 
@@ -165,7 +165,7 @@ func test_a_goal_after_the_side_has_left_is_drawn_earlier() -> void:
 	var out: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	MatchEvents._draw_goal(rng, "fx-short", "X", xi, {"p1": 10}, 55, false, out)
+	MatchEventDraw._draw_goal(rng, "fx-short", "X", xi, {"p1": 10}, 55, false, out)
 	var goals := MatchEvents.scored(out, "X")
 	assert_eq(goals, 1, "a lone striker who left at 10' still had a goal at 55'")
 	for e in out:
@@ -329,6 +329,110 @@ func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 	for row in kept:
 		assert_eq(int(row["minute"]), 24, "the exit outcomes do not share the earlier minute")
 
+
+func _own_goal_sides() -> Dictionary:
+	return {
+		"home": StrongestXI.pick(TeamData.get_team("ENG-MCI1")),
+		"away": StrongestXI.pick(TeamData.get_team("ENG-BUR1")),
+	}
+
+
+func _draw_own_goals(seed: int, fixture_id: String) -> Array:
+	var sides := _own_goal_sides()
+	var events: Array = []
+	events.append_array(MatchEvents.side(seed + 11, fixture_id, "ENG-MCI1",
+		sides["home"], 4))
+	events.append_array(MatchEvents.side(seed + 23, fixture_id, "ENG-BUR1",
+		sides["away"], 3))
+	return MatchEvents.promote_own_goals(events, seed, fixture_id, "ENG-MCI1", "ENG-BUR1",
+		sides["home"], sides["away"])
+
+
+func test_an_own_goal_is_a_goal_for_the_side_that_gained_it() -> void:
+	var marked := 0
+	for seed in range(1, 61):
+		var events := _draw_own_goals(seed, "og-%d" % seed)
+		var goals := 0
+		for e in events:
+			if str(e["kind"]) != "goal":
+				continue
+			goals += 1
+			if not bool(e.get("own_goal", false)):
+				continue
+			marked += 1
+			assert_false(bool(e.get("penalty", false)), "an own goal was also a penalty at seed %d" % seed)
+		assert_eq(goals, 7, "seed %d lost or added a goal to the tag" % seed)
+	assert_gt(marked, 0, "not one synthetic goal was marked an own goal")
+
+
+func test_an_own_goal_names_a_defender_on_the_conceding_side() -> void:
+	var sides := _own_goal_sides()
+	var roles := {}
+	var clubs := {}
+	for p in sides["home"] + sides["away"]:
+		roles[str(p["id"])] = str(p["role"])
+		clubs[str(p["id"])] = "ENG-MCI1" if sides["home"].has(p) else "ENG-BUR1"
+	var marked := 0
+	for seed in range(1, 61):
+		for e in _draw_own_goals(seed, "og-role-%d" % seed):
+			if str(e["kind"]) != "goal" or not bool(e.get("own_goal", false)):
+				continue
+			marked += 1
+			var id := str(e["player_id"])
+			var gaining := str(e["club_id"])
+			var conceding := "ENG-BUR1" if gaining == "ENG-MCI1" else "ENG-MCI1"
+			assert_eq(str(clubs.get(id, "")), conceding,
+				"the tagged man does not play for the conceding side at seed %d" % seed)
+			assert_in(str(roles.get(id, "")), ["GK", "CB", "LCB", "RCB", "LB", "RB"],
+				"the tagged man is not a defender at seed %d" % seed)
+	assert_gt(marked, 0, "not one synthetic goal was marked an own goal")
+
+
+func test_an_own_goal_assist_belongs_to_the_benefiting_side() -> void:
+	var sides := _own_goal_sides()
+	var clubs := {}
+	for p in sides["home"]:
+		clubs[str(p["id"])] = "ENG-MCI1"
+	for p in sides["away"]:
+		clubs[str(p["id"])] = "ENG-BUR1"
+	var assisted := 0
+	for seed in range(1, 61):
+		for e in _draw_own_goals(seed, "og-assist-%d" % seed):
+			if str(e["kind"]) != "goal" or not bool(e.get("own_goal", false)):
+				continue
+			var helper := str(e.get("assist_id", ""))
+			if helper == "":
+				continue
+			assisted += 1
+			assert_ne(helper, str(e["player_id"]), "the tagged defender assisted himself at seed %d" % seed)
+			assert_eq(str(clubs.get(helper, "")), str(e["club_id"]),
+				"the own-goal assist came from the wrong side at seed %d" % seed)
+	assert_gt(assisted, 0, "no own goal carried an assist to check")
+
+
+func test_the_same_seed_rebuilds_the_same_own_goal_mark() -> void:
+	var a := _draw_own_goals(77, "og-replay")
+	var b := _draw_own_goals(77, "og-replay")
+	assert_eq(a.size(), b.size(), "one seed produced two reports")
+	for i in range(a.size()):
+		assert_eq(bool(a[i].get("own_goal", false)), bool(b[i].get("own_goal", false)),
+			"an own-goal tag drifted between replays")
+		assert_eq(str(a[i]["player_id"]), str(b[i]["player_id"]), "a player drifted between replays")
+
+
+func test_own_goals_never_change_the_scoreline() -> void:
+	var sides := _own_goal_sides()
+	for seed in range(1, 41):
+		var plain: Array = []
+		plain.append_array(MatchEvents.side(seed + 11, "og-score", "ENG-MCI1", sides["home"], 4))
+		plain.append_array(MatchEvents.side(seed + 23, "og-score", "ENG-BUR1", sides["away"], 3))
+		var tagged := MatchEvents.promote_own_goals(plain.duplicate(true), seed, "og-score",
+			"ENG-MCI1", "ENG-BUR1", sides["home"], sides["away"])
+		var before := MatchEvents.reduce_score(Vector2i(4, 3), plain, "ENG-MCI1", "ENG-BUR1")
+		var after := MatchEvents.reduce_score(Vector2i(4, 3), tagged, "ENG-MCI1", "ENG-BUR1")
+		assert_eq(after, before, "seed %d moved the scoreline on an own-goal tag" % seed)
+
+
 func test_extra_time_goals_are_stamped_after_90() -> void:
 	var xi := _xi()
 	for seed in range(1, 31):
@@ -362,3 +466,33 @@ func _role_of(xi: Array, player_id: String) -> String:
 		if str(p["id"]) == player_id:
 			return str(p["role"])
 	return ""
+
+func test_a_single_row_rules_table_is_lifted_per_competition() -> void:
+
+	PLDatabase.execute("DROP TABLE IF EXISTS league_rules;")
+	PLDatabase.execute(
+		"CREATE TABLE league_rules (id INTEGER PRIMARY KEY, win_points INTEGER NOT NULL, "
+		+ "draw_points INTEGER NOT NULL, relegation_places INTEGER NOT NULL, "
+		+ "ucl_places INTEGER NOT NULL, uel_places INTEGER NOT NULL, "
+		+ "uecl_places INTEGER NOT NULL, matchdays INTEGER NOT NULL, "
+		+ "season_start TEXT NOT NULL, season_end TEXT NOT NULL, weekend_bias REAL NOT NULL, "
+		+ "midweek_matchdays INTEGER NOT NULL, advance_mode TEXT NOT NULL, "
+		+ "calendar_mode TEXT NOT NULL);")
+	PLDatabase.execute(
+		"INSERT INTO league_rules (id, win_points, draw_points, relegation_places, "
+		+ "ucl_places, uel_places, uecl_places, matchdays, season_start, season_end, "
+		+ "weekend_bias, midweek_matchdays, advance_mode, calendar_mode) "
+		+ "VALUES (1, 3, 1, 3, 4, 1, 1, 38, '2026-08-15', '2027-05-23', 0.9, 4, "
+		+ "'every_day', 'real');")
+	LeagueRules.migrate("LL")
+	var columns := {}
+	for row in PLDatabase.rows("PRAGMA table_info(league_rules);"):
+		columns[str(row["name"])] = true
+	assert_true(columns.has("competition_id"), "the migrated table has no competition column")
+	assert_false(columns.has("id"), "the legacy id column survived the migration")
+	var lifted := LeagueRules.read("LL")
+	assert_eq(int(lifted["midweek_matchdays"]), 4, "the save's own rule row was not copied")
+	assert_eq(str(lifted["advance_mode"]), "every_day", "the saved clock policy was not copied")
+	assert_eq(str(lifted["calendar_mode"]), "real", "the saved calendar mode was not copied")
+	assert_eq(PLDatabase.rows("SELECT * FROM league_rules;").size(), 1,
+		"the migration invented a second competition")

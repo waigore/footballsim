@@ -5,6 +5,7 @@ extends RefCounted
 const LIVE_TABLES := [
 	"league_fixture", "league_table", "league_player_stat",
 	"league_discipline", "match_event", "goal_highlight", "cup_round", "cup_tie",
+	"job_fixture_stat",
 ]
 
 

@@ -77,6 +77,7 @@ class Player:
 	var dri_speed := 0.0
 	var ctrl_radius := 0.0
 	var drain_phy := 0.0
+	var stamina_start := 1.0
 	var aerial := 0.0
 	var _sep_idx := 0
 
@@ -133,6 +134,14 @@ var home_team := 0
 var home_advantage := 0.05
 var neutral_venue := false
 var venue_name := ""
+var condition_weather := "clear"
+var condition_home := 1.0
+var condition_away := 1.0
+var condition_total := 1.0
+var condition_pass_sigma := 1.0
+var condition_shot_sigma := 1.0
+var condition_speed := 1.0
+var condition_parry := 0.0
 var seed_value = 4242
 var squad_sides: Dictionary = {}
 var directed := false
@@ -149,6 +158,7 @@ var referee_name: String = TeamData.REFEREE
 var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
+var shape_pass: Dictionary = {}
 var stoppage_seq := 0
 
 var clock = 0.0
@@ -252,11 +262,6 @@ func _penalty_touch_by(p: Player) -> bool:
 	return true
 
 
-var _sep_x := PackedFloat64Array()
-var _sep_y := PackedFloat64Array()
-var _sep_count := 0
-
-
 var _squad_rev := 0
 var _team_cache := [[], []]
 var _team_cache_rev := -1
@@ -272,13 +277,19 @@ func _credit_stoppage(cause: String, restart: String = "", injury: bool = false)
 
 
 func _fill_attr_cache(p: Player) -> void:
-	var phy: float = float(p.attr["phy"])
 	p.spd_max = Attrs.max_speed(p)
 	p.acc = Attrs.accel(p)
 	p.dri_speed = Attrs.dribble_speed(p)
 	p.ctrl_radius = Attrs.control_radius(p)
-	p.drain_phy = 1.25 - phy / 100.0 * 0.45
+	p.drain_phy = Attrs.stamina_factor(p)
 	p.aerial = Attrs.aerial(p)
+
+
+func _carried_condition(key: String) -> float:
+	var carried: Variant = bench_rules.get("stamina", {})
+	if carried is Dictionary and (carried as Dictionary).has(key):
+		return clampf(float((carried as Dictionary)[key]), 0.0, 1.0)
+	return 1.0
 
 
 func _gk_of(t: int):

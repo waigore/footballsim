@@ -49,6 +49,7 @@ func build() -> void:
 	screen.match_requested.connect(watch.on_match_requested)
 	screen.season_opened.connect(_on_season_opened)
 	screen.club_requested.connect(_on_club_requested)
+	screen.manager_requested.connect(_on_manager_requested)
 	screen.goal_highlight_requested.connect(watch.on_goal_highlight)
 	screen.quit_requested.connect(_on_quit_requested)
 	pointer = SheetPointer.new(screen)
@@ -130,6 +131,13 @@ func _on_club_requested(club_id: String) -> void:
 	if wiki == null:
 		return
 	wiki.open_page_over_league(WikiModel.TEAM, club_id)
+
+
+func _on_manager_requested(manager_id: String) -> void:
+	var wiki = port.wiki()
+	if wiki == null:
+		return
+	wiki.open_page_over_league(WikiModel.MANAGER, manager_id)
 
 
 func cover_for_wiki(hidden: bool) -> void:

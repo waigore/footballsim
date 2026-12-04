@@ -38,10 +38,10 @@ func _init() -> void:
 
 	var cal := PoissonModel.calibration(overrides)
 	var started := Time.get_ticks_msec()
-	var metrics := PoissonCalibration.run(seasons, seed0, cal)
+	var metrics := PoissonCalibration.run(seasons, seed0, cal, [], true)
 	var elapsed := Time.get_ticks_msec() - started
 
-	print("\nPoisson calibration — %d seasons, seed %d, %d matches" % [
+	print("\nPoisson calibration — %d seasons, seed %d, %d matches (weather-weighted)" % [
 		int(metrics["seasons"]), seed0, int(metrics["matches"])])
 	print("model   home_xg=%.2f away_xg=%.2f attack=%.2f defence=%.2f rho=%.2f" % [
 		float(cal["home_xg"]), float(cal["away_xg"]), float(cal["attack_elasticity"]),

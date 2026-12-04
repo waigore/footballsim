@@ -49,6 +49,17 @@ static func group() -> Label:
 		UiTheme.color(&"gold"))
 
 
+static func rank() -> Control:
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return root
+
+
+static func rank_cell() -> Label:
+	return WikiText.new_label(ChromeDensity.read_size(TABLE_ROW_SIZE), false,
+		UiTheme.color(&"text"))
+
+
 static func tie() -> Panel:
 	var panel := _panel()
 	for i in range(2):

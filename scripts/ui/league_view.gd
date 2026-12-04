@@ -14,6 +14,7 @@ static func pose_names() -> Dictionary:
 		LeagueScreen.MODE_BRACKET: "cups", LeagueScreen.MODE_CUP_DRAW: "cups",
 		LeagueScreen.MODE_TRANSFERS: "transfers", LeagueScreen.MODE_DEAL: "transfers",
 		LeagueScreen.MODE_WAR: "transfers", LeagueScreen.MODE_NEWS: "transfers",
+		LeagueScreen.MODE_JOBS: "jobs", LeagueScreen.MODE_JOB: "jobs",
 	}
 
 
@@ -22,7 +23,7 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_HUB: ["hub", "hub_layout", "", "draw_hub_chrome"],
 		LeagueScreen.MODE_WIZARD: ["start", "wizard_layout", "", "draw_wizard_chrome",
 			"start_layer"],
-		LeagueScreen.MODE_LOAD: ["start", "load_layout", "", "draw_load_chrome",
+		LeagueScreen.MODE_LOAD: ["load", "load_layout", "", "draw_load_chrome",
 			"start_layer"],
 		LeagueScreen.MODE_TABLE: ["book", "table_layout", "", "draw_table_chrome", "table_layer"],
 		LeagueScreen.MODE_CALENDAR: ["book", "calendar_layout", "",
@@ -48,6 +49,8 @@ static func sheets() -> Dictionary:
 		LeagueScreen.MODE_DEAL: ["deal", "layout", "", "draw_chrome", "body_board"],
 		LeagueScreen.MODE_WAR: ["war", "layout", "", "draw_chrome", "body_board"],
 		LeagueScreen.MODE_NEWS: ["news", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_JOBS: ["jobs", "layout", "", "draw_chrome", "body_board"],
+		LeagueScreen.MODE_JOB: ["job", "layout", "", "draw_chrome", "body_board"],
 	}
 
 
@@ -94,6 +97,10 @@ static func build(screen) -> Dictionary:
 		return LeagueMarketView.war(screen)
 	if mode == LeagueScreen.MODE_NEWS:
 		return LeagueMarketView.news(screen)
+	if mode == LeagueScreen.MODE_JOBS:
+		return JobView.hub(screen)
+	if mode == LeagueScreen.MODE_JOB:
+		return JobView.episode(screen)
 	if mode == LeagueScreen.MODE_EUROPE:
 		return LeagueEuropeView.hub(screen)
 	if mode == LeagueScreen.MODE_EUROPE_STAGE:

@@ -1,0 +1,48 @@
+# League setup constraints
+
+Season-setup's named invariants. The machine view is
+`data/league_setup_constraints.json`; this page mirrors the wiki page of the
+same name, so both move in the same change.
+
+The New League wizard chooses one **floor** per nation: the lowest league
+simulated, which includes every league above it. Region grouping, the floor
+map and the create payload are all derived from data, so a mistake there is a
+data error, not a drawing error. Setup has no settle or rollover commit, so
+these predicates are proved by the registry lint and the unit proofs in the
+wizard suites rather than a runtime oracle hook.
+
+A floor means exactly `LeagueTiers.close_up` of that league: the chosen tier
+and every tier above it, in published order. Cups follow the nation, never a
+single competition, so a nation whose floor is `NOT IN THIS SAVE` runs no cups
+even while its old choice is remembered.
+
+| ID | Meaning | Tiers |
+|----|---------|-------|
+| C-SETUP-01 | Every seeded country appears in exactly one region, and no country is listed twice. | A |
+| C-SETUP-02 | A create payload's competitions equal the close-up of the chosen floors, so a floor means that league and every league above it. | A |
+| C-SETUP-03 | Cups run only for a nation whose floor is set, and a create payload carries at least one competition. | A |
+
+## Checker
+
+```bash
+python tools/check_league_setup_constraints.py --check --print-summary
+python tools/check_league_setup_constraints.py --plants --print-summary
+python tools/check_league_setup_constraints.py --prove --print-summary
+python tools/check_league_setup_constraints.py --oracle scripts/sim/league/league_setup_constraints.gd
+```
+
+`--prove` runs the three predicates over the shipped `data/league_regions.json`
+and every plant override, so a plant that should be caught must be caught and
+the clean seed must stay green. The GDScript oracle carries the same rules for
+the editor and the wizard; the wizard suites prove the payload rule.
+
+## For agents
+
+- Registry: `data/league_setup_constraints.json`; mirror: this page.
+- Tier A: `LeagueSetupConstraints.scan("league_setup", payload)`.
+- Tier B: `tests/test_league_floors.gd` (round-trip every chain) and the wizard
+  suites.
+- Tier C: none. An Alloy partition model may be added later with a plant
+  carrying `alloy.broken` in the same change.
+- Do not carry IDs in `.gd` comments; the registry is the machine view.
+- Do not add a second cascade: a floor is `LeagueTiers.close_up`.
