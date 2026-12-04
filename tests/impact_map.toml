@@ -1422,7 +1422,6 @@ suites = [
 [domains.roundup_lines]
 suites = [
   "test_ui_result_lines.gd",
-  "test_league_sheets.gd",
 ]
 
 # The market's league surfaces (#452/#453): their own sheets, the navigation
@@ -1514,8 +1513,6 @@ suites = [
   "test_match_report_constraints.gd",
   "test_goal_highlights.gd",
   "test_league_sheets.gd",
-  "test_hud_chrome.gd",
-  "test_ui_result_lines.gd",
 ]
 
 [[rules]]
