@@ -59,6 +59,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	trace.append("cup_pools_reset")
 	var entries := LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
 	trace.append("europe_entries")
+	var conmebol_e := LeagueConmebolEntries.regenerate(season, played_index)
+	trace.append("conmebol_entries")
 	var pools := LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
 	trace.append("cup_pools")
 	var installed := _install_fixtures(season, index)
@@ -179,6 +181,8 @@ static func _apply_finished_hemisphere(season: LeagueSeason) -> Dictionary:
 		entries = int(LeagueEuropeEntries.regenerate(season, played_index, _cup_winners())
 			.get("written", 0))
 	trace.append("europe_entries")
+	LeagueConmebolEntries.regenerate(season, played_index)
+	trace.append("conmebol_entries")
 	var pools := 0
 	if hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, _cup_winners(), _cup_runners())

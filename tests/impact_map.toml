@@ -3117,6 +3117,8 @@ domain = "dutch"
 suites = [
   "test_sa_argentina.gd",
   "test_sa_cbf_order.gd",
+  "test_sa_conmebol.gd",
+  "test_sa_conmebol_groups.gd",
   "test_sa_season_start.gd",
   "test_sa_swap.gd",
   "test_sa_two_continent.gd",
@@ -3125,6 +3127,18 @@ suites = [
 
 [[rules]]
 match = "scripts/sim/league/argentina_*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_continental.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_group*.gd*"
 domain = "south_america"
 
 [[rules]]
