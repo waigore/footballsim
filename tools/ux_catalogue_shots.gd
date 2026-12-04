@@ -94,17 +94,18 @@ func _pre_match() -> void:
 func _match_hud() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
-		await _frames(3)
+		await _frames(2)
 	scene.paused = true
 	scene.match_time = 0.0
 	scene.set_process(false)
-	scene.engine.clock = 63.0 * 60.0
-	scene.engine.half = 2
-	scene.engine.teams[0]["dir"] = -1
-	scene.engine.teams[1]["dir"] = 1
-	scene.engine.score[0] = 2
-	scene.engine.score[1] = 1
-	scene.engine.setup_kickoff(1, false)
+	if scene.engine != null:
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.half = 2
+		scene.engine.teams[0]["dir"] = -1
+		scene.engine.teams[1]["dir"] = 1
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.engine.setup_kickoff(1, false)
 	if scene.actors != null:
 		scene.actors.time = 0.0
 		scene.actors.flash = 0.0
@@ -118,7 +119,7 @@ func _match_hud() -> void:
 		t.minute = 63
 		t.hold = 99.0
 		t.ev_id = 9001
-		t.last_clock = scene.engine.clock
+		t.last_clock = scene.engine.clock if scene.engine != null else 63.0 * 60.0
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
@@ -209,6 +210,9 @@ func _new_league() -> void:
 		scene.arena.visible = false
 	league.open_wizard()
 	await _frames(4)
+	if league.screen != null and league.screen.panel != null:
+		league.screen.panel.settle()
+	await _frames(2)
 	await _shot("new-league")
 	league.close()
 	await _frames(2)
@@ -250,9 +254,21 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
+	scene.paused = true
+	scene.match_time = 0.0
+	scene.set_process(false)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.queue_redraw()
 	RenderingServer.force_draw(false)
 	var tex: ViewportTexture = scene.get_viewport().get_texture()
 	if tex == null:
