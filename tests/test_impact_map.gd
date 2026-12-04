@@ -102,6 +102,39 @@ func test_the_roundup_formatter_stays_off_the_league_catch_all() -> void:
 		"a roundup edit rode the league group: %s" % JSON.stringify(suites))
 
 
+func test_last_touch_paths_stay_off_stamina_and_engine_groups() -> void:
+	var core := _lines(_selection("scripts/sim/match_engine/match_engine_core.gd"))
+	assert_true(core.has("tests/test_match_laws.gd"),
+		"a last-touch core edit lost the match-laws suite: %s" % JSON.stringify(core))
+	assert_true(core.size() <= 8,
+		"a last-touch core edit expanded to %d suites; core must stay on "
+		% core.size() + "match_laws so tier 1 fits five minutes")
+	assert_false(core.has("tests/test_stamina_law.gd"),
+		"a last-touch core edit rode the stamina group: %s" % JSON.stringify(core))
+	var ball := _lines(_selection("scripts/sim/match_engine/match_engine_ball.gd"))
+	assert_true(ball.has("tests/test_match_laws.gd"),
+		"a last-touch ball edit lost the match-laws suite: %s" % JSON.stringify(ball))
+	assert_true(ball.size() <= 8,
+		"a last-touch ball edit expanded to %d suites; ball must stay on "
+		% ball.size() + "match_laws so tier 1 fits five minutes")
+	assert_false(ball.has("tests/test_tactics.gd"),
+		"a last-touch ball edit rode the match_engine group: %s" % JSON.stringify(ball))
+	var report := _lines(_selection("scripts/sim/league/match_report_constraints.gd"))
+	assert_true(report.has("tests/test_match_report_constraints.gd"),
+		"a report-id edit lost the report suite: %s" % JSON.stringify(report))
+	assert_true(report.size() <= 8,
+		"a report-id edit expanded to %d suites; the shell must stay on "
+		% report.size() + "match_report_constraints so tier 1 fits five minutes")
+	assert_false(report.has("tests/test_constraint_registry.gd"),
+		"a report-id edit rode the constraints_seam group: %s" % JSON.stringify(report))
+	var banners := _lines(_selection("scripts/ui/hud_banners_band.gd"))
+	assert_true(banners.has("tests/test_hud_chrome.gd"),
+		"a banner OG-tag edit lost the chrome suite: %s" % JSON.stringify(banners))
+	assert_true(banners.size() <= 4,
+		"a banner OG-tag edit expanded to %d suites; the band must stay on "
+		% banners.size() + "hud_goal_banner so tier 1 fits five minutes")
+
+
 func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
 	assert_true(suites.has("tests/test_wiki_player_log.gd"),

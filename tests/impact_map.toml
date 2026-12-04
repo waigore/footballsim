@@ -1427,6 +1427,15 @@ suites = [
   "test_league_season.gd",
 ]
 
+# The goal banner's own-goal tag (#935): the chrome suite that paints the
+# banner and the highlights suite that feeds it. Narrower than hud_chrome so
+# a scorer-line edit stays inside the tier-1 five minutes.
+[domains.hud_goal_banner]
+suites = [
+  "test_hud_chrome.gd",
+  "test_goal_highlights.gd",
+]
+
 # The market's league surfaces (#452/#453): their own sheets, the navigation
 # they add to, and the pages that read their lists. Ahead of the league/wiki
 # rules so a market UI edit rides the narrow market_ui domain.
@@ -1700,6 +1709,13 @@ domain = "stamina_constraints"
 match = "scripts/sim/league/strongest_xi.gd*"
 domain = "stamina_constraints"
 
+# Last-touch bookkeeping on a sub (#935). Ahead of the stamina claim so an
+# own-goal touch edit runs the match-laws suites, not the eleven-suite stamina
+# group that cancels tier 1 at five minutes.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "match_laws"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "stamina_constraints"
@@ -1751,6 +1767,12 @@ domain = "stamina_constraints"
 [[rules]]
 match = "scripts/data/pl_repository.gd*"
 domain = "stamina_constraints"
+
+# Last-touch helpers on the ball (#935). Ahead of the stamina claim so a
+# touch-book edit runs match-laws, not the eleven-suite stamina group.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "match_laws"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
@@ -1972,9 +1994,11 @@ domain = "constraints_seam"
 match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "constraints_seam"
 
+# Own-goal row predicate (#935). Ride the report domain, not the fifteen-suite
+# constraints_seam set, so a C-MATCH id edit clears the tier-1 five minutes.
 [[rules]]
 match = "scripts/sim/league/match_report_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/sim/league/rollover_constraints.gd*"
@@ -2589,11 +2613,11 @@ domain = "match_engine"
 match = "scripts/sim/match_engine/match_engine_period_penalty.gd*"
 domain = "match_clock_constraints"
 
-# Restart lane peeled from match_engine.gd: run the match_engine suites that
-# call _start_restart / _execute_restart so patch coverage holds.
+# Restart lane (#935): last-touch clear/set on a restart rides match-laws, not
+# the seventeen-suite match_engine group that cancels tier 1 at five minutes.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_restarts.gd*"
-domain = "match_engine"
+domain = "match_laws"
 
 # Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
 # edit stays on goal_clips inside five minutes.
@@ -2632,12 +2656,11 @@ domain = "match_engine"
 match = "scripts/sim/match_engine/match_engine_separation.gd*"
 domain = "match_engine"
 
-# Ball flight, possession settling and the loose-ball interactions peeled out of
-# play into their own lane; the engine suites drive them through the public
-# match loop and the direct _ball_interactions calls.
+# Ball flight / block touch (#935): a last-touch note on a block rides
+# match-laws, not the seventeen-suite match_engine group.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
-domain = "match_engine"
+domain = "match_laws"
 
 # Official margin shared with clip constraint packs (#780). Ahead of match_engine.
 [[rules]]
@@ -4612,6 +4635,12 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/hud.gd*"
 domain = "hud_chrome"
+
+# Own-goal tag on the goal banner (#935). Ahead of hud*.gd* so a scorer-line
+# edit rides hud_goal_banner, not the ten-suite hud_chrome group.
+[[rules]]
+match = "scripts/ui/hud_banners_band.gd*"
+domain = "hud_goal_banner"
 
 [[rules]]
 match = "scripts/ui/hud*.gd*"
