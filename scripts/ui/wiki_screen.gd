@@ -35,6 +35,9 @@ var strip := WikiPageStrip.new()
 var input: WikiScreenInput = null
 var sync: WikiScreenSync = null
 
+var search := SearchFocus.new()
+var search_layer: SearchOverlay = null
+
 var nav: WikiNav:
 	get:
 		return state.nav
@@ -76,6 +79,19 @@ func _ready() -> void:
 	tooltip = DateOverlay.attach(self, body, true)
 	sync = WikiScreenSync.new(self)
 	input = WikiScreenInput.new(self)
+	search_layer = SearchOverlay.new()
+	search_layer.name = "Search"
+	add_child(search_layer)
+	if chrome != null:
+		move_child(search_layer, chrome.get_index() + 1)
+	search.bind(self)
+	search.attach(search_layer)
+	search.on_refresh = func() -> void:
+		queue_redraw()
+		if is_open() and search_layer != null:
+			search.settle()
+	search.on_pick = func(hit: Dictionary) -> bool:
+		return _search_pick(hit)
 	state.changed.connect(_on_state_changed)
 	sync.wire_interest()
 	menu_layer = InterestLayer.new()
@@ -129,6 +145,18 @@ func crumb_pages() -> Array:
 func _on_state_changed(scope: String) -> void:
 	if sync != null:
 		sync.on_state_changed(scope)
+
+
+func has_search() -> bool:
+	return state.is_open()
+
+
+func search_right() -> float:
+	return WikiSearch.right(self)
+
+
+func _search_pick(hit: Dictionary) -> bool:
+	return WikiSearch.pick(self, hit)
 
 func click(id: String) -> void:
 	if input != null:

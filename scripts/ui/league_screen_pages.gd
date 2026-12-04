@@ -234,5 +234,15 @@ func paint(vp: Vector2) -> void:
 	var owned: RefCounted = sheet(pose)
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
+	_reserve_search(screen)
 	Callable(owned, str(pose[3])).call(chrome, vp, fonts, LeagueView.build(screen), screen.hints)
+	LeagueExtra.release()
 	chrome.end()
+	screen.search.settle()
+
+
+static func _reserve_search(screen: LeagueScreen) -> void:
+	if screen.has_search():
+		LeagueExtra.reserve(Callable(screen.search, "lanes"))
+	else:
+		LeagueExtra.release()
