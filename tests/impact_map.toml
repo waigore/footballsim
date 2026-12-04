@@ -1416,6 +1416,17 @@ suites = [
   "test_match_report_fuzz.gd",
 ]
 
+# The roundup's line formatter (#935): the result lines, the wiki text and the
+# report and calendar sheets that print them. Narrower than the league group,
+# which would put a wording edit over the tier-1 budget.
+[domains.roundup_lines]
+suites = [
+  "test_ui_result_lines.gd",
+  "test_ui_wiki_text.gd",
+  "test_league_sheets.gd",
+  "test_league_season.gd",
+]
+
 # The market's league surfaces (#452/#453): their own sheets, the navigation
 # they add to, and the pages that read their lists. Ahead of the league/wiki
 # rules so a market UI edit rides the narrow market_ui domain.
@@ -4997,6 +5008,12 @@ domain = "league_ui"
 [[rules]]
 match = "scripts/ui/league_goal_doors.gd*"
 domain = "goal_clips"
+
+# The roundup line formatter (#935). Ahead of the league_*.gd* catch-all so a
+# wording edit runs the result-line suites, not the forty-suite league group.
+[[rules]]
+match = "scripts/ui/league_roundup.gd*"
+domain = "roundup_lines"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"

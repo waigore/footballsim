@@ -89,6 +89,19 @@ func test_goal_clip_writer_stays_off_the_league_catch_all() -> void:
 		"a goal-clip writer edit rode the season engine: %s" % JSON.stringify(suites))
 
 
+func test_the_roundup_formatter_stays_off_the_league_catch_all() -> void:
+	var suites := _lines(_selection("scripts/ui/league_roundup.gd"))
+	assert_true(suites.has("tests/test_ui_result_lines.gd"),
+		"a roundup edit lost the result-line suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_sheets.gd"),
+		"a roundup edit lost the sheet suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 6,
+		"a roundup edit expanded to %d suites; the formatter must stay on "
+		% suites.size() + "roundup_lines so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_europe.gd"),
+		"a roundup edit rode the league group: %s" % JSON.stringify(suites))
+
+
 func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
 	assert_true(suites.has("tests/test_wiki_player_log.gd"),
