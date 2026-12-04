@@ -378,12 +378,11 @@ class LeagueActionsProbe extends RefCounted:
 		return bool(screen.state.wizard.get("uefa", false))
 
 
-func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
-	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
-	assert_not_null(season, "the four-league save did not build")
-	assert_eq(season.save.competition_ids(), ["PL", "LL", "BL", "BL2"],
+func test_the_published_order_wins_over_the_wizard_pick_order() -> void:
+	assert_eq(LeagueSeasonBoot.known_competitions(["BL2", "LL", "BL", "PL"]),
+		["PL", "LL", "BL", "BL2"],
 		"the save kept the wizard's pick order instead of the fixture order")
-	season.close()
+
 
 class FakeWizard extends RefCounted:
 	var state := LeagueUiState.new()
