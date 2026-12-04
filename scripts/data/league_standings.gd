@@ -180,12 +180,11 @@ func table(competition_id: String = "") -> Array:
 	var rows: Array = []
 	if competition_id == "":
 		rows = PLDatabase.rows(
-			sql + " ORDER BY t.competition_id, t.points DESC, (t.gf - t.ga) DESC, "
-			+ "t.gf DESC, c.name ASC;")
+			sql + " ORDER BY t.competition_id, " + _order("") + ";")
 	else:
 		rows = PLDatabase.rows(
-			sql + " WHERE t.competition_id = ? ORDER BY t.points DESC, (t.gf - t.ga) DESC, "
-			+ "t.gf DESC, c.name ASC;", [competition_id])
+			sql + " WHERE t.competition_id = ? ORDER BY " + _order(competition_id) + ";",
+			[competition_id])
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -195,3 +194,16 @@ func table(competition_id: String = "") -> Array:
 		rows[i]["position"] = place
 		rows[i]["filial"] = str(rows[i].get("club_reserve_of", "")) != ""
 	return rows
+
+
+static func _order(competition_id: String) -> String:
+	if competition_id != "" and wins_before_gd(competition_id):
+		return "t.points DESC, t.won DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC"
+	return "t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC"
+
+
+static func wins_before_gd(competition_id: String) -> bool:
+	var save := LeagueSave.current
+	if save != null:
+		return bool(save.rules_for(competition_id).get("wins_before_gd", false))
+	return bool(LeagueRules.template(competition_id).get("wins_before_gd", false))

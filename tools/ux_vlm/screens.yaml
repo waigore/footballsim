@@ -308,6 +308,18 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-conmebol
+  title: CONMEBOL
+  kind: browse
+  scripts:
+  - scripts/ui/league_conmebol_sheet.gd
+  - scripts/ui/league_conmebol_view.gd
+  - scripts/ui/league_conmebol_actions.gd
+  - scripts/ui/league_europe_body.gd
+  - scripts/ui/europe_chrome_parts.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
 - id: league-cups
   title: Domestic cups
   kind: browse

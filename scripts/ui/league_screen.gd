@@ -32,6 +32,9 @@ const MODE_EUROPE := "europe"
 const MODE_EUROPE_STAGE := "europe_stage"
 const MODE_EUROPE_DRAW := "europe_draw"
 
+const MODE_CONMEBOL := "conmebol"
+const MODE_CONMEBOL_STAGE := "conmebol_stage"
+
 const MODE_CUPS := "cups"
 const MODE_CUP := "cup"
 const MODE_BRACKET := "bracket"
@@ -105,6 +108,7 @@ var sheet_interest := LeagueInterestSheet.new()
 var sheet_europe := LeagueEuropeSheet.new()
 var sheet_europe_stage := LeagueEuropeStage.new()
 var sheet_europe_draw := LeagueEuropeDraw.new()
+var sheet_conmebol := LeagueConmebolSheet.new()
 
 var sheet_cups := LeagueCupsSheet.new()
 var sheet_cup := LeagueCupSheet.new()

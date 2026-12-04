@@ -51,17 +51,33 @@ static func toggle_cups(screen: Object, country: String) -> void:
 
 
 static func toggle_uefa(screen: Object) -> void:
-	if not uefa_live(screen):
+	_toggle_continental(screen, "uefa", "europe")
+
+
+static func toggle_conmebol(screen: Object) -> void:
+	_toggle_continental(screen, "conmebol", "south_america")
+
+
+static func _toggle_continental(screen: Object, key: String, region_id: String) -> void:
+	if not continental_live(screen, region_id):
 		return
-	screen.state.wizard["uefa"] = not bool(screen.state.wizard.get("uefa", false))
+	screen.state.wizard[key] = not bool(screen.state.wizard.get(key, false))
 	screen.refresh()
 
 
 static func uefa_live(screen: Object) -> bool:
-	if not LeagueEurope.available():
+	return continental_live(screen, "europe")
+
+
+static func conmebol_live(screen: Object) -> bool:
+	return continental_live(screen, "south_america")
+
+
+static func continental_live(screen: Object, region_id: String) -> bool:
+	if region_id == "europe" and not LeagueEurope.available():
 		return false
 	var floors := floors_of(screen)
-	for country in LeagueRegions.countries_in("europe"):
+	for country in LeagueRegions.countries_in(region_id):
 		if str(floors.get(country, LeagueFloors.OFF)) != LeagueFloors.OFF:
 			return true
 	return false
@@ -94,17 +110,65 @@ static func competitions_of(screen: Object) -> Array:
 
 
 static func _apply(screen: Object, floors: Dictionary) -> void:
-	var was_live := uefa_live(screen)
+	var was_uefa := uefa_live(screen)
+	var was_conmebol := conmebol_live(screen)
 	screen.state.wizard["floors"] = floors
 	screen.state.wizard["competitions"] = LeagueFloors.floor_set(floors)
 	screen.state.wizard["floor_open"] = ""
 	if not uefa_live(screen):
 		screen.state.wizard["uefa"] = false
-	elif not was_live:
-		screen.state.wizard["uefa"] = uefa_default()
+	elif not was_uefa:
+		screen.state.wizard["uefa"] = continental_default("europe")
+	if not conmebol_live(screen):
+		screen.state.wizard["conmebol"] = false
+	elif not was_conmebol:
+		screen.state.wizard["conmebol"] = continental_default("south_america")
+	if not bool(screen.state.wizard.get("season_start_override", false)):
+		screen.state.wizard["season_start"] = default_start(floors)
 	screen.refresh()
 
 
 static func uefa_default() -> bool:
-	var continental := LeagueRegions.continental("europe")
+	return continental_default("europe")
+
+
+static func continental_default(region_id: String) -> bool:
+	var continental := LeagueRegions.continental(region_id)
 	return bool(continental.get("default_on", true))
+
+
+static func default_start(floors: Dictionary) -> String:
+	var europe := _tiers_in(floors, "europe")
+	var south := _tiers_in(floors, "south_america")
+	return "south_america" if south > europe else "europe"
+
+
+static func _tiers_in(floors: Dictionary, region_id: String) -> int:
+	var total := 0
+	for country in LeagueRegions.countries_in(region_id):
+		var floor_id := str(floors.get(country, LeagueFloors.OFF))
+		if floor_id == LeagueFloors.OFF:
+			continue
+		var depth := LeagueTiers.tier_of(floor_id)
+		total += depth + 1
+	return total
+
+
+static func set_season_start(screen: Object, start: String) -> void:
+	if start != "europe" and start != "south_america":
+		return
+	screen.state.wizard["season_start"] = start
+	screen.state.wizard["season_start_override"] = true
+	screen.refresh()
+
+
+static func season_start_default(screen: Object) -> String:
+	return default_start(floors_of(screen))
+
+
+static func season_start_label(screen: Object) -> String:
+	var wizard: Dictionary = screen.state.wizard
+	if not bool(wizard.get("season_start_override", false)):
+		return "DEFAULT: %s" % ("SOUTH AMERICA" if season_start_default(screen) == "south_america"
+			else "EUROPE")
+	return "CUSTOM OVERRIDE"

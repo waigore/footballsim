@@ -779,6 +779,10 @@ jobs:
             checker: tools/check_added_time_constraints.py
           - domain: stamina
             checker: tools/check_stamina_constraints.py
+          - domain: uefa_access
+            checker: tools/check_uefa_access_constraints.py
+          - domain: conmebol_access
+            checker: tools/check_conmebol_access_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
