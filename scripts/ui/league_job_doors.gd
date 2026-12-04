@@ -22,6 +22,12 @@ static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("jpromote:"):
 		_act(screen, JobDoors.promote(_save(screen), id.substr(9), _date(screen)))
 		return true
+	if id.begins_with("jpick:"):
+		screen.job_pick_club = id.substr(6)
+		screen.state.job_query = ""
+		LeagueDoors.go(screen, screen.MODE_JOB_PICK)
+		screen.refresh()
+		return true
 	if id.begins_with("jappoint:"):
 		var parts := _pair(id.substr(9))
 		_act(screen, JobDoors.appoint(_save(screen), str(parts[0]), str(parts[1]),

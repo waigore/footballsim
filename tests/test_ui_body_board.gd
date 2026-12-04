@@ -221,6 +221,48 @@ func test_a_frozen_body_answers_no_door() -> void:
 	body.free()
 
 
+func test_the_pick_sheet_settles_its_filter_and_appoint_rows() -> void:
+	var view := {
+		"date": DATE, "touch": false, "club_id": "ENG-DUMMY", "club_name": "Dummy FC",
+		"query": "",
+		"shortlist": [{"manager_id": "MGR-1", "name": "A. One", "fit": 0.9, "blocked": false}],
+		"unemployed": [{"manager_id": "MGR-2", "name": "B. Two", "line": "REP 60"}],
+		"employed": [{"manager_id": "MGR-3", "name": "C. Three", "club_id": "ENG-X",
+			"club_name": "Ex FC"}],
+	}
+	var vp := Vector2(1280, 800)
+	var sheet := LeagueJobPickSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var kinds := _market_row_kinds(items)
+	assert_true(kinds.has("field"), "the picker lost its filter item")
+	assert_true(kinds.has("market_row"), "the picker lost its rows")
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var rows := 0
+	var filter := false
+	var appoints := 0
+	for child in board.get_children():
+		if child is SheetRow and (child as Control).visible:
+			var left_leaf := (child as Control).get_node("Left") as Label
+			if left_leaf != null and left_leaf.visible \
+					and left_leaf.text.begins_with("C. Three"):
+				rows += 1
+		if child is Panel and (child as Panel).visible and child.name.begins_with("Field"):
+			filter = true
+	var left := ""
+	for item in items:
+		if str(item.get("id", "")).begins_with("jappoint:"):
+			appoints += 1
+		if str(item.get("kind", "")) == "market_row":
+			left = str((item.get("row", {}) as Dictionary).get("headline", ""))
+	assert_true(filter, "the picker drew no filter field")
+	assert_gte(rows, 1, "the picker drew no employed row")
+	assert_gte(appoints, 3, "the picker offered too few APPOINT doors")
+	assert_ne(left, "", "the picker lost its row headlines")
+	board.queue_free()
+
+
 func test_a_sheet_row_places_its_two_leaves() -> void:
 	var row := SheetRow.new()
 	add_child(row)

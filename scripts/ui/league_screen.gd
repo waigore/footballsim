@@ -42,6 +42,7 @@ const MODE_NEWS := "news"
 
 const MODE_JOBS := "jobs"
 const MODE_JOB := "job"
+const MODE_JOB_PICK := "job_pick"
 
 
 var ui_scale := 1.0
@@ -117,7 +118,9 @@ var market_view := ""
 
 var sheet_jobs := LeagueJobsSheet.new()
 var sheet_job := LeagueJobSheet.new()
+var sheet_job_pick := LeagueJobPickSheet.new()
 var job_id := ""
+var job_pick_club := ""
 
 var nav := LeagueNavStack.new()
 
