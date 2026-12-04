@@ -129,7 +129,8 @@ func _shipped_counts(competition_id: String) -> Dictionary:
 func _bound_counts(bundle: Dictionary) -> Dictionary:
 	var out := {}
 	for iso in bundle.keys():
-		for round_id in (bundle[iso] as Dictionary).keys():
-			var row: Dictionary = (bundle[iso] as Dictionary)[round_id]
-			out[str(round_id)] = int(out.get(str(round_id), 0)) + int(row["slots"])
+		for key in (bundle[iso] as Dictionary).keys():
+			var row: Dictionary = (bundle[iso] as Dictionary)[key]
+			var round_id := str(row.get("round", ""))
+			out[round_id] = int(out.get(round_id, 0)) + int(row["slots"])
 	return out
