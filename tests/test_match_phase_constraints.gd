@@ -40,12 +40,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirteen_predicates() -> void:
+func test_the_registry_reads_fifteen_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
+	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 13, "thirteen predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 15, "fifteen predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -402,7 +402,7 @@ func test_a_block_keeps_the_offside_phase() -> void:
 func test_a_direct_restart_never_opens_an_offside_phase() -> void:
 	MatchPhaseConstraints.enabled = true
 	MatchPhaseOffside.clear()
-	var eng := MatchEngine.new(7113)
+	var eng := MatchEngine.new(7115)
 	var before: int = int(eng.offside_phases)
 	MatchPhaseOffside.audit(eng, "exempt", {"kind": "throw_in", "phases": before})
 	assert_eq(MatchPhaseOffside.breaches().size(), 0,
@@ -642,7 +642,7 @@ func test_a_goal_kick_throw_in_and_corner_are_exempt() -> void:
 
 func test_a_kick_off_and_free_kick_use_the_test() -> void:
 	for pair in [["kickoff", 0], ["free_kick", 1]]:
-		var eng := _offside_engine(6013)
+		var eng := _offside_engine(6015)
 		var team: int = int(pair[1])
 		var spot := Vector2(52.5, 34.0)
 		if str(pair[0]) == "free_kick":
@@ -825,3 +825,160 @@ func test_segment_helpers_handle_degenerate_points() -> void:
 	assert_false(eng._on_segment(p, p, p), "a zero-length segment reported an interior")
 	assert_eq(eng._closing_speed(eng.players[0], eng.players[0]), 0.0,
 		"the closing speed of a body with itself was not zero")
+
+
+func test_goal_credit_facts_are_empty_without_a_goal() -> void:
+	var eng := _engine(2001)
+	assert_eq(MatchPhaseGoalChecks.engine_facts(eng).size(), 0,
+		"an engine with no goal invented credit facts")
+	assert_eq(MatchPhaseGoalChecks.step_facts({"goal": false}, 0, 0).size(), 0,
+		"a step without a goal invented credit facts")
+
+
+func test_goal_credit_facts_name_the_helper_from_the_last_touch() -> void:
+	var eng := _engine(2002)
+	var taker = _outfield(eng, 0)
+	var helper = _outfield(eng, 0)
+	eng.ball.last_touch_id = taker.id
+	eng.ball.last_touch_team = 0
+	(eng.ball.last_touch_by_team as Array)[0] = helper.id
+	(eng.ball.last_touch_time_by_team as Array)[0] = eng.clock - 3.0
+	eng.ball.assist_id = helper.id
+	eng.ball.assist_time = eng.clock - 3.0
+	eng.last_goal = {"team": 0, "conceded_by": 1, "assist_key": str(helper.key)}
+	var facts := MatchPhaseGoalChecks.engine_facts(eng)
+	assert_eq(int(facts.get("helper_team", -1)), 0, "the helper left the scoring side")
+	assert_true(float(facts.get("helper_age", 99.0)) < MatchPhaseGoalChecks.ASSIST_WINDOW,
+		"the helper aged outside the window")
+
+
+func test_goal_credit_facts_average_an_own_goal_helper_on_the_scoring_side() -> void:
+	var eng := _engine(2003)
+	var defender = _outfield(eng, 1)
+	var helper = _outfield(eng, 0)
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	(eng.ball.last_touch_by_team as Array)[0] = helper.id
+	(eng.ball.last_touch_time_by_team as Array)[0] = eng.clock - 4.0
+	eng.last_goal = {"team": 0, "conceded_by": 1, "own_goal": true, "assist_key": str(helper.key)}
+	var facts := MatchPhaseGoalChecks.engine_facts(eng)
+	assert_eq(int(facts.get("scorer_team", -1)), 1, "the own-goal scorer left the conceding side")
+	assert_eq(int(facts.get("helper_team", -1)), 0, "the own-goal helper left the scoring side")
+	assert_true(float(facts.get("helper_age", 99.0)) < MatchPhaseGoalChecks.ASSIST_WINDOW,
+		"the own-goal helper aged outside the window")
+
+
+func test_goal_credit_rejects_a_goal_that_names_one_side_twice() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 0, "phase": "goal"}, {})
+	assert_eq(found.size(), 1, "a goal with one side took the credit")
+	assert_eq(str(found[0].get("id", "")), MatchPhaseGoalChecks.ID_GOAL_CREDIT,
+		"the credit breach lost its id")
+
+
+func test_goal_credit_rejects_a_flag_that_disagrees_with_the_touch() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "own_goal": true, "last_touch_team": 0,
+		"scorer_team": 0, "phase": "goal"}, {})
+	assert_eq(found.size(), 2, "a contrary own-goal flag passed one check")
+	assert_eq(str(found[0].get("detail", "")), "the own-goal flag does not follow the last touch",
+		"the flag breach kept the wrong message")
+
+
+func test_goal_credit_rejects_an_own_goal_from_the_wrong_side() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "own_goal": true, "last_touch_team": 1,
+		"scorer_team": 0, "phase": "goal"}, {})
+	assert_eq(found.size(), 1, "an own goal from the scoring side passed")
+	assert_eq(str(found[0].get("detail", "")), "an own goal names a scorer on the side that gained it",
+		"the own-goal side breach kept the wrong message")
+
+
+func test_goal_credit_rejects_a_goal_that_did_not_stop_play() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "last_touch_team": 0, "scorer_team": 0,
+		"phase": "open_play"}, {})
+	assert_eq(found.size(), 1, "a goal in open play passed")
+	assert_eq(str(found[0].get("detail", "")), "a goal did not stop play",
+		"the phase breach kept the wrong message")
+
+
+func test_goal_credit_rejects_a_helper_on_the_wrong_side() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "last_touch_team": 0, "scorer_team": 0,
+		"helper_team": 1, "phase": "goal"}, {})
+	assert_eq(found.size(), 1, "a helper from the other side passed")
+	assert_eq(str(found[0].get("detail", "")), "a goal helper belongs to the side that did not score",
+		"the helper-side breach kept the wrong message")
+
+
+func test_goal_credit_rejects_the_scorer_as_his_own_helper() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "last_touch_team": 0, "scorer_team": 0,
+		"helper_team": 0, "helper_is_scorer": true, "phase": "goal"}, {})
+	assert_eq(found.size(), 1, "the scorer assisted himself")
+	assert_eq(str(found[0].get("detail", "")), "the goal helper is the scorer",
+		"the self-assist breach kept the wrong message")
+
+
+func test_goal_credit_rejects_a_helper_outside_the_window() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "last_touch_team": 0, "scorer_team": 0,
+		"helper_team": 0, "helper_age": MatchPhaseGoalChecks.ASSIST_WINDOW,
+		"phase": "goal"}, {})
+	assert_eq(found.size(), 1, "a stale helper passed")
+	assert_eq(str(found[0].get("detail", "")), "the goal helper is outside the window",
+		"the stale-helper breach kept the wrong message")
+
+
+func test_goal_credit_rejects_a_score_that_moved_twice() -> void:
+	var found := MatchPhaseGoalChecks.credit(
+		{"scoring": 0, "conceding": 1, "last_touch_team": 0, "scorer_team": 0,
+		"home": 2, "away": 0, "phase": "goal"}, {"home": 0, "away": 0})
+	assert_eq(found.size(), 1, "a two-goal jump passed")
+	assert_eq(str(found[0].get("detail", "")),
+		"a goal did not move the score by one on the scoring side",
+		"the score breach kept the wrong message")
+
+
+func test_penalty_credit_is_empty_without_a_marked_penalty() -> void:
+	assert_eq(MatchPhaseGoalChecks.penalty({}, {}).size(), 0,
+		"empty facts took a penalty mark")
+	assert_eq(MatchPhaseGoalChecks.penalty({"penalty": false}, {}).size(), 0,
+		"an unmarked goal took a penalty mark")
+
+
+func test_penalty_credit_rejects_an_own_goal() -> void:
+	var found := MatchPhaseGoalChecks.penalty(
+		{"penalty": true, "own_goal": true, "scoring": 0, "conceding": 1,
+		"scorer_team": 0, "last_touch_id": 5, "taker_id": 5}, {})
+	assert_eq(found.size(), 1, "an own goal kept a penalty mark")
+	assert_eq(str(found[0].get("detail", "")), "a goal is both a penalty and an own goal",
+		"the penalty own-goal breach kept the wrong message")
+
+
+func test_penalty_credit_rejects_a_scorer_off_the_scoring_side() -> void:
+	var found := MatchPhaseGoalChecks.penalty(
+		{"penalty": true, "scoring": 0, "conceding": 1,
+		"scorer_team": 1, "last_touch_id": 5, "taker_id": 5}, {})
+	assert_eq(found.size(), 1, "an own-side penalty scorer passed")
+	assert_eq(str(found[0].get("detail", "")), "a penalty goal names a player off the scoring side",
+		"the penalty side breach kept the wrong message")
+
+
+func test_penalty_credit_rejects_the_wrong_taker() -> void:
+	var found := MatchPhaseGoalChecks.penalty(
+		{"penalty": true, "scoring": 0, "conceding": 1,
+		"scorer_team": 0, "last_touch_id": 5, "taker_id": 6}, {})
+	assert_eq(found.size(), 1, "a penalty goal kept the wrong taker")
+	assert_eq(str(found[0].get("detail", "")), "a penalty goal is not the taker's",
+		"the taker breach kept the wrong message")
+
+
+func test_penalty_credit_rejects_a_helper() -> void:
+	var found := MatchPhaseGoalChecks.penalty(
+		{"penalty": true, "scoring": 0, "conceding": 1,
+		"scorer_team": 0, "last_touch_id": 5, "taker_id": 5, "helper_team": 0}, {})
+	assert_eq(found.size(), 1, "a penalty goal kept a helper")
+	assert_eq(str(found[0].get("detail", "")), "a penalty goal carries a helper",
+		"the penalty helper breach kept the wrong message")

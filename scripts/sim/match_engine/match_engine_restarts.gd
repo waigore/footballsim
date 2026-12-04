@@ -21,6 +21,7 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	ball.spin = 0.0
 	ball.planned_goal = false
 	ball.pos = pos
+	_forget_touches()
 	offside_phase_team = -1
 	offside_active = false
 	for q in players:
@@ -184,6 +185,7 @@ func _execute_restart() -> void:
 	ball.owner_id = taker.id
 	ball.last_touch_id = taker.id
 	ball.last_touch_team = team
+	_note_touch(taker)
 	phase = "play"
 	possession_team = team
 	possession_loose = false

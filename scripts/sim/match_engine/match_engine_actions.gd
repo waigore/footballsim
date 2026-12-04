@@ -16,8 +16,7 @@ func _try_control(p, d: float) -> void:
 			_vlog("MISCONTROL %s (speed %.1f chance %.2f)" % [p.name, speed, chance])
 		var ang = rng.randf_range(-1.2, 1.2)
 		ball.vel = (p.facing.rotated(ang) * rng.randf_range(2.0, 5.0))
-		ball.last_touch_id = p.id
-		ball.last_touch_team = p.team
+		_note_touch(p)
 		p.cooldown = 0.25
 		return
 	_claim_ball(p)
@@ -52,8 +51,7 @@ func _claim_ball(p) -> void:
 	ball.z = 0.0
 	ball.vz = 0.0
 	ball.spin = 0.0
-	ball.last_touch_id = p.id
-	ball.last_touch_team = p.team
+	_note_touch(p)
 	ball.planned_goal = false
 	p.has_ball = true
 	p.action_t = maxf(p.action_t, 0.14)
@@ -87,12 +85,10 @@ func _gk_claim(gk, d: float) -> void:
 		ball.vel = Vector2.ZERO
 		ball.z = 0.0
 		ball.vz = 0.0
-		ball.last_touch_id = gk.id
-		ball.last_touch_team = gk.team
 		ball.shot_team = -1
 		ball.assist_id = -1
 		gk.has_ball = true
-		ball.last_touch_time = clock
+		_note_touch(gk)
 		ball.planned_goal = false
 		if was_shot:
 			ball.shot_saved = true

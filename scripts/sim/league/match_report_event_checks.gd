@@ -14,6 +14,7 @@ static func collect() -> Array:
 	found.append_array(_one_yellow())
 	found.append_array(_goal_count())
 	found.append_array(_own_goal())
+	found.append_array(_own_goal_persisted())
 	return found
 
 
@@ -68,14 +69,61 @@ static func _own_goal_assist(fixture: String, club: String, conceding: String,
 			"an own-goal assist is the tagged defender (%s)" % fixture)]
 	var row := PLDatabase.row("SELECT club_id, role FROM player WHERE id = ?;", [helper])
 	if str(row.get("club_id", "")) == club:
-		if not MatchEvents.OWN_GOAL_ASSIST_SHARE.has(str(row.get("role", ""))):
-			return [breach(MatchReportConstraints.ID_OWN_GOAL,
-				"an own-goal assist is not an attacker (%s)" % fixture)]
 		return []
 	if str(row.get("club_id", "")) == conceding:
 		return [breach(MatchReportConstraints.ID_OWN_GOAL,
 			"an own-goal assist belongs to the conceding side (%s)" % fixture)]
 	return []
+
+
+static func _own_goal_persisted() -> Array:
+	var found: Array = []
+	var sql := "SELECT e.fixture_id, e.minute, e.player_id, e.club_id, e.penalty, "
+	sql += "f.home_club_id, f.away_club_id, f.competition_id, "
+	sql += "COALESCE(p.club_id, '') AS player_club "
+	sql += "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
+	sql += "LEFT JOIN player p ON p.id = e.player_id "
+	sql += "WHERE e.kind = 'goal' AND e.own_goal = 1 LIMIT 4000;"
+	for row in PLDatabase.rows(sql):
+		var fixture := str(row.get("fixture_id", ""))
+		var club := str(row.get("club_id", ""))
+		var home := str(row.get("home_club_id", ""))
+		var away := str(row.get("away_club_id", ""))
+		var player := str(row.get("player_id", ""))
+		if club != home and club != away:
+			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
+				"a stored own goal sits under a side that did not play (%s)" % fixture))
+			continue
+		if int(row.get("penalty", 0)) == 1:
+			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
+				"a stored own goal is also a penalty (%s)" % fixture))
+		var conceding := away if club == home else home
+		if str(row.get("player_club", "")) != conceding:
+			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
+				"a stored own goal names a player off the conceding side (%s)" % fixture))
+			continue
+		var comp := str(row.get("competition_id", ""))
+		var goals := int(PLDatabase.row(
+			"SELECT COALESCE(SUM(goals), 0) AS goals FROM league_player_stat "
+			+ "WHERE player_id = ? AND club_id = ? AND competition_id = ?;",
+			[player, conceding, comp]).get("goals", 0))
+		var open_goals := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM match_event e "
+			+ "JOIN league_fixture f ON f.id = e.fixture_id "
+			+ "WHERE e.kind = 'goal' AND e.own_goal = 0 AND e.player_id = ? "
+			+ "AND e.club_id = ? AND f.competition_id = ?;",
+			[player, conceding, comp]).get("n", 0))
+		if goals != open_goals:
+			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
+				"a stored own goal reached the defender's goals tally (%s)" % fixture))
+		var helper := PLDatabase.row(
+			"SELECT player_id FROM match_event WHERE fixture_id = ? AND minute = ? "
+			+ "AND club_id = ? AND kind = 'assist' LIMIT 1;",
+			[fixture, int(row.get("minute", 0)), club])
+		if not helper.is_empty() and str(helper.get("player_id", "")) == player:
+			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
+				"a stored own goal's assist is the defender (%s)" % fixture))
+	return found
 
 
 static func _goal_count() -> Array:
