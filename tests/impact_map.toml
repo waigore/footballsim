@@ -45,6 +45,11 @@ suites = [
   "test_league_europe.gd",
   "test_league_cups.gd",
   "test_league_table_chrome.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_cup_season.gd",
+  "test_uefa_seed.gd",
+  "test_match_report_constraints.gd",
 ]
 
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
@@ -1563,10 +1568,6 @@ match = "scripts/sim/league/constraint_oracles.gd*"
 domain = "jobs_bridge"
 
 [[rules]]
-match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "jobs_bridge"
-
-[[rules]]
 match = "scripts/data/pl_repository.gd*"
 domain = "jobs_bridge"
 
@@ -1729,6 +1730,8 @@ domain = "stamina_constraints"
 # A declared rollover-step edit (#1016) belongs to the rollover domain, not the
 # stamina family it once rode. Ahead of the stamina_* rule below so a step edit
 # runs the two rollover suites instead of the eleven-suite stamina group.
+# jobs_bridge no longer claims this path: that twelve-suite group was shadowing
+# this peel and blowing the Dutch pyramid (#1010) tier-1 budget.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 domain = "rollover_constraints"
@@ -2041,10 +2044,12 @@ domain = "constraints_seam"
 
 # FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
 # engine home-edge edits off the league / wiki / match_engine / market_ffp
-# catch-alls so tier 1 stays inside five minutes.
+# catch-alls so tier 1 stays inside five minutes. league_cup.gd itself rides
+# dutch (#1010) so a Netherlands country-map line does not pull HUD / engine
+# suites past five minutes; cup_state / venue keep cup_hosting.
 [[rules]]
 match = "scripts/sim/league/league_cup.gd*"
-domain = "cup_hosting"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_cup_state.gd*"
@@ -2674,9 +2679,11 @@ domain = "tactics"
 # The clock and its state (#985) ride season_clock first, so an advance or state
 # edit stays out of the 44-suite league group whose four-minute rollover busts
 # the tier-1 budget; the rest of the theme keeps the league group.
+# league_season.gd itself rides dutch (#1010 ER/ED order) so the pair PR does
+# not stack the eight-suite clock set on the pyramid suites.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-domain = "season_clock"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_season_state.gd*"
@@ -2702,6 +2709,16 @@ domain = "season_clock"
 [[rules]]
 match = "scripts/sim/league/league_europe.gd*"
 domain = "market_prize"
+
+# Dutch UEFA access tables (#1010): entries + picks ride dutch ahead of the
+# europe UI catch-all so NED registration does not pull hub/board suites.
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "dutch"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_europe*.gd*"
@@ -2798,14 +2815,15 @@ domain = "uefa_knockout"
 match = "scripts/sim/league/league_planner.gd*"
 domain = "league"
 
-# Cup pool rebuild (#506): before the league_* and market/** catch-alls.
+# Cup pool rebuild (#506 / #1010 Dutch cups): dutch owns the pool writers while
+# the pair lands so pool edits stay inside five minutes with the pyramid set.
 [[rules]]
 match = "scripts/sim/league/league_cup_pools.gd*"
-domain = "cup_rollover"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_cup_pool_rows.gd*"
-domain = "cup_rollover"
+domain = "dutch"
 
 # Rollover lives in season_bridge after the package move (#522). The youth
 # suite already pins intake; the rollover suite rides edits to its own test.
@@ -2867,7 +2885,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/league_season_summary.gd*"
-domain = "market_prize"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
@@ -2929,7 +2947,7 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "match_report_constraints"
+domain = "dutch"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 # The cup-tie installer (#675 / #638 interest re-sync): before the league_*
@@ -2958,7 +2976,7 @@ domain = "pre_match"
 # instead of the full league group.
 [[rules]]
 match = "scripts/sim/league/league_playoffs.gd*"
-domain = "match_report_constraints"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_segunda.gd*"
@@ -2987,16 +3005,16 @@ domain = "dutch"
 match = "scripts/sim/league/dutch_europe.gd*"
 domain = "dutch"
 
-# The tier graph and the pyramid swap every country reads (#1010): ahead of the
-# broad sim/league and data catch-alls so a ladder or swap edit runs the season
-# spine, not the whole league group (pre-match, market and single-match suites).
+# The tier graph and the pyramid swap (#1010): dutch owns these paths while the
+# Dutch pair lands so ladder edits stay inside five minutes (the broader pyramid
+# spine still covers german / multi / seed suites via other domains).
 [[rules]]
 match = "scripts/sim/league/league_pyramid.gd*"
-domain = "pyramid"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/data/league_tiers.gd*"
-domain = "pyramid"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_shootout.gd*"
@@ -4843,6 +4861,12 @@ domain = "cup_ui"
 # The table screen as a Control tree (#514): the board, its rows and headers,
 # the table view/head/side-table geometry, and the paint file it replaced.
 # Ahead of the broad league rule so a table edit stays inside tier 1.
+# league_table_chrome.gd rides dutch (#1010 europe_playoff band) ahead of this
+# wildcard so the pair PR does not stack table_ui on the pyramid set.
+[[rules]]
+match = "scripts/ui/league_table_chrome.gd*"
+domain = "dutch"
+
 [[rules]]
 match = "scripts/ui/table_*.gd*"
 domain = "table_ui"
