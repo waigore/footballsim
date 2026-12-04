@@ -26,9 +26,15 @@ class FakeScreen extends RefCounted:
 	const MODE_LOAD := LeagueScreen.MODE_LOAD
 	const MODE_CUP_DRAW := LeagueScreen.MODE_CUP_DRAW
 	const MODE_HUB := LeagueScreen.MODE_HUB
+	const MODE_SYSTEM := LeagueScreen.MODE_SYSTEM
+	const MODE_INTEREST := LeagueScreen.MODE_INTEREST
+	const MODE_STATS := LeagueScreen.MODE_STATS
+	const MODE_REPORT := LeagueScreen.MODE_REPORT
+	var sheet_job_pick := LeagueJobPickSheet.new()
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_JOBS
 	var touch := false
+	var ui_scale := 1.0
 	var job_id := ""
 	var job_pick_club := ""
 	var job_view := ""
@@ -47,6 +53,10 @@ class FakeScreen extends RefCounted:
 	func _init(owner: LeagueSeason) -> void:
 		season = owner
 		pages = self
+	func design_vp() -> Vector2:
+		return Vector2(1600, 900)
+	func current_view() -> Dictionary:
+		return JobView.pick(self)
 	func refresh() -> void:
 		refreshes += 1
 	func push_page() -> void:
@@ -178,6 +188,44 @@ func test_the_rumour_rows_offer_a_one_tap_appoint() -> void:
 		"the rumour APPOINT door lost its press")
 	assert_eq(str(JobSeat.row(club_id).get("manager_id", "")), sacked,
 		"the one-tap APPOINT did not seat the sacked man")
+
+
+func test_the_picker_filter_takes_focus_and_text() -> void:
+	var season := _fresh("picker_focus")
+	var fake := _fake(season)
+	var club_id := _club(season, 16)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	fake.mode = LeagueScreen.MODE_JOB_PICK
+	fake.job_pick_club = club_id
+	var rect := LeagueFieldFocus.field_rect(fake, LeagueFieldFocus.JOB_FILTER)
+	assert_gt(rect.size.y, 0.0, "the picker filter has no rect to take focus on")
+	LeagueFieldFocus.press(fake, LeagueFieldFocus.JOB_FILTER)
+	assert_eq(str(fake.focus.kind), LeagueFieldFocus.JOB_FILTER,
+		"the filter did not take focus")
+	assert_true(LeagueDoors.text_key(fake, 0, "A".unicode_at(0)),
+		"the picker did not take a typed letter")
+	assert_eq(fake.state.job_query, "a", "the typed letter did not reach the filter")
+	assert_true(LeagueDoors.key(fake, KEY_BACKSPACE),
+		"the picker did not take a backspace")
+	assert_eq(fake.state.job_query, "", "the backspace did not reach the filter")
+	fake.mode = LeagueScreen.MODE_JOBS
+	assert_eq(LeagueFieldFocus.field_rect(fake, LeagueFieldFocus.JOB_FILTER), Rect2(),
+		"the filter kept a rect outside the picker")
+
+
+func test_the_picker_survives_a_nav_snapshot() -> void:
+	var season := _fresh("picker_nav")
+	var fake := _fake(season)
+	var club_id := _club(season, 17)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	fake.job_pick_club = club_id
+	fake.state.job_query = "abc"
+	var entry := LeagueNavStack.snapshot(fake)
+	fake.job_pick_club = ""
+	fake.state.job_query = ""
+	LeagueNavStack.restore(fake, entry)
+	assert_eq(fake.job_pick_club, club_id, "BACK forgot the picker's club")
+	assert_eq(fake.state.job_query, "abc", "BACK forgot the picker's filter")
 
 
 func test_the_picker_lists_pool_shortlist_and_employed_and_filters() -> void:
