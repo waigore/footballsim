@@ -2,6 +2,20 @@ class_name LeagueSaveDoors
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("open:"):
+		open_save(screen, id.substr(5))
+		return true
+	if id.begins_with("delete:"):
+		screen.delete.ask_from(screen.state.saves, id.substr(7))
+		screen.refresh()
+		return true
+	if id == "season:new":
+		start_season(screen)
+		return true
+	return false
+
+
 static func start_season(screen: Object) -> void:
 	if screen.season == null:
 		return

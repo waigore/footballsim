@@ -2,6 +2,40 @@ class_name LeagueWizardActions
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("wfloor:"):
+		open_floor(screen, id.substr(7))
+		return true
+	if id.begins_with("wpick:"):
+		_floor_pick(screen, id.substr(6))
+		return true
+	if id == "wlist:close":
+		close_floor(screen)
+		return true
+	if id == "wuefa":
+		toggle_uefa(screen)
+		return true
+	if id.begins_with("wcups:"):
+		toggle_cups(screen, id.substr(6))
+		return true
+	if id.begins_with("mode:"):
+		screen.state.wizard["calendar_mode"] = id.substr(5)
+		screen.refresh()
+		return true
+	if id.begins_with("adv:"):
+		screen.state.wizard["advance_mode"] = id.substr(4)
+		screen.refresh()
+		return true
+	return false
+
+
+static func floor_at(screen: Object, index: int) -> String:
+	var options: Array = LeagueFloors.floor_choices(floor_open(screen))
+	if index < 0 or index >= options.size():
+		return ""
+	return str((options[index] as Dictionary).get("id", ""))
+
+
 static func floors_of(screen: Object) -> Dictionary:
 	var wizard: Dictionary = screen.state.wizard
 	var raw: Variant = wizard.get("floors", null)
@@ -108,3 +142,10 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 static func uefa_default() -> bool:
 	var continental := LeagueRegions.continental("europe")
 	return bool(continental.get("default_on", true))
+
+
+static func _floor_pick(screen: Object, rest: String) -> void:
+	var parts: PackedStringArray = rest.split(":", true, 1)
+	if parts.size() != 2:
+		return
+	set_floor(screen, str(parts[0]), str(parts[1]))
