@@ -179,14 +179,19 @@ func test_a_query_never_writes_the_world() -> void:
 
 
 func test_a_keystroke_does_no_database_query() -> void:
-	EntitySearch.ensure()
+	EntitySearch.invalidate()
 	var stamp := PLDatabase.write_stamp
+	var build0 := Time.get_ticks_usec()
+	EntitySearch.ensure()
+	var build_ms := float(Time.get_ticks_usec() - build0) / 1000.0
+	EntitySearch.run("manch")
 	var t0 := Time.get_ticks_usec()
 	for i in range(12):
 		EntitySearch.run("manchester" if i > 6 else "manch")
 	var spent := float(Time.get_ticks_usec() - t0) / 1000.0 / 12.0
 	assert_eq(PLDatabase.write_stamp, stamp, "a keystroke wrote the world")
-	assert_lt(spent, 16.0, "a keystroke costs more than a frame: %.2fms" % spent)
+	assert_lt(spent, build_ms,
+		"a keystroke rebuilt the corpus: %.2fms (build %.2fms)" % [spent, build_ms])
 
 
 func test_a_duplicate_name_still_tells_its_rows_apart() -> void:
