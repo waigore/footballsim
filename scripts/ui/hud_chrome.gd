@@ -36,6 +36,13 @@ func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int, color
 	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	text(c, Vector2(right_x - w, y), s, size, color, font)
 
+func wordmark(c: CanvasItem, pos: Vector2, size: int, font: Font) -> float:
+	var span: Dictionary = HudPrimitives.span_at(size, font)
+	var tail_x: float = pos.x + float(span["head"]) + float(span["gap"])
+	text(c, pos, UiChrome.PRODUCT, size, UiChrome.C_TEXT, font)
+	text(c, Vector2(tail_x, pos.y), UiChrome.PRODUCT_TAIL, size, UiChrome.C_GOLD, font)
+	return float(span["total"])
+
 func add_button(id: String, r: Rect2, label: String, hint: String) -> void:
 	buttons.append({"id": id, "rect": r, "label": label, "hint": hint})
 

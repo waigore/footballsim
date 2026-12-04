@@ -29,5 +29,8 @@ func text_c(c: CanvasItem, center_x: float, y: float, s: String, size: int, colo
 func text_r(c: CanvasItem, right_x: float, y: float, s: String, size: int, color: Color, font: Font) -> void:
 	ink.text_r(c, right_x, y, s, size, color, font)
 
+func wordmark(c: CanvasItem, pos: Vector2, size: int, font: Font) -> float:
+	return ink.wordmark(c, pos, size, font)
+
 func add_button(id: String, r: Rect2, label: String, hint: String) -> void:
 	ink.add_button(id, r, label, hint)

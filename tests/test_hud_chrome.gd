@@ -190,6 +190,92 @@ class LabelSurface extends HudChrome:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})
 
 
+func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	var card: Rect2 = HudTopBand.meta_rect()
+	var eng := MatchEngine.new(3571)
+	var hud := _hud(eng)
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 900.0
+	var shipped: HudChrome = hud.chrome
+	for density in [1.0, 2.0, 2.625]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var surface := LabelSurface.new()
+		hud.chrome = surface
+		hud.queue_redraw()
+		await get_tree().process_frame
+		hud.chrome = shipped
+		var seen := {}
+		var brand: Array = []
+		var venue := {}
+		for t in surface.texts:
+			var pos: Vector2 = t["pos"]
+			if not card.grow(4.0).has_point(pos):
+				continue
+			var key := "%s|%d|%d" % [str(t["s"]), int(pos.x), int(pos.y)]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var s := str(t["s"])
+			if s in [UiChrome.PRODUCT, UiChrome.PRODUCT_TAIL]:
+				brand.append(t)
+			elif int(t["size"]) == HudTopBand.META_VENUE_SIZE:
+				venue = t
+		assert_eq(brand.size(), 2,
+			"the fixture card's brand line left the band painter at density %.3f" % density)
+		assert_false(venue.is_empty(), "the fixture card lost its venue row at density %.3f" % density)
+		for t in brand:
+			var size: int = int(t["size"])
+			assert_eq(size, HudTopBand.META_BRAND_SIZE,
+				"the brand line painted at %d units at density %.3f" % [size, density])
+			assert_eq(size, int(venue["size"]),
+				"the brand line lifted away from the venue row at density %.3f" % density)
+			var ink_top: float = (t["pos"] as Vector2).y - bold.get_ascent(size)
+			assert_gte(ink_top, card.position.y,
+				"brand ink starts at %.1f, above the card's top edge %.1f at density %.3f" % [
+					ink_top, card.position.y, density])
+		var head := {}
+		var tail := {}
+		for t in brand:
+			if str(t["s"]) == UiChrome.PRODUCT:
+				head = t
+			else:
+				tail = t
+		if head.is_empty() or tail.is_empty():
+			continue
+		var span: Dictionary = HudPrimitives.span_at(HudTopBand.META_BRAND_SIZE, bold)
+		var lead: float = (tail["pos"] as Vector2).x - (head["pos"] as Vector2).x
+		assert_almost_eq(lead, float(span["head"]) + float(span["gap"]), 0.01,
+			"SIM sits %.1f from FOOTBALL at density %.3f, not the design span %.1f" % [
+				lead, density, float(span["head"]) + float(span["gap"])])
+		var measured: float = (head["pos"] as Vector2).x + float(span["head"])
+		assert_lte(measured, (tail["pos"] as Vector2).x,
+			"the painted FOOTBALL runs under SIM at density %.3f" % density)
+		var tail_w: float = bold.get_string_size(UiChrome.PRODUCT_TAIL,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, int(head["size"])).x
+		assert_almost_eq(tail_w, float(span["tail"]), 0.01,
+			"the brand line measured SIM at a size it does not paint at density %.3f" % density)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	hud.queue_free()
+
+func test_no_band_painter_lifts_through_the_non_match_primitives() -> void:
+	var bands: Array = []
+	for name in ["hud_paint.gd", "hud_chrome.gd", "hud_top_band.gd", "hud_roster_band.gd",
+			"hud_controls_band.gd", "hud_banners_band.gd"]:
+		bands.append("res://scripts/ui/" + name)
+	var lifted: Array = []
+	var pattern := RegEx.new()
+	pattern.compile("UiChrome\\.(text|text_c|text_r|wordmark)\\(")
+	for path in bands:
+		var source: String = FileAccess.get_file_as_string(str(path))
+		assert_false(source.is_empty(), "%s did not load" % path)
+		for line in source.split("\n"):
+			if str(line).begins_with("#"):
+				continue
+			if pattern.search(str(line)) != null:
+				lifted.append("%s: %s" % [path, str(line).strip_edges()])
+	assert_eq(lifted.size(), 0,
+		"the match overlay took the non-match reading floor (DR-20261125-05): %s" % str(lifted))
+
 func test_the_fixture_card_labels_its_change_teams_door() -> void:
 	var eng := MatchEngine.new(357)
 	var hud := _hud(eng)
