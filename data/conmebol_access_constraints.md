@@ -1,0 +1,35 @@
+# CONMEBOL access constraints
+
+The machine view is `data/conmebol_access_constraints.json`; this page mirrors
+it, so both move in the same change. The wiki page of the same name is the
+source of truth: [CONMEBOL access constraints](https://github.com/waigore/footballsim/wiki/conmebol-access-constraints).
+
+This domain reads the South American continental field and proves it. The
+writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStage`
+(the draw) and the seed (the frozen 2026 field).
+
+| ID | Statement | Tiers |
+|----|-----------|-------|
+| C-CONM-01 | Fixed 2026 association places; a title holder grants an extra Libertadores berth without a domestic place. | A, B, C |
+| C-CONM-02 | Libertadores F1=6, F2=16, F3=8, GS=32 (8×4), R16=16; every round even. | A, B, C |
+| C-CONM-03 | Sudamericana F1=32, GS=32 (8×4), KOPO=16, R16=16. | A, B, C |
+| C-CONM-04 | Pot seeding (LIB title holder pot one seed one) and same-association protection (Pot-4 exception). | A, B |
+| C-CONM-05 | Recopa pairs the LIB and SUD champions, distinct, LIB hosting leg 2. | A, C |
+| C-CONM-06 | No association exceeds its stub reserve; no club minted at runtime. | A, C |
+| C-CONM-07 | Same seed and season reproduce identical draws and groups. | A, B |
+
+## Checker
+
+```bash
+python tools/check_conmebol_access_constraints.py --check --print-summary
+python tools/check_conmebol_access_constraints.py --plants --print-summary
+python tools/check_conmebol_access_constraints.py --alloy tools/formal/conmebol_access/model.als
+python tools/check_conmebol_access_constraints.py --oracle scripts/sim/league/conmebol_access_constraints.gd
+```
+
+## For agents
+
+- Domain id `conmebol-access`; family token `CONM`; owns `C-CONM-01..07`.
+- Cites `C-GEOM-02` (one live continental entry per confederation, `drop:` the
+  exception).
+- Do not carry IDs in `.gd` comments; this registry is the machine view.

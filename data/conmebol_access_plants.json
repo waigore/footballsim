@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "libertadores_group_short_of_32",
+      "expected": ["C-CONM-02"],
+      "scope": "composition",
+      "sql": [
+        {
+          "sql": "DELETE FROM competition_member WHERE competition_id = 'LIB' AND role = 'GS' AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'LIB' AND role = 'GS' ORDER BY member_id LIMIT 1);"
+        }
+      ],
+      "alloy": {"broken": "two_stage_sizes"}
+    },
+    {
+      "name": "sudamericana_group_short_of_32",
+      "expected": ["C-CONM-03"],
+      "scope": "composition",
+      "sql": [
+        {
+          "sql": "DELETE FROM competition_member WHERE competition_id = 'SUD' AND role = 'GS' AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'SUD' AND role = 'GS' ORDER BY member_id LIMIT 1);"
+        }
+      ],
+      "alloy": {"broken": "orphan_stage"}
+    },
+    {
+      "name": "association_places_drifted",
+      "expected": ["C-CONM-01"],
+      "scope": "access",
+      "sql": [
+        {
+          "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) VALUES ('LIB', 'club', (SELECT id FROM club WHERE country = 'BRA' ORDER BY id DESC LIMIT 1), 'GS');"
+        }
+      ],
+      "alloy": {"broken": "unheld_place"}
+    },
+    {
+      "name": "recopa_pairs_one_club_twice",
+      "expected": ["C-CONM-05"],
+      "scope": "recopa",
+      "sql": [],
+      "alloy": {"broken": "recopa_same_club"}
+    },
+    {
+      "name": "reserve_exceeded",
+      "expected": ["C-CONM-06"],
+      "scope": "reserve",
+      "sql": [],
+      "alloy": {"broken": "reserve_exceeded"}
+    },
+    {
+      "name": "clean_control",
+      "miss": true,
+      "expected": ["C-CONM-01", "C-CONM-02", "C-CONM-03", "C-CONM-05"],
+      "scope": "composition",
+      "sql": []
+    }
+  ]
+}
