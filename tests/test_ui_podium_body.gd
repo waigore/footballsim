@@ -158,3 +158,36 @@ func test_the_hints_are_cleared_with_the_body() -> void:
 	sheet.hints.add(Rect2(0.0, 0.0, 20.0, 20.0), "2026-08-01")
 	sheet.layout(DESKTOP, _view())
 	assert_eq(sheet.hints.zones.size(), 0, "the podium kept another page's date hints")
+
+
+func test_the_podium_names_the_dutch_periods_and_european_playoff() -> void:
+	var view := {"summary": {
+		"competitions": [{
+			"id": "ED", "name": "Eerste Divisie", "short": "ED",
+			"champion": {"club": "Heracles", "points": 80},
+			"runner_up": {"club": "NAC Breda", "points": 78},
+			"europe": [], "relegated": [{"position": 20, "club": "Dordrecht"}],
+			"periods": [{"period": 1, "club": "Emmen"}, {"period": 2, "club": "Graafschap"},
+				{"period": 3, "club": "Volendam"}, {"period": 4, "club": "Vitesse"}],
+			"rules": {"promotion_places": 2, "promotion_playoff_places": 6, "clubs": 20},
+			"table": [],
+		}, {
+			"id": "ER", "name": "Eredivisie", "short": "ER",
+			"champion": {"club": "PSV", "points": 82},
+			"runner_up": {"club": "Ajax", "points": 80},
+			"europe": [{"position": 1, "club": "PSV", "zone": "PSV"}],
+			"relegated": [{"position": 17, "club": "Willem II"}],
+			"rules": {"ucl_places": 3, "uel_places": 1, "uecl_places": 0,
+				"europe_playoff_places": 4, "clubs": 18},
+			"table": [],
+		}],
+		"europe_playoff": {"competition": "ER", "text": "AZ won the European play-off"},
+	}, "name": "Netherlands", "season": "2026/27", "continental": [], "touch": false}
+	sheet.layout(DESKTOP, view)
+	var texts := _texts(sheet.body)
+	var joined := "\n".join(PackedStringArray(texts))
+	assert_true(joined.contains("PERIOD TITLES"), "the podium lost the period titles header")
+	assert_true(joined.contains("Emmen"), "the podium lost a period champion")
+	assert_true(joined.contains("EUROPEAN PLAY-OFF"), "the podium lost the European play-off line")
+	assert_true(joined.contains("AZ won the European play-off"),
+		"the podium lost the European play-off result")
