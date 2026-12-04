@@ -102,6 +102,12 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
+func _current() -> LeagueSeason:
+	if season == null or LeagueSeason.active != season:
+		season = _restore(PRISTINE)
+	return season
+
+
 func _lone(drop: String) -> LeagueSeason:
 	var current := _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
@@ -211,14 +217,14 @@ func test_the_bands_read_each_spanish_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current := _current()
 	assert_eq(current.save.competition_ids(), SPANISH, "the save lost a tier")
-	assert_eq(int(current.state()["total"]), 842, "the Spanish pair is not two full calendars")
+	assert_eq(current.record.fixtures.all(-1).size(), 842,
+		"the Spanish pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "LL").size(), 380, "La Liga is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "LL2").size(), 462, "La Liga 2 is not a double round robin")
 	assert_eq(current.record.standings.table("LL2").size(), 22, "the Segunda table is the wrong size")
 	assert_eq(int(current.rules_by["LL2"]["matchdays"]), 42, "the Segunda matchday count is wrong")
-	current.close()
 
 
 func test_the_bracket_is_the_spanish_four() -> void:
