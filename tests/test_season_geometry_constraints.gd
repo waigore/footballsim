@@ -261,6 +261,45 @@ func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 	ConstraintOracles.clear()
 
 
+func test_a_dutch_playoff_pair_counts_its_extra_drop() -> void:
+	var season := _fresh("dutch_pair")
+	PLDatabase.execute("UPDATE league_rules SET playoff_format = 'dutch_nacompetitie', "
+		+ "promotion_places = 2 WHERE competition_id = 'CH';")
+	PLDatabase.execute("UPDATE league_rules SET relegation_places = 1, "
+		+ "relegation_playoff_places = 2 WHERE competition_id = 'PL';")
+	var balanced := SeasonGeometryConstraints.scan("pyramid")
+	assert_false(_ids(balanced).has(SeasonGeometryConstraints.ID_BALANCE),
+		"the dutch pair counted the extra drop twice: %s"
+		% JSON.stringify(balanced.get("breaches")))
+	PLDatabase.execute("UPDATE league_rules SET relegation_playoff_places = 0 "
+		+ "WHERE competition_id = 'PL';")
+	var unbalanced := SeasonGeometryConstraints.scan("pyramid")
+	assert_true(_ids(unbalanced).has(SeasonGeometryConstraints.ID_BALANCE),
+		"the dutch pair hid a promotion mismatch")
+
+
+func test_period_rules_count_the_period_entrants() -> void:
+	var season := _fresh("periods")
+	PLDatabase.execute("UPDATE league_rules SET period_rounds = '1-6' "
+		+ "WHERE competition_id = 'CH';")
+	var report := SeasonGeometryConstraints.scan("pyramid")
+	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_PERIODS),
+		"a one-period shape under-counted its entrants: %s"
+		% JSON.stringify(report.get("breaches")))
+
+
+func test_the_scope_collector_fails_closed_on_an_unknown_name() -> void:
+	assert_eq(SeasonGeometryConstraintScopes.collect("moon").size(), 0,
+		"an unknown scope collected breaches")
+
+
+func test_the_scope_reads_leagues_when_no_competition_is_active() -> void:
+	var season := _fresh("inactive")
+	PLDatabase.execute("UPDATE save_competition SET active = 0;")
+	var leagues := SeasonGeometryConstraintScopes.active_leagues()
+	assert_true(leagues.has("PL"), "the inactive save lost its league tiers")
+
+
 func test_a_settled_multi_tier_season_keeps_the_membership_invariants() -> void:
 	var season := _fresh("settled")
 	TestSeasonMint.mark_finished(season)
