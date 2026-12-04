@@ -854,8 +854,17 @@ func _field_season() -> LeagueSeason:
 	_mind()
 	if season != null:
 		season.close()
-		season = LeagueSeason.create("Keyboard Season", "generated", "fixture_days", 0)
-		assert_not_null(season, "the keyboard season was not created")
+		season = null
+	PLDatabase.close()
+	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
+	var dest := TEXT_SAVE_DIR.path_join("keyboard" + LeagueSave.EXT)
+	var out := FileAccess.open(dest, FileAccess.WRITE)
+	assert_true(out != null and not bytes.is_empty(), "the keyboard pristine was missing")
+	out.store_buffer(bytes)
+	out.close()
+	var restored := LeagueSeason.open("keyboard")
+	assert_not_null(restored, "the keyboard pristine did not reopen")
+	season = restored
 	return season
 
 func _press(id: String) -> void:
