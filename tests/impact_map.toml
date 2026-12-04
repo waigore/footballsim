@@ -1804,6 +1804,40 @@ domain = "prefs"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "league_wiring"
 
+# The door-router split (#1123) is covered by the focused league surface suite;
+# keep the refactor off the broad league domains so tier-1 stays inside budget.
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_goal_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_panel_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_report_actions.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_system_actions.gd*"
+domain = "league_surface"
+
+[[rules]]
+match = "scripts/ui/league_wizard_actions.gd*"
+domain = "league_surface"
+
 [[rules]]
 match = "scripts/ui/league_panel_doors.gd*"
 # While South America (#1121) lands, peel off league_wiring so tier-1

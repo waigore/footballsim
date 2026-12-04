@@ -2,6 +2,48 @@ class_name LeagueWizardActions
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("wfloor:"):
+		open_floor(screen, id.substr(7))
+		return true
+	if id.begins_with("wpick:"):
+		var parts: PackedStringArray = id.substr(6).split(":", true, 1)
+		if parts.size() == 2:
+			set_floor(screen, str(parts[0]), str(parts[1]))
+		return true
+	if id == "wlist:close":
+		close_floor(screen)
+		return true
+	if id == "wuefa":
+		toggle_uefa(screen)
+		return true
+	if id == "wconmebol":
+		toggle_conmebol(screen)
+		return true
+	if id.begins_with("wcups:"):
+		toggle_cups(screen, id.substr(6))
+		return true
+	if id.begins_with("start:"):
+		set_season_start(screen, id.substr(6))
+		return true
+	if id.begins_with("mode:"):
+		screen.state.wizard["calendar_mode"] = id.substr(5)
+		screen.refresh()
+		return true
+	if id.begins_with("adv:"):
+		screen.state.wizard["advance_mode"] = id.substr(4)
+		screen.refresh()
+		return true
+	return false
+
+
+static func floor_at(screen: Object, index: int) -> String:
+	var options: Array = LeagueFloors.floor_choices(floor_open(screen))
+	if index < 0 or index >= options.size():
+		return ""
+	return str((options[index] as Dictionary).get("id", ""))
+
+
 static func floors_of(screen: Object) -> Dictionary:
 	var wizard: Dictionary = screen.state.wizard
 	var raw: Variant = wizard.get("floors", null)
@@ -101,10 +143,6 @@ static func cups_on(screen: Object) -> Array:
 	return LeagueFloors.cups_on(floors_of(screen), screen.state.wizard.get("cups_off", []))
 
 
-static func any_cups(screen: Object) -> bool:
-	return not cups_on(screen).is_empty()
-
-
 static func competitions_of(screen: Object) -> Array:
 	return LeagueFloors.floor_set(floors_of(screen))
 
@@ -128,19 +166,13 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 	screen.refresh()
 
 
-static func uefa_default() -> bool:
-	return continental_default("europe")
-
-
 static func continental_default(region_id: String) -> bool:
 	var continental := LeagueRegions.continental(region_id)
 	return bool(continental.get("default_on", true))
 
 
 static func default_start(floors: Dictionary) -> String:
-	var europe := _tiers_in(floors, "europe")
-	var south := _tiers_in(floors, "south_america")
-	return "south_america" if south > europe else "europe"
+	return SeasonStart.default_start(_tiers_in(floors, "europe"), _tiers_in(floors, "south_america"))
 
 
 static func _tiers_in(floors: Dictionary, region_id: String) -> int:
@@ -155,20 +187,8 @@ static func _tiers_in(floors: Dictionary, region_id: String) -> int:
 
 
 static func set_season_start(screen: Object, start: String) -> void:
-	if start != "europe" and start != "south_america":
+	if not SeasonStart.valid(start):
 		return
 	screen.state.wizard["season_start"] = start
 	screen.state.wizard["season_start_override"] = true
 	screen.refresh()
-
-
-static func season_start_default(screen: Object) -> String:
-	return default_start(floors_of(screen))
-
-
-static func season_start_label(screen: Object) -> String:
-	var wizard: Dictionary = screen.state.wizard
-	if not bool(wizard.get("season_start_override", false)):
-		return "DEFAULT: %s" % ("SOUTH AMERICA" if season_start_default(screen) == "south_america"
-			else "EUROPE")
-	return "CUSTOM OVERRIDE"

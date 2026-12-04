@@ -3,6 +3,9 @@ extends RefCounted
 
 
 static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("match:"):
+		screen.pages.show_report(id.substr(6))
+		return true
 	if id.begins_with(LeagueReportFilters.ALL_CHIP):
 		var comp := id.substr(LeagueReportFilters.ALL_CHIP.length())
 		screen.state.report_filter["league"] = "" \

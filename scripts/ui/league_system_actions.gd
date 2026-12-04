@@ -30,6 +30,13 @@ static func view(screen) -> Dictionary:
 		"touch": bool(screen.touch),
 	}
 
+static func press(screen: Object, id: String) -> bool:
+	if not id.begins_with("sys:"):
+		return false
+	act(screen, id)
+	return true
+
+
 static func act(screen, id: String) -> void:
 	match id:
 		"sys:quick":
