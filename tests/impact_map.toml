@@ -4505,6 +4505,27 @@ domain = "league"
 match = "scripts/data/pl_competitions.gd*"
 domain = "pl_data"
 
+# Global entity search (#1098): the data-layer corpus and the shared matcher
+# the Teams of Interest and Stats filters now read. One narrow domain so a
+# matcher edit runs the corpus suite and the surfaces that read it, not the
+# whole league season group.
+[domains.search]
+suites = [
+  "test_entity_search.gd",
+  "test_league_ui.gd",
+  "test_league_surface.gd",
+  "test_league_sheets.gd",
+  "test_ui_interest_board.gd",
+]
+
+[[rules]]
+match = "scripts/data/entity_search.gd*"
+domain = "search"
+
+[[rules]]
+match = "tests/test_entity_search.gd*"
+domain = "search"
+
 # The market's data tables (#441): the revenue anchor, ticket prices and the
 # contract terms the season suites read. Never the snapshot's own suites.
 [[rules]]
@@ -4521,12 +4542,28 @@ domain = "position_race"
 match = "tests/test_position_race.gd*"
 domain = "position_race"
 
+# Prefs is read by the shell, the HUD and every sheet's own switches, never by
+# the seed's own data readers. It must sit above the `scripts/data/**` catch-all,
+# which would otherwise shadow it and ride the whole pl_data group past the
+# tier-1 5 min budget on a one-constant edit.
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "shell"
+
 # Every other data module (clubs, squads, snapshot storage, in-sim ledger)
 # shares the same suites; the old per-shard rules are gone because the shards
 # are gone.
 [[rules]]
 match = "scripts/data/**"
 domain = "pl_data"
+
+# Prefs is read by the shell, the HUD and every sheet's own switches, never by
+# the seed's own data readers. Its `shell` rule lives far below the catch-all
+# above, which would otherwise shadow it and ride the whole pl_data group past
+# the tier-1 5 min budget on a one-constant edit.
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "shell"
 
 # ------------------------------------------------------------------ ui ---
 
@@ -4740,10 +4777,6 @@ domain = "shell"
 
 [[rules]]
 match = "scripts/view/fixture_args.gd*"
-domain = "shell"
-
-[[rules]]
-match = "scripts/data/prefs.gd*"
 domain = "shell"
 
 [[rules]]
@@ -5156,6 +5189,12 @@ domain = "goal_clips"
 [[rules]]
 match = "scripts/ui/league_roundup.gd*"
 domain = "roundup_lines"
+
+# The shared club matcher (#1098): the rows the interest sheet and the stats
+# filter paint ride those sheets' own suites, not the 40-suite league group.
+[[rules]]
+match = "scripts/ui/league_clubs.gd*"
+domain = "interest_ui"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
