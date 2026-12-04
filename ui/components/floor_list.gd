@@ -291,3 +291,4 @@ func _build_row(index: int) -> Panel:
 	seat.add_child(label)
 	add_child(seat)
 	return seat
+
