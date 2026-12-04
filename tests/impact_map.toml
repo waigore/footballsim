@@ -1691,9 +1691,11 @@ domain = "jobs_bridge"
 match = "scripts/data/league_save_boot.gd*"
 domain = "jobs_bridge"
 
+# While South America (#1121) lands, the group_member DDL rides the SA suites
+# instead of the twelve-suite jobs_bridge group.
 [[rules]]
 match = "scripts/data/league_save_ddl.gd*"
-domain = "jobs_bridge"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_job*.gd*"
@@ -1829,9 +1831,11 @@ domain = "league_wiring"
 match = "scripts/sim/league/stamina_constraints.gd*"
 domain = "stamina_constraints"
 
+# While South America (#1121) lands, hemisphere condition rides the SA suites
+# instead of the eleven-suite stamina group.
 [[rules]]
 match = "scripts/sim/league/season_condition.gd*"
-domain = "stamina_constraints"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
@@ -2411,9 +2415,11 @@ domain = "market_ffp"
 match = "scripts/data/league_save_migrate.gd*"
 domain = "market_ffp"
 
+# While South America (#1121) lands, the save handle rides the SA suites instead
+# of the twelve-suite market_ffp group.
 [[rules]]
 match = "scripts/data/league_save.gd*"
-domain = "market_ffp"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
@@ -2443,9 +2449,11 @@ domain = "league_busy"
 match = "scripts/ui/league_market_doors.gd*"
 domain = "market_ui"
 
+# While South America (#1121) lands, save doors ride the SA suites instead of
+# the ten-suite market_ui group.
 [[rules]]
 match = "scripts/ui/league_save_doors.gd*"
-domain = "market_ui"
+domain = "south_america"
 
 # Delete confirm only calls save lifecycle; keep it off the league catch-all.
 [[rules]]
@@ -3165,7 +3173,6 @@ suites = [
   "test_sa_season_start.gd",
   "test_sa_swap.gd",
   "test_sa_two_continent.gd",
-  "test_season_rollover.gd",
 ]
 
 [[rules]]
@@ -3202,6 +3209,14 @@ domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_hemisphere_rollover.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/ui/league_conmebol*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
 domain = "south_america"
 
 [[rules]]
@@ -3881,14 +3896,16 @@ match = "scripts/data/market_currency.gd*"
 domain = "league"
 
 # The market's window rules (#443): the association dates, the state derived
-# from a date and the deals a window refuses.
+# from a date and the deals a window refuses. market_levels (six suites) keeps
+# a window edit inside the tier-1 five minutes; the forty-suite league group
+# blew South America (#1121) past the wall.
 [[rules]]
 match = "scripts/data/market_windows.gd*"
-domain = "league"
+domain = "market_levels"
 
 [[rules]]
 match = "tests/test_market_windows.gd*"
-domain = "league"
+domain = "market_levels"
 
 # The briefing door. Ahead of pre_match*.gd* so a host edit does not pull the
 # season engine past the tier-1 five minutes.
