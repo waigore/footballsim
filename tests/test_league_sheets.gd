@@ -1361,7 +1361,7 @@ func test_an_own_goal_is_credited_to_the_side_that_gained_it() -> void:
 	assert_eq((sides["home"] as Array).size(), 2, "the own goal left the gaining side")
 	assert_eq((sides["away"] as Array).size(), 0, "the own goal was credited to the conceding side")
 	assert_eq(LeagueRoundup.goals(report).size(), 2, "an own goal stopped counting as a goal")
-	assert_eq(LeagueRoundup.line((sides["home"] as Array)[0]), "12' D. Back (OG)",
+	assert_eq(LeagueRoundup.line((sides["home"] as Array)[0]), "12' D. Back (OG) (B. Saka)",
 		"the own goal lost its mark")
 	assert_eq(LeagueRoundup.line((sides["home"] as Array)[1]), "30' Y. Pino",
 		"a normal goal took an own-goal mark")
