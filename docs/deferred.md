@@ -29,6 +29,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Fixture yielding; auto own goals | `fixture_scheduler.gd`; DR-20261203-03..04 |
 | Stamina law: one carried condition | DR-20261203-05 |
 | New League nation floors | `league_floors.gd`; DR-20261203-10 |
+| South America: Brazil/Argentina cups, CONMEBOL | `league_conmebol*.gd`; DR-20261204-01 |
 | UEFA live coefficients; qualifying draws; live pots | DR-20261203-09 |
 | Held line: presser + cover, box-only collapse | DR-20261203-12 |
 | Global search: five entity types, four bands | `entity_search.gd`; DR-20261204-02 |
@@ -37,28 +38,27 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Painted cup bracket tree | UX Cups "ahead"; `league_cup_bracket.gd` draws columns |
+| 1 | Painted cup bracket tree | UX Cups "ahead"; bracket draws columns |
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
-In flight / wiki drift: DR-20261204-01's South America work
-merged on `feat/1106-south-america-seed`, not `main`; wiki documents
-it. ux/cups still marks draw reveal Ahead though
-`league_cup_draw_sheet.gd` paints it; season bars the coefficient roll
-(DR-20261203-09).
+Wiki drift: ux/cups still marks the draw reveal Ahead;
+`league_cup_draw_sheet.gd` paints it (pots, one pair at a time,
+`SKIP`). The coefficient roll is live in `season_rollover.gd`
+(`settle_all`).
 
 ## Next pick
 
-**Painted cup bracket tree** — `league_cup_bracket.gd` draws columns, not a tree.
+**Painted cup bracket tree** — columns, not a tree (`league_cup_bracket.gd`).
 
 ## Out of scope
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, mid-season seed refresh, development, the Dutch amateur
   drop series: Season Out (DR-20261128-25..30, 20261203-08).
-- Licensed data past the six shipped pairs; BR/AR cups, Club World Cup: Out;
+- Licensed data past the seven shipped nations; Club World Cup: Out;
   DR-20261123-01..28-33, 28-18, 20261204-01.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
 - Concussion subs, extra injury stoppage, penalty retakes; match HUD under
   the non-match rule: Out; DR-20261122-05, 20261201-08, 20261124-03.
-- Serious foul play, violent conduct: Fouls Out (`docs/fouls-constraints.md`).
+- Serious foul play, violent conduct: Fouls Out.
