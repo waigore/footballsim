@@ -21,6 +21,7 @@ class FakeSignal extends RefCounted:
 class FakeScreen extends RefCounted:
 	const MODE_JOBS := LeagueScreen.MODE_JOBS
 	const MODE_JOB := LeagueScreen.MODE_JOB
+	const MODE_JOB_PICK := LeagueScreen.MODE_JOB_PICK
 	const MODE_WIZARD := LeagueScreen.MODE_WIZARD
 	const MODE_LOAD := LeagueScreen.MODE_LOAD
 	const MODE_CUP_DRAW := LeagueScreen.MODE_CUP_DRAW
@@ -29,6 +30,7 @@ class FakeScreen extends RefCounted:
 	var mode := LeagueScreen.MODE_JOBS
 	var touch := false
 	var job_id := ""
+	var job_pick_club := ""
 	var job_view := ""
 	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
@@ -136,6 +138,85 @@ func test_the_jobs_sheet_lays_every_band_at_both_widths() -> void:
 		assert_true(kinds.has("caption"), "the hub lost its captions at %s" % vp)
 		assert_true(kinds.has("button"), "the hub lost its appoint door at %s" % vp)
 		assert_true(kinds.has("note"), "the hub lost its empty-state notes at %s" % vp)
+
+
+func test_the_hub_offers_a_vacancy_picker() -> void:
+	var season := _fresh("hub_doors")
+	var fake := _fake(season)
+	var club_id := _club(season, 13)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var view := JobView.hub(fake)
+	for vp in [DESK, PHONE]:
+		var items: Array = LeagueJobsSheet.new().layout(vp, view)
+		var picks := 0
+		for item in items:
+			if str(item["id"]) == "jpick:%s" % club_id:
+				picks += 1
+		assert_gte(picks, 1, "the vacancy offers no APPOINT… picker at %s" % vp)
+	assert_true(LeagueJobDoors.press(fake, "jpick:%s" % club_id),
+		"the APPOINT… door lost its press")
+	assert_eq(fake.mode, LeagueScreen.MODE_JOB_PICK, "the picker did not open")
+	assert_eq(fake.job_pick_club, club_id, "the picker opened another club")
+
+
+func test_the_rumour_rows_offer_a_one_tap_appoint() -> void:
+	var season := _fresh("rumour_appoint")
+	var fake := _fake(season)
+	var club_id := _club(season, 14)
+	var sacked := str(JobSeat.row(club_id).get("manager_id", ""))
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var view := JobView.hub(fake)
+	var rumours: Array = view.get("rumours", [])
+	assert_false(rumours.is_empty(), "the sack wrote no rumour")
+	var items: Array = LeagueJobsSheet.new().layout(DESK, view)
+	var found := false
+	for item in items:
+		if str(item["id"]) == "jappoint:%s:%s" % [club_id, sacked]:
+			found = true
+	assert_true(found, "the rumour row offers no one-tap APPOINT")
+	assert_true(LeagueJobDoors.press(fake, "jappoint:%s:%s" % [club_id, sacked]),
+		"the rumour APPOINT door lost its press")
+	assert_eq(str(JobSeat.row(club_id).get("manager_id", "")), sacked,
+		"the one-tap APPOINT did not seat the sacked man")
+
+
+func test_the_picker_lists_pool_shortlist_and_employed_and_filters() -> void:
+	var season := _fresh("picker")
+	var fake := _fake(season)
+	var club_id := _club(season, 15)
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	fake.job_pick_club = club_id
+	var view := JobView.pick(fake)
+	assert_eq(str(view.get("club_id", "")), club_id, "the picker lost its club")
+	assert_false((view.get("unemployed", []) as Array).is_empty(),
+		"the picker lost the unemployed pool")
+	assert_false((view.get("shortlist", []) as Array).is_empty(), "the picker lost the shortlist")
+	assert_false((view.get("employed", []) as Array).is_empty(),
+		"the picker lost the employed set")
+	for vp in [DESK, PHONE]:
+		var items: Array = LeagueJobPickSheet.new().layout(vp, view)
+		var kinds := _kinds(items)
+		assert_true(kinds.has("field"), "the picker lost its filter at %s" % vp)
+		assert_true(kinds.has("market_row"), "the picker lost its rows at %s" % vp)
+		var appoints := 0
+		for item in items:
+			if str(item["id"]).begins_with("jappoint:"):
+				appoints += 1
+		assert_gte(appoints, 3, "the picker offers too few APPOINT doors at %s" % vp)
+	var owner := ""
+	for row in view.get("employed", []):
+		owner = str((row as Dictionary).get("manager_id", ""))
+		break
+	assert_ne(owner, "", "no employed manager is listed")
+	fake.state.job_query = str(JobView.manager_name(owner)).substr(0, 6).to_lower()
+	var filtered := JobView.pick(fake)
+	var kept := false
+	for row in filtered.get("employed", []):
+		if str((row as Dictionary).get("manager_id", "")) == owner:
+			kept = true
+	assert_true(kept, "the filter dropped the manager it typed")
+	assert_true((filtered.get("employed", []) as Array).size()
+		< (view.get("employed", []) as Array).size(), "the filter kept every employed man")
 
 
 func test_the_jobs_sheet_names_empty_bands() -> void:

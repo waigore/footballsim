@@ -6,12 +6,15 @@ static func hub(screen: Object) -> Dictionary:
 	var day := _date(screen)
 	var season := _season(screen)
 	var vacancies := vacancies(day, 8)
+	var rumours := JobNews.recent([JobNews.SACK, JobNews.RESIGN, JobNews.MUTUAL,
+		JobNews.REVIEW, JobNews.EXPIRE, JobNews.RETIRE, JobNews.BLOCK], 8)
+	for row in rumours:
+		(row as Dictionary)["vacant"] = JobSeat.is_vacant(str(row.get("club_id", "")))
 	return {
 		"date": day, "season_index": season, "touch": _touch(screen),
 		"vacancies": vacancies,
 		"shortlists": shortlists(vacancies, 8),
-		"rumours": JobNews.recent([JobNews.SACK, JobNews.RESIGN, JobNews.MUTUAL,
-			JobNews.REVIEW, JobNews.EXPIRE, JobNews.RETIRE, JobNews.BLOCK], 8),
+		"rumours": rumours,
 		"moves": JobNews.recent([JobNews.APPOINT, JobNews.POACH, JobNews.PROMOTE], 12),
 		"contracts": contracts(8),
 		"unemployed": unemployed(8),
@@ -116,6 +119,44 @@ static func episode(screen: Object) -> Dictionary:
 		"timeline": JobEpisode.timeline(row), "candidates": shortlist,
 		"seated": state == "appointed", "searching": state == "searching",
 	}
+
+
+static func pick(screen: Object) -> Dictionary:
+	var club_id := ""
+	var query := ""
+	if screen != null:
+		club_id = str(screen.get("job_pick_club")) if screen.get("job_pick_club") != null else ""
+		query = str(screen.state.job_query)
+	return {
+		"date": _date(screen), "touch": _touch(screen), "club_id": club_id,
+		"club_name": club_name(club_id), "query": query,
+		"unemployed": unemployed(8), "shortlist": _candidates(club_id),
+		"employed": employed(query, club_id, 12),
+	}
+
+
+static func employed(query: String, skip_club: String, limit: int) -> Array:
+	if not JobSeat.available():
+		return []
+	var q := query.strip_edges().to_lower()
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT s.club_id, s.manager_id, m.name AS manager_name, c.name AS club_name "
+			+ "FROM club_seat s JOIN manager m ON m.manager_id = s.manager_id "
+			+ "JOIN club c ON c.id = s.club_id WHERE s.state = ? AND s.club_id <> ? "
+			+ "ORDER BY m.name, s.club_id;", [JobSeat.SEATED, skip_club]):
+		if q != "" and ("%s %s" % [str(row.get("manager_name", "")),
+				str(row.get("club_name", ""))]).to_lower().find(q) < 0:
+			continue
+		out.append({
+			"manager_id": str(row.get("manager_id", "")),
+			"name": str(row.get("manager_name", "")),
+			"club_id": str(row.get("club_id", "")),
+			"club_name": str(row.get("club_name", "")),
+		})
+		if out.size() >= limit:
+			break
+	return out
 
 
 static func episode_for(club_id: String) -> String:

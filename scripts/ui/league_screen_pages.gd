@@ -131,6 +131,8 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_jobs
 		"job":
 			return screen.sheet_job
+		"job_pick":
+			return screen.sheet_job_pick
 	return screen.hub
 
 

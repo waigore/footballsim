@@ -6,6 +6,7 @@ var note_size := 10
 var _rows: Array = []
 var _labels: Array = []
 var _doors: Array = []
+var _fields: Array = []
 
 
 func _init() -> void:
@@ -17,7 +18,7 @@ func _init() -> void:
 
 func settle(items: Array, vp: Vector2) -> void:
 	size = Vector2(maxf(vp.x, 1.0), maxf(vp.y, 1.0))
-	var used := {"row": 0, "label": 0, "door": 0}
+	var used := {"row": 0, "label": 0, "door": 0, "field": 0}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
@@ -28,6 +29,9 @@ func settle(items: Array, vp: Vector2) -> void:
 			"button":
 				_door_at(_door(used["door"]), rect, item)
 				used["door"] += 1
+			"field":
+				_field_at(_field(used["field"]), rect, item)
+				used["field"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
 					"bid", "term", "check", "step":
 				_row_at(_row(used["row"]), rect, kind, item)
@@ -35,6 +39,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	BoardPool.hide_tail(_labels, used["label"])
 	BoardPool.hide_tail(_rows, used["row"])
 	BoardPool.hide_tail(_doors, used["door"])
+	BoardPool.hide_tail(_fields, used["field"])
 
 
 func _row_at(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) -> void:
@@ -57,6 +62,8 @@ func _row_at(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) -> void
 			left = str(news.get("headline", ""))
 			right = str(item.get("right", ""))
 			style = {"body": true, "right_ink": UiTheme.color(&"gold"), "right_bold": true}
+			if item.has("right_inset"):
+				style["right_inset"] = float(item.get("right_inset", 0.0))
 		"war", "war_closed":
 			var war: Dictionary = item.get("row", {})
 			left = "%s → %s" % [str(war.get("player_name", "")), str(war.get("seller_name", ""))]
@@ -194,6 +201,33 @@ func _row(index: int) -> SheetRow:
 		add_child(row)
 		_rows.append(row)
 	return _rows[index] as SheetRow
+
+
+func _field(index: int) -> Dictionary:
+	while _fields.size() <= index:
+		var panel := Panel.new()
+		panel.name = "Field%d" % _fields.size()
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var value := WikiText.label(panel, "Value", 12, true, UiTheme.color(&"text"))
+		value.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		add_child(panel)
+		_fields.append({"panel": panel, "value": value})
+	return _fields[index] as Dictionary
+
+
+func _field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
+	var panel: Panel = field["panel"]
+	panel.position = rect.position
+	panel.size = rect.size
+	panel.visible = true
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel"), 6, UiTheme.color(&"gold")))
+	var value := str(item.get("value", ""))
+	var label: Label = field["value"]
+	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
+	WikiText.style(label, 12, true, ink)
+	WikiText.fill(label, value if value != "" else str(item.get("hint", "")),
+		Vector2(12.0, rect.size.y * 0.5 + 6.0), maxf(rect.size.x - 24.0, 0.0))
 
 
 func _door(index: int) -> Panel:

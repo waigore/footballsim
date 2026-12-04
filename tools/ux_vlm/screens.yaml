@@ -339,6 +339,7 @@ screens:
   scripts:
   - scripts/ui/league_jobs_sheet.gd
   - scripts/ui/league_job_sheet.gd
+  - scripts/ui/league_job_pick_sheet.gd
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/board_pool.gd
