@@ -25,9 +25,7 @@ func _snapshot_table(competition_id: String = "") -> Array:
 
 
 func _live_table(competition_id: String = "") -> Array:
-	if PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'league_table';"
-	).is_empty():
+	if not PLDatabase.table_exists("league_table"):
 		return []
 	var sql := (
 		"SELECT t.*, c.name AS club_name, c.abbr AS club_abbr, c.color AS club_color "

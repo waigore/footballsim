@@ -5,8 +5,6 @@ extends "res://scripts/data/pl_repository_season.gd"
 const CANONICAL_ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 
 static var _shared: PLRepository = null
-static var _seat_path := ""
-static var _seat_ready := false
 
 var _teams := {}
 var _players := {}
@@ -24,8 +22,7 @@ func invalidate() -> void:
 	_players.clear()
 	_clubs.clear()
 	_competitions.clear()
-	_seat_path = ""
-	_seat_ready = false
+	PLDatabase.forget_tables()
 
 func meta() -> Dictionary:
 	var out := {}
@@ -235,13 +232,7 @@ func _seat(club_id: String) -> Dictionary:
 
 
 static func _seats_available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _seat_path:
-		return _seat_ready
-	_seat_path = path
-	_seat_ready = path != "" and not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'club_seat';").is_empty()
-	return _seat_ready
+	return PLDatabase.table_exists("club_seat")
 
 
 static func _json_field(raw: Variant) -> Dictionary:
