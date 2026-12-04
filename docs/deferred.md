@@ -11,7 +11,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Live tactics + IFAB subs; tempo; shape-pass; woodwork; interceptions; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06 |
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
-| PL + ENG/ESP/GER/ITA pyramids | `data/`; DR-20261123-01..28-33 |
+| PL + ENG/ESP/GER/ITA/NED pyramids | `data/`; `dutch_*.gd`; DR-20261123-01..28-33, 03-08 |
 | Season saves; multi-league; play-offs; relegation; settle, archive, retire | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
 | Chrome: system, Resume, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01..03-01 |
 | Whistle; roundup; encyclopedia; ToI; clips | DR-20261125-04..30-10 |
@@ -45,13 +45,12 @@ coefficient roll (DR-20261203-09).
 
 ## In flight
 
-- Dutch pyramid + nacompetitie: #1065; DR-20261203-08 (UX #1046/#1062
-  on main; sim seed open).
 - Results name bands: #1043; DR-20261203-11.
+- Last-touch own goals: #1084; DR-20261203-13.
 
 ## Next pick
 
-**Painted cup bracket tree** while #1065/#1043 land.
+**Painted cup bracket tree** while #1043/#1084 land.
 
 ## Out of scope
 
