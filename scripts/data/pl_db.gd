@@ -12,6 +12,8 @@ static var _open_path := ""
 static var _version := -1
 static var _depth := 0
 
+static var write_stamp := 0
+
 
 static func cache_directory() -> String:
 	return cache_dir
@@ -152,6 +154,8 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	if not db.query_with_bindings(sql, bindings):
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false
+	write_stamp += 1
+	EntitySearch.invalidate()
 	return true
 
 static func transaction(sql: String) -> bool:

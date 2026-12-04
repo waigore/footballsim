@@ -47,6 +47,8 @@ func handle(event: InputEvent, point: Vector2) -> bool:
 		else:
 			_up()
 	elif event is InputEventKey and event.pressed and not event.echo:
+		if sheet.has_method("shortcut") and bool(sheet.shortcut(event)):
+			return true
 		if not (sheet.has_method("text_key") and sheet.text_key(event.keycode, event.unicode)):
 			key_press(sheet, event.keycode, event.shift_pressed)
 	else:

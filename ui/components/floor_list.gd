@@ -4,13 +4,13 @@ extends Control
 signal picked(index: int)
 signal closed
 
-const ROW_H := 30.0
+const ROW_H := FloorListMetrics.ROW_H
 const RADIUS := 7
-const PAD := 5.0
-const GAP := 2.0
-const EDGE_INSET := 8.0
-const TOP_FLOOR := LeagueChrome.HEADER
-const VISIBLE_CAP := 5
+const PAD := FloorListMetrics.PAD
+const GAP := FloorListMetrics.GAP
+const EDGE_INSET := FloorListMetrics.EDGE_INSET
+const TOP_FLOOR := FloorListMetrics.TOP_FLOOR
+const VISIBLE_CAP := FloorListMetrics.VISIBLE_CAP
 const SCROLL_STEP := 24.0
 
 var options: Array = []
@@ -66,44 +66,19 @@ func items() -> Array:
 	return out
 
 
-static func row_h(touch_rows: bool) -> float:
-	return UiChrome.tap_h(ROW_H, touch_rows)
-
-
 func visible_rows() -> int:
 	return mini(VISIBLE_CAP, options.size())
 
 
-static func height_for(rows: int, touch_rows: bool = false) -> float:
-	return PAD * 2.0 + float(rows) * row_h(touch_rows) + float(maxi(rows - 1, 0)) * GAP
-
-
 func list_height() -> float:
-	return height_for(visible_rows(), touch)
-
-
-static func place_for(anchor: Rect2, vp: Vector2, fold: float, count: int,
-		touch_rows: bool) -> Rect2:
-	var height := height_for(mini(VISIBLE_CAP, count), touch_rows)
-	var left := clampf(anchor.position.x, EDGE_INSET,
-		maxf(EDGE_INSET, vp.x - anchor.size.x - EDGE_INSET))
-	var below: float = anchor.end.y + GAP
-	var above: float = anchor.position.y - GAP - height
-	var fits := below + height <= fold - EDGE_INSET
-	var top := below if fits else above
-	var lowest: float = maxf(minf(fold, vp.y) - EDGE_INSET - height, TOP_FLOOR)
-	return Rect2(Vector2(left, clampf(top, TOP_FLOOR, lowest)), Vector2(anchor.size.x, height))
-
-
-func place(anchor: Rect2, vp: Vector2, fold: float) -> Rect2:
-	return place_for(anchor, vp, fold, visible_rows(), touch)
+	return FloorListMetrics.height_for(visible_rows(), touch)
 
 
 func settle(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size
 	visible = true
-	scroll = _scroll_for(mark)
+	scroll = FloorListMetrics.scroll_for(mark, options.size(), visible_rows(), touch)
 	_layout_rows()
 
 
@@ -113,15 +88,6 @@ func _paint_skin() -> void:
 	_skin.position = Vector2.ZERO
 	_skin.size = size
 	_skin.visible = size.y > 0.0
-
-
-func _scroll_for(at: int) -> float:
-	var step := row_h(touch) + GAP
-	var room := height_for(visible_rows(), touch) - PAD * 2.0
-	var top := float(at) * step
-	if top + row_h(touch) > room:
-		return clampf(top + row_h(touch) - room, 0.0, max_scroll())
-	return clampf(top, 0.0, max_scroll())
 
 
 func row_rect(index: int) -> Rect2:
@@ -166,17 +132,20 @@ func move_mark(delta: int) -> void:
 	if options.is_empty():
 		return
 	mark = clampi(mark + delta, 0, options.size() - 1)
-	_keep_mark_in_view()
+	scroll = FloorListMetrics.keep_in_view(mark, scroll, options.size(), visible_rows(), touch)
+	_layout_rows()
 
 
 func mark_first() -> void:
 	mark = 0
-	_keep_mark_in_view()
+	scroll = FloorListMetrics.keep_in_view(mark, scroll, options.size(), visible_rows(), touch)
+	_layout_rows()
 
 
 func mark_last() -> void:
 	mark = maxi(options.size() - 1, 0)
-	_keep_mark_in_view()
+	scroll = FloorListMetrics.keep_in_view(mark, scroll, options.size(), visible_rows(), touch)
+	_layout_rows()
 
 
 func scroll_by(delta: float) -> void:
@@ -187,10 +156,7 @@ func scroll_by(delta: float) -> void:
 
 
 func max_scroll() -> float:
-	var over := options.size() - visible_rows()
-	if over <= 0:
-		return 0.0
-	return float(over) * (row_h(touch) + GAP)
+	return FloorListMetrics.max_scroll(options.size(), visible_rows(), touch)
 
 
 func pick(index: int) -> bool:
@@ -214,7 +180,7 @@ func _settle_rows() -> void:
 
 
 func _layout_rows() -> void:
-	var step := row_h(touch)
+	var step := FloorListMetrics.row_h(touch)
 	var room := list_height() - PAD * 2.0
 	scroll = clampf(scroll, 0.0, max_scroll())
 	_paint_skin()
@@ -228,18 +194,6 @@ func _layout_rows() -> void:
 		seat.position = Vector2(PAD, PAD + line)
 		seat.size = Vector2(maxf(size.x - PAD * 2.0, 0.0), step)
 		seat.paint(str(options[i]), i == selected, i == mark)
-
-
-func _keep_mark_in_view() -> void:
-	var step := row_h(touch) + GAP
-	var room := list_height() - PAD * 2.0
-	var top := float(mark) * step
-	if top < scroll:
-		scroll = top
-	elif top + row_h(touch) > scroll + room:
-		scroll = top + row_h(touch) - room
-	scroll = clampf(scroll, 0.0, max_scroll())
-	_layout_rows()
 
 
 func _build_row(index: int) -> FloorOptionRow:

@@ -143,7 +143,7 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
 				chosen = i
 	if anchor.size.y <= 0.0 or options.is_empty():
 		return {}
-	var panel := FloorList.place_for(anchor, vp, fold_for(vp, inset), options.size(), touch)
+	var panel := FloorListMetrics.place_for(anchor, vp, fold_for(vp, inset), options.size(), touch)
 	return {"id": "wlist:" + nation, "kind": "floor_list", "label": "", "overlay": true,
 		"pinned": true, "anchor": anchor, "options": options, "touch": touch,
 		"labels": labels_of(options), "ids": ids_of(options), "rect": panel,
