@@ -50,6 +50,7 @@ func build() -> void:
 	screen.season_opened.connect(_on_season_opened)
 	screen.club_requested.connect(_on_club_requested)
 	screen.manager_requested.connect(_on_manager_requested)
+	screen.entity_requested.connect(_on_entity_requested)
 	screen.goal_highlight_requested.connect(watch.on_goal_highlight)
 	screen.quit_requested.connect(_on_quit_requested)
 	pointer = SheetPointer.new(screen)
@@ -113,6 +114,7 @@ func _activate() -> void:
 	var scale := port.chrome_scale()
 	layer.transform = Transform2D.IDENTITY.scaled(Vector2(scale, scale))
 	screen.visible = true
+	screen.search.load_prefs()
 	screen.refresh()
 
 
@@ -138,6 +140,19 @@ func _on_manager_requested(manager_id: String) -> void:
 	if wiki == null:
 		return
 	wiki.open_page_over_league(WikiModel.MANAGER, manager_id)
+
+
+func _on_entity_requested(page: String, id: String) -> void:
+	var wiki = port.wiki()
+	if wiki == null:
+		return
+	if wiki.is_open():
+		var top: Dictionary = wiki.screen.current()
+		if str(top.get("page", "")) == page and str(top.get("id", "")) == id:
+			return
+		wiki.screen.push(page, id)
+		return
+	wiki.open_page_over_league(page, id)
 
 
 func cover_for_wiki(hidden: bool) -> void:
