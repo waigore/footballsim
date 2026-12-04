@@ -15,7 +15,7 @@ static func page_of(hit: Dictionary) -> String:
 	return str(PAGES.get(str(hit.get("type", "")), ""))
 
 
-static func open(screen, hit: Dictionary) -> bool:
+static func open(screen: LeagueScreen, hit: Dictionary) -> bool:
 	var id := str(hit.get("id", ""))
 	var page := page_of(hit)
 	if page == "" or id == "" or not WikiModel.has_page(page, id):

@@ -8,7 +8,7 @@ var state: EntitySearchState = null
 var touch := false
 
 
-func _init(host, layer: SearchOverlay, shared: EntitySearchState) -> void:
+func _init(host: Control, layer: SearchOverlay, shared: EntitySearchState) -> void:
 	screen = host
 	overlay = layer
 	state = shared

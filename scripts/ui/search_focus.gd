@@ -17,7 +17,7 @@ var on_refresh := Callable()
 var on_pick := Callable()
 
 
-func bind(host, prefs: String = Prefs.PATH) -> void:
+func bind(host: Control, prefs: String = Prefs.PATH) -> void:
 	frame = SearchFrame.new(host, null, state)
 	prefs_path = prefs
 

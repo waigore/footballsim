@@ -2,7 +2,7 @@ class_name SearchHold
 extends RefCounted
 
 
-static func club_at(screen, point: Vector2) -> String:
+static func club_at(screen: LeagueScreen, point: Vector2) -> String:
 	if screen == null or screen.search_layer == null:
 		return ""
 	if not screen.search.list_open():
