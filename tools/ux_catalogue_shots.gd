@@ -92,6 +92,11 @@ func _pre_match() -> void:
 	await _shot("pre-match")
 
 func _match_hud() -> void:
+	if scene.prematch == null or not scene.prematch.is_open():
+		scene.menus.close()
+		scene.fixture.close()
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
 		await _frames(2)
