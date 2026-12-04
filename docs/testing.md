@@ -71,8 +71,8 @@ body use block form (inline arms drop the file); a ternary in `:=` needs an expl
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; each suite boot re-instruments every
-  measured file, so suite count drives the wall.
+- Cache shared state in `before_all`; suite boots re-instrument every measured
+  file, so fold leaf suites into one file.
 - Reuse models: one `PoissonModel` per fixture, not per season.
 - Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
   season inside a test.
