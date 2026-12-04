@@ -169,18 +169,25 @@ static func _block_checks(block: Dictionary, request: Dictionary) -> Array:
 	var scorer := str(request.get("scorer_id", ""))
 	var assist := str(request.get("assist_id", ""))
 	var penalty := bool(request.get("penalty", false))
+	var own_goal := bool(request.get("own_goal", false))
 	if str(block.get("scorer_key", "")) != scorer:
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the engine block names another scorer"))
 	if bool(block.get("penalty", false)) != penalty:
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the engine block's penalty flag does not match the row"))
+	if bool(block.get("own_goal", false)) != own_goal:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"the engine block's own-goal flag does not match the row"))
 	if int(block.get("minute", -1)) != int(request.get("minute", 0)):
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the engine block's minute does not match the row"))
 	if penalty and assist != "":
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"a penalty row carries an assist"))
+	if own_goal and penalty:
+		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
+			"an own-goal row is also a penalty"))
 	if assist != "" and assist == scorer:
 		found.append(clip_breach(MatchReportConstraints.ID_CLIP_BLOCK,
 			"the assist is the scorer"))

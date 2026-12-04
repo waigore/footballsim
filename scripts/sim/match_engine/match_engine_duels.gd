@@ -31,8 +31,7 @@ func _header(p) -> void:
 		attacking = true
 	p.jump_t = 0.45
 	p.cooldown = 0.7
-	ball.last_touch_id = p.id
-	ball.last_touch_team = p.team
+	_note_touch(p)
 	ball.shot_team = -1
 	ball.assist_id = -1
 	ball.planned_goal = false
@@ -102,8 +101,7 @@ func _attempt_tackle(d, carrier) -> void:
 		carrier.has_ball = false
 		carrier.cooldown = 0.45
 		ball.owner_id = -1
-		ball.last_touch_id = d.id
-		ball.last_touch_team = d.team
+		_note_touch(d)
 		ball.shot_team = -1
 		ball.assist_id = -1
 		ball.pos = carrier.pos + (d.pos - carrier.pos).normalized() * 0.35
@@ -199,8 +197,7 @@ func _award_handball(q) -> void:
 	stats[q.team]["handballs"] += 1
 	q.stats["handballs"] = int(q.stats.get("handballs", 0)) + 1
 	ball.shot_team = -1
-	ball.last_touch_id = q.id
-	ball.last_touch_team = q.team
+	_note_touch(q)
 	possession_team = attack
 	_flash(0.4)
 	var card := ""

@@ -26,7 +26,10 @@ func _goal(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> voi
 	c.draw_rect(Rect2(x + 1, y + 1, 8, bh - 2), engine.teams[t]["data"]["color"])
 	var gx: float = x + minf(200.0, bw * 0.28)
 	p.text(c, Vector2(x + 32, y + 64), "GOAL", 64, Color(1, 1, 1), f_bold)
-	p.text(c, Vector2(gx, y + 48), str(gk.get("scorer", "")), 22, Color(1, 1, 1), f_bold)
+	var scorer_line := str(gk.get("scorer", ""))
+	if bool(gk.get("own_goal", false)):
+		scorer_line += " (OG)"
+	p.text(c, Vector2(gx, y + 48), scorer_line, 22, Color(1, 1, 1), f_bold)
 	var team_name: String = engine.teams[t]["data"]["name"].to_upper()
 	p.text(c, Vector2(gx, y + 72), "%s  ·  %d'" % [team_name, int(gk.get("minute", 0))], 12, Color(0.8, 0.85, 0.88), f_med)
 	p.text(c, Vector2(gx, y + 98), "%s %d  –  %d %s" % [engine.teams[0]["data"]["abbr"], engine.score[0], engine.score[1], engine.teams[1]["data"]["abbr"]], 14, UiChrome.C_GOLD, f_bold)
