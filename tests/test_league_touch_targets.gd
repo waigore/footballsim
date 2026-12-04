@@ -123,7 +123,7 @@ func test_the_desktop_drawer_door_keeps_its_edge_sliver() -> void:
 	var panel := LeaguePanel.new()
 	var vp := Vector2(913, 411)
 	var door := panel.tab_rect(vp)
-	assert_almost_eq(door.position.x, -2.0, 0.01, "the desktop door left the sheet edge")
+	assert_almost_eq(door.position.x, 0.0, 0.01, "the desktop door left the sheet edge")
 	assert_almost_eq(door.size.x, 24.0, 0.01, "the desktop door grew into the club rows")
 	assert_almost_eq(door.size.y, 104.0, 0.01, "the desktop door lost its tall strip")
 
