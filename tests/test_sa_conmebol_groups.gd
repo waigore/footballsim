@@ -61,4 +61,28 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	var count := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS';")
 	assert_eq(int(count.get("n", 0)), 96, "the group stage is not 96 fixtures (8 x 12)")
+	var first_group := str(groups[0])
+	var before: Array = LeagueGroupFixtures.table("LIB", first_group)
+	assert_eq(before.size(), 4, "an unplayed group table should still list four clubs")
+	assert_eq(int((before[0] as Dictionary).get("played", -1)), 0, "unplayed rows should show zero")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+		+ "WHERE competition_id = 'LIB' AND stage = 'GS' AND id = ("
+		+ "SELECT id FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "ORDER BY id LIMIT 1);")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 1 "
+		+ "WHERE competition_id = 'LIB' AND stage = 'GS' AND id = ("
+		+ "SELECT id FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "AND status <> 'played' ORDER BY id LIMIT 1);")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 0, away_goals = 3 "
+		+ "WHERE competition_id = 'LIB' AND stage = 'GS' AND id = ("
+		+ "SELECT id FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "AND status <> 'played' ORDER BY id LIMIT 1);")
+	var after: Array = LeagueGroupFixtures.table("LIB", first_group)
+	var played_total := 0
+	for row in after:
+		played_total += int((row as Dictionary).get("played", 0))
+	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 	season.close()

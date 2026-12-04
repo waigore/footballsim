@@ -33,3 +33,32 @@ func test_the_kickoff_note_names_the_opened_season() -> void:
 	assert_true(note.contains("2027"), "the note should name the season that opens")
 	assert_eq(SeasonStart.kickoff_note("europe", "PL"), "",
 		"a European league under a European start needs no note")
+
+
+func test_setup_constraints_guard_the_default_start_and_continental_toggle() -> void:
+	var ok := LeagueSetupConstraints.scan("season_start", {
+		"europe_tiers": 0, "south_tiers": 2, "start": "south_america"})
+	assert_true(bool(ok.get("ok", false)), "a South-heavy default should pass")
+	var bad := LeagueSetupConstraints.scan("season_start", {
+		"europe_tiers": 0, "south_tiers": 2, "start": "europe"})
+	var ids: Array = []
+	for breach in (bad.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-SETUP-04"), "a wrong default start should breach")
+	var override_ok := LeagueSetupConstraints.scan("season_start", {
+		"europe_tiers": 0, "south_tiers": 2, "start": "europe", "override": true})
+	assert_true(bool(override_ok.get("ok", false)), "an override should silence the default")
+	var continental := LeagueSetupConstraints.scan("continental", {
+		"floors": {"Brazil": "BSA"}, "competitions": ["BSA"],
+		"toggles": {"south_america": true}})
+	assert_true(bool(continental.get("ok", false)),
+		"a live South America floor should allow the CONMEBOL toggle: %s"
+		% JSON.stringify(continental.get("breaches", [])))
+	var dead := LeagueSetupConstraints.scan("continental", {
+		"floors": {"England": "PL"}, "competitions": ["PL"],
+		"toggles": {"south_america": true}})
+	var dead_ids: Array = []
+	for breach in (dead.get("breaches", []) as Array):
+		dead_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(dead_ids.has("C-SETUP-05"),
+		"a CONMEBOL toggle with no South America floor should breach")

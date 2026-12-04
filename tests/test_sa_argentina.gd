@@ -34,4 +34,33 @@ func test_argentina_swaps_two_up_and_two_down() -> void:
 	var doomed := ArgentinaRelegation.relegated(season, ArgentinaTables.table(season, "APD", ""))
 	assert_eq(doomed.size(), 2, "exactly two APD clubs should relegate")
 	assert_ne(str(doomed[0]), str(doomed[1]), "the same club relegated twice")
+	assert_true(LeagueDirectSwap.apply(season, payload["direct_swap"]),
+		"the Argentine swap should apply")
+	season.close()
+
+
+func test_argentina_helpers_cover_halves_and_null_guards() -> void:
+	assert_true(ArgentinaTables.is_argentina("APD"), "APD should count as Argentina")
+	assert_true(ArgentinaTables.is_argentina("APN"), "APN should count as Argentina")
+	assert_false(ArgentinaTables.is_argentina("BSA"), "BSA should not count as Argentina")
+	assert_true(ArgentinaTables.closura_is_half("apd-clausura-1"), "clausura mark should match")
+	assert_false(ArgentinaTables.closura_is_half("apd-apertura-1"), "apertura is not clausura")
+	assert_eq(ArgentinaTables.print_table(), "APD", "the print helper drifted")
+	assert_eq(ArgentinaTables.table(null, "APD"), [], "a null season should yield no table")
+	assert_eq(ArgentinaTables.promedio(null), [], "a null season should yield no promedio")
+	var season := LeagueSeasonBoot.create("arg_halves", "generated", "fixture_days", 305,
+		["APD", "APN"], false, [], false)
+	assert_not_null(season, "Argentina halves did not boot")
+	TestSeasonMint.mark_finished(season)
+	var clausura := ArgentinaTables.table(season, "APD", "clausura")
+	assert_eq(clausura.size(), 30, "the Clausura table is not 30 clubs")
+	assert_true(LeagueDirectSwap.runs(["APD", "APN"]), "Argentina should run a direct swap")
+	assert_false(LeagueDirectSwap.runs(["APD"]), "a lone APD should not run a swap")
+	assert_true(LeagueDirectSwap.build(null).is_empty(), "a null build should be empty")
+	var unfinished := LeagueSeasonBoot.create("arg_open", "generated", "fixture_days", 306,
+		["APD", "APN"], false, [], false)
+	assert_not_null(unfinished, "the unfinished Argentina save did not boot")
+	assert_true(LeagueDirectSwap.build(unfinished).is_empty(),
+		"an unfinished season should not build a swap")
+	unfinished.close()
 	season.close()
