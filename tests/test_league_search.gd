@@ -375,3 +375,83 @@ func test_a_dialog_takes_the_press_before_the_field() -> void:
 	s.click("search:outside")
 	assert_false(s.search.list_open(), "a press outside did not close the list")
 	assert_eq(str(s.search.state.query), "ars", "a press outside threw the query away")
+
+
+func test_wiki_search_opens_another_page_from_the_encyclopedia() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("ars")
+	key(KEY_ENTER)
+	assert_true(wiki().is_open(), "Enter did not open the encyclopedia")
+	var ws = wiki().screen
+	ws.search.prefs_path = PREFS
+	ws.search.load_prefs()
+	ws.search.focus()
+	assert_true(ws.search.list_open(), "focusing the wiki field did not open its list")
+	assert_true(ws.search.unicode("c".unicode_at(0)), "wiki search did not take a letter")
+	assert_true(ws.search.unicode("h".unicode_at(0)), "wiki search did not take a second letter")
+	assert_gt(ws.search.state.rows.size(), 0, "wiki search listed nothing")
+	var want := str(ws.search.state.rows[0]["id"])
+	assert_true(ws.search.accept(), "wiki search did not accept a row")
+	assert_eq(str(ws.current().get("id", "")), want, "wiki search opened another page")
+	assert_true(WikiSearch.pick(ws, {"type": EntitySearch.CLUB, "id": "ENG-MUN1"}),
+		"WikiSearch could not push a club")
+	assert_false(WikiSearch.pick(ws, {"type": "nope", "id": "x"}),
+		"WikiSearch accepted a bad hit")
+	assert_gte(WikiSearch.right(ws), 0.0, "wiki search right lane is negative")
+	ws.touch = true
+	assert_gt(WikiSearch.right(ws), 0.0, "a phone wiki has no search right lane")
+	ws.touch = false
+	ws.search.blur()
+
+
+func test_search_hold_and_pick_edges_and_a_second_entity() -> void:
+	hub()
+	var s := screen()
+	assert_eq(SearchHold.club_at(null, Vector2.ZERO), "", "a null screen held a club")
+	assert_eq(SearchHold.club_at(s, Vector2.ZERO), "", "a closed list held a club")
+	s.search.focus()
+	type_text("manchest")
+	var club_row := -1
+	var club_id := ""
+	for i in range(s.search.state.rows.size()):
+		var row: Dictionary = s.search.state.rows[i]
+		if str(row.get("type", "")) == EntitySearch.CLUB:
+			club_row = i
+			club_id = str(row.get("id", ""))
+			break
+	assert_gte(club_row, 0, "manchest listed no club")
+	s.search.state.mark(club_row)
+	s.refresh()
+	var point := Vector2.ZERO
+	for item in s.buttons:
+		if str(item["id"]) == "search:row:%d" % club_row:
+			var rect: Rect2 = item["rect"]
+			point = rect.position + rect.size * 0.5
+			break
+	assert_ne(point, Vector2.ZERO, "the club row painted no pressable centre")
+	assert_eq(SearchHold.club_at(s, point), club_id, "SearchHold missed the club under the pointer")
+	var player_point := Vector2(-50, -50)
+	assert_eq(SearchHold.club_at(s, player_point), "", "a miss held a club")
+	assert_eq(LeagueSearchPick.page_of({"type": EntitySearch.PLAYER}), WikiModel.PLAYER,
+		"a player hit lost its page")
+	assert_eq(LeagueSearchPick.page_of({"type": "nope"}), "", "a bad hit got a page")
+	assert_false(LeagueSearchPick.open(s, {"type": EntitySearch.CLUB, "id": ""}),
+		"an empty id opened a page")
+	assert_true(s.search.accept(), "accept did not open the encyclopedia")
+	assert_true(wiki().is_open(), "accept did not open the encyclopedia")
+	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	assert_eq(str(wiki().screen.current().get("id", "")), "ENG-LIV1",
+		"a second entity did not push over the open encyclopedia")
+	var depth: int = wiki().screen.stack.size()
+	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	assert_eq(wiki().screen.stack.size(), depth, "choosing the open page pushed a duplicate")
+
+
+func test_a_corrupt_search_pref_falls_back() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("ui", "search_open", "maybe")
+	cfg.save(PREFS)
+	assert_true(Prefs.load_search(false, PREFS), "a corrupt desktop pref did not fall back")
+	assert_false(Prefs.load_search(true, PREFS), "a corrupt phone pref did not fall back")

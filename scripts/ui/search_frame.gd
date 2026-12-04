@@ -67,7 +67,7 @@ func settle() -> void:
 	overlay.followed = followed_set()
 	var field: Rect2 = field_rect()
 	overlay.settle(state, screen.design_vp(), touch, field, fold(), door_rect())
-	if screen.body != null and state.open:
+	if screen.body != null and state.open and "scroll_locked" in screen.body:
 		screen.body.scroll_locked = true
 
 

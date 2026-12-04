@@ -205,3 +205,95 @@ func test_a_duplicate_name_still_tells_its_rows_apart() -> void:
 	for hit in rows:
 		ids[str(hit["id"])] = true
 	assert_eq(ids.size(), rows.size(), "a duplicated name returned one id twice")
+
+
+func test_band_helpers_and_matches_cover_every_band() -> void:
+	EntitySearch.invalidate()
+	assert_true(EntitySearch.stale(), "invalidate did not mark the corpus stale")
+	assert_eq(EntitySearch.band_of("", "A", "B", "C"), EntitySearch.BAND_NONE,
+		"an empty band query is not none")
+	assert_eq(EntitySearch.band_of("manchester united", "Manchester United", "Man Utd", "MUN"),
+		EntitySearch.BAND_EXACT, "an exact name is not band 0")
+	assert_eq(EntitySearch.band_of("manchest", "Manchester United", "Man Utd", "MUN"),
+		EntitySearch.BAND_PREFIX, "a name prefix is not band 1")
+	assert_eq(EntitySearch.band_of("mu", "Manchester United", "Man Utd", "MUN"),
+		EntitySearch.BAND_SHORT, "an abbr prefix is not band 2")
+	assert_eq(EntitySearch.band_of("united", "Manchester United", "Man Utd", "MUN"),
+		EntitySearch.BAND_ANY, "a mid-name hit is not band 3")
+	assert_eq(EntitySearch.band_of("zzzz", "Manchester United", "Man Utd", "MUN"),
+		EntitySearch.BAND_NONE, "a miss is not none")
+	assert_eq(EntitySearch.band_prefold("", "a", "b", "c"), EntitySearch.BAND_NONE,
+		"an empty prefold query is not none")
+	assert_eq(EntitySearch.band_prefold("z", "a", "b", "c"), EntitySearch.BAND_NONE,
+		"a prefold miss is not none")
+	assert_eq(EntitySearch.band_hay("", "hay", "a", "b", "c"), EntitySearch.BAND_NONE,
+		"an empty hay query is not none")
+	assert_eq(EntitySearch.band_hay("zz", "manchester", "manchester", "", ""),
+		EntitySearch.BAND_NONE, "a hay miss is not none")
+	assert_true(EntitySearch.matches(["Osnabrück", "OSN"], "osnabruck"),
+		"matches missed an accent-folded club")
+	assert_false(EntitySearch.matches(["Arsenal"], ""), "an empty matches query hit")
+	assert_false(EntitySearch.matches(["Arsenal"], "zzzz"), "matches hit a miss")
+
+
+func test_run_edges_and_club_excludes() -> void:
+	assert_eq(EntitySearch.run("a", EntitySearch.ALL, 0).size(), 0, "a zero cap returned rows")
+	var typed: Array = EntitySearch.run("player:")
+	assert_gt(typed.size(), 0, "a bare player prefix listed nothing")
+	for row in typed:
+		assert_eq(str(row["type"]), EntitySearch.PLAYER, "a bare prefix mixed types")
+	var clubs: Array = EntitySearch.clubs("manchest", ["ENG-MUN1"], 8)
+	for club in clubs:
+		assert_ne(str(club["id"]), "ENG-MUN1", "an excluded club was offered")
+	assert_gt(EntitySearch.clubs("manchest").size(), 0, "club search found nothing")
+
+
+func test_the_search_state_answers_every_keystroke_and_restore() -> void:
+	EntitySearch.ensure()
+	var state := EntitySearchState.new()
+	assert_true(state.can_lift(), "a closed list cannot lift")
+	assert_false(state.type_char(""), "an empty char typed")
+	assert_true(state.type_char("a"), "a letter did not type")
+	assert_true(state.open, "typing did not open the list")
+	assert_gt(state.rows.size(), 0, "typing listed nothing")
+	assert_true(state.accept_unicode("b".unicode_at(0)), "unicode did not type")
+	assert_false(state.accept_unicode(0), "a zero unicode typed")
+	assert_false(state.accept_unicode(8), "a control unicode typed")
+	assert_true(state.type_code(KEY_SPACE), "space did not type")
+	assert_true(state.backspace(), "backspace did nothing")
+	state.query = ""
+	assert_false(state.backspace(), "backspace on an empty query succeeded")
+	assert_false(state.type_code(KEY_ESCAPE), "escape typed a character")
+	state.set_type(EntitySearch.CLUB)
+	assert_eq(state.type_filter, EntitySearch.CLUB, "set_type lost the club filter")
+	state.chip_kind("not-a-type")
+	assert_eq(state.type_filter, EntitySearch.ALL, "a bad chip kept a filter")
+	state.type_char("m")
+	state.move(1)
+	assert_eq(state.highlight, 0, "the first move did not land on row 0")
+	state.move(1)
+	assert_gte(state.highlight, 0, "a second move lost the highlight")
+	state.mark(0)
+	assert_eq(state.highlight, 0, "mark did not pin row 0")
+	state.mark(-3)
+	assert_eq(state.highlight, 0, "a bad mark moved the highlight")
+	assert_false(state.chosen().is_empty(), "chosen returned nothing with rows")
+	state.rows = []
+	state.move(1)
+	assert_eq(state.highlight, -1, "move on no rows kept a highlight")
+	assert_true(state.chosen().is_empty(), "chosen returned a row with none")
+	state.query = "zzzzzzzz"
+	state.typed_session = true
+	state.open = true
+	state.refresh()
+	assert_true(state.is_empty_result(), "a miss is not an empty result")
+	var shot: Dictionary = state.snapshot()
+	state.collapse()
+	assert_false(state.expanded, "collapse kept the field open")
+	assert_true(state.can_lift(), "collapse left the list open")
+	state.expand()
+	assert_true(state.expanded, "expand did not reopen the field")
+	state.restore(shot)
+	assert_eq(str(state.query), str(shot["query"]), "restore lost the query")
+	state.blur()
+	assert_eq(state.query, "", "blur kept the query")
