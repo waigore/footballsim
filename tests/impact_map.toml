@@ -261,6 +261,17 @@ suites = [
   "test_season_availability.gd",
 ]
 
+# The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and
+# the note line under the header. A strip edit runs only the suites that pool
+# it or mount the hub; riding the whole league_ui domain pushed the tier-1
+# selection past its five-minute budget (#1050).
+[domains.plan_strip]
+suites = [
+  "test_ui_plan_rows.gd",
+  "test_ui_body_board.gd",
+  "test_league_sheets.gd",
+]
+
 # Pure league screen wiring: the screen node, its pages/input, the host and the
 # view builder. These files move what a sheet shows, not what the season does,
 # so the UI suites that mount the hub cover them; the season loop, doors, cups
@@ -4632,11 +4643,11 @@ match = "scripts/ui/league_view.gd*"
 domain = "league_ui"
 
 # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls
-# (#514). Screen wiring only, so it rides the hub's thin domain rather than the
-# broad league catch-all.
+# (#514). Screen wiring only, so it rides the strip's own thin domain rather
+# than the broad league catch-all.
 [[rules]]
 match = "scripts/ui/plan_row_strip.gd*"
-domain = "league_ui"
+domain = "plan_strip"
 
 # The hub's compact score line for a played fixture (#978), beside the strip
 # that pools it so the grid edit rides the hub's thin domain.

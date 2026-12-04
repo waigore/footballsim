@@ -44,9 +44,10 @@ static func plan_hint(touch: bool) -> String:
 
 
 static func body_hint(state: Dictionary) -> String:
-	if watch_pending(state.get("plan", [])):
+	var plan: Array = state.get("plan", [])
+	if watch_pending(plan) or watch_pending(state.get("pending", [])):
 		return "CONTINUE OPENS THE NEXT WATCH"
-	if not bool(state.get("can_suggest", false)):
+	if plan.is_empty():
 		return ""
 	return plan_hint(bool(state.get("touch", false)))
 

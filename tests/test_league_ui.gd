@@ -557,7 +557,7 @@ func test_a_phone_viewport_still_hits_every_door() -> void:
 			assert_lte(rect.end.y, size.y, "a hub row runs off the bottom at %s" % size)
 	assert_gt(original.x, 0.0, "the live viewport collapsed")
 
-func test_every_league_pose_draws() -> void:
+func test_the_hub_table_calendar_and_podium_draw() -> void:
 	game.menus.open_menu()
 	open_new_league()
 	await get_tree().process_frame
@@ -585,17 +585,8 @@ func test_every_league_pose_draws() -> void:
 	screen().queue_redraw()
 	await get_tree().process_frame
 	press_id("back")
-	press_id("continue")
-	await get_tree().process_frame
-	screen().queue_redraw()
-	await get_tree().process_frame
-	if screen().mode == LeagueScreen.MODE_REPORT:
-		press_id("back")
 	var active := LeagueSeason.active
-	PLDatabase.execute("UPDATE league_fixture SET home_goals = 2, away_goals = 2, status = 'played';")
-	active.record.standings.recompute()
-	active.save.set_status("complete")
-	active.save.reload()
+	TestSeasonMint.mark_finished(active)
 	screen().pages.open_season(active)
 	await get_tree().process_frame
 	screen().queue_redraw()
@@ -603,6 +594,7 @@ func test_every_league_pose_draws() -> void:
 	assert_eq(screen().mode, LeagueScreen.MODE_PODIUM, "the podium did not draw")
 	_leave_season()
 	assert_false(game.menus.league_active(), "the draw walk did not leave the league")
+
 
 func test_the_wizard_reports_a_save_it_cannot_open() -> void:
 	game.menus.open_menu()

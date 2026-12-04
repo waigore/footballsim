@@ -71,7 +71,7 @@ func test_the_back_door_is_identical_at_desktop_and_phone() -> void:
 
 
 func test_the_load_sheet_covers_the_pitch_with_an_opaque_veil() -> void:
-	var sheet := LeagueStartSheet.new()
+	var sheet := LeagueLoadSheet.new()
 	hints.clear()
 	chrome.size = DESKTOP
 	chrome.begin()
