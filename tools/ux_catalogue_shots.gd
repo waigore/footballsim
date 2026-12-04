@@ -97,9 +97,17 @@ func _match_hud() -> void:
 		await _frames(3)
 	scene.paused = true
 	# The kick click runs a few unpaused frames and the formation drifts by
-	# those sim ticks; snap kickoff positions so pitch pixels under the
-	# overlay stay SHA-256 stable.
-	scene.engine.setup_kickoff(scene.engine.kickoff_team, false)
+	# those sim ticks; the match seed also rolls a randi_range coin for the
+	# kick-off side. Snap team 0 (home) at kickoff and pin the referee walk
+	# and whistle so pitch pixels under the overlay stay SHA-256 stable.
+	scene.engine.setup_kickoff(0, false)
+	var ref = scene.engine.referee
+	ref.pos = scene.engine.CENTER + Vector2(0.0, 2.0)
+	ref.vel = Vector2.ZERO
+	ref.facing = Vector2.RIGHT
+	ref.whistle = 0.0
+	ref.focus = Vector2.ZERO
+	ref.focus_t = 0.0
 	scene.actors.ball_trail.clear()
 	scene.actors.queue_redraw()
 	scene.match_time = 0.0
