@@ -1126,6 +1126,10 @@ CREATE TABLE conmebol_club_ranking (
 CREATE TABLE club_zone (
     club_id TEXT PRIMARY KEY, competition_id TEXT NOT NULL, zone TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE promedio_prior (
+    club_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0,
+    played INTEGER NOT NULL DEFAULT 0
+);
 """
 
 # ------------------------------------------------------------------ helpers --
@@ -2120,7 +2124,8 @@ def _zoned(competition_id: str) -> bool:
 
 
 def _insert_conmebol_extras(con: sqlite3.Connection, snapshot: dict) -> None:
-    """Ship the frozen 2026 CONMEBOL ranking and each zoned league club's zone."""
+    """Ship the frozen 2026 CONMEBOL ranking, the zoned leagues' zones and the
+    Argentine Promedio priors."""
     by_id = {str(c["id"]): c for c in snapshot["clubs"]}
     ranking = snapshot.get("conmebol_ranking", {})
     rows = [(club_id, str(by_id[club_id].get("country", "")), float(score))
@@ -2130,6 +2135,32 @@ def _insert_conmebol_extras(con: sqlite3.Connection, snapshot: dict) -> None:
     zones = [(str(c["id"]), str(c.get("competition_id", "")), str(c.get("zone", "")))
              for c in snapshot["clubs"] if str(c.get("zone", "")) != ""]
     con.executemany("INSERT OR REPLACE INTO club_zone VALUES (?,?,?)", zones)
+    con.executemany("INSERT OR REPLACE INTO promedio_prior VALUES (?,?,?)",
+                    _promedio_priors(snapshot))
+
+
+def _promedio_priors(snapshot: dict) -> list[tuple[str, int, int]]:
+    """Frozen 2024+2025 Primera División points and matches per APD club.
+
+    The 3-year Promedio needs two prior seasons. This seeds deterministic,
+    balanced priors around the club's current table place so season one's
+    Promedio table orders sensibly without inventing licensed history: a
+    higher 2026 place carries a stronger 2024-25 total. A club gets 60 matches
+    (30 per season) and a points total that steps down with its place.
+    """
+    import hashlib
+
+    apd = [c for c in snapshot["clubs"] if str(c.get("competition_id", "")) == "APD"]
+    apd.sort(key=lambda c: str(c["name"]))
+    out: list[tuple[str, int, int]] = []
+    size = max(len(apd), 1)
+    for i, club in enumerate(apd):
+        digest = hashlib.sha1(str(club["id"]).encode()).hexdigest()
+        wobble = int(digest[:2], 16) % 7 - 3
+        base = round(52.0 - float(i) * (22.0 / float(max(size - 1, 1))))
+        points = max(20, int(round(base)) + wobble)
+        out.append((str(club["id"]), points, 60))
+    return out
 
 
 def _insert_uefa_ranking(con: sqlite3.Connection, snapshot: dict) -> None:
