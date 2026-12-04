@@ -177,6 +177,19 @@ func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 		% suites.size() + "so tier 1 fits five minutes")
 
 
+func test_the_plan_strip_stays_on_its_own_thin_domain() -> void:
+	var suites := _lines(_selection("scripts/ui/plan_row_strip.gd"))
+	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
+		"a plan-strip edit lost the plan-row suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_ui_body_board.gd"),
+		"a plan-strip edit lost the body-board suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_sheets.gd"),
+		"a plan-strip edit lost the hub sheet suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 12,
+		"a plan-strip edit expanded to %d suites; the strip must stay on plan_strip "
+		% suites.size() + "so tier 1 fits five minutes")
+
+
 func test_stats_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/stats_board.gd"))
 	assert_true(suites.has("tests/test_ui_stats_board.gd"),
