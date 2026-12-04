@@ -191,12 +191,17 @@ func _season_block() -> void:
 		await _shot("league-transfers"))
 	await _maybe("league-jobs", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "jobs")
+		var pick_club := ""
 		if league.screen.season != null:
 			var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
 			JobAppoint.sack(league.screen.season.save, club,
 				league.screen.season.save.current_date(), "performance")
+			pick_club = club
 			league.screen.refresh()
-		await _shot("league-jobs"))
+		await _shot("league-jobs")
+		if pick_club != "":
+			LeagueJobDoors.press(league.screen, "jpick:%s" % pick_club)
+			await _shot("league-jobs-pick"))
 	await _maybe("league-news", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 		league.screen.refresh()
