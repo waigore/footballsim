@@ -5,11 +5,12 @@ extends RefCounted
 static func open(screen: Object) -> void:
 	if screen.season == null or screen.season.save == null:
 		return
-	if not LeagueConmebol.runs(screen.season.save):
+	var active := LeagueConmebol.active_ids(screen.season.save)
+	if active.is_empty():
 		return
-	screen.state.europe["comp"] = ""
-	screen.state.europe["tab"] = ""
+	screen.state.europe = {"comp": "", "tab": "", "round": ""}
 	LeagueDoors.go(screen, LeagueScreen.MODE_CONMEBOL)
+	screen.refresh()
 
 
 static func open_stage(screen: Object, competition_id: String) -> void:

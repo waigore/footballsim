@@ -169,8 +169,12 @@ func _season_block() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.close()
 	await _maybe("new-league", _new_league)
+	var comps: Array = ["PL"]
+	var want_conmebol := _needed("league-conmebol")
+	if want_conmebol:
+		comps = ["PL", "BSA"]
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-		["PL"], false, [], true, _needed("league-conmebol"))
+		comps, false, [], true, want_conmebol)
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return
@@ -205,7 +209,11 @@ func _season_block() -> void:
 		LeaguePanelDoors.nav(league.screen, "europe")
 		await _shot("league-europe"))
 	await _maybe("league-conmebol", func() -> void:
-		LeaguePanelDoors.nav(league.screen, "conmebol")
+		if league.screen.season != null and league.screen.season.save != null:
+			league.screen.season.save.put_meta("conmebol", "on")
+			league.screen.panel.conmebol_on = true
+		LeagueConmebolActions.open(league.screen)
+		await _frames(3)
 		await _shot("league-conmebol"))
 	await _maybe("league-cups", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
