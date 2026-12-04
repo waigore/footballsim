@@ -172,12 +172,9 @@ func _marks_at(cell: Dictionary, rect: Rect2, info: Dictionary, ink: Color,
 
 
 func _mark_room(cell: Dictionary, rect: Rect2) -> float:
-	var count := cell.get("count") as Label
-	var taken := 0.0
-	if count != null and count.visible:
-		var font: Font = count.get_theme_font("font")
-		if font != null:
-			taken = WikiText.width(font, count.text, ROW_SIZE) + 8.0
+	var count := cell["count"] as Label
+	var font: Font = count.get_theme_font("font")
+	var taken := WikiText.width(font, count.text, ROW_SIZE) + 8.0
 	return maxf(rect.size.x - 8.0 - taken, 0.0)
 
 

@@ -273,6 +273,19 @@ func test_a_uefa_day_separates_champions_from_conference() -> void:
 		"the mixed UEFA mark", DESKTOP)
 
 
+func test_a_long_competition_id_shortens_to_its_initials() -> void:
+	assert_eq(LeagueCalendarBoard.mark_token("alpha beta gamma delta"), "ABGD",
+		"a long id kept its whole name")
+	assert_eq(LeagueCalendarBoard.mark_token(""), "", "an empty id minted a token")
+
+
+func test_a_competition_without_a_name_keeps_its_id() -> void:
+	var days := {_date(15): {"n": 2, "played": 0, "by_league": {
+		"ZZZ": {"n": 1, "played": 0}, "PL": {"n": 1, "played": 0}}}}
+	assert_eq(LeagueCalendarBoard.mark_legend(days), "PL PREMIER LEAGUE · ZZZ",
+		"an unnamed competition left the month legend")
+
+
 func test_a_single_league_day_keeps_its_cell_clean() -> void:
 	_open(DESKTOP, _view())
 	assert_eq(_shown(_shown_cells()[14]["marks"]).size(), 0,
