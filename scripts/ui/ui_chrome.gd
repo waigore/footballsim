@@ -147,9 +147,7 @@ static func make_scrim() -> GradientTexture2D:
 
 
 static func wordmark_width(size: int, font: Font) -> float:
-	var hw: float = font.get_string_size(PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var gap: float = size * 0.22
-	return hw + gap + font.get_string_size(PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return float(HudPrimitives.wordmark_span(size, font)["total"])
 
 
 static func wordmark_c(c: CanvasItem, center_x: float, y: float, size: int, font: Font) -> void:
