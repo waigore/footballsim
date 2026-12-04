@@ -289,6 +289,18 @@ func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
 			"the caption does not sit at the top of the entrants list")
 		assert_eq(LeagueEuropeEntries.caption(save, "UEL"), "",
 			"the Europa League list borrows the Champions League caption")
+	var parsed: Dictionary = JSON.parse_string(str(save.meta.get("uefa_entries", "{}")))
+	if parsed.is_empty():
+		parsed = {"season": save.season_index(), "effective": save.season_index() + 1,
+			"carried": [], "entries": {}}
+	var entries: Dictionary = parsed.get("entries", {})
+	entries["UCL"] = {entrant: {"round": "LP", "source": "UCL TITLE HOLDER", "kind": "holder",
+		"association": LeagueUefa.association_of(entrant)}}
+	parsed["entries"] = entries
+	save.put_meta("uefa_entries", JSON.stringify(parsed))
+	save.reload()
+	assert_eq(LeagueEuropeEntries.caption(save, "UCL"), "",
+		"a holder that took its own slot still captions a rebuild")
 	fake.season.close()
 
 

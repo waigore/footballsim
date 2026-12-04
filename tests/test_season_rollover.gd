@@ -731,38 +731,6 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 		"a null season rebuilt the pools")
 
 
-func test_the_entrants_reading_captions_a_rebuilt_champions_path() -> void:
-	var season := _finished("UEFA Vacancy", true, ["PL"], true)
-	SeasonRollover.apply(season)
-	var save: LeagueSave = season.save
-	var entrant := ""
-	for row in LeagueEuropeEntries.entrants(save, "UCL"):
-		if not str((row as Dictionary).get("source", "")).ends_with("TITLE HOLDER"):
-			entrant = str((row as Dictionary).get("club", ""))
-			break
-	assert_true(entrant != "", "the UCL list names no ordinary entrant to hold a title")
-	assert_eq(LeagueEuropeEntries.caption(save, "UCL"), "",
-		"a list with no recorded holder already reads a rebuild")
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO uefa_honours (season_index, competition_id, winner_club_id, "
-		+ "runner_up_club_id) VALUES (?, 'UCL', ?, '');",
-		[save.season_index() - 1, entrant])
-	assert_eq(LeagueEuropeEntries.caption(save, "UCL"), LeagueEuropeEntries.REBUILT_CAPTION,
-		"a holder already qualified through its league does not caption the rebuilt path")
-	assert_eq(LeagueEuropeEntries.title_holders(save).size(), 1, "the honour is not read back")
-	assert_eq(LeagueEuropeEntries.caption(save, "UEL"), "",
-		"the Europa League list borrows the Champions League caption")
-	var parsed: Dictionary = JSON.parse_string(str(save.meta.get("uefa_entries", "{}")))
-	var entries: Dictionary = parsed.get("entries", {})
-	(entries["UCL"] as Dictionary)[entrant] = {"round": "LP", "source": "UCL TITLE HOLDER",
-		"kind": "holder", "association": LeagueUefa.association_of(entrant)}
-	parsed["entries"] = entries
-	save.put_meta("uefa_entries", JSON.stringify(parsed))
-	save.reload()
-	assert_eq(LeagueEuropeEntries.caption(save, "UCL"), "",
-		"a holder that took its own slot still captions a rebuild")
-
-
 class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	var season: LeagueSeason = null
