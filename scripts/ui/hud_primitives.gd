@@ -40,7 +40,10 @@ const WORDMARK_GAP := 0.22
 
 
 static func wordmark_span(size: int, font: Font) -> Dictionary:
-	var px: int = ChromeDensity.read_size(size)
+	return span_at(ChromeDensity.read_size(size), font)
+
+
+static func span_at(px: int, font: Font) -> Dictionary:
 	var head: float = font.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var gap: float = float(px) * WORDMARK_GAP
 	var tail: float = font.get_string_size(UiChrome.PRODUCT_TAIL, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
