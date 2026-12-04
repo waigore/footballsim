@@ -127,7 +127,7 @@ func tab_rect(vp: Vector2) -> Rect2:
 		if door.size.x > 0.0:
 			return door
 		return Rect2(TAB_INSET, vp.y * 0.5 - TAP_DOOR * 0.5, TAP_DOOR, TAP_DOOR)
-	return Rect2(-2.0, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
+	return Rect2(0.0, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
 
 func items() -> Array:
 	var out: Array = []
