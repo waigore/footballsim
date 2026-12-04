@@ -43,9 +43,11 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 func test_every_seeded_country_sits_in_exactly_one_region() -> void:
 	_clean_regions()
 	assert_eq(LeagueRegions.duplicates(), [], "a country is listed twice")
+	var expected := {"Brazil": "south_america", "Argentina": "south_america"}
 	for country in LeagueTiers.countries():
-		assert_eq(LeagueRegions.region_id(str(country)), "europe",
-			"%s sits outside Europe" % str(country))
+		assert_eq(LeagueRegions.region_id(str(country)),
+			str(expected.get(str(country), "europe")),
+			"%s sits in the wrong region" % str(country))
 	assert_eq(LeagueRegions.region_id("Atlantis"), "", "an unknown country joined a region")
 	assert_eq(LeagueRegions.region_of("Atlantis"), {}, "an unknown country resolved to a record")
 
@@ -157,10 +159,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
-	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
+	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 3,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 5,
 		"every tiered predicate needs a check")
 
 

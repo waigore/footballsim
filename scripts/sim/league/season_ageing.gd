@@ -16,6 +16,64 @@ static func apply(season: LeagueSeason, season_index: int, date: String) -> Dict
 	return {"aged": aged, "retired": retired}
 
 
+static func apply_hemisphere(season: LeagueSeason, season_index: int, comps: Array) -> Dictionary:
+	if season == null or season.save == null or not season.save.ensure_open():
+		return {"aged": 0, "retired": 0}
+	if date_of(season) == "":
+		return {"aged": 0, "retired": 0}
+	var date := date_of(season)
+	var aged := age_clubs(date, comps)
+	var retired := retire_clubs(season, season_index, date, comps)
+	return {"aged": aged, "retired": retired}
+
+
+static func date_of(season: LeagueSeason) -> String:
+	if season == null or season.save == null:
+		return ""
+	return str(season.save.current_date())
+
+
+static func _club_ids(comps: Array) -> Array:
+	var out: Array = []
+	for cid in comps:
+		for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ?;", [str(cid)]):
+			out.append(str(row["id"]))
+	return out
+
+
+static func age_clubs(date: String, comps: Array) -> int:
+	var ids := _club_ids(comps)
+	if ids.is_empty():
+		return 0
+	var marks := ",".join(PackedStringArray(ids.map(func(x): return "'%s'" % str(x))))
+	PLDatabase.execute(
+		"UPDATE player SET age = CAST((julianday(?) - julianday(date_of_birth)) / 365.25 AS INTEGER) "
+		+ "WHERE club_id IN (" + marks + ") AND date_of_birth IS NOT NULL "
+		+ "AND date_of_birth <> '' AND age IS NOT NULL;", [date])
+	PLDatabase.execute(
+		"UPDATE player SET age = age + 1 WHERE club_id IN (" + marks + ") AND age IS NOT NULL "
+		+ "AND (date_of_birth IS NULL OR date_of_birth = '');")
+	return ids.size()
+
+
+static func retire_clubs(season: LeagueSeason, season_index: int, date: String,
+		comps: Array) -> int:
+	var ids := _club_ids(comps)
+	if ids.is_empty():
+		return 0
+	var marks := ",".join(PackedStringArray(ids.map(func(x): return "'%s'" % str(x))))
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var count := 0
+	for row in PLDatabase.rows(
+			"SELECT id, club_id, age FROM player WHERE age >= ? AND club_id IN (" + marks
+			+ ") ORDER BY id;", [RETIRE_FROM]):
+		var age := int(row.get("age", 0))
+		if chance(age) < 1.0 and roll(seed, str(row["id"]), season_index) >= chance(age):
+			continue
+		count += release(str(row["id"]), str(row["club_id"]), season_index, date)
+	return count
+
+
 static func age_everyone(date: String) -> int:
 	if date == "":
 		date = FixtureCalendar.date_from(FixtureCalendar.days_from("2026-07-01"))

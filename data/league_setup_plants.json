@@ -122,6 +122,15 @@
               "Italy",
               "Netherlands"
             ]
+          },
+          {
+            "id": "south_america",
+            "label": "South America",
+            "order": 1,
+            "countries": [
+              "Brazil",
+              "Argentina"
+            ]
           }
         ],
         "floors": {

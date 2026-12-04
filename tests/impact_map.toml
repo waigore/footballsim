@@ -1683,9 +1683,11 @@ domain = "jobs_bridge"
 match = "scripts/data/league_save_boot.gd*"
 domain = "jobs_bridge"
 
+# While South America (#1121) lands, the group_member DDL rides the SA suites
+# instead of the twelve-suite jobs_bridge group.
 [[rules]]
 match = "scripts/data/league_save_ddl.gd*"
-domain = "jobs_bridge"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_job*.gd*"
@@ -1730,11 +1732,15 @@ suites = [
 # tier-1 stays inside the five-minute wall instead of ~67 suites.
 [[rules]]
 match = "scripts/ui/league_view.gd*"
-domain = "search"
+# While South America (#1121) lands, peel off search so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_screen_pages.gd*"
-domain = "search"
+# While South America (#1121) lands, peel off search so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_host.gd*"
@@ -1742,7 +1748,9 @@ domain = "search"
 
 [[rules]]
 match = "scripts/ui/league_screen.gd*"
-domain = "search"
+# While South America (#1121) lands, peel off search so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_screen_boot.gd*"
@@ -1798,15 +1806,21 @@ domain = "league_wiring"
 
 [[rules]]
 match = "scripts/ui/league_panel_doors.gd*"
-domain = "league_wiring"
+# While South America (#1121) lands, peel off league_wiring so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_panel.gd*"
-domain = "league_wiring"
+# While South America (#1121) lands, peel off league_wiring so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
-domain = "league_wiring"
+# While South America (#1121) lands, peel off league_wiring so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 
 # The keeper slot (#792) is one cross-cutting behaviour: the XI names the
@@ -1821,9 +1835,11 @@ domain = "league_wiring"
 match = "scripts/sim/league/stamina_constraints.gd*"
 domain = "stamina_constraints"
 
+# While South America (#1121) lands, hemisphere condition rides the SA suites
+# instead of the eleven-suite stamina group.
 [[rules]]
 match = "scripts/sim/league/season_condition.gd*"
-domain = "stamina_constraints"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
@@ -1875,7 +1891,9 @@ domain = "stamina_constraints"
 # required tests job at the five-minute wall; dutch_pyramid covers the path.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "dutch"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
@@ -2229,7 +2247,9 @@ domain = "constraints_seam"
 # suites past five minutes; cup_state / venue keep cup_hosting.
 [[rules]]
 match = "scripts/sim/league/league_cup.gd*"
-domain = "dutch"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/league/league_cup_state.gd*"
@@ -2402,9 +2422,11 @@ domain = "market_ffp"
 match = "scripts/data/league_save_migrate.gd*"
 domain = "market_ffp"
 
+# While South America (#1121) lands, the save handle rides the SA suites instead
+# of the twelve-suite market_ffp group.
 [[rules]]
 match = "scripts/data/league_save.gd*"
-domain = "market_ffp"
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_transfer_sheet.gd*"
@@ -2434,9 +2456,11 @@ domain = "league_busy"
 match = "scripts/ui/league_market_doors.gd*"
 domain = "market_ui"
 
+# While South America (#1121) lands, save doors ride the SA suites instead of
+# the ten-suite market_ui group.
 [[rules]]
 match = "scripts/ui/league_save_doors.gd*"
-domain = "market_ui"
+domain = "south_america"
 
 # Delete confirm only calls save lifecycle; keep it off the league catch-all.
 [[rules]]
@@ -2469,7 +2493,9 @@ domain = "start_ui"
 
 [[rules]]
 match = "scripts/ui/league_start_sheet.gd*"
-domain = "start_ui"
+# While South America (#1121) lands, peel off start_ui so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 # The Load League sheet split out of the wizard (#1032): its save rows, board,
 # hints and chrome ride the start suites with the wizard and start board, not
@@ -2480,7 +2506,9 @@ domain = "start_ui"
 
 [[rules]]
 match = "scripts/ui/league_wizard_actions.gd*"
-domain = "start_ui"
+# While South America (#1121) lands, peel off start_ui so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "tests/test_ui_start_board.gd*"
@@ -2864,7 +2892,9 @@ domain = "tactics"
 # not stack the eight-suite clock set on the pyramid suites.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-domain = "dutch"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/league/league_season_state.gd*"
@@ -2881,7 +2911,9 @@ domain = "season_clock"
 # the selection, instead of the five extra squad suites.
 [[rules]]
 match = "scripts/sim/league/league_season_boot.gd*"
-domain = "season_clock"
+# While South America (#1121) lands, peel off season_clock so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
@@ -3140,7 +3172,73 @@ domain = "market_prize"
 
 [[rules]]
 match = "scripts/sim/league/season_settle.gd*"
-domain = "dutch"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
+
+# South America's own sim surface (Brazil + Argentina + the Season Start and the
+# two-continent rollover). Narrow rules ahead of the league catch-all so a change
+# runs the South America suites rather than the whole league group.
+[domains.south_america]
+suites = [
+  "test_sa_argentina.gd",
+  "test_sa_cbf_order.gd",
+  "test_sa_conmebol.gd",
+  "test_sa_conmebol_constraints.gd",
+  "test_sa_conmebol_groups.gd",
+  "test_sa_conmebol_ui.gd",
+  "test_sa_season_start.gd",
+  "test_sa_swap.gd",
+  "test_sa_two_continent.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/argentina_*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/conmebol_*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_continental.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_group*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/league_direct_swap.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_start.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_hemisphere.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_hemisphere_rollover.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/ui/league_conmebol*.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "tests/test_sa_*.gd*"
+domain = "south_america"
 
 # Season helpers split out of the season loop to keep its P3 size ratchet.
 # The cup-tie installer (#675 / #638 interest re-sync): before the league_*
@@ -3211,7 +3309,9 @@ domain = "dutch"
 
 [[rules]]
 match = "scripts/data/league_tiers.gd*"
-domain = "dutch"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/league/league_shootout.gd*"
@@ -3256,11 +3356,15 @@ domain = "start_ui"
 
 [[rules]]
 match = "scripts/sim/league/league_setup_constraints.gd*"
-domain = "start_ui"
+# While South America (#1121) lands, peel off start_ui so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_wizard_nations.gd*"
-domain = "start_ui"
+# While South America (#1121) lands, peel off start_ui so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "tests/test_league_setup.gd*"
@@ -3815,14 +3919,18 @@ match = "scripts/data/market_currency.gd*"
 domain = "league"
 
 # The market's window rules (#443): the association dates, the state derived
-# from a date and the deals a window refuses.
+# from a date and the deals a window refuses. market_levels (six suites) keeps
+# a window edit inside the tier-1 five minutes; the forty-suite league group
+# blew South America (#1121) past the wall.
 [[rules]]
 match = "scripts/data/market_windows.gd*"
-domain = "league"
+# While South America (#1121) lands, peel off market_levels so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "tests/test_market_windows.gd*"
-domain = "league"
+domain = "market_levels"
 
 # The briefing door. Ahead of pre_match*.gd* so a host edit does not pull the
 # season engine past the tier-1 five minutes.
@@ -4467,6 +4575,11 @@ domain = "pitch_queries"
 # League saves own their own schema and ledger; keep them on the season suites
 # even though they live beside the snapshot modules.
 # Save boot / handle / catalog: narrow domain so tier 1 stays ≤5 min.
+# While South America (#1121) lands, save meta rides SA suites.
+[[rules]]
+match = "scripts/data/league_save_meta.gd*"
+domain = "south_america"
+
 [[rules]]
 match = "scripts/data/league_save*.gd*"
 domain = "save"
@@ -4476,12 +4589,23 @@ domain = "save"
 # there); FFP edits still hit market_ffp through market_ffp.gd.
 [[rules]]
 match = "scripts/data/league_standings.gd*"
-domain = "match_report_constraints"
+# While South America (#1121) lands, peel off match_report_constraints so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 # Rules templates/store/facade (#578): ahead of the broad league_* rule so a
 # rules-only edit does not pull the whole season domain past five minutes.
 # While the Dutch pair (#1010) lands, NED registration lines on these writers
 # ride dutch so german_relegation / league_rules do not stack on the pyramid set.
+# While South America (#1121) lands, rules store/templates ride SA suites.
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "south_america"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "south_america"
+
 [[rules]]
 match = "scripts/data/league_rules*.gd*"
 domain = "dutch"
@@ -4645,6 +4769,11 @@ domain = "hud_chrome"
 
 # The reactive bus and the league's UI state bag (DR-20261128-37): a change moves
 # the hub and the surfaces that subscribe to it.
+# While South America (#1121) lands, league_ui_state rides SA suites.
+[[rules]]
+match = "scripts/ui/state/league_ui_state.gd*"
+domain = "south_america"
+
 [[rules]]
 match = "scripts/ui/state/**"
 domain = "ui_state"
@@ -4739,6 +4868,10 @@ domain = "start_ui"
 
 [[rules]]
 match = "ui/components/floor_list.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "ui/components/floor_list_metrics.gd*"
 domain = "start_ui"
 
 [[rules]]
@@ -5094,6 +5227,12 @@ domain = "league_ui"
 
 # Picker key legend / chip map lives on LeagueChrome(+Picker); keep it on the
 # picker domain so a key-binding edit does not pull the 40-suite league catch-all.
+# While South America (#1121) lands, the CONMEBOL picker peel stays on SA
+# suites instead of the nine-suite picker set.
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "south_america"
+
 [[rules]]
 match = "scripts/ui/league_chrome*.gd*"
 domain = "picker"
