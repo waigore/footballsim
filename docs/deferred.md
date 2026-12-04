@@ -13,7 +13,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Poisson / Dixon–Coles; λ envelope; finishing | `poisson_model.gd`; DR-20261122-04..28-21 |
 | PL + ENG/ESP/GER/ITA/NED pyramids | `data/`; `dutch_*.gd`; DR-20261123-01..28-33, 03-08 |
 | Season saves; multi-league; play-offs; relegation; settle, archive, retire | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
-| Chrome: system, Resume, hubs, phone, `SKIP`, rhythm | DR-20261124-07..28-05; DR-20261201-01..03-01 |
+| Chrome: system, Resume, hubs, phone, `SKIP`, rhythm; Results name bands | DR-20261124-07..28-05; DR-20261201-01..03-01, 03-11 |
 | Whistle; roundup; encyclopedia; ToI; clips | DR-20261125-04..30-10 |
 | Club ids; UUIDs; assists; FC cards; moves | DR-20261128-16..20 |
 | Cups + pools; rail; draw reveal; first-drawn; neutral venues; cup-tied; AUTO cards | DR-20261128-15..17, 28-36; DR-20261129-10; DR-20261130-07; DR-20261201-04 |
@@ -21,7 +21,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Market AI; youth; news; god UX; sandbox; wars; wage; arrears; prize | DR-20261129-05..11; #450–#453, #473 |
 | Registration; permits; repair; FFP sanctions; U21 | DR-20261128-41..30-04; DR-20261201-02 |
 | Constraint registry; amortisation; season + match-phase | DR-20261129-04 |
-| Offside; box handball; penalty mark; seven-player floor; abandon; forfeit; last-man foul | DR-20261201-03..05, 11..12; C-PHASE-07..11, C-HANDBALL-01..03 |
+| Offside; box handball; penalty mark; seven-player floor; abandon; forfeit; last-man foul; last-touch own goals | DR-20261201-03..05, 11..12, 20261203-13; C-PHASE-07..11, C-HANDBALL-01..03 |
 | House yellow; per-league cut-offs | DR-20261129-12 |
 | Watched knockout; shootout + takers; added-time catalog; Law 14 period; healing; clips | DR-20261130-02, 20261201-07..10 |
 | Managerial jobs: market, exits, board patience, dugout shapes | `scripts/sim/jobs/`; DR-20261203-06..07, 20261202-01 |
@@ -40,17 +40,12 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
 Wiki drift (read-only): ux/cups still marks draw reveal Ahead though
-`league_cup_draw_sheet.gd` paints it; season still bars the live
+`league_cup_draw_sheet.gd` paints it; season bars the live
 coefficient roll (DR-20261203-09).
-
-## In flight
-
-- Results name bands: #1043; DR-20261203-11.
-- Last-touch own goals: #1084; DR-20261203-13.
-
 ## Next pick
 
-**Painted cup bracket tree** while #1043/#1084 land.
+**Painted cup bracket tree** — the cup page still shows the round rail;
+`league_cup_bracket.gd` draws columns, not a tree (ux/cups "ahead").
 
 ## Out of scope
 
