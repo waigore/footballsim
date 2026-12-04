@@ -10,6 +10,8 @@ signal club_requested(club_id: String)
 
 signal manager_requested(manager_id: String)
 
+signal entity_requested(page: String, id: String)
+
 signal goal_highlight_requested(fixture_id: String, goal_index: int)
 
 signal quit_requested
@@ -86,6 +88,7 @@ var buttons: Array:
 	get:
 		var out: Array = body.doors() if body != null else []
 		out.append_array(list_doors())
+		out.append_array(search_doors())
 		return out
 var body: LeagueBody = null
 
@@ -142,6 +145,10 @@ var interest := InterestHold.new()
 
 
 var focus := LeagueFieldFocus.new()
+
+var search := SearchFocus.new()
+
+var search_layer: SearchOverlay = null
 
 var menu_layer: InterestLayer = null
 var tooltip: DateOverlay = null
@@ -238,3 +245,38 @@ func key(code: int) -> bool:
 
 func text_key(code: int, unicode: int) -> bool:
 	return input.text_key(code, unicode) if input != null else false
+
+
+func shortcut(event: InputEventKey) -> bool:
+	return input.shortcut(event) if input != null else false
+
+
+func has_search() -> bool:
+	return mode != "" and mode != MODE_WIZARD and mode != MODE_LOAD
+
+
+func search_right() -> float:
+	var pose: Array = LeagueView.pose(mode)
+	if pose.is_empty():
+		return 0.0
+	if not LeagueView.header_primary(mode):
+		return 0.0
+	return LeagueExtra.primary_width(design_vp(), 140.0, touch) + 12.0
+
+
+func search_fold() -> float:
+	return 0.0
+
+
+func search_doors() -> Array:
+	if search_layer == null or not search_layer.visible:
+		return []
+	return search_layer.doors()
+
+
+func search_row_at(p: Vector2) -> int:
+	return search_layer.row_index_at(p) if search_layer != null else -1
+
+
+func search_owns(p: Vector2) -> bool:
+	return search_layer != null and search_layer.owns(p)

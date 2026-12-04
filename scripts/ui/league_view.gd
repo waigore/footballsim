@@ -65,6 +65,11 @@ static func pose(mode: String) -> Array:
 	return sheets().get(mode, [])
 
 
+static func header_primary(mode: String) -> bool:
+	return mode == LeagueScreen.MODE_HUB or mode == LeagueScreen.MODE_REPORT \
+		or mode == LeagueScreen.MODE_TABLE
+
+
 static func panel_reading(mode: String) -> String:
 	return str(pose_names().get(mode, ""))
 
