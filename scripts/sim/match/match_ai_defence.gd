@@ -210,7 +210,7 @@ func _hand_off(p: Variant, threat: Variant) -> void:
 		if dq < bd:
 			bd = dq
 			best = q
-	if best != null and bd < MatchMarking.band(e.style_of(p.team)):
+	if best != null:
 		best.mark_id = threat.id
 
 
