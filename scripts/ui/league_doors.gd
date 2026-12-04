@@ -156,6 +156,8 @@ static func press(screen, id: String) -> void:
 		return
 	if LeagueEuropeActions.press(screen, id):
 		return
+	if LeagueConmebolActions.press(screen, id):
+		return
 	if LeagueReportActions.press(screen, id):
 		return
 	if LeagueCupDoors.press(screen, id):

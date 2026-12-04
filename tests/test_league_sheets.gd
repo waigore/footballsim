@@ -161,7 +161,7 @@ func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 			for item in items:
 				if str(item["kind"]) == "choice" and bool(item["selected"]):
 					chosen += 1
-			assert_eq(chosen, 2, "one choice per group should be selected")
+			assert_eq(chosen, 3, "one choice per group should be selected")
 			var continental := _body_item(items, "wuefa")
 			assert_true(bool(continental.get("selected", false)),
 				"Europe's continental control is not on by default")
