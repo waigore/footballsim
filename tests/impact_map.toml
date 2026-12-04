@@ -63,7 +63,6 @@ suites = [
   "test_league_save.gd",
   "test_league_season.gd",
   "test_league_table_chrome.gd",
-  "test_league_table_order.gd",
   "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_cups.gd",
@@ -116,12 +115,12 @@ suites = [
 
 [domains.restart]
 suites = [
-  "test_restart_judgement.gd",
+  "test_match_laws.gd",
 ]
 
 [domains.hud_layout]
 suites = [
-  "test_hud_layout.gd",
+  "test_hud_chrome.gd",
 ]
 
 [domains.hud_chrome]
@@ -215,7 +214,7 @@ suites = [
   "test_ui_state.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
-  "test_hud_layout.gd",
+  "test_hud_chrome.gd",
 ]
 
 # The league screen's one busy gate (#874): the door that claims it, the label
@@ -308,7 +307,6 @@ suites = [
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
   "test_league_table_chrome.gd",
-  "test_league_table_order.gd",
   "test_league_interest.gd",
   "test_league_cup_ui.gd",
   # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
@@ -321,7 +319,7 @@ suites = [
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
   "test_ux_parity.gd",
-  "test_hud_layout.gd",
+  "test_hud_chrome.gd",
 ]
 
 # The fixture picker's own Control tree (#514): its controller, view, cards and
@@ -408,8 +406,6 @@ suites = [
 suites = [
   "test_ui_table_board.gd",
   "test_league_table_chrome.gd",
-  "test_league_table_order.gd",
-  "test_league_touch_targets.gd",
   "test_form_guide.gd",
   "test_league_interest.gd",
   "test_league_sheets.gd",
@@ -492,7 +488,7 @@ suites = [
 [domains.shell]
 suites = [
   "test_menu_nav.gd",
-  "test_hud_layout.gd",
+  "test_hud_chrome.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
   "test_chrome_density.gd",
@@ -526,18 +522,16 @@ suites = [
 # the shared-path cache cannot drift from the answer it is caching.
 [domains.pitch_queries]
 suites = [
-  "test_pitch_queries.gd",
-  "test_engine_rules.gd",
   "test_pitch_geometry.gd",
+  "test_engine_rules.gd",
 ]
 
 [domains.match_engine]
 suites = [
   "test_match_laws.gd",
   "test_finishing.gd",
-  "test_restart_judgement.gd",
   "test_tactics.gd",
-  "test_match_ai_shapes.gd",
+  "test_match_ai_choices.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
@@ -557,7 +551,7 @@ suites = [
 [domains.match_shape_constraints]
 suites = [
   "test_match_shape_constraints.gd",
-  "test_match_ai_shapes.gd",
+  "test_match_ai_choices.gd",
   "test_engine_rules.gd",
 ]
 
@@ -878,7 +872,7 @@ suites = [
   "test_match_report_constraints.gd",
   "test_league_rules.gd",
   # Standings skip TIE-stage legs; the table-order suite pins that filter.
-  "test_league_table_order.gd",
+  "test_league_table_chrome.gd",
   # Schema/migrate add the tie-leg columns; the save suite opens a fresh DB.
   "test_league_save.gd",
   # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
@@ -1109,7 +1103,7 @@ suites = [
   "test_market_windows.gd",
   "test_market_news.gd",
   "test_league_save.gd",
-  "test_league_table_order.gd",
+  "test_league_table_chrome.gd",
   "test_strongest_xi.gd",
   "test_wiki_screen.gd",
   "test_season_rollover.gd",
@@ -1153,7 +1147,6 @@ suites = [
   "test_pre_match.gd",
   "test_conditions_constraints.gd",
   "test_league_sheets.gd",
-  "test_league_table_order.gd",
   "test_league_table_chrome.gd",
   "test_league_panel_ui.gd",
   "test_league_ui.gd",
@@ -1333,10 +1326,9 @@ suites = [
   "test_wiki_player_log.gd",
   # The Simplified / Full attribute sheet and the shared view preference (#411).
   "test_attr_view.gd",
-  "test_fc_ratings.gd",
+  "test_attributes.gd",
   # The encyclopedia Control row, strip and chrome widgets (#514).
   "test_ui_wiki_body.gd",
-  "test_hud_layout.gd",
   "test_hud_chrome.gd",
   "test_touch_flow.gd",
 ]
@@ -1398,7 +1390,7 @@ suites = [
 # Lightest suite for tooling / project / addons / map edits.
 [domains.misc]
 suites = [
-  "test_hud_layout.gd",
+  "test_hud_chrome.gd",
 ]
 
 [domains.coverage_headers]
@@ -2343,7 +2335,6 @@ suites = [
   "test_market_ui.gd",
   "test_league_sheets.gd",
   "test_league_cup_ui.gd",
-  "test_league_touch_targets.gd",
   "test_league_table_chrome.gd",
   "test_league_ui.gd",
 ]
@@ -5533,12 +5524,6 @@ domain = "poisson"
 [[rules]]
 match = "tests/impact_map.toml"
 domain = "impact_map"
-
-# The pitch-query suite pins the shared-path reads; editing it re-runs itself
-# with the laws it stands beside.
-[[rules]]
-match = "tests/test_pitch_queries.gd*"
-domain = "pitch_queries"
 
 [[rules]]
 match = "tests/test_pitch_geometry.gd*"
