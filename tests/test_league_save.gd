@@ -80,6 +80,17 @@ func test_a_save_is_a_self_contained_copy_of_the_seed() -> void:
 			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [table])
 		assert_false(found.is_empty(), "the save has no %s table" % table)
 
+func test_the_schema_probe_reads_the_live_save() -> void:
+	var save := _fresh("Schema Probe")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	assert_true(PLDatabase.table_exists("league_table"), "the save lost its league table")
+	assert_true(LeagueSaveSchema.table_exists("league_table"), "the schema facade drifted")
+	assert_false(PLDatabase.table_exists("no_such_table"), "an unknown table was found")
+	assert_false(PLDatabase.table_exists(""), "an empty table name was found")
+	PLDatabase.execute("DROP TABLE league_player_stat;")
+	assert_false(PLDatabase.table_exists("league_player_stat"),
+		"the probe cached a table after it was dropped")
+
 func test_name_rules_and_status_round_trip() -> void:
 	var rules := LeagueRules.defaults("generated", "every_day")
 	rules["ucl_places"] = 3

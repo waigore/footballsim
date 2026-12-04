@@ -109,9 +109,7 @@ func recompute() -> void:
 
 
 func _apply_penalties(season_index: int) -> void:
-	var row := PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'season_penalty';")
-	if row.is_empty():
+	if not PLDatabase.table_exists("season_penalty"):
 		return
 	for penalty in PLDatabase.rows(
 			"SELECT SUM(points) AS points, club_id, competition_id FROM season_penalty "

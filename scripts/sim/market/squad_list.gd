@@ -14,19 +14,8 @@ const UNLISTED := "unlisted"
 
 const FULL := "list_full"
 
-static var _ready_path := ""
-static var _ready := false
-
-
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path:
-		return _ready
-	_ready_path = path
-	_ready = not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;",
-		[TABLE]).is_empty()
-	return _ready
+	return PLDatabase.table_exists(TABLE)
 
 
 static func rule() -> Dictionary:

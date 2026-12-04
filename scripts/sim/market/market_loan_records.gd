@@ -12,18 +12,8 @@ const FIELDS := ["id", "player_id", "parent_club_id", "loanee_club_id", "season_
 	"trigger_kind", "trigger_value", "years", "status", "deal_id", "returned_on",
 	"return_reason"]
 
-static var _ready_path := ""
-static var _ready := false
-
-
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path and path != "":
-		return _ready
-	_ready_path = path
-	_ready = path != "" and not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'player_loan';").is_empty()
-	return _ready
+	return PLDatabase.table_exists("player_loan")
 
 
 static func create(row: Dictionary) -> bool:

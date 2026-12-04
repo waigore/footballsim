@@ -9,8 +9,7 @@ const CLOSED := "closed"
 
 
 static func available() -> bool:
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'club_seat';").is_empty()
+	return PLDatabase.table_exists("club_seat")
 
 
 static func row(club_id: String) -> Dictionary:
