@@ -1,6 +1,10 @@
 extends "res://scripts/sim/match_engine/match_engine_actions.gd"
 
 
+const SMOTHER_RADIUS := 2.1
+const SMOTHER_BOX := 3.0
+
+
 func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver: Player = null, kind: String = "pass",
 		mark_offside: bool = true) -> void:
 	if p == null:
@@ -222,3 +226,18 @@ func would_be_offside(receiver: Player) -> bool:
 
 func _mark_offside_at_pass(p: Player) -> void:
 	_mark_offside_at_kick(p)
+
+
+func _smother_carrier() -> void:
+	var def_team := defending_team(ball.pos)
+	var gk = _gk_of(def_team)
+	if gk == null or gk.sent_off or gk.cooldown > 0.0:
+		return
+	if clip_guard >= 0 and def_team != clip_guard:
+		return
+	var own: Vector2 = own_goal_pos(gk.team)
+	if absf(ball.pos.x - own.x) > SMOTHER_BOX:
+		return
+	var carried = by_id.get(ball.owner_id, null)
+	if carried != null and carried.team != gk.team and gk.pos.distance_to(carried.pos) < SMOTHER_RADIUS:
+		_gk_claim(gk, gk.pos.distance_to(ball.pos))
