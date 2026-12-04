@@ -78,13 +78,10 @@ static func _cross_tie(season: LeagueSeason, label: String, left: Dictionary,
 		if int(right.get("position", 99)) < int(left.get("position", 99)):
 			high = right
 			low = left
-	var tie := LeaguePlayoffs._tie(season, "ED", label, high, low, 2)
-	tie["winner_tier"] = high.get("tier", "") if str(tie["winner_club_id"]) == str(high["club_id"]) \
-		else low.get("tier", "")
-	tie["winner_position"] = int(high["position"]) if str(tie["winner_club_id"]) == str(high["club_id"]) \
-		else int(low["position"])
-	tie["winner_tier"] = high.get("tier", "") if str(tie["winner_club_id"]) == str(high["club_id"]) \
-		else low.get("tier", "")
+	var tie := LeagueTie.aggregate(season, "ED", label, high, low, 2)
+	var high_won := str(tie["winner_club_id"]) == str(high["club_id"])
+	tie["winner_tier"] = high.get("tier", "") if high_won else low.get("tier", "")
+	tie["winner_position"] = int(high["position"]) if high_won else int(low["position"])
 	return tie
 
 

@@ -2992,6 +2992,10 @@ match = "scripts/sim/league/league_playoffs.gd*"
 domain = "dutch"
 
 [[rules]]
+match = "scripts/sim/league/league_tie.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
 match = "scripts/sim/league/league_segunda.gd*"
 domain = "match_report_constraints"
 
@@ -5162,6 +5166,12 @@ domain = "league"
 # play-out and swap, pinned against the shipped seed.
 [[rules]]
 match = "tests/test_italian_pyramid.gd*"
+domain = "league"
+
+# The tie model's own suite: the seed key, the one-leg preliminary, the
+# aggregate and the side readers every play-off format now shares.
+[[rules]]
+match = "tests/test_league_tie.gd*"
 domain = "league"
 
 # The Spanish pyramid's own suite (#496/#498): the pair's tiers, rules, bracket,

@@ -429,12 +429,14 @@ func test_the_helpers_settle_every_kind_of_tie() -> void:
 		"no two-leg tie settled past points")
 	assert_true(legs.has("penalties") or legs.has("extra time"),
 		"no level two-leg tie reached extra time")
-	var pens := LeagueSerieB._tie_dict("FINAL", high, low, [], 3, 3, true, "penalties",
-		str(high["club_id"]), Vector2i(4, 2))
+	var pens := LeagueTie.tie_dict(current, "FINAL", "SB", high, low, [], 3, 3, true,
+		"penalties", str(high["club_id"]), Vector2i(4, 2))
 	assert_true(str(pens["text"]).contains("pens"), "a shootout has no reading")
-	var place := LeagueSerieB._tie_dict("FINAL", high, low, [], 2, 2, false, "higher place",
-		str(high["club_id"]), Vector2i(-1, -1))
+	assert_eq(str(pens["loser_club_id"]), str(low["club_id"]), "a shootout names no loser")
+	var place := LeagueTie.tie_dict(current, "FINAL", "SB", high, low, [], 2, 2, false,
+		"higher place", str(high["club_id"]), Vector2i(-1, -1))
 	assert_true(str(place["text"]).contains("higher place"), "a place win has no reading")
+	assert_eq(str(place["winner_club_id"]), str(high["club_id"]), "a place win names no winner")
 	current.close()
 
 

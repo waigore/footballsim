@@ -79,8 +79,7 @@ static func _skipped(season: LeagueSeason, competition_id: String, field: Array,
 
 static func _leg(season: LeagueSeason, label: String, high: Dictionary,
 		low: Dictionary) -> Dictionary:
-	var tie := LeaguePlayoffs._tie(season, "ER", label, high, low, 1)
-	return tie
+	return LeagueTie.aggregate(season, "ER", label, high, low, 1)
 
 
 static func _winner_seed(seeds: Array, tie: Dictionary) -> Dictionary:
