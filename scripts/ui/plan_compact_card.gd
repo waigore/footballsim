@@ -30,11 +30,11 @@ func _init() -> void:
 	add_child(_away)
 
 
-func show_result(fx: Dictionary) -> void:
+func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0) -> void:
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
 	var bold := UiTheme.bold()
-	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold)
+	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold, lead, trail)
 	var base: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
 	_home.text = str((place["home"] as Dictionary)["text"])
 	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), NAME_SIZE,

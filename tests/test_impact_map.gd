@@ -311,3 +311,26 @@ func test_column_fit_stays_off_the_league_catch_all() -> void:
 		% suites.size() + "so tier 1 fits five minutes")
 	assert_false(suites.has("tests/test_league_season.gd"),
 		"a column edit rode the season engine: %s" % JSON.stringify(suites))
+
+
+func test_fixture_name_bands_stay_on_the_list_surfaces() -> void:
+	var rows := _lines(_selection("scripts/ui/league_plan_rows.gd"))
+	assert_true(rows.has("tests/test_ui_plan_rows.gd"),
+		"a band-placement edit lost the plan-row suite: %s" % JSON.stringify(rows))
+	assert_true(rows.has("tests/test_league_sheets.gd"),
+		"a band-placement edit lost the sheet suite: %s" % JSON.stringify(rows))
+	assert_true(rows.size() <= 17,
+		"a band-placement edit expanded to %d suites; the Results name bands must stay on "
+		% rows.size() + "the fixture-list surfaces so tier 1 fits five minutes")
+	assert_false(rows.has("tests/test_league_season.gd"),
+		"a band-placement edit rode the season engine: %s" % JSON.stringify(rows))
+	var events := _lines(_selection("scripts/ui/result_event_list.gd"))
+	assert_true(events.has("tests/test_ui_result_lines.gd"),
+		"a result-line edit lost its own suite: %s" % JSON.stringify(events))
+	assert_true(events.has("tests/test_ui_calendar_board.gd"),
+		"a result-line edit lost the calendar suite: %s" % JSON.stringify(events))
+	assert_true(events.size() <= 17,
+		"a result-line edit expanded to %d suites; the shared bands must stay on "
+		% events.size() + "the fixture-list surfaces so tier 1 fits five minutes")
+	assert_false(events.has("tests/test_market_ui.gd"),
+		"a result-line edit rode the market UI group: %s" % JSON.stringify(events))

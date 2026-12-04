@@ -10,6 +10,7 @@ const GRID_EDGE := 24.0
 const NAME_INSET := 12.0
 const SCORE_W := 54.0
 const NAME_GAP := 8.0
+const KICK_INSET := 8.0
 
 
 static func grid(vp: Vector2, touch: bool = false) -> Dictionary:
@@ -23,15 +24,39 @@ static func grid(vp: Vector2, touch: bool = false) -> Dictionary:
 		"gap": COMPACT_GAP}
 
 
-static func bands(rect: Rect2) -> Dictionary:
+static func bands(rect: Rect2, lead: float = 0.0, trail: float = 0.0) -> Dictionary:
 	var mid: float = rect.get_center().x
-	var room: float = rect.size.x * 0.5 - NAME_INSET - SCORE_W * 0.5 - NAME_GAP
-	return {"home_x": rect.position.x + NAME_INSET, "home_w": maxf(room, 40.0),
-		"score_x": mid, "away_r": rect.end.x - NAME_INSET, "away_w": maxf(room, 40.0)}
+	var home_x: float = rect.position.x + NAME_INSET + lead
+	var away_r: float = rect.end.x - NAME_INSET - trail
+	var home_w: float = maxf(mid - NAME_GAP - SCORE_W * 0.5 - home_x, 40.0)
+	var away_w: float = maxf(away_r - mid - NAME_GAP - SCORE_W * 0.5, 40.0)
+	return {"home_x": home_x, "home_w": home_w, "score_x": mid, "away_r": away_r,
+		"away_w": away_w}
 
 
-static func cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dictionary:
-	var place := bands(rect)
+static func pair_bands(rect: Rect2, pot_w: float) -> Dictionary:
+	var mid: float = rect.get_center().x
+	var home_x: float = rect.position.x + NAME_INSET + pot_w
+	var away_r: float = rect.end.x - NAME_INSET
+	return {"pot_x": rect.position.x + NAME_INSET, "home_x": home_x,
+		"home_w": maxf(mid - NAME_GAP - home_x, 60.0), "score_x": mid,
+		"away_r": away_r, "away_w": maxf(away_r - mid - NAME_GAP, 60.0)}
+
+
+static func kick_lead(font: Font, kicks: Array, px: int) -> float:
+	var widest := 0.0
+	for kick in kicks:
+		var text := str(kick)
+		if text != "":
+			widest = maxf(widest, InterestNames.width(font, text, px))
+	if widest <= 0.0:
+		return 0.0
+	return maxf(KICK_INSET * 2.0 + widest - NAME_INSET, 0.0)
+
+
+static func cells(rect: Rect2, fixture: Dictionary, bold: Font, lead: float = 0.0,
+		trail: float = 0.0) -> Dictionary:
+	var place := bands(rect, lead, trail)
 	var home: String = LeagueColumns.fit_name(str(fixture.get("home_name", "")), bold, 12,
 		float(place["home_w"]))
 	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, 12,
