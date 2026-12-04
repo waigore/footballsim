@@ -19,8 +19,6 @@ var mouse := Vector2(-1000, -1000)
 var field := Rect2()
 var show_search := true
 
-var buttons: Array = []
-
 var _panel: Panel = null
 var _edge: ColorRect = null
 var _glass: Panel = null
@@ -146,7 +144,6 @@ func settle(state_in: EntitySearchState, viewport: Vector2, touch_in: bool,
 	touch = touch_in
 	field = field_rect
 	fold = fold_y
-	buttons = []
 	visible = state != null and show_search
 	if not visible:
 		_hide_all()
@@ -214,7 +211,6 @@ func _settle_door(door: Rect2) -> void:
 	_door_stem.position = Vector2(cx + 3.0, cy + 3.0)
 	_door_stem.size = Vector2(6.0, 2.0)
 	_door_stem.add_theme_stylebox_override("panel", fill_style(ink, 1))
-	buttons.append({"id": "search:door", "kind": "search", "rect": door})
 
 
 func _settle_field() -> void:
@@ -269,7 +265,6 @@ func _settle_field() -> void:
 		_clear_label.text = "×"
 		_clear_label.position = Vector2.ZERO
 		_clear_label.size = Vector2(18.0, 18.0)
-		buttons.append({"id": "search:clear", "kind": "search", "rect": Rect2(_clear.position, _clear.size)})
 	_collapse.visible = touch
 	if touch:
 		var door: Rect2 = SearchBand.collapse_door(field)
@@ -282,8 +277,6 @@ func _settle_field() -> void:
 			bar.position = Vector2(door.position.x + 14.0,
 				door.position.y + door.size.y * 0.5 - 6.0 + float(i) * 5.0)
 			bar.size = Vector2(16.0, 2.0)
-		buttons.append({"id": "search:collapse", "kind": "search", "rect": door})
-	buttons.append({"id": "search:field", "kind": "search", "rect": field})
 
 
 func _settle_list() -> void:
@@ -317,8 +310,8 @@ func _settle_list() -> void:
 		var chip := _chip(i)
 		var label: String = "ALL" if kind == EntitySearch.ALL \
 			else str(EntitySearch.TYPE_LABELS[kind])
+		chip.kind = kind
 		chip.show(rect, label, state.type_filter == kind, rect.has_point(mouse) and not touch)
-		buttons.append({"id": "search:chip:" + kind, "kind": "search", "rect": rect})
 	if empty:
 		_note.visible = true
 		_note.position = SearchBand.note_rect(list, touch).position
@@ -333,7 +326,6 @@ func _settle_list() -> void:
 		var row := _row(i)
 		row.show(hit, rect, i == state.highlight, rect.has_point(mouse) and not touch,
 			club and followed.has(str(hit.get("id", ""))), accent)
-		buttons.append({"id": "search:row:%d" % i, "kind": "search", "rect": rect})
 
 
 func _chip(index: int) -> Chip:
@@ -374,30 +366,62 @@ func owns(p: Vector2) -> bool:
 	return _skin.visible and Rect2(_skin.position, _skin.size).has_point(p)
 
 
-func button_at(p: Vector2) -> String:
+func doors() -> Array:
+	var out: Array = []
 	if not visible or state == null:
-		return ""
-	for i in range(buttons.size() - 1, -1, -1):
-		var entry: Dictionary = buttons[i]
+		return out
+	if _door != null and _door.visible:
+		out.append({"id": "search:door", "kind": "search",
+			"rect": Rect2(_door.position, _door.size)})
+	if _clear != null and _clear.visible:
+		out.append({"id": "search:clear", "kind": "search",
+			"rect": Rect2(_clear.position, _clear.size)})
+	if _collapse != null and _collapse.visible:
+		out.append({"id": "search:collapse", "kind": "search",
+			"rect": Rect2(_collapse.position, _collapse.size)})
+	if field != Rect2() and _panel != null and _panel.visible:
+		out.append({"id": "search:field", "kind": "search", "rect": field})
+	for chip in _chips:
+		var item := chip as Chip
+		if item.panel == null or not item.panel.visible:
+			continue
+		out.append({"id": "search:chip:" + item.kind, "kind": "search",
+			"rect": Rect2(item.panel.position, item.panel.size)})
+	for i in range(_rows.size()):
+		var row := _rows[i] as Row
+		if row.skin == null or not row.skin.visible:
+			continue
+		out.append({"id": "search:row:%d" % i, "kind": "search",
+			"rect": Rect2(row.skin.position, row.skin.size)})
+	return out
+
+
+func button_at(p: Vector2) -> String:
+	var items: Array = doors()
+	for i in range(items.size() - 1, -1, -1):
+		var entry: Dictionary = items[i]
 		if (entry["rect"] as Rect2).has_point(p):
 			return str(entry["id"])
 	return ""
 
 
 func row_index_at(p: Vector2) -> int:
-	for i in range(buttons.size() - 1, -1, -1):
-		var entry: Dictionary = buttons[i]
-		var id := str(entry["id"])
-		if id.begins_with("search:row:") and (entry["rect"] as Rect2).has_point(p):
-			return int(id.substr(11))
+	for i in range(_rows.size() - 1, -1, -1):
+		var row := _rows[i] as Row
+		if row.skin == null or not row.skin.visible:
+			continue
+		if Rect2(row.skin.position, row.skin.size).has_point(p):
+			return i
 	return -1
 
 
 func chip_at(p: Vector2) -> String:
-	for entry in buttons:
-		var id := str(entry["id"])
-		if id.begins_with("search:chip:") and (entry["rect"] as Rect2).has_point(p):
-			return id.substr(12)
+	for i in range(_chips.size() - 1, -1, -1):
+		var chip := _chips[i] as Chip
+		if chip.panel == null or not chip.panel.visible:
+			continue
+		if Rect2(chip.panel.position, chip.panel.size).has_point(p):
+			return chip.kind
 	return ""
 
 
@@ -410,6 +434,7 @@ func list_rect() -> Rect2:
 class Chip extends RefCounted:
 	var panel: Panel = null
 	var label: Label = null
+	var kind := ""
 
 	func show(rect: Rect2, text: String, chosen: bool, hot: bool) -> void:
 		panel.visible = true

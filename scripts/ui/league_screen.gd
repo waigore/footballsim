@@ -267,7 +267,7 @@ func search_fold() -> float:
 func search_doors() -> Array:
 	if search_layer == null or not search_layer.visible:
 		return []
-	return search_layer.buttons.duplicate()
+	return search_layer.doors()
 
 
 func search_row_at(p: Vector2) -> int:
