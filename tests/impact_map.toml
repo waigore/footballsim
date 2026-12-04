@@ -473,6 +473,24 @@ suites = [
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
   "test_conditions_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_shape_fuzz.gd",
+]
+
+# The held-line shape domain (#1033): the out-of-possession block, its oracle
+# and the lattice it proves. Its own domain so a shape edit stays on the shape
+# suites instead of the whole match_engine group.
+[domains.match_shape_constraints]
+suites = [
+  "test_match_shape_constraints.gd",
+  "test_match_ai_shapes.gd",
+  "test_engine_rules.gd",
+]
+
+# The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
+[domains.match_shape_fuzz]
+suites = [
+  "test_match_shape_fuzz.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -1659,10 +1677,6 @@ match = "scripts/data/pl_repository.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
-domain = "stamina_constraints"
-
-[[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "stamina_constraints"
 
@@ -1926,6 +1940,20 @@ domain = "foul_and_handball_constraints"
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
 domain = "match_clock_constraints"
 
+# The held-line oracle (#1033): its own domain so a shape-rule edit runs the
+# shape suites instead of the whole engine group.
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_fuzz.gd*"
+domain = "match_shape_fuzz"
+
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "constraints_seam"
@@ -1999,10 +2027,6 @@ domain = "cup_hosting"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "cup_hosting"
 
 [[rules]]
@@ -2512,6 +2536,25 @@ domain = "goal_clips"
 match = "scripts/sim/match_engine/match_engine_pitch.gd*"
 domain = "match_engine"
 
+# Offside involvement moved into the pitch lane with the rest of the law, and
+# the separation grid left play for its own lane. Neither carries the stamina
+# drain, the clip stoppage gate or period hosting any more, so the broad
+# play wildcards below only fire for the movement/dribble suites.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_offside.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_separation.gd*"
+domain = "match_engine"
+
+# Ball flight, possession settling and the loose-ball interactions peeled out of
+# play into their own lane; the engine suites drive them through the public
+# match loop and the direct _ball_interactions calls.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_ball.gd*"
+domain = "match_engine"
+
 # Official margin shared with clip constraint packs (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_presentation.gd*"
@@ -2532,13 +2575,15 @@ domain = "match_engine"
 match = "scripts/sim/match/match_ai_attack.gd*"
 domain = "match_engine"
 
+# The held-line block, its press and cover (#1033): the shape domain's own
+# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"

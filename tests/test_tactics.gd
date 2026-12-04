@@ -253,11 +253,49 @@ func test_marking_band_belongs_to_the_defending_side() -> void:
 	assert_eq(on_holder, nobody, "the marking band follows the side holding the ball, not the side marking")
 	assert_gt(on_marker, nobody, "telling the marking side to mark tight bought it no reach")
 
-func test_man_marking_covers_the_man_it_picks_up() -> void:
-	var zonal := _marks_in_band(-1)
-	var man := _marks_in_band(1)
-	assert_gt(man, zonal, "man marking picked up no one extra in the 26-30 m band")
-	assert_gt(_target_drift(), 0.0, "the extra assignment never moved a defender onto his man")
+func test_a_marked_back_holds_within_the_band() -> void:
+	var eng := _mark_inside(56, 1, 25.0)
+	var back = _side_back(eng, 1)
+	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	back.mark_id = _side_striker(eng, 0).id
+	var plan: Dictionary = MatchAIDefence.plan(eng, 1)
+	var target: Vector2 = MatchAIDefence.new(eng.brain.shapes).shape(back, back.pos, plan)
+	var depth: float = eng.attacking_x(1, target)
+	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+		"a marked back was sent %.2f m off the line" % absf(depth - held))
+
+
+func test_a_man_beyond_the_band_hands_off_and_holds() -> void:
+	var eng := _mark_inside(56, 1, 36.0)
+	var back = _side_back(eng, 1)
+	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	back.mark_id = _side_striker(eng, 0).id
+	var plan: Dictionary = MatchAIDefence.plan(eng, 1)
+	var target: Vector2 = MatchAIDefence.new(eng.brain.shapes).shape(back, back.pos, plan)
+	var depth: float = eng.attacking_x(1, target)
+	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+		"a back left the line to chase a man %.2f m off it" % absf(depth - held))
+	assert_eq(back.mark_id, -1, "the back kept a mark he could not hold on the line")
+
+
+func _mark_inside(seed_in: int, holder: int, runner_depth: float = 26.0) -> MatchEngine:
+	var eng := _scene(seed_in)
+	var own: Vector2 = eng.own_goal_pos(1)
+	var dir: float = -1.0 if own.x > eng.L * 0.5 else 1.0
+	for p in eng.players:
+		if p.sent_off or p.is_gk:
+			continue
+		p.pos = Vector2(eng.L * 0.02 if p.team == 1 else eng.L * 0.98, 1.0 + float(p.id % 66))
+	var runner = _side_striker(eng, 0)
+	runner.pos = own + Vector2(dir * runner_depth, 0.0)
+	_side_back(eng, 1).pos = own + Vector2(dir * 24.0, 0.0)
+	eng.ball.pos = own + Vector2(dir * 46.0, 0.0)
+	if holder >= 0:
+		var t: Tactics = eng.manager.tactics_for(holder)
+		t.opposition["marking"] = "man"
+		eng.live_style[holder] = t.style()
+	eng.brain._assign_marks()
+	return eng
 
 
 func _marks_in_band(holder: int) -> int:
@@ -266,19 +304,6 @@ func _marks_in_band(holder: int) -> int:
 		for ay in [0.46, 0.54, 0.62]:
 			total += _marked_count(_marking_scene(gap, ay, holder), 1)
 	return total
-
-
-func _target_drift() -> int:
-	var drifted := 0
-	for gap in [26.5, 28.0, 29.5]:
-		for ay in [0.46, 0.54, 0.62]:
-			var z := _marking_scene(gap, ay, -1)
-			var m := _marking_scene(gap, ay, 1)
-			z.brain._update_shapes()
-			m.brain._update_shapes()
-			if _side_back(z, 1).target.distance_to(_side_back(m, 1).target) > 0.05:
-				drifted += 1
-	return drifted
 
 
 func _marking_scene(gap: float, ay: float, holder: int) -> MatchEngine:

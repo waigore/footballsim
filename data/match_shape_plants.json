@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "line_table_drift",
+      "expected": ["C-SHAPE-01"],
+      "scope": "shape",
+      "overrides": {
+        "kind": "line",
+        "pairs": [[0.25, 20.0], [0.5, 25.0], [0.75, 33.5]]
+      }
+    },
+    {
+      "name": "line_step_flat",
+      "expected": ["C-SHAPE-01"],
+      "scope": "shape",
+      "overrides": {
+        "kind": "line",
+        "pairs": [[0.25, 16.5], [0.5, 25.0], [0.75, 25.5]]
+      }
+    },
+    {
+      "name": "press_swarm",
+      "expected": ["C-SHAPE-02"],
+      "scope": "shape",
+      "overrides": {"kind": "press", "near": 3, "held": 25.0, "ball_depth": 60.0}
+    },
+    {
+      "name": "cover_at_the_feet",
+      "expected": ["C-SHAPE-03"],
+      "scope": "shape",
+      "overrides": {"kind": "cover", "behind": 8.0, "on_carrier": true, "ball_depth": 60.0}
+    },
+    {
+      "name": "cover_off_the_axis",
+      "expected": ["C-SHAPE-03"],
+      "scope": "shape",
+      "overrides": {"kind": "cover", "behind": 8.0, "lateral": 6.0, "ball_depth": 60.0}
+    },
+    {
+      "name": "back_line_wedge",
+      "expected": ["C-SHAPE-04"],
+      "scope": "shape",
+      "overrides": {"kind": "flat", "depths": [25.0, 25.5, 31.0, 25.2], "held": 25.0}
+    },
+    {
+      "name": "line_ahead_of_ball",
+      "expected": ["C-SHAPE-05"],
+      "scope": "shape",
+      "overrides": {"kind": "goalside", "held": 24.0, "ball_depth": 25.0}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-SHAPE-01"],
+      "scope": "shape",
+      "miss": true,
+      "overrides": {
+        "kind": "line",
+        "pairs": [[0.25, 16.5], [0.5, 25.0], [0.75, 33.5]]
+      }
+    }
+  ]
+}
