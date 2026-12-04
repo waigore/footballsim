@@ -1552,6 +1552,24 @@ domain = "own_goal_report"
 match = "scripts/ui/hud_banners_band.gd*"
 domain = "own_goal_report"
 
+# Schema probe (#1141 babysit): job_* call sites that only switched to
+# PLDatabase.table_exists() must beat the jobs/** catch-all below.
+[[rules]]
+match = "scripts/sim/jobs/job_episode.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/jobs/job_news.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/jobs/job_people.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/jobs/job_seat.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/sim/jobs/**"
 domain = "jobs"
@@ -1655,9 +1673,89 @@ domain = "jobs_bridge"
 match = "scripts/sim/league/constraint_oracles.gd*"
 domain = "jobs_bridge"
 
+# Schema probe ownership (#1141 babysit): call sites that only switched to
+# PLDatabase.table_exists() ride the thin save domain so the union stays inside
+# the five-minute wall instead of ~67 suites. Keep pl_db on search (write_stamp
+# pin) and league_ledger on season_ledger (ledger pin).
+[[rules]]
+match = "scripts/data/league_save_schema.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/data/pl_repository.gd*"
-domain = "jobs_bridge"
+domain = "save"
+
+[[rules]]
+match = "scripts/data/pl_repository_season.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/cup_tied.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_ai.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_contracts.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_records.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_finance.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_loan_records.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_needs.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_news.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_news_feed.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_marks.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_war_records.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/squad_list.gd"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/squad_list.gd.uid"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/subsequent_registration.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope.gd*"
+domain = "save"
 
 [[rules]]
 match = "scripts/data/pre_match_copy.gd*"
