@@ -644,6 +644,26 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 			assert_lte(rect.end.x, vp.x - 24.0, "the legend runs off the sheet at %s" % vp)
 
 
+func test_a_mixed_uefa_month_explains_its_day_marks() -> void:
+	var fonts: Dictionary = UiChrome.fonts()
+	var view := {"month": "2026-07", "days": {"2026-07-07": {"n": 40, "played": 0,
+		"by_league": {"UCL": {"n": 14, "played": 0}, "UECL": {"n": 26, "played": 0}}}}}
+	for vp in [Vector2(2560, 1440), Vector2(1600, 900), Vector2(913, 411)]:
+		for touch in [false, true]:
+			view["touch"] = touch
+			var legend: Dictionary = LeagueCalendarView.legend_rect(vp, view, fonts)
+			assert_false(legend.is_empty(), "the day marks are unexplained at %s (touch %s)" % [vp, touch])
+			var text := str(legend["text"])
+			assert_true(text.contains("UCL CHAMPIONS LEAGUE"),
+				"the legend forgot the Champions mark: " + text)
+			assert_true(text.contains("UECL CONFERENCE LEAGUE"),
+				"the legend forgot the Conference mark: " + text)
+			var rect: Rect2 = legend["rect"]
+			assert_lte(rect.end.x,
+				LeagueCalendarView.month_door_rects(vp, touch)[0].position.x - 12.0,
+				"the mark legend runs into the month doors at %s (touch %s)" % [vp, touch])
+
+
 func test_a_month_with_no_counters_carries_no_legend() -> void:
 	var fonts: Dictionary = UiChrome.fonts()
 	var vp := Vector2(1600, 900)
