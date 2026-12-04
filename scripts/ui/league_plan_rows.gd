@@ -8,28 +8,60 @@ const CHIP_W := 68.0
 
 const CHIP_INSET := 72.0
 
+const STATUS_SIZE := KICK_SIZE
+
+
+static func status_text(fixture: Dictionary) -> String:
+	if str(fixture.get("status", "")) != "played":
+		return ""
+	var reason := str(fixture.get("result_kind", ""))
+	if reason == MatchFloor.REASON_SIDE:
+		return "FORFEIT"
+	if reason == MatchFloor.REASON_BOTH:
+		return "VOID"
+	return "FT"
+
 
 static func token(fixture: Dictionary) -> String:
-	var kick := str(fixture.get("kickoff_time", ""))
-	if kick != "":
-		return kick
-	return "FT" if str(fixture.get("status", "")) == "played" else ""
+	var status := status_text(fixture)
+	if status != "":
+		return status
+	return str(fixture.get("kickoff_time", ""))
+
+
+static func status_ink(fixture: Dictionary) -> StringName:
+	var reason := str(fixture.get("result_kind", ""))
+	if reason != "":
+		return &"soft"
+	return &"gold"
 
 
 static func kick_lead(kickoff: String, font: Font) -> float:
 	if kickoff == "":
 		return 0.0
 	return maxf(LeagueReportCompact.KICK_INSET * 2.0
-		+ InterestNames.width(font, kickoff, KICK_SIZE)
+		+ InterestNames.width(font, kickoff, STATUS_SIZE)
 		- LeagueReportCompact.NAME_INSET, 0.0)
+
+
+static func reserves(fixture: Dictionary) -> Array:
+	var out: Array = [""]
+	var status := status_text(fixture)
+	if status != "":
+		out.append(status)
+	var kick := str(fixture.get("kickoff_time", ""))
+	if kick != "":
+		out.append(kick)
+	return out
 
 
 static func gutter(plan: Array) -> float:
 	var widest := 0.0
 	for fx in plan:
-		var text := token(fx as Dictionary)
-		widest = maxf(widest, kick_lead(text, UiTheme.bold()))
-		widest = maxf(widest, kick_lead(text, UiTheme.medium()))
+		for token_text in reserves(fx as Dictionary):
+			var text := str(token_text)
+			widest = maxf(widest, kick_lead(text, UiTheme.bold()))
+			widest = maxf(widest, kick_lead(text, UiTheme.medium()))
 	return widest
 
 
