@@ -92,12 +92,19 @@ func _pre_match() -> void:
 	await _shot("pre-match")
 
 func _match_hud() -> void:
+	if scene.prematch == null or not scene.prematch.is_open():
+		scene.menus.close()
+		scene.fixture.close()
+		scene.seeded = SEED
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
 		await _frames(2)
-	scene.paused = true
-	scene.match_time = 0.0
-	scene.set_process(false)
+	_freeze_match_pose()
+	scene.seeded = SEED
+	scene.new_match(SEED)
+	_freeze_match_pose()
 	if scene.engine != null:
 		scene.engine.clock = 63.0 * 60.0
 		scene.engine.half = 2
@@ -105,13 +112,12 @@ func _match_hud() -> void:
 		scene.engine.teams[1]["dir"] = 1
 		scene.engine.score[0] = 2
 		scene.engine.score[1] = 1
+		scene.engine.stats[0]["possession"] = 50.0
+		scene.engine.stats[1]["possession"] = 50.0
 		scene.engine.setup_kickoff(1, false)
-	if scene.actors != null:
-		scene.actors.time = 0.0
-		scene.actors.flash = 0.0
-		scene.actors.ball_trail.clear()
-		scene.actors.set_process(false)
-		scene.actors.queue_redraw()
+		for p in scene.engine.players:
+			p.celebrate = 0.0
+			p.vel = Vector2.ZERO
 	if scene.hud != null and scene.hud.ticker != null:
 		var t = scene.hud.ticker
 		t.label = "KICK OFF"
@@ -125,11 +131,27 @@ func _match_hud() -> void:
 	await _shot("match-hud")
 
 func _match_hud_hidden() -> void:
+	_freeze_match_pose()
 	scene.hud.set_hud_visible(false, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud-hidden")
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
+
+
+func _freeze_match_pose() -> void:
+	scene.paused = true
+	scene.match_time = 0.0
+	scene.set_process(false)
+	if scene.hud != null:
+		scene.hud.set_process(false)
+		scene.hud.slide = 1.0 if scene.hud.hud_visible else 0.0
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.ball_trail.clear()
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 
 func _season_block() -> void:
 	var need_season := false
@@ -259,21 +281,11 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
-	scene.paused = true
-	scene.match_time = 0.0
-	scene.set_process(false)
-	if scene.actors != null:
-		scene.actors.time = 0.0
-		scene.actors.flash = 0.0
-		scene.actors.set_process(false)
-		scene.actors.queue_redraw()
+	_freeze_match_pose()
 	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
-	if scene.actors != null:
-		scene.actors.time = 0.0
-		scene.actors.flash = 0.0
-		scene.actors.queue_redraw()
+	_freeze_match_pose()
 	RenderingServer.force_draw(false)
 	var tex: ViewportTexture = scene.get_viewport().get_texture()
 	if tex == null:

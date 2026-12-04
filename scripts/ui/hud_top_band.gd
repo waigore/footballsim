@@ -94,11 +94,11 @@ static func chip_shown(mode: String, fast: bool, paused: bool, match_time: float
 
 func _badge(p: HudPaint, c: CanvasItem, engine, r: Rect2, t: int, f_bold: Font) -> void:
 	var d: Dictionary = engine.teams[t]["data"]
-	p.panel(c, d["color"].darkened(0.25), r, 10, Color(1, 1, 1, 0.14))
-	c.draw_rect(Rect2(r.position.x + 3, r.position.y + 3, r.size.x - 6, 10), d["color"].lightened(0.10))
+	var face: Color = d["color"].lightened(0.10)
+	p.panel(c, face, r, 10, Color(1, 1, 1, 0.14))
 	var code: String = d["abbr"]
 	var w: float = f_bold.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var col: Color = Kits.ink(d["color"].lightened(0.10))
+	var col: Color = Kits.ink(face)
 	p.text(c, Vector2(r.position.x + r.size.x * 0.5 - w * 0.5, r.position.y + r.size.y * 0.62), code, 17, col, f_bold)
 
 
