@@ -100,6 +100,14 @@ func _match_hud() -> void:
 	scene.engine.clock = 63.0 * 60.0
 	scene.engine.score[0] = 2
 	scene.engine.score[1] = 1
+	if scene.hud != null and scene.hud.ticker != null:
+		var t = scene.hud.ticker
+		t.label = "KICK OFF"
+		t.text = "Manchester City start the second half looking for a way back."
+		t.minute = 63
+		t.hold = 99.0
+		t.ev_id = 9001
+		t.last_clock = scene.engine.clock
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
