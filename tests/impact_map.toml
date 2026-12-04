@@ -1738,17 +1738,72 @@ suites = [
   "test_jobs_ui.gd",
 ]
 
+# Search mounts on the hub / wiki hosts (#1097 / #1120 babysit): peel the
+# incidental wiring off league_wiring / market_ffp / save_layer / league_ui so
+# tier-1 stays inside the five-minute wall instead of ~67 suites.
 [[rules]]
 match = "scripts/ui/league_view.gd*"
-domain = "league_wiring"
+domain = "search"
 
 [[rules]]
 match = "scripts/ui/league_screen_pages.gd*"
-domain = "league_wiring"
+domain = "search"
 
 [[rules]]
 match = "scripts/ui/league_host.gd*"
-domain = "league_wiring"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_screen_boot.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_extra.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_field_focus.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_stats_view.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/league_clubs.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_header.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/sheet_pointer.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/data/pl_db.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "search"
 
 [[rules]]
 match = "scripts/ui/league_nav_stack.gd*"
@@ -1764,10 +1819,6 @@ domain = "league_wiring"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
-domain = "league_wiring"
-
-[[rules]]
-match = "scripts/ui/league_screen.gd*"
 domain = "league_wiring"
 
 
