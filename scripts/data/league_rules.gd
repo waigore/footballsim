@@ -53,9 +53,11 @@ static func zone(position: int, rules: Dictionary) -> String:
 	var ucl := int(rules.get("ucl_places", 4))
 	var uel := int(rules.get("uel_places", 1))
 	var uecl := int(rules.get("uecl_places", 1))
+	var euro_playoff := int(rules.get("europe_playoff_places", 0))
 	var up := int(rules.get("promotion_places", 0))
 	var up_playoff := int(rules.get("promotion_playoff_places", 0))
 	var down := int(rules.get("relegation_places", 3))
+	var floor_places := int(rules.get("floor_places", 0))
 	var playoff := int(rules.get("relegation_playoff_places", 0))
 	var playout := int(rules.get("playout_places", 0))
 	var size := int(rules.get("clubs", 20))
@@ -69,7 +71,11 @@ static func zone(position: int, rules: Dictionary) -> String:
 		return "uel"
 	if position <= ucl + uel + uecl:
 		return "uecl"
-	if position > size - down:
+	if euro_playoff > 0 and position <= ucl + uel + uecl + euro_playoff:
+		return "europe_playoff"
+	if down > 0 and position > size - down:
+		return "relegation"
+	if floor_places > 0 and position > size - floor_places:
 		return "relegation"
 	if playout > 0 and position > size - down - playout:
 		return "playout"
@@ -85,6 +91,8 @@ static func zone_label(band: String) -> String:
 		return "UEL"
 	if band == "uecl":
 		return "UECL"
+	if band == "europe_playoff":
+		return "ECL PLAY-OFF"
 	if band == "promotion":
 		return "UP"
 	if band == "playoff":
@@ -104,6 +112,7 @@ static func places(rules: Dictionary) -> Dictionary:
 		"ucl": ucl,
 		"uel": uel,
 		"uecl": uecl,
+		"europe_playoff": int(rules.get("europe_playoff_places", 0)),
 		"promotion": int(rules.get("promotion_places", 0)),
 		"playoff": int(rules.get("relegation_playoff_places", 0)),
 		"playout": int(rules.get("playout_places", 0)),
