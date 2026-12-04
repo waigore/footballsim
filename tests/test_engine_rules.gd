@@ -681,3 +681,142 @@ func test_auto_sim_skips_paint_trails() -> void:
 	assert_true(leftover.run_to_full_time(), "auto finish never reached full time")
 	for p in leftover.players:
 		assert_eq(p.trail.size(), 0, "run_to_full_time still wrote trails for %s" % p.key)
+
+
+
+func _gk(eng, t: int):
+	for p in eng.players:
+		if p.team == t and p.is_gk:
+			return p
+	return null
+
+
+func test_a_keepers_touch_in_his_own_net_is_an_own_goal_not_a_corner() -> void:
+	var eng := _eng(90)
+	_park_keepers_off_the_line(eng)
+	var gk = _gk(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.4
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.shot_team = -1
+	eng.ball.last_touch_id = gk.id
+	eng.ball.last_touch_team = 1
+	eng._check_rules()
+	assert_eq(eng.score[0], 1, "a keeper's touch in his own net was not given")
+	assert_eq(eng.phase, "goal", "a keeper's touch in his own net did not stop play")
+	assert_true(bool(eng.last_goal.get("own_goal", false)), "the keeper's own goal lost its mark")
+	assert_eq(str(eng.last_goal.get("scorer", "")), gk.name, "the keeper was not named")
+
+
+func test_a_keeper_carrying_the_ball_over_his_own_line_scores() -> void:
+	var eng := _eng(91)
+	var gk = _gk(eng, 1)
+	eng.phase = "play"
+	eng.restart = {}
+	gk.pos = Vector2(eng.L, 34.0)
+	gk.cooldown = 0.0
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2(6.0, 0.0)
+	eng.ball.owner_id = gk.id
+	eng.ball.last_touch_id = gk.id
+	eng.ball.last_touch_team = 1
+	eng._check_rules()
+	assert_eq(eng.score[0], 1, "a keeper carrying the ball over his line was pushed back")
+	assert_true(bool(eng.last_goal.get("own_goal", false)),
+		"a keeper's carried own goal lost its mark")
+
+
+func test_an_own_goal_helper_is_the_benefiting_sides_last_touch() -> void:
+	var eng := _eng(92)
+	var shooter = _outfield(eng, 0)
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.3
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	(eng.ball.last_touch_by_team as Array)[0] = shooter.id
+	(eng.ball.last_touch_time_by_team as Array)[0] = eng.clock - 4.0
+	var goals_before: int = int(defender.stats["goals"])
+	eng._score_goal(1)
+	assert_eq(str(eng.last_goal.get("assist", "")), shooter.name,
+		"the benefiting side's last touch was not the helper")
+	assert_eq(str(eng.last_goal.get("assist_key", "")), str(shooter.key),
+		"the helper lost his key")
+	assert_eq(int(defender.stats["goals"]), goals_before,
+		"an own goal reached the defender's goals tally")
+	assert_eq(int(defender.stats["own_goals"]), 1, "the own goal was not counted")
+
+
+func test_an_own_goal_helper_outside_the_window_is_dropped() -> void:
+	var eng := _eng(93)
+	var shooter = _outfield(eng, 0)
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.3
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	(eng.ball.last_touch_by_team as Array)[0] = shooter.id
+	(eng.ball.last_touch_time_by_team as Array)[0] = eng.clock - 20.0
+	eng._score_goal(1)
+	assert_eq(str(eng.last_goal.get("assist", "")), "",
+		"an old touch was still given as the own-goal helper")
+
+
+func test_a_defenders_clearance_into_his_own_net_has_no_helper() -> void:
+	var eng := _eng(94)
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.3
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	(eng.ball.last_touch_by_team as Array)[0] = -1
+	(eng.ball.last_touch_time_by_team as Array)[0] = -10.0
+	eng._score_goal(1)
+	assert_eq(str(eng.last_goal.get("assist", "")), "",
+		"a clearance into his own net invented a helper")
+	assert_true(bool(eng.last_goal.get("own_goal", false)), "the clearance was not an own goal")
+
+
+func test_a_direct_penalty_goal_is_the_takers_and_marked() -> void:
+	var eng := _eng(95)
+	_park_keepers_off_the_line(eng)
+	var taker = _outfield(eng, 0)
+	eng.penalty_live = true
+	eng.penalty_live_taker_id = taker.id
+	eng.penalty_live_team = 0
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.4
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock
+	eng.ball.last_touch_id = taker.id
+	eng.ball.last_touch_team = 0
+	eng._check_rules()
+	assert_eq(eng.score[0], 1, "a penalty goal was not given")
+	assert_true(bool(eng.last_goal.get("penalty", false)), "the penalty goal lost its mark")
+	assert_false(bool(eng.last_goal.get("own_goal", false)), "a penalty goal was an own goal")
+	assert_eq(str(eng.last_goal.get("scorer", "")), taker.name, "the taker was not named")
+	var rows := LeagueHighlights.engine_events(eng, "fx")
+	assert_true(bool(rows[0].get("penalty", false)), "the report row lost the penalty mark")
+
+
+func test_a_penalty_held_and_carried_in_is_an_own_goal() -> void:
+	var eng := _eng(96)
+	var taker = _outfield(eng, 0)
+	var gk = _gk(eng, 1)
+	eng.penalty_live = true
+	eng.penalty_live_taker_id = taker.id
+	eng.penalty_live_team = 0
+	eng._note_touch(gk)
+	assert_false(eng.penalty_live, "the keeper's hold kept the penalty tag")
+	gk.pos = Vector2(eng.L, 34.0)
+	eng.ball.pos = gk.pos
+	eng.ball.owner_id = gk.id
+	eng.ball.last_touch_id = gk.id
+	eng.ball.last_touch_team = 1
+	eng._check_rules()
+	assert_eq(eng.score[0], 1, "the held penalty was not given")
+	assert_true(bool(eng.last_goal.get("own_goal", false)),
+		"a held penalty carried in was not an own goal")
+	assert_false(bool(eng.last_goal.get("penalty", false)),
+		"the carried-in penalty kept its penalty mark")

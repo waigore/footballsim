@@ -116,6 +116,18 @@
       "alloy": {"broken": "abandon_wrong_score"}
     },
     {
+      "name": "keeper_last_touch_not_an_own_goal",
+      "expected": ["C-PHASE-14"],
+      "scope": "goal",
+      "alloy": {"broken": "keeper_touch_corner"}
+    },
+    {
+      "name": "penalty_held_and_carried_in",
+      "expected": ["C-PHASE-15"],
+      "scope": "goal",
+      "alloy": {"broken": "penalty_own_goal"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

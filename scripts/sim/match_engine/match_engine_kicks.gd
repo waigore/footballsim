@@ -36,9 +36,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 		ball.vz = 0.0
 		ball.spin = rng.randf_range(-0.3, 0.3)
 	ball.owner_id = -1
-	ball.last_touch_id = p.id
-	ball.last_touch_team = p.team
-	ball.last_touch_time = clock
+	_note_touch(p)
 	ball.last_kick_id = p.id
 	ball.assist_id = p.id
 	ball.assist_time = clock
@@ -128,12 +126,15 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	ball.z = 0.11
 	ball.spin = 0.0 if ball.planned_goal or frame_aim != "" else rng.randf_range(-1.6, 1.6)
 	ball.owner_id = -1
-	ball.last_touch_id = p.id
-	ball.last_touch_team = p.team
+	_note_touch(p)
 	ball.last_kick_id = p.id
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
+	if kind == "penalty":
+		penalty_live = true
+		penalty_live_taker_id = p.id
+		penalty_live_team = p.team
 	_mark_offside_at_kick(p)
 	if not force_goal:
 		ball.assist_id = -1
@@ -199,8 +200,7 @@ func clear_ball(p: Player, point: Vector2, mark_offside: bool = true) -> void:
 	ball.vel = (point - p.pos).normalized() * clampf(dist / maxf(flight, 0.2), 8.0, 28.0)
 	ball.z = 0.2
 	ball.owner_id = -1
-	ball.last_touch_id = p.id
-	ball.last_touch_team = p.team
+	_note_touch(p)
 	ball.planned_goal = false
 	ball.assist_id = -1
 	p.has_ball = false
