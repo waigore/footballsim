@@ -106,7 +106,9 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append_array(laid["items"])
 	y = float(laid["y"])
 	var cap_h := head_h()
-	var mode_cap_y: float = y + CAP_AFTER
+	var start_cap_y: float = y + CAP_AFTER
+	var start_y: float = start_cap_y + cap_h + CAP_LIP
+	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
 	var adv_cap_y: float = mode_y + toggle_h + CAP_AFTER
 	var advanced_y: float = adv_cap_y + cap_h + CAP_LIP
@@ -115,12 +117,14 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var bar: float = 0.0
 	if door_y + door_h > vp.y - CREATE_EDGE:
 		door_y = vp.y - TAIL_LIP - door_h
-		if mode_cap_y < vp.y - bar_h(touch):
+		if start_cap_y < vp.y - bar_h(touch):
 			advanced_y = door_y - ADVANCE_AFTER - toggle_h
 			adv_cap_y = advanced_y - CAP_LIP - cap_h
 			mode_y = adv_cap_y - CAP_AFTER - toggle_h
 			mode_cap_y = mode_y - CAP_LIP - cap_h
-			bar = vp.y - mode_cap_y
+			start_y = mode_cap_y - CAP_AFTER - toggle_h
+			start_cap_y = start_y - CAP_LIP - cap_h
+			bar = vp.y - start_cap_y
 	var pinned := bar > 0.0
 	var inset := bar
 	if bar > bar_h(touch):
@@ -128,6 +132,13 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	reserved = bar
 	var tail: Array = []
 	var half := (w - GUTTER) * 0.5
+	var start_choice := str(view.get("season_start", "europe"))
+	tail.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
+		"rect": Rect2(24.0, start_y, half, toggle_h),
+		"selected": start_choice == "europe", "pinned": pinned})
+	tail.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
+		"rect": Rect2(24.0 + half + GUTTER, start_y, half, toggle_h),
+		"selected": start_choice == "south_america", "pinned": pinned})
 	tail.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
 		"rect": Rect2(24.0, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "real", "pinned": pinned})
@@ -140,8 +151,12 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
 		"rect": Rect2(24.0 + half + GUTTER, advanced_y, half, toggle_h),
 		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
+	var start_label := "SEASON START"
+	if bool(view.get("season_start_override", false)):
+		start_label = "SEASON START · CUSTOM OVERRIDE"
 	var door := create_item(view, vp, door_y, w, touch, bar, inset)
 	var caps: Array = [
+		head_item(start_label, 24.0, start_cap_y, half, "inline"),
 		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
 		head_item("ADVANCE", 24.0, adv_cap_y, half, "inline"),
 	]

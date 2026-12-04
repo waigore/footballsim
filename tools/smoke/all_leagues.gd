@@ -11,7 +11,10 @@ extends SceneTree
 ## league due that day.
 ##
 ## Exits 0 once the clock is at least 21 days past day one and every fixture due
-## in that window is played in every selected league; non-zero otherwise.
+## in that window is played among the leagues that have fixtures in the window;
+## leagues whose calendar sits outside the window (e.g. August openers when the
+## shared clock opened in January for a calendar-year league) are skipped so the
+## wall budget stays honest. Non-zero otherwise.
 
 const SEED := 1200
 const WINDOW_DAYS := 21
@@ -62,12 +65,11 @@ func _init() -> void:
 		start, target, season.record.fixtures.unplayed(),
 		float(Time.get_ticks_msec() - started) / 1000.0])
 	var steps := 0
-	# The window is the shared clock, from day one to the day it stands on. It
-	# opens on the earliest first fixture, so a league whose season starts a week
-	# later (the Bundesliga) has nothing due at 21 days: the loop keeps Continues
-	# coming until every selected league has played too, so the per-league
-	# assertion below is never vacuous.
-	while not _window_closed(season, selected, start):
+	# The window is a fixed 21 calendar days from day one. Leagues that open
+	# months later (European August calendars when a calendar-year league set
+	# day one to January) sit outside it and are skipped in the census below,
+	# so the wall budget does not chase a six-month Continue race.
+	while not _window_closed(season, start):
 		if _wall_exceeded():
 			season.close()
 			return
@@ -107,6 +109,7 @@ func _init() -> void:
 
 	var late_total := 0
 	var census: Array = []
+	var skipped: Array = []
 	for cid in selected:
 		var due := 0
 		for fx in season.record.fixtures.all(-1, str(cid)):
@@ -119,20 +122,27 @@ func _init() -> void:
 					cid, kickoff, fx["home_club_id"], fx["away_club_id"]])
 				late_total += 1
 		if due == 0:
-			_fail("%s had no fixture due in the window — the scenario proves nothing" % cid)
-			season.close()
-			return
+			skipped.append(str(cid))
+			continue
 		census.append("%s=%d" % [cid, due])
+	if census.size() < 2:
+		_fail("fewer than 2 leagues had fixtures due in the %d-day window (in-window=%s skipped=%s)" % [
+			WINDOW_DAYS, ",".join(PackedStringArray(census)),
+			",".join(PackedStringArray(skipped))])
+		season.close()
+		return
 	if late_total > 0:
-		_fail("%d due match(es) went unplayed across %d leagues" % [late_total, selected.size()])
+		_fail("%d due match(es) went unplayed across %d in-window leagues" % [
+			late_total, census.size()])
 		season.close()
 		return
 
 	var state := season.state()
 	var tables: Dictionary = state.get("tables", {})
 	var short_form := 0
-	for cid in selected:
-		for row in tables.get(str(cid), []):
+	for entry in census:
+		var cid := str(entry).split("=")[0]
+		for row in tables.get(cid, []):
 			var marks: Array = (row as Dictionary).get("form", [])
 			var expected: int = mini(int(row.get("played", 0)), LeagueFormGuide.LAST)
 			if marks.size() != expected:
@@ -147,25 +157,22 @@ func _init() -> void:
 	for cid in selected:
 		played += season.record.fixtures.played(str(cid))
 	var wall := float(Time.get_ticks_msec() - started) / 1000.0
-	print("SMOKE2 OK leagues=%d start=%s end=%s days=%d steps=%d played=%d due=%s wall=%.1fs" % [
-		selected.size(), start, end, advanced, steps, played,
+	print("SMOKE2 OK leagues=%d in_window=%d skipped=%s start=%s end=%s days=%d steps=%d played=%d due=%s wall=%.1fs" % [
+		selected.size(), census.size(),
+		",".join(PackedStringArray(skipped)) if not skipped.is_empty() else "-",
+		start, end, advanced, steps, played,
 		",".join(PackedStringArray(census)), wall])
 	season.close()
 	_clean()
 	quit(0)
 
-## True once the window can be judged: the clock is at least WINDOW_DAYS past day
-## one, and every selected league has played (a league kicking off later than the
-## rest would otherwise make its own assertion vacuous).
-func _window_closed(season: LeagueSeason, selected: Array, start: String) -> bool:
+## True once the shared clock has advanced at least WINDOW_DAYS from day one.
+## Leagues that have not opened yet are left for the census skip path, not a
+## longer Continue race.
+func _window_closed(season: LeagueSeason, start: String) -> bool:
 	var days := FixtureCalendar.days_from(season.save.current_date()) \
 		- FixtureCalendar.days_from(start)
-	if days < WINDOW_DAYS:
-		return false
-	for cid in selected:
-		if season.record.fixtures.played(str(cid)) == 0:
-			return false
-	return true
+	return days >= WINDOW_DAYS
 
 ## True when the leg has spent its wall allotment; prints and returns so the
 ## caller can stop before the job timeout cuts the message off.

@@ -150,6 +150,8 @@ static func _action(screen: Object, id: String) -> bool:
 		return true
 	if LeagueEuropeActions.press(screen, id):
 		return true
+	if LeagueConmebolActions.press(screen, id):
+		return true
 	if LeagueReportActions.press(screen, id):
 		return true
 	if LeagueCupDoors.press(screen, id):

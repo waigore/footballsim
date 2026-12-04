@@ -112,8 +112,12 @@ static func picker_chip_rects(vp: Vector2, count: int, touch := false) -> Array:
 	var head: Dictionary = picker_header(vp, touch)
 	var y: float = float(head["chips_y"])
 	var h: float = float(head["chip_h"])
-	var w: float = minf(150.0, (vp.x - 48.0 - PICKER_CHIP_GAP * float(count - 1)) / float(count))
-	var x := 24.0
+	var room := vp.x - 48.0
+	var w: float = minf(150.0, (room - PICKER_CHIP_GAP * float(count - 1)) / float(count))
+	if w < 44.0:
+		w = 44.0
+	var total := w * float(count) + PICKER_CHIP_GAP * float(count - 1)
+	var x := 24.0 + maxf(0.0, (room - total) * 0.5)
 	for i in range(count):
 		out.append(Rect2(x, y, w, h))
 		x += w + PICKER_CHIP_GAP

@@ -3,7 +3,10 @@
     "ENG": {"code": "FA", "name": "England"},
     "ESP": {"code": "RFEF", "name": "Spain"},
     "GER": {"code": "DFB", "name": "Germany"},
-    "ITA": {"code": "FIGC", "name": "Italy"}
+    "ITA": {"code": "FIGC", "name": "Italy"},
+    "NED": {"code": "KNVB", "name": "Netherlands"},
+    "BRA": {"code": "CBF", "name": "Brazil"},
+    "ARG": {"code": "AFA", "name": "Argentina"}
   },
   "defaults": [
     {"id": "summer", "open": "06-10", "close": "09-01"},
@@ -29,6 +32,18 @@
       ]
     },
     "ITA": {
+      "2026-27": [
+        {"id": "summer", "open": "2026-07-01", "close": "2026-09-01"},
+        {"id": "winter", "open": "2027-01-02", "close": "2027-02-02"}
+      ]
+    },
+    "BRA": {
+      "2026-27": [
+        {"id": "summer", "open": "2026-07-01", "close": "2026-09-01"},
+        {"id": "winter", "open": "2027-01-01", "close": "2027-02-02"}
+      ]
+    },
+    "ARG": {
       "2026-27": [
         {"id": "summer", "open": "2026-07-01", "close": "2026-09-01"},
         {"id": "winter", "open": "2027-01-02", "close": "2027-02-02"}
