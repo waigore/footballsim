@@ -1422,9 +1422,7 @@ suites = [
 [domains.roundup_lines]
 suites = [
   "test_ui_result_lines.gd",
-  "test_ui_wiki_text.gd",
   "test_league_sheets.gd",
-  "test_league_season.gd",
 ]
 
 # The market's league surfaces (#452/#453): their own sheets, the navigation
@@ -1468,6 +1466,81 @@ suites = [
   "test_managers.gd",
   "test_rollover_constraints.gd",
 ]
+
+# The goal-credit lane (#935): one goal between the posts and under the bar, an
+# own goal exactly when the last touch is a defending player, keeper included,
+# and the benefiting side's last touch as the helper. The phase, laws and
+# engine-rule suites own that rule; mapping the shared engine reads here keeps a
+# goal-credit change inside the tier-1 5 min budget, and tier 2 still runs the
+# full suite over every cup, season and DB drive.
+[domains.goal_credit]
+suites = [
+  "test_engine_rules.gd",
+  "test_match_laws.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+]
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_ball.gd*"
+domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_restarts.gd*"
+domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_rules.gd*"
+domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
+domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_bench.gd*"
+domain = "goal_credit"
+
+# The own-goal report lane (#935): the stored row, the goal sheet, the roundup,
+# the HUD banner and the clip block. The report oracle and the four sheets own
+# that shape, so the lane stays inside five minutes; the cup and season drives
+# still run in tier 2.
+[domains.own_goal_report]
+suites = [
+  "test_match_report_constraints.gd",
+  "test_goal_highlights.gd",
+  "test_league_sheets.gd",
+  "test_hud_chrome.gd",
+  "test_ui_result_lines.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/match_report_constraints.gd*"
+domain = "own_goal_report"
+
+[[rules]]
+match = "scripts/sim/league/match_report_clips.gd*"
+domain = "own_goal_report"
+
+[[rules]]
+match = "scripts/sim/league/match_report_event_checks.gd*"
+domain = "own_goal_report"
+
+[[rules]]
+match = "scripts/sim/goal/goal_clip_build.gd*"
+domain = "own_goal_report"
+
+[[rules]]
+match = "scripts/view/highlight_director.gd*"
+domain = "own_goal_report"
+
+[[rules]]
+match = "scripts/ui/hud_banners_band.gd*"
+domain = "own_goal_report"
 
 [[rules]]
 match = "scripts/sim/jobs/**"
