@@ -1240,13 +1240,14 @@ suites = [
 
 # Live UEFA coefficients and the access-list roll (#1016): the ledger, the
 # access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
+# Keep season_rollover off this set — it alone can burn the tier-1 five minutes;
+# live_access and europe already cover the access rebuild path.
 [domains.uefa_access]
 suites = [
   "test_uefa_live_access.gd",
   "test_uefa_coefficients.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
-  "test_season_rollover.gd",
   "test_constraint_registry.gd",
 ]
 
@@ -2100,7 +2101,7 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/league/knockout_constraints.gd*"
-domain = "constraints_seam"
+domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
@@ -2858,15 +2859,17 @@ domain = "season_clock"
 match = "scripts/sim/league/league_europe.gd*"
 domain = "market_prize"
 
-# Dutch UEFA access tables (#1010): entries + picks ride dutch ahead of the
-# europe UI catch-all so NED registration does not pull hub/board suites.
+# Dutch UEFA access tables (#1010): entries ride dutch ahead of the europe UI
+# catch-all so NED registration does not pull hub/board suites. Picks ride
+# uefa_access — slot-kind / access-list edits must stay on the access suites,
+# not the dutch ladder set that stacked past the tier-1 wall.
 [[rules]]
 match = "scripts/sim/league/league_europe_entries.gd*"
 domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_europe_picks.gd*"
-domain = "dutch"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/league_europe*.gd*"

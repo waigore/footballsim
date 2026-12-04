@@ -92,6 +92,35 @@ func test_a_gained_place_never_needs_a_minted_club() -> void:
 		assert_gte(reserve.size(), 1, "%s has no authored clubs to enter" % iso)
 
 
+func test_slot_kind_keys_still_fill_and_read_bound() -> void:
+	LeagueUefaAccess.bootstrap(season.save, 1)
+	var places: Array = []
+	for i in range(18):
+		places.append("NED-T%d" % i)
+	var eng_places: Array = ["ENG-A", "ENG-B", "ENG-C", "ENG-D"]
+	var rounds := {
+		"LP|place": {"round": "LP", "slots": 1, "source": "base", "slot_kind": "place"},
+		"Q2MP|playoff": {"round": "Q2MP", "slots": 1, "source": "base", "slot_kind": "playoff"},
+	}
+	var filled := LeagueEuropePicks.fill("NED", "UECL", rounds, places,
+		{"_europe_playoff_winner": str(places[7])})
+	assert_gte(filled.size(), 2, "compound round keys did not fill")
+	var playoff := LeagueEuropePicks.draw("NED", "Q2MP", "base", "playoff", places, {},
+		"ER", "UECL", {"_europe_playoff_winner": str(places[7])})
+	assert_eq(str(playoff.get("kind", "")), "playoff", "the play-off slot did not draw")
+	var dutch_cup := LeagueEuropePicks.draw("NED", "LP", "base", "cup", places, {},
+		"ER", "UEL", {"KNVB": str(places[1])})
+	assert_eq(str(dutch_cup.get("kind", "")), "cup", "the Dutch cup slot did not draw")
+	var eng_cup := LeagueEuropePicks.draw("ENG", "LP", "base", "cup", eng_places, {},
+		"PL", "UEL", {"FAC": "ENG-C"})
+	assert_eq(str(eng_cup.get("kind", "")), "cup", "the FA Cup slot did not draw")
+	assert_eq(str(eng_cup.get("club", "")), "ENG-C", "the FA Cup winner was not kept")
+	var ctx := UefaAccessConstraints.context(season.save, 0)
+	assert_false(ctx.is_empty(), "live access lost its constraint context")
+	assert_false((ctx.get("bound", {}) as Dictionary).is_empty(),
+		"bound slots did not aggregate by round")
+
+
 func _run_to(competition_id: String, last: String) -> void:
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
@@ -129,7 +158,8 @@ func _shipped_counts(competition_id: String) -> Dictionary:
 func _bound_counts(bundle: Dictionary) -> Dictionary:
 	var out := {}
 	for iso in bundle.keys():
-		for round_id in (bundle[iso] as Dictionary).keys():
-			var row: Dictionary = (bundle[iso] as Dictionary)[round_id]
-			out[str(round_id)] = int(out.get(str(round_id), 0)) + int(row["slots"])
+		for key in (bundle[iso] as Dictionary).keys():
+			var row: Dictionary = (bundle[iso] as Dictionary)[key]
+			var round_id := str(row.get("round", ""))
+			out[round_id] = int(out.get(round_id, 0)) + int(row["slots"])
 	return out

@@ -143,8 +143,6 @@ static func _level_before(row: Dictionary, cid: String, stage: String,
 	for leg in PLDatabase.rows(
 			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
 			+ "AND status = 'played' ORDER BY id;", [cid, stage]):
-		if str(leg.get("id", "")) == str(row.get("id", "")):
-			continue
 		if LeagueCupTie.tie_index_of(str(leg.get("id", ""))) != tie_index:
 			continue
 		if str(leg.get("home_club_id", "")) == home:
