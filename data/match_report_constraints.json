@@ -15,7 +15,7 @@
     },
     {
       "id": "C-MATCH-03",
-      "text": "Every event names a player from that side's selection.",
+      "text": "Every event names a player from that side's selection, except an own-goal row, which names a player from the other side.",
       "tiers": ["A", "B"],
       "scope": "report"
     },
@@ -114,7 +114,7 @@
     },
     {
       "id": "C-MATCH-18",
-      "text": "A pack's engine block equals the report row: same scorer, same assist when tagged, no assist on a penalty row, the assist is never the scorer, and the block's minute equals the row's.",
+      "text": "A pack's engine block equals the report row: same scorer, same assist when tagged, same own-goal flag, no assist on a penalty row, no own goal on a penalty row, the assist is never the scorer, and the block's minute equals the row's.",
       "tiers": ["A", "B"],
       "scope": "clips",
       "owner": "match-report"
@@ -179,6 +179,13 @@
       "id": "C-MATCH-27",
       "text": "An own-goal tag rides a goal row credited to the side that gained it, names a defender on the conceding side, is never also a penalty, any assist on it belongs to the benefiting side, and the same seed rebuilds the same tag.",
       "tiers": ["A", "B", "C"],
+      "scope": "report",
+      "owner": "match-report"
+    },
+    {
+      "id": "C-MATCH-28",
+      "text": "The persisted own-goal row is kind='goal', own_goal=1 and penalty=0, names a player from the other side, sits under the benefiting club, is not counted in the defender's league_player_stat.goals, and any assist row shares the fixture, minute and club and is a different player.",
+      "tiers": ["A", "B"],
       "scope": "report",
       "owner": "match-report"
     }

@@ -1181,6 +1181,14 @@
       "id": "C-PHASE-15",
       "owner": "match-phase",
       "cited_by": []
+<<<<<<< HEAD
+=======
+    },
+    {
+      "id": "C-MATCH-28",
+      "owner": "match-report",
+      "cited_by": []
+>>>>>>> 2ad2a9a (feat(report): the own-goal row keeps its flag and its helper (#935))
     }
   ]
 }

@@ -28,7 +28,7 @@ Tiers name the proof that owns the predicate:
 |----|---------|-------|
 | C-MATCH-01 | A penalty goal carries no assist. | A, B |
 | C-MATCH-02 | An assist is never the scorer of the same goal. | A, B |
-| C-MATCH-03 | Every event names a player from that side's selection. | A, B |
+| C-MATCH-03 | Every event names a player from that side's selection, except an own-goal row, which names a player from the other side. | A, B |
 | C-MATCH-04 | Every event minute sits in the legal window: 1 to 90, or 1 to 120 when the tie played extra time, and a minute after 90 belongs only to a goal or its assist. | A, B |
 | C-MATCH-05 | Extra-time goals are stamped after 90, regulation goals stay within 90, and the goal events number the leg score including extra time. | B |
 | C-MATCH-06 | The same seed rebuilds the same report, including penalty tags. | B |
@@ -43,7 +43,7 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-15 | Every played play-off, play-out or relegation tie leg writes match-event rows, player lines and absences, like any other AUTO fixture. | A, B |
 | C-MATCH-16 | The tie winner still matches the score, extra time and penalties rule; the report never changes it. | A, B |
 | C-MATCH-17 | A pack's goal frame credits the report's scorer: the frame the engine block names shows the goal (g = 1) and the block's scorer key equals the report scorer. | A, B |
-| C-MATCH-18 | A pack's engine block equals the report row: same scorer, same assist when tagged, no assist on a penalty row, the assist is never the scorer, and the block's minute equals the row's. | A, B |
+| C-MATCH-18 | A pack's engine block equals the report row: same scorer, same assist when tagged, same own-goal flag, no assist on a penalty row, no own goal on a penalty row, the assist is never the scorer, and the block's minute equals the row's. | A, B |
 | C-MATCH-19 | A pack's last frame carries score_after, and every frame before the goal frame carries the score before it. | A, B |
 | C-MATCH-20 | Every version 2 frame carries the referee's position and facing. On-pitch means 3 <= x <= L-3 and 3 <= y <= W-3, the bounds the engine clamps to. A version 1 frame carries no referee field. | A, B |
 | C-MATCH-21 | The goal frame's clock reads the report's minute: ceil(clock / 60) equals the report minute. | A, B |
@@ -53,6 +53,7 @@ Tiers name the proof that owns the predicate:
 | C-MATCH-25 | Over the pre-goal frames of a drawn pack, at least ceil(0.68n) bodies travel two metres, at least ceil(0.55n) show a step of 0.08 metres, and at least ceil(0.36n) still step in the last second, where n is the body count. | A, B |
 | C-MATCH-26 | Every drawn pack reaches its goal before the pack ends, with the goal frame crediting the report's scorer and the assist the request carries. | A, B |
 | C-MATCH-27 | An own-goal tag rides a goal row credited to the side that gained it, names a defender on the conceding side, is never also a penalty, any assist on it belongs to the benefiting side, and the same seed rebuilds the same tag. | A, B, C |
+| C-MATCH-28 | The persisted own-goal row is kind='goal', own_goal=1 and penalty=0, names a player from the other side, sits under the benefiting club, is not counted in the defender's league_player_stat.goals, and any assist row shares the fixture, minute and club and is a different player. | A, B |
 
 ### Goal-clip terms
 
@@ -107,6 +108,19 @@ Tiers name the proof that owns the predicate:
   the benefiting side. The tag is seeded per fixture, so the same seed rebuilds
   the same mark, and it never moves the scoreline. The flag is stored in
   `match_event.own_goal` and `goal_highlight.own_goal`.
+- **A watched own goal that lost its mark.** The live engine named the defender
+  with an `Own goal —` prefix, gave him no helper, and turned a defending
+  keeper's last touch into a corner. Now the last touch decides: a ball between
+  the posts and under the bar is one goal, an own goal exactly when the last
+  touch is a defending player (keeper included), and the benefiting side's last
+  touch inside the same sixteen-second window is the helper. A direct penalty
+  goal is the taker's and marked `(PEN)`; a held and carried penalty is an own
+  goal with no penalty mark. The engine writes the plain name and sets the flag,
+  so the goal sheet, stored row, clip, HUD and roundup show one form, and the
+  defender's match row reads `1 OWN GOAL`. A stored watched own goal is still
+  `kind='goal'` plus `own_goal=1`, under the benefiting club, out of the
+  defender's goals tally, with its assist row on the same fixture, minute and
+  club (`C-MATCH-28`).
 
 ## Plants and dispatch
 

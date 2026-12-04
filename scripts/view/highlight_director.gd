@@ -144,7 +144,9 @@ func meta(e: Dictionary, engine: MatchEngine) -> Dictionary:
 			"assist": str(goal.get("assist", "")),
 			"team": team, "minute": int(e.get("minute", 0)),
 			"clock": float(e.get("clock", engine.clock)),
-			"penalty": false, "goal_frame": -1,
+			"penalty": bool(goal.get("penalty", false)),
+			"own_goal": bool(goal.get("own_goal", false)),
+			"goal_frame": -1,
 		},
 	}
 

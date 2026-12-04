@@ -204,6 +204,17 @@
         "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, own_goal, penalty) SELECT f.id, 20, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.away_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;"
       ],
       "alloy": {"broken": "own_goal_on_penalty"}
+    },
+    {
+      "name": "own_goal_counted_in_the_defender_tally",
+      "expected": ["C-MATCH-28"],
+      "scope": "report",
+      "sql": [
+        "UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'PL' ORDER BY id LIMIT 1);",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, own_goal) SELECT f.id, 30, 'goal', (SELECT p.id FROM player p WHERE p.club_id = f.away_club_id ORDER BY p.id LIMIT 1), f.home_club_id, 1 FROM league_fixture f WHERE f.competition_id = 'PL' ORDER BY f.id LIMIT 1;",
+        "INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, season_index, apps, goals, assists, yellow, red) SELECT e.player_id, f.competition_id, p.club_id, 0, 1, (SELECT COUNT(*) FROM match_event e2 JOIN league_fixture f2 ON f2.id = e2.fixture_id WHERE e2.player_id = e.player_id AND e2.club_id = p.club_id AND f2.competition_id = f.competition_id AND e2.kind = 'goal' AND e2.own_goal = 0) + 1, 0, 0, 0 FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id JOIN player p ON p.id = e.player_id WHERE e.own_goal = 1 ORDER BY e.id DESC LIMIT 1;"
+      ],
+      "alloy": {"broken": "own_goal_in_defender_tally"}
     }
   ]
 }
