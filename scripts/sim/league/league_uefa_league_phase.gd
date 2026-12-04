@@ -3,24 +3,43 @@ extends RefCounted
 
 
 static func field(competition_id: String) -> Array:
-	var out: Array = []
+	return composition(competition_id)["clubs"]
+
+
+static func composition(competition_id: String) -> Dictionary:
+	var direct: Array = []
 	for club_id in LeagueUefa.entrants(competition_id, LeagueUefa.LEAGUE_STAGE):
-		out.append(str(club_id))
+		direct.append(str(club_id))
+	var winners: Array = []
+	for feeder in _feeder_rounds(competition_id):
+		winners.append_array(LeagueCupTie.winners(competition_id, str(feeder)))
+	var drops: Array = []
 	for row in PLDatabase.rows(
-			"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? "
-			+ "ORDER BY winner_club_id;", [competition_id]):
-		out.append(str(row["winner_club_id"]))
+			"SELECT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
+			[competition_id, "drop:" + LeagueUefa.LEAGUE_STAGE]):
+		drops.append(str(row["member_id"]))
+	var clubs := LeagueCupDraw.unique(direct + winners + drops)
+	return {"clubs": clubs, "direct": direct, "winners": winners, "drops": drops,
+		"need": LeagueUefa.league_clubs(competition_id)}
+
+
+static func _feeder_rounds(competition_id: String) -> Array:
+	var lp := LeagueUefa.round_rule(competition_id, LeagueUefa.LEAGUE_STAGE)
+	var out: Array = []
+	for feeder in (lp.get("feeds", []) as Array):
+		out.append(str(feeder))
 	return out
 
 
 static func draw(season: LeagueSeason, competition_id: String) -> bool:
 	if season == null or season.save == null:
 		return false
-	var clubs := LeagueCupDraw.unique(field(competition_id))
-	var need := LeagueUefa.league_clubs(competition_id)
-	if clubs.size() < need:
+	var built := composition(competition_id)
+	var clubs: Array = built["clubs"]
+	var need := int(built["need"])
+	if clubs.size() != need:
 		return false
-	clubs = clubs.slice(0, need)
 	var ranked := _by_rank(season, competition_id, clubs)
 	var pots := _pots(ranked, LeagueUefa.pots(competition_id))
 	var matches := LeagueUefa.league_matches(competition_id)
@@ -34,7 +53,8 @@ static func draw(season: LeagueSeason, competition_id: String) -> bool:
 
 
 static func _by_rank(season: LeagueSeason, competition_id: String, clubs: Array) -> Array:
-	return LeagueUefaBands.ranked(LeagueUefaBands.ensure_bands(season.save, competition_id, clubs), clubs)
+	return LeagueUefaPots.ranked(season.save, competition_id,
+		season.save.season_index(), clubs)
 
 
 static func _pots(ranked: Array, count: int) -> Array:

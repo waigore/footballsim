@@ -473,6 +473,24 @@ suites = [
   "test_match_clock_constraints.gd",
   "test_added_time_fuzz.gd",
   "test_conditions_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_shape_fuzz.gd",
+]
+
+# The held-line shape domain (#1033): the out-of-possession block, its oracle
+# and the lattice it proves. Its own domain so a shape edit stays on the shape
+# suites instead of the whole match_engine group.
+[domains.match_shape_constraints]
+suites = [
+  "test_match_shape_constraints.gd",
+  "test_match_ai_shapes.gd",
+  "test_engine_rules.gd",
+]
+
+# The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
+[domains.match_shape_fuzz]
+suites = [
+  "test_match_shape_fuzz.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -1130,6 +1148,19 @@ suites = [
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
   "test_ui_europe_boards.gd",
+  "test_uefa_live_access.gd",
+]
+
+# Live UEFA coefficients and the access-list roll (#1016): the ledger, the
+# access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
+[domains.uefa_access]
+suites = [
+  "test_uefa_live_access.gd",
+  "test_uefa_coefficients.gd",
+  "test_uefa_season.gd",
+  "test_league_europe.gd",
+  "test_season_rollover.gd",
+  "test_constraint_registry.gd",
 ]
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
@@ -1630,16 +1661,19 @@ domain = "stamina_constraints"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "stamina_constraints"
 
+# A declared rollover-step edit (#1016) belongs to the rollover domain, not the
+# stamina family it once rode. Ahead of the stamina_* rule below so a step edit
+# runs the two rollover suites instead of the eleven-suite stamina group.
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "rollover_constraints"
+
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
 match = "scripts/data/pl_repository.gd*"
-domain = "stamina_constraints"
-
-[[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
@@ -1906,6 +1940,20 @@ domain = "foul_and_handball_constraints"
 match = "scripts/sim/match_engine/added_time_constraints.gd*"
 domain = "match_clock_constraints"
 
+# The held-line oracle (#1033): its own domain so a shape-rule edit runs the
+# shape suites instead of the whole engine group.
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "tests/test_match_shape_fuzz.gd*"
+domain = "match_shape_fuzz"
+
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "constraints_seam"
@@ -1979,10 +2027,6 @@ domain = "cup_hosting"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_duels.gd*"
-domain = "cup_hosting"
-
-[[rules]]
-match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "cup_hosting"
 
 [[rules]]
@@ -2492,6 +2536,25 @@ domain = "goal_clips"
 match = "scripts/sim/match_engine/match_engine_pitch.gd*"
 domain = "match_engine"
 
+# Offside involvement moved into the pitch lane with the rest of the law, and
+# the separation grid left play for its own lane. Neither carries the stamina
+# drain, the clip stoppage gate or period hosting any more, so the broad
+# play wildcards below only fire for the movement/dribble suites.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_offside.gd*"
+domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_separation.gd*"
+domain = "match_engine"
+
+# Ball flight, possession settling and the loose-ball interactions peeled out of
+# play into their own lane; the engine suites drive them through the public
+# match loop and the direct _ball_interactions calls.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_ball.gd*"
+domain = "match_engine"
+
 # Official margin shared with clip constraint packs (#780). Ahead of match_engine.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_presentation.gd*"
@@ -2512,13 +2575,15 @@ domain = "match_engine"
 match = "scripts/sim/match/match_ai_attack.gd*"
 domain = "match_engine"
 
+# The held-line block, its press and cover (#1033): the shape domain's own
+# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
-domain = "match_engine"
+domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"
@@ -2743,9 +2808,47 @@ domain = "market_prize"
 match = "scripts/sim/league/league_season_watch.gd*"
 domain = "market_prize"
 
+# The UEFA qualifying pump (#1016) draws the stage bracket and its drops; it
+# rides the Europe suites, not the knockout domain.
 [[rules]]
 match = "scripts/sim/league/league_uefa_state.gd*"
-domain = "knockout_constraints"
+domain = "europe"
+
+# The retired frozen-band module (#1016) is replaced by live pots; its deletion
+# rides the Europe suites, not the league catch-all.
+[[rules]]
+match = "scripts/sim/league/league_uefa_bands.gd*"
+domain = "europe"
+
+# Live UEFA coefficients and access roll (#1016): ahead of the league_*
+# catch-all so the ledger and access edits stay on the access suites.
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_pots.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_table.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "scripts/sim/league/uefa_access_constraints.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_live_access.gd*"
+domain = "uefa_access"
+
+[[rules]]
+match = "tests/test_uefa_coefficients.gd*"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/market/market_purse.gd*"
@@ -2933,6 +3036,13 @@ domain = "market_arrears"
 [[rules]]
 match = "scripts/data/pl_db.gd*"
 domain = "save_layer"
+
+# The repository's per-competition table read (#1016) sorts a continental
+# table by the Article 18 chain, so an edit there rides the Europe suites, not
+# the broad pl_data seed group. Ahead of the scripts/data/** catch-all.
+[[rules]]
+match = "scripts/data/pl_repository_season.gd*"
+domain = "europe"
 
 # Save schema and migrate stay on the small save domain so a market table bump
 # (shed / event) does not pull the knockout suite set past the tier-1 budget.
@@ -3503,11 +3613,12 @@ domain = "lineup_constraints"
 match = "scripts/sim/shared/constraint_*.gd*"
 domain = "constraints_seam"
 
-# Clip-draw dispatch on the oracle seam (#784). Ahead of constraint_* so a
-# clip_draw registration stays on match_report suites, not knockout.
+# The access oracle registration (#1016) on the shared dispatch. The uefa-access
+# suites prove the registration, so a dispatch edit rides them instead of the
+# match_report family. Ahead of the constraint_* seam rule.
 [[rules]]
 match = "scripts/sim/league/constraint_oracles.gd*"
-domain = "match_report_constraints"
+domain = "uefa_access"
 
 [[rules]]
 match = "scripts/sim/league/constraint_*.gd*"

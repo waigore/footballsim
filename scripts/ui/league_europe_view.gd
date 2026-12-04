@@ -51,6 +51,7 @@ static func stage(screen: Object) -> Dictionary:
 		{"id": "table", "label": "LEAGUE PHASE"},
 		{"id": "bracket", "label": "BRACKET"},
 		{"id": "entrants", "label": "ENTRANTS"},
+		{"id": "rankings", "label": "RANKINGS"},
 	]
 	return {"comp": comp, "short": _short(comp), "stage": LeagueEurope.stage_label(comp),
 		"tab": tab, "comps": comps, "tabs": tabs, "touch": bool(screen.touch),
@@ -59,8 +60,52 @@ static func stage(screen: Object) -> Dictionary:
 		"qualifying": LeagueEuropeTies.qualifying(comp, interests) if season != null else [],
 		"bracket": LeagueEuropeTies.bracket(comp, interests) if season != null else [],
 		"entrants": LeagueEuropeEntries.entrants(save, comp) if save != null else [],
+		"rankings": rankings(save) if save != null else [],
 		"round": str(screen.state.europe.get("round", "")),
 		"interests": interests}
+
+
+static func rankings(save: LeagueSave) -> Array:
+	if save == null:
+		return []
+	var season_index := save.season_index()
+	var five := LeagueUefaCoefficients.five_year(save, season_index)
+	var single := LeagueUefaCoefficients.single_season(save, season_index)
+	var order := LeagueUefaCoefficients.rank(save, season_index)
+	var active := LeagueUefaAccess.binding(save, season_index + 1)
+	var upcoming := LeagueUefaAccess.binding(save, season_index + 2)
+	var rows: Array = []
+	for entry in order:
+		var iso := str((entry as Dictionary)["association"])
+		rows.append({
+			"rank": int((entry as Dictionary)["rank"]),
+			"association": iso,
+			"five_year": float(five.get(iso, 0.0)),
+			"this_season": float(single.get(iso, 0.0)),
+			"places_now": _places_in(active, iso),
+			"places_next": _places_in(upcoming, iso),
+			"special": _special(iso),
+		})
+	return rows
+
+
+static func _places_in(bound: Dictionary, iso: String) -> int:
+	var total := 0
+	for cid in LeagueUefa.IDS:
+		var rows: Variant = bound.get(str(cid), {})
+		if not (rows is Dictionary) or not (rows as Dictionary).has(iso):
+			continue
+		for round_id in ((rows as Dictionary)[iso] as Dictionary).keys():
+			total += int((((rows as Dictionary)[iso] as Dictionary)[round_id] as Dictionary)["slots"])
+	return total
+
+
+static func _special(iso: String) -> String:
+	if iso == "LIE":
+		return "CUP ONLY"
+	if iso == "RUS":
+		return "NO ENTRY"
+	return ""
 
 
 static func draw(screen: Object) -> Dictionary:

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-UEFA-01",
+      "text": "Base place counts match the rank table for the effective ranking: an association's bound places per round equal the bundle of the rank it holds.",
+      "tiers": ["A", "B", "C"],
+      "scope": "access",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-02",
+      "text": "Exactly two European Performance Spots each season, awarded to the two associations with the best single-season coefficient of the previous season.",
+      "tiers": ["A", "B", "C"],
+      "scope": "access",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-03",
+      "text": "Champions League and Europa League title holders enter the UCL league phase; a vacancy preserves exactly 36 league-phase clubs and even ties.",
+      "tiers": ["A", "B", "C"],
+      "scope": "composition",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-04",
+      "text": "Pots are monotonic in max(club five-season total, 0.20 x association five-season total); the UCL title holder is pot-one seed one.",
+      "tiers": ["A", "B", "C"],
+      "scope": "pots",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-05",
+      "text": "An association's season coefficient is the sum of its clubs' season points divided by the distinct clubs it entered, with no double count.",
+      "tiers": ["A", "B"],
+      "scope": "ledger",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-06",
+      "text": "The base access list lags two seasons (N to N+2) and EPS and title holders lag one (N to N+1); a reload reproduces the same ledger, binding and draw.",
+      "tiers": ["A", "B"],
+      "scope": "lag",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-07",
+      "text": "Every qualifying round's field is even and each league phase composes to exactly 1 UCL TH + 1 UEL TH + 2 EPS + rank places + qualifying winners = 36.",
+      "tiers": ["A", "B", "C"],
+      "scope": "composition",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-08",
+      "text": "No active association exceeds its seeded stub reserve: a gained place always resolves to an authored club, and no club is minted at runtime.",
+      "tiers": ["A", "C"],
+      "scope": "reserve",
+      "owner": "uefa-access"
+    },
+    {
+      "id": "C-UEFA-09",
+      "text": "The seeded priors, run through the rank table, reproduce the shipped 2026/27 season-one shape exactly.",
+      "tiers": ["A", "B", "C"],
+      "scope": "priors",
+      "owner": "uefa-access"
+    }
+  ]
+}

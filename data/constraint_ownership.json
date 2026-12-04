@@ -18,8 +18,10 @@
     "fouls",
     "conditions",
     "stamina",
+    "jobs",
     "league-setup",
-    "jobs"
+    "uefa-access",
+    "match-shape"
   ],
   "facts": [
     {
@@ -1076,6 +1078,51 @@
       "cited_by": []
     },
     {
+      "id": "C-UEFA-01",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-02",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-03",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-04",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-05",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-06",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-07",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-08",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-09",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
       "id": "C-SETUP-01",
       "owner": "league-setup",
       "cited_by": []
@@ -1088,6 +1135,31 @@
     {
       "id": "C-SETUP-03",
       "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-01",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-02",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-03",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-04",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-05",
+      "owner": "match-shape",
       "cited_by": []
     }
   ]

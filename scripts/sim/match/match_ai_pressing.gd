@@ -11,59 +11,130 @@ func _init(owner: MatchAIShapes) -> void:
 	pq = owner.pq
 
 
-func apply() -> void:
-	var bt: int = e.possession_team
+func apply(plans: Dictionary = {}) -> void:
+	var owner = e.ball_owner()
 	var path: Dictionary = pq.ball_trajectory()
 	for t in range(2):
-		if t == bt and e.ball.owner_id >= 0:
+		if owner != null and owner.team == t:
 			continue
-		var ranks := _ranks(t, path)
-		var presser = ranks["presser"]
-		if presser == null:
+		var plan: Dictionary = plans.get(t, {})
+		if plan.is_empty():
+			plan = MatchAIDefence.plan(e, t)
+		var in_box: bool = bool(plan.get("in_box", false))
+		var ranked: Array = _rank(t, plan, path, owner)
+		if ranked.is_empty():
 			continue
-		var owner = e.ball_owner()
-		_press(presser, t, ranks["best_t"], owner, path)
-		var deep: bool = e.attacking_x(t, e.ball.pos) < e.L * 0.36
-		_cover(ranks["second"], ranks["second_t"], t, owner, deep)
-		if deep:
-			_press_third(t, presser, ranks["second"], path)
+		if owner != null:
+			_owned(t, plan, ranked, owner, in_box)
+		else:
+			_loose(t, ranked, path, in_box)
 
 
-func _ranks(t: int, path: Dictionary) -> Dictionary:
-	var presser = null
-	var best_t := 99.0
-	var second = null
-	var second_t := 99.0
+func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
+	var travel: float = float(plan.get("travel", 0.0)) + MatchAIDefence.PRESS_TRAVEL_SLACK
+	var ball_depth: float = float(plan.get("ball_depth", 0.0))
+	var in_box: bool = bool(plan.get("in_box", false))
+	var out: Array = []
 	for p in e.players:
 		if p.team != t or p.sent_off or p.is_gk:
 			continue
-		var rt: float = pq.reach_time_on(p, path)
-		if rt < best_t:
-			second_t = best_t
-			second = presser
-			best_t = rt
-			presser = p
-		elif rt < second_t:
-			second_t = rt
-			second = p
-	return {"presser": presser, "best_t": best_t, "second": second, "second_t": second_t}
+		if not _in_reach(p, travel):
+			continue
+		var rt: float = _reach(p, owner, path)
+		if rt >= MatchAIDefence.PRESS_REACH_TIME:
+			continue
+		if MatchAIDefence.is_centre_back(p) and not in_box \
+				and ball_depth > MatchAIDefence.PRESS_THIRD:
+			continue
+		out.append({"p": p, "t": rt})
+	out.sort_custom(func(a, b): return a["t"] < b["t"])
+	return out
 
 
-func _press(presser: Variant, t: int, best_t: float, owner: Variant, path: Dictionary) -> void:
-	var style: Dictionary = e.style_of(t)
-	var max_press: float = 20.0 + style["press"] * 26.0 + (7.0 if style["press_trigger"] == "high" else 0.0)
-	if t == e.home_team:
-		max_press += 2.5
-	if best_t >= 9.0:
+func _in_reach(p: Variant, travel: float) -> bool:
+	return p.pos.distance_to(e.ball.pos) <= travel
+
+
+func _reach(p: Variant, owner: Variant, path: Dictionary) -> float:
+	if owner != null and owner.team != p.team:
+		var spd: float = maxf(0.1, p.spd_max * (0.72 + 0.28 * p.stamina))
+		return p.pos.distance_to(owner.pos) / spd
+	return pq.reach_time_on(p, path)
+
+
+func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, in_box: bool) -> void:
+	var presser: Variant = _committed(t, ranked)
+	_press(presser, owner)
+	_record_presser(t, presser)
+	if in_box:
 		return
-	if e.ball.owner_id >= 0 and e.ball.pos.distance_to(presser.pos) >= max_press:
+	var cover = _cover_candidate(t, presser)
+	if cover == null:
 		return
-	var target: Vector2
-	if owner != null and owner.team != t:
-		target = owner.pos + owner.vel * 0.20
-		target += (e.own_goal_pos(t) - owner.pos).normalized() * 0.5
-	else:
-		target = pq.intercept_on(presser, path)
+	var spot: Vector2 = _cover(cover, t, plan)
+	_record_cover(t, cover, spot)
+
+
+func _committed(_t: int, ranked: Array) -> Variant:
+	return ranked[0]["p"]
+
+
+func _cover_candidate(t: int, presser: Variant) -> Variant:
+	var target: Vector2 = _cover_point(t)
+	var best = null
+	var bd := 1e9
+	for p in e.players:
+		if p.team != t or p.sent_off or p.is_gk or p == presser:
+			continue
+		if MatchAIDefence.is_centre_back(p):
+			continue
+		var d: float = p.pos.distance_to(target)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+
+func _loose(t: int, ranked: Array, path: Dictionary, in_box: bool) -> void:
+	var taken := 2 if in_box else 1
+	var count := 0
+	for item in ranked:
+		if count >= taken:
+			return
+		var p: Variant = item["p"]
+		p.target = pq.intercept_on(p, path)
+		p.speed_scale = 1.0
+		p.state = "press"
+		_record_presser(t, p)
+		count += 1
+
+
+func _record_presser(t: int, p: Variant) -> void:
+	var row: Dictionary = _row(t)
+	row["pressers"].append(int(p.id))
+	e.shape_pass["teams"][t] = row
+
+
+func _record_cover(t: int, p: Variant, spot: Vector2) -> void:
+	var row: Dictionary = _row(t)
+	row["cover"] = int(p.id)
+	row["cover_pos"] = spot
+	e.shape_pass["teams"][t] = row
+
+
+func _row(t: int) -> Dictionary:
+	if not e.shape_pass is Dictionary:
+		e.shape_pass = {"teams": {}}
+	var teams: Dictionary = e.shape_pass.get("teams", {})
+	if not teams.has(t):
+		teams[t] = {"pressers": [], "cover": -1, "cover_pos": Vector2.ZERO}
+	e.shape_pass["teams"] = teams
+	return teams[t]
+
+
+func _press(presser: Variant, owner: Variant) -> void:
+	var target: Vector2 = owner.pos + owner.vel * 0.20
+	target += (e.own_goal_pos(presser.team) - owner.pos).normalized() * 0.5
 	target.x = clampf(target.x, 0.5, e.L - 0.5)
 	target.y = clampf(target.y, 0.5, e.W - 0.5)
 	presser.target = target
@@ -71,29 +142,30 @@ func _press(presser: Variant, t: int, best_t: float, owner: Variant, path: Dicti
 	presser.state = "press"
 
 
-func _cover(second: Variant, second_t: float, t: int, owner: Variant, deep: bool) -> void:
-	if second == null or second_t >= 9.0:
-		return
-	if owner != null and (deep or e.attacking_x(t, e.ball.pos) < e.L * 0.42):
-		second.target = owner.pos + owner.vel * 0.16
-		second.speed_scale = 1.0
-		second.state = "press"
-		return
-	var cover: Vector2 = e.ball.pos.lerp(e.own_goal_pos(t), 0.18)
+func _cover(second: Variant, t: int, plan: Dictionary) -> Vector2:
+	var carrier = e.ball_owner()
+	var axis: Vector2 = e.own_goal_pos(t) - e.ball.pos
+	if axis.length() < 0.1:
+		axis = Vector2(float(e.attacking_dir(t)), 0.0)
+	axis = axis.normalized()
+	var ball_depth: float = float(plan.get("ball_depth",
+		e.attacking_x(t, e.ball.pos)))
+	var held: float = float(plan.get("held", 0.0))
+	var depth: float = maxf(ball_depth - MatchAIDefence.COVER_BEHIND,
+		held - MatchAIDefence.COVER_LINE_SLACK)
+	depth = clampf(depth, ball_depth - MatchAIDefence.COVER_MAX_BEHIND,
+		ball_depth - MatchAIDefence.COVER_MIN_BEHIND)
+	var cover: Vector2 = e.ball.pos + axis * (ball_depth - depth)
+	if carrier != null and cover.distance_to(carrier.pos) < MatchAIDefence.COVER_MIN_CLEARANCE:
+		cover = carrier.pos + axis * MatchAIDefence.COVER_MIN_CLEARANCE
 	second.target = cover
 	second.speed_scale = 0.95
+	second.state = "cover"
+	return cover
 
 
-func _press_third(t: int, presser: Variant, second: Variant, path: Dictionary) -> void:
-	var third = null
-	var third_t := 99.0
-	for p in e.players:
-		if p.team != t or p.sent_off or p.is_gk or p == presser or p == second:
-			continue
-		var rt: float = pq.reach_time_on(p, path)
-		if rt < third_t:
-			third_t = rt
-			third = p
-	if third != null and third_t < 3.0:
-		third.target = e.ball.pos + e.ball.vel * 0.10
-		third.speed_scale = 1.0
+func _cover_point(t: int) -> Vector2:
+	var axis: Vector2 = e.own_goal_pos(t) - e.ball.pos
+	if axis.length() < 0.1:
+		axis = Vector2(float(e.attacking_dir(t)), 0.0)
+	return e.ball.pos + axis.normalized() * MatchAIDefence.COVER_BEHIND

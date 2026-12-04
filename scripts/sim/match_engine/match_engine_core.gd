@@ -158,6 +158,7 @@ var referee_name: String = TeamData.REFEREE
 var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
+var shape_pass: Dictionary = {}
 var stoppage_seq := 0
 
 var clock = 0.0
@@ -259,11 +260,6 @@ func _penalty_touch_by(p: Player) -> bool:
 	ball.vz = 0.0
 	ball.z = 0.0
 	return true
-
-
-var _sep_x := PackedFloat64Array()
-var _sep_y := PackedFloat64Array()
-var _sep_count := 0
 
 
 var _squad_rev := 0
