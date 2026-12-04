@@ -97,6 +97,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	job.push(func() -> Dictionary: return _meta(ctx))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "cups"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "uefa"))
+	job.push(func() -> Dictionary: return _restart_state(ctx, "conmebol"))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
 	return {"ok": true}
@@ -149,6 +150,8 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	if kind == "cups":
 		LeagueCupState.start(season)
+	elif kind == "conmebol":
+		LeagueConmebolState.start(season)
 	else:
 		LeagueUefaState.start(season)
 	season.save.reload()
