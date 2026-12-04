@@ -97,6 +97,12 @@ func _match_hud() -> void:
 		await _frames(3)
 	scene.paused = true
 	scene.match_time = 0.0
+	scene.set_process(false)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	scene.engine.clock = 63.0 * 60.0
 	scene.engine.score[0] = 2
 	scene.engine.score[1] = 1
@@ -236,9 +242,21 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
+	scene.paused = true
+	scene.match_time = 0.0
+	scene.set_process(false)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
 	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.queue_redraw()
 	RenderingServer.force_draw(false)
 	var tex: ViewportTexture = scene.get_viewport().get_texture()
 	if tex == null:
