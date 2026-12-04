@@ -96,6 +96,12 @@ func _match_hud() -> void:
 		scene.prematch.screen.click("kick")
 		await _frames(3)
 	scene.paused = true
+	# The kick click runs a few unpaused frames and the formation drifts by
+	# those sim ticks; snap kickoff positions so pitch pixels under the
+	# overlay stay SHA-256 stable.
+	scene.engine.setup_kickoff(scene.engine.kickoff_team, false)
+	scene.actors.ball_trail.clear()
+	scene.actors.queue_redraw()
 	scene.match_time = 0.0
 	scene.engine.clock = 63.0 * 60.0
 	scene.engine.score[0] = 2
