@@ -152,6 +152,9 @@ static func _squads(ctx: Dictionary) -> Dictionary:
 static func _finish(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var save := season.save
+	var fixed := FixtureScheduler.apply(save)
+	if not (fixed.get("conflicts", []) as Array).is_empty():
+		ctx["schedule_conflict"] = fixed.get("conflicts", [])
 	if bool(ctx["uefa"]):
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
@@ -220,5 +223,6 @@ static func open(slug: String) -> LeagueSeason:
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	season.roll_clock()
+	FixtureScheduler.apply(save)
 	LeagueSeason.active = season
 	return season

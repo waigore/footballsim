@@ -158,7 +158,7 @@ static func player_events(player_id: String, club_id: String, limit: int = 10) -
 	if player_id == "" or club_id == "":
 		return []
 	var rows := PLDatabase.rows(
-		"SELECT e.fixture_id, e.minute, e.kind, e.penalty, f.kickoff, f.matchday, "
+		"SELECT e.fixture_id, e.minute, e.kind, e.penalty, e.own_goal, f.kickoff, f.matchday, "
 		+ "f.home_club_id, f.away_club_id, f.home_goals, f.away_goals, "
 		+ "h.abbr AS home_abbr, a.abbr AS away_abbr, h.name AS home_name, a.name AS away_name "
 		+ "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
@@ -187,6 +187,7 @@ static func player_events(player_id: String, club_id: String, limit: int = 10) -
 		out[seen[fid]]["events"].append({
 			"minute": int(row["minute"]), "kind": str(row["kind"]),
 			"penalty": int(row.get("penalty", 0)) > 0,
+			"own_goal": int(row.get("own_goal", 0)) > 0,
 		})
 	return out
 

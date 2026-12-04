@@ -140,9 +140,14 @@ static func strip_line(team: Dictionary, position: int, form: String) -> String:
 
 
 static func shape_line(preferred: String, today: String, position: int, form: String) -> String:
+	return shapes_line(preferred, today, position, form, true)
+
+
+static func shapes_line(preferred: String, today: String, position: int = 0, form: String = "",
+		named: bool = true) -> String:
 	var parts: Array = []
 	if preferred != "":
-		parts.append("PREFERRED " + preferred)
+		parts.append(("PREFERRED " + preferred) if named else preferred)
 	if today != "" and today != preferred:
 		parts.append("TODAY " + today)
 	if position > 0:
@@ -150,3 +155,21 @@ static func shape_line(preferred: String, today: String, position: int, form: St
 	if form != "":
 		parts.append(form)
 	return " · ".join(PackedStringArray(parts))
+
+
+static func strip_fit(preferred: String, today: String, position: int, form: String,
+		font: Font, px: int, width: float) -> String:
+	var steps: Array = [
+		shapes_line(preferred, today, position, form, true),
+		shapes_line(preferred, today, position, form, false),
+		shapes_line(preferred, today, position, "", false),
+		shapes_line(preferred, today, 0, "", false),
+	]
+	for text in steps:
+		if font == null or width <= 0.0 or _fits(str(text), font, px, width):
+			return str(text)
+	return LeagueColumns.fit_name(str(steps[steps.size() - 1]), font, px, width)
+
+
+static func _fits(text: String, font: Font, px: int, width: float) -> bool:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width

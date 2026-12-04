@@ -37,7 +37,8 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": true, "result": ctx["result"]}
 	var date := season.save.current_date()
 	ctx["date"] = date
-	ctx["queue"] = season.record.fixtures.pending_upto(date)
+	ctx["due"] = season.record.fixtures.pending_upto(date)
+	ctx["queue"] = FixtureScheduler.playable(season.save, ctx["due"])
 	ctx["played"] = []
 	ctx["pending"] = []
 	for i in range((ctx["queue"] as Array).size()):
@@ -64,6 +65,9 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 	var date := str(ctx["date"])
 	var played: Array = ctx["played"]
 	var pending: Array = ctx["pending"]
+	var held := FixtureScheduler.deferred(season.save, ctx.get("due", []))
+	if not held.is_empty():
+		FixtureScheduler.reschedule(season.save, held, date)
 	if not pending.is_empty():
 		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": pending,
 			"complete": false}

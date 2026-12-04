@@ -91,7 +91,8 @@ static func ranked_clubs(save: LeagueSave, competition_id: String) -> Array:
 	for row in PLDatabase.rows(
 			"SELECT club_id FROM league_table WHERE competition_id = ?;", [competition_id]):
 		clubs.append(str(row["club_id"]))
-	return LeagueUefaBands.ranked(LeagueUefaBands.ensure_bands(save, competition_id, clubs), clubs)
+	var season_index := save.season_index() if save != null else 0
+	return LeagueUefaPots.ranked(save, competition_id, season_index, clubs)
 
 
 static func pairs(competition_id: String, round_id: String) -> Array:

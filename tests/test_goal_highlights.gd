@@ -844,6 +844,32 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 	season.record.clips.clear(fx)
 
 
+func test_a_stored_own_goal_clip_is_marked_and_credited_to_the_gaining_side() -> void:
+	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var row := season.record.fixtures.one(fx)
+	var home := str(row["home_club_id"])
+	var away := str(row["away_club_id"])
+	var defender: Dictionary = StrongestXI.pick(TeamData.get_team(away))[3]
+	season.record.clips.clear(fx)
+	LeagueHighlights.store_auto(season.record, SEED, fx, [{
+		"fixture_id": fx, "minute": 25, "kind": "goal", "club_id": home,
+		"player_id": str(defender["id"]), "player_name": str(defender["name"]),
+		"detail": str(defender["name"]), "own_goal": true,
+	}], home, away)
+	var stored := season.record.clips.list(fx)
+	assert_eq(stored.size(), 1, "the own goal stored no clip")
+	assert_eq(int(stored[0].get("own_goal", 0)), 1, "the stored clip lost the own-goal mark")
+	assert_eq(int(stored[0].get("penalty", 0)), 0, "an own goal was stored as a penalty")
+	assert_eq(str(stored[0].get("club_id", "")), home, "the clip credited the conceding side")
+	var pack := season.record.clips.pack(fx, 0)
+	assert_false(pack.is_empty(), "the stored own-goal clip does not decode")
+	var line := str(pack.get("commentary", "")).to_upper()
+	assert_true(line.find("OWN GOAL") >= 0,
+		"the stored own-goal clip was narrated as open play: %s" % line)
+	assert_eq(int(pack.get("minute", 0)), 25, "the clip lost its minute")
+	season.record.clips.clear(fx)
+
+
 func test_a_settled_matchday_stores_a_clip_for_every_goal() -> void:
 	season.watching_fixture = ""
 	season.finishing = false
@@ -1121,3 +1147,18 @@ func test_the_schema_migrates_an_older_save() -> void:
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_false(back.is_empty(), "opening an old save did not add the clip table")
 	LeagueSave.open(season.save.slug)
+
+
+func test_the_clip_engine_carries_fixture_conditions() -> void:
+	ConditionsConstraints.enabled = true
+	ConditionsConstraints.assert_on_breach = false
+	ConditionsConstraints.clear()
+	var conditions := {"weather": "snow", "home": 1.0, "away": 1.0, "total": 1.0}
+	var eng := MatchEngine.new(SEED, "ENG-MUN1", "ENG-MCI1", Callable(),
+		{"conditions": conditions})
+	ConditionsConstraints.enabled = false
+	assert_eq(eng.condition_weather, "snow", "the clip engine lost the weather")
+	assert_almost_eq(float(eng.condition_speed), 0.96, 0.0001,
+		"snow did not set the player speed carrier")
+	assert_true(ConditionsConstraints.breaches().is_empty(),
+		"the condition price tripped the oracle")

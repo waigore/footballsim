@@ -28,6 +28,8 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_STATS)
 	elif pose == "transfers":
 		LeagueDoors.go(screen, LeagueScreen.MODE_TRANSFERS)
+	elif pose == "jobs":
+		LeagueDoors.go(screen, LeagueScreen.MODE_JOBS)
 	screen.refresh()
 
 

@@ -41,7 +41,9 @@ static func _double_booked() -> Array:
 	for row in PLDatabase.rows(
 			"SELECT kickoff, club_id, COUNT(*) AS n FROM ("
 			+ "SELECT kickoff, home_club_id AS club_id FROM league_fixture "
-			+ "UNION ALL SELECT kickoff, away_club_id AS club_id FROM league_fixture) "
+			+ "WHERE status <> 'played' AND stage <> 'TIE' "
+			+ "UNION ALL SELECT kickoff, away_club_id AS club_id FROM league_fixture "
+			+ "WHERE status <> 'played' AND stage <> 'TIE') "
 			+ "GROUP BY kickoff, club_id HAVING COUNT(*) > 1 ORDER BY kickoff, club_id;"):
 		found.append(breach(ID_DATE, "%s plays %d fixtures on %s" % [
 			str(row.get("club_id", "")), int(row.get("n", 0)),

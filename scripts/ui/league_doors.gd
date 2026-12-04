@@ -15,8 +15,14 @@ static func key(screen, code: int) -> bool:
 	if _typed(screen, code):
 		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+		if screen.mode == screen.MODE_WIZARD and LeagueWizardActions.floor_open(screen) != "":
+			LeagueWizardActions.close_floor(screen)
+			return true
 		go_back(screen)
 		return true
+	if screen.mode == screen.MODE_WIZARD and LeagueWizardActions.floor_open(screen) != "":
+		if _floor_key(screen, code):
+			return true
 	if screen.mode == screen.MODE_HUB and (code == KEY_ENTER or code == KEY_KP_ENTER):
 		LeagueBusy.next(screen, LeagueBusy.CONTINUE,
 			func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
@@ -78,6 +84,37 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	return true
 
 
+static func _floor_key(screen: LeagueScreen, code: int) -> bool:
+	var list := screen.start.open_list as FloorList
+	match code:
+		KEY_UP, KEY_W:
+			list.move_mark(-1)
+		KEY_DOWN, KEY_S:
+			list.move_mark(1)
+		KEY_HOME:
+			list.mark_first()
+		KEY_END:
+			list.mark_last()
+		KEY_PAGEUP:
+			list.scroll_by(-FloorList.SCROLL_STEP)
+		KEY_PAGEDOWN:
+			list.scroll_by(FloorList.SCROLL_STEP)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			LeagueWizardActions.set_floor(screen, LeagueWizardActions.floor_open(screen),
+				_floor_at(screen, list.mark))
+		_:
+			return false
+	screen.refresh()
+	return true
+
+
+static func _floor_at(screen: LeagueScreen, index: int) -> String:
+	var options: Array = LeagueFloors.floor_choices(LeagueWizardActions.floor_open(screen))
+	if index < 0 or index >= options.size():
+		return ""
+	return str((options[index] as Dictionary).get("id", ""))
+
+
 static func _edit(state: Dictionary, code: int, ch: String) -> bool:
 	return LeagueTextField.type_char_into(state, ch) if ch != "" \
 		else LeagueTextField.type_name_into(state, code)
@@ -116,6 +153,8 @@ static func press(screen, id: String) -> void:
 		return
 	if LeagueMarketDoors.press(screen, id):
 		return
+	if LeagueJobDoors.press(screen, id):
+		return
 	if id.begins_with("match:"):
 		screen.pages.show_report(id.substr(6))
 	elif id.begins_with("goal:"):
@@ -132,11 +171,14 @@ static func press(screen, id: String) -> void:
 	elif id.begins_with("delete:"):
 		screen.delete.ask_from(screen.state.saves, id.substr(7))
 		screen.refresh()
-	elif id.begins_with("wleague:"):
-		LeagueWizardActions.toggle_league(screen, id.substr(8))
+	elif id.begins_with("wfloor:"):
+		LeagueWizardActions.open_floor(screen, id.substr(7))
+	elif id.begins_with("wpick:"):
+		_floor_pick(screen, id.substr(6))
+	elif id == "wlist:close":
+		LeagueWizardActions.close_floor(screen)
 	elif id == "wuefa":
-		screen.state.wizard["uefa"] = not bool(screen.state.wizard.get("uefa", false))
-		screen.refresh()
+		LeagueWizardActions.toggle_uefa(screen)
 	elif id.begins_with("wcups:"):
 		LeagueWizardActions.toggle_cups(screen, id.substr(6))
 	elif id.begins_with("mode:"):
@@ -188,6 +230,16 @@ static func press(screen, id: String) -> void:
 		LeagueSystemActions.open(screen)
 	elif id == "season:new":
 		LeagueSaveDoors.start_season(screen)
+
+
+static func _floor_pick(screen: LeagueScreen, rest: String) -> void:
+	var parts: PackedStringArray = rest.split(":", true, 1)
+	if parts.size() != 2:
+		return
+	LeagueWizardActions.set_floor(screen, str(parts[0]), str(parts[1]))
+
+
+
 
 
 static func _slow(screen: LeagueScreen, id: String) -> void:

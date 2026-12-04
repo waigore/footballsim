@@ -26,6 +26,11 @@ static func label(parent: Node, node_name: String, px: int, bold: bool, ink: Col
 	return out
 
 
+static func ascent(label: Label, px: int) -> float:
+	var font: Font = label.get_theme_font("font")
+	return font.get_ascent(px) if font != null else float(px)
+
+
 static func style(label: Label, px: int, bold: bool, ink: Color) -> void:
 	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
 	label.add_theme_font_size_override("font_size", px)
@@ -34,9 +39,7 @@ static func style(label: Label, px: int, bold: bool, ink: Color) -> void:
 
 static func place(label: Label, baseline: Vector2, room: float = 2000.0) -> void:
 	var px: int = label.get_theme_font_size("font_size")
-	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
-	label.position = Vector2(baseline.x, baseline.y - ascent)
+	label.position = Vector2(baseline.x, baseline.y - ascent(label, px))
 	label.size = Vector2(maxf(room, 0.0), float(px) * 1.4)
 
 
@@ -49,9 +52,8 @@ static func right(label: Label, text: String, right_x: float, baseline_y: float)
 	label.text = text
 	var px: int = label.get_theme_font_size("font_size")
 	var font: Font = label.get_theme_font("font")
-	var ascent: float = font.get_ascent(px) if font != null else float(px)
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x if font != null else 0.0
-	label.position = Vector2(right_x - w, baseline_y - ascent)
+	label.position = Vector2(right_x - w, baseline_y - ascent(label, px))
 	label.size = Vector2(maxf(w, 0.0), float(px) * 1.4)
 
 

@@ -128,11 +128,22 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var rows := int(ceil(float(first + count) / 7.0))
 	var y := top + float(rows) * ch + 10.0
 	var last_comp := ""
+	var place := LeagueReportCompact.grid(vp, touch)
+	var cols := int(place["cols"])
+	var xs: Array = place["x"]
+	var col_w := float(place["w"])
+	var col := 0
+	var row_top := y
+	var tallest := 0.0
 	for fx in view.get("day_fixtures", []):
 		var comp := str(fx.get("competition_id", ""))
 		var heading := comp != last_comp and (_has_many_comps(view)
 			or LeagueUefa.is_continental(comp))
 		if heading:
+			if col > 0:
+				y = row_top + tallest + 2.0
+				col = 0
+				tallest = 0.0
 			last_comp = comp
 			var stage := str(fx.get("stage", ""))
 			if _has_many_comps(view) or stage != "":
@@ -140,11 +151,21 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 					"matchday": int(fx.get("matchday", 1)), "stage": stage,
 					"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})
 				y += 18.0
-		var h: float = maxf(22.0, LeagueBlock.height(fx, true))
+				row_top = y
+		var h: float = maxf(UiChrome.tap_h(22.0, touch), LeagueBlock.height(fx, true))
+		if col == 0:
+			row_top = y
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
 			"fixture": fx, "played": str(fx.get("status", "")) == "played",
-			"rect": Rect2(24.0, y, vp.x - 48.0, h)})
-		y += h + 2.0
+			"rect": Rect2(float(xs[col]), y, col_w, h)})
+		tallest = maxf(tallest, h)
+		col += 1
+		if col >= cols:
+			y = row_top + tallest + 2.0
+			col = 0
+			tallest = 0.0
+	if col > 0:
+		y = row_top + tallest + 2.0
 	var doors := month_door_rects(vp, touch)
 	items.append({"id": "month:-1", "kind": "chip", "label": "<", "pinned": true, "rect": doors[0]})
 	items.append({"id": "month:1", "kind": "chip", "label": ">", "pinned": true, "rect": doors[1]})

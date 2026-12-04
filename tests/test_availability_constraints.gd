@@ -617,10 +617,21 @@ func _probe(name: String) -> void:
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
 	var season := _fresh("probe_" + name)
 	var club := _club()
-	var overrides := TestPlants.overrides(spec)
-	if bool(overrides.get("boundary", false)):
+	if bool(TestPlants.overrides(spec).get("boundary", false)):
 		SeasonArchive.clear_live(season)
 		PLRepository.shared().invalidate()
+	_assert_plant(spec, club, season)
+
+
+func _probe_shared(spec: Dictionary, club: String) -> void:
+	PLDatabase.execute("SAVEPOINT plant;")
+	_assert_plant(spec, club, null)
+	PLDatabase.execute("ROLLBACK TO plant;")
+	PLDatabase.execute("RELEASE plant;")
+	PLRepository.shared().invalidate()
+
+
+func _assert_plant(spec: Dictionary, club: String, season: Variant) -> void:
 	var scope := TestPlants.scope(spec, "ban")
 	var expected := TestPlants.expected(spec)
 	var pre := _ids(AvailabilityConstraints.scan(scope, club))
@@ -631,7 +642,7 @@ func _probe(name: String) -> void:
 		for key_name in (statement as Dictionary).get("binds", []):
 			binds.append(club if str(key_name) == "club" else str(key_name))
 		PLDatabase.execute(str((statement as Dictionary).get("sql", "")), binds)
-	if bool(overrides.get("snapshot_prior", false)):
+	if season != null and bool(TestPlants.overrides(spec).get("snapshot_prior", false)):
 		AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	TestPlants.apply_sql(spec, {"club": club})
 	PLRepository.shared().invalidate()
@@ -646,12 +657,23 @@ func _probe(name: String) -> void:
 
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
-	for name in ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
-			"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
-			"boundary_wiped_injury", "yellow_ban_outside_league", "league_without_length",
-			"ban_stranded", "accumulation_crosses_association", "ban_duplicated_family",
-			"ban_printed_not_served"]:
-		_probe(name)
+	var names := ["ban_unknown_competition", "injury_scoped", "out_unknown_kind",
+		"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
+		"boundary_wiped_injury", "yellow_ban_outside_league", "league_without_length",
+		"ban_stranded", "accumulation_crosses_association", "ban_duplicated_family",
+		"ban_printed_not_served"]
+	_fresh("probe_corpus")
+	var club := _club()
+	PLDatabase.execute("BEGIN TRANSACTION;")
+	for name in names:
+		var spec := TestPlants.plant(PLANT_PATH, name)
+		assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
+		if TestPlants.overrides(spec).is_empty():
+			_probe_shared(spec, club)
+	PLDatabase.execute("COMMIT;")
+	for name in names:
+		if not TestPlants.overrides(TestPlants.plant(PLANT_PATH, name)).is_empty():
+			_probe(name)
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:

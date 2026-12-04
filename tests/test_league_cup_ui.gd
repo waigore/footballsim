@@ -123,41 +123,58 @@ func open_cups() -> void:
 			return
 	assert_true(false, "the drawer has no CUPS row")
 
-func test_the_wizard_defaults_every_active_country_on() -> void:
+func test_the_wizard_offers_every_nations_cups_and_starts_them_on() -> void:
 	open_wizard()
 	assert_eq(screen().mode, "wizard", "NEW LEAGUE did not open the form")
-	assert_eq(screen().state.wizard.get("cups_off", []), [], "the wizard does not start with every cup on")
-	assert_true(has_id("wcups:England"), "an England league is active with no DOMESTIC CUPS switch")
-	assert_false(has_id("wcups:Spain"), "Spain has no active league but offers its cups")
+	assert_eq(screen().state.wizard.get("cups_off", []), [],
+		"the wizard does not start with every cup on")
+	assert_true(has_id("wcups:England"), "England has no CUPS tick")
+	assert_true(has_id("wcups:Spain"), "Spain's cups row left the form")
+	assert_true(cups_disabled("Spain"), "Spain is off but its cups tick is live")
 	press_id("wcups:England")
-	assert_eq(screen().state.wizard["cups_off"], ["England"], "the cups switch did not turn England off")
-	press_id("wleague:LL")
-	assert_true(has_id("wcups:Spain"), "La Liga did not bring its cups switch")
+	assert_eq(screen().state.wizard["cups_off"], ["England"], "the cups tick did not turn England off")
+	press_floor("Spain", "LL")
+	assert_false(cups_disabled("Spain"), "La Liga did not bring Spain's cups tick live")
 	assert_true(screen().state.wizard["competitions"].has("LL"), "the second league left the form")
-	press_id("wleague:PL")
-	assert_false(has_id("wcups:England"), "England lost its league but kept its cups switch")
-	assert_true(has_id("wcups:Spain"), "Spain lost its cups switch with its league still on")
+	press_floor("England", LeagueFloors.OFF)
+	assert_true(cups_disabled("England"), "England left the save but kept its cups tick live")
+	assert_false(cups_disabled("Spain"), "Spain lost its cups tick with its league still on")
 
-func test_the_italian_cups_switch_follows_serie_a() -> void:
+func test_the_italian_cups_tick_follows_the_italian_floor() -> void:
 	open_wizard()
-	assert_false(has_id("wcups:Italy"), "Italy offered cups with no Italian league on")
-	press_id("wleague:SA")
+	assert_true(cups_disabled("Italy"), "Italy offered live cups with no Italian floor")
+	press_floor("Italy", "SA")
 	assert_true(screen().state.wizard["competitions"].has("SA"), "Serie A left the form")
-	assert_true(has_id("wcups:Italy"), "Serie A did not bring the Italian cups switch")
+	assert_false(cups_disabled("Italy"), "Serie A did not bring the Italian cups tick live")
 	press_id("wcups:Italy")
-	assert_eq(screen().state.wizard["cups_off"], ["Italy"], "the Italian cups switch did not turn off")
-	press_id("wleague:SA")
-	assert_false(has_id("wcups:Italy"), "Serie A lost its league but kept its cups switch")
+	assert_eq(screen().state.wizard["cups_off"], ["Italy"], "the Italian cups tick did not turn off")
+	press_floor("Italy", LeagueFloors.OFF)
+	assert_true(cups_disabled("Italy"), "Serie A left but its cups tick stayed live")
 
 func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	open_wizard()
-	press_id("wleague:LL")
+	press_floor("Spain", "LL")
 	press_id("wcups:England")
 	assert_eq(LeagueWizardActions.cups_on(screen()), ["Spain"], "the wizard kept England's cups on")
 	press_id("create")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
 	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), ["CDR", "SCE"],
 		"the save created with England's cups off still runs them")
+
+func press_floor(country: String, floor_id: String) -> void:
+	press_id("wfloor:" + country)
+	if not has_id("wpick:" + country + ":" + floor_id):
+		screen().pinned.scroll_list(-400.0)
+	assert_true(has_id("wpick:" + country + ":" + floor_id),
+		"%s's list does not offer %s" % [country, floor_id])
+	press_id("wpick:" + country + ":" + floor_id)
+
+
+func cups_disabled(country: String) -> bool:
+	for item in screen().buttons:
+		if str(item["id"]) == "wcups:" + country:
+			return bool(item.get("disabled", false))
+	return false
 
 func test_every_country_off_creates_a_save_that_runs_no_cups() -> void:
 	open_wizard()

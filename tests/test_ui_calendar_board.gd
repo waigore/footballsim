@@ -322,6 +322,72 @@ func test_a_pending_fixture_reads_as_a_fixture_card() -> void:
 	assert_eq((cards[0] as ResultCard).kind, "fixture", "a pending fixture settled as a result")
 
 
+func test_a_wide_day_list_fills_two_columns_left_to_right() -> void:
+	var a := _fixture(false)
+	var b := _fixture(false)
+	b["id"] = "gw01-LIV-MCI"
+	b["home_name"] = "Liverpool"
+	b["away_name"] = "Man City"
+	var items := _open(DESKTOP, _view({"day_fixtures": [a, b]}))
+	var fixtures := _of_kind(items, "fixture")
+	assert_eq(fixtures.size(), 2, "the wide day list lost a fixture")
+	var first: Rect2 = fixtures[0]["rect"]
+	var second: Rect2 = fixtures[1]["rect"]
+	assert_eq(first.position.x, LeagueReportCompact.GRID_EDGE,
+		"the day list left the results grid margin")
+	assert_gt(second.position.x, first.position.x, "the day list did not fill a second column")
+	assert_eq(first.position.y, second.position.y, "the first two day fixtures are not on one line")
+	assert_lte(second.end.x, DESKTOP.x - LeagueReportCompact.GRID_EDGE + 0.01,
+		"the right day column runs off the sheet")
+
+
+func test_a_narrow_day_list_keeps_one_column() -> void:
+	var a := _fixture(false)
+	var b := _fixture(false)
+	b["id"] = "gw01-LIV-MCI"
+	for vp in [PHONE, Vector2(730.0, 411.0)]:
+		var items := _open(vp, _view({"day_fixtures": [a, b]}))
+		var fixtures := _of_kind(items, "fixture")
+		assert_eq(fixtures.size(), 2, "a narrow day list lost a fixture at %s" % vp)
+		for i in range(fixtures.size()):
+			var rect: Rect2 = fixtures[i]["rect"]
+			assert_eq(rect.position.x, LeagueReportCompact.GRID_EDGE,
+				"a narrow day fixture left the single column at %s" % vp)
+			if i > 0:
+				assert_gt(rect.position.y, (fixtures[i - 1]["rect"] as Rect2).position.y,
+					"two narrow day fixtures share a line at %s" % vp)
+
+
+func test_a_phone_day_row_meets_the_tap_floor() -> void:
+	var items := _open(PHONE, _view({"touch": true, "day_fixtures": [_fixture(false)]}))
+	for item in _of_kind(items, "fixture"):
+		assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+			"a phone day fixture is under a finger")
+
+
+func test_a_new_competition_head_restarts_the_day_grid() -> void:
+	var league := _fixture(false)
+	league["competition_id"] = "PL"
+	var euro := _fixture(false)
+	euro["id"] = "gw01-LIV-MCI"
+	euro["competition_id"] = "UCL"
+	var items := _open(DESKTOP, _view({"day_fixtures": [league, euro]}))
+	var head := Rect2()
+	for item in _of_kind(items, "league_head"):
+		head = item["rect"]
+	assert_eq(head.position.x, 24.0, "the day head left the sheet margin")
+	assert_almost_eq(head.size.x, DESKTOP.x - 48.0, 0.01, "the day head is not full width")
+	var fixtures := _of_kind(items, "fixture")
+	var euro_rect: Rect2 = fixtures[1]["rect"]
+	var league_rect: Rect2 = fixtures[0]["rect"]
+	assert_eq(league_rect.position.x, LeagueReportCompact.GRID_EDGE,
+		"the first league did not start at the left column")
+	assert_eq(euro_rect.position.x, LeagueReportCompact.GRID_EDGE,
+		"the second competition did not restart the day grid")
+	assert_gte(euro_rect.position.y, head.end.y,
+		"a day fixture climbed over its competition head")
+
+
 func test_the_sheet_keeps_the_fixture_clubs_for_the_interest_zones() -> void:
 	_open(DESKTOP, _view({"day_fixtures": [_fixture(false)]}))
 	var clubs: Array = []

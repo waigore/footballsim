@@ -4,6 +4,7 @@ extends Control
 const ICON := 22.0
 const ACCENT := 3.0
 const EFFECT_ICON := "res://assets/ui/league/%s.png"
+const EXTRA_ICON := "res://assets/icons/league/%s.png"
 
 var _scrim: ColorRect = null
 var _drawer: Panel = null
@@ -85,15 +86,8 @@ func _build() -> void:
 
 
 func _label(node_name: String, px: int, ink: Color, bold: bool) -> Label:
-	var label := Label.new()
-	label.name = node_name
+	var label := WikiText.label(self, node_name, px, bold, ink)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", ink)
-	add_child(label)
 	return label
 
 
@@ -244,7 +238,11 @@ func _row(index: int) -> Dictionary:
 func _icon(name: String) -> Texture2D:
 	var tex: Texture2D = _icons.get(name, null)
 	if tex == null:
-		tex = load(EFFECT_ICON % name) as Texture2D
+		var path := EFFECT_ICON % name
+		if not ResourceLoader.exists(path):
+			path = EXTRA_ICON % name
+		if ResourceLoader.exists(path):
+			tex = load(path) as Texture2D
 		_icons[name] = tex
 	return tex
 

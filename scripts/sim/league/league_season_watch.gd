@@ -10,6 +10,7 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 		return {}
 
 
+	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
 	StrongestXI.apply(str(fx["home_club_id"]), cid, stage)
@@ -24,12 +25,21 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 			"short": true, "report": settled}
 	season.watching_fixture = fixture_id
 	season.captured = []
+	var staged := conditions(season, fx)
+	MatchBenchRules.pending_conditions = staged.duplicate(true)
 	return {
 		"fixture_id": fixture_id,
 		"home": str(fx["home_club_id"]), "away": str(fx["away_club_id"]),
 		"competition_id": cid,
 		"competition": PLRepository.shared().competition_name(cid),
+		"conditions": staged,
 	}
+
+
+static func conditions(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+	if season == null or fixture.is_empty():
+		return {}
+	return LeagueCupTie.conditions_for(season, fixture)
 
 
 static func cancel(season: LeagueSeason) -> void:
@@ -84,10 +94,14 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		pens.x, pens.y, extra_time, tie_winner, LeagueReport.abandoned_kind(engine))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
+	SeasonCondition.apply_engine(engine)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
 		str(fx["kickoff"]), int(fx["matchday"]), cid)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
+	JobTick.after_fixture(season.save, fixture_id, str(fx["home_club_id"]),
+		str(fx["away_club_id"]), home, away, LeagueReport.abandoned_kind(engine),
+		str(fx["kickoff"]))
 	season.captured = []
 	PLDatabase.transaction("COMMIT;")
 	if cup:

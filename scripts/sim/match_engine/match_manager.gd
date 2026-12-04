@@ -20,7 +20,7 @@ var reacting := false
 func _init(engine) -> void:
 	e = engine
 	for t in range(2):
-		profiles.append(ManagerData.profile(str(e.teams[t]["id"])))
+		profiles.append(JobPersona.profile(str(e.teams[t]["id"])))
 		tactics.append(Tactics.from_team(e.teams[t]["data"], profiles[t]))
 		e.live_style[t] = tactics[t].style()
 

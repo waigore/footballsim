@@ -15,7 +15,13 @@
     "match-clock",
     "handball",
     "added-time",
-    "fouls"
+    "fouls",
+    "conditions",
+    "stamina",
+    "jobs",
+    "league-setup",
+    "uefa-access",
+    "match-shape"
   ],
   "facts": [
     {
@@ -732,6 +738,11 @@
       "cited_by": []
     },
     {
+      "id": "C-MATCH-27",
+      "owner": "match-report",
+      "cited_by": []
+    },
+    {
       "id": "C-INT-01",
       "owner": "interest",
       "cited_by": []
@@ -949,6 +960,206 @@
     {
       "id": "C-FOUL-04",
       "owner": "fouls",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-01",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-02",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-03",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-04",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-05",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-COND-06",
+      "owner": "conditions",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-01",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-02",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-03",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-04",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-05",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-06",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-07",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-STAM-08",
+      "owner": "stamina",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-01",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-02",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-03",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-04",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-05",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-06",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-07",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-08",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-JOB-09",
+      "owner": "jobs",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-01",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-02",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-03",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-04",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-05",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-06",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-07",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-08",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-09",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-01",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-02",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-03",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-01",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-02",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-03",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-04",
+      "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-SHAPE-05",
+      "owner": "match-shape",
       "cited_by": []
     }
   ]

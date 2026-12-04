@@ -60,6 +60,8 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"floor_notice": _floor_notice(home, away, home_xi.size(), away_xi.size()),
 		"home_absences": _absences(home_id, competition_id, stage) if live else [],
 		"away_absences": _absences(away_id, competition_id, stage) if live else [],
+		"home_tired": _tired(home_xi) if live else [],
+		"away_tired": _tired(away_xi) if live else [],
 		"home_quote": PreMatchCopy.quote(seed, home, away, home_ctx),
 		"away_quote": PreMatchCopy.quote(seed + 17, away, home, away_ctx),
 		"news": PreMatchCopy.news(seed, home, away, ctx),
@@ -83,6 +85,21 @@ static func _preferred(team: Dictionary) -> String:
 	if preferred != "" and TeamData.is_catalogue(preferred):
 		return preferred
 	return str(team.get("formation", ""))
+
+
+static func _tired(xi: Array) -> Array:
+	var out: Array = []
+	if not SeasonCondition.enabled():
+		return out
+	for raw in xi:
+		var p: Dictionary = raw
+		var id := str(p.get("id", ""))
+		if id == "":
+			continue
+		if SeasonCondition.read(id) < SeasonCondition.BAND_GOOD:
+			out.append({"id": id, "name": str(p.get("name", "")),
+				"band": SeasonCondition.band(SeasonCondition.read(id))})
+	return out
 
 
 static func _absences(club_id: String, competition_id: String, stage: String) -> Array:

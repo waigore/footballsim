@@ -121,6 +121,7 @@ func _best_penalty_taker(t: int):
 func _update_restart(dt: float) -> void:
 	restart_timer -= dt
 	brain.update_restart(dt, restart)
+	MatchShapeConstraints.audit(self, "shape")
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker != null and not taker.sent_off:
 		var spot: Vector2 = restart["pos"]

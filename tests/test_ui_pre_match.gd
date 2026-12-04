@@ -248,6 +248,39 @@ func test_a_long_quote_wraps_instead_of_running_out() -> void:
 		)
 
 
+func test_the_strip_drops_preferred_on_a_narrow_window_and_keeps_both_shapes() -> void:
+	_open(SMALL, true)
+	screen.view["home_preferred"] = "4-3-3"
+	screen.view["home_formation"] = "4-1-4-1"
+	screen.view["home_position"] = 7
+	screen.view["home_form"] = "W D L W W"
+	screen.layout(SMALL)
+	var side := screen.screen._sides[0] as PreMatchSide
+	var strip := side._strip as Label
+	assert_false(strip.text.contains("PREFERRED"),
+		"a narrow strip kept the word PREFERRED: %s" % strip.text)
+	assert_true(strip.text.contains("4-3-3") and strip.text.contains("4-1-4-1"),
+		"a narrow strip dropped a shape: %s" % strip.text)
+	assert_lte(
+		UiTheme.bold().get_string_size(strip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x,
+		(PreMatchView.geometry(SMALL, true)["home_pitch"] as Rect2).size.x + 0.01,
+		"the narrow strip still runs past its lane: %s" % strip.text
+	)
+
+
+func test_a_wide_strip_names_the_preferred_shape_in_full() -> void:
+	_open(DESKTOP)
+	screen.view["home_preferred"] = "4-3-3"
+	screen.view["home_formation"] = "4-1-4-1"
+	screen.view["home_position"] = 7
+	screen.view["home_form"] = "W D L W W"
+	screen.layout(DESKTOP)
+	var side := screen.screen._sides[0] as PreMatchSide
+	assert_eq((side._strip as Label).text,
+		"PREFERRED 4-3-3 · TODAY 4-1-4-1 · 7TH · W D L W W",
+		"a desktop strip lost the full preferred-versus-today line")
+
+
 func test_neither_the_screen_nor_the_view_paints_by_hand() -> void:
 	var side := screen.screen._sides[0] as PreMatchSide
 	assert_not_null(side._pitch, "the side built no pitch leaf")

@@ -1060,9 +1060,11 @@ def check_ui_icons(failures: list[str]) -> None:
                 )
             icon_rel = f"assets/ui/league/{name}.png"
             if not (ROOT / icon_rel).is_file():
+                icon_rel = f"assets/icons/league/{name}.png"
+            if not (ROOT / icon_rel).is_file():
                 failures.append(
                     f"{panel_rel}:{line}: RUB-P1-08 panel icon file missing "
-                    f"({icon_rel})"
+                    f"(assets/ui/league/{name}.png)"
                 )
 
     for path in iter_script_gd():

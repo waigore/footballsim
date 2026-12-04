@@ -18,9 +18,11 @@ static func start_season(screen: Object) -> void:
 
 
 static func create(screen: Object) -> LeagueBusyJob:
-	var comps: Array = screen.state.wizard.get("competitions", ["PL"])
+	var comps: Array = LeagueWizardActions.competitions_of(screen)
 	if comps.is_empty():
-		comps = ["PL"]
+		screen.state.wizard["error"] = "Pick at least one nation to include."
+		screen.refresh()
+		return null
 	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
 	var countries: Array = LeagueWizardActions.cups_on(screen)
 	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()

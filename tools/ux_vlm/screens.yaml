@@ -167,6 +167,7 @@ screens:
   - scripts/ui/leaf_text.gd
   - scripts/ui/chip_pill.gd
   - scripts/ui/plan_row_strip.gd
+  - scripts/ui/plan_compact_card.gd
   - scripts/ui/pinned_strip.gd
   - ui/components/plan_row.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
@@ -179,9 +180,10 @@ screens:
   kind: flow
   scripts:
   - scripts/ui/league_start_sheet.gd
+  - scripts/ui/league_wizard_actions.gd
+  - scripts/ui/league_wizard_nations.gd
   - scripts/ui/start_board.gd
   - scripts/ui/pinned_strip.gd
-  - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
@@ -194,6 +196,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_start_sheet.gd
+  - scripts/ui/league_load_sheet.gd
   - scripts/ui/start_board.gd
   - scripts/ui/league_save_doors.gd
   - scripts/ui/league_delete.gd
@@ -211,6 +214,9 @@ screens:
   - scripts/ui/league_report_view.gd
   - scripts/ui/league_report_actions.gd
   - scripts/ui/report_board.gd
+  - scripts/ui/report_chrome.gd
+  - scripts/ui/report_header.gd
+  - scripts/ui/report_rows.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
@@ -326,6 +332,18 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-transfers-16.png
+- id: league-jobs
+  title: Jobs hub
+  kind: browse
+  scripts:
+  - scripts/ui/league_jobs_sheet.gd
+  - scripts/ui/league_job_sheet.gd
+  - scripts/ui/league_job_doors.gd
+  - scripts/ui/market_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261203-jobs-hub-1600.png
 - id: league-news
   title: News
   kind: browse

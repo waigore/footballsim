@@ -93,12 +93,6 @@ static func _gap(width: float) -> Control:
 
 
 static func _label(node_name: String, px: int, bold: bool, ink: Color) -> Label:
-	var label := Label.new()
+	var label := WikiText.new_label(px, bold, ink)
 	label.name = node_name
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.clip_text = true
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
-	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", ink)
 	return label

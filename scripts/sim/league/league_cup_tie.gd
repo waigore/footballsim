@@ -13,7 +13,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
-	var score := _model(competition_id, round_id, seed, home, away).sample()
+	var conditions := conditions_for(season, fixture)
+	var score := _model(competition_id, round_id, seed, home, away, conditions).sample()
 	var goals_home := int(tie.get("home_goals", 0))
 	var goals_away := int(tie.get("away_goals", 0))
 	if home == str(tie.get("home_club_id", "")):
@@ -29,8 +30,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := PoissonModel.extra_time_goals(seed + 4177, home, away,
-				neutral_modifiers(competition_id, round_id))
+			var et := PoissonModel.extra_time_goals(seed + 4177, home, away, conditions,
+				str(conditions.get("weather", "clear")))
 			score += et
 			extra = et
 			if home == str(tie.get("home_club_id", "")):
@@ -133,10 +134,11 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
+	var conditions := conditions_for(season, fixture)
 	if last and goals_home == goals_away and bool(rule.get("extra_time", true)):
 		var et := PoissonModel.extra_time_goals(seed + 4177, home,
-			str(fixture.get("away_club_id", "")),
-			neutral_modifiers(competition_id, round_id))
+			str(fixture.get("away_club_id", "")), conditions,
+			str(conditions.get("weather", "clear")))
 		if home == tie_home:
 			goals_home += et.x
 			goals_away += et.y
@@ -221,6 +223,7 @@ static func install_round(competition_id: String, round_id: String, position: in
 				first_date, second_date, id_prefix, season_index)
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
+	FixtureScheduler.apply(LeagueSave.current)
 	FixturesConstraints.scan("fixtures")
 
 
@@ -265,9 +268,21 @@ static func aggregate_level(competition_id: String, round_id: String, tie_index:
 
 
 static func _model(competition_id: String, round_id: String, seed: int, home: String,
-		away: String) -> PoissonModel:
-	var mods := neutral_modifiers(competition_id, round_id)
-	return PoissonModel.new(seed, home, away, "clear", mods)
+		away: String, conditions: Dictionary) -> PoissonModel:
+	return PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
+		conditions)
+
+
+static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+	var seed := int(season.rng.seed)
+	var key := str(fixture.get("id", ""))
+	var kickoff := str(fixture.get("kickoff", ""))
+	var cond := FixtureConditions.of(seed, key, kickoff)
+	var neutral := neutral_modifiers(str(fixture.get("competition_id", "")),
+		str(fixture.get("stage", "")))
+	if not neutral.is_empty():
+		cond.merge(neutral, true)
+	return cond
 
 
 static func neutral_modifiers(competition_id: String, round_id: String) -> Dictionary:

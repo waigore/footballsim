@@ -41,6 +41,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append_array(_rounds(vp, view, view.get("bracket", []), "BRACKET", y, touch))
 	elif tab == "entrants":
 		items.append_array(_entrants(vp, view, y, touch))
+	elif tab == "rankings":
+		items.append_array(_rankings(vp, view, y, touch))
 	else:
 		items.append_array(_rounds(vp, view, view.get("qualifying", []), "QUALIFYING", y, touch))
 	items.append(LeagueExtra.back_item(touch))
@@ -121,6 +123,27 @@ static func _has_round(rounds: Array, round_id: String) -> bool:
 		if str((row as Dictionary).get("id", "")) == round_id:
 			return true
 	return false
+
+
+func _rankings(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
+	var out: Array = []
+	var width := vp.x - 48.0
+	var rows: Array = view.get("rankings", [])
+	if rows.is_empty():
+		out.append({"id": "", "kind": "note", "label": "NO COEFFICIENT LEDGER YET",
+			"rect": Rect2(24.0, y, width, 20.0)})
+		return out
+	out.append({"id": "", "kind": "eu_group",
+		"label": "RANK · ASSOCIATION · FIVE-SEASON · THIS SEASON · PLACES N+1 · N+2",
+		"rect": Rect2(24.0, y, width, 18.0)})
+	y += 22.0
+	var row_h: float = ROW_TOUCH_H if touch else ROW_H
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		out.append({"id": "europe:rank:" + str(row.get("association", "")),
+			"kind": "eu_rank", "row": row,
+			"rect": Rect2(24.0, y + float(i) * row_h, width, row_h - 1.0)})
+	return out
 
 
 func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:

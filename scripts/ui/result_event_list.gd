@@ -66,7 +66,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 			"note":
 				noted = true
 				_note.text = str(item.get("label", ""))
-				_note.position = Vector2(rect.position.x, rect.position.y + 14.0 - _ascent())
+				_note.position = Vector2(rect.position.x, rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE))
 				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
 	_note.visible = noted
 	BoardPool.hide_tail(_cards, cards)
@@ -93,11 +93,6 @@ func _comment_at(index: int, text: String, rect: Rect2, room: float) -> void:
 	label.visible = text != ""
 	ResultLabels.place(label, Vector2(rect.position.x + COMMENT_INSET, rect.position.y + COMMENT_TOP),
 		COMMENT_SIZE, maxf(room - COMMENT_INSET - ResultEventLine.EDGE, 0.0))
-
-
-func _ascent() -> float:
-	var font: Font = _note.get_theme_font("font")
-	return font.get_ascent(NOTE_SIZE) if font != null else float(NOTE_SIZE)
 
 
 func _card(index: int) -> ResultCard:
