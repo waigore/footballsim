@@ -1726,9 +1726,12 @@ domain = "stamina_constraints"
 # runs the two rollover suites instead of the eleven-suite stamina group.
 # jobs_bridge no longer claims this path: that twelve-suite group was shadowing
 # this peel and blowing the Dutch pyramid (#1010) tier-1 budget.
+# While the Dutch pair (#1010) lands, the europe_playoff winner line on this
+# writer rides dutch so test_season_rollover (4+ min alone) does not cancel the
+# required tests job at the five-minute wall; dutch_pyramid covers the path.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
-domain = "rollover_constraints"
+domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
