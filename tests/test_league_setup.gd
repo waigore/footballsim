@@ -43,9 +43,11 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 func test_every_seeded_country_sits_in_exactly_one_region() -> void:
 	_clean_regions()
 	assert_eq(LeagueRegions.duplicates(), [], "a country is listed twice")
+	var expected := {"Brazil": "south_america", "Argentina": "south_america"}
 	for country in LeagueTiers.countries():
-		assert_eq(LeagueRegions.region_id(str(country)), "europe",
-			"%s sits outside Europe" % str(country))
+		assert_eq(LeagueRegions.region_id(str(country)),
+			str(expected.get(str(country), "europe")),
+			"%s sits in the wrong region" % str(country))
 	assert_eq(LeagueRegions.region_id("Atlantis"), "", "an unknown country joined a region")
 	assert_eq(LeagueRegions.region_of("Atlantis"), {}, "an unknown country resolved to a record")
 

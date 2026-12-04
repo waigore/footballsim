@@ -188,8 +188,12 @@ static func press(screen, id: String) -> void:
 		LeagueWizardActions.close_floor(screen)
 	elif id == "wuefa":
 		LeagueWizardActions.toggle_uefa(screen)
+	elif id == "wconmebol":
+		LeagueWizardActions.toggle_conmebol(screen)
 	elif id.begins_with("wcups:"):
 		LeagueWizardActions.toggle_cups(screen, id.substr(6))
+	elif id.begins_with("start:"):
+		LeagueWizardActions.set_season_start(screen, id.substr(6))
 	elif id.begins_with("mode:"):
 		screen.state.wizard["calendar_mode"] = id.substr(5)
 		screen.refresh()

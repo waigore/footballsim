@@ -172,7 +172,6 @@ func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 			assert_eq(_ids_of(items, "wuefa").size(), 1, "the wizard lost the UEFA control")
 			assert_eq(_ids_of(items, "create").size(), 1, "the wizard lost CREATE SEASON")
 
-
 func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() -> void:
 	var sheet := LeagueStartSheet.new()
 	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
@@ -180,16 +179,16 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 	for item in items:
 		if str(item.get("kind", "")) == "country":
 			countries.append(str(item["label"]))
-	assert_eq(countries, ["EUROPE"], "the wizard's only header is not Europe")
+	assert_eq(countries, ["EUROPE", "SOUTH AMERICA"], "the wizard's region headers changed")
 	var nations: Array = []
 	for item in items:
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
-	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS"],
-		"Europe's nations are not in the authored order")
+	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS",
+		"BRAZIL", "ARGENTINA"], "the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
-		"wfloor:Netherlands"],
+		"wfloor:Netherlands", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",

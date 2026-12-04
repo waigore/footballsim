@@ -11,7 +11,7 @@ func _count(sql: String, bindings: Array = []) -> int:
 
 func test_the_seed_ships_the_three_continental_competitions() -> void:
 	var comps := PLRepository.shared().continentals()
-	assert_eq(comps.size(), 3, "the seed should ship UCL, UEL and UECL")
+	assert_eq(comps.size(), 6, "the seed should ship UCL, UEL, UECL and LIB, SUD, REC")
 	var ids: Array = []
 	for row in comps:
 		ids.append(str(row["id"]))
@@ -19,9 +19,9 @@ func test_the_seed_ships_the_three_continental_competitions() -> void:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
 		assert_eq(PLRepository.shared().competition_kind(cid), "continental",
 			"%s is not continental" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 13, "a continental leaked into the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 17, "a continental leaked into the leagues")
 	var cups: int = PLRepository.shared().cups().size()
-	assert_eq(cups, 11, "a continental leaked into the cups")
+	assert_eq(cups, 15, "a continental leaked into the cups")
 
 
 func test_every_entrant_resolves_to_a_playable_club() -> void:
