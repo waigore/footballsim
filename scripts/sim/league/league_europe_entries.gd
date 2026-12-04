@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const META := "uefa_entries"
-const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA"}
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
 const EXCLUDED := ["RUS"]
 
 

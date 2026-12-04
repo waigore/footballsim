@@ -106,5 +106,7 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	}
 	if LeagueSegunda.format(comp_rules):
 		out["promotion"] = LeagueSegunda.ladder(season, competition_id, comp_rules)
+	if str(comp_rules.get("period_rounds", "")) != "":
+		out["periods"] = DutchPeriods.honours(competition_id)
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out

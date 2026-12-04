@@ -128,6 +128,14 @@ static func _cup_winners() -> Dictionary:
 		var winner := LeagueCupState.winner(competition_id)
 		if winner != "":
 			out[competition_id] = winner
+	var season := LeagueSeason.active
+	if season != null:
+		var settled := SeasonSettle.stored_payload(season)
+		var playoff: Variant = settled.get("europe_playoff", {})
+		if playoff is Dictionary:
+			var won := str((playoff as Dictionary).get("winner_club_id", ""))
+			if won != "":
+				out["_europe_playoff_winner"] = won
 	return out
 
 

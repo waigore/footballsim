@@ -1,5 +1,5 @@
 class_name FloorList
-extends Panel
+extends Control
 
 signal picked(index: int)
 signal closed
@@ -21,14 +21,29 @@ var touch := false
 var scroll := 0.0
 
 var _rows: Array = []
+var _skin: Panel = null
 
 
 func _init() -> void:
 	name = "FloorList"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-	add_theme_stylebox_override("panel", BoardPool.plate(
+
+
+func _ready() -> void:
+	_ensure_skin()
+
+
+func _ensure_skin() -> void:
+	if _skin != null:
+		return
+	_skin = Panel.new()
+	_skin.name = "Skin"
+	_skin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skin.add_theme_stylebox_override("panel", BoardPool.plate(
 		Color(UiTheme.color(&"bg"), 0.985), RADIUS, UiTheme.color(&"gold"), 1))
+	add_child(_skin)
+	_paint_skin()
 
 
 func set_options(labels: Array, chosen: int, option_ids: Array = []) -> void:
@@ -51,7 +66,7 @@ func items() -> Array:
 	return out
 
 
-func row_h(touch_rows: bool) -> float:
+static func row_h(touch_rows: bool) -> float:
 	return UiChrome.tap_h(ROW_H, touch_rows)
 
 
@@ -59,7 +74,7 @@ func visible_rows() -> int:
 	return mini(VISIBLE_CAP, options.size())
 
 
-func height_for(rows: int, touch_rows: bool = false) -> float:
+static func height_for(rows: int, touch_rows: bool = false) -> float:
 	return PAD * 2.0 + float(rows) * row_h(touch_rows) + float(maxi(rows - 1, 0)) * GAP
 
 
@@ -67,19 +82,21 @@ func list_height() -> float:
 	return height_for(visible_rows(), touch)
 
 
-func fits_below(anchor: Rect2, fold: float) -> bool:
-	return anchor.end.y + GAP + list_height() <= fold - EDGE_INSET
-
-
-func place(anchor: Rect2, vp: Vector2, fold: float) -> Rect2:
-	var height := list_height()
+static func place_for(anchor: Rect2, vp: Vector2, fold: float, count: int,
+		touch_rows: bool) -> Rect2:
+	var height := height_for(mini(VISIBLE_CAP, count), touch_rows)
 	var left := clampf(anchor.position.x, EDGE_INSET,
 		maxf(EDGE_INSET, vp.x - anchor.size.x - EDGE_INSET))
 	var below: float = anchor.end.y + GAP
 	var above: float = anchor.position.y - GAP - height
-	var top := below if fits_below(anchor, fold) else above
+	var fits := below + height <= fold - EDGE_INSET
+	var top := below if fits else above
 	var lowest: float = maxf(minf(fold, vp.y) - EDGE_INSET - height, TOP_FLOOR)
 	return Rect2(Vector2(left, clampf(top, TOP_FLOOR, lowest)), Vector2(anchor.size.x, height))
+
+
+func place(anchor: Rect2, vp: Vector2, fold: float) -> Rect2:
+	return place_for(anchor, vp, fold, visible_rows(), touch)
 
 
 func settle(rect: Rect2) -> void:
@@ -90,20 +107,12 @@ func settle(rect: Rect2) -> void:
 	_layout_rows()
 
 
-func window(anchor: Rect2, vp: Vector2, fold: float) -> Dictionary:
-	var panel := place(anchor, vp, fold)
-	var step := row_h(touch)
-	var room := height_for(visible_rows(), touch) - PAD * 2.0
-	var offset := _scroll_for(mark)
-	var rows: Array = []
-	for i in range(options.size()):
-		var line := float(i) * (step + GAP) - offset
-		if line < -0.5 or line + step > room + 0.5:
-			continue
-		rows.append({"index": i, "label": str(options[i]),
-			"rect": Rect2(panel.position.x + PAD, panel.position.y + PAD + line,
-				maxf(panel.size.x - PAD * 2.0, 0.0), step)})
-	return {"rect": panel, "rows": rows}
+func _paint_skin() -> void:
+	if _skin == null:
+		return
+	_skin.position = Vector2.ZERO
+	_skin.size = size
+	_skin.visible = size.y > 0.0
 
 
 func _scroll_for(at: int) -> float:
@@ -113,12 +122,6 @@ func _scroll_for(at: int) -> float:
 	if top + row_h(touch) > room:
 		return clampf(top + row_h(touch) - room, 0.0, max_scroll())
 	return clampf(top, 0.0, max_scroll())
-
-
-func scroll_index() -> int:
-	if options.is_empty():
-		return 0
-	return mark
 
 
 func row_rect(index: int) -> Rect2:
@@ -214,6 +217,7 @@ func _layout_rows() -> void:
 	var step := row_h(touch)
 	var room := list_height() - PAD * 2.0
 	scroll = clampf(scroll, 0.0, max_scroll())
+	_paint_skin()
 	for i in range(_rows.size()):
 		var seat := _rows[i] as Panel
 		if i >= options.size():
@@ -243,3 +247,4 @@ func _build_row(index: int) -> FloorOptionRow:
 	seat.name = "Option%d" % index
 	add_child(seat)
 	return seat
+

@@ -17,6 +17,11 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 		var bracket: Dictionary = brackets.get(bottom, {})
 		if bracket.is_empty():
 			continue
+		if DutchNacompetitie.format(lower_rules):
+			var dutch := _dutch_link(season, top, bottom, bracket, lower_rules)
+			if not dutch.is_empty():
+				links.append(dutch)
+			continue
 		var up := int(lower_rules.get("promotion_places", 0))
 		var down := int(season.save.rules_for(top).get("relegation_places", 0))
 		var top_table: Array = season.record.standings.table(top)
@@ -43,6 +48,43 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 	if links.is_empty():
 		return {}
 	return {"links": links, "applied": false}
+
+
+static func _dutch_link(season: LeagueSeason, top: String, bottom: String,
+		bracket: Dictionary, lower_rules: Dictionary) -> Dictionary:
+	var top_table: Array = season.record.standings.table(top)
+	var auto := int(lower_rules.get("promotion_places", 0))
+	var down := int(season.save.rules_for(top).get("relegation_places", 0))
+	var promoted := str(bracket.get("promoted_club_id", ""))
+	var relegated := str(bracket.get("relegated_club_id", ""))
+	var to_top: Array = _dutch_automatic(season, bottom, auto)
+	if promoted != "" and not to_top.has(promoted):
+		to_top.append(promoted)
+	var to_bottom: Array = []
+	for i in range(maxi(0, top_table.size() - down), top_table.size()):
+		to_bottom.append(str((top_table[i] as Dictionary)["club_id"]))
+	if relegated != "" and not to_bottom.has(relegated):
+		to_bottom.append(relegated)
+	if to_top.size() != to_bottom.size():
+		return {}
+	return {
+		"top": top, "bottom": bottom,
+		"to_top": to_top, "to_bottom": to_bottom,
+		"playoff": promoted,
+	}
+
+
+static func _dutch_automatic(season: LeagueSeason, competition_id: String, up: int) -> Array:
+	var table: Array = season.record.standings.table(competition_id)
+	var out: Array = []
+	for row in table:
+		if out.size() >= up:
+			break
+		var club := str((row as Dictionary)["club_id"])
+		if str(PLRepository.shared().club(club).get("reserve_of", "")) != "":
+			continue
+		out.append(club)
+	return out
 
 
 static func _automatic(season: LeagueSeason, competition_id: String, rules: Dictionary,

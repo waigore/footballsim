@@ -98,24 +98,28 @@ func _match_hud() -> void:
 	scene.paused = true
 	scene.match_time = 0.0
 	scene.set_process(false)
+	if scene.engine != null:
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.half = 2
+		scene.engine.teams[0]["dir"] = -1
+		scene.engine.teams[1]["dir"] = 1
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.engine.setup_kickoff(1, false)
 	if scene.actors != null:
 		scene.actors.time = 0.0
 		scene.actors.flash = 0.0
+		scene.actors.ball_trail.clear()
 		scene.actors.set_process(false)
 		scene.actors.queue_redraw()
-	if scene.engine != null:
-		scene.engine.clock = 63.0 * 60.0
-		scene.engine.score[0] = 2
-		scene.engine.score[1] = 1
-		if scene.engine.events is Array:
-			scene.engine.events.clear()
 	if scene.hud != null and scene.hud.ticker != null:
-		scene.hud.ticker.label = "KICK OFF"
-		scene.hud.ticker.text = "Manchester City kick off"
-		scene.hud.ticker.minute = 63
-		scene.hud.ticker.hold = 99.0
-		scene.hud.ticker.ev_id = 0
-		scene.hud.ticker.last_clock = 63.0 * 60.0
+		var t = scene.hud.ticker
+		t.label = "KICK OFF"
+		t.text = "Manchester City start the second half looking for a way back."
+		t.minute = 63
+		t.hold = 99.0
+		t.ev_id = 9001
+		t.last_clock = scene.engine.clock if scene.engine != null else 63.0 * 60.0
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
@@ -202,6 +206,8 @@ func _season_block() -> void:
 
 func _new_league() -> void:
 	scene.menus.close()
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.open_wizard()
 	await _frames(4)
 	if league.screen != null and league.screen.panel != null:
