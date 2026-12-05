@@ -24,27 +24,11 @@ static func long_name(competition_id: String) -> String:
 
 
 static func next_date(competition_id: String) -> String:
-	var row := PLDatabase.row(
-		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
-		+ "AND status <> 'played';", [competition_id])
-	if row.get("d", null) == null:
-		return ""
-	return str(row["d"])
+	return LeagueCupState.next_date(competition_id)
 
 
 static func clubs_left(competition_id: String) -> int:
-	if LeagueCupState.winner(competition_id) != "":
-		return 1
-	var stage := LeagueCupState.stage(competition_id)
-	if stage == "":
-		return 0
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
-		[competition_id, stage])
-	var ties := int(row.get("n", 0))
-	if ties > 0:
-		return ties * 2
-	return LeagueCup.entrants(competition_id, stage).size()
+	return LeagueCupState.clubs_left(competition_id)
 
 
 static func draw_seen(save: LeagueSave, competition_id: String, round_id: String) -> bool:
@@ -183,29 +167,7 @@ static func draw(season: LeagueSeason, competition_id: String, round_id: String)
 
 
 static func fixtures_of(competition_id: String, round_id: String) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows(
-			"SELECT id, status FROM league_fixture WHERE competition_id = ? AND stage = ? "
-			+ "ORDER BY id, leg;", [competition_id, round_id]):
-		var index := tie_index(str(row["id"]))
-		if index < 0:
-			continue
-		if not out.has(index):
-			out[index] = {"played": "", "open": ""}
-		var slot: Dictionary = out[index]
-		if str(row.get("status", "")) == "played":
-			slot["played"] = str(row["id"])
-		elif str(slot["open"]) == "":
-			slot["open"] = str(row["id"])
-		out[index] = slot
-	return out
-
-
-static func tie_index(fixture_id: String) -> int:
-	var parts := fixture_id.split("-")
-	if parts.size() < 4:
-		return -1
-	return int(parts[parts.size() - 2])
+	return LeagueCupState.fixture_slots(competition_id, round_id)
 
 
 static func score_line(tie: Dictionary) -> String:

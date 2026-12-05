@@ -152,3 +152,62 @@ static func stage(competition_id: String) -> String:
 
 static func pending(competition_id: String) -> bool:
 	return stage(competition_id) != "" and winner(competition_id) == ""
+
+
+static func next_date(competition_id: String) -> String:
+	var row := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
+		+ "AND status <> 'played';", [competition_id])
+	if row.get("d", null) == null:
+		return ""
+	return str(row["d"])
+
+
+static func clubs_left(competition_id: String) -> int:
+	if winner(competition_id) != "":
+		return 1
+	var current := stage(competition_id)
+	if current == "":
+		return 0
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+		[competition_id, current])
+	var ties := int(row.get("n", 0))
+	if ties > 0:
+		return ties * 2
+	return LeagueCup.entrants(competition_id, current).size()
+
+
+static func fixture_slots(competition_id: String, round_id: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT id, status FROM league_fixture WHERE competition_id = ? AND stage = ? "
+			+ "ORDER BY id, leg;", [competition_id, round_id]):
+		var index := LeagueCupTie.tie_index_of(str(row["id"]))
+		if index < 0:
+			continue
+		if not out.has(index):
+			out[index] = {"played": "", "open": ""}
+		var slot: Dictionary = out[index]
+		if str(row.get("status", "")) == "played":
+			slot["played"] = str(row["id"])
+		elif str(slot["open"]) == "":
+			slot["open"] = str(row["id"])
+		out[index] = slot
+	return out
+
+
+static func fixtures_ahead(competition_id: String, limit: int = 8) -> Array:
+	return PLDatabase.rows(
+		"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
+		+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
+		+ "WHERE f.competition_id = ? AND f.status <> 'played' "
+		+ "ORDER BY f.kickoff, f.kickoff_time LIMIT ?;", [competition_id, maxi(limit, 1)])
+
+
+static func results(competition_id: String, limit: int = 10) -> Array:
+	return PLDatabase.rows(
+		"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
+		+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
+		+ "WHERE f.competition_id = ? AND f.status = 'played' "
+		+ "ORDER BY f.kickoff DESC, f.id DESC LIMIT ?;", [competition_id, maxi(limit, 1)])
