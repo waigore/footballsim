@@ -93,10 +93,7 @@ static func _renew(row: Dictionary, season_index: int, date: String) -> void:
 static func _expire(row: Dictionary, season_index: int) -> void:
 	var player_id := str(row["player_id"])
 	var club_id := str(row["club_id"])
-	var competition_id := ""
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	if not club.is_empty():
-		competition_id = str(club.get("competition_id", ""))
+	var competition_id := PLRepository.competition_of(club_id)
 	PLDatabase.execute(
 		"UPDATE player_contract SET status = 'expired' WHERE player_id = ? AND start_date = ?;",
 		[player_id, str(row["start_date"])])

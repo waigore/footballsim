@@ -31,5 +31,4 @@ static func mark(player_id: String, club_id: String, index: int) -> void:
 
 
 static func competition_of(club_id: String) -> String:
-	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-		[club_id]).get("competition_id", ""))
+	return PLRepository.competition_of(club_id)

@@ -119,10 +119,7 @@ static func roll(seed: int, player_id: String, season_index: int) -> float:
 
 
 static func release(player_id: String, club_id: String, season_index: int, date: String) -> int:
-	var competition_id := ""
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	if not club.is_empty():
-		competition_id = str(club.get("competition_id", ""))
+	var competition_id := PLRepository.competition_of(club_id)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_history (player_id, season_index, club_id, "
 		+ "competition_id, kind, from_date, to_date) VALUES (?, ?, ?, ?, 'retired', '', ?);",

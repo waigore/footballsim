@@ -80,8 +80,7 @@ static func _out_breaches(club_id: String) -> Array:
 	var found: Array = []
 	if club_id == "":
 		return found
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	var competition := str(club.get("competition_id", ""))
+	var competition := PLRepository.competition_of(club_id)
 	if competition == "":
 		return found
 	var expected := {}

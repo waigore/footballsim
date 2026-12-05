@@ -213,8 +213,7 @@ static func repair(club_id: String, player_id: String,
 		return {"ok": false, "code": "no_save"}
 	var target := competition_id
 	if target == "":
-		target = str(PLDatabase.row(
-			"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
+		target = PLRepository.competition_of(club_id)
 	var row := MarketRepair.row_of(club_id, target, player_id)
 	if row.is_empty():
 		return {"ok": false, "code": "not_listed"}
