@@ -3,7 +3,10 @@
 
 Runs the fixed seed bank of live open-play windows through headless Godot,
 reads the movement metrics each window emits, and applies the frozen target
-bands plus the hard gates:
+bands plus the hard gates. It then runs the Poisson scoring smoke: a fixed
+bank of full census-anchor matches scored against the Poisson model's own
+lambda, so a movement change that strangles the scoreline fails the fast gate
+instead of waiting for the tier-2 census:
 
 * ``pass`` is true iff every hard gate passes AND every banded soft metric
   falls inside its frozen band.
@@ -15,7 +18,7 @@ hill; the editable submission surface is ``MatchMovementParams`` and the Match
 AI modules, never this file or the bands.
 
 Usage:
-    python tools/match_movement_eval.py                # fast window bank
+    python tools/match_movement_eval.py                # fast window bank + Poisson smoke
     python tools/match_movement_eval.py --json OUT      # write the report
     python tools/match_movement_eval.py --final         # + census hard gate
 """
@@ -32,25 +35,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BANDS_PATH = ROOT / "data" / "match_movement_bands.json"
 WINDOW_SCRIPT = "res://tools/movement_window.gd"
+SMOKE_SCRIPT = "res://tools/scoring_smoke.gd"
 
 
 def load_bands(path: Path = BANDS_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def run_windows(godot: str, timeout: int = 900) -> dict:
+def run_script(script: str, godot: str, timeout: int = 900) -> dict:
     with tempfile.TemporaryDirectory() as scratch:
         out = Path(scratch) / "aggregate.json"
         cmd = [
             godot, "--headless", "--path", str(ROOT),
-            "--script", WINDOW_SCRIPT, "--", "--out", str(out),
+            "--script", script, "--", "--out", str(out),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if not out.is_file():
             print(proc.stdout[-2000:], file=sys.stderr)
             print(proc.stderr[-2000:], file=sys.stderr)
-            raise SystemExit("movement window harness produced no aggregate")
+            raise SystemExit(f"{script} produced no aggregate")
         return json.loads(out.read_text())
+
+
+def run_windows(godot: str, timeout: int = 900) -> dict:
+    return run_script(WINDOW_SCRIPT, godot, timeout)
+
+
+def run_smoke(godot: str, timeout: int = 900) -> dict:
+    return run_script(SMOKE_SCRIPT, godot, timeout)
 
 
 def evaluate(metrics: dict, bands: dict) -> dict:
@@ -130,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         metrics = json.loads(args.metrics.read_text(encoding="utf-8"))
     else:
         metrics = run_windows(args.godot)
+        metrics.update(run_smoke(args.godot))
     result = evaluate(metrics, bands)
     if args.final:
         result["census"] = census_gate()

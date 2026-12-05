@@ -30,7 +30,9 @@ func _check_rules() -> void:
 			if gk != null:
 				var cross_y: float = MatchStats.goal_plane_point(
 					ball.pos, ball.vel, ball.z, ball.vz, goal_line).x
-				var save_p: float = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
+				var save_p: float = ball.shot_save_p
+				if save_p < 0.0:
+					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
 				var kept_out: bool = save_p > 0.0 and rng.randf() < save_p
 				if kept_out and not ball.planned_goal:
@@ -42,6 +44,7 @@ func _check_rules() -> void:
 					ball.vz = 1.8
 					ball.shot_team = -1
 					ball.shot_saved = true
+					ball.shot_save_p = -1.0
 					gk.cooldown = 0.5
 					if was_shot:
 						gk.stats["saves"] += 1
@@ -196,6 +199,7 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 		ball.vel = Vector2(into_play * absf(ball.vel.x) * 0.55, across * rng.randf_range(1.5, 4.0))
 	ball.shot_team = -1
 	ball.shot_saved = false
+	ball.shot_save_p = -1.0
 	ball.planned_goal = false
 	ball.loose_t = 0.0
 	if shooter != null:
