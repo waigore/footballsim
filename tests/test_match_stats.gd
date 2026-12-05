@@ -24,6 +24,13 @@ func _park_keepers(eng) -> void:
 			p.pos = Vector2(52.5, 34.0)
 			p.cooldown = 0.0
 
+
+func _coast(eng) -> void:
+	var guard := 0
+	while eng.out_of_play and guard < 600:
+		eng._update_out(1.0 / 60.0)
+		guard += 1
+
 func _events(eng, kind: String) -> int:
 	var n := 0
 	for e in eng.events:
@@ -111,6 +118,9 @@ func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
 	_shot_at(eng, 0, W * 0.5 + GOAL_W * 0.5 + 1.5, 0.9)
 	eng._check_rules()
 	assert_eq(int(eng.stats[0]["woodwork"]), 0, "a ball wide of the frame was counted as woodwork")
+	assert_true(eng.out_of_play, "a ball wide of the posts was not marked out")
+	assert_eq(eng.phase, "play", "the out did not coast before the restart")
+	_coast(eng)
 	assert_eq(eng.phase, "restart", "a ball wide of the posts did not stop play")
 
 

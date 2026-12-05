@@ -5,7 +5,8 @@ const ASSIST_WINDOW := 16.0
 
 
 func _check_rules() -> void:
-
+	if out_of_play:
+		return
 	if ball.pos.x <= 0.0 or ball.pos.x >= L:
 		var at_left: bool = ball.pos.x <= 0.0
 		var goal_line: float = 0.0 if at_left else L
@@ -59,8 +60,7 @@ func _check_rules() -> void:
 		_goal_line_out(goal_team)
 		return
 	if ball.pos.y <= 0.0 or ball.pos.y >= W:
-		var to_team = 1 - ball.last_touch_team if ball.last_touch_team >= 0 else 0
-		_start_restart("throw_in", to_team, Vector2(clampf(ball.pos.x, 0.5, L - 0.5), 0.0 if ball.pos.y < 0.0 else W))
+		_lock_ball_out()
 		return
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
@@ -206,15 +206,10 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	return true
 
 func _goal_line_out(defending_team: int) -> void:
-	var last_team = ball.last_touch_team
-	var y = clampf(ball.pos.y, 0.5, W - 0.5)
-	var goal_x = 0.0 if defending_team == 0 else L
-	if last_team == defending_team:
-
-		var corner_y = 0.0 if y < W * 0.5 else W
-		_start_restart("corner", 1 - defending_team, Vector2(goal_x, corner_y))
-	else:
-		_start_restart("goal_kick", defending_team, Vector2(goal_x, W * 0.5))
+	var goal_x := 0.0 if defending_team == 0 else L
+	var y := clampf(ball.pos.y, 0.0, W)
+	_lock_out({"line": "goal_line", "axis": "x", "side": goal_x,
+		"cross": Vector2(goal_x, y)}, defending_team)
 
 func _offside(p, reason: String = "play") -> void:
 	if not p.offside_flag:

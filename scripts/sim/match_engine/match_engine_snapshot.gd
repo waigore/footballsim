@@ -5,6 +5,7 @@ func to_dict() -> Dictionary:
 	return {
 		"clock": clock, "half": half, "phase": phase, "restart": restart.duplicate(true),
 		"restart_timer": restart_timer, "added": added.duplicate(), "score": score.duplicate(),
+		"out_of_play": out_of_play, "out": out_state.duplicate(true),
 		"possession_team": possession_team, "possession_loose": possession_loose,
 		"ball": _ball_snapshot(), "players": _players_snapshot(),
 		"stats": stats.duplicate(true), "events": events.duplicate(true),
@@ -145,6 +146,10 @@ func _restore_ball(d: Dictionary) -> void:
 	ball.planned_goal = bool(b.get("planned_goal", false))
 	ball.shot_xg = b.get("shot_xg", 0.0)
 	ball.loose_t = b.get("loose_t", 0.0)
+	out_of_play = bool(d.get("out_of_play", false))
+	out_state = (d.get("out", {}) as Dictionary).duplicate(true)
+	if out_state.is_empty():
+		out_of_play = false
 
 
 func _restore_referee(d: Dictionary) -> void:

@@ -33,6 +33,11 @@ cites them.
 | C-PHASE-14 | A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last touch is a defending player, keeper included; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side. | A, B, C |
 | C-PHASE-15 | A goal marked penalty is the taker's, never an own goal, and only the scoring side's score rises; a penalty the keeper holds and carries into his own net is an own goal with no penalty mark; the helper, when present, is a different player on the scoring side inside the 16-second window. | A, B, C |
 | C-PHASE-16 | After a throw-in is awarded, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in. | A, B, C |
+| C-PHASE-17 | The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the posts and under the bar is resolved as goal, save or woodwork before any out. | A, B |
+| C-PHASE-18 | An out ball coasts into the run-off and ends the coast at 3.0 m past the crossed line or when its horizontal speed is at or below 0.05 m/s, whichever comes first. | A, B |
+| C-PHASE-19 | The restart snap waits for the coast to end; it never begins while the ball is still coasting. | A, B |
+| C-PHASE-20 | A goal-line exit is a corner exactly when the last touch is the side defending that goal, and a goal kick otherwise (including no touch); a touchline exit is a throw-in to the side that did not touch it last, else to the side without the ball, else the away side; never both and never a home default. | A, B, C |
+| C-PHASE-21 | The restart is put down on the line the ball crossed: a corner on that goal line at the flag on the half of the width the ball left, a goal kick 5.5 m in from that goal line at mid-width, and a throw-in on that touchline at the crossing length kept between 0.5 m and 104.5 m. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -50,6 +55,17 @@ sending-offs so "the event after a goal" has exactly one answer. A goal's next
 event is its conceding side's kickoff; a restart's possession goes to the side
 the restart is for; a shootout kick lands in the second half or the second
 period of extra time.
+
+## The ball out of play
+
+`C-PHASE-17` to `C-PHASE-21` cover the out. The point crossing a line is the
+whole test: no touch or claim follows, height does not keep the ball in, and a
+goal-line crossing inside the posts and under the bar is resolved first as a
+goal, a line save or woodwork. A point past a goal line beats a touchline even
+at a corner flag. `C-PHASE-18` bounds the coast at 3.0 m past the crossed line,
+or a near stop at 0.05 m/s; `C-PHASE-19` keeps the restart snap behind that
+coast. `C-PHASE-20` locks the kind and side from the crossed line and the last
+touch, and `C-PHASE-21` puts the restart on the line it crossed.
 
 ## The goal credit
 

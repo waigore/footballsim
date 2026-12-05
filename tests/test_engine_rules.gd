@@ -43,6 +43,13 @@ func _park_keepers_off_the_line(eng) -> void:
 			p.cooldown = 0.0
 
 
+func _coast(eng) -> void:
+	var guard := 0
+	while eng.out_of_play and guard < 600:
+		eng._update_out(1.0 / 60.0)
+		guard += 1
+
+
 func test_ball_over_the_line_between_the_posts_is_a_goal() -> void:
 	var eng := _eng(41)
 	_park_keepers_off_the_line(eng)
@@ -72,6 +79,9 @@ func test_ball_over_the_line_outside_the_posts_earns_a_restart() -> void:
 	var before: int = eng.score[0] + eng.score[1]
 	eng._check_rules()
 	assert_eq(eng.score[0] + eng.score[1], before, "a ball wide of the posts was given as a goal")
+	assert_true(eng.out_of_play, "a ball out of play was not marked out")
+	assert_eq(eng.phase, "play", "the out did not coast before the restart")
+	_coast(eng)
 	assert_eq(eng.phase, "restart", "a ball out of play did not stop play")
 	assert_eq(str(eng.restart["type"]), "goal_kick", "a shot wide of the posts did not earn a goal kick")
 	assert_eq(int(eng.restart["team"]), 1, "the goal kick went to the wrong side")
@@ -85,6 +95,7 @@ func test_last_touch_by_the_defender_earns_a_corner() -> void:
 	eng.ball.last_touch_team = 1
 	eng.ball.last_touch_id = defender.id
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "corner", "a defender's last touch over his own line is not a corner")
 	assert_eq(int(eng.restart["team"]), 0, "the corner went to the wrong side")
 	assert_gte(int(eng.stats[0]["corners"]), 1, "the corner was not counted")
@@ -235,17 +246,20 @@ func test_ball_over_the_touchline_is_a_throw_in_for_the_other_side() -> void:
 	eng.ball.z = 0.1
 	eng.ball.last_touch_team = 0
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "throw_in", "a ball over the touchline is not a throw-in")
 	assert_eq(int(eng.restart["team"]), 1, "the throw-in went to the wrong side")
 	assert_eq((eng.restart["pos"] as Vector2).y, 0.0, "the throw was not taken from the touchline")
 
-func test_ball_straight_into_touch_from_nobody_is_a_throw_for_the_home_side() -> void:
+func test_ball_straight_into_touch_from_nobody_is_a_throw_for_the_away_side() -> void:
 	var eng := _eng(47)
+	eng.possession_loose = true
 	eng.ball.pos = Vector2(30.0, eng.W + 0.5)
 	eng.ball.last_touch_team = -1
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "throw_in", "an untouched ball out of play is not a throw-in")
-	assert_eq(int(eng.restart["team"]), 0, "the throw-in went to the wrong side")
+	assert_eq(int(eng.restart["team"]), 1, "the throw-in did not fall to the away side")
 
 
 func test_runner_beyond_the_last_defender_is_flagged_at_the_pass() -> void:

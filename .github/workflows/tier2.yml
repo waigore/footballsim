@@ -310,10 +310,10 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'lineup fuzz skipped (no project).'
 
-  # Tier B: the held-line shape corpus (#1033). A run proves the line follows
-  # `line`, one body presses an owned carrier, the cover stands goal-side and
-  # the block stays flat over random formations, marking, press and box state.
-  # Never the PR merge gate.
+  # Tier B: the movement and shape corpus (#1033, #1148). One boot proves the
+  # line follows `line`, one body presses an owned carrier, the cover stands
+  # goal-side and the block stays flat over random formations, marking, press and
+  # box state. Never the PR merge gate.
   shape-fuzz:
     name: shape-fuzz
     runs-on: ubuntu-latest
@@ -354,9 +354,9 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run the shape Tier B fuzz
+      - name: Run the shape/movement Tier B fuzz
         if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_match_shape_fuzz.gd
+        run: gd-tools test --timeout 300 tests/test_match_movement_fuzz.gd
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
@@ -569,10 +569,9 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'match phase fuzz skipped (no project).'
 
-  # Tier B: the match clock corpus (#812). A run proves a penalty forced on each
-  # period limit is taken before the whistle, the extension keeps the added-time
-  # board, and a saved end-of-period kick ends the period. Never the PR merge
-  # gate.
+  # Tier B: the engine tick fuzz family (#812 clock, #837 added time). A run
+  # proves the period limit and the published added-time boards. Never the PR
+  # merge gate.
   match-clock-fuzz:
     name: match-clock-fuzz
     runs-on: ubuntu-latest
@@ -613,18 +612,18 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run the match clock Tier B fuzz
+      - name: Run the engine fuzz family (clock, added time)
         if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_match_clock_fuzz.gd
+        run: gd-tools test --timeout 300 tests/test_match_engine_fuzz.gd
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
         run: echo 'match clock fuzz skipped (no project).'
 
-  # Tier B: the handball law corpus (#825). A run proves every box handball
-  # awards a penalty on the mark and books the offender (or sends off a
-  # second-yellow), an outside-box handball never books and a keeper is exempt.
-  # Never the PR merge gate.
+  # Tier B: the card-law corpus (#825 handball, #865 fouls). One boot proves
+  # every box handball awards a penalty on the mark, an outside-box handball
+  # never books, a keeper is exempt, and last-man challenges take the right
+  # card and restart. Never the PR merge gate.
   handball-fuzz:
     name: handball-fuzz
     runs-on: ubuntu-latest
@@ -665,9 +664,9 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run the handball Tier B fuzz
+      - name: Run the card-law Tier B fuzz (handball + fouls)
         if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_handball_fuzz.gd
+        run: gd-tools test --timeout 300 tests/test_fouls_fuzz.gd
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
@@ -726,10 +725,9 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'fouls fuzz skipped (no project).'
 
-  # Tier B: the added-time catalog (#837). Seeded engine runs prove a booked
-  # foul, an injury, a goal, a substitution and a plain restart each credit the
-  # board once, and that both half boards stay inside the published caps.
-  # Never the PR merge gate.
+  # Tier B: the engine tick fuzz family (#812 clock, #837 added time). A run
+  # proves the period limit and the published added-time boards. Never the PR
+  # merge gate.
   added-time-fuzz:
     name: added-time-fuzz
     runs-on: ubuntu-latest
@@ -770,9 +768,9 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: godot --headless --path . --import --quit
 
-      - name: Run the added-time Tier B fuzz
+      - name: Run the engine fuzz family (clock, added time)
         if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_added_time_fuzz.gd
+        run: gd-tools test --timeout 300 tests/test_match_engine_fuzz.gd
 
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'

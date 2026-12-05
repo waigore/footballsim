@@ -163,6 +163,16 @@ suites = [
   "test_league_save.gd",
 ]
 
+# The engine tick fuzz family (#812 clock, #837 added time): the period limit
+# and the board proof share one boot so a constraint edit pays one coverage
+# instrument, not two.
+[domains.match_engine_fuzz]
+suites = [
+  "test_match_engine_fuzz.gd",
+]
+
+# The stamina law's seeded fuzz (#965) stays its own boot: 24 full engine runs
+# are the heaviest corpus in the suite and must not ride a tier-1 engine edit.
 [domains.stamina_fuzz]
 suites = [
   "test_stamina_fuzz.gd",
@@ -531,10 +541,10 @@ suites = [
   "test_match_contact.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
-  "test_added_time_fuzz.gd",
+  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
   "test_match_shape_constraints.gd",
-  "test_match_shape_fuzz.gd",
+  "test_match_movement_fuzz.gd",
 ]
 
 # The held-line shape domain (#1033): the out-of-possession block, its oracle
@@ -548,10 +558,11 @@ suites = [
   "test_match_oop_block.gd",
 ]
 
-# The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
-[domains.match_shape_fuzz]
+# The movement and shape Tier B fuzz (#1033, #1148): one boot proves the seeded
+# line, press, marking and box states for both the movement and shape laws.
+[domains.match_movement_fuzz]
 suites = [
-  "test_match_shape_fuzz.gd",
+  "test_match_movement_fuzz.gd",
 ]
 
 # The unified movement domain (#1148): the shared params table, the runtime
@@ -930,6 +941,15 @@ suites = [
   "test_knockout_fuzz.gd",
 ]
 
+[domains.out_of_play]
+suites = [
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+  "test_match_stats.gd",
+]
+
 # The match-phase domain (#827–#829): the phase machine oracle, the engine
 # commit hooks that dispatch it, and the laws suites that drive a period end.
 # Its own domain so a phase edit never drags the whole season group into tier 1.
@@ -960,37 +980,17 @@ suites = [
   "test_match_phase_constraints.gd",
 ]
 
-# The match-clock Tier B fuzz (#812): a penalty forced on each period limit is
-# taken, the extension keeps the board, and a saved end-of-period kick ends the
-# period. Its own domain so a fuzz edit never enters the merge gate.
-[domains.match_clock_fuzz]
-suites = [
-  "test_match_clock_fuzz.gd",
-]
+# The match-clock Tier B fuzz (#812) now rides the engine fuzz family above.
 
-# The handball Tier B fuzz (#825): a seeded corpus of in/out-of-box handballs
-# with an already-booked offender proves the restart, the mark and the card. Its
-# own domain so a fuzz edit never enters the merge gate.
-[domains.handball_fuzz]
-suites = [
-  "test_handball_fuzz.gd",
-]
-
-# The foul Tier B fuzz (#865): seeded engine runs force last-man and covered
-# challenges in and out of the box and prove the card and restart. Its own
-# domain so a fuzz edit never enters the merge gate.
+# The card-law Tier B fuzz (#825 handball, #865 fouls): a seeded corpus of
+# in/out-of-box handballs and last-man challenges proves the restart, mark and
+# card from one boot. Its own domain so a fuzz edit never enters the merge gate.
 [domains.fouls_fuzz]
 suites = [
   "test_fouls_fuzz.gd",
 ]
 
-# The added-time Tier B fuzz (#837): seeded engine runs force booked fouls,
-# injuries, goals, substitutions and plain restarts, and the boards are pinned to
-# the published caps. Its own domain so a fuzz edit never enters the merge gate.
-[domains.added_time_fuzz]
-suites = [
-  "test_added_time_fuzz.gd",
-]
+# The added-time Tier B fuzz (#837) now rides the engine fuzz family above.
 
 # Impact-map edits only: the map suite itself. Production paths named in the
 # map still expand through their own domain rules.
@@ -1604,6 +1604,14 @@ match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "goal_credit"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_engine_out_of_play.gd*"
+domain = "out_of_play"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_out_constraints.gd*"
+domain = "out_of_play"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "goal_credit"
 
@@ -2167,6 +2175,10 @@ match = "tests/test_stamina_fuzz.gd*"
 domain = "stamina_fuzz"
 
 [[rules]]
+match = "tests/test_match_engine_fuzz.gd*"
+domain = "match_engine_fuzz"
+
+[[rules]]
 match = "data/stamina_constraints.json"
 domain = "stamina_constraints"
 
@@ -2431,7 +2443,7 @@ domain = "match_clock_constraints"
 
 [[rules]]
 match = "tests/test_match_clock_fuzz.gd*"
-domain = "match_clock_fuzz"
+domain = "match_engine_fuzz"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_offside.gd*"
@@ -2461,7 +2473,11 @@ domain = "match_shape_constraints"
 
 [[rules]]
 match = "tests/test_match_shape_fuzz.gd*"
-domain = "match_shape_fuzz"
+domain = "match_movement_fuzz"
+
+[[rules]]
+match = "tests/test_match_movement_fuzz.gd*"
+domain = "match_movement_fuzz"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
@@ -2473,7 +2489,7 @@ domain = "match_clock_constraints"
 
 [[rules]]
 match = "tests/test_added_time_fuzz.gd*"
-domain = "added_time_fuzz"
+domain = "match_engine_fuzz"
 
 [[rules]]
 match = "tests/test_foul_and_handball_constraints.gd*"
@@ -4672,7 +4688,7 @@ domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_handball_fuzz.gd*"
-domain = "handball_fuzz"
+domain = "fouls_fuzz"
 
 [[rules]]
 match = "data/handball_constraints.json"

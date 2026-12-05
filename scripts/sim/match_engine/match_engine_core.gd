@@ -15,6 +15,9 @@ const SIX_W := 18.32
 const PEN_D := 11.0
 const CENTER := Vector2(52.5, 34.0)
 const DT := 1.0 / 60.0
+const OUT_RUNOFF_M := 3.0
+const OUT_STOP_SPEED := 0.05
+const OUT_PLAYER_STEP := 0.75
 
 const FAST_FORWARD_TICKS := 60 * 60 * 200
 
@@ -172,6 +175,8 @@ var phase = "play"
 var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
+var out_of_play := false
+var out_state: Dictionary = {}
 
 var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
