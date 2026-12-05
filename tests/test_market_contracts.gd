@@ -290,6 +290,25 @@ func test_a_save_without_the_contracts_refuses_to_open() -> void:
 		"an old save refused without saying why")
 
 
+func test_competition_of_delegates_reach_the_door() -> void:
+	var season := _shared()
+	assert_not_null(season, "the save was not created")
+	var club := str(_best_player().get("club_id", ""))
+	assert_ne(club, "", "the seed has no club to resolve")
+	assert_eq(SeasonAvailability.league_of(club), "PL",
+		"season availability skipped the competition door")
+	assert_eq(MarketFFPSanctions.league_of(club), "PL",
+		"ffp sanctions skipped the competition door")
+	assert_eq(MarketLoanRegister.competition_of(club), "PL",
+		"loan register skipped the competition door")
+	assert_eq(BanScopeQuery.club_league(club), "PL",
+		"ban scope skipped the competition door")
+	AvailabilityConstraintScopes.collect("out", club)
+	var player := str(_worst_player().get("id", ""))
+	var repaired := MarketLists.repair(club, player, "")
+	assert_true(repaired.has("code"), "repair with an empty competition id returned nothing")
+
+
 func _contract_block(page: Dictionary) -> Dictionary:
 	var found := {}
 	var wanted := false

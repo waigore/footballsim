@@ -130,8 +130,7 @@ static func suspend(player_id: String, club_id: String, matches: int, reason: St
 
 
 static func league_of(club_id: String) -> String:
-	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	return str(row.get("competition_id", ""))
+	return PLRepository.competition_of(club_id)
 
 
 static func roll(rng: RandomNumberGenerator) -> Dictionary:

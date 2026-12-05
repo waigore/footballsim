@@ -189,6 +189,11 @@ func _settle_doors() -> void:
 	used = 0
 	for item in pinned:
 		var rect: Rect2 = item["rect"]
+		if item.get("clip") is Rect2:
+			var clip: Rect2 = item["clip"]
+			if not rect.intersects(clip):
+				continue
+			rect = rect.intersection(clip)
 		var pin: Dictionary = item.duplicate()
 		pin["pinned"] = true
 		_door_at(_pinned_door(used), Rect2(rect.position - position, rect.size), pin)

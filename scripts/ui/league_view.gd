@@ -154,5 +154,9 @@ static func build(screen) -> Dictionary:
 		view["settling"] = season.finishing
 	else:
 		view["plan"] = []
+	if mode == LeagueScreen.MODE_HUB:
+		LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
+		view["filters"] = screen.state.hub_filter
+		view["hub_scroll"] = float(screen.state.hub_scroll)
 	view["screen"] = mode
 	return view
