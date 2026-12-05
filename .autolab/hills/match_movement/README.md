@@ -57,7 +57,26 @@ With no `metrics`, the evaluator runs the live window bank (needs Godot on
 | `end_stamina_avg` | 0.35–1.0 | 0.80 |
 
 Hard gates: `hard_ok`, `coupling_ok ≥ 0.70`, `rest_defence_share ≥ 0.95`,
-`offsides_per_game ≤ 8`.
+`offsides_per_game ≤ 8`, plus the Poisson scoring smoke `poisson_goals_ok` and
+`goals_xg_ok`.
+
+## Poisson scoring smoke
+
+After the windows, the evaluator runs `tools/scoring_smoke.gd`: full 90-minute
+headless matches on the first census seeds of the census anchors
+(`mci_ips`, `mci_mci`), scored against the Poisson model's own λ for the same
+fixtures and against the matches' displayed xG. This is the fast-gate tripwire
+that stops a movement change from strangling the scoreline before the tier-2
+census ever runs:
+
+- `poisson_goals_ok` — pooled per-side mean goals within
+  `10% + 1.96·√(λ/n)/λ` of the model λ, and the same check per anchor.
+- `goals_xg_ok` — pooled goals within the census goals-vs-xG sampling tolerance.
+- Tolerances adapt to the λ the model reports at run time; no goal constants
+  are frozen here, so recalibration does not re-freeze the gate.
+- Per-anchor goals, λ, gaps and tolerances are printed as diagnostics; they
+  are the breadcrumbs for *why* the scoreline collapsed (blocked lanes,
+  keeper pricing, shot diet).
 
 ## Parameters
 
