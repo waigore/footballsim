@@ -706,6 +706,44 @@ func test_a_snapshot_keeps_the_ball_mid_coast() -> void:
 	assert_eq(str(other.restart["type"]), "throw_in", "the restored coast lost its restart")
 
 
+func test_a_goal_mouth_crossing_is_not_locked_early() -> void:
+	var eng := MatchEngine.new(73)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.5
+	eng.ball.planned_goal = true
+	assert_false(eng._lock_ball_out(), "a goal-mouth crossing was locked out early")
+	assert_false(eng.out_of_play, "a goal-mouth crossing stopped in the out")
+
+
+func test_an_out_lock_is_idempotent() -> void:
+	var eng := MatchEngine.new(74)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.last_touch_team = 0
+	assert_true(eng._lock_ball_out(), "the first crossing was not locked")
+	assert_false(eng._lock_ball_out(), "a second crossing re-locked the out")
+	eng.phase = "restart"
+	assert_false(eng._lock_ball_out(), "a restart phase locked a new out")
+
+
+func test_an_untouched_throw_in_goes_to_the_side_without_the_ball() -> void:
+	var eng := MatchEngine.new(75)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.1)
+	eng.ball.last_touch_team = -1
+	eng.ball.last_touch_id = -1
+	eng.possession_team = 1
+	eng.possession_loose = false
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(int(eng.restart["team"]), 0, "the untouched throw-in went to the side in possession")
+
+
 func _eng(seed_in: int = 61) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in)
 	eng.phase = "restart"

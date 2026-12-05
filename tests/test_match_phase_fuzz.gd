@@ -427,6 +427,65 @@ func test_a_corrupt_out_restart_is_caught() -> void:
 		"a snap inside the run-off slipped")
 
 
+func test_the_out_oracle_reads_every_exit_shape() -> void:
+	var corner := _throw_in_facts(3.0, 0.0)
+	corner["line"] = "goal_line"
+	corner["axis"] = "x"
+	corner["side"] = 105.0
+	corner["cross"] = Vector2(105.0, 10.0)
+	corner["kind"] = "corner"
+	corner["team"] = 0
+	corner["defender"] = 1
+	corner["last_touch"] = 1
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("corner", 0,
+		Vector2(105.0, 60.0), corner)).has(MatchPhaseOutConstraints.ID_OUT_SPOT),
+		"a corner on the wrong flag slipped")
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("corner", 0,
+		Vector2(104.0, 0.0), corner)).has(MatchPhaseOutConstraints.ID_OUT_SPOT),
+		"a corner off the crossed line slipped")
+	var goal_kick := _throw_in_facts(3.0, 0.0)
+	goal_kick["line"] = "goal_line"
+	goal_kick["axis"] = "x"
+	goal_kick["side"] = 0.0
+	goal_kick["cross"] = Vector2(0.0, 20.0)
+	goal_kick["kind"] = "goal_kick"
+	goal_kick["team"] = 0
+	goal_kick["defender"] = 0
+	goal_kick["last_touch"] = 1
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("goal_kick", 0,
+		Vector2(10.0, 10.0), goal_kick)).has(MatchPhaseOutConstraints.ID_OUT_SPOT),
+		"a goal kick off the six-yard line slipped")
+	var wide := goal_kick.duplicate(true)
+	wide["defender"] = -1
+	wide["last_touch"] = -1
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("goal_kick", 0,
+		Vector2(5.5, 34.0), wide)).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"a goal-line exit with no defending side slipped")
+	var unknown := _throw_in_facts(3.0, 0.0)
+	unknown["line"] = "sideline"
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("throw_in", 1,
+		Vector2(30.0, 0.0), unknown)).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"an unknown exit line slipped")
+	var aside := _throw_in_facts(3.0, 0.0)
+	aside["last_touch"] = -1
+	aside["loose"] = true
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("throw_in", 0,
+		Vector2(30.0, 0.0), aside)).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"an untouched throw-in to the home side slipped")
+	aside["loose"] = false
+	aside["possession"] = 1
+	assert_false(_out_ids(MatchPhaseOutConstraints.restart_checks("throw_in", 0,
+		Vector2(30.0, 0.0), aside)).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"an untouched throw-in to the side without the ball was faulted")
+	assert_true(_out_ids(MatchPhaseOutConstraints.restart_checks("throw_in", 1,
+		Vector2(30.0, 0.0), aside)).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"an untouched throw-in to the side in possession slipped")
+	corner["cross"] = Vector2(105.0, 0.0)
+	assert_false(_out_ids(MatchPhaseOutConstraints.restart_checks("corner", 0,
+		Vector2(105.0, 0.0), corner)).has(MatchPhaseOutConstraints.ID_OUT_SPOT),
+		"a corner on its own flag was faulted")
+
+
 func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
 	var steps: Array = [
 		_kickoff([0, 0], 1, 0, -1),

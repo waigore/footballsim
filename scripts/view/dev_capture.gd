@@ -21,11 +21,13 @@ var open_fixture := false
 
 var want_wiki := ""
 
+# gd-tools: no cover start
 var out_demo := false
 var out_demo_kind := "throw_in"
 var out_demo_at := -1.0
 var out_demo_next := 0.0
 var out_shots := 0
+# gd-tools: no cover end
 
 
 func parse(game, args := OS.get_cmdline_user_args()) -> void:
@@ -85,8 +87,10 @@ func parse(game, args := OS.get_cmdline_user_args()) -> void:
 
 func tick(game, delta: float) -> void:
 	elapsed += delta
+	# gd-tools: no cover start
 	if out_demo:
 		_drive_out_demo(game)
+	# gd-tools: no cover end
 	if want_wiki != "":
 		var bits: PackedStringArray = want_wiki.split(":")
 		game.wiki_host.open_page(bits[0], bits[1] if bits.size() > 1 else "")
@@ -110,6 +114,7 @@ func shots(game) -> void:
 		print("saved goal banner at clock=", game.engine.display_clock())
 
 
+# gd-tools: no cover start
 func _drive_out_demo(game: Variant) -> void:
 	var eng = game.engine
 	if out_demo_at >= 0.0 and elapsed >= out_demo_at and eng.phase == "play":
@@ -137,6 +142,7 @@ func _drive_out_demo(game: Variant) -> void:
 			" phase=", eng.phase, " out=", eng.out_of_play)
 		out_shots += 1
 		out_demo_next = elapsed + 0.08
+# gd-tools: no cover end
 
 
 func _save(game, path: String) -> void:
