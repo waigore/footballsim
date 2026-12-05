@@ -2033,7 +2033,7 @@ func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 	for item in phone:
 		var id := str(item["id"])
 		if not (id.begins_with("wfloor:") or id.begins_with("wcups:")
-				or id.begins_with("mode:") or id.begins_with("adv:") or id == "wuefa"):
+				or id.begins_with("mode:") or id == "wuefa"):
 			continue
 		var rect: Rect2 = item["rect"]
 		assert_gte(rect.size.y, UiChrome.TAP_H, "%s is under a finger at %s" % [id, vp])
