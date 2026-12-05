@@ -69,7 +69,7 @@ suites = [
   "test_cup_season.gd",
   "test_multi_league.gd",
   "test_multi_ui.gd",
-  "test_pl_competitions.gd",
+  "test_pl_stats.gd",
   "test_pl_seed.gd",
 ]
 
@@ -99,7 +99,7 @@ suites = [
   "test_ui_report_board.gd",
   "test_ui_pre_match.gd",
   "test_pre_match.gd",
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   "test_lineup_constraints.gd",
 ]
 
@@ -350,7 +350,7 @@ suites = [
   "test_ui_cups.gd",
   "test_ui_cup_rounds.gd",
   "test_cup_season.gd",
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
 ]
@@ -592,7 +592,7 @@ suites = [
   "test_managers.gd",
   # The competitions one database carries (#190): data reads and the pages
   # that draw them, so it rides with the seed it proves.
-  "test_pl_competitions.gd",
+  "test_pl_stats.gd",
   # The German pair's own season (#239): 18-club calendars start and advance.
   "test_german_season.gd",
   # The player log reads the save's own goal/card rows, a ledger query.
@@ -744,14 +744,6 @@ suites = [
   "test_lineup_fuzz.gd",
 ]
 
-# The matchday-pick calibration (#933): how often an absence moves a side off its
-# preferred shape, bucketed by stubbornness. Its own domain, kept out of the
-# merge gate like the other seeded corpora.
-[domains.lineup_calibration]
-suites = [
-  "test_lineup_calibration.gd",
-]
-
 # The season-geometry constraint domain (#672): the membership, European access,
 # pyramid balance and cup pool oracle, its plants and the registry. Its own
 # domain so an oracle edit never drags the whole league group into tier 1.
@@ -856,14 +848,6 @@ suites = [
   "test_season_availability.gd",
 ]
 
-# The availability Tier B fuzz (#670): a seeded corpus of injury and ban masks
-# proves the scoping, the body-wide injury and the OUT parity. Its own domain so
-# a fuzz edit never enters the merge gate.
-[domains.availability_fuzz]
-suites = [
-  "test_availability_fuzz.gd",
-]
-
 # The match-report constraint domain (#690/#691/#692): the AUTO report oracle,
 # its plants, the registry and the report builder's own rules. Its own domain so
 # a report edit never drags the whole league group into tier 1.
@@ -878,13 +862,6 @@ suites = [
   # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
   "test_fixture_calendar.gd",
   "test_fixtures_constraints.gd",
-]
-
-# The match-report Tier B fuzz (#690/#691): extra-time minutes, seeded replay and
-# the exit collapse. Its own domain so a fuzz edit never enters the merge gate.
-[domains.match_report_fuzz]
-suites = [
-  "test_match_report_fuzz.gd",
 ]
 
 # Per-goal clip packs (#781): the pack, the vignette, the store and the replay
@@ -1188,7 +1165,7 @@ suites = [
   "test_cup_season.gd",
   "test_league_cup_ui.gd",
   # A cup night's book: appearances, cards and knocks on the auto path.
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   # Multi-season (#440): the season-scoped schema, the one settle step, the
   # rollover, the archives and the podium's NEW SEASON door.
   "test_season_rollover.gd",
@@ -1211,7 +1188,7 @@ suites = [
 # draw and Europe suites only, inside the tier-1 budget.
 [domains.uefa_knockout]
 suites = [
-  "test_uefa_knockout_draw.gd",
+  "test_cup_season.gd",
 ]
 
 # Europe's own destination (#437): the hub read models, the two sheets and the
@@ -1244,7 +1221,7 @@ suites = [
 suites = [
   "test_pl_seed.gd",
   "test_pl_stats.gd",
-  "test_pl_competitions.gd",
+  "test_pl_stats.gd",
   "test_team_data.gd",
   "test_managers.gd",
   "test_poisson_model.gd",
@@ -1279,7 +1256,7 @@ suites = [
 # engine, availability and the report's highlights are the readers.
 [domains.cup_settle]
 suites = [
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   "test_cup_season.gd",
   "test_league_cups.gd",
   "test_season_availability.gd",
@@ -1321,7 +1298,7 @@ suites = [
   # The club page reads the season ahead: results and the fixtures still to come.
   "test_wiki_upcoming.gd",
   # The league index and the per-competition hubs (#190).
-  "test_pl_competitions.gd",
+  "test_pl_stats.gd",
   # The player page reads his season match by match (DR-20261127-10).
   "test_wiki_player_log.gd",
   # The Simplified / Full attribute sheet and the shared view preference (#411).
@@ -1424,7 +1401,7 @@ suites = [
 suites = [
   "test_goal_highlights.gd",
   "test_match_laws.gd",
-  "test_match_report_fuzz.gd",
+  "test_match_report_constraints.gd",
 ]
 
 # The roundup's line formatter (#935): the result lines, the wiki text and the
@@ -1443,7 +1420,7 @@ suites = [
 suites = [
   "test_cup_season.gd",
   "test_cup_tied.gd",
-  "test_cup_tied_fuzz.gd",
+  "test_cup_tied.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
   "test_league_season.gd",
@@ -1459,7 +1436,7 @@ suites = [
 [domains.cup_tied_core]
 suites = [
   "test_cup_tied.gd",
-  "test_cup_tied_fuzz.gd",
+  "test_cup_tied.gd",
   "test_market_move.gd",
   "test_market_constraints.gd",
   "test_squad_list.gd",
@@ -1616,7 +1593,7 @@ domain = "jobs_rail"
 # goal-clip pack across the tier-1 wall (the clip path does not read the seat).
 [domains.jobs_season_sim]
 suites = [
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   "test_league_season.gd",
   "test_league_rules.gd",
   "test_jobs.gd",
@@ -2142,7 +2119,7 @@ domain = "knockout_constraints"
 suites = [
   "test_league_rules.gd",
   "test_league_season.gd",
-  "test_cup_settle.gd",
+  "test_cup_season.gd",
   "test_goal_highlights.gd",
 ]
 
@@ -3172,10 +3149,6 @@ domain = "europe"
 # catch-all so a draw edit stays on the small draw/Europe suites.
 [[rules]]
 match = "scripts/sim/league/league_uefa_knockout.gd*"
-domain = "uefa_knockout"
-
-[[rules]]
-match = "tests/test_uefa_knockout_draw.gd*"
 domain = "uefa_knockout"
 
 # The planner's suggested watches read the table and flag fixtures.
@@ -4358,10 +4331,6 @@ match = "tests/test_availability_constraints.gd*"
 domain = "availability_constraints"
 
 [[rules]]
-match = "tests/test_availability_fuzz.gd*"
-domain = "availability_fuzz"
-
-[[rules]]
 match = "data/availability_constraints.json"
 domain = "availability_constraints"
 
@@ -4397,10 +4366,6 @@ domain = "match_report_constraints"
 [[rules]]
 match = "tests/test_match_report_constraints.gd*"
 domain = "match_report_constraints"
-
-[[rules]]
-match = "tests/test_match_report_fuzz.gd*"
-domain = "match_report_fuzz"
 
 [[rules]]
 match = "data/match_report_constraints.json"
