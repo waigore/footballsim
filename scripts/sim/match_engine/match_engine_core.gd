@@ -162,6 +162,7 @@ var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
 var shape_pass: Dictionary = {}
+var pressing: Array = [{"id": -1, "since": -1.0}, {"id": -1, "since": -1.0}]
 var stoppage_seq := 0
 
 var clock = 0.0

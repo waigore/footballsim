@@ -109,3 +109,27 @@ const OPEN_AHEAD_MAX := 36.0
 const CROWD_RADIUS := 2.5
 const CROWD_NEAR := 12.0
 const CROWD_HARD_CAP := 0.15
+
+const MID_GAP_MID := 11.5
+const MID_GAP_LOW := 8.0
+const MID_GAP_HIGH := 12.5
+const MID_GAP_ROLE_SLACK := 2.5
+const FRONT_GAP_MID := 12.0
+const FRONT_GAP_LOW := 9.0
+const FRONT_GAP_HIGH := 13.0
+const FRONT_GAP_ROLE_SLACK := 3.0
+const LOW_BLOCK_DEPTH := 35.0
+const HIGH_BLOCK_DEPTH := 70.0
+const BLOCK_LATERAL_SHIFT := 0.42
+const BLOCK_OOP_WIDTH := 0.70
+const BLOCK_WEAK_TUCK := 0.12
+const WEAK_OFFSET_DROP := 2.0
+const BALL_SIDE_LIFT := 1.5
+const BACK_CURVE := 2.2
+
+const PRESS_HYSTERESIS_HOLD := 0.6
+const PRESS_HYSTERESIS_EDGE := 1.5
+const PRESS_SWITCH_MIN := 1.2
+
+const LINE_CLUSTER_GAP := 0.11
+const WINGBACK_FORMATIONS := ["3-5-2", "3-4-3", "3-4-2-1", "3-4-1-2"]
