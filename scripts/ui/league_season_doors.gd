@@ -3,6 +3,23 @@ extends RefCounted
 
 
 static func press(screen: Object, id: String) -> bool:
+	if id.begins_with(LeagueHubFilters.ALL_CHIP):
+		if screen.mode != screen.MODE_HUB:
+			return false
+		var comp := id.substr(LeagueHubFilters.ALL_CHIP.length())
+		var filter: Dictionary = screen.state.hub_filter
+		filter["league"] = "" if str(filter.get("league", "")) == comp else comp
+		screen.state.hub_scroll = 0.0
+		screen.refresh()
+		return true
+	if id == LeagueHubFilters.INTEREST_CHIP:
+		if screen.mode != screen.MODE_HUB:
+			return false
+		var current: Dictionary = screen.state.hub_filter
+		current["interest"] = not bool(current.get("interest", false))
+		screen.state.hub_scroll = 0.0
+		screen.refresh()
+		return true
 	if id.begins_with("toggle:"):
 		toggle_fixture(screen, id.substr(7))
 		screen.refresh()

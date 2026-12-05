@@ -8,6 +8,8 @@ const CHIP_SIZE := 13
 var _ground: ColorRect = null
 var _ground_edge: ColorRect = null
 var _doors: Array = []
+var _band_root: Control = null
+var _band_doors: Array = []
 
 
 func _init() -> void:
@@ -17,6 +19,11 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_ground = _rect("Ground", Color(UiTheme.color(&"bg"), 0.96))
 	_ground_edge = _rect("GroundEdge", _band_edge())
+	_band_root = Control.new()
+	_band_root.name = "Band"
+	_band_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_band_root.clip_contents = true
+	add_child(_band_root)
 
 
 func settle(items: Array, vp: Vector2) -> void:
@@ -33,16 +40,39 @@ func settle(items: Array, vp: Vector2) -> void:
 	_ground_edge.visible = ground.size.y > 0.0
 	_ground_edge.position = ground.position
 	_ground_edge.size = Vector2(ground.size.x, 1.0)
-	var used := 0
+	var view := Rect2()
 	for item in items:
-		_door_at(used, item["rect"] as Rect2, item)
+		if item.get("view") is Rect2:
+			view = item["view"]
+			break
+	_band_root.position = view.position
+	_band_root.size = view.size
+	_band_root.visible = view.size.x > 0.0 and view.size.y > 0.0
+	var used := 0
+	var band_used := 0
+	for item in items:
+		var rect: Rect2 = item["rect"]
+		if bool(item.get("in_band", false)):
+			_band_door_at(band_used, Rect2(rect.position - view.position, rect.size), item)
+			band_used += 1
+			continue
+		_door_at(used, rect, item)
 		used += 1
 	for i in range(used, _doors.size()):
 		(_doors[i] as Control).visible = false
+	for i in range(band_used, _band_doors.size()):
+		(_band_doors[i] as Control).visible = false
 
 
 func _door_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := _door(index)
+	_paint(_door(index), rect, item)
+
+
+func _band_door_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	_paint(_band_door(index), rect, item)
+
+
+func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	var label := panel.get_node("Text") as Label
@@ -107,16 +137,24 @@ func _paint_button(panel: Panel, rect: Rect2, item: Dictionary, label: Label) ->
 
 
 func _door(index: int) -> Panel:
-	while _doors.size() <= index:
+	return _pool(_doors, self, index)
+
+
+func _band_door(index: int) -> Panel:
+	return _pool(_band_doors, _band_root, index)
+
+
+func _pool(pool: Array, parent: Node, index: int) -> Panel:
+	while pool.size() <= index:
 		var panel := Panel.new()
-		panel.name = "Door%d" % _doors.size()
+		panel.name = "Door%d" % pool.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(panel, "Text", ChromeDensity.read_size(BUTTON_SIZE), true,
 			UiTheme.color(&"text"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(panel)
-		_doors.append(panel)
-	return _doors[index] as Panel
+		parent.add_child(panel)
+		pool.append(panel)
+	return pool[index] as Panel
 
 
 func _rect(node_name: String, colour: Color) -> ColorRect:

@@ -23,6 +23,9 @@ var plan := LeaguePlanSheet.new()
 
 var strip := PlanRowStrip.new()
 
+var filter_band := Rect2()
+var filter_max := 0.0
+
 
 func _init() -> void:
 
@@ -80,18 +83,33 @@ func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary
 	return {"left": 24.0, "right": vp.x - 24.0, "top": top + drop, "chrome_top": top,
 		"suggest_h": suggest_h}
 
+
 func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var touch := bool(state.get("touch", false))
 	var can_suggest := bool(state.get("can_suggest", false))
+	var full_plan: Array = state.get("plan", [])
+	var flags := LeagueHubFilters.flags(state, full_plan)
+	var built: Dictionary = LeagueHubFilters.strip(vp, flags, full_plan, touch, HEADER,
+		float(state.get("hub_scroll", 0.0)))
+	var chips: Array = built.get("items", [])
+	var shown: Array = LeagueHubFilters.shown(full_plan, flags)
+	var filtered := LeagueHubFilters.filtered(flags) and not full_plan.is_empty()
+	var offset: float = LeagueHubFilters.strip_height(touch) if not chips.is_empty() else 0.0
+	filter_band = built.get("view", Rect2()) if not chips.is_empty() else Rect2()
+	filter_max = float(built.get("max_scroll", 0.0))
+	var content_top: float = HEADER + offset
+	var summary_h := 16.0 if filtered else 0.0
 	var lane := _plan_lane(vp, touch, can_suggest)
-	var top := float(lane["chrome_top"])
-	var interest := interest_view(state)
-	var items: Array = LeaguePlanSheet.layout(state.get("plan", []), interest,
-		float(lane["left"]), float(lane["right"]), float(lane["top"]), touch, vp)
+	var rows_top: float = content_top + (float(lane["top"]) - HEADER) + summary_h
+	var items: Array = []
+	items.append_array(chips)
+	items.append_array(LeaguePlanSheet.layout(shown, interest_view(state),
+		float(lane["left"]), float(lane["right"]), rows_top, touch, vp))
 	if can_suggest:
 		var left_w: float = float(lane["right"]) - 24.0
+		var suggest_y: float = content_top + (float(lane["chrome_top"]) - HEADER) + 2.0
 		items.append({"id": "suggest", "kind": "chip", "label": "SUGGEST WATCHES",
-			"rect": Rect2(24.0 + left_w - 150.0, top + 2.0, 150.0, float(lane["suggest_h"]))})
+			"rect": Rect2(24.0 + left_w - 150.0, suggest_y, 150.0, float(lane["suggest_h"]))})
 
 
 	items.append(LeagueExtra.back_item(touch))
@@ -100,11 +118,16 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var hint := body_hint(state)
 	if hint != "":
 		items.append({"id": "", "kind": "hint", "label": hint,
-			"rect": Rect2(24.0, HEADER + 4.0, vp.x - 48.0, 16.0)})
-	if (state.get("plan", []) as Array).is_empty():
-		items.append({"id": "", "kind": "empty",
-			"label": "No fixtures on this day — CONTINUE moves the clock.",
-			"rect": Rect2(24.0, HEADER + 30.0, vp.x - 48.0, 18.0)})
+			"rect": Rect2(24.0, content_top + 4.0, vp.x - 48.0, 16.0)})
+	if filtered:
+		items.append({"id": "", "kind": "hint",
+			"label": LeagueHubFilters.summary(shown.size(), full_plan.size()),
+			"rect": Rect2(24.0, content_top + 20.0, vp.x - 48.0, 14.0)})
+	if shown.is_empty():
+		var label := "No fixtures match these filters." if not full_plan.is_empty() \
+			else "No fixtures on this day — CONTINUE moves the clock."
+		items.append({"id": "", "kind": "empty", "label": label,
+			"rect": Rect2(24.0, rows_top, vp.x - 48.0, 18.0)})
 	return items
 
 

@@ -12,34 +12,25 @@ const TAP_POSE_MIN_H := 340.0
 const PICKER_CHIP_GAP := 8.0
 const PICKER_KEY_CHIPS := 18
 
+const NARROW_LABELS := {
+	"PL": "PL", "CH": "CHAMP", "L1": "L1", "L2": "L2", "NL": "NL",
+	"LL": "LL", "BL": "BL", "BL2": "2.BL", "FAC": "FAC", "EFLC": "EFLC",
+	"CS": "CS", "CDR": "CDR", "SCE": "SCE", "DFBP": "DFBP", "DFLS": "DFLS",
+	"SA": "SA", "SB": "SB", "UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
+	"CI": "CI", "SCI": "SCI", "LL2": "LL2", "ER": "ER", "ED": "ED",
+	"KNVB": "KNVB", "JCS": "JCS", "BSA": "BSA", "BSB": "BSB",
+	"APD": "APD", "APN": "APN", "LIB": "LIB", "SUD": "SUD", "REC": "REC",
+	"CDB": "CDB", "SCB": "SCB", "CAR": "CAR", "SCA": "SCA",
+}
+
 
 static func competition_chip_label(row: Dictionary, width: float) -> String:
 	var name := str(row.get("short_name", row.get("name", "")))
 	if width >= 100.0 or name.length() <= 5:
 		return name
-	match str(row.get("id", "")):
-		"BL":
-			return "BL"
-		"BL2":
-			return "2.BL"
-		"SA":
-			return "SA"
-		"SB":
-			return "SB"
-		"PL":
-			return "PL"
-		"LL":
-			return "LL"
-		"LL2":
-			return "LL2"
-		"CH":
-			return "CHAMP"
-		"L1":
-			return "L1"
-		"L2":
-			return "L2"
-		"NL":
-			return "NL"
+	var narrow := str(NARROW_LABELS.get(str(row.get("id", "")), ""))
+	if narrow != "":
+		return narrow
 	return name.substr(0, 5)
 
 

@@ -48,8 +48,29 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if screen.pinned != null and screen.pinned.list_open():
 		screen.pinned.scroll_list(delta)
 		return
+	if _hub_strip_scroll(delta, dx):
+		return
 	if screen.body != null:
 		screen.body.pan_by(Vector2(dx, delta))
+
+
+func _hub_strip_scroll(delta: float, dx: float) -> bool:
+	if screen.mode != LeagueScreen.MODE_HUB or screen.hub == null:
+		return false
+	var max_scroll: float = screen.hub.filter_max
+	if max_scroll <= 0.0:
+		return false
+	if not screen.hub.filter_band.has_point(screen.drag_from):
+		return false
+	var step: float = dx if not is_zero_approx(dx) else delta
+	if is_zero_approx(step):
+		return false
+	var at: float = clampf(float(screen.state.hub_scroll) + step, 0.0, max_scroll)
+	if is_equal_approx(at, float(screen.state.hub_scroll)):
+		return true
+	screen.state.hub_scroll = at
+	screen.refresh()
+	return true
 
 
 func has_clip(index: int) -> bool:

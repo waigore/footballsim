@@ -54,6 +54,8 @@ var ui_scale := 1.0
 var touch := false
 var mouse := Vector2(-1000, -1000)
 
+var drag_from := Vector2(-10000, -10000)
+
 var holding := false
 
 var clip_loading := false
