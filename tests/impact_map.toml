@@ -149,9 +149,11 @@ suites = [
 [domains.live_attrs]
 suites = [
   "test_live_attrs.gd",
+  "test_live_attrs_constraints.gd",
   "test_attributes.gd",
   "test_finishing.gd",
   "test_match_ai_choices.gd",
+  "test_constraint_registry.gd",
 ]
 
 # The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
@@ -4924,6 +4926,10 @@ domain = "match_engine"
 
 [[rules]]
 match = "scripts/sim/attrs/live_attrs.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/attr_live_constraints.gd*"
 domain = "live_attrs"
 
 [[rules]]

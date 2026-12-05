@@ -213,6 +213,8 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 	_fill_attr_cache(p)
 	p.stamina_start = clampf(_carried_condition(p.key), 0.25, 1.0)
 	p.stamina = p.stamina_start
+	if AttrLiveConstraints.enabled and not p.subs.is_empty():
+		AttrLiveConstraints.audit("blend", {"subs": p.subs, "face": p.attr, "has_subs": true})
 	return p
 
 

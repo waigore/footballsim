@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "plants": [
+  {
+   "name": "blend_drifts_from_the_sheet",
+   "expected": ["C-ATTR-01"],
+   "scope": "blend",
+   "overrides": {"live_override": {"sho": 61}}
+  },
+  {
+   "name": "fallback_ignores_the_stored_bar",
+   "expected": ["C-ATTR-01"],
+   "scope": "blend",
+   "overrides": {"has_subs": false, "stored": {"pac": 70, "sho": 70, "pas": 70,
+     "dri": 70, "def": 70, "phy": 70}, "live_override": {"pac": 62}}
+  },
+  {
+   "name": "bar_escapes_the_sheet_envelope",
+   "expected": ["C-ATTR-02"],
+   "scope": "bounds",
+   "overrides": {"live_override": {"phy": 99}}
+  },
+  {
+   "name": "specialist_leaves_the_band",
+   "expected": ["C-ATTR-03"],
+   "scope": "specialist",
+   "overrides": {"mult": 1.30}
+  },
+  {
+   "name": "specialist_ignores_the_mean",
+   "expected": ["C-ATTR-03"],
+   "scope": "specialist",
+   "overrides": {"shooter": 70.0, "mean": 70.0, "mult": 1.05}
+  },
+  {
+   "name": "long_chance_reads_the_wrong_blend",
+   "expected": ["C-ATTR-04"],
+   "scope": "gate",
+   "overrides": {"dist": 18.0, "skill": 55.0}
+  },
+  {
+   "name": "control_clean_sheet",
+   "expected": ["C-ATTR-01"],
+   "scope": "blend",
+   "miss": true,
+   "overrides": {}
+  }
+ ]
+}

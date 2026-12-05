@@ -14,6 +14,7 @@ func test_every_family_shares_one_count() -> void:
 		"lineup": 11, "market": 70, "match_clock": 4, "match_phase": 21,
 		"match_report": 28, "rollover": 2, "season_geometry": 8, "substitutions": 7,
 		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 9, "match_shape": 5,
+		"live_attrs": 4,
 	}
 	for slug in expected:
 		var counts := ConstraintRegistry.counts(str(slug))
