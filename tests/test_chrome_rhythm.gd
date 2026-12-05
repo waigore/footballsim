@@ -207,7 +207,7 @@ func test_a_competition_head_keeps_its_rule_clear_of_its_text() -> void:
 func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 	var sheet := LeagueSystemSheet.new()
 	var bold := _bold()
-	var view := {"naming": false, "save_name": "", "advance_mode": "fixture_days",
+	var view := {"naming": false, "save_name": "",
 		"name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
 	for vp in VIEWPORTS:
 		var items: Array = sheet.layout(vp, view)
@@ -215,7 +215,7 @@ func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 		for item in items:
 			if str(item.get("kind", "")) == "row":
 				rows.append(item["rect"])
-		assert_gte(rows.size(), 6, "the System sheet lost an action at %s" % vp)
+		assert_gte(rows.size(), 5, "the System sheet lost an action at %s" % vp)
 		var shown := 0
 		for i in range(sheet.board._rows.size()):
 			var panel := sheet.board._rows[i] as Panel
