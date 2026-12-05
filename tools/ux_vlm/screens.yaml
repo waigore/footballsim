@@ -153,6 +153,7 @@ screens:
   - scripts/ui/league_panel_doors.gd
   - scripts/ui/league_panel_view.gd
   - scripts/ui/league_sheet.gd
+  - scripts/ui/league_hub_filters.gd
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
