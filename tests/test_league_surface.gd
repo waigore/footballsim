@@ -26,7 +26,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("Doors Season", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("Doors Season", "generated", "", SEED)
 	assert_not_null(built, "the league surface pristine was not created")
 	slug = built.save.slug
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
@@ -183,7 +183,7 @@ func test_enter_continues_the_hub_and_escape_walks_it_back() -> void:
 
 func test_the_wizard_and_the_report_take_their_own_keys() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
-	screen.state.wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days", "error": ""}
+	screen.state.wizard = {"name": "", "calendar_mode": "generated", "error": ""}
 	assert_true(screen.key(KEY_A), "the wizard did not take a letter")
 	assert_eq(str(screen.state.wizard["name"]), "A", "the typed letter did not reach the name")
 	screen.mode = LeagueScreen.MODE_REPORT
@@ -235,8 +235,6 @@ func test_the_simple_doors_reach_the_surface_and_the_season() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a repaint door changed the pose")
 	screen.click("mode:real")
 	assert_eq(str(screen.state.wizard["calendar_mode"]), "real", "a wizard choice was not taken")
-	screen.click("adv:every_day")
-	assert_eq(str(screen.state.wizard["advance_mode"]), "every_day", "an advance choice was not taken")
 	_reset_club_requested()
 
 func test_continue_settles_a_day_and_opens_the_roundup() -> void:
@@ -419,13 +417,10 @@ func test_each_domain_door_claims_only_its_own_prefixes() -> void:
 
 func test_the_wizard_and_season_doors_take_their_own_prefixes() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
-	screen.state.wizard = {"name": "", "calendar_mode": "fixture_days", "advance_mode": "fixture_days",
-		"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "",
+	screen.state.wizard = {"name": "", "calendar_mode": "fixture_days", "competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "",
 		"cups_off": [], "uefa": true, "error": ""}
 	assert_true(LeagueWizardActions.press(screen, "mode:calendar_days"), "the wizard mode chip was not claimed")
 	assert_eq(str(screen.state.wizard["calendar_mode"]), "calendar_days", "the calendar mode did not change")
-	assert_true(LeagueWizardActions.press(screen, "adv:calendar_days"), "the wizard advance chip was not claimed")
-	assert_eq(str(screen.state.wizard["advance_mode"]), "calendar_days", "the advance mode did not change")
 	screen.state.wizard["floors"] = {"England": "PL"}
 	screen.state.wizard["floor_open"] = ""
 	screen.state.wizard["cups_off"] = []

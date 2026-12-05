@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "step_skips_a_day",
+      "expected": ["C-ADV-01"],
+      "scope": "step",
+      "alloy": {"broken": "step_skips"}
+    },
+    {
+      "name": "target_is_missed",
+      "expected": ["C-ADV-02"],
+      "scope": "to_date",
+      "alloy": {"broken": "target_missed"}
+    },
+    {
+      "name": "target_day_is_played",
+      "expected": ["C-ADV-03"],
+      "scope": "to_date",
+      "alloy": {"broken": "target_played"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-ADV-01"],
+      "scope": "step",
+      "miss": true,
+      "sql": [
+        "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
+      ]
+    }
+  ]
+}

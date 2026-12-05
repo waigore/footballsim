@@ -22,7 +22,6 @@ static func view(screen) -> Dictionary:
 		"status": str(screen.state.sys["status"]), "error": str(screen.state.sys["error"]),
 		"naming": bool(screen.state.sys["naming"]), "save_name": str(screen.state.sys["name"]),
 		"name": str(state.get("name", "")), "date": str(state.get("date", "")),
-		"advance_mode": str(state.get("advance_mode", "fixture_days")),
 
 		"focus": str(screen.focus.kind),
 
@@ -64,8 +63,6 @@ static func act(screen, id: String) -> void:
 			screen.mode = LeagueScreen.MODE_LOAD
 			screen.state.saves = LeagueSaveCatalog.list()
 			screen.refresh()
-		"sys:advance":
-			toggle_advance(screen)
 		"sys:menu":
 			leave(screen)
 		"sys:quit":
@@ -123,18 +120,6 @@ static func save_as(screen) -> void:
 	screen.state.sys["status"] = "SAVED AS %s" % typed.to_upper()
 	screen.refresh()
 
-
-static func toggle_advance(screen) -> void:
-	if screen.season == null:
-		refuse(screen, "No season is open.")
-		return
-	var next := "every_day" if screen.season.save.advance_mode() == "fixture_days" else "fixture_days"
-	if not screen.season.set_advance_mode(next):
-		refuse(screen, "That change could not be saved.")
-		return
-	screen.state.sys["error"] = ""
-	screen.state.sys["status"] = "ADVANCE: %s" % ("EVERY DAY" if next == "every_day" else "FIXTURE DAYS")
-	screen.refresh()
 
 static func refuse(screen, reason: String) -> void:
 	screen.state.sys["status"] = ""

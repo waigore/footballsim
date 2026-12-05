@@ -48,6 +48,19 @@ const MARK_REACH := MatchMovementParams.MARK_REACH
 const MARK_HALF_CONST := MatchMovementParams.MARK_HALF_CONST
 const MARK_HALF_AXIS := MatchMovementParams.MARK_HALF_AXIS
 
+const LINE_CLUSTER_GAP := MatchMovementParams.LINE_CLUSTER_GAP
+const LOW_BLOCK_DEPTH := MatchMovementParams.LOW_BLOCK_DEPTH
+const HIGH_BLOCK_DEPTH := MatchMovementParams.HIGH_BLOCK_DEPTH
+const MID_GAP_LOW := MatchMovementParams.MID_GAP_LOW
+const MID_GAP_HIGH := MatchMovementParams.MID_GAP_HIGH
+const FRONT_GAP_LOW := MatchMovementParams.FRONT_GAP_LOW
+const FRONT_GAP_HIGH := MatchMovementParams.FRONT_GAP_HIGH
+const BLOCK_LATERAL_SHIFT := MatchMovementParams.BLOCK_LATERAL_SHIFT
+const BLOCK_OOP_WIDTH := MatchMovementParams.BLOCK_OOP_WIDTH
+const BLOCK_WEAK_TUCK := MatchMovementParams.BLOCK_WEAK_TUCK
+const WEAK_OFFSET_DROP := MatchMovementParams.WEAK_OFFSET_DROP
+const BALL_SIDE_LIFT := MatchMovementParams.BALL_SIDE_LIFT
+
 const CENTRE_BACKS := ["CB", "RCB", "LCB"]
 
 
@@ -100,9 +113,76 @@ static func plan(engine: RefCounted, t: int) -> Dictionary:
 		count += 1
 	if count > 0:
 		mean_x /= float(count)
-	return {"held": held_depth(style, ball_depth), "mean_base_x": mean_x,
+	var held := held_depth(style, ball_depth)
+	return {"held": held, "mean_base_x": mean_x,
 		"travel": press_travel(style), "ball_depth": ball_depth,
-		"in_box": in_box(engine, t, engine.ball.pos)}
+		"in_box": in_box(engine, t, engine.ball.pos),
+		"line_of": formation_lines(engine, t),
+		"depths": block_depths(ball_depth, held),
+		"ball_norm": engine.to_norm(t, engine.ball.pos)}
+
+
+static func formation_lines(engine: RefCounted, t: int) -> Dictionary:
+	var rows: Array = []
+	for p in engine.players:
+		if p.team != t or p.sent_off or p.is_gk:
+			continue
+		rows.append([float(p.base.x), int(p.id)])
+	rows.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	var groups: Array = []
+	var current: Array = []
+	for raw in rows:
+		var row: Array = raw
+		if current.is_empty() \
+				or float(row[0]) - float((current[current.size() - 1] as Array)[0]) <= LINE_CLUSTER_GAP:
+			current.append(row)
+			continue
+		groups.append(current)
+		current = [row]
+	if not current.is_empty():
+		groups.append(current)
+	var line_of: Dictionary = {}
+	var last: int = groups.size() - 1
+	for index in groups.size():
+		var line: int = 0
+		if last == 1:
+			line = index
+		elif index > 0:
+			line = 2 if index >= last else 1
+		for raw in groups[index]:
+			line_of[int((raw as Array)[1])] = line
+	return line_of
+
+
+static func block_depths(ball_depth: float, held: float) -> Array:
+	var phase: float = clampf((ball_depth - LOW_BLOCK_DEPTH)
+		/ (HIGH_BLOCK_DEPTH - LOW_BLOCK_DEPTH), 0.0, 1.0)
+	var mid_gap: float = lerpf(MID_GAP_LOW, MID_GAP_HIGH, phase)
+	var front_gap: float = lerpf(FRONT_GAP_LOW, FRONT_GAP_HIGH, phase)
+	var mid: float = held + mid_gap
+	return [held, mid, mid + front_gap]
+
+
+static func block_target(engine: RefCounted, p: Variant, plan: Dictionary) -> Vector2:
+	var line_of: Dictionary = plan.get("line_of", {})
+	var depths: Array = plan.get("depths", [])
+	var bn: Vector2 = plan.get("ball_norm", Vector2(0.5, 0.5))
+	var idx: int = clampi(int(line_of.get(int(p.id), 1)), 0, depths.size() - 1)
+	var depth: float = float(depths[idx])
+	var off: float = float(p.base.y) - 0.5
+	var ball_side: float = signf(bn.y - 0.5)
+	var side: float = signf(off)
+	var width: float = BLOCK_OOP_WIDTH
+	if side != 0.0 and side != ball_side:
+		width *= 1.0 - BLOCK_WEAK_TUCK
+	var y: float = 0.5 + off * width + (bn.y - 0.5) * BLOCK_LATERAL_SHIFT
+	if absf(off) > 0.12:
+		if side == ball_side:
+			depth += BALL_SIDE_LIFT
+		else:
+			depth -= WEAK_OFFSET_DROP
+	return engine.to_world(p.team,
+		Vector2(clampf(depth / engine.L, 0.035, 0.96), clampf(y, 0.04, 0.96)))
 
 
 static func is_centre_back(p: Variant) -> bool:
@@ -128,6 +208,8 @@ func shape(p: Variant, fallback: Vector2, plan_in: Dictionary = {}) -> Vector2:
 	if threat != null and threat != carrier \
 			and (is_back or is_holder or p.role in ["RM", "LM", "CM"]):
 		target = _mark(p, threat, own, target, plan, in_box)
+	else:
+		target = MatchAIDefence.block_target(e, p, plan)
 	if is_back and not in_box:
 		target = _hold_line(p, target, plan)
 	if in_box:

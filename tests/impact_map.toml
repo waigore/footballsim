@@ -246,13 +246,11 @@ suites = [
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
-  "test_fixture_scheduler.gd",
-  "test_fixtures_constraints.gd",
-  "test_fixture_calendar.gd",
   "test_multi_league.gd",
   "test_league_busy.gd",
-  "test_league_chunked_work.gd",
-  "test_season_availability.gd",
+  "test_league_advance_date.gd",
+  "test_season_advance_constraints.gd",
+  "test_season_advance_fuzz.gd",
 ]
 
 # The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and
@@ -550,6 +548,7 @@ suites = [
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
   "test_engine_rules.gd",
+  "test_match_oop_block.gd",
 ]
 
 # The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
@@ -567,6 +566,26 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
+]
+
+# The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
+# weak-side tuck, press hysteresis and the 3-back wing-back exemption.
+[domains.match_oop_block]
+suites = [
+  "test_match_oop_block.gd",
+  "test_match_movement_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_tactics.gd",
+]
+
+# The in-possession positional play and typed runs (#1152): commits, cancels,
+# cooldowns, the rest-defence shelf and the pass-to-runner lead.
+[domains.match_ai_runs]
+suites = [
+  "test_match_ai_runs.gd",
+  "test_match_ai_choices.gd",
+  "test_match_movement_constraints.gd",
+  "test_match_oop_block.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
@@ -1476,6 +1495,80 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
+# Babysit #1168: first-match peels so advance-to-date stays on the clock set
+# ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
+[[rules]]
+match = "tests/support/season_mint.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/state/league_ui_state.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save_meta.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_wizard_actions.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "tools/constraints_registry.py"
+domain = "season_clock"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "goal_credit"
@@ -1760,6 +1853,12 @@ domain = "jobs_bridge"
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "jobs_bridge"
+
+# Babysit #1168: advance-mode meta drop on save boot rides the clock set, not
+# the twelve-suite jobs_bridge wall.
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "season_clock"
 
 [[rules]]
 match = "scripts/data/league_save_boot.gd*"
@@ -2716,6 +2815,10 @@ domain = "league_busy"
 match = "scripts/sim/league/league_season_advance.gd*"
 domain = "season_clock"
 
+[[rules]]
+match = "scripts/sim/league/season_advance_constraints.gd*"
+domain = "season_clock"
+
 # The Continue door hands its advance job to the gate (#875). Kept off the broad
 # league catch-all (42 suites) so a door edit rides the gate suites inside the
 # tier-1 5 min budget, exactly as #889 did for the gate itself.
@@ -2988,7 +3091,13 @@ domain = "match_engine"
 # and the keeper's line. All read by the shape pass the tactics suite pins.
 [[rules]]
 match = "scripts/sim/match/match_ai_attack.gd*"
-domain = "match_engine"
+domain = "match_ai_runs"
+
+# The typed attacking runs (#1152): the commit/cancel lifecycle, the budget and
+# the carry-forward pass-to-runner lead.
+[[rules]]
+match = "scripts/sim/match/match_ai_runs.gd*"
+domain = "match_ai_runs"
 
 # The held-line block, its press and cover (#1033): the shape domain's own
 # oracle and fuzz ride these three modules, ahead of the match_engine wildcard.

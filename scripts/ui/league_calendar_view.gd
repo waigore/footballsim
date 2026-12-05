@@ -61,13 +61,30 @@ static func grid_top(touch: bool, filters: bool = false) -> float:
 	return out
 
 
-static func month_door_rects(vp: Vector2, touch: bool) -> Array:
+static func can_advance(state: Dictionary, chosen: String, season: LeagueSeason) -> bool:
+	if season == null or season.save == null or season.finishing:
+		return false
+	if str(state.get("status", "")) == "complete":
+		return false
+	if int(state.get("total", 0)) - int(state.get("played", 0)) <= 0:
+		return false
+	var current := str(state.get("date", ""))
+	return chosen != "" and current != "" and chosen > current
+
+
+static func primary_shift(vp: Vector2, view: Dictionary) -> float:
+	if not bool(view.get("can_advance", false)):
+		return 0.0
+	return LeagueExtra.primary_width(vp, 140.0, bool(view.get("touch", false))) + 8.0
+
+
+static func month_door_rects(vp: Vector2, touch: bool, shift: float = 0.0) -> Array:
 	if touch:
 		var w: float = UiChrome.TAP_H
-		return [Rect2(vp.x - 24.0 - w * 2.0 - 8.0, HEADER + 4.0, w, w),
-			Rect2(vp.x - 24.0 - w, HEADER + 4.0, w, w)]
-	return [Rect2(vp.x - 24.0 - 132.0, HEADER + 8.0, 28.0, 24.0),
-		Rect2(vp.x - 24.0 - 28.0, HEADER + 8.0, 28.0, 24.0)]
+		return [Rect2(vp.x - 24.0 - shift - w * 2.0 - 8.0, HEADER + 4.0, w, w),
+			Rect2(vp.x - 24.0 - shift - w, HEADER + 4.0, w, w)]
+	return [Rect2(vp.x - 24.0 - shift - 132.0, HEADER + 8.0, 28.0, 24.0),
+		Rect2(vp.x - 24.0 - shift - 28.0, HEADER + 8.0, 28.0, 24.0)]
 
 var hints := DateHints.new()
 
@@ -84,7 +101,8 @@ static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dic
 	var bold: Font = fonts["bold"]
 	var label: String = LeagueMonth.label(str(view.get("month", "")))
 	var left: float = 24.0 + UiChrome.text_width(bold, label, 13) + 12.0
-	var right: float = month_door_rects(vp, bool(view.get("touch", false)))[0].position.x - 12.0
+	var right: float = month_door_rects(vp, bool(view.get("touch", false)),
+		primary_shift(vp, view))[0].position.x - 12.0
 	var room: float = right - left
 	for text in [_legend_text(view), LEGEND_SHORT]:
 		var width: float = UiChrome.text_width(bold, str(text), LEGEND_SIZE)
@@ -172,9 +190,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			tallest = 0.0
 	if col > 0:
 		y = row_top + tallest + 2.0
-	var doors := month_door_rects(vp, touch)
+	var doors := month_door_rects(vp, touch, primary_shift(vp, view))
 	items.append({"id": "month:-1", "kind": "chip", "label": "<", "pinned": true, "rect": doors[0]})
 	items.append({"id": "month:1", "kind": "chip", "label": ">", "pinned": true, "rect": doors[1]})
+	if bool(view.get("can_advance", false)):
+		items.append({"id": LeagueBusy.ADVANCE, "kind": "button", "label": "ADVANCE TO DATE",
+			"primary": true, "pinned": true,
+			"rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	items.append(LeagueExtra.back_item(touch))
 	settle(items)
 	return items
@@ -202,8 +224,15 @@ func calendar_layer() -> Control:
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "CALENDAR", "", 0.0, true,
-		bool(view.get("touch", false)))
+	var target := str(view.get("advance_target", ""))
+	var caption := str(view.get("advance_notice", ""))
+	if target != "":
+		caption = "ADVANCING TO %s" % FixtureCalendar.day_label(target)
+	var touch := bool(view.get("touch", false))
+	var right := 0.0
+	if bool(view.get("can_advance", false)) or target != "":
+		right = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
+	LeagueExtra.header(c, vp, fonts, "CALENDAR", caption, right, true, touch)
 	UiChrome.text(c, Vector2(24.0, HEADER + 25.0), LeagueMonth.label(str(view.get("month", ""))),
 		13, UiChrome.C_TEXT, fonts["bold"])
 	var legend := legend_rect(vp, view, fonts)
