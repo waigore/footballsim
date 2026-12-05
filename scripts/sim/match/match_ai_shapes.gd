@@ -79,12 +79,12 @@ func _rest_target(p: Variant, ball: Variant, bt: int, plan: Dictionary = {}) -> 
 		var depth: float = MatchAIDefence.back_depth(style, float(plan.get("ball_depth", 0.0)),
 			b.x, float(plan.get("mean_base_x", b.x)))
 		var back_y: float = 0.5 + (b.y - 0.5) * 0.78
-		back_y -= (bn.y - 0.5) * 0.10
+		back_y += (bn.y - 0.5) * 0.10
 		return e.to_world(p.team,
 			Vector2(clampf(depth / e.L, 0.035, 0.96), clampf(back_y, 0.035, 0.965)))
 	var line: float = style["line"]
-	var back_x: float = b.x * 0.88 + 0.055 + bn.x * 0.30 - 0.12 - (line - 0.5) * 0.10
+	var back_x: float = b.x * 0.88 + 0.055 + bn.x * 0.30 - 0.12 + (line - 0.5) * 0.10
 	var back_y2: float = 0.5 + (b.y - 0.5) * 0.78
-	back_y2 -= (bn.y - 0.5) * 0.10
+	back_y2 += (bn.y - 0.5) * 0.10
 	return e.to_world(p.team,
 		Vector2(clampf(back_x, 0.035, 0.96), clampf(back_y2, 0.035, 0.965)))
