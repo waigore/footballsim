@@ -55,7 +55,6 @@ suites = [
   "test_italian_pyramid.gd",
   "test_dutch_pyramid.gd",
   "test_german_relegation.gd",
-  "test_german_season.gd",
   "test_season_rollover.gd",
   "test_season_geometry_constraints.gd",
   "test_constraint_registry.gd",
@@ -249,7 +248,6 @@ suites = [
   "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_advance_date.gd",
-  "test_season_advance_constraints.gd",
   "test_season_advance_fuzz.gd",
 ]
 
@@ -344,7 +342,6 @@ suites = [
   "test_league_cups.gd",
   "test_league_cup_ui.gd",
   "test_ui_cups.gd",
-  "test_cup_season.gd",
   "test_cup_season.gd",
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
@@ -618,16 +615,11 @@ suites = [
   "test_team_data.gd",
   "test_tactics.gd",
   "test_managers.gd",
-  # The competitions one database carries (#190): data reads and the pages
-  # that draw them, so it rides with the seed it proves.
-  "test_pl_stats.gd",
-  # The German pair's own season (#239): 18-club calendars start and advance.
-  "test_german_season.gd",
+  # The German pair's own season (#239) and its Relegation (#240): 18-club
+  # calendars start and advance, the tie, the bands and the membership swap.
+  "test_german_relegation.gd",
   # The player log reads the save's own goal/card rows, a ledger query.
   "test_wiki_player_log.gd",
-  # The Relegation and the membership swap (#240): the tie, the bands and the
-  # save's new tiers.
-  "test_german_relegation.gd",
   # The Italian pair (#420): the seed's Serie A and Serie B, their bands and the
   # season that promotes three and drops three.
   "test_italian_pyramid.gd",
@@ -1039,9 +1031,8 @@ suites = [
 [domains.save_layer]
 suites = [
   "test_league_save.gd",
-  "test_market_arrears.gd",
-  "test_season_rollover.gd",
   "test_market_finance.gd",
+  "test_season_rollover.gd",
   "test_market_amortisation.gd",
   "test_market_clearance.gd",
   "test_strongest_xi.gd",
@@ -1070,11 +1061,10 @@ suites = [
 [domains.market_registration]
 suites = [
   "test_market_registration.gd",
-  "test_market_arrears.gd",
+  "test_market_finance.gd",
   "test_market_move.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
-  "test_market_finance.gd",
   "test_market_windows.gd",
   "test_wiki_model.gd",
   "test_wiki_season.gd",
@@ -1087,7 +1077,6 @@ suites = [
 # commit edit does not drag the whole market surface into the tier-1 budget.
 [domains.market_arrears]
 suites = [
-  "test_market_arrears.gd",
   "test_market_finance.gd",
   "test_market_deals.gd",
   "test_market_registration.gd",
@@ -1102,7 +1091,6 @@ suites = [
 suites = [
   "test_market_ffp.gd",
   "test_market_finance.gd",
-  "test_market_arrears.gd",
   "test_market_deals.gd",
   "test_market_registration.gd",
   "test_market_windows.gd",
@@ -1171,9 +1159,8 @@ suites = [
   # The painted name fields and the keyboard they hand to the platform (#201).
   # Phone↔desktop league-panel intent parity (REQ-P5-07).
   "test_ux_parity.gd",
-  # The German pair starts and runs a season from the shipped seed (#239).
-  "test_german_season.gd",
-  # The Relegation, the bands and the membership swap (#240).
+  # The German pair starts and runs a season from the shipped seed (#239),
+  # and its Relegation, bands and membership swap (#240).
   "test_german_relegation.gd",
   # The English pyramid (#258/#259/#260): five linked tiers, the 2026/27
   # play-offs and the membership swap that follows them.
@@ -1193,7 +1180,6 @@ suites = [
   "test_cup_season.gd",
   "test_league_cup_ui.gd",
   # A cup night's book: appearances, cards and knocks on the auto path.
-  "test_cup_season.gd",
   # Multi-season (#440): the season-scoped schema, the one settle step, the
   # rollover, the archives and the podium's NEW SEASON door.
   "test_season_rollover.gd",
@@ -1236,7 +1222,6 @@ suites = [
 [domains.uefa_access]
 suites = [
   "test_uefa_live_access.gd",
-  "test_uefa_coefficients.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
   "test_constraint_registry.gd",
@@ -1247,7 +1232,6 @@ suites = [
 [domains.team_data]
 suites = [
   "test_pl_seed.gd",
-  "test_pl_stats.gd",
   "test_pl_stats.gd",
   "test_team_data.gd",
   "test_managers.gd",
@@ -1283,7 +1267,6 @@ suites = [
 # engine, availability and the report's highlights are the readers.
 [domains.cup_settle]
 suites = [
-  "test_cup_season.gd",
   "test_cup_season.gd",
   "test_league_cups.gd",
   "test_season_availability.gd",
@@ -1447,7 +1430,6 @@ suites = [
 suites = [
   "test_cup_season.gd",
   "test_cup_tied.gd",
-  "test_cup_tied.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
   "test_league_season.gd",
@@ -1463,7 +1445,6 @@ suites = [
 [domains.cup_tied_core]
 suites = [
   "test_cup_tied.gd",
-  "test_cup_tied.gd",
   "test_market_move.gd",
   "test_market_constraints.gd",
   "test_squad_list.gd",
@@ -1477,7 +1458,6 @@ suites = [
 suites = [
   "test_jobs.gd",
   "test_jobs_ui.gd",
-  "test_jobs_constraints.gd",
   "test_managers.gd",
   "test_rollover_constraints.gd",
 ]
@@ -1698,7 +1678,6 @@ suites = [
   "test_league_season.gd",
   "test_league_rules.gd",
   "test_jobs.gd",
-  "test_jobs_constraints.gd",
 ]
 
 [[rules]]
@@ -1714,7 +1693,6 @@ domain = "jobs_season_sim"
 [domains.jobs_bridge]
 suites = [
   "test_jobs.gd",
-  "test_jobs_constraints.gd",
   "test_managers.gd",
   "test_league_season.gd",
   "test_rollover_constraints.gd",
@@ -3409,10 +3387,6 @@ match = "tests/test_uefa_live_access.gd*"
 domain = "uefa_access"
 
 [[rules]]
-match = "tests/test_uefa_coefficients.gd*"
-domain = "uefa_access"
-
-[[rules]]
 match = "scripts/sim/market/market_purse.gd*"
 domain = "market_prize"
 
@@ -3682,10 +3656,6 @@ domain = "market_arrears"
 
 [[rules]]
 match = "tools/market_sim/ledger.gd*"
-domain = "market_arrears"
-
-[[rules]]
-match = "tests/test_market_arrears.gd*"
 domain = "market_arrears"
 
 # The save layer every suite opens (#621): schema, migration and the nested
