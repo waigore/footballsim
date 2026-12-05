@@ -17,6 +17,10 @@ const WIDE_OUT_Y := MatchMovementParams.WIDE_OUT_Y
 const WIDE_OUT_Y_FAR := MatchMovementParams.WIDE_OUT_Y_FAR
 const OFFSIDE_CAP_PUSH := MatchMovementParams.OFFSIDE_CAP_PUSH
 const OFFSIDE_CAP_MARGIN := MatchMovementParams.OFFSIDE_CAP_MARGIN
+const REST_DEFENCE_SHELF_MIN := MatchMovementParams.REST_DEFENCE_SHELF_MIN
+const REST_DEFENCE_SHELF_MAX := MatchMovementParams.REST_DEFENCE_SHELF_MAX
+const OPEN_SUPPORT_MIN := MatchMovementParams.OPEN_SUPPORT_MIN
+const OPEN_SUPPORT_MAX := MatchMovementParams.OPEN_SUPPORT_MAX
 
 
 var e = null
@@ -33,6 +37,8 @@ func shape(p: Variant, fallback: Vector2) -> Vector2:
 	var ax: float = e.attacking_x(p.team, ball.pos)
 	var my_ax: float = e.attacking_x(p.team, p.pos)
 	var target := fallback
+	if _is_rest_defence(p) and ax > e.L * 0.5:
+		return _rest_shelf(p, target, ball)
 	if e.push_of(p) >= RUN_PUSH and ax > e.L * RUN_HALF:
 		target = _runner(p, target, my_ax)
 	var owner = e.ball_owner()
@@ -44,6 +50,23 @@ func shape(p: Variant, fallback: Vector2) -> Vector2:
 	if e.push_of(p) >= OFFSIDE_CAP_PUSH:
 		target = _cap_at_offside(p, target, ball)
 	return target
+
+
+func _is_rest_defence(p: Variant) -> bool:
+	if AttrRoles.is_defender(p.role):
+		return true
+	return p.role in ["RDM", "LDM", "CDM"]
+
+
+func _rest_shelf(p: Variant, target: Vector2, ball: Variant) -> Vector2:
+	var ball_ax: float = e.attacking_x(p.team, ball.pos)
+	var target_ax: float = e.attacking_x(p.team, target)
+	var ceiling: float = ball_ax - REST_DEFENCE_SHELF_MIN
+	var floor_depth: float = ball_ax - REST_DEFENCE_SHELF_MAX
+	var shelf: float = clampf(target_ax, floor_depth, ceiling)
+	var out := target
+	out.x = e.pitch_x(p.team, maxf(0.08, shelf))
+	return out
 
 
 func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
