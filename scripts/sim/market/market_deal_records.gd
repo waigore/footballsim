@@ -54,6 +54,30 @@ static func load(deal_id: String) -> Dictionary:
 	return PLDatabase.row("SELECT * FROM deal WHERE id = ?;", [deal_id])
 
 
+static func signed_movers(season_index: int, limit: int) -> Array:
+	if not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT d.*, COALESCE(p.name, d.player_id) AS player_name, "
+		+ "COALESCE(fc.name, '') AS from_name, COALESCE(tc.name, '') AS to_name "
+		+ "FROM deal d LEFT JOIN player p ON p.id = d.player_id "
+		+ "LEFT JOIN club fc ON fc.id = d.from_club_id LEFT JOIN club tc ON tc.id = d.to_club_id "
+		+ "WHERE d.season_index = ? AND d.state = 'signed' "
+		+ "ORDER BY d.fee DESC, d.id LIMIT ?;", [season_index, maxi(limit, 1)])
+
+
+static func free_agents(limit: int) -> Array:
+	if not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT p.id, p.name, p.pos, p.ovr, p.club_id, "
+		+ "(SELECT c.club_id FROM player_contract c WHERE c.player_id = p.id "
+		+ "ORDER BY c.end_date DESC LIMIT 1) AS last_club FROM player p "
+		+ "WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		+ "WHERE c.player_id = p.id AND c.status = 'active') "
+		+ "ORDER BY p.ovr DESC, p.id LIMIT ?;", [maxi(limit, 1)])
+
+
 static func update(deal_id: String, fields: Dictionary) -> bool:
 	if deal_id == "" or fields.is_empty():
 		return false

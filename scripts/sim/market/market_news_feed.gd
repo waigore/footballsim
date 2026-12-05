@@ -142,13 +142,12 @@ static func _club_upper(item: Dictionary) -> String:
 static func club_name(club_id: String) -> String:
 	if club_id == "":
 		return "FREE AGENT"
-	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get(
-		"name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id
 
 
 static func _enrich(item: Dictionary) -> Dictionary:
-	item["player_name"] = str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
-		[str(item.get("player_id", ""))]).get("name", ""))
+	item["player_name"] = PLRepository.shared().player_name(str(item.get("player_id", "")))
 	item["from_name"] = club_name(str(item.get("from_club_id", "")))
 	item["to_name"] = club_name(str(item.get("to_club_id", "")))
 	item["club_name"] = club_name(str(item.get("club_id", ""))) \
