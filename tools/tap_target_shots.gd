@@ -165,7 +165,7 @@ func _extra(league: LeagueHost) -> void:
 	screen.refresh()
 	await _frames(2)
 	await _shot("tap369_wizard_360")
-	_print_doors("wizard", ["wleague:", "mode:", "adv:"])
+	_print_doors("wizard", ["wleague:", "mode:"])
 
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.refresh()

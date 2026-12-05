@@ -74,6 +74,7 @@ func plan() -> Array:
 		var item: Dictionary = fx.duplicate()
 		item["watch"] = int(fx["watched"]) == 1
 		item["suggested"] = int(fx["suggested"]) == 1
+		item["live"] = finishing and str(fx["id"]) == watching_fixture
 		if str(fx["status"]) == "played":
 			item["events"] = record.report.events(str(fx["id"]))
 		out.append(item)

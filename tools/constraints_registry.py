@@ -79,6 +79,8 @@ DOMAINS = {
                        "oracle": "scripts/sim/league/season_advance_constraints.gd"},
     "match-shape": {"slug": "match_shape", "family": "SHAPE",
                     "oracle": "scripts/sim/match_engine/match_shape_constraints.gd"},
+    "match-movement": {"slug": "match_movement", "family": "MOVE",
+                       "oracle": "scripts/sim/match_engine/match_movement_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

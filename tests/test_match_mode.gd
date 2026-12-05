@@ -455,3 +455,38 @@ func test_the_segments_are_finger_sized_and_on_the_card() -> void:
 			assert_false(r.intersects(sheet.rect_for("back")), "a segment covers BACK at %s" % vp)
 			assert_eq(sheet.button_at(r.get_center()), "mode:%s" % Prefs.MODES[i],
 				"segment %d did not answer a press at %s" % [i, vp])
+
+
+func test_a_finished_match_never_reads_as_skipping() -> void:
+	engine_dirty = true
+	game.view.set_mode("goals")
+	game.paused = false
+	game.engine.phase = "full_time"
+	game.skip_armed = true
+	var band: HudRosterBand = game.hud.roster_band
+	var bar: HudControlsBand = game.hud.controls_band
+	var p := HudPaint.new(game.hud.chrome, game.hud.design_vp())
+	assert_eq(band.state_label(HudMatchContext.read_scene(game), "8", "full_time"),
+		"FULL TIME  ·  MATCH OVER", "a finished match still named a running skip")
+	for spec in bar.control_specs(p, game, false, "full_time"):
+		if str(spec[0]) == "skip":
+			assert_eq(str(spec[1]), "SKIP", "the skip control kept STOP on a finished match")
+	game.skip_armed = false
+
+
+func test_a_skip_latches_off_when_the_engine_finishes_behind_a_sheet() -> void:
+	engine_dirty = true
+	game.view.set_mode("highlights")
+	game.paused = false
+	game.engine.half = 2
+	game.engine.added = [1.0, 1.0]
+	game.engine.clock = 3000.0
+	MatchPlayback.skip_budget_usec = 0
+	_key(KEY_S)
+	MatchPlayback.skip_budget_usec = MatchPlayback.SKIP_BUDGET_USEC
+	assert_true(game.skip_armed, "a spent budget disarmed the skip before any whistle")
+	game.engine.phase = "full_time"
+	game.select_open = true
+	game._process(1.0 / 60.0)
+	game.select_open = false
+	assert_false(game.skip_armed, "a finish behind an open sheet left the skip armed")

@@ -58,9 +58,12 @@ func _sequence(seed: int) -> Array:
 				rng.randi_range(0, 4)]
 			var last_touch := rng.randi_range(0, 1)
 			var team := 1 - last_touch
+			var restart := {"type": kind, "team": team, "pos": _spot(kind, team),
+				"last_touch": last_touch}
+			if kind == "throw_in":
+				restart["opponents"] = [rng.randf_range(2.0, 12.0), rng.randf_range(2.0, 20.0)]
 			steps.append({"phase": "restart", "half": half, "score": score.duplicate(),
-				"restart": {"type": kind, "team": team, "pos": _spot(kind, team),
-					"last_touch": last_touch}})
+				"restart": restart})
 			steps.append({"phase": "play", "half": half, "score": score.duplicate()})
 		elif roll < 8:
 			var conceding := rng.randi_range(0, 1)
@@ -129,6 +132,9 @@ func _plant_cases() -> Array:
 	var penalty_own := [{"phase": "goal", "half": 1, "score": [1, 0], "goal": true,
 		"goal_conceded_by": 1, "own_goal": true, "penalty": true,
 		"last_touch_team": 1, "scorer_team": 1, "taker_id": 7, "last_touch_id": 7}]
+	var throw_in_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
+			"last_touch": 1, "opponents": [1.2, 6.0]}}]
 	return [
 		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
 			"steps": illegal},
@@ -156,6 +162,8 @@ func _plant_cases() -> Array:
 			"steps": keeper_corner},
 		{"name": "penalty_held_and_carried_in", "id": MatchPhaseConstraints.ID_PENALTY_GOAL,
 			"steps": penalty_own},
+		{"name": "throw_in_crowd", "id": MatchPhaseConstraints.ID_STANDOFF,
+			"steps": throw_in_crowd},
 		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
 			"oracle": "offside"},
 		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,

@@ -128,10 +128,22 @@ static func request_watch(screen, watch: Dictionary) -> void:
 static func toggle_fixture(screen, fixture_id: String) -> void:
 	if screen.season == null:
 		return
+	if screen.season.finishing and fixture_id == screen.season.watching_fixture:
+		resume_watch(screen, fixture_id)
+		return
 	var fx: Dictionary = screen.season.record.fixtures.one(fixture_id)
 	if fx.is_empty() or str(fx["status"]) == "played":
 		return
 	screen.season.set_watch(fixture_id, int(fx["watched"]) != 1)
+
+
+static func resume_watch(screen: Object, fixture_id: String) -> void:
+	if screen.season == null or not screen.season.finishing:
+		return
+	if fixture_id != screen.season.watching_fixture:
+		return
+	if screen.body != null and screen.body.host != null and screen.body.host.watch != null:
+		screen.body.host.watch.resume()
 
 
 static func press_fixture(screen, fixture_id: String) -> void:
@@ -142,6 +154,8 @@ static func press_fixture(screen, fixture_id: String) -> void:
 		return
 	if str(fx["status"]) == "played":
 		screen.pages.show_report(fixture_id)
+	elif screen.season.finishing and fixture_id == screen.season.watching_fixture:
+		resume_watch(screen, fixture_id)
 	elif int(fx["watched"]) == 1:
 		var watch: Dictionary = screen.season.start_watch(fixture_id)
 		if not watch.is_empty():

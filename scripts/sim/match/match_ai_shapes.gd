@@ -2,6 +2,22 @@ class_name MatchAIShapes
 extends RefCounted
 
 
+const REST_X_BASE := MatchMovementParams.REST_X_BASE
+const REST_X_CONST := MatchMovementParams.REST_X_CONST
+const REST_X_BALL := MatchMovementParams.REST_X_BALL
+const REST_X_PUSH := MatchMovementParams.REST_X_PUSH
+const REST_X_POSSESSION := MatchMovementParams.REST_X_POSSESSION
+const REST_Y_SPREAD_BASE := MatchMovementParams.REST_Y_SPREAD_BASE
+const REST_Y_SPREAD_WIDTH := MatchMovementParams.REST_Y_SPREAD_WIDTH
+const BACK_Y_SPREAD := MatchMovementParams.BACK_Y_SPREAD
+const BLOCK_LATERAL_COUPLE := MatchMovementParams.BLOCK_LATERAL_COUPLE
+const BLOCK_LINE_COUPLE := MatchMovementParams.BLOCK_LINE_COUPLE
+const BACK_X_BASE := MatchMovementParams.BACK_X_BASE
+const BACK_X_CONST := MatchMovementParams.BACK_X_CONST
+const BACK_X_BALL := MatchMovementParams.BACK_X_BALL
+const BACK_X_PIVOT := MatchMovementParams.BACK_X_PIVOT
+
+
 var brain = null
 var e = null
 var pq = null
@@ -70,21 +86,22 @@ func _rest_target(p: Variant, ball: Variant, bt: int, plan: Dictionary = {}) -> 
 	var b: Vector2 = p.base
 	var bn: Vector2 = e.to_norm(p.team, ball.pos)
 	if p.team == bt:
-		var tx: float = b.x * 0.90 + 0.115 + (bn.x - 0.5) * 0.16
-		var ty: float = 0.5 + (b.y - 0.5) * (0.82 + style["width"] * 0.42)
-		tx += e.push_of(p) * 0.055
-		tx += style["possession"] * 0.03
+		var tx: float = b.x * REST_X_BASE + REST_X_CONST + (bn.x - 0.5) * REST_X_BALL
+		var ty: float = 0.5 + (b.y - 0.5) * (REST_Y_SPREAD_BASE + style["width"] * REST_Y_SPREAD_WIDTH)
+		tx += e.push_of(p) * REST_X_PUSH
+		tx += style["possession"] * REST_X_POSSESSION
 		return e.to_world(p.team, Vector2(clampf(tx, 0.035, 0.96), clampf(ty, 0.035, 0.965)))
 	if AttrRoles.is_defender(p.role) and not plan.is_empty():
 		var depth: float = MatchAIDefence.back_depth(style, float(plan.get("ball_depth", 0.0)),
 			b.x, float(plan.get("mean_base_x", b.x)))
-		var back_y: float = 0.5 + (b.y - 0.5) * 0.78
-		back_y -= (bn.y - 0.5) * 0.10
+		var back_y: float = 0.5 + (b.y - 0.5) * BACK_Y_SPREAD
+		back_y += (bn.y - 0.5) * BLOCK_LATERAL_COUPLE
 		return e.to_world(p.team,
 			Vector2(clampf(depth / e.L, 0.035, 0.96), clampf(back_y, 0.035, 0.965)))
 	var line: float = style["line"]
-	var back_x: float = b.x * 0.88 + 0.055 + bn.x * 0.30 - 0.12 - (line - 0.5) * 0.10
-	var back_y2: float = 0.5 + (b.y - 0.5) * 0.78
-	back_y2 -= (bn.y - 0.5) * 0.10
+	var back_x: float = b.x * BACK_X_BASE + BACK_X_CONST + bn.x * BACK_X_BALL \
+		- BACK_X_PIVOT + (line - 0.5) * BLOCK_LINE_COUPLE
+	var back_y2: float = 0.5 + (b.y - 0.5) * BACK_Y_SPREAD
+	back_y2 += (bn.y - 0.5) * BLOCK_LATERAL_COUPLE
 	return e.to_world(p.team,
 		Vector2(clampf(back_x, 0.035, 0.96), clampf(back_y2, 0.035, 0.965)))

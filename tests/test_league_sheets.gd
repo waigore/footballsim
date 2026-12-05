@@ -444,7 +444,7 @@ func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
 	var state := _state(plan, _table())
 	state["touch"] = true
 	var narrow: Array = sheet.hub_layout(vp, state)
-	assert_eq(_item_rect(wide, "fixture:gw01-A0-B0").size.y, LeagueChrome.ROW_H,
+	assert_eq(_item_rect(wide, "fixture:gw01-A0-B0").size.y, LeagueChrome.plan_row_h(false),
 		"the desktop row left its own pitch")
 	for item in narrow:
 		if str(item["kind"]) == "row" or str(item["kind"]) == "chip":
@@ -1092,19 +1092,21 @@ func test_the_roundup_lays_out_compact_home_score_away_rows() -> void:
 		for card in cards:
 			assert_false(card.has("centered_score"), "a RESULTS row kept the old card flag")
 			var rect: Rect2 = card["rect"]
-			assert_almost_eq(rect.size.y, LeagueReportSheet.COMPACT_H, 0.01,
+			assert_almost_eq(rect.size.y, LeagueReportCompact.row_h(false), 0.01,
 				"a RESULTS row is not one compact line at %s" % vp)
 			assert_gt(rect.size.x, LeagueReportSheet.MIN_COL,
 				"a RESULTS row is narrower than a readable column at %s" % vp)
 
-		var places := LeagueReportSheet.compact_bands(cards[0]["rect"])
-		var offset: float = float(places["home_x"]) - cards[0]["rect"].position.x
+		var lead := LeaguePlanRows.frame_lead()
+		var trail := LeaguePlanRows.chip_trail()
 		for card in cards:
 			var bands := LeagueReportSheet.compact_bands(card["rect"])
 			var row: Rect2 = card["rect"]
-			assert_almost_eq(float(bands["home_x"]) - row.position.x, offset, 0.01,
+			assert_almost_eq(float(bands["home_x"]) - row.position.x,
+				LeagueReportSheet.NAME_INSET + lead, 0.01,
 				"a RESULTS row moved its home band at %s" % vp)
-			assert_almost_eq(row.end.x - float(bands["away_r"]), offset, 0.01,
+			assert_almost_eq(row.end.x - float(bands["away_r"]),
+				LeagueReportSheet.NAME_INSET + trail, 0.01,
 				"a RESULTS row moved its away band at %s" % vp)
 
 
@@ -1116,19 +1118,22 @@ func test_a_roundup_row_holds_only_the_names_and_the_score() -> void:
 	fixture["home_goals"] = 3
 	fixture["away_goals"] = 0
 	var cells := LeagueReportSheet.compact_cells(rect, fixture, bold)
+	var lead := LeaguePlanRows.frame_lead()
+	var trail := LeaguePlanRows.chip_trail()
+	var name_px := LeagueReportCompact.NAME_SIZE
 	assert_eq(str(cells["home"]["text"]), "Home 1", "the compact row lost its home name")
 	assert_eq(str(cells["away"]["text"]), "Away 1", "the compact row lost its away name")
 	assert_eq(str(cells["score"]["text"]), "3  –  0", "the compact row lost its scoreline")
-	assert_eq(float(cells["home"]["x"]), rect.position.x + LeagueReportSheet.NAME_INSET,
+	assert_eq(float(cells["home"]["x"]), rect.position.x + LeagueReportSheet.NAME_INSET + lead,
 		"the home name does not start at its own inset")
 	assert_eq(float(cells["score"]["x"]), rect.get_center().x,
 		"the score is not on the row's midline")
-	assert_eq(float(cells["away"]["right"]), rect.end.x - LeagueReportSheet.NAME_INSET,
+	assert_eq(float(cells["away"]["right"]), rect.end.x - LeagueReportSheet.NAME_INSET - trail,
 		"the away name does not end at its own inset")
-	var home_w: float = UiChrome.text_width(bold, str(cells["home"]["text"]), 12)
+	var home_w: float = UiChrome.text_width(bold, str(cells["home"]["text"]), name_px)
 	assert_lte(float(cells["home"]["x"]) + home_w, float(cells["score"]["x"]) - 6.0,
 		"the home name runs into the score")
-	var away_w: float = UiChrome.text_width(bold, str(cells["away"]["text"]), 12)
+	var away_w: float = UiChrome.text_width(bold, str(cells["away"]["text"]), name_px)
 	assert_gte(float(cells["away"]["right"]) - away_w, float(cells["score"]["x"]) + 6.0,
 		"the away name runs into the score")
 
@@ -1138,10 +1143,11 @@ func test_a_roundup_row_holds_only_the_names_and_the_score() -> void:
 	var cut := LeagueReportSheet.compact_cells(narrow, long, bold)
 	assert_true(str(cut["home"]["text"]).ends_with("…"),
 		"a long club name did not shorten into its band")
-	assert_lte(UiChrome.text_width(bold, str(cut["home"]["text"]), 12),
+	assert_lte(UiChrome.text_width(bold, str(cut["home"]["text"]), name_px),
 		float(cut["home"]["w"]), "the shortened home name still overruns its band")
-	assert_almost_eq(float(cut["away"]["right"]), narrow.end.x - LeagueReportSheet.NAME_INSET,
-		0.01, "a long name moved the away band")
+	assert_almost_eq(float(cut["away"]["right"]),
+		narrow.end.x - LeagueReportSheet.NAME_INSET - trail, 0.01,
+		"a long name moved the away band")
 
 
 func test_a_wide_roundup_splits_into_two_columns_filled_left_to_right() -> void:
@@ -1607,9 +1613,10 @@ func test_a_played_hub_row_settles_as_one_compact_line() -> void:
 	var played_row: Rect2 = rows[0]["rect"]
 	var pending_row: Rect2 = rows[1]["rect"]
 	assert_true(bool(rows[0].get("compact", false)), "a played hub row kept its event block")
-	assert_eq(played_row.size.y, LeagueReportCompact.COMPACT_H,
+	assert_eq(played_row.size.y, LeagueReportCompact.row_h(false),
 		"a played hub row is not one compact line")
-	assert_eq(pending_row.size.y, LeagueChrome.ROW_H, "a pending row left the planner's line")
+	assert_eq(pending_row.size.y, LeagueChrome.plan_row_h(false),
+		"a pending row left the planner's line")
 	assert_gt(pending_row.position.y, played_row.position.y, "two hub rows share a band")
 	assert_eq(str(rows[0]["id"]), "fixture:" + str(played["id"]),
 		"the compact row lost its fixture door")

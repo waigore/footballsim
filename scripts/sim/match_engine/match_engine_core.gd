@@ -70,6 +70,7 @@ class Player:
 	var mark_id := -1
 	var run_until := 0.0
 	var run_to := Vector2.ZERO
+	var run_kind := ""
 
 
 	var spd_max := 0.0

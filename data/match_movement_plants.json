@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "one_flat_line",
+      "expected": ["C-MOVE-01"],
+      "scope": "open",
+      "overrides": {
+        "kind": "lines",
+        "bodies": [
+          {"id": 1, "role": "RCB", "depth": 25.0, "base_x": 0.20},
+          {"id": 2, "role": "LCB", "depth": 25.0, "base_x": 0.20}
+        ]
+      }
+    },
+    {
+      "name": "runner_budget_breach",
+      "expected": ["C-MOVE-02"],
+      "scope": "open",
+      "overrides": {
+        "kind": "runners",
+        "runners": [
+          {"id": 1, "kind": "behind", "onside": true},
+          {"id": 2, "kind": "behind", "onside": true},
+          {"id": 3, "kind": "check", "onside": true},
+          {"id": 4, "kind": "overlap", "onside": true}
+        ]
+      }
+    },
+    {
+      "name": "rest_defence_empty",
+      "expected": ["C-MOVE-03"],
+      "scope": "open",
+      "overrides": {
+        "kind": "rest",
+        "attacking": true,
+        "ball_depth": 80.0,
+        "bodies": [
+          {"id": 1, "role": "ST", "depth": 92.0, "base_x": 0.73},
+          {"id": 2, "role": "LW", "depth": 90.0, "base_x": 0.66},
+          {"id": 3, "role": "RW", "depth": 91.0, "base_x": 0.66}
+        ]
+      }
+    },
+    {
+      "name": "offside_run_commit",
+      "expected": ["C-MOVE-04"],
+      "scope": "open",
+      "overrides": {
+        "kind": "offside",
+        "runners": [
+          {"id": 9, "kind": "behind", "onside": false}
+        ]
+      }
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-MOVE-01"],
+      "scope": "open",
+      "miss": true,
+      "overrides": {
+        "kind": "lines",
+        "bodies": [
+          {"id": 1, "role": "RCB", "depth": 20.0, "base_x": 0.15},
+          {"id": 2, "role": "LCB", "depth": 20.0, "base_x": 0.15},
+          {"id": 3, "role": "RDM", "depth": 32.0, "base_x": 0.33},
+          {"id": 4, "role": "LDM", "depth": 32.0, "base_x": 0.33},
+          {"id": 5, "role": "ST", "depth": 45.0, "base_x": 0.71}
+        ]
+      }
+    }
+  ]
+}
