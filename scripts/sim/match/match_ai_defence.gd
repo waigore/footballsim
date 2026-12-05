@@ -7,31 +7,46 @@ const FIELD_WIDTH := 68.0
 const BOX_DEPTH := 16.5
 const BOX_WIDTH := 40.32
 
-const LINE_BASE := 8.0
-const LINE_PER := 34.0
-const LINE_MIN := 2.0
-const LINE_MAX := 45.0
-const FOLLOW_PER := 0.15
-const FOLLOW_PIVOT := 52.5
-const FOLLOW_CAP := 6.0
-const FLOOR_BEHIND := 4.0
-const BACK_SPREAD_PER := 0.30
-const BACK_SPREAD_CAP := 2.4
-const BACK_BAND := 3.0
-const MARK_BAND := 3.0
+const LINE_BASE := MatchMovementParams.LINE_BASE
+const LINE_PER := MatchMovementParams.LINE_PER
+const LINE_MIN := MatchMovementParams.LINE_MIN
+const LINE_MAX := MatchMovementParams.LINE_MAX
+const FOLLOW_PER := MatchMovementParams.FOLLOW_PER
+const FOLLOW_PIVOT := MatchMovementParams.FOLLOW_PIVOT
+const FOLLOW_CAP := MatchMovementParams.FOLLOW_CAP
+const FLOOR_BEHIND := MatchMovementParams.FLOOR_BEHIND
+const BACK_SPREAD_PER := MatchMovementParams.BACK_SPREAD_PER
+const BACK_SPREAD_CAP := MatchMovementParams.BACK_SPREAD_CAP
+const BACK_BAND := MatchMovementParams.BACK_BAND
+const MARK_BAND := MatchMovementParams.MARK_BAND
 
-const PRESS_TRAVEL_BASE := 5.0
-const PRESS_TRAVEL_PER := 13.0
-const PRESS_TRIGGER_BONUS := 4.0
-const PRESS_TRAVEL_SLACK := 2.0
-const PRESS_REACH_TIME := 9.0
-const PRESS_THIRD := 35.0
+const PRESS_TRAVEL_BASE := MatchMovementParams.PRESS_TRAVEL_BASE
+const PRESS_TRAVEL_PER := MatchMovementParams.PRESS_TRAVEL_PER
+const PRESS_TRIGGER_BONUS := MatchMovementParams.PRESS_TRIGGER_BONUS
+const PRESS_TRAVEL_SLACK := MatchMovementParams.PRESS_TRAVEL_SLACK
+const PRESS_REACH_TIME := MatchMovementParams.PRESS_REACH_TIME
+const PRESS_THIRD := MatchMovementParams.PRESS_THIRD
 
-const COVER_BEHIND := 8.0
-const COVER_MIN_BEHIND := 2.0
-const COVER_MAX_BEHIND := 12.0
-const COVER_LINE_SLACK := 2.0
-const COVER_MIN_CLEARANCE := 2.0
+const COVER_BEHIND := MatchMovementParams.COVER_BEHIND
+const COVER_MIN_BEHIND := MatchMovementParams.COVER_MIN_BEHIND
+const COVER_MAX_BEHIND := MatchMovementParams.COVER_MAX_BEHIND
+const COVER_LINE_SLACK := MatchMovementParams.COVER_LINE_SLACK
+const COVER_MIN_CLEARANCE := MatchMovementParams.COVER_MIN_CLEARANCE
+
+const OUT_GOAL_DEV := MatchMovementParams.OUT_GOAL_DEV
+const OUT_GOAL_SPREAD := MatchMovementParams.OUT_GOAL_SPREAD
+const OUT_BOX_SPREAD_BACK := MatchMovementParams.OUT_BOX_SPREAD_BACK
+const OUT_BOX_SPREAD_OTHER := MatchMovementParams.OUT_BOX_SPREAD_OTHER
+const OUT_BOX_DEPTH_BACK := MatchMovementParams.OUT_BOX_DEPTH_BACK
+const OUT_BOX_DEPTH_OTHER := MatchMovementParams.OUT_BOX_DEPTH_OTHER
+const OUT_BOX_DEPTH_MIN := MatchMovementParams.OUT_BOX_DEPTH_MIN
+const OUT_BOX_DEPTH_MAX := MatchMovementParams.OUT_BOX_DEPTH_MAX
+const OUT_BOX_PULL_MARGIN := MatchMovementParams.OUT_BOX_PULL_MARGIN
+const OUT_MARK_BEHIND_MARGIN := MatchMovementParams.OUT_MARK_BEHIND_MARGIN
+const MARK_GOAL_SIDE := MatchMovementParams.MARK_GOAL_SIDE
+const MARK_REACH := MatchMovementParams.MARK_REACH
+const MARK_HALF_CONST := MatchMovementParams.MARK_HALF_CONST
+const MARK_HALF_AXIS := MatchMovementParams.MARK_HALF_AXIS
 
 const CENTRE_BACKS := ["CB", "RCB", "LCB"]
 
@@ -135,7 +150,7 @@ func _goal_side(p: Variant, own: Vector2) -> Vector2:
 		axis_w = Vector2(1, 0)
 	var perp_w: Vector2 = Vector2(-axis_w.y, axis_w.x)
 	var lat: float = (p.base.y - 0.5) * 2.0
-	return own + axis_w * 4.6 + perp_w * (lat * 8.5)
+	return own + axis_w * OUT_GOAL_DEV + perp_w * (lat * OUT_GOAL_SPREAD)
 
 
 func _box(p: Variant, own: Vector2, ball_depth: float, is_back: bool) -> Vector2:
@@ -145,9 +160,11 @@ func _box(p: Variant, own: Vector2, ball_depth: float, is_back: bool) -> Vector2
 	var axis: Vector2 = to_ball.normalized()
 	var perp: Vector2 = Vector2(-axis.y, axis.x)
 	var lateral: float = (p.base.y - 0.5) * 2.0
-	var depth: float = ball_depth - (4.5 if is_back else 7.5)
-	depth = clampf(depth, 1.6, 30.0)
-	var spread: float = (8.0 if is_back else 11.0) * lateral
+	var drop: float = OUT_BOX_DEPTH_BACK if is_back else OUT_BOX_DEPTH_OTHER
+	var spread_by: float = OUT_BOX_SPREAD_BACK if is_back else OUT_BOX_SPREAD_OTHER
+	var depth: float = ball_depth - drop
+	depth = clampf(depth, OUT_BOX_DEPTH_MIN, OUT_BOX_DEPTH_MAX)
+	var spread: float = spread_by * lateral
 	return own + axis * depth + perp * spread
 
 
@@ -167,12 +184,12 @@ func _threat(p: Variant, backed_only: bool = false) -> Variant:
 		if q.id == e.ball.owner_id:
 			continue
 		var ax: float = e.attacking_x(p.team, q.pos)
-		if ax < e.L * 0.45:
+		if ax < e.L * MARK_HALF_CONST:
 			continue
 		var dq: float = p.pos.distance_to(q.pos)
-		if dq > 16.0:
+		if dq > MARK_REACH:
 			continue
-		var score: float = dq - ax * 0.12
+		var score: float = dq - ax * MARK_HALF_AXIS
 		if score < best:
 			best = score
 			found = q
@@ -182,7 +199,7 @@ func _threat(p: Variant, backed_only: bool = false) -> Variant:
 func _mark(p: Variant, threat: Variant, own: Vector2, target: Vector2,
 		plan: Dictionary, in_box: bool) -> Vector2:
 	var goal_side: Vector2 = (own - threat.pos).normalized()
-	var mark: Vector2 = threat.pos + goal_side * 1.15
+	var mark: Vector2 = threat.pos + goal_side * MARK_GOAL_SIDE
 	if AttrRoles.is_defender(p.role) and not in_box:
 		var held: float = float(plan.get("held", 0.0))
 		var depth: float = e.attacking_x(p.team, mark)
@@ -190,7 +207,7 @@ func _mark(p: Variant, threat: Variant, own: Vector2, target: Vector2,
 			_hand_off(p, threat)
 			return target
 		return _at_depth(p.team, mark, clampf(depth, held - MARK_BAND, held + MARK_BAND))
-	if mark.distance_to(own) < e.ball.pos.distance_to(own) + 2.5:
+	if mark.distance_to(own) < e.ball.pos.distance_to(own) + OUT_MARK_BEHIND_MARGIN:
 		return mark
 	return target
 
@@ -228,8 +245,8 @@ func _at_depth(t: int, pos: Vector2, depth: float) -> Vector2:
 
 func _box_pull(own: Vector2, target: Vector2) -> Vector2:
 	var dist_to_own: float = e.ball.pos.distance_to(own)
-	if target.distance_to(own) > dist_to_own + 3.5:
-		return own + (target - own).normalized() * (dist_to_own + 3.5)
+	if target.distance_to(own) > dist_to_own + OUT_BOX_PULL_MARGIN:
+		return own + (target - own).normalized() * (dist_to_own + OUT_BOX_PULL_MARGIN)
 	return target
 
 
