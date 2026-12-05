@@ -139,6 +139,42 @@ func test_an_open_window_signs_a_domestic_deal() -> void:
 	assert_eq(_market_day(), DATE, "the market day was not stamped")
 
 
+func test_the_deal_board_names_a_mover_and_lists_free_agents() -> void:
+	var season := _fresh("Deal Board")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var deal_id := _propose(season, from, to, player, _terms(player))
+	var agreed := MarketDeals.agree(deal_id, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED, "the board deal did not agree")
+	var done := MarketDeals.seal(deal_id, DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED, "the board deal did not sign")
+	var movers := MarketDealRecords.signed_movers(season.save.season_index(), 5)
+	assert_false(movers.is_empty(), "the board lost its signed movers")
+	var named := false
+	for row in movers:
+		assert_eq(str(row.get("player_name", "")),
+			PLRepository.shared().player_name(str(row.get("player_id", ""))),
+			"a mover row lost the player name door")
+		if str(row.get("id", "")) == str(done.get("deal", "")):
+			named = true
+			assert_eq(str(row.get("to_name", "")), PLRepository.shared().club_name(to),
+				"the mover lost the buyer name")
+	assert_true(named, "the fresh signing is missing from the board")
+	var released := _player_at(_club_in("PL", 2))
+	PLDatabase.execute(
+		"UPDATE player_contract SET status = 'expired' WHERE player_id = ? AND status = 'active';",
+		[released])
+	var agents := MarketDealRecords.free_agents(50)
+	assert_false(agents.is_empty(), "the board lost its free agents")
+	var listed := false
+	for row in agents:
+		assert_true(str(row.get("last_club", "")) != "", "a free agent lost his last club")
+		if str(row.get("id", "")) == released:
+			listed = true
+	assert_true(listed, "the released player is missing from the free-agent board")
+
+
 func test_a_closed_window_refuses_the_deal() -> void:
 	var season := _fresh("Deal Window")
 	var from := _club_in("PL", 0)

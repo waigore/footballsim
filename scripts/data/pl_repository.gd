@@ -10,6 +10,8 @@ var _teams := {}
 var _players := {}
 var _clubs := {}
 var _competitions := []
+var _player_names := {}
+var _club_names := {}
 
 static func shared() -> PLRepository:
 	if _shared == null:
@@ -22,6 +24,8 @@ func invalidate() -> void:
 	_players.clear()
 	_clubs.clear()
 	_competitions.clear()
+	_player_names.clear()
+	_club_names.clear()
 	PLDatabase.forget_tables()
 
 func meta() -> Dictionary:
@@ -87,6 +91,30 @@ func competition_kind(competition_id: String) -> String:
 func competition_name(competition_id: String) -> String:
 	var row := competition(competition_id)
 	return str(row.get("short_name", row.get("name", competition_id)))
+
+
+func player_name(player_id: String) -> String:
+	if player_id == "":
+		return ""
+	if _player_names.has(player_id):
+		return str(_player_names[player_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
+	if found != "":
+		_player_names[player_id] = found
+	return found
+
+
+func club_name(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	if _club_names.has(club_id):
+		return str(_club_names[club_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+	if found != "":
+		_club_names[club_id] = found
+	return found
 
 
 static func competition_of(club_id: String) -> String:
