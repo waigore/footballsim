@@ -22,6 +22,10 @@ func apply(plans: Dictionary = {}) -> void:
 			plan = MatchAIDefence.plan(e, t)
 		var in_box: bool = bool(plan.get("in_box", false))
 		var ranked: Array = _rank(t, plan, path, owner)
+		if ranked.is_empty() and owner == null and e.ball.loose_t > 2.0:
+			var nearest = _nearest_outfield(t)
+			if nearest != null:
+				ranked.append({"p": nearest, "t": 9.9})
 		if ranked.is_empty():
 			continue
 		if owner != null:
@@ -51,6 +55,17 @@ func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
 
 func _in_reach(p: Variant, travel: float) -> bool:
 	return p.pos.distance_to(e.ball.pos) <= travel
+
+
+func _nearest_outfield(t: int) -> Variant:
+	var best = null
+	var bd := 1e9
+	for p in e.outfield_of(t):
+		var d: float = p.pos.distance_to(e.ball.pos)
+		if d < bd:
+			bd = d
+			best = p
+	return best
 
 
 func _reach(p: Variant, owner: Variant, path: Dictionary) -> float:

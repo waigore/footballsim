@@ -313,6 +313,25 @@ func test_a_body_outside_the_press_travel_does_not_chase() -> void:
 		"a striker 40 m from his station chased a ball outside his travel")
 
 
+func test_a_resting_ball_outside_travel_pulls_the_nearest_body() -> void:
+	var eng := _shape_scene(66)
+	for p in eng.players:
+		if p.is_gk:
+			continue
+		p.pos = eng.to_world(p.team, p.base)
+	eng.ball.pos = eng.to_world(1, Vector2(0.15, 0.5))
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.loose_t = 3.0
+	eng.brain._update_shapes()
+	var chasers := 0
+	for p in eng.players:
+		if p.is_gk or p.sent_off:
+			continue
+		if str(p.state) == "press" and p.target.distance_to(eng.ball.pos) < 2.0:
+			chasers += 1
+	assert_gt(chasers, 0, "a resting ball outside every press travel never drew a body")
+
+
 func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
 	var eng := _scene(69)
 	var plan = eng.brain.on_ball
