@@ -5,8 +5,8 @@ const FIXTURE := "fixture"
 const RESULT := "result"
 
 const KICK_SIZE := 10
-const NAME_SIZE := 13
-const SCORE_SIZE := 13
+const NAME_SIZE := LeagueReportCompact.NAME_SIZE
+const SCORE_SIZE := LeagueReportCompact.NAME_SIZE
 const MARK_BOX := 10.0
 const EVENT_SIZE := 10
 
@@ -83,7 +83,8 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	_away_head.visible = false
 	var bold := UiTheme.bold()
 	var med := UiTheme.medium()
-	var line_y: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
+	var name_px := LeagueReportCompact.name_px()
+	var line_y: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
 	_kick.visible = str(fx.get("kickoff_time", "")) != ""
 	_kick.text = str(fx.get("kickoff_time", ""))
 	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE,
@@ -91,7 +92,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
 	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE,
 		float(place["home_w"]))
-	LeafText.place(_home, Vector2(float(place["home_x"]), line_y), NAME_SIZE,
+	LeafText.place(_home, Vector2(float(place["home_x"]), line_y), name_px,
 		float(place["home_w"]))
 	_between.visible = true
 	var versus: float = InterestNames.width(med, "v", KICK_SIZE)
@@ -99,9 +100,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 		KICK_SIZE, versus + 2.0)
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
 		float(place["away_w"]))
-	var away_w: float = InterestNames.width(bold, _away.text, NAME_SIZE)
-	LeafText.place(_away, Vector2(float(place["away_r"]) - away_w, line_y), NAME_SIZE,
-		away_w + 2.0)
+	LeafText.place_right(_away, Vector2(float(place["away_r"]), line_y), name_px)
 	_away.visible = true
 	_score.visible = false
 	_tag.visible = int(fx.get("suggested", 0)) == 1
@@ -122,6 +121,7 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_kick.text = status
 	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fx)))
 	var bold := UiTheme.bold()
+	var name_px := LeagueReportCompact.name_px()
 	var places := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
 	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
 		NAME_SIZE, float(places["home_w"]))
@@ -129,11 +129,9 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 		NAME_SIZE, float(places["away_w"]))
 	_home_head.visible = true
 	_away_head.visible = true
-	LeafText.place(_home_head, Vector2(float(places["home_x"]), 15.0), NAME_SIZE,
+	LeafText.place(_home_head, Vector2(float(places["home_x"]), 15.0), name_px,
 		float(places["home_w"]))
-	var away_w: float = InterestNames.width(bold, _away_head.text, NAME_SIZE)
-	LeafText.place(_away_head, Vector2(float(places["away_r"]) - away_w, 15.0), NAME_SIZE,
-		away_w + 2.0)
+	LeafText.place_right(_away_head, Vector2(float(places["away_r"]), 15.0), name_px)
 	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, 15.0), KICK_SIZE,
 		InterestNames.width(UiTheme.bold(), _kick.text, KICK_SIZE) + 2.0)
 	_home.visible = false
@@ -141,12 +139,11 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_between.visible = false
 	_tag.visible = false
 	_score.visible = true
-	_score.add_theme_font_size_override("font_size", SCORE_SIZE)
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		SCORE_SIZE).x
+		name_px).x
 	LeafText.place(_score, Vector2(float(places["score_x"]) - score_w * 0.5, 16.0),
-		SCORE_SIZE, score_w + 4.0)
+		name_px, score_w + 4.0)
 	_show_events(events, places)
 
 
@@ -245,10 +242,10 @@ func name_zones() -> Array:
 		out.append({"club_id": _home_club, "rect": Rect2(_home.position.x, _home.position.y,
 			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
 	if _away_club != "" and _away.text != "":
-		var w: float = font.get_string_size(_away.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			NAME_SIZE).x
+		var px: int = _away.get_theme_font_size("font_size")
+		var w: float = font.get_string_size(_away.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		out.append({"club_id": _away_club, "rect": Rect2(_away.position.x, _away.position.y,
-			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
+			maxf(w, 12.0), float(px) + 4.0)})
 	return out
 
 
