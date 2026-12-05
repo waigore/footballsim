@@ -86,6 +86,7 @@ func lane_risk(from: Vector2, to: Vector2, team: int) -> float:
 	if dist < 0.01:
 		return 0.0
 	var dir = seg / dist
+	var flight: float = dist / 14.0
 	var risk = 0.0
 	for q in e.players:
 		if q.team == team or q.sent_off:
@@ -96,7 +97,8 @@ func lane_risk(from: Vector2, to: Vector2, team: int) -> float:
 			continue
 		var perp: float = absf(rel.cross(dir))
 		if perp < 2.6:
-			risk += (1.0 - perp / 2.6) * (1.0 - along / (dist + 1.0) * 0.35)
+			var react: float = along / 14.0 + perp / 7.5
+			risk += clampf(1.0 - react / maxf(flight, 0.05), 0.0, 1.0)
 	return clampf(risk, 0.0, 2.0)
 
 func space_ahead(p) -> float:

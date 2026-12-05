@@ -18,7 +18,8 @@ const CROSS_PULL_SPAN := 2.0
 
 
 const SHOOT_XG_WEIGHT := 7.5
-const SHOOT_THRESHOLD := 1.02
+const SHOOT_THRESHOLD := 0.92
+const CLOSE_SHOT_M := 16.0
 
 
 static func cross_pull(style: Dictionary) -> float:
@@ -75,6 +76,14 @@ func decide(p) -> void:
 			return
 	if _try_long_shot(p, dist, pressure, angle):
 		return
+	var break_pt: Variant = _recycle_break(p, pressure, style)
+	if break_pt != null:
+		var target: Vector2 = break_pt
+		if e.verbose:
+			e._vlog("  decide-break %s away from pressure %.2f" % [p.name, pressure])
+		_remember_pass(p)
+		e.pass_ball(p, target, false, null, "pass")
+		return
 	var best = _best_pass(p, style)
 	var drib_score: float = _dribble_score(p, dist, pressure, style, own_third)
 	var clear_score: float = _clear_score(p, pressure, own_third)
@@ -100,8 +109,16 @@ func _due(p) -> bool:
 		return false
 	var pressure: float = e.pressure_on(p)
 	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	decide_cd[p.id] = e.clock + ((0.30 if deep_attack else 0.55) + pressure * 0.12 + e.rng.randf_range(0.0, 0.12))
+	var base: float = 0.30 if deep_attack else 0.55
+	base *= 1.0 - clampf(pressure, 0.0, 1.5) * 0.18
+	decide_cd[p.id] = e.clock + base + e.rng.randf_range(0.0, 0.12)
 	return true
+
+func _shot_skill(p: Variant, dist: float) -> float:
+	if dist < CLOSE_SHOT_M:
+		return Attrs.shooting_skill(p)
+	return Attrs.long_shot_skill(p)
+
 
 func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> float:
 	var score: float = (sho / 100.0) * 1.05 + xg * SHOOT_XG_WEIGHT - pressure * 0.26 - blocked * 0.40
@@ -113,18 +130,19 @@ func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> flo
 func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool) -> bool:
 	if intent != null:
 		return false
-	if not (dist < 27.0 and angle > 0.04 and p.cooldown <= 0.0 and p.attr["sho"] >= 40.0 and e.clock - last_shot[p.team] > 5.0):
+	var finishing: float = _shot_skill(p, dist)
+	if not (dist < 27.0 and angle > 0.04 and p.cooldown <= 0.0 and finishing >= 40.0 and e.clock - last_shot[p.team] > 5.0):
 		return false
 	var goal: Vector2 = e.target_goal_pos(p.team)
 	var blocked: float = _blocked_lanes(p, goal)
-	var xg: float = e.expected_goals(p.pos, 0.0, p.team)
-	var shoot_score: float = _shoot_score(float(p.attr["sho"]), xg, pressure, blocked)
+	var xg: float = e.expected_goals(p.pos, 0.0, p.team, p)
+	var shoot_score: float = _shoot_score(finishing, xg, pressure, blocked)
 	if final_third and e.rng.randf() < 0.05:
 		shoot_score += 0.35
 
 	var to_goal: Vector2 = (goal - p.pos).normalized()
 	var facing_goal: float = p.facing.dot(to_goal)
-	if dist < 12.5 and blocked < 0.30 and facing_goal > 0.25 and e.rng.randf() < 0.22:
+	if dist < 12.5 and blocked < 0.35 and facing_goal > 0.25 and e.rng.randf() < 0.38:
 		_finish(p, dist)
 		return true
 	if shoot_score > SHOOT_THRESHOLD + pressure * 0.18:
@@ -134,16 +152,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 
 
 func _blocked_lanes(p, goal: Vector2) -> float:
-	var blocked: float = 0.0
-	var to_goal: Vector2 = (goal - p.pos).normalized()
-	for q in e.outfield_of(1 - p.team):
-		var rel: Vector2 = q.pos - p.pos
-		var along: float = rel.dot(to_goal)
-		if along > 0.7 and along < 16.0:
-			var perp: float = absf(rel.cross(to_goal))
-			if perp < 1.6:
-				blocked += (1.0 - perp / 1.6) * (1.0 - along / 20.0)
-	return blocked
+	return e.shot_block_share(p.pos, goal, p.team)
 
 
 func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
@@ -151,11 +160,47 @@ func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
 		return false
 	if not (dist >= 19.0 and dist < 30.0 and pressure < 0.55 and angle > 0.10 and p.cooldown <= 0.0):
 		return false
-	if p.attr["sho"] > 68.0 and e.rng.randf() < 0.010:
+	if Attrs.long_shot_skill(p) > 68.0 and e.rng.randf() < 0.010:
 		var lside: float = 1.0 if e.rng.randf() < 0.5 else -1.0
 		e.shoot_ball(p, lside * e.rng.randf_range(1.8, 3.0), e.rng.randf_range(0.4, 1.8), 1.0)
 		return true
 	return false
+
+
+func _recycle_break(p: Variant, pressure: float, style: Dictionary) -> Variant:
+	if pressure < 1.0:
+		return null
+	var chain: Array = pass_chain[p.team]
+	if chain.size() < 2:
+		return null
+	if not chain.has(int(p.id)):
+		return null
+	var best = null
+	var best_score := 0.0
+	for q in e.teammates_of(p):
+		if q.id == p.id or q.is_gk:
+			continue
+		var d: float = p.pos.distance_to(q.pos)
+		if d < 6.0 or d > 34.0:
+			continue
+		var open: float = minf(10.0, e.nearest_opponent_dist(q.pos, p.team))
+		if open < open_min_for_break(pressure):
+			continue
+		var lane: float = pq.lane_risk(p.pos, q.pos, p.team)
+		var forward: float = e.attacking_x(p.team, q.pos) - e.attacking_x(p.team, p.pos)
+		var score: float = open * 0.30 - lane * 1.6 + clampf(forward, -10.0, 10.0) * 0.04
+		score += Attrs.escape_skill(p) * 0.35
+		score += (1.0 - float(style.get("directness", 0.5))) * 0.10
+		if score > best_score:
+			best_score = score
+			best = q
+	if best == null or best_score < 0.55:
+		return null
+	return best.pos + best.vel * 0.25
+
+
+static func open_min_for_break(pressure: float) -> float:
+	return clampf(2.5 + pressure * 1.5, 2.5, 5.5)
 
 
 func _best_pass(p, style: Dictionary) -> Dictionary:
@@ -173,7 +218,7 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 			continue
 
 
-		if e.would_be_offside(q) and e.rng.randf() < 0.55 + float(p.attr["pas"]) * 0.004:
+		if e.would_be_offside(q) and e.rng.randf() < 0.55 + Attrs.dribble_decision(p) * 0.40:
 			continue
 		var flight: float = d / 14.0
 		var lead: Vector2 = q.vel * clampf(flight, 0.15, 1.1)
@@ -251,7 +296,8 @@ func _run_lead(q: Variant, flight: float) -> Variant:
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)
-	var score: float = (p.attr["dri"] / 100.0) * 1.18 + minf(space, 14.0) * 0.085 - pressure * 0.58
+	var score: float = Attrs.dribble_decision(p) * 1.18 + minf(space, 14.0) * 0.10 - pressure * 0.45
+	score += Attrs.escape_skill(p) * clampf(pressure - 0.5, 0.0, 1.5) * 0.45
 	score += _urgency(p.team) * 0.55
 	if dist < 16.0:
 		score -= 0.45
