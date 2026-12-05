@@ -38,6 +38,17 @@ static func rows_of(club_id: String, competition_id: String) -> Array:
 		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
 
 
+static func roster(club_id: String, competition_id: String) -> Array:
+	if club_id == "" or competition_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt, r.permit_state, "
+		+ "r.permit_reason FROM player p "
+		+ "LEFT JOIN player_registration r ON r.player_id = p.id "
+		+ "AND r.competition_id = ? WHERE p.club_id = ? ORDER BY p.ord;",
+		[competition_id, club_id])
+
+
 static func selectable(player_id: String, competition_id: String, stage: String = "") -> bool:
 	if player_id == "":
 		return true

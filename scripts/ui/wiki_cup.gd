@@ -135,11 +135,7 @@ static func tie_rows(competition_id: String, round_row: Dictionary) -> Array:
 
 static func fixtures_ahead(competition_id: String) -> Array:
 	var rows: Array = []
-	for row in PLDatabase.rows(
-			"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
-			+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
-			+ "WHERE f.competition_id = ? AND f.status <> 'played' "
-			+ "ORDER BY f.kickoff, f.kickoff_time LIMIT 8;", [competition_id]):
+	for row in LeagueLedger.competition_upcoming(competition_id, 8):
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				str(row["away_name"])],
@@ -151,11 +147,7 @@ static func fixtures_ahead(competition_id: String) -> Array:
 
 static func results(competition_id: String) -> Array:
 	var rows: Array = []
-	for row in PLDatabase.rows(
-			"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
-			+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
-			+ "WHERE f.competition_id = ? AND f.status = 'played' "
-			+ "ORDER BY f.kickoff DESC, f.id DESC LIMIT 10;", [competition_id]):
+	for row in LeagueLedger.competition_results(competition_id, 10):
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				"%d – %d" % [int(row["home_goals"]), int(row["away_goals"])], str(row["away_name"])],
