@@ -78,6 +78,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var corner: float = goal.y + side * minf(GOAL_W * 0.5 - 0.12, rng.randf_range(2.1, 3.45))
 	var framed_y: float = goal.y + clampf(aim_y, -GOAL_W * 0.5 + 0.30, GOAL_W * 0.5 - 0.30)
 	var speed = Attrs.shot_speed(p, power) * rng.randf_range(0.94, 1.06)
+	var priced_save := clampf(line_save_chance(gkk, 1 - p.team, corner, speed), 0.0, 1.0)
 	var frame_aim := ""
 	ball.planned_goal = false
 	if force_goal:
@@ -90,7 +91,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 		ball.planned_goal = true
 		speed *= 0.96
 	else:
-		var split := _shot_split(xg, line_save_chance(gkk, 1 - p.team, corner, speed))
+		var split := _shot_split(xg, priced_save)
 		var roll: float = rng.randf()
 		if roll < float(split[0]):
 			framed_y = corner
@@ -130,6 +131,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
+	ball.shot_save_p = -1.0 if force_goal else priced_save
 	if kind == "penalty":
 		penalty_live = true
 		penalty_live_taker_id = p.id

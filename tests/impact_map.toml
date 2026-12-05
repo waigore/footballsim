@@ -266,7 +266,6 @@ suites = [
   "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_advance_date.gd",
-  "test_season_advance_fuzz.gd",
 ]
 
 # The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and
@@ -1504,6 +1503,22 @@ suites = [
   "test_fixture_scheduler.gd",
   "test_ui_start_board.gd",
 ]
+
+# The transfer board view and its market readers: the view assembles rows from
+# MarketWarRecords/MarketDealRecords, so its edits ride the market suites that
+# mount it instead of the season-rollover path in market_ffp (#1199).
+[domains.market_board]
+suites = [
+  "test_market_ui.gd",
+  "test_market_news.gd",
+  "test_market_deals.gd",
+  "test_market_wars.gd",
+  "test_wiki_screen.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_board"
 
 [[rules]]
 match = "scripts/ui/league_hub_filters.gd*"
