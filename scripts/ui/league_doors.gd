@@ -126,6 +126,9 @@ static func press(screen, id: String) -> bool:
 		return false
 	if LeagueBusy.busy(screen):
 		return false
+	if id == LeagueBusy.ADVANCE:
+		LeagueSeasonDoors.advance_to_date(screen)
+		return true
 	if LeagueBusy.gated(id):
 		_slow(screen, id)
 		return true
@@ -266,6 +269,7 @@ static func open_table(screen) -> void:
 
 
 static func open_calendar(screen) -> void:
+	screen.state.advance_notice = ""
 	go(screen, screen.MODE_CALENDAR)
 	LeagueCalendar.open(screen)
 

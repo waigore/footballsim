@@ -17,6 +17,10 @@ const CROSS_PULL_BASE := -0.72
 const CROSS_PULL_SPAN := 2.0
 
 
+const SHOOT_XG_WEIGHT := 7.5
+const SHOOT_THRESHOLD := 1.12
+
+
 static func cross_pull(style: Dictionary) -> float:
 	return CROSS_PULL_BASE + clampf(float(style.get("crossing", 0.5)), 0.0, 1.0) * CROSS_PULL_SPAN
 
@@ -99,6 +103,13 @@ func _due(p) -> bool:
 	decide_cd[p.id] = e.clock + ((0.30 if deep_attack else 0.55) + pressure * 0.12 + e.rng.randf_range(0.0, 0.12))
 	return true
 
+func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> float:
+	var score: float = (sho / 100.0) * 1.05 + xg * SHOOT_XG_WEIGHT - pressure * 0.32 - blocked * 0.80
+	if sho < 55.0:
+		score -= 0.30
+	return score
+
+
 func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool) -> bool:
 	if intent != null:
 		return false
@@ -106,13 +117,8 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 		return false
 	var goal: Vector2 = e.target_goal_pos(p.team)
 	var blocked: float = _blocked_lanes(p, goal)
-	var shoot_score: float = (p.attr["sho"] / 100.0) * 1.05 + angle * 1.55 - dist * 0.048 - pressure * 0.32 - blocked * 0.80
-	if dist < 17.0:
-		shoot_score += 0.45
-	if dist < 11.0:
-		shoot_score += 0.55
-	if p.attr["sho"] < 55.0:
-		shoot_score -= 0.30
+	var xg: float = e.expected_goals(p.pos, 0.0, p.team)
+	var shoot_score: float = _shoot_score(float(p.attr["sho"]), xg, pressure, blocked)
 	if final_third and e.rng.randf() < 0.05:
 		shoot_score += 0.35
 
@@ -121,7 +127,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 	if dist < 12.5 and blocked < 0.10 and facing_goal > 0.25 and e.rng.randf() < 0.14:
 		_finish(p, dist)
 		return true
-	if shoot_score > 1.90 + pressure * 0.18:
+	if shoot_score > SHOOT_THRESHOLD + pressure * 0.18:
 		_finish(p, dist)
 		return true
 	return false
@@ -189,6 +195,17 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 		if absf(q.pos.y - p.pos.y) > 26.0 and open > 7.0 and d < 42.0:
 			s += 0.38
 
+		var runner_pt: Variant = _run_lead(q, flight)
+		if runner_pt != null:
+			s += MatchMovementParams.RUN_PASS_BONUS
+			if s > best_s:
+				best_s = s
+				best = q
+				best_point = runner_pt
+				best_kind = "through"
+				best_loft = false
+			continue
+
 		if prog > 0.18 and e.push_of(q) > 0.6 and d < 24.0:
 			var space_behind: float = pq.space_behind(p.team, q)
 			if space_behind > 4.0:
@@ -221,6 +238,18 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 			best_kind = "pass"
 			best_loft = d > 30.0 or lane > 0.75
 	return {"mate": best, "score": best_s, "point": best_point, "kind": best_kind, "loft": best_loft}
+
+func _run_lead(q: Variant, flight: float) -> Variant:
+	if str(q.run_kind) == "" or str(q.run_kind) == "receive":
+		return null
+	if e.clock >= q.run_until:
+		return null
+	var lead: Vector2 = (q.run_to - q.pos).normalized() * minf(
+		q.pos.distance_to(q.run_to), MatchMovementParams.RUN_PASS_REACH)
+	var point: Vector2 = q.pos + lead + q.vel * clampf(flight, 0.1, 0.6)
+	if e.attacking_x(q.team, point) > pq.offside_line(q.team) + MatchMovementParams.RUN_OFFSIDE_MARGIN:
+		return null
+	return point
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)

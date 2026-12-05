@@ -25,14 +25,12 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Offside; handball; penalty mark; seven-player floor; abandon; forfeit; last-man foul; last-touch own goals | DR-20261201-03..05, 11..12, 20261203-13; C-PHASE-07..11, C-HANDBALL-01..03 |
 | House yellow; per-league cut-offs | DR-20261129-12 |
 | Managerial jobs: market, exits, board patience, dugout shapes | `scripts/sim/jobs/`; DR-20261203-06..07, 20261202-01 |
-| Weather on both scoreline paths | `fixture_conditions.gd` |
-| Fixture yielding; auto own goals | `fixture_scheduler.gd`; DR-20261203-03..04 |
-| Stamina law: one carried condition | DR-20261203-05 |
-| New League nation floors | `league_floors.gd`; DR-20261203-10 |
+| Weather on both scoreline paths; fixture yielding; auto own goals | `fixture_conditions.gd`, `fixture_scheduler.gd`; DR-20261203-02..04 |
+| Stamina law; nation floors; held line | DR-20261203-05, 03-10, 03-12 |
 | South America: Brazil/Argentina cups, CONMEBOL | `league_conmebol*.gd`; DR-20261204-01 |
 | UEFA live coefficients; qualifying draws; live pots | DR-20261203-09 |
-| Held line: presser + cover, box-only collapse | DR-20261203-12 |
 | Global search: five entity types, four bands | `entity_search.gd`; DR-20261204-02 |
+| One movement model both sides: block, run budget, rest-defence, runs | `MatchMovementParams`; DR-20261205-01 |
 
 ## Remaining gaps (impact order)
 
@@ -42,9 +40,9 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
 Wiki drift: ux/cups still marks the draw reveal Ahead;
-`league_cup_draw_sheet.gd` paints it (pots, one pair at a time,
-`SKIP`). The coefficient roll is live in `season_rollover.gd`
-(`settle_all`).
+`league_cup_draw_sheet.gd` paints it, and `season_rollover.gd` settles
+the coefficient roll. The C-MOVE-05..10 windowed bands are scored by the
+in-repo `match_movement` hills evaluator (DR-20261205-01, #1149).
 
 ## Next pick
 

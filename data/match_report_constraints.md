@@ -131,7 +131,7 @@ control: its SQL touches no checked row, so it must never report its id.
 The runtime oracle exposes `MatchReportConstraints.scan("report")` and an inert
 `after_report()` gated by `audit_enabled`, plus `scan("clips")` and an inert
 `after_clips(fixture_id)`. `MatchReportClips` holds the clip checks. The seeded
-fuzz lives in `tests/test_match_report_fuzz.gd`; the tier-1
+fuzz lives in `tests/test_match_report_constraints.gd`; the tier-1
 `match-report-constraints-lint` job runs the registry, plant and oracle checks.
 The tier-C Alloy model at `tools/formal/match_report/` proves the send-off
 predicates; its broken variants produce a counterexample on CI tier 2.

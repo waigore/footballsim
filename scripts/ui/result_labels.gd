@@ -16,7 +16,12 @@ static func label(node_name: String, px: int, bold: bool, ink: Color) -> Label:
 
 
 static func place(label: Label, baseline: Vector2, px: int, width: float = 0.0) -> void:
+	label.add_theme_font_size_override("font_size", px)
 	WikiText.place(label, baseline, maxf(width, 0.0))
+
+
+static func place_right(label: Label, end: Vector2, px: int) -> void:
+	LeafText.place_right(label, end, px)
 
 
 static func set_kind(label: Label, px: int, font: Font) -> void:
@@ -32,6 +37,7 @@ static func name_zone(club: String, label: Label) -> Dictionary:
 	if club == "" or label.text == "":
 		return {}
 	var px := label.get_theme_font_size("font_size")
-	var w: float = InterestNames.width(label.get_theme_font("font"), label.text, px)
+	var font: Font = label.get_theme_font("font")
+	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	return {"club_id": club, "rect": Rect2(label.position.x, label.position.y, maxf(w, 12.0),
 		float(px) + 4.0)}

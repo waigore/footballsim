@@ -4,13 +4,12 @@ extends RefCounted
 
 const TEMPLATES := LeagueRulesTemplates.TEMPLATES
 const DEFAULTS := LeagueRulesTemplates.DEFAULTS
-const ADVANCE_MODES := LeagueRulesTemplates.ADVANCE_MODES
 const CALENDAR_MODES := LeagueRulesTemplates.CALENDAR_MODES
 
 
-static func defaults(calendar_mode: String = "generated", advance_mode: String = "fixture_days",
+static func defaults(calendar_mode: String = "generated", _advance_mode: String = "",
 		competition_id: String = "PL") -> Dictionary:
-	return LeagueRulesTemplates.defaults(calendar_mode, advance_mode, competition_id)
+	return LeagueRulesTemplates.defaults(calendar_mode, "", competition_id)
 
 
 static func template(competition_id: String) -> Dictionary:

@@ -10,7 +10,7 @@ const TEMPLATES := {
 		"promotion_skip_gap": 0, "playout_places": 0,
 		"season_start": "2026-08-15", "season_end": "2027-05-23",
 		"weekend_bias": 0.85, "midweek_matchdays": 5,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"LL": {
@@ -20,7 +20,7 @@ const TEMPLATES := {
 		"promotion_skip_gap": 0, "playout_places": 0,
 		"season_start": "2026-08-15", "season_end": "2027-05-23",
 		"weekend_bias": 0.88, "midweek_matchdays": 4,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"LL2": {
@@ -31,7 +31,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0, "matchdays": 42,
 		"season_start": "2026-08-14", "season_end": "2027-06-06",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "segunda_four_two_leg",
 	},
 	"BL": {
@@ -41,7 +41,7 @@ const TEMPLATES := {
 		"ucl_places": 4, "uel_places": 1, "uecl_places": 1, "matchdays": 34,
 		"season_start": "2026-08-28", "season_end": "2027-05-22",
 		"weekend_bias": 0.88, "midweek_matchdays": 4,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"BL2": {
@@ -52,7 +52,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0, "matchdays": 34,
 		"season_start": "2026-08-07", "season_end": "2027-05-23",
 		"weekend_bias": 0.88, "midweek_matchdays": 4,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"SA": {
@@ -62,7 +62,7 @@ const TEMPLATES := {
 		"promotion_places": 0, "promotion_playoff_places": 0, "promotion_skip_gap": 0,
 		"season_start": "2026-08-22", "season_end": "2027-05-23",
 		"weekend_bias": 0.88, "midweek_matchdays": 5,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"SB": {
@@ -72,7 +72,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0, "matchdays": 38,
 		"season_start": "2026-08-22", "season_end": "2027-05-09",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "serie_b_six",
 	},
 	"CH": {
@@ -83,7 +83,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-08-07", "season_end": "2027-05-10",
 		"weekend_bias": 0.85, "midweek_matchdays": 8,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "six_two_leg",
 	},
 	"L1": {
@@ -94,7 +94,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-08-07", "season_end": "2027-05-10",
 		"weekend_bias": 0.85, "midweek_matchdays": 8,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "four_two_leg",
 	},
 	"L2": {
@@ -105,7 +105,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-08-07", "season_end": "2027-05-10",
 		"weekend_bias": 0.85, "midweek_matchdays": 8,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "four_two_leg",
 	},
 	"NL": {
@@ -116,7 +116,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-08-08", "season_end": "2027-05-02",
 		"weekend_bias": 0.85, "midweek_matchdays": 8,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "six_one_leg",
 	},
 	"ER": {
@@ -128,7 +128,7 @@ const TEMPLATES := {
 		"europe_playoff_places": 4, "floor_places": 0, "period_rounds": "",
 		"season_start": "2026-08-08", "season_end": "2027-05-16",
 		"weekend_bias": 0.88, "midweek_matchdays": 5,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"ED": {
@@ -141,7 +141,7 @@ const TEMPLATES := {
 		"period_rounds": "1-9,10-19,20-28,29-38",
 		"season_start": "2026-08-07", "season_end": "2027-05-23",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "dutch_nacompetitie",
 	},
 	"BSA": {
@@ -152,7 +152,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-01-28", "season_end": "2026-12-06",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"BSB": {
@@ -163,7 +163,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-01-28", "season_end": "2026-12-06",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 		"playoff_format": "",
 	},
 	"APD": {
@@ -175,7 +175,7 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-01-25", "season_end": "2026-12-13",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 	},
 	"APN": {
 		"win_points": 3, "draw_points": 1, "clubs": 36, "matchdays": 34,
@@ -186,22 +186,20 @@ const TEMPLATES := {
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 		"season_start": "2026-01-25", "season_end": "2026-11-22",
 		"weekend_bias": 0.85, "midweek_matchdays": 6,
-		"advance_mode": "fixture_days", "calendar_mode": "generated",
+		"calendar_mode": "generated",
 	},
 }
 
 
 const DEFAULTS := TEMPLATES["PL"]
 
-const ADVANCE_MODES := ["fixture_days", "every_day"]
 const CALENDAR_MODES := ["real", "generated"]
 
 
-static func defaults(calendar_mode: String = "generated", advance_mode: String = "fixture_days",
+static func defaults(calendar_mode: String = "generated", _advance_mode: String = "",
 		competition_id: String = "PL") -> Dictionary:
 	var out: Dictionary = template(competition_id).duplicate(true)
 	out["calendar_mode"] = calendar_mode if CALENDAR_MODES.has(calendar_mode) else "generated"
-	out["advance_mode"] = advance_mode if ADVANCE_MODES.has(advance_mode) else "fixture_days"
 	return out
 
 

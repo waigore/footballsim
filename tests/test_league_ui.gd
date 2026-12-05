@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_ui_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_ui_pristine", "generated", "", SEED)
 	assert_not_null(built, "the league UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -142,8 +142,6 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open")
 	press_id("mode:real")
 	assert_eq(str(screen().state.wizard["calendar_mode"]), "real", "the fixture mode was not taken")
-	press_id("adv:every_day")
-	assert_eq(str(screen().state.wizard["advance_mode"]), "every_day", "the advance mode was not taken")
 	press_id("wcups:England")
 	assert_eq(screen().state.wizard["cups_off"], ["England"],
 		"the wizard's cups switch did not turn England off")
@@ -158,7 +156,6 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	press_id("create")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
-	assert_eq(str(LeagueSeason.active.state()["advance_mode"]), "every_day", "the save did not keep its advance mode")
 
 func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
 	var saved: float = screen().ui_scale if screen() != null else 1.0
@@ -361,6 +358,49 @@ func test_a_leftover_watch_finishes_behind_the_main_menu() -> void:
 	assert_true(bool(LeagueSeason.active.report(held)["played"]), "the result was lost behind the menu")
 	assert_false(bool(game.menus.league.layer.visible), "the hub popped over the main menu")
 	game.menus.shell.nav.close()
+
+func test_a_leftover_watch_shows_live_and_reopens_the_match() -> void:
+	var plan := _matchday_hub()
+	var held := str(plan[0]["id"])
+	if int(plan[0]["watched"]) != 1:
+		press_id("toggle:" + held)
+	press_id("continue")
+	assert_false(game.paused, "Continue did not open the watched match")
+	game.engine.half = 2
+	game.engine.clock = 5399.9
+	game.engine.added[1] = 0.0
+	key(KEY_M)
+	assert_true(game.menus.league_active(), "MENU left the season")
+	assert_true(game.menus.league.watch.settling(), "the host is not finishing the match")
+	var row := {}
+	for fx in screen().current_view()["plan"]:
+		if str(fx["id"]) == held:
+			row = fx
+	assert_true(bool(row.get("live", false)), "the watched row is not marked live")
+	var live_door := ""
+	for item in screen().buttons:
+		if str(item["id"]) == "toggle:" + held:
+			live_door = str(item["id"])
+	assert_eq(live_door, "toggle:" + held, "the live chip offers no way back")
+	press_id("toggle:" + held)
+	assert_false(game.menus.league_active(), "the live chip did not leave the hub")
+	assert_false(LeagueSeason.active.finishing, "the chip left the season finishing")
+	key(KEY_M)
+	assert_true(game.menus.league.watch.settling(), "the second MENU did not settle the watch")
+	press_id("fixture:" + held)
+	assert_false(game.menus.league_active(), "the live row did not leave the hub")
+	assert_false(game.paused, "the resumed match stayed paused")
+	assert_false(LeagueSeason.active.finishing, "the season still believes it is finishing")
+	assert_eq(LeagueSeason.active.watching_fixture, held, "the resumed watch lost its fixture")
+	assert_false(game.menus.league.watch.settling(), "the watch kept fast-forwarding the match")
+	game.engine.score[0] = 1
+	game.engine.phase = "full_time"
+	game._process(0.016)
+	assert_true(bool(LeagueSeason.active.report(held)["played"]), "the resumed match was not saved")
+	assert_eq(LeagueSeason.active.watching_fixture, "", "the watch was not cleared at full time")
+	key(KEY_SPACE)
+	assert_true(game.menus.league_active(), "the full-time card did not hand the hub back")
+	_leave_season()
 
 func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 	var season := LeagueSeason.active

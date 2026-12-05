@@ -6,20 +6,24 @@ const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]
 
 var sheet := LeagueSystemSheet.new()
+var chrome := LeagueChromeView.new()
+var hints := DateHints.new()
 
 
 func before_all() -> void:
 	add_child(sheet.board)
+	add_child(chrome)
 
 
 func after_all() -> void:
 	if is_instance_valid(sheet.board):
 		sheet.board.queue_free()
+	if is_instance_valid(chrome):
+		chrome.queue_free()
 
 
 func _view(extra: Dictionary = {}) -> Dictionary:
-	var view := {"naming": false, "save_name": "", "advance_mode": "fixture_days",
-		"name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
+	var view := {"naming": false, "save_name": "", "name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
 	view.merge(extra, true)
 	return view
 
@@ -50,7 +54,8 @@ func test_every_row_lands_on_its_layout_rect() -> void:
 		var items := _open(vp, _view())
 		var rows := _of_kind(items, "row")
 		var shown := _shown(sheet.board._rows)
-		assert_eq(rows.size(), 6, "the System sheet lost an action at %s" % vp)
+		assert_eq(rows.size(), LeagueSystemSheet.ACTIONS.size(),
+			"the System sheet lost an action at %s" % vp)
 		assert_eq(shown.size(), rows.size(), "an action row lost its Control at %s" % vp)
 		for i in range(rows.size()):
 			var rect: Rect2 = (rows[i] as Dictionary)["rect"]
@@ -71,21 +76,6 @@ func test_a_row_reads_its_action_and_hint() -> void:
 		ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE), "the row lost its readable label")
 	var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_eq(style.bg_color, UiTheme.color(&"panel"), "the row left its panel ground")
-
-
-func test_the_advance_row_names_the_next_mode() -> void:
-	for mode in ["fixture_days", "every_day"]:
-		var items := _open(DESKTOP, _view({"advance_mode": mode}))
-		var advance: Dictionary = {}
-		for item in _of_kind(items, "row"):
-			if str(item["id"]) == "sys:advance":
-				advance = item
-		var expected := "FIXTURE DAYS" if mode == "fixture_days" else "EVERY DAY"
-		assert_eq(str(advance["label"]), "ADVANCE: " + expected,
-			"the advance row reads another mode")
-		var panel := _shown(sheet.board._rows)[5] as Panel
-		assert_true((panel.get_node("Hint") as Label).text.contains("click"),
-			"a desktop advance row lost its pointer hint")
 
 
 func test_a_naming_sheet_reads_its_field_and_doors() -> void:
@@ -149,3 +139,80 @@ func test_the_board_stays_inside_both_viewports() -> void:
 			var rect: Rect2 = (node as Control).get_rect()
 			assert_true(rect.position.x >= 0.0 and rect.end.x <= vp.x + 0.5,
 				"a Control crossed the viewport edge at %s: %s" % [vp, rect])
+
+
+func _paint(view: Dictionary, vp: Vector2 = DESKTOP) -> void:
+	var sheet_paint := LeagueSystemSheet.new()
+	hints.clear()
+	chrome.size = vp
+	chrome.begin()
+	chrome.rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
+	var fonts: Dictionary = UiChrome.fonts()
+	sheet_paint.draw_chrome(chrome, vp, fonts, view, hints)
+	chrome.end()
+
+
+func _visible() -> Array:
+	var out: Array = []
+	for child in chrome.get_children():
+		var node := child as Control
+		if node != null and node.visible:
+			out.append(node)
+	return out
+
+
+func _labels() -> Array:
+	var out: Array = []
+	for child in _visible():
+		if child is Label:
+			out.append((child as Label).text)
+	return out
+
+
+func test_the_chrome_view_emits_controls_instead_of_painting_the_canvas() -> void:
+	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
+	assert_gt(_labels().size(), 0, "the chrome emitted no top-band labels")
+	assert_gt(_visible().size(), 0, "the chrome emitted no controls at all")
+
+
+func test_the_header_reads_the_title_the_back_door_and_the_hairline() -> void:
+	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
+	var joined := "\n".join(PackedStringArray(_labels()))
+	assert_true(joined.contains("SYSTEM"), "the header lost its title")
+	assert_true(joined.contains("BACK"), "the header lost its BACK door")
+	var rule := false
+	for child in _visible():
+		if child is ColorRect and is_equal_approx((child as ColorRect).size.y, 1.0):
+			rule = true
+	assert_true(rule, "the header dropped its hairline")
+
+
+func test_the_back_door_is_identical_at_desktop_and_phone() -> void:
+	for vp in [DESKTOP, PHONE]:
+		_paint({"name": "Alpha", "date": "2026-08-15", "touch": vp == PHONE}, vp)
+		assert_true("\n".join(PackedStringArray(_labels())).contains("BACK"),
+			"the back door vanished at %s" % vp)
+
+
+func test_the_load_sheet_covers_the_pitch_with_an_opaque_veil() -> void:
+	var load_sheet := LeagueLoadSheet.new()
+	hints.clear()
+	chrome.size = DESKTOP
+	chrome.begin()
+	chrome.rect(Rect2(Vector2.ZERO, DESKTOP), Color(0.008, 0.014, 0.018, 0.94))
+	load_sheet.draw_load_chrome(chrome, DESKTOP, UiChrome.fonts(), {"touch": false}, hints)
+	chrome.end()
+	var veil := false
+	for child in _visible():
+		if child is ColorRect:
+			var rect := child as ColorRect
+			if rect.size.is_equal_approx(DESKTOP) and is_equal_approx(rect.color.a, 1.0):
+				veil = true
+	assert_true(veil, "the load sheet left the match pitch showing through")
+
+
+func test_a_repaint_reuses_the_same_pooled_nodes() -> void:
+	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
+	var before := _visible().size()
+	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
+	assert_eq(_visible().size(), before, "a repeat repaint grew the control pool")

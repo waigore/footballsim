@@ -50,7 +50,7 @@ list is short of eleven.
 
 ## Tier B calibration census
 
-`tests/test_lineup_calibration.gd` measures `C-LINEUP-09` on the shipped seed:
+`tests/test_lineup_constraints.gd` measures `C-LINEUP-09` on the shipped seed:
 for every club with a distinct catalogue second shape, it removes each
 preferred-XI starter in turn and records whether the pick leaves the preferred
 shape. Bucketing the clubs at the shipped stubbornness boundaries (bottom

@@ -20,6 +20,8 @@ func tick(delta: float) -> void:
 	game.elapsed_real += delta
 	game.match_time += delta
 	game.dev.tick(game, delta)
+	if game.skip_armed and game.engine != null and str(game.engine.phase) in BREAK_PHASES:
+		game.skip_armed = false
 	if game.prematch != null and game.prematch.is_open():
 		return
 	if game.wiki_host != null and game.wiki_host.is_open():

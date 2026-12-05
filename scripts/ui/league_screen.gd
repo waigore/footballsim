@@ -69,6 +69,7 @@ var busy_total := 0
 var busy_painted := 0
 var busy_clock := 0.0
 var busy_error := ""
+var advance_days := 0
 
 var state := LeagueUiState.new()
 var bus: UiBus = null

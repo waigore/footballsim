@@ -8,9 +8,18 @@ const COMPACT_GAP := 4.0
 const MIN_COL := 460.0
 const GRID_EDGE := 24.0
 const NAME_INSET := 12.0
+const NAME_SIZE := ReportChrome.RESULT_SIZE
 const SCORE_W := 54.0
 const NAME_GAP := 8.0
 const KICK_INSET := 8.0
+
+
+static func name_px() -> int:
+	return ChromeDensity.read_size(NAME_SIZE)
+
+
+static func row_h(touch: bool = false) -> float:
+	return UiChrome.tap_h(ChromeRhythm.pitch(COMPACT_H, UiTheme.bold(), NAME_SIZE), touch)
 
 
 static func grid(vp: Vector2, touch: bool = false) -> Dictionary:
@@ -20,8 +29,7 @@ static func grid(vp: Vector2, touch: bool = false) -> Dictionary:
 	var xs: Array = []
 	for i in range(cols):
 		xs.append(GRID_EDGE + (w + GUTTER) * float(i))
-	return {"cols": cols, "w": w, "x": xs, "h": UiChrome.tap_h(COMPACT_H, touch),
-		"gap": COMPACT_GAP}
+	return {"cols": cols, "w": w, "x": xs, "h": row_h(touch), "gap": COMPACT_GAP}
 
 
 static func bands(rect: Rect2, lead: float = 0.0, trail: float = 0.0) -> Dictionary:
@@ -57,9 +65,9 @@ static func kick_lead(font: Font, kicks: Array, px: int) -> float:
 static func cells(rect: Rect2, fixture: Dictionary, bold: Font, lead: float = 0.0,
 		trail: float = 0.0) -> Dictionary:
 	var place := bands(rect, lead, trail)
-	var home: String = LeagueColumns.fit_name(str(fixture.get("home_name", "")), bold, 12,
+	var home: String = LeagueColumns.fit_name(str(fixture.get("home_name", "")), bold, NAME_SIZE,
 		float(place["home_w"]))
-	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, 12,
+	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, NAME_SIZE,
 		float(place["away_w"]))
 	return {
 		"home": {"text": home, "x": float(place["home_x"]), "w": float(place["home_w"])},

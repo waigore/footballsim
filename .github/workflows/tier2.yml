@@ -155,6 +155,49 @@ jobs:
       n: 32
       budget_ms: 120000
 
+  # The movement landing gate (#1149): the same band-pass evaluator as the PR
+  # gate, plus `--final`, which also requires the census landing gate. Movement
+  # that stays inside its frozen bands must still clear Poisson agreement.
+  movement-final:
+    name: movement-final
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — movement-final no-op."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Score movement against its frozen bands (final)
+        if: steps.project.outputs.ready == 'true'
+        run: python tools/match_movement_eval.py --final
+
   # Tier B: the seeded property fuzz over legal deals and month ticks (#591).
   # Never the PR merge gate; the fuzz domain there runs test_market_constraints
   # only.
@@ -783,6 +826,8 @@ jobs:
             checker: tools/check_uefa_access_constraints.py
           - domain: conmebol_access
             checker: tools/check_conmebol_access_constraints.py
+          - domain: season_advance
+            checker: tools/check_season_advance_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
@@ -899,7 +944,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, ux-vlm-catalogue, fuzz, match-phase-fuzz, match-clock-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-phase-fuzz, match-clock-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -982,7 +1027,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, ux-vlm-catalogue, fuzz (Tier B), match-phase-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy (Tier C)
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-phase-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy (Tier C)
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

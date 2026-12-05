@@ -2,6 +2,27 @@ class_name MatchAIAttack
 extends RefCounted
 
 
+const RUN_PUSH := MatchMovementParams.RUN_PUSH
+const RUN_HALF := MatchMovementParams.RUN_HALF
+const RUN_LINE_BEHIND_MIN := MatchMovementParams.RUN_LINE_BEHIND_MIN
+const RUN_LINE_BEHIND_MAX := MatchMovementParams.RUN_LINE_BEHIND_MAX
+const RUN_WIDE_BAND := MatchMovementParams.RUN_WIDE_BAND
+const RUN_ST_Y_BLEND := MatchMovementParams.RUN_ST_Y_BLEND
+const SUPPORT_DIST := MatchMovementParams.SUPPORT_DIST
+const SUPPORT_PUSH := MatchMovementParams.SUPPORT_PUSH
+const SUPPORT_LEAD := MatchMovementParams.SUPPORT_LEAD
+const SUPPORT_BLEND := MatchMovementParams.SUPPORT_BLEND
+const WIDE_OUT_BLEND := MatchMovementParams.WIDE_OUT_BLEND
+const WIDE_OUT_Y := MatchMovementParams.WIDE_OUT_Y
+const WIDE_OUT_Y_FAR := MatchMovementParams.WIDE_OUT_Y_FAR
+const OFFSIDE_CAP_PUSH := MatchMovementParams.OFFSIDE_CAP_PUSH
+const OFFSIDE_CAP_MARGIN := MatchMovementParams.OFFSIDE_CAP_MARGIN
+const REST_DEFENCE_SHELF_MIN := MatchMovementParams.REST_DEFENCE_SHELF_MIN
+const REST_DEFENCE_SHELF_MAX := MatchMovementParams.REST_DEFENCE_SHELF_MAX
+const OPEN_SUPPORT_MIN := MatchMovementParams.OPEN_SUPPORT_MIN
+const OPEN_SUPPORT_MAX := MatchMovementParams.OPEN_SUPPORT_MAX
+
+
 var e = null
 var pq = null
 
@@ -16,45 +37,64 @@ func shape(p: Variant, fallback: Vector2) -> Vector2:
 	var ax: float = e.attacking_x(p.team, ball.pos)
 	var my_ax: float = e.attacking_x(p.team, p.pos)
 	var target := fallback
-	if e.push_of(p) >= 0.7 and ax > e.L * 0.48:
+	if _is_rest_defence(p) and ax > e.L * 0.5:
+		return _rest_shelf(p, target, ball)
+	if e.push_of(p) >= RUN_PUSH and ax > e.L * RUN_HALF:
 		target = _runner(p, target, my_ax)
 	var owner = e.ball_owner()
 	if owner != null and owner.team == p.team and owner.id != p.id \
-			and p.pos.distance_to(owner.pos) < 16.0 and e.push_of(p) > 0.2:
+			and p.pos.distance_to(owner.pos) < SUPPORT_DIST and e.push_of(p) > SUPPORT_PUSH:
 		target = _support(p, target)
-	if p.role in ["RW", "LW"] and absf(ball.pos.y - 34.0) < 12.0:
+	if p.role in ["RW", "LW"] and absf(ball.pos.y - 34.0) < RUN_WIDE_BAND:
 		target = _wide(p, target)
-	if e.push_of(p) >= 0.6:
+	if e.push_of(p) >= OFFSIDE_CAP_PUSH:
 		target = _cap_at_offside(p, target, ball)
 	return target
 
 
+func _is_rest_defence(p: Variant) -> bool:
+	if AttrRoles.is_defender(p.role):
+		return true
+	return p.role in ["RDM", "LDM", "CDM"]
+
+
+func _rest_shelf(p: Variant, target: Vector2, ball: Variant) -> Vector2:
+	var ball_ax: float = e.attacking_x(p.team, ball.pos)
+	var target_ax: float = e.attacking_x(p.team, target)
+	var ceiling: float = ball_ax - REST_DEFENCE_SHELF_MIN
+	var floor_depth: float = ball_ax - REST_DEFENCE_SHELF_MAX
+	var shelf: float = clampf(target_ax, floor_depth, ceiling)
+	var out := target
+	out.x = e.pitch_x(p.team, maxf(0.08, shelf))
+	return out
+
+
 func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
 	var line: float = pq.offside_line(p.team)
-	var run_x: float = line - e.rng.randf_range(0.4, 2.4)
+	var run_x: float = line - e.rng.randf_range(RUN_LINE_BEHIND_MIN, RUN_LINE_BEHIND_MAX)
 	if my_ax >= run_x:
 		return target
 	var world_y: float = p.pos.y
 	if p.role == "ST":
-		world_y = lerpf(world_y, 34.0, 0.35)
+		world_y = lerpf(world_y, 34.0, RUN_ST_Y_BLEND)
 	return Vector2(e.pitch_x(p.team, run_x), world_y)
 
 
 func _support(p: Variant, target: Vector2) -> Vector2:
 	var ahead: Vector2 = target
-	ahead.x += e.attacking_dir(p.team) * 2.0
-	return target.lerp(ahead, 0.25)
+	ahead.x += e.attacking_dir(p.team) * SUPPORT_LEAD
+	return target.lerp(ahead, SUPPORT_BLEND)
 
 
 func _wide(p: Variant, target: Vector2) -> Vector2:
 	var out := target
-	out.y = lerpf(out.y, 8.0 if p.role == "RW" else 60.0, 0.35)
+	out.y = lerpf(out.y, WIDE_OUT_Y if p.role == "RW" else WIDE_OUT_Y_FAR, WIDE_OUT_BLEND)
 	return out
 
 
 func _cap_at_offside(p: Variant, target: Vector2, ball: Variant) -> Vector2:
 	var line: float = pq.offside_line(p.team)
-	var cap: float = line - 0.35
+	var cap: float = line - OFFSIDE_CAP_MARGIN
 	var target_ax: float = e.attacking_x(p.team, target)
 	var ball_ax: float = e.attacking_x(p.team, ball.pos)
 	if target_ax <= cap or ball_ax >= cap:

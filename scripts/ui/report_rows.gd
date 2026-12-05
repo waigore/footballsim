@@ -27,29 +27,34 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	panel.visible = true
 	var fx := LeagueReportCompact.block_fixture(item["report"])
 	var bold := UiTheme.bold()
-	var place := LeagueReportCompact.cells(rect, fx, bold)
+	var name_px := LeagueReportCompact.name_px()
+	var place := LeagueReportCompact.cells(rect, fx, bold, LeaguePlanRows.frame_lead(),
+		LeaguePlanRows.chip_trail())
 	var home_id := str(fx.get("home_club_id", ""))
 	var away_id := str(fx.get("away_club_id", ""))
-	var base: float = ChromeRhythm.row_baseline(rect.size.y, bold, ReportChrome.RESULT_SIZE)
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, bold, name_px)
 	var home := panel.get_node("Home") as Label
 	var home_x := float(place["home"]["x"]) - rect.position.x
 	var home_text := str(place["home"]["text"])
+	home.add_theme_font_size_override("font_size", name_px)
 	home.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, home_id))
 	WikiText.fill(home, home_text, Vector2(home_x, base), float(place["home"]["w"]))
 	var score := panel.get_node("Score") as Label
+	score.add_theme_font_size_override("font_size", name_px)
 	WikiText.center(score, str(place["score"]["text"]),
 		float(place["score"]["x"]) - rect.position.x, base)
 	var away := panel.get_node("Away") as Label
 	var away_text := str(place["away"]["text"])
-	var away_w := InterestNames.width(bold, away_text, ReportChrome.RESULT_SIZE)
-	var away_x := float(place["away"]["right"]) - rect.position.x - away_w
+	var away_right := float(place["away"]["right"]) - rect.position.x
+	away.add_theme_font_size_override("font_size", name_px)
 	away.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, away_id))
-	WikiText.fill(away, away_text, Vector2(away_x, base), away_w + 4.0)
+	WikiText.right(away, away_text, away_right, base)
+	var away_x := away.position.x
 	if names != null:
 		names.add(InterestNames.strip(bold, home_text, rect.position.x + home_x, base,
-			ReportChrome.RESULT_SIZE), home_id)
+			name_px), home_id)
 		names.add(InterestNames.strip(bold, away_text, rect.position.x + away_x, base,
-			ReportChrome.RESULT_SIZE), away_id)
+			name_px), away_id)
 
 
 static func play(panel: Panel, rect: Rect2, item: Dictionary) -> void:

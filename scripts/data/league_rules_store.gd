@@ -9,7 +9,7 @@ const CREATE_SQL := (
 	+ "uel_places INTEGER NOT NULL, uecl_places INTEGER NOT NULL, "
 	+ "matchdays INTEGER NOT NULL, season_start TEXT NOT NULL, season_end TEXT NOT NULL, "
 	+ "weekend_bias REAL NOT NULL, midweek_matchdays INTEGER NOT NULL, "
-	+ "advance_mode TEXT NOT NULL, calendar_mode TEXT NOT NULL, "
+	+ "calendar_mode TEXT NOT NULL, "
 	+ "clubs INTEGER NOT NULL DEFAULT 20, promotion_places INTEGER NOT NULL DEFAULT 0, "
 	+ "promotion_playoff_places INTEGER NOT NULL DEFAULT 0, "
 	+ "relegation_playoff_places INTEGER NOT NULL DEFAULT 0, "
@@ -25,17 +25,17 @@ const CREATE_SQL := (
 const UPSERT_SQL := (
 	"INSERT INTO league_rules (competition_id, win_points, draw_points, relegation_places, "
 	+ "ucl_places, uel_places, uecl_places, matchdays, season_start, season_end, weekend_bias, "
-	+ "midweek_matchdays, advance_mode, calendar_mode, clubs, promotion_places, "
+	+ "midweek_matchdays, calendar_mode, clubs, promotion_places, "
 	+ "promotion_playoff_places, relegation_playoff_places, promotion_skip_gap, playout_places, "
 	+ "europe_playoff_places, floor_places, period_rounds, playoff_format, wins_before_gd) "
-	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 	+ "ON CONFLICT(competition_id) DO UPDATE SET win_points = excluded.win_points, "
 	+ "draw_points = excluded.draw_points, relegation_places = excluded.relegation_places, "
 	+ "ucl_places = excluded.ucl_places, uel_places = excluded.uel_places, "
 	+ "uecl_places = excluded.uecl_places, matchdays = excluded.matchdays, "
 	+ "season_start = excluded.season_start, season_end = excluded.season_end, "
 	+ "weekend_bias = excluded.weekend_bias, midweek_matchdays = excluded.midweek_matchdays, "
-	+ "advance_mode = excluded.advance_mode, calendar_mode = excluded.calendar_mode, "
+	+ "calendar_mode = excluded.calendar_mode, "
 	+ "clubs = excluded.clubs, promotion_places = excluded.promotion_places, "
 	+ "promotion_playoff_places = excluded.promotion_playoff_places, "
 	+ "relegation_playoff_places = excluded.relegation_playoff_places, "
@@ -61,7 +61,7 @@ const TEXT_COLUMNS := ["playoff_format", "period_rounds"]
 const COLUMNS := [
 	"win_points", "draw_points", "relegation_places", "ucl_places", "uel_places",
 	"uecl_places", "matchdays", "season_start", "season_end", "weekend_bias",
-	"midweek_matchdays", "advance_mode", "calendar_mode", "clubs", "promotion_places",
+	"midweek_matchdays", "calendar_mode", "clubs", "promotion_places",
 	"promotion_playoff_places", "relegation_playoff_places", "promotion_skip_gap",
 	"playout_places", "europe_playoff_places", "floor_places", "period_rounds", "playoff_format",
 	"wins_before_gd",
@@ -76,7 +76,7 @@ static func read(competition_id: String = "") -> Dictionary:
 		row = PLDatabase.row("SELECT * FROM league_rules WHERE competition_id = ?;", [competition_id])
 	if row.is_empty():
 		return LeagueRulesTemplates.defaults(
-			"generated", "fixture_days", competition_id if competition_id != "" else "PL")
+			"generated", "", competition_id if competition_id != "" else "PL")
 	return normalize(row)
 
 
@@ -99,7 +99,7 @@ static func normalize(raw: Dictionary) -> Dictionary:
 			"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places",
 			"wins_before_gd"]:
 		out[key] = int(raw.get(key, out.get(key, 0)))
-	for key in ["season_start", "season_end", "advance_mode", "calendar_mode", "playoff_format",
+	for key in ["season_start", "season_end", "calendar_mode", "playoff_format",
 			"period_rounds"]:
 		if raw.has(key):
 			out[key] = str(raw[key])
