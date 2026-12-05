@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_quota_pristine", "generated", SEED, ["PL"], false)
+	var built := LeagueSeason.create("_quota_pristine", "generated", "fixture_days", SEED, ["PL"], false)
 	assert_not_null(built, "the quota pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()

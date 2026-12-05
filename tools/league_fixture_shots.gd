@@ -22,7 +22,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("%s Evidence" % PREFIX, "generated", 167)
+	var season := LeagueSeason.create("%s Evidence" % PREFIX, "generated", "fixture_days", 167)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()

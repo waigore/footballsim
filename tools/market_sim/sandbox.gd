@@ -126,7 +126,7 @@ static func open_cached(label: String, seed_value: int, competitions: Array = ["
 		seed_value, ",".join(comps), "1" if cups else "0", ",".join(assocs),
 		"1" if uefa else "0", "1" if fund_wages else "0"]
 	if not _world_bytes.has(key):
-		var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated",
+		var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated", "",
 			seed_value, competitions, cups, associations, uefa)
 		if built == null:
 			return null

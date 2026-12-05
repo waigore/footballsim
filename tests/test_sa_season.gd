@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", 505,
+	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
 	TestSeasonMint.snapshot(mixed, LeagueSave.dir, MIXED_SNAP)

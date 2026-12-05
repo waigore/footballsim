@@ -41,7 +41,7 @@ func _clean() -> void:
 
 
 func _mint(snap: String, name: String, mode: String, comps: Array) -> void:
-	var built := LeagueSeason.create(name, mode, SEED, comps, true, [], false)
+	var built := LeagueSeason.create(name, mode, "fixture_days", SEED, comps, true, [], false)
 	assert_not_null(built, "the %s season was not created" % name)
 	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
 	built.close()

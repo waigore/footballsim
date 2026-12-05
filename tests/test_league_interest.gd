@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Follow Season", "generated", SEED)
+	season = LeagueSeason.create("Follow Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared interest season was not created")
 	slug = season.save.slug
 	_snapshot()

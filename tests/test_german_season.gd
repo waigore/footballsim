@@ -14,7 +14,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	pair = LeagueSeason.create("German Pair", "real", 4242, ["BL", "BL2"])
+	pair = LeagueSeason.create("German Pair", "real", "fixture_days", 4242, ["BL", "BL2"])
 	pair_slug = pair.save.slug if pair != null else ""
 
 func after_all() -> void:
@@ -67,7 +67,7 @@ func test_the_german_pair_starts_on_the_real_calendar() -> void:
 	assert_eq(int(LeagueRules.template("BL2")["promotion_places"]), 2, "2.BL promotion is wrong")
 
 func test_a_generated_german_calendar_is_the_same_shape() -> void:
-	var season := LeagueSeason.create("German Generated", "generated", 77, ["BL"])
+	var season := LeagueSeason.create("German Generated", "generated", "fixture_days", 77, ["BL"])
 	assert_not_null(season, "the generated Bundesliga season was not created")
 	var state := season.state()
 	assert_eq(int(state["total"]), 306, "the generated Bundesliga calendar is short")

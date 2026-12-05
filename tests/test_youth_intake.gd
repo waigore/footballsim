@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_youth_pristine", "generated", SEED,
+	var built := LeagueSeason.create("_youth_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the youth pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -43,7 +43,7 @@ func _clean() -> void:
 
 func _fresh(name: String, seed_value: int = SEED) -> LeagueSeason:
 	if seed_value != SEED:
-		var season := LeagueSeason.create(name, "generated", seed_value,
+		var season := LeagueSeason.create(name, "generated", "fixture_days", seed_value,
 			["PL"], false)
 		assert_not_null(season, "%s was not created" % name)
 		opened.append(season)

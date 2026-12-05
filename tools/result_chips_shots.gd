@@ -10,7 +10,7 @@ func _initialize() -> void:
 	await _frames(2)
 	await _desktop()
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("Result Chips Evidence", "generated", 2026,
+	var season := LeagueSeason.create("Result Chips Evidence", "generated", "fixture_days", 2026,
 		["PL", "LL"])
 	if season == null:
 		print("CHIPS no season")

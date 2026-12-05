@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Cup Season", "generated", SEED, ["PL"], true)
+	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
 	shared_slug = season.save.slug
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_BARE)
@@ -218,7 +218,7 @@ func _club_in(competition_id: String) -> String:
 
 func test_the_draw_is_deterministic() -> void:
 	var first := _fa_pairs(season)
-	var other := LeagueSeason.create("Cup Season Other", "generated", SEED, ["PL"], true)
+	var other := LeagueSeason.create("Cup Season Other", "generated", "fixture_days", SEED, ["PL"], true)
 	assert_not_null(other, "the second season was not created")
 	var second := _fa_pairs(other)
 	other.close()
@@ -230,7 +230,7 @@ func test_the_draw_is_deterministic() -> void:
 		assert_eq(str(second[i]), str(first[i]), "the same seed drew a different first-round tie")
 
 func test_a_serie_a_save_runs_italys_cups() -> void:
-	var italian := LeagueSeason.create("Italian Cups", "generated", SEED, ["SA"], true)
+	var italian := LeagueSeason.create("Italian Cups", "generated", "fixture_days", SEED, ["SA"], true)
 	assert_not_null(italian, "the Serie A cup season was not created")
 	assert_eq(LeagueCup.active_ids(italian.save), ["CI", "SCI"],
 		"a Serie A save does not run Italy's cups")

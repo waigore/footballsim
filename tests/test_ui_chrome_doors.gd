@@ -17,7 +17,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_chrome_pristine", "generated", SEED)
+	var built := LeagueSeason.create("_chrome_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the chrome pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()

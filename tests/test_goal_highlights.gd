@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Clip Season", "generated", SEED)
+	season = LeagueSeason.create("Clip Season", "generated", "", SEED)
 	home_xi = StrongestXI.pick(TeamData.get_team("ENG-MUN1"))
 	away_xi = StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
 

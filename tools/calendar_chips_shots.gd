@@ -25,7 +25,7 @@ func _initialize() -> void:
 	scene.menus.close()
 	await _frames(2)
 	league = scene.menus.league
-	var season := LeagueSeason.create("Calendar Chips Evidence", "generated",
+	var season := LeagueSeason.create("Calendar Chips Evidence", "generated", "fixture_days",
 		SEED, ["PL"], true, [], true)
 	if season == null:
 		print("SKIP no season")

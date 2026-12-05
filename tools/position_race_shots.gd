@@ -22,7 +22,7 @@ func _initialize() -> void:
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
-	season = LeagueSeason.create("Position Race Evidence", "generated", SEED)
+	season = LeagueSeason.create("Position Race Evidence", "generated", "fixture_days", SEED)
 	if season == null:
 		print("SKIP no season")
 		quit()

@@ -19,7 +19,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_jobs_c_pristine", "generated", SEED,
+	var built := LeagueSeason.create("_jobs_c_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the jobs constraint pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)

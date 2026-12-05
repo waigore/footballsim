@@ -21,7 +21,7 @@ func _initialize() -> void:
 	scene.menus.close()
 	await _frames(2)
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("Form Reading Evidence", "generated", SEED)
+	var season := LeagueSeason.create("Form Reading Evidence", "generated", "fixture_days", SEED)
 	if season == null:
 		print("SKIP no season")
 		quit()

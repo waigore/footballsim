@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_geometry_pristine", "generated", SEED,
+	var built := LeagueSeason.create("_geometry_pristine", "generated", "fixture_days", SEED,
 		COMPS, false)
 	assert_not_null(built, "the geometry pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)

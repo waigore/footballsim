@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Floor Evidence", "generated", SEED, [COMP],
+	season = LeagueSeason.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
 		true, ["England"])
 
 

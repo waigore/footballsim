@@ -37,7 +37,7 @@ func _initialize() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	await _frames(4)
-	season = LeagueSeason.create("Clip Cost Time", "generated", 2026)
+	season = LeagueSeason.create("Clip Cost Time", "generated", "fixture_days", 2026)
 	if season == null:
 		_fail("the generated season was not created")
 		return

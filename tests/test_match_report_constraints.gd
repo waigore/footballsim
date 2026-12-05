@@ -21,7 +21,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_report_pristine", "generated", SEED,
+	var built := LeagueSeason.create("_report_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the report pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -433,7 +433,7 @@ func test_a_tie_report_keeps_the_sampled_winner() -> void:
 
 
 func test_settling_a_finished_pyramid_writes_lawful_tie_reports() -> void:
-	var pair := LeagueSeason.create("report_settle_pair", "generated", SEED + 5,
+	var pair := LeagueSeason.create("report_settle_pair", "generated", "fixture_days", SEED + 5,
 		["PL", "CH"])
 	assert_not_null(pair, "the two-tier report season was not created")
 	opened.append(pair)

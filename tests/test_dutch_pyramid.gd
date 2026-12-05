@@ -46,7 +46,7 @@ func _clean() -> void:
 
 
 func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", seed, comps)
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -359,7 +359,7 @@ func test_a_lone_tier_plays_no_dutch_tie() -> void:
 
 func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 	_fresh().close()
-	var built := LeagueSeason.create("Dutch Cups", "generated", SEED,
+	var built := LeagueSeason.create("Dutch Cups", "generated", "fixture_days", SEED,
 		DUTCH, true, [], true)
 	assert_not_null(built, "the Dutch cups+uefa season was not created")
 	TestSeasonMint.mark_finished(built)

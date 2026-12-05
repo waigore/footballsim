@@ -17,17 +17,17 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var arg := LeagueSeasonBoot.create("_sa_arg_base", "generated", 303,
+	var arg := LeagueSeasonBoot.create("_sa_arg_base", "generated", "fixture_days", 303,
 		["APD", "APN"], false, [], false)
 	assert_not_null(arg, "the Argentina pristine was not created")
 	TestSeasonMint.snapshot(arg, LeagueSave.dir, ARG_SNAP)
 	arg.close()
-	var bsa := LeagueSeasonBoot.create("_sa_bsa_base", "generated", 900,
+	var bsa := LeagueSeasonBoot.create("_sa_bsa_base", "generated", "fixture_days", 900,
 		["BSA"], false, [], false)
 	assert_not_null(bsa, "the Série A pristine was not created")
 	TestSeasonMint.snapshot(bsa, LeagueSave.dir, BSA_SNAP)
 	bsa.close()
-	var bsb := LeagueSeasonBoot.create("_sa_bsb_base", "generated", 777,
+	var bsb := LeagueSeasonBoot.create("_sa_bsb_base", "generated", "fixture_days", 777,
 		["BSA", "BSB"], false, [], false)
 	assert_not_null(bsb, "the Brazil pair pristine was not created")
 	TestSeasonMint.snapshot(bsb, LeagueSave.dir, BSB_SNAP)

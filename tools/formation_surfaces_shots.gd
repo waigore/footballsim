@@ -21,7 +21,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await _frames(4)
 	scene.menus.close()
-	var season := LeagueSeason.create("Formation Surfaces Evidence", "generated",
+	var season := LeagueSeason.create("Formation Surfaces Evidence", "generated", "fixture_days",
 		SEED, [COMP], false)
 	if season == null:
 		print("EXIT no season")

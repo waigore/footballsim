@@ -2,16 +2,16 @@ class_name LeagueSeasonBoot
 extends RefCounted
 
 
-static func create(name: String, calendar_mode: String, seed: int = 0,
-		competitions: Array = ["PL"], cups: bool = false,
+static func create(name: String, calendar_mode: String, _advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeason:
-	var job := begin_create(name, calendar_mode, seed, competitions, cups,
+	var job := begin_create(name, calendar_mode, _advance_mode, seed, competitions, cups,
 		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeason
 
 
-static func begin_create(name: String, calendar_mode: String,
+static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueBusyJob:

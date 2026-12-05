@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Follow Pages", "generated", SEED)
+	season = LeagueSeason.create("Follow Pages", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the season was not created")
 	wiki = Control.new()
 	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))

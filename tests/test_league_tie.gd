@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Tie Pair", "generated", SEED, ITALIAN)
+	season = LeagueSeason.create("Tie Pair", "generated", "fixture_days", SEED, ITALIAN)
 	assert_not_null(season, "the tie season was not created")
 
 func after_all() -> void:

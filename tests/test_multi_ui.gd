@@ -10,7 +10,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Shared World", "generated", 9101, ["PL", "LL"])
+	season = LeagueSeason.create("Shared World", "generated", "", 9101, ["PL", "LL"])
 
 func after_all() -> void:
 	if season != null:

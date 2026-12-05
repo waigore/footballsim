@@ -253,6 +253,9 @@ suites = [
   "test_league_busy.gd",
   "test_league_chunked_work.gd",
   "test_season_availability.gd",
+  "test_league_advance_date.gd",
+  "test_season_advance_constraints.gd",
+  "test_season_advance_fuzz.gd",
 ]
 
 # The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and
@@ -1765,6 +1768,12 @@ domain = "jobs_bridge"
 match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "jobs_bridge"
 
+# Babysit #1168: advance-mode meta drop on save boot rides the clock set, not
+# the twelve-suite jobs_bridge wall.
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "season_clock"
+
 [[rules]]
 match = "scripts/data/league_save_boot.gd*"
 domain = "jobs_bridge"
@@ -3058,6 +3067,20 @@ domain = "season_clock"
 
 [[rules]]
 match = "scripts/sim/league/season_advance_constraints.gd*"
+domain = "season_clock"
+
+# Babysit #1168: keep advance-mode retirement and registry wiring on the clock
+# set so tier-1 does not pull dutch / constraints_seam / league_ui walls.
+[[rules]]
+match = "scripts/data/league_rules.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "tools/constraints_registry.py"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "season_clock"
 
 # The hub caption carries the schedule notice (#985): keep it on the clock set
@@ -5443,6 +5466,24 @@ domain = "stats_ui"
 [[rules]]
 match = "scripts/ui/stats_board.gd*"
 domain = "stats_ui"
+
+# Advance-to-date header door (#1100): keep calendar.gd on the clock set, not
+# the 38-suite league catch-all, so tier-1 stays inside five minutes.
+[[rules]]
+match = "scripts/ui/league_calendar.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "tests/test_league_advance_date.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "tests/test_season_advance_constraints.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "tests/test_season_advance_fuzz.gd*"
+domain = "season_clock"
 
 # The calendar screen and the board it pools (#514), ahead of the broad league
 # rule so a calendar edit stays inside tier 1.

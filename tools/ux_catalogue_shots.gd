@@ -173,7 +173,7 @@ func _season_block() -> void:
 	var want_conmebol := _needed("league-conmebol")
 	if want_conmebol:
 		comps = ["PL", "BSA"]
-	var season := LeagueSeason.create("Catalogue Season", "generated", SEED,
+	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
 		comps, false, [], true, want_conmebol)
 	if season == null:
 		print("SKIP season sheets (no season)")

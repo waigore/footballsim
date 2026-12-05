@@ -14,7 +14,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Busy Season", "generated", SEED)
+	season = LeagueSeason.create("Busy Season", "generated", "", SEED)
 	screen = LeagueScreen.new()
 	add_child(screen)
 

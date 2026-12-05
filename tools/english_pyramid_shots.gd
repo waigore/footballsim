@@ -53,7 +53,7 @@ func _initialize() -> void:
 	quit()
 
 func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", seed, comps)
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture;"):

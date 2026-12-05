@@ -14,7 +14,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Form Guide", "generated", SEED)
+	season = LeagueSeason.create("Form Guide", "generated", "", SEED)
 	if season != null:
 		var guard := 0
 		while season.record.fixtures.completed_matchdays() < 2 and guard < 60:
