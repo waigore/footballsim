@@ -2221,6 +2221,23 @@ domain = "south_america"
 match = "scripts/sim/league/stamina_constraints.gd*"
 domain = "stamina_constraints"
 
+# Live sub-stats (#1192/#1193): the squad build, the shot and the youth sheet now
+# carry the sub-stat blend and the specialist factor. These paths ride the lean
+# live-attrs suites (the engine builds they share) instead of the eleven-suite
+# stamina group or the rollover-heavy youth domain, so tier 1 stays inside five
+# minutes. Placed ahead of those broad catch-alls below.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "live_attrs"
+
 # While South America (#1121) lands, hemisphere condition rides the SA suites
 # instead of the eleven-suite stamina group.
 [[rules]]
