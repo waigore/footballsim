@@ -239,7 +239,7 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 			best_loft = d > 30.0 or lane > 0.75
 	return {"mate": best, "score": best_s, "point": best_point, "kind": best_kind, "loft": best_loft}
 
-func _run_lead(q, flight: float) -> Variant:
+func _run_lead(q: Variant, flight: float) -> Variant:
 	if str(q.run_kind) == "" or str(q.run_kind) == "receive":
 		return null
 	if e.clock >= q.run_until:
