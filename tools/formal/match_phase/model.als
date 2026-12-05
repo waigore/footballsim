@@ -122,6 +122,14 @@ sig Outcome {
   finalAgainst: one Int
 }
 
+// A throw-in restart and its stand-off. `inside` means some opponent stands
+// within 2 m of the spot; `pulledIn` means the stand-off moved an opponent who
+// was already outside the ring closer to it.
+sig ThrowInStandoff {
+  inside: one Bool,
+  pulledIn: one Bool
+}
+
 fact populated {
   some Half
   some Possession
@@ -292,6 +300,10 @@ fact abandonAward {
         (x.finalFor = 3 and x.finalAgainst = 0)))
 }
 
+fact throwInStandoff {
+  all t: ThrowInStandoff | t.inside = No and t.pulledIn = No
+}
+
 // C-PHASE-01
 assert C_PHASE_01 {
   all t: Transition |
@@ -418,6 +430,9 @@ assert C_PHASE_15 {
        (some g.taker implies g.taker.side = g.team))
 }
 
+// C-PHASE-16
+assert C_PHASE_16 { all t: ThrowInStandoff | t.inside = No and t.pulledIn = No }
+
 check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
 check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
 check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
@@ -433,6 +448,7 @@ check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score
 check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man
 check C_PHASE_14 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
 check C_PHASE_15 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
+check C_PHASE_16 for 1 ThrowInStandoff, 3 Team
 
 run sanity {
   some Offside
@@ -440,4 +456,5 @@ run sanity {
   some g: Goal | some g.next
   some h: Half | h.inExtraTime = No
   some x: Outcome | x.abandoned = Yes
-} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 3 Team, 2 Man, 8 Int
+  some t: ThrowInStandoff | t.inside = No and t.pulledIn = No
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 2 Man, 1 ThrowInStandoff, 3 Team, 8 Int
