@@ -72,6 +72,84 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 		"%.0f%% of a 10 m chance was on target" % (100.0 * float(on_target) / float(n)))
 	assert_gt(xg_sum / float(n), 0.03, "fixture is not a real chance")
 
+func test_a_priced_miss_never_converts_at_the_goal_line() -> void:
+	var e := _eng(7)
+	var p = _striker(e)
+	var goal: Vector2 = e.target_goal_pos(0)
+	p.pos = goal + Vector2(-14.0, 0.0)
+	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
+	var ball = e.ball
+	ball.pos = goal + Vector2(-0.4, goal.y)
+	ball.vel = Vector2(40.0, 0.0)
+	ball.z = 1.0
+	ball.vz = 0.0
+	ball.owner_id = -1
+	ball.shot_team = 0
+	ball.shot_time = e.clock
+	ball.shot_saved = false
+	ball.shot_save_p = 0.5
+	ball.shot_branch = "miss"
+	ball.planned_goal = false
+	ball.last_touch_id = p.id
+	ball.last_touch_team = 0
+	for i in range(30):
+		e.tick()
+	assert_eq(int(e.score[0]), 0, "a miss-branch ball converted at the goal line")
+	assert_eq(int(e.score[1]), 0, "the miss-branch goal was credited to the wrong side")
+
+
+func test_force_goal_shots_are_planned_branches() -> void:
+	var e := _eng(9)
+	var p = _striker(e)
+	var goal: Vector2 = e.target_goal_pos(0)
+	p.pos = goal + Vector2(-10.0, 0.0)
+	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
+	e.shoot_ball(p, 0.0, 0.5, 1.0, "shot", true)
+	assert_true(e.ball.planned_goal, "a forced shot did not plan the goal")
+	assert_eq(str(e.ball.shot_branch), "planned", "the forced shot lost its branch")
+
+
+func test_a_header_carries_its_priced_branch() -> void:
+	var e := _eng(11)
+	var p = _striker(e)
+	var goal: Vector2 = e.target_goal_pos(0)
+	p.pos = goal + Vector2(-12.0, 2.0)
+	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
+	e.possession_team = 0
+	e.ball.last_touch_team = 0
+	e._header(p)
+	assert_true(str(e.ball.shot_branch) in ["planned", "save", "miss"],
+		"the header left no priced branch on the ball")
+	assert_eq(int(e.ball.shot_team), -1, "a header is not a shot-team ball")
+	assert_eq(float(e.ball.shot_save_p) < 0.0, false, "the header carried no priced save")
+
+
+func test_block_share_prices_a_crowded_lane() -> void:
+	var e := _eng(13)
+	var goal: Vector2 = e.target_goal_pos(0)
+	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
+	var spot: Vector2 = goal + Vector2(-10.0, 0.0)
+	var open_lane: float = e.shot_block_share(spot, goal, 0)
+	assert_lt(open_lane, 0.10, "an empty lane priced as crowded")
+	var open_xg: float = e.expected_goals(spot, 0.0, 0)
+	var defender = null
+	for q in e.players:
+		if q.team == 1 and not q.is_gk:
+			defender = q
+			break
+	defender.pos = goal + Vector2(-5.0, 0.0)
+	defender.cooldown = 0.0
+	var crowded: float = e.shot_block_share(spot, goal, 0)
+	assert_gt(crowded, 0.40, "a body on the lane priced as open")
+	var crowded_xg: float = e.expected_goals(spot, 0.0, 0)
+	assert_lt(crowded_xg, open_xg * 0.80,
+		"a crowded lane did not price below the open lane")
+
+
 func test_low_quality_chance_converts_rarely() -> void:
 	var e := _eng(13)
 	var p = _striker(e)
