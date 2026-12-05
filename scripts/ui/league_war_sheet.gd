@@ -1,34 +1,18 @@
 class_name LeagueWarSheet
-extends RefCounted
+extends LeagueBoardSheet
 
 
-const HEADER := LeagueExtra.HEADER
-const ROW_H := LeagueExtra.ROW_H
-const GAP := LeagueExtra.GAP
-
-var hints := DateHints.new()
-
-var board := MarketBoard.new()
+func _chrome_title(_view: Dictionary) -> String:
+	return "WAR"
 
 
-func settle(items: Array, vp: Vector2) -> void:
-	board.settle(items, vp)
-
-
-func body_board() -> Control:
-	return board
-
-
-func layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	items.append(LeagueExtra.back_item(touch))
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
-	var y := HEADER + 12.0
+func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
+		touch: bool) -> void:
+	var y := start
 	if bool(view.get("empty", true)):
 		items.append({"id": "", "kind": "note", "label": "That bidding war has closed.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		return items
+		return
 	items.append({"id": "", "kind": "title", "label": str(view.get("player_name", "")),
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 30.0
@@ -68,10 +52,3 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": Rect2(24.0, y, door_w, door_h)})
 	items.append({"id": "", "kind": "note", "label": "TAP A BID TO FORCE IT",
 		"rect": Rect2(24.0 + door_w + 8.0, y, vp.x - 48.0 - door_w - 8.0, door_h)})
-	return items
-
-
-func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "WAR", str(view.get("date", "")), 0.0, true,
-		bool(view.get("touch", false)))
