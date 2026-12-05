@@ -24,7 +24,7 @@ static func scale_for(points: Vector2) -> float:
 static func sync(scale: float, view: Viewport, density: float = -1.0) -> void:
 	_scale = maxf(scale, FLOOR)
 	_stretch = TypeDensity.window_stretch(view)
-	_density = density if density > 0.0 else maxf(DisplayServer.screen_get_scale(), 1.0)
+	_density = density if density > 0.0 else maxf(DisplayCaps.screen_scale(), 1.0)
 
 
 static func min_units() -> int:
@@ -37,10 +37,10 @@ static func read_size(size: int) -> int:
 
 
 static func window_points() -> Vector2:
-	var px := Vector2(DisplayServer.window_get_size())
+	var px := DisplayCaps.window_size()
 	if px.x <= 0.0 or px.y <= 0.0:
 		return Vector2(REF_H * 16.0 / 9.0, REF_H)
-	return px / maxf(DisplayServer.screen_get_scale(), 1.0)
+	return px / maxf(DisplayCaps.screen_scale(), 1.0)
 
 
 static func non_match_scale() -> float:
