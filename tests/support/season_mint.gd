@@ -80,7 +80,16 @@ static func fast_advance(season: LeagueSeason) -> void:
 	PLDatabase.transaction("COMMIT;")
 	var assert_breach := MarketConstraints.assert_on_breach
 	MarketConstraints.assert_on_breach = false
-	season.roll_clock()
+	if season.record.fixtures.unplayed() == 0:
+		season.save.set_status("complete")
+		SeasonSettle.apply(season)
+	else:
+		var next := season.record.fixtures.next_date(date)
+		if next == "":
+			season.save.set_status("complete")
+			SeasonSettle.apply(season)
+		else:
+			LeagueClock.move(season, date, next)
 	MarketConstraints.assert_on_breach = assert_breach
 
 

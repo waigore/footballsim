@@ -23,7 +23,7 @@ func after_all() -> void:
 
 func _wizard_view(extra: Dictionary = {}) -> Dictionary:
 	var view := {"name": "Save", "competitions": ["PL"], "calendar_mode": "generated",
-		"advance_mode": "fixture_days", "error": "", "touch": false, "focus": ""}
+		"error": "", "touch": false, "focus": ""}
 	view.merge(extra, true)
 	return view
 
@@ -117,13 +117,13 @@ func test_a_choice_label_sits_on_the_row_baseline() -> void:
 			"choice %s left the row baseline" % label.text)
 
 
-func test_the_wizard_states_its_fixtures_and_advance_captions() -> void:
+func test_the_wizard_states_its_fixtures_caption() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var labels: Array = []
 	for node in _shown(sheet.wizard_board.controls("inline")):
 		labels.append((node as Label).text)
 	assert_true(labels.has("FIXTURES"), "the fixture-mode caption went missing")
-	assert_true(labels.has("ADVANCE"), "the advance caption went missing")
+	assert_false(labels.has("ADVANCE"), "the retired advance caption still shows")
 
 
 func test_every_save_row_lands_on_its_layout_rect() -> void:
@@ -280,36 +280,27 @@ func test_the_league_heading_and_the_first_country_never_share_pixels() -> void:
 			"COMPETITIONS and EUROPE shared a line at %s" % vp)
 
 
-func test_the_fixture_and_advance_captions_clear_their_chips() -> void:
+func test_the_fixtures_caption_clears_its_chips() -> void:
 	for vp in VIEWPORTS:
 		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": vp == PHONE}))
-		var captions := {"FIXTURES": Rect2(), "ADVANCE": Rect2()}
+		var caption := Rect2()
 		var rows: Array = items.duplicate()
 		rows.append_array(sheet.wizard_board.extras)
 		for row in rows:
 			var label := str((row as Dictionary).get("label", ""))
-			if captions.has(label) and str((row as Dictionary).get("kind", "")) in ["inline", "caption"]:
-				captions[label] = (row as Dictionary)["rect"]
+			if label == "FIXTURES" \
+					and str((row as Dictionary).get("kind", "")) in ["inline", "caption"]:
+				caption = (row as Dictionary)["rect"]
 		var chips: Array = []
 		for item in items:
-			var id := str(item.get("id", ""))
-			if id.begins_with("mode:") or id.begins_with("adv:"):
+			if str(item.get("id", "")).begins_with("mode:"):
 				chips.append(item)
-		assert_eq(chips.size(), 4, "the wizard lost a fixture or advance chip at %s" % vp)
-		for name in captions:
-			var cap: Rect2 = captions[name]
-			assert_true(cap.size.y > 0.0, "the %s caption went missing at %s" % [name, vp])
-			for item in chips:
-				var id := str(item.get("id", ""))
-				var belongs := id.begins_with("mode:") if name == "FIXTURES" \
-					else id.begins_with("adv:")
-				var hit: Rect2 = (item as Dictionary)["rect"]
-				if belongs:
-					assert_lte(cap.end.y, hit.position.y,
-						"%s ran into %s at %s" % [name, id, vp])
-				else:
-					assert_false(cap.intersects(hit),
-						"%s overlapped %s at %s" % [name, id, vp])
+		assert_eq(chips.size(), 2, "the wizard lost a fixture chip at %s" % vp)
+		assert_true(caption.size.y > 0.0, "the FIXTURES caption went missing at %s" % vp)
+		for item in chips:
+			var hit: Rect2 = (item as Dictionary)["rect"]
+			assert_lte(caption.end.y, hit.position.y,
+				"FIXTURES ran into %s at %s" % [str(item.get("id", "")), vp])
 
 
 func test_the_load_list_widens_on_a_wide_viewport() -> void:

@@ -37,12 +37,6 @@ static func set_matchday(save: LeagueSave, value: int) -> void:
 	save.put_meta("matchday", str(maxi(value, 1)))
 
 
-static func advance_mode(save: LeagueSave) -> String:
-	if save == null:
-		return "fixture_days"
-	return str(save.meta.get("advance_mode", save.rules.get("advance_mode", "fixture_days")))
-
-
 static func season_start_epoch(save: LeagueSave) -> String:
 	if save == null:
 		return "europe"

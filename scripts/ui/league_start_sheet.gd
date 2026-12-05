@@ -110,17 +110,13 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var start_y: float = start_cap_y + cap_h + CAP_LIP
 	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
-	var adv_cap_y: float = mode_y + toggle_h + CAP_AFTER
-	var advanced_y: float = adv_cap_y + cap_h + CAP_LIP
-	var door_y: float = advanced_y + toggle_h + ADVANCE_AFTER
+	var door_y: float = mode_y + toggle_h + ADVANCE_AFTER
 	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
 	var bar: float = 0.0
 	if door_y + door_h > vp.y - CREATE_EDGE:
 		door_y = vp.y - TAIL_LIP - door_h
 		if start_cap_y < vp.y - bar_h(touch):
-			advanced_y = door_y - ADVANCE_AFTER - toggle_h
-			adv_cap_y = advanced_y - CAP_LIP - cap_h
-			mode_y = adv_cap_y - CAP_AFTER - toggle_h
+			mode_y = door_y - ADVANCE_AFTER - toggle_h
 			mode_cap_y = mode_y - CAP_LIP - cap_h
 			start_y = mode_cap_y - CAP_AFTER - toggle_h
 			start_cap_y = start_y - CAP_LIP - cap_h
@@ -145,12 +141,6 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	tail.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
 		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
 		"selected": str(view.get("calendar_mode", "")) == "generated", "pinned": pinned})
-	tail.append({"id": "adv:fixture_days", "kind": "choice", "label": "FIXTURE DAYS",
-		"rect": Rect2(24.0, advanced_y, half, toggle_h),
-		"selected": str(view.get("advance_mode", "")) == "fixture_days", "pinned": pinned})
-	tail.append({"id": "adv:every_day", "kind": "choice", "label": "EVERY DAY",
-		"rect": Rect2(24.0 + half + GUTTER, advanced_y, half, toggle_h),
-		"selected": str(view.get("advance_mode", "")) == "every_day", "pinned": pinned})
 	var start_label := "SEASON START"
 	if bool(view.get("season_start_override", false)):
 		start_label = "SEASON START · CUSTOM OVERRIDE"
@@ -158,7 +148,6 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var caps: Array = [
 		head_item(start_label, 24.0, start_cap_y, half, "inline"),
 		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
-		head_item("ADVANCE", 24.0, adv_cap_y, half, "inline"),
 	]
 	for cap in caps:
 		cap["pinned"] = pinned

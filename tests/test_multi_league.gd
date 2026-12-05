@@ -15,10 +15,10 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Two Leagues", "generated", "fixture_days", SEED, ["PL", "LL"])
+	season = LeagueSeason.create("Two Leagues", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(season, "the multi-league season was not created")
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
-	var solo := LeagueSeason.create("Old World", "generated", "fixture_days", SEED + 1)
+	var solo := LeagueSeason.create("Old World", "generated", "", SEED + 1)
 	assert_not_null(solo, "the PL-only calendar was not minted")
 	TestSeasonMint.snapshot(solo, SAVE_DIR, PL_ONLY)
 	solo.close()
@@ -231,10 +231,13 @@ func test_the_screen_presses_the_chips_into_a_short_list() -> void:
 	chip_screen.refresh()
 	chip_screen.click("continue")
 	await _doors_clear(chip_screen)
-	chip_screen.click("continue")
-	await _doors_clear(chip_screen)
+	var guard := 0
+	while chip_screen.mode != LeagueScreen.MODE_REPORT and guard < 60:
+		chip_screen.click("continue")
+		await _doors_clear(chip_screen)
+		guard += 1
 	assert_eq(chip_screen.mode, LeagueScreen.MODE_REPORT,
-		"a second Continue did not settle a new day")
+		"Continue did not settle a new day")
 	assert_eq(str(chip_screen.state.report_filter["league"]), "",
 		"the new day kept the old league filter")
 	assert_false(bool(chip_screen.state.report_filter["interest"]),
@@ -301,14 +304,6 @@ func test_leaders_are_competition_correct() -> void:
 		assert_gte(leaders.size(), 1, "%s has no leader chart" % cid)
 		for row in leaders:
 			assert_eq(str(row["competition_id"]), str(cid), "the leader chart mixed competitions")
-
-func test_the_advance_mode_can_change_mid_season() -> void:
-	assert_eq(season.save.advance_mode(), "fixture_days", "the save opened on another clock")
-	assert_true(season.set_advance_mode("every_day"), "the mid-season change did not stick")
-	assert_eq(season.save.advance_mode(), "every_day", "the save kept the old policy")
-	season.save.reload()
-	assert_eq(season.save.advance_mode(), "every_day", "the policy did not survive a reload")
-	assert_true(season.set_advance_mode("fixture_days"), "the change back did not stick")
 
 func test_the_summary_waits_for_every_active_league() -> void:
 

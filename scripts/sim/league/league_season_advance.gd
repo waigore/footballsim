@@ -13,6 +13,17 @@ static func begin(season: LeagueSeason) -> LeagueBusyJob:
 	return job
 
 
+static func to_date(season: LeagueSeason, target: String) -> LeagueBusyJob:
+	var ctx := {
+		"season": season, "queue": [], "played": [], "pending": [], "date": "",
+		"settling": false, "result": {}, "target": target, "force_auto": true, "days": 0,
+	}
+	var job := LeagueBusyJob.new()
+	job.push(func() -> Dictionary: return _reload(ctx))
+	job.push(func() -> Dictionary: return _prepare(ctx, job))
+	return job
+
+
 static func _reload(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	if season == null or season.save == null or season.record == null:
@@ -36,6 +47,12 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
 	var date := season.save.current_date()
+	var target := str(ctx.get("target", ""))
+	if target != "" and date >= target:
+		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
+			"complete": false, "target": target}
+		season.last_advance = ctx["result"]
+		return {"ok": true, "result": ctx["result"]}
 	ctx["date"] = date
 	ctx["due"] = season.record.fixtures.pending_upto(date)
 	ctx["queue"] = FixtureScheduler.playable(season.save, ctx["due"])
@@ -44,14 +61,14 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	for i in range((ctx["queue"] as Array).size()):
 		var index := i
 		job.push(func() -> Dictionary: return _fixture(ctx, index))
-	job.push(func() -> Dictionary: return _finish(ctx))
+	job.push(func() -> Dictionary: return _finish(ctx, job))
 	return {"ok": true}
 
 
 static func _fixture(ctx: Dictionary, index: int) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var fx: Dictionary = (ctx["queue"] as Array)[index]
-	if int(fx["watched"]) == 1:
+	if int(fx["watched"]) == 1 and not bool(ctx.get("force_auto", false)):
 		(ctx["pending"] as Array).append(fx)
 		return {"ok": true}
 	PLDatabase.transaction("BEGIN TRANSACTION;")
@@ -60,7 +77,7 @@ static func _fixture(ctx: Dictionary, index: int) -> Dictionary:
 	return {"ok": true}
 
 
-static func _finish(ctx: Dictionary) -> Dictionary:
+static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var date := str(ctx["date"])
 	var played: Array = ctx["played"]
@@ -73,15 +90,32 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			"complete": false}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
+	var target := str(ctx.get("target", ""))
+	if target != "" and season.record.fixtures.unplayed() == 0:
+		season.save.set_status("complete")
+		SeasonSettle.apply(season)
+		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": [],
+			"complete": true, "target": target}
+		season.last_advance = ctx["result"]
+		return {"ok": true, "result": ctx["result"]}
 	var next := next_date(season, date)
 	if next == "":
 		season.save.set_status("complete")
 		SeasonSettle.apply(season)
 		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": [],
-			"complete": true}
+			"complete": true, "target": target}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
 	LeagueClock.move(season, date, next)
+	if target != "":
+		ctx["days"] = int(ctx.get("days", 0)) + 1
+		ctx["result"] = {"ok": true, "date": next, "next_date": next, "played": played,
+			"pending": [], "complete": false, "target": target}
+		season.last_advance = ctx["result"]
+		if next >= target:
+			return {"ok": true, "result": ctx["result"]}
+		job.push(func() -> Dictionary: return _prepare(ctx, job))
+		return {"ok": true}
 	ctx["result"] = {"ok": true, "date": date, "next_date": next, "played": played,
 		"pending": [], "complete": false}
 	season.last_advance = ctx["result"]
@@ -89,9 +123,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 
 
 static func next_date(season: LeagueSeason, date: String) -> String:
-	if str(season.rules.get("advance_mode", "fixture_days")) == "every_day":
-		var d := FixtureCalendar.add_days(date, 1)
-		if d > str(season.rules.get("season_end", d)) and season.record.fixtures.unplayed() == 0:
-			return ""
-		return d
-	return season.record.fixtures.next_date(date)
+	var d := FixtureCalendar.add_days(date, 1)
+	if d > str(season.rules.get("season_end", d)) and season.record.fixtures.unplayed() == 0:
+		return ""
+	return d

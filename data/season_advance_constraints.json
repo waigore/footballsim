@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-ADV-01",
+      "text": "An advance step moves the clock exactly one calendar day.",
+      "tiers": ["A", "B", "C"],
+      "scope": "step",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-02",
+      "text": "An advance-to-date run lands the clock on the chosen target unless the season completes first.",
+      "tiers": ["A", "B", "C"],
+      "scope": "to_date",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-03",
+      "text": "An advance-to-date run never plays a fixture dated on or after its target.",
+      "tiers": ["A", "B", "C"],
+      "scope": "to_date",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-04",
+      "text": "After an advance-to-date run, no unplayed fixture is dated before the clock.",
+      "tiers": ["A", "B"],
+      "scope": "to_date",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-05",
+      "text": "The season is complete only when nothing is pending, and a drained run reports complete without a rollover.",
+      "tiers": ["A", "B"],
+      "scope": "state",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-06",
+      "text": "No live advance mode remains in the rules row or the save meta.",
+      "tiers": ["A"],
+      "scope": "state",
+      "owner": "season-advance"
+    },
+    {
+      "id": "C-ADV-07",
+      "text": "An advance-to-date run keeps every unplayed fixture's Watch flag and leaves the interest shortlist untouched.",
+      "tiers": ["A", "B"],
+      "scope": "to_date",
+      "owner": "season-advance"
+    }
+  ]
+}
