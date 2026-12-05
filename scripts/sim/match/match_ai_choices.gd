@@ -19,6 +19,7 @@ const CROSS_PULL_SPAN := 2.0
 
 const SHOOT_XG_WEIGHT := 7.5
 const SHOOT_THRESHOLD := 0.92
+const CLOSE_SHOT_M := 16.0
 
 
 static func cross_pull(style: Dictionary) -> float:
@@ -103,6 +104,12 @@ func _due(p) -> bool:
 	decide_cd[p.id] = e.clock + ((0.30 if deep_attack else 0.55) + pressure * 0.12 + e.rng.randf_range(0.0, 0.12))
 	return true
 
+func _shot_skill(p: Variant, dist: float) -> float:
+	if dist < CLOSE_SHOT_M:
+		return Attrs.shooting_skill(p)
+	return Attrs.long_shot_skill(p)
+
+
 func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> float:
 	var score: float = (sho / 100.0) * 1.05 + xg * SHOOT_XG_WEIGHT - pressure * 0.26 - blocked * 0.40
 	if sho < 55.0:
@@ -113,12 +120,13 @@ func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> flo
 func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool) -> bool:
 	if intent != null:
 		return false
-	if not (dist < 27.0 and angle > 0.04 and p.cooldown <= 0.0 and p.attr["sho"] >= 40.0 and e.clock - last_shot[p.team] > 5.0):
+	var finishing: float = _shot_skill(p, dist)
+	if not (dist < 27.0 and angle > 0.04 and p.cooldown <= 0.0 and finishing >= 40.0 and e.clock - last_shot[p.team] > 5.0):
 		return false
 	var goal: Vector2 = e.target_goal_pos(p.team)
 	var blocked: float = _blocked_lanes(p, goal)
-	var xg: float = e.expected_goals(p.pos, 0.0, p.team)
-	var shoot_score: float = _shoot_score(float(p.attr["sho"]), xg, pressure, blocked)
+	var xg: float = e.expected_goals(p.pos, 0.0, p.team, p)
+	var shoot_score: float = _shoot_score(finishing, xg, pressure, blocked)
 	if final_third and e.rng.randf() < 0.05:
 		shoot_score += 0.35
 
@@ -142,7 +150,7 @@ func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
 		return false
 	if not (dist >= 19.0 and dist < 30.0 and pressure < 0.55 and angle > 0.10 and p.cooldown <= 0.0):
 		return false
-	if p.attr["sho"] > 68.0 and e.rng.randf() < 0.010:
+	if Attrs.long_shot_skill(p) > 68.0 and e.rng.randf() < 0.010:
 		var lside: float = 1.0 if e.rng.randf() < 0.5 else -1.0
 		e.shoot_ball(p, lside * e.rng.randf_range(1.8, 3.0), e.rng.randf_range(0.4, 1.8), 1.0)
 		return true

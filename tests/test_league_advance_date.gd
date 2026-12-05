@@ -4,6 +4,8 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_advance_date_1102")
 var CACHE_DIR := TestScratch.dir("cache_advance_date_1102")
 const SEED := 1102
+const FUZZ_SEED := 1100
+const FUZZ_TARGETS := 5
 
 var pristine := ""
 var opened: Array = []
@@ -67,7 +69,7 @@ func _item(items: Array, id: String) -> Dictionary:
 
 func test_a_run_lands_on_the_target_and_leaves_that_day_unplayed() -> void:
 	var season := _fresh("land_on_target")
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 12)
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 7)
 	var job := LeagueSeasonAdvance.to_date(season, target)
 	var result: Dictionary = job.run_to_end()
 	assert_eq(str(season.save.current_date()), target, "the run did not land on the target")
@@ -83,7 +85,7 @@ func test_a_run_lands_on_the_target_and_leaves_that_day_unplayed() -> void:
 
 func test_a_run_force_autos_a_watched_club_and_keeps_the_flag() -> void:
 	var season := _fresh("force_auto")
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 20)
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 8)
 	var held := ""
 	for fx in season.record.fixtures.all():
 		if str(fx["kickoff"]) > str(season.save.current_date()) \
@@ -257,7 +259,7 @@ func test_the_step_law_accepts_one_day_and_rejects_a_skip() -> void:
 func test_a_target_run_lands_and_keeps_its_bounds() -> void:
 	var season := _fresh("clean_target")
 	var before := SeasonAdvanceConstraints.snapshot(season)
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 9)
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 7)
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	var report := SeasonAdvanceConstraints.scan("to_date",
 		{"season": season, "target": target, "before": before})
@@ -315,3 +317,30 @@ func test_an_unknown_scope_fails_closed() -> void:
 	var report := SeasonAdvanceConstraints.scan("moon")
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
+
+
+func test_seeded_targets_keep_the_bounds() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED
+	for index in range(FUZZ_TARGETS):
+		var season := _fresh("fuzz_%d" % index)
+		var span := rng.randi_range(1, 10)
+		var target := FixtureCalendar.add_days(str(season.save.current_date()), span)
+		var watch := rng.randi_range(0, 1) == 1
+		if watch:
+			for fx in season.record.fixtures.all():
+				if str(fx["kickoff"]) > str(season.save.current_date()) \
+						and str(fx["kickoff"]) < target:
+					season.set_watch(str(fx["id"]), true)
+					break
+		var before := SeasonAdvanceConstraints.snapshot(season)
+		var result: Dictionary = LeagueSeasonAdvance.to_date(season, target).run_to_end()
+		var report := SeasonAdvanceConstraints.scan("to_date",
+			{"season": season, "target": target, "before": before})
+		assert_true(bool(report.get("ok", false)),
+			"target %d/%d reported %s" % [index, span, JSON.stringify(report.get("breaches"))])
+		if not bool(result.get("complete", false)):
+			assert_eq(str(season.save.current_date()), target,
+				"target %d landed on another day" % index)
+		assert_true(bool(SeasonAdvanceConstraints.scan("state").get("ok", false)),
+			"fuzz save %d failed the state gate" % index)

@@ -55,6 +55,73 @@ func test_a_meaningful_bid_opens_and_joins_one_war() -> void:
 	assert_eq(str(again.get("action", "")), "joined", "open was not idempotent")
 	assert_eq(MarketWars.bids(war_id, true).size(), 3, "the third bidder did not join")
 
+func test_the_open_board_names_the_player_seller_lead_and_bid_count() -> void:
+	var season := _fresh("War Board")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.join(war_id, _club(2), _terms(player, 9_000_000), DATE)
+	var board := MarketWarRecords.open_board(season.save.season_index(), 8)
+	assert_false(board.is_empty(), "the open board is empty")
+	var found: Dictionary = {}
+	for row in board:
+		if str(row.get("id", "")) == war_id:
+			found = row
+	assert_false(found.is_empty(), "the fresh war is missing from the board")
+	assert_eq(str(found.get("player_name", "")), PLRepository.shared().player_name(player),
+		"the board lost the player name")
+	assert_eq(str(found.get("seller_name", "")), PLRepository.shared().club_name(seller),
+		"the board lost the seller name")
+	assert_eq(int(found.get("bidders", 0)), 2, "the board lost a live bidder")
+	assert_eq(int(found.get("lead", 0)), 9_000_000, "the board lost the leading fee")
+
+
+func test_the_recent_board_returns_a_closed_war_by_its_close_date() -> void:
+	var season := _fresh("War Recent Board")
+	var seller := _club(0)
+	var player := _player_at(seller)
+	var opened_war := _open(season, _club(1), player)
+	var war_id := str(opened_war.get("war", ""))
+	MarketWars.collapse(war_id, DATE, "probe")
+	var recent := MarketWarRecords.recent_board(season.save.season_index(), DATE, 8)
+	var found: Dictionary = {}
+	for row in recent:
+		if str(row.get("id", "")) == war_id:
+			found = row
+	assert_false(found.is_empty(), "the closed war is missing from the recent board")
+	assert_eq(str(found.get("player_name", "")), PLRepository.shared().player_name(player),
+		"the recent board lost the player name")
+	assert_eq(str(found.get("seller_name", "")), PLRepository.shared().club_name(seller),
+		"the recent board lost the seller name")
+
+
+func test_the_board_readers_stay_empty_before_the_tables_exist() -> void:
+	var season := _fresh("War Board Empty")
+	var index := season.save.season_index()
+	var save_path := PLDatabase.current_path()
+	PLDatabase.close()
+	var empty_dir := TestScratch.dir("market_board_empty_613")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(empty_dir))
+	var empty := empty_dir.path_join("empty.sqlite")
+	var file := FileAccess.open(empty, FileAccess.WRITE)
+	assert_not_null(file, "the empty board database was not created")
+	if file == null:
+		return
+	file.close()
+	assert_true(PLDatabase.open_path(empty), "the empty board database did not open")
+	assert_true(MarketWarRecords.open_board(index, 5).is_empty(),
+		"an empty board returned open wars")
+	assert_true(MarketWarRecords.recent_board(index, DATE, 5).is_empty(),
+		"an empty board returned recent wars")
+	assert_true(MarketDealRecords.signed_movers(index, 5).is_empty(),
+		"an empty board returned signed movers")
+	assert_true(MarketDealRecords.free_agents(5).is_empty(),
+		"an empty board returned free agents")
+	assert_true(PLDatabase.open_path(save_path), "the market save did not reopen")
+	PLRepository.shared().invalidate()
+
+
 func test_open_wars_persist_across_a_restore() -> void:
 	var season := _fresh("War Persist")
 	var seller := _club(0)

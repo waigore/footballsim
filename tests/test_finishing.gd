@@ -60,12 +60,12 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 		e.rng.seed = 5000 + i
 		var before: float = float(e.stats[0]["xg"])
 		var shots: int = int(e.stats[0]["shots"])
-		xg_sum += e.expected_goals(p.pos, 0.0, 0)
+		xg_sum += e.expected_goals(p.pos, 0.0, 0, p)
 		e.shoot_ball(p, 0.0, 0.5, 1.0)
 		assert_eq(int(e.stats[0]["shots"]), shots + 1, "the shot was counted twice")
 		var added: float = float(e.stats[0]["xg"]) - before
-		assert_almost_eq(added, e.expected_goals(p.pos, 0.0, 0), 0.0001,
-			"the shot recorded %.3f xG against a %.3f chance" % [added, e.expected_goals(p.pos, 0.0, 0)])
+		assert_almost_eq(added, e.expected_goals(p.pos, 0.0, 0, p), 0.0001,
+			"the shot recorded %.3f xG against a %.3f chance" % [added, e.expected_goals(p.pos, 0.0, 0, p)])
 		if int(e.stats[0]["on_target"]) > on_target:
 			on_target += 1
 	assert_between(float(on_target) / float(n), 0.15, 0.60,

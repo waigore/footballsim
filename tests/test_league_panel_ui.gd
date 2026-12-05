@@ -355,9 +355,17 @@ func test_results_continue_returns_to_todays_fixtures_without_settling() -> void
 	assert_eq(str(screen().season.state()["date"]), clock, "CONTINUE on RESULTS moved the clock")
 	assert_eq(int(LeagueSeason.active.record.fixtures.played()), settled,
 		"CONTINUE on RESULTS settled another day")
-	assert_false((screen().current_view()["plan"] as Array).is_empty(),
-		"the next day's fixtures are not on the hub")
 	assert_eq(str(screen().current_view()["date"]), clock, "the hub named another day")
+	var plan: Array = screen().current_view()["plan"]
+	assert_eq(plan.size(), screen().season.record.fixtures.on(clock).size(),
+		"the hub did not list the clock day's fixtures")
+	if plan.is_empty():
+		var move_on := false
+		for item in screen().buttons:
+			if str(item.get("kind", "")) == "empty" \
+					and str(item.get("label", "")).begins_with("No fixtures on this day"):
+				move_on = true
+		assert_true(move_on, "an empty clock day offered no move-on note")
 
 
 	var root_back := {}
