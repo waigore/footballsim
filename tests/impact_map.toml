@@ -645,6 +645,9 @@ suites = [
 suites = [
   "test_league_save.gd",
   "test_market_contracts.gd",
+  # Babysit #1186: release and wiki god doors cover competition_of call sites
+  # peeled onto save for the tier-1 wall.
+  "test_squad_quota.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
