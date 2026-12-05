@@ -9,7 +9,7 @@ func _init(host) -> void:
 
 
 static func default_follow() -> bool:
-	return OS.has_feature("mobile")
+	return DisplayCaps.is_mobile()
 
 
 func overlay_scale(hud_layer: CanvasLayer, dev) -> Dictionary:

@@ -149,6 +149,9 @@ DOLLAR_PATH_RE = re.compile(r"(?<![\w$])\$([A-Za-z_][\w/]*)")
 PERCENT_RE = re.compile(r"(?<![\w%])%[A-Za-z_]\w*")
 PLATFORM_API_RE = re.compile(
     r"\b(?:OS\.get_name|OS\.get_distribution_name|DisplayServer\.get_name)\s*\("
+    r"|\bDisplayServer\.(?:window_get_size|screen_get_size|screen_get_scale|screen_get_dpi"
+    r"|is_touchscreen_available)\s*\("
+    r"|\bOS\.has_feature\s*\(\s*[\"'](?:mobile|android|ios)[\"']"
 )
 NODEISH_EXTENDS = frozenset(
     {
