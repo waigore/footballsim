@@ -559,3 +559,42 @@ func _offside_engine(seed_in: int = 61) -> MatchEngine:
 	for p in eng.players:
 		p.offside_flag = false
 	return eng
+
+
+func test_an_outfielder_never_stands_past_the_touchline() -> void:
+	var eng := MatchEngine.new(66)
+	eng.phase = "play"
+	var p = _outfield(eng, 0)
+	for target in [Vector2(-40.0, -30.0), Vector2(eng.L + 45.0, eng.W + 40.0)]:
+		p.pos = target
+		p.vel = Vector2.ZERO
+		p.target = target
+		eng.ball.owner_id = -1
+		eng._move_players(1.0 / 60.0)
+		assert_between(p.pos.x, -2.0, eng.L + 2.0,
+			"a body spawned off the pitch was left at x=%.2f" % p.pos.x)
+		assert_between(p.pos.y, 0.0, eng.W,
+			"a body spawned off the pitch was left at y=%.2f" % p.pos.y)
+		p.pos = Vector2(eng.L * 0.5, eng.W * 0.5)
+		p.target = target
+		for _i in range(90):
+			eng._move_players(1.0 / 60.0)
+		assert_between(p.pos.y, 0.0, eng.W,
+			"a body chasing an off-pitch target stood off the pitch at y=%.2f" % p.pos.y)
+
+
+func test_a_carried_ball_stays_inside_the_touchline() -> void:
+	var eng := MatchEngine.new(67)
+	eng.phase = "play"
+	var carrier = _outfield(eng, 0)
+	carrier.pos = Vector2(eng.L * 0.5, eng.W - 0.4)
+	carrier.facing = Vector2(0.0, 1.0)
+	carrier.vel = Vector2.ZERO
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	for _i in range(120):
+		eng._ball_physics(1.0 / 60.0)
+	assert_between(eng.ball.pos.y, 0.0, eng.W,
+		"a carried ball crossed the touchline at y=%.2f" % eng.ball.pos.y)
+	assert_lt(absf(eng.ball.pos.y - carrier.pos.y), 2.5,
+		"the carried ball drifted %.2f m off its carrier's feet" % absf(eng.ball.pos.y - carrier.pos.y))
