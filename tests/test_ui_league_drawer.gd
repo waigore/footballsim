@@ -126,6 +126,19 @@ func test_the_active_row_is_gold_and_the_others_are_not() -> void:
 	assert_true(quiet, "the other rows carried the active fill")
 
 
+func test_the_footer_speaks_the_verb_its_pointer_owns() -> void:
+	assert_eq(LeaguePanelView.footer_hint(false), "HOLD A TEAM NAME TO MARK IT",
+		"a desktop footer told a mouse user to long-press")
+	assert_eq(LeaguePanelView.footer_hint(true), "LONG-PRESS A TEAM NAME TO MARK IT",
+		"a phone footer dropped its long-press word")
+	_open(DESKTOP)
+	assert_eq(view._footer.text, "HOLD A TEAM NAME TO MARK IT",
+		"the open desktop drawer kept the long-press footer")
+	_open(PHONE, true)
+	assert_eq(view._footer.text, "LONG-PRESS A TEAM NAME TO MARK IT",
+		"the open phone drawer lost its long-press footer")
+
+
 func test_a_shorter_nav_hides_the_rows_it_no_longer_needs() -> void:
 	_open(DESKTOP)
 	assert_gte(view._rows.size(), 3, "the drawer built too few rows")
