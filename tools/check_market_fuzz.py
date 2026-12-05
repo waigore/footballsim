@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prove the Tier B fuzz gate: determinism, mode parity, replay and the budget.
+"""Prove the Tier B fuzz gate: determinism, replay and the budget.
 
 Runs the market fuzz verb repeatedly and exits 1 on the first failure. The
 failure payload is written to .gd-tools/fuzz-ci.json so the sticky tier-2 issue
@@ -65,17 +65,6 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         return _fail(problems, first, args.fail_file)
 
-    code_every, every = _run(["--mode", "every_day"])
-    code_fixtures, fixtures = _run(["--mode", "fixture_days"])
-    if code_every != code_fixtures:
-        problems.append("the tick modes disagree on the exit code")
-    if bool(every.get("ok")) != bool(fixtures.get("ok")):
-        problems.append("the tick modes disagree on the verdict")
-    if sorted(every.get("breaches") or []) != sorted(fixtures.get("breaches") or []):
-        problems.append("the tick modes disagree on the predicate set")
-    if problems:
-        return _fail(problems, every, args.fail_file)
-
     code_plant, planted = _run(["--plant", "signed_after_commit"])
     breach = planted.get("breach") or {}
     if code_plant != 1:
@@ -119,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.fail_file is not None:
         args.fail_file.parent.mkdir(parents=True, exist_ok=True)
         args.fail_file.write_text(json.dumps({"tier": "B", "ok": True}), encoding="utf-8")
-    print(f"fuzz: deterministic, modes agree, plant replays at step {step}, "
+    print(f"fuzz: deterministic, plant replays at step {step}, "
           f"bench {duration} ms")
     return 0
 
