@@ -24,6 +24,7 @@ const PROACTIVE_KINDS := ["behind", "check", "overlap", "box_crash"]
 static var enabled := false
 static var assert_on_breach := false
 static var _log: Array = []
+static var _last: Dictionary = {}
 
 
 static func audit(engine: MatchEngine, scope: String) -> Dictionary:
@@ -31,7 +32,13 @@ static func audit(engine: MatchEngine, scope: String) -> Dictionary:
 		return _skip(scope)
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
-	return _finish(scope, check(record(engine)))
+	var report := _finish(scope, check(record(engine)))
+	_last = report
+	return report
+
+
+static func audit_last() -> Dictionary:
+	return _last
 
 
 static func record(engine: MatchEngine) -> Dictionary:

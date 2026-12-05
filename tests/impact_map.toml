@@ -566,6 +566,7 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
+  "test_match_movement_metrics.gd",
 ]
 
 # The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
@@ -3122,6 +3123,11 @@ domain = "match_movement_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_movement_constraints.gd*"
+domain = "match_movement_constraints"
+
+# The window metric sampler the hills evaluator reads (#1149).
+[[rules]]
+match = "scripts/sim/match_engine/match_movement_metrics.gd*"
 domain = "match_movement_constraints"
 
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
