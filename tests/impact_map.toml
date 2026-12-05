@@ -1521,6 +1521,7 @@ suites = [
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
+# Keep league_ledger on season_ledger (ledger pin in test_impact_map).
 [domains.wiki_data_doors]
 suites = [
   "test_wiki_season.gd",
@@ -1542,11 +1543,11 @@ match = "scripts/data/player_history.gd*"
 domain = "wiki_data_doors"
 
 [[rules]]
-match = "scripts/data/league_ledger.gd*"
+match = "scripts/sim/league/league_cup_state.gd*"
 domain = "wiki_data_doors"
 
 [[rules]]
-match = "scripts/sim/league/league_cup_state.gd*"
+match = "scripts/sim/market/market_wars.gd*"
 domain = "wiki_data_doors"
 
 [[rules]]
