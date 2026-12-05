@@ -51,7 +51,7 @@ const VERBS := {
 }
 
 const ALLOWLISTS := {
-	"ai": ["FixtureCalendar", "LeagueRules", "LeagueSave", "LeagueSeason", "MarketCurrency",
+	"ai": ["FixtureCalendar", "LeagueSave", "LeagueSeason", "MarketCurrency",
 		"MarketDealRecords", "MarketValuation", "PLDatabase", "PLRepository"],
 	"amort": ["LeagueSave", "LeagueSeason", "MarketAmortisation", "MarketCurrency",
 		"MarketFinance", "PLDatabase"],
@@ -115,19 +115,19 @@ static func set_quiet(value: bool) -> void:
 
 static func open_cached(label: String, seed_value: int, competitions: Array = ["PL"],
 		cups: bool = false, associations: Array = [], uefa: bool = false,
-		mode: String = "fixture_days", fund_wages: bool = false) -> LeagueSeason:
+		fund_wages: bool = false) -> LeagueSeason:
 	var comps := PackedStringArray()
 	for cid in competitions:
 		comps.append(str(cid))
 	var assocs := PackedStringArray()
 	for code in associations:
 		assocs.append(str(code))
-	var key := "%d|%s|%s|%s|%s|%s|%s" % [
-		seed_value, mode, ",".join(comps), "1" if cups else "0", ",".join(assocs),
+	var key := "%d|%s|%s|%s|%s|%s" % [
+		seed_value, ",".join(comps), "1" if cups else "0", ",".join(assocs),
 		"1" if uefa else "0", "1" if fund_wages else "0"]
 	if not _world_bytes.has(key):
 		var built := LeagueSeason.create("_cache_%s" % label.replace(" ", "_"), "generated",
-			mode, seed_value, competitions, cups, associations, uefa)
+			"", seed_value, competitions, cups, associations, uefa)
 		if built == null:
 			return null
 		if fund_wages:
