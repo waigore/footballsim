@@ -56,8 +56,8 @@ func _commit(bt: int, owner: Variant) -> void:
 	if ball_ax < e.L * 0.42:
 		return
 	var candidates: Array = []
-	for p in e.players:
-		if p.team != bt or p.is_gk or p.sent_off or p.id == owner.id:
+	for p in e.outfield_of(bt):
+		if p.id == owner.id:
 			continue
 		if p.run_kind != "" or p.run_cooldown > e.clock:
 			continue
