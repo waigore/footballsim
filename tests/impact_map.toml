@@ -553,6 +553,7 @@ suites = [
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
   "test_engine_rules.gd",
+  "test_match_oop_block.gd",
 ]
 
 # The shape Tier B fuzz (#1033): seeded line, press, marking and box states.
@@ -570,6 +571,16 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
+]
+
+# The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
+# weak-side tuck, press hysteresis and the 3-back wing-back exemption.
+[domains.match_oop_block]
+suites = [
+  "test_match_oop_block.gd",
+  "test_match_movement_constraints.gd",
+  "test_match_shape_constraints.gd",
+  "test_tactics.gd",
 ]
 
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
