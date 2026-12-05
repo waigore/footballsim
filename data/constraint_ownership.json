@@ -24,7 +24,8 @@
     "conmebol-access",
     "match-shape",
     "match-movement",
-    "season-advance"
+    "season-advance",
+    "live-attrs"
   ],
   "facts": [
     {
@@ -1351,6 +1352,26 @@
     {
       "id": "C-PHASE-21",
       "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-01",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-02",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-03",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-04",
+      "owner": "live-attrs",
       "cited_by": []
     }
   ]
