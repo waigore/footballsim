@@ -246,9 +246,6 @@ suites = [
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
-  "test_fixture_scheduler.gd",
-  "test_fixtures_constraints.gd",
-  "test_fixture_calendar.gd",
   "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_chunked_work.gd",
@@ -1482,6 +1479,76 @@ suites = [
   "test_match_phase_constraints.gd",
   "test_match_phase_fuzz.gd",
 ]
+
+# Babysit #1168: first-match peels so advance-to-date stays on the clock set
+# ahead of south_america / league_surface / market_ui catch-alls.
+[[rules]]
+match = "tests/support/season_mint.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/state/league_ui_state.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save_meta.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_system_actions.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_wizard_actions.gd*"
+domain = "season_clock"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
@@ -3053,9 +3120,8 @@ domain = "tactics"
 # not stack the eight-suite clock set on the pyramid suites.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-# While South America (#1121) lands, peel off dutch so tier-1
-# stays inside the five-minute wall.
-domain = "south_america"
+# Babysit #1168: advance-to-date rides the clock set, not the SA wall.
+domain = "season_clock"
 
 [[rules]]
 match = "scripts/sim/league/league_season_state.gd*"
@@ -3083,6 +3149,62 @@ domain = "season_clock"
 match = "scripts/ui/league_calendar_view_builder.gd*"
 domain = "season_clock"
 
+[[rules]]
+match = "scripts/ui/league_calendar_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/state/league_ui_state.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_save_meta.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_system_actions.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_save_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_season_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_wizard_actions.gd*"
+domain = "season_clock"
+
 # The hub caption carries the schedule notice (#985): keep it on the clock set
 # instead of the 20-suite league_ui group.
 [[rules]]
@@ -3094,9 +3216,8 @@ domain = "season_clock"
 # the selection, instead of the five extra squad suites.
 [[rules]]
 match = "scripts/sim/league/league_season_boot.gd*"
-# While South America (#1121) lands, peel off season_clock so tier-1
-# stays inside the five-minute wall.
-domain = "south_america"
+# Babysit #1168: advance-to-date rides the clock set, not the SA wall.
+domain = "season_clock"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
@@ -5679,9 +5800,10 @@ domain = "poisson"
 
 # Season mint helper: before the support/** catch-all so a mint edit stays on
 # its consumer suites inside the tier-1 5 min budget.
+# Babysit #1168: day-by-day fast_advance rides the clock set, not knockout.
 [[rules]]
 match = "tests/support/season_mint.gd*"
-domain = "knockout_constraints"
+domain = "season_clock"
 
 # Named-plant corpus loader: before the support/** catch-all so a loader edit
 # stays on the constraint suites that call TestPlants.

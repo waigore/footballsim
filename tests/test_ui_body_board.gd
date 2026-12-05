@@ -182,7 +182,7 @@ func test_the_body_answers_doors_from_node_geometry() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"touch": true})
+			"advance_mode": "fixture_days", "touch": true})
 	var body := _wizard_body(items, vp)
 	var doors: Array = body.doors()
 	assert_gte(doors.size(), 4, "the wizard body registered no doors")
@@ -205,7 +205,7 @@ func test_a_frozen_body_answers_no_door() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"touch": true})
+			"advance_mode": "fixture_days", "touch": true})
 	var body := _wizard_body(items, vp)
 	var doors: Array = body.doors()
 	assert_gte(doors.size(), 1, "the wizard body registered no doors")

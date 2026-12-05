@@ -207,7 +207,8 @@ func test_a_competition_head_keeps_its_rule_clear_of_its_text() -> void:
 func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 	var sheet := LeagueSystemSheet.new()
 	var bold := _bold()
-	var view := {"naming": false, "save_name": "", "name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
+	var view := {"naming": false, "save_name": "", "advance_mode": "fixture_days",
+		"name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
 	for vp in VIEWPORTS:
 		var items: Array = sheet.layout(vp, view)
 		var rows: Array = []
