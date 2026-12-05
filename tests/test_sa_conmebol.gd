@@ -118,6 +118,30 @@ func test_the_continental_facade_splits_the_two_confederations() -> void:
 	assert_true(LeagueContinental.honours(season.save) is Array, "honours should return an array")
 
 
+func test_continental_honours_share_the_final_reader() -> void:
+	var season := _fresh("continental_honours")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES "
+		+ "('LIB', 'F', 0, 'BRA-FLA1', 'ARG-CABJ1', 'BRA-FLA1', 2, 1);")
+	var plain: Array = LeagueConmebol.honours(season.save)
+	assert_eq(plain.size(), 1, "the Libertadores final did not surface as an honour")
+	var row: Dictionary = plain[0]
+	assert_false(row.has("prize"), "a CONMEBOL honour took the UEFA prize column")
+	assert_eq(LeagueContinental.score_line(row), "2–1", "the shared score line drifted")
+	var paid: Array = LeagueContinental.honours_for(season.save, ["LIB"], true)
+	assert_true((paid[0] as Dictionary).has("prize"),
+		"the shared reader cannot add the prize column")
+	assert_eq(LeagueContinental.score_line({"home_goals": 1, "away_goals": 2,
+		"winner_home": false}), "2–1", "the away win flipped the wrong way")
+	assert_eq(LeagueContinental.score_line({"home_goals": 1, "away_goals": 1,
+		"winner_home": true, "pens_home": 4, "pens_away": 3}), "1–1 · 4–3 PENS",
+		"the shared score line dropped the shootout")
+	assert_eq(LeagueContinental.score_line({"home_goals": 2, "away_goals": 1,
+		"winner_home": true, "extra_time": true}), "2–1 · AET",
+		"the shared score line dropped extra time")
+
+
 func test_conmebol_entries_regenerate_from_the_archive() -> void:
 	var season := _fresh("conmebol_entries")
 	assert_true(LeagueConmebol.available(), "LIB should be in the seed")
