@@ -32,31 +32,32 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Global search: five entity types, four bands | `entity_search.gd`; DR-20261204-02 |
 | One movement model both sides: block, run budget, rest-defence, runs | `MatchMovementParams`; DR-20261205-01 |
 | Day-by-day clock; `ADVANCE TO DATE` | `league_calendar_view.gd`; #1101, #1168 |
+| Ball out of play: coast 3 m, locked restarts | out module; DR-20261205-02 |
+| Today's Fixtures competition + `FOLLOWED` chips | `LeagueHubFilters`; DR-20261205-03 |
 
 ## Remaining gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Painted cup bracket tree | UX Cups "ahead"; bracket draws columns |
+| 1 | Painted cup bracket tree | bracket draws columns |
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
 Wiki drift: `ux/cups` still marks the reveal `Ahead`;
-`league_cup_draw_sheet.gd` paints it. C-MOVE-05..10 bands are scored by the
-hills evaluator (DR-20261205-01, #1149).
+`league_cup_draw_sheet.gd` paints it.
 
 ## Next pick
 
-**Painted cup bracket tree** — columns, not a tree (`league_cup_bracket.gd`).
+**Painted cup bracket tree** — columns (`league_cup_bracket.gd`).
 
 ## Out of scope
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
-- Training, live data, mid-season seed refresh, development, the Dutch amateur
-  drop series: Season Out (DR-20261128-25..30, 20261203-08).
-- Licensed data past the seven shipped nations; Club World Cup: Out;
+- Training, live data, seed refresh, development, Dutch amateur drops:
+  Season Out (DR-20261128-25..30, 20261203-08).
+- Licensed data past seven nations; Club World Cup: Out;
   DR-20261123-01..28-33, 28-18, 20261204-01.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out; DR-20261128-24..29.
 - Cup replays, deep qualifying, away goals, further geography: Cups Out.
-- Concussion subs, extra injury stoppage, penalty retakes; match HUD under
-  the non-match rule: Out; DR-20261122-05, 20261201-08, 20261124-03.
+- Concussion subs, injury stoppage, penalty retakes; match HUD: Out;
+  DR-20261122-05, 20261201-08, 20261124-03.
 - Serious foul play, violent conduct: Fouls Out.
