@@ -38,7 +38,7 @@ suites = [
 suites = [
   "test_dutch_pyramid.gd",
   "test_season_geometry_constraints.gd",
-  "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
   "test_league_table_chrome.gd",
   "test_league_season.gd",
   "test_league_setup.gd",
@@ -57,7 +57,7 @@ suites = [
   "test_german_relegation.gd",
   "test_season_rollover.gd",
   "test_season_geometry_constraints.gd",
-  "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
   "test_league_rules.gd",
   "test_league_save.gd",
   "test_league_season.gd",
@@ -148,11 +148,10 @@ suites = [
 [domains.live_attrs]
 suites = [
   "test_live_attrs.gd",
-  "test_live_attrs_constraints.gd",
   "test_attributes.gd",
   "test_finishing.gd",
   "test_match_ai_choices.gd",
-  "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
   "test_youth_intake.gd",
 ]
 
@@ -168,7 +167,6 @@ suites = [
   "test_ui_pre_match.gd",
   "test_wiki_model.gd",
   "test_wiki_season.gd",
-  "test_attr_view.gd",
   "test_season_availability.gd",
   "test_league_save.gd",
 ]
@@ -398,7 +396,6 @@ suites = [
 # past tier 1. The rule above points here.
 [domains.chrome_rhythm]
 suites = [
-  "test_chrome_rhythm.gd",
   "test_chrome_density.gd",
   "test_ui_report_board.gd",
   "test_ui_table_board.gd",
@@ -806,7 +803,6 @@ suites = [
 # those, so a seam or registry-helper edit stays inside the tier-1 budget.
 [domains.constraints_seam]
 suites = [
-  "test_constraint_registry.gd",
   "test_conditions_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_availability_constraints.gd",
@@ -827,7 +823,7 @@ suites = [
 # the row belongs to, not every family suite.
 [domains.constraint_registry]
 suites = [
-  "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
   "test_season_geometry_constraints.gd",
 ]
 
@@ -1123,7 +1119,7 @@ suites = [
   "test_wiki_entry.gd",
   "test_wiki_model.gd",
   "test_wiki_render.gd",
-  "test_attr_view.gd",
+  "test_attributes.gd",
   "test_market_deals.gd",
   "test_market_contracts.gd",
 ]
@@ -1237,7 +1233,7 @@ suites = [
   "test_uefa_live_access.gd",
   "test_uefa_season.gd",
   "test_league_europe.gd",
-  "test_constraint_registry.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # UEFA squad lists (#448): the 25-slot list, the U21 exemption, the
@@ -1260,7 +1256,7 @@ suites = [
   "test_market_deals.gd",
   "test_lineup_constraints.gd",
   "test_wiki_model.gd",
-  "test_attr_view.gd",
+  "test_attributes.gd",
 ]
 
 # Domestic cup pools after NEW SEASON (#506): the rebuild beside the rollover
@@ -1325,7 +1321,6 @@ suites = [
   # The player page reads his season match by match (DR-20261127-10).
   "test_wiki_player_log.gd",
   # The Simplified / Full attribute sheet and the shared view preference (#411).
-  "test_attr_view.gd",
   "test_attributes.gd",
   # The encyclopedia Control row, strip and chrome widgets (#514).
   "test_ui_wiki_body.gd",
@@ -1343,7 +1338,7 @@ suites = [
   "test_wiki_model.gd",
   "test_wiki_render.gd",
   "test_ui_wiki_body.gd",
-  "test_attr_view.gd",
+  "test_attributes.gd",
 ]
 
 # The encyclopedia door: open, close, scale. Not the ratings, logs or hubs.
@@ -1496,7 +1491,7 @@ suites = [
 # tier-1 five-minute wall. Tier 2 still runs every league, season and SA suite.
 [domains.hub_filter]
 suites = [
-  "test_hub_filter.gd",
+  "test_ui_league_drawer.gd",
   "test_league_sheets.gd",
   "test_ui_body_board.gd",
   "test_ui_plan_rows.gd",
@@ -2706,7 +2701,7 @@ match = "tests/test_foul_and_handball_constraints.gd*"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
-match = "tests/test_constraint_registry.gd*"
+match = "tests/test_conditions_constraints.gd*"
 domain = "constraints_seam"
 
 # FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
@@ -2800,7 +2795,7 @@ domain = "market_ffp"
 # each suite that mounts one of those sheets.
 [domains.board_sheets]
 suites = [
-  "test_chrome_rhythm.gd",
+  "test_chrome_density.gd",
   "test_jobs_ui.gd",
   "test_league_sheets.gd",
   "test_market_news.gd",
@@ -4552,10 +4547,6 @@ domain = "constraint_registry"
 
 [[rules]]
 match = "scripts/constraint_registry.gd*"
-domain = "constraint_registry"
-
-[[rules]]
-match = "tests/test_constraint_registry.gd*"
 domain = "constraint_registry"
 
 # The rollover domain (#673): the trace and its registry.
