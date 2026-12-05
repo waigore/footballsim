@@ -158,7 +158,9 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 		return false
 	var cross_y: float = MatchStats.goal_plane_point(
 		ball.pos, ball.vel, ball.z, ball.vz, keeper_line).x
-	var save_p: float = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
+	var save_p: float = ball.shot_save_p
+	if save_p < 0.0:
+		save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 	if save_p <= 0.0 or rng.randf() >= save_p:
 		return false
 	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
