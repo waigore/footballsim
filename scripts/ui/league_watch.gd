@@ -55,7 +55,13 @@ func resume() -> bool:
 		return false
 	engine = null
 	season.finishing = false
-	host.resume_match()
+	if host.layer != null:
+		host.layer.visible = false
+	if host.screen != null:
+		host.screen.focus.blur()
+	host.port.set_paused(false)
+	host.port.set_select_visible(false)
+	host.port.set_hud_visible(true)
 	return true
 
 
