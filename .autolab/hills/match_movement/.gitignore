@@ -1,0 +1,6 @@
+.vc/
+.venv/
+__pycache__/
+
+# Transient eval output, never committed.
+examples/**/report.json
