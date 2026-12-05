@@ -154,6 +154,7 @@ suites = [
   "test_finishing.gd",
   "test_match_ai_choices.gd",
   "test_constraint_registry.gd",
+  "test_youth_intake.gd",
 ]
 
 # The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
@@ -1552,6 +1553,49 @@ domain = "hub_filter"
 [[rules]]
 match = "scripts/ui/league_chrome_picker.gd*"
 domain = "hub_filter"
+
+# Babysit #1200: live-attrs call sites peel onto live_attrs ahead of
+# goal_credit / stamina_constraints / save / youth_intake catch-alls so the
+# locked-blend tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_choices.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/attrs/live_attrs.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/attr_live_constraints.gd*"
+domain = "live_attrs"
 
 # Babysit #1168: first-match peels so advance-to-date stays on the clock set
 # ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
