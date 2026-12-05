@@ -51,9 +51,9 @@ assert C_ADV_03 {
   all r: Run, f: Fixture | f in r.resolved implies lt[f.date, r.target]
 }
 
-check C_ADV_01 for 3 Step, 3 Date
-check C_ADV_02 for 3 Run, 3 Fixture, 4 Date
-check C_ADV_03 for 3 Run, 4 Fixture, 5 Date
+check C_ADV_01 for 3 Step, 3 Date, 3 Fixture, 3 Run
+check C_ADV_02 for 3 Run, 3 Fixture, 4 Date, 3 Step
+check C_ADV_03 for 3 Run, 4 Fixture, 5 Date, 3 Step
 
 run sanity {
   some s: Step | lt[s.from, s.to]
