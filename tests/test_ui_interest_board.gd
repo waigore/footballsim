@@ -205,6 +205,23 @@ func test_the_date_tooltip_places_and_hides() -> void:
 	tip.queue_free()
 
 
+func test_the_empty_shortlist_speaks_the_verb_its_pointer_owns() -> void:
+	assert_eq(LeagueInterestSheet.empty_note(false),
+		"No teams yet — search above, or hold a team name anywhere.",
+		"a desktop note told a mouse user to long-press")
+	assert_eq(LeagueInterestSheet.empty_note(true),
+		"No teams yet — search above, or long-press a team name anywhere.",
+		"a phone note dropped its long-press word")
+	var desk: Array = _open(DESKTOP, _view({"clubs": [], "results": []}))
+	var notes := _of_kind(desk, "note")
+	assert_eq(notes.size(), 1, "the empty shortlist drew no note")
+	assert_eq(str((notes[0] as Dictionary)["label"]), LeagueInterestSheet.empty_note(false),
+		"the desktop note did not use the pointer copy")
+	var phone: Array = _open(PHONE, _view({"clubs": [], "results": [], "touch": true}))
+	assert_eq(str((_of_kind(phone, "note")[0] as Dictionary)["label"]),
+		LeagueInterestSheet.empty_note(true), "the phone note did not use the long-press copy")
+
+
 func test_the_overlays_paint_nothing_by_hand() -> void:
 	for path in ["res://scripts/ui/interest_layer.gd", "res://scripts/ui/interest_menu.gd",
 			"res://scripts/ui/date_overlay.gd", "res://scripts/ui/date_hints.gd",

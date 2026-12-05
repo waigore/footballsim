@@ -16,6 +16,11 @@ var strip := InterestBoard.new()
 var live := false
 
 
+static func empty_note(touch: bool) -> String:
+	return "No teams yet — search above, or long-press a team name anywhere." if touch \
+		else "No teams yet — search above, or hold a team name anywhere."
+
+
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	live = str(view.get("focus", "")) == LeagueFieldFocus.INTEREST
@@ -39,8 +44,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	y += 24.0
 	var clubs: Array = view.get("clubs", [])
 	if clubs.is_empty():
-		items.append({"id": "", "kind": "note",
-			"label": "No teams yet — search above, or long-press a team name anywhere.",
+		items.append({"id": "", "kind": "note", "label": empty_note(touch),
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	for i in range(clubs.size()):
 		var club: Dictionary = clubs[i]
