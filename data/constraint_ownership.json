@@ -23,7 +23,8 @@
     "uefa-access",
     "conmebol-access",
     "match-shape",
-    "match-movement"
+    "match-movement",
+    "season-advance"
   ],
   "facts": [
     {
@@ -1290,6 +1291,41 @@
     {
       "id": "C-MOVE-10",
       "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-01",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-02",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-03",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-04",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-05",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-06",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-07",
+      "owner": "season-advance",
       "cited_by": []
     }
   ]

@@ -67,7 +67,7 @@ static func pose(mode: String) -> Array:
 
 static func header_primary(mode: String) -> bool:
 	return mode == LeagueScreen.MODE_HUB or mode == LeagueScreen.MODE_REPORT \
-		or mode == LeagueScreen.MODE_TABLE
+		or mode == LeagueScreen.MODE_TABLE or mode == LeagueScreen.MODE_CALENDAR
 
 
 static func panel_reading(mode: String) -> String:
@@ -134,7 +134,12 @@ static func build(screen) -> Dictionary:
 	if mode == LeagueScreen.MODE_TABLE:
 		return LeagueTableViewBuilder.build(screen, state, rules)
 	if mode == LeagueScreen.MODE_CALENDAR:
-		return LeagueCalendarViewBuilder.build(screen, state, season)
+		var calendar := LeagueCalendarViewBuilder.build(screen, state, season)
+		calendar["can_advance"] = LeagueCalendarView.can_advance(state,
+			str(screen.state.day), season)
+		calendar["advance_target"] = str(screen.state.advance_target)
+		calendar["advance_notice"] = str(screen.state.advance_notice)
+		return calendar
 	if mode == LeagueScreen.MODE_REPORT:
 		return LeagueReportView.build(screen, state)
 	if mode == LeagueScreen.MODE_PODIUM:

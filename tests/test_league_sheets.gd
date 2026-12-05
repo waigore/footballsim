@@ -27,8 +27,7 @@ func _state(plan: Array, table: Array, complete: bool = false) -> Dictionary:
 	return {
 		"name": "Sheet Season", "day": "15/AUG/2026", "date": "2026-08-15", "matchday": 1,
 		"played": 0, "total": 380, "plan": plan, "table": table, "rules": LeagueRules.defaults(),
-		"can_suggest": true, "complete": complete, "advance_mode": "fixture_days",
-	}
+		"can_suggest": true, "complete": complete, }
 
 func test_the_hub_lays_out_a_full_plan_wide_and_compact() -> void:
 	var sheet := LeagueSheet.new()
@@ -137,7 +136,7 @@ func _wizard_view(extra: Dictionary = {}) -> Dictionary:
 	var floors := LeagueFloors.default_floors()
 	var view := {"name": "Save", "competitions": LeagueFloors.floor_set(floors),
 		"floors": floors, "floor_open": "", "cups_off": [], "calendar_mode": "generated",
-		"advance_mode": "fixture_days", "uefa": LeagueEurope.available(), "error": ""}
+		"uefa": LeagueEurope.available(), "error": ""}
 	view.merge(extra, true)
 	return view
 
@@ -154,23 +153,22 @@ func _ids_of(items: Array, prefix: String) -> Array:
 func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 	var sheet := LeagueStartSheet.new()
 	for mode in ["real", "generated"]:
-		for advance in ["fixture_days", "every_day"]:
-			var items: Array = sheet.wizard_layout(Vector2(1280, 720),
-				_wizard_view({"calendar_mode": mode, "advance_mode": advance}))
-			var chosen := 0
-			for item in items:
-				if str(item["kind"]) == "choice" and bool(item["selected"]):
-					chosen += 1
-			assert_eq(chosen, 3, "one choice per group should be selected")
-			var continental := _body_item(items, "wuefa")
-			assert_true(bool(continental.get("selected", false)),
-				"Europe's continental control is not on by default")
-			assert_eq(_ids_of(items, "wfloor:").size(), LeagueTiers.countries().size(),
-				"the wizard lost a nation's floor select")
-			assert_eq(_ids_of(items, "wcups:").size(), LeagueTiers.countries().size(),
-				"a nation lost its cups tick")
-			assert_eq(_ids_of(items, "wuefa").size(), 1, "the wizard lost the UEFA control")
-			assert_eq(_ids_of(items, "create").size(), 1, "the wizard lost CREATE SEASON")
+		var items: Array = sheet.wizard_layout(Vector2(1280, 720),
+			_wizard_view({"calendar_mode": mode}))
+		var chosen := 0
+		for item in items:
+			if str(item["kind"]) == "choice" and bool(item["selected"]):
+				chosen += 1
+		assert_eq(chosen, 2, "one choice per group should be selected")
+		var continental := _body_item(items, "wuefa")
+		assert_true(bool(continental.get("selected", false)),
+			"Europe's continental control is not on by default")
+		assert_eq(_ids_of(items, "wfloor:").size(), LeagueTiers.countries().size(),
+			"the wizard lost a nation's floor select")
+		assert_eq(_ids_of(items, "wcups:").size(), LeagueTiers.countries().size(),
+			"a nation lost its cups tick")
+		assert_eq(_ids_of(items, "wuefa").size(), 1, "the wizard lost the UEFA control")
+		assert_eq(_ids_of(items, "create").size(), 1, "the wizard lost CREATE SEASON")
 
 func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() -> void:
 	var sheet := LeagueStartSheet.new()
@@ -824,7 +822,7 @@ func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	var start := LeagueStartSheet.new()
 	var field := {}
 	for item in start.wizard_layout(Vector2(1280, 720),
-			{"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days"}):
+			{"name": "", "calendar_mode": "generated"}):
 		if str(item["id"]) == "name":
 			field = item
 	assert_true(not field.is_empty(), "the wizard laid out no name field")
@@ -832,7 +830,7 @@ func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	for vp in [Vector2(1280, 720), Vector2(913, 411)]:
 		var rect := Rect2()
 		for item in start.wizard_layout(vp,
-				{"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days"}):
+				{"name": "", "calendar_mode": "generated"}):
 			if str(item["id"]) == "name":
 				rect = item["rect"]
 		assert_gt(rect.size.y, 0.0, "the blank field lost its box at %s" % vp)
@@ -1756,7 +1754,7 @@ func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"advance_mode": "fixture_days", "touch": true})
+			"touch": true})
 	var door: Dictionary = _body_item(items, "create")
 	assert_true(bool(door.get("pinned", false)), "the short wizard did not pin CREATE SEASON")
 	assert_gt(float(door.get("bar", 0.0)), 0.0, "the pinned door carries no bar to paint")
@@ -1860,22 +1858,6 @@ func test_the_report_columns_start_below_their_club_captions() -> void:
 			"two cards at the same minute shared a row at %s" % vp)
 		assert_gte(float(away[1]) - float(away[0]), LeagueReportSheet.row_h(),
 			"two card rows crowd each other at %s" % vp)
-
-
-func test_the_system_advance_hint_names_the_pointer() -> void:
-	var sheet := LeagueSystemSheet.new()
-	for pair in [[false, "click to switch to every day"], [true, "tap to switch to every day"]]:
-		var items: Array = sheet.layout(Vector2(1280, 720), {
-			"date": "2026-08-15", "name": "S", "advance_mode": "fixture_days",
-			"touch": bool(pair[0]),
-		})
-		assert_eq(str(_item(items, "sys:advance").get("hint", "")), str(pair[1]),
-			"the ADVANCE hint names the wrong pointer (touch=%s)" % pair[0])
-	var mirrored: Array = sheet.layout(Vector2(1280, 720), {
-		"date": "2026-08-15", "advance_mode": "every_day", "touch": false,
-	})
-	assert_eq(str(_item(mirrored, "sys:advance").get("hint", "")),
-		"click to switch to fixture days", "the hint does not name the mode it switches to")
 
 
 func test_the_stats_empty_state_names_the_season_not_the_filters() -> void:
@@ -2037,7 +2019,7 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 	var sheet := LeagueStartSheet.new()
 	var vp := Vector2(913, 411)
-	var view := {"name": "S", "calendar_mode": "generated", "advance_mode": "fixture_days"}
+	var view := {"name": "S", "calendar_mode": "generated"}
 	var desk: Array = sheet.wizard_layout(vp, view)
 	assert_almost_eq(_item_rect(desk, "mode:real").size.y, LeagueStartSheet.TOGGLE_H, 0.01,
 		"the desktop toggle left its dense pitch")
@@ -2060,10 +2042,8 @@ func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 	assert_gte(toggles, 8, "the phone wizard drew no nation controls")
 	var floors: Rect2 = _item_rect(phone, "wfloor:England")
 	var modes: Rect2 = _item_rect(phone, "mode:real")
-	var advances: Rect2 = _item_rect(phone, "adv:fixture_days")
 	var cups: Rect2 = _item_rect(phone, "wcups:England")
 	assert_lte(floors.end.y, modes.position.y, "the mode toggles sit on the nation rows")
-	assert_lte(modes.end.y, advances.position.y, "the advance toggles sit on the mode toggles")
 	assert_false(floors.intersects(_item_rect(phone, "name")),
 		"the floor select sits on the name field")
 	assert_true(floors.intersects(cups) or floors.end.x <= cups.position.x,
@@ -2072,8 +2052,7 @@ func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 
 func test_a_short_new_league_pins_create_above_the_scroll() -> void:
 	var sheet := LeagueStartSheet.new()
-	var view := {"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-		"advance_mode": "fixture_days"}
+	var view := {"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}
 	for vp in [Vector2(913, 411), Vector2(640, 360)]:
 		var items: Array = sheet.wizard_layout(vp, view)
 		var create: Dictionary = _body_item(items, "create")
@@ -2097,7 +2076,7 @@ func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
 	var sheet := LeagueStartSheet.new()
 	var vp := Vector2(1600, 900)
 	var items: Array = sheet.wizard_layout(vp, {"name": "S", "competitions": ["PL"],
-		"calendar_mode": "generated", "advance_mode": "fixture_days"})
+		"calendar_mode": "generated"})
 	var create: Dictionary = _body_item(items, "create")
 	assert_false(bool(create.get("pinned", false)),
 		"a desktop sheet pinned CREATE SEASON although it fits in the flow")
@@ -2107,8 +2086,7 @@ func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
 func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	var body := _body(Vector2(913, 411))
 	var items: Array = LeagueStartSheet.new().wizard_layout(Vector2(913, 411),
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"advance_mode": "fixture_days"})
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"})
 	body.set_sheet(items, Vector2(913, 411), true, LeagueStartSheet.inset_of(items))
 	body.cue = true
 	assert_true(body.can_scroll(), "the wizard does not overflow a 411-unit sheet")
@@ -2118,8 +2096,7 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 
 	var tall := _body(Vector2(1600, 900))
 	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 900),
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"advance_mode": "fixture_days"}), Vector2(1600, 900), true, 0.0)
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}), Vector2(1600, 900), true, 0.0)
 	tall.cue = true
 	assert_false(tall.more_below(), "an unclipped desktop sheet drew a scroll cue")
 
@@ -2129,7 +2106,7 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 		var touch: bool = vp.y < 500.0
 		var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 			{"name": "S", "calendar_mode": "generated",
-				"advance_mode": "fixture_days", "touch": touch})
+				"touch": touch})
 		var inset: float = LeagueStartSheet.inset_of(items)
 		var door: Rect2 = _item_rect(items, "create")
 		var body := _body(vp)
@@ -2166,35 +2143,14 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
 	var vp := Vector2(1280, 720)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"advance_mode": "fixture_days"})
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"})
 	var body := _body(vp)
 	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
 	var pressed: String = body.hit(_item_rect(items, "mode:real").get_center())
 	assert_eq(pressed, "mode:real", "a press on REAL FIXTURES answered CREATE SEASON")
 	var screen := FakeWizard.new()
-	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated",
-		"advance_mode": "fixture_days"}
+	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated"}
 	LeagueDoors.press(screen, pressed)
 	assert_eq(str(screen.state.wizard.get("calendar_mode", "")), "real",
 		"REAL FIXTURES did not switch the calendar mode")
-	body.free()
-
-
-func test_advance_answers_its_own_chip_on_a_desktop_wizard() -> void:
-	var vp := Vector2(1280, 720)
-	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
-			"advance_mode": "fixture_days"})
-	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
-	var screen := FakeWizard.new()
-	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated",
-		"advance_mode": "fixture_days"}
-	for id in ["adv:every_day", "adv:fixture_days"]:
-		var pressed: String = body.hit(_item_rect(items, id).get_center())
-		assert_eq(pressed, id, "%s answered another door" % id)
-		LeagueDoors.press(screen, pressed)
-		assert_eq(str(screen.state.wizard.get("advance_mode", "")), id.substr(4),
-			"%s did not take" % id)
 	body.free()
