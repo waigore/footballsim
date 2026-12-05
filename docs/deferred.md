@@ -30,11 +30,11 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | South America: Brazil/Argentina cups, CONMEBOL | `league_conmebol*.gd`; DR-20261204-01 |
 | UEFA live coefficients; qualifying draws; live pots | DR-20261203-09 |
 | Global search: five entity types, four bands | `entity_search.gd`; DR-20261204-02 |
-| One movement model both sides: block, run budget, rest-defence, runs | `MatchMovementParams`; DR-20261205-01 |
-| Day-by-day clock; `ADVANCE TO DATE` | `league_calendar_view.gd`; #1101, #1168 |
-| Ball out of play: coast 3 m, locked restarts | out module; DR-20261205-02 |
-| Today's Fixtures competition + `FOLLOWED` chips | `LeagueHubFilters`; DR-20261205-03 |
-| Live sub-stats: locked blends, close/long gate, specialist xG | `LiveAttrs`, `AttrLiveConstraints`; DR-20261205-04 |
+| One movement model: block, run budget, rest-defence, runs | DR-20261205-01 |
+| Day-by-day clock; `ADVANCE TO DATE` | #1101, #1168 |
+| Ball out: coast 3 m, locked restarts | DR-20261205-02 |
+| Today's Fixtures + `FOLLOWED` chips | DR-20261205-03 |
+| Live sub-stats: locked blends + xG | DR-20261205-04 |
 
 ## Remaining gaps (impact order)
 
