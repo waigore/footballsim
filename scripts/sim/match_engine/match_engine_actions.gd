@@ -117,6 +117,7 @@ func _gk_claim(gk, d: float) -> void:
 		ball.owner_id = -1
 		ball.shot_team = -1
 		ball.shot_save_p = -1.0
+		ball.shot_branch = ""
 		if was_shot:
 			ball.shot_saved = true
 			gk.stats["saves"] += 1

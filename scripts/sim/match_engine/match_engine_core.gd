@@ -124,6 +124,7 @@ class Ball:
 	var shot_time := -10.0
 	var shot_xg := 0.0
 	var shot_save_p := -1.0
+	var shot_branch := ""
 	var last_touch_time := -10.0
 	var shot_saved := false
 	var planned_goal := false
@@ -285,6 +286,7 @@ func _note_touch(p: Player) -> void:
 	ball.last_touch_team = team
 	ball.last_touch_time = clock
 	ball.shot_save_p = -1.0
+	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
 

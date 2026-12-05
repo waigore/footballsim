@@ -18,7 +18,7 @@ const CROSS_PULL_SPAN := 2.0
 
 
 const SHOOT_XG_WEIGHT := 7.5
-const SHOOT_THRESHOLD := 1.02
+const SHOOT_THRESHOLD := 0.92
 const CLOSE_SHOT_M := 16.0
 
 
@@ -142,7 +142,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 
 	var to_goal: Vector2 = (goal - p.pos).normalized()
 	var facing_goal: float = p.facing.dot(to_goal)
-	if dist < 12.5 and blocked < 0.30 and facing_goal > 0.25 and e.rng.randf() < 0.22:
+	if dist < 12.5 and blocked < 0.35 and facing_goal > 0.25 and e.rng.randf() < 0.38:
 		_finish(p, dist)
 		return true
 	if shoot_score > SHOOT_THRESHOLD + pressure * 0.18:
@@ -152,16 +152,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 
 
 func _blocked_lanes(p, goal: Vector2) -> float:
-	var blocked: float = 0.0
-	var to_goal: Vector2 = (goal - p.pos).normalized()
-	for q in e.outfield_of(1 - p.team):
-		var rel: Vector2 = q.pos - p.pos
-		var along: float = rel.dot(to_goal)
-		if along > 0.7 and along < 16.0:
-			var perp: float = absf(rel.cross(to_goal))
-			if perp < 1.6:
-				blocked += (1.0 - perp / 1.6) * (1.0 - along / 20.0)
-	return blocked
+	return e.shot_block_share(p.pos, goal, p.team)
 
 
 func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
@@ -305,7 +296,7 @@ func _run_lead(q: Variant, flight: float) -> Variant:
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)
-	var score: float = Attrs.dribble_decision(p) * 1.18 + minf(space, 14.0) * 0.085 - pressure * 0.58
+	var score: float = Attrs.dribble_decision(p) * 1.18 + minf(space, 14.0) * 0.10 - pressure * 0.45
 	score += Attrs.escape_skill(p) * clampf(pressure - 0.5, 0.0, 1.5) * 0.45
 	score += _urgency(p.team) * 0.55
 	if dist < 16.0:

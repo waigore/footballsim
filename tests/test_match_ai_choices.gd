@@ -365,3 +365,55 @@ func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
 		"a 9 m chance outscores a 23 m one by only %.2f, so the score ignores the chance" % (near - far))
 	assert_gt(near, MatchAIPlanning.SHOOT_THRESHOLD - 0.25,
 		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIPlanning.SHOOT_THRESHOLD])
+
+func test_a_close_clean_chance_takes_the_quick_finish() -> void:
+	var eng := _scene(71)
+	var p = _role(eng, 0, "ST")
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-10.0, 0.0)
+	p.vel = Vector2.ZERO
+	p.facing = (goal - p.pos).normalized()
+	p.cooldown = 0.0
+	for q in eng.players:
+		if q.team == 1:
+			q.pos = Vector2(2.0, 2.0 + float(q.id % 30))
+			q.vel = Vector2.ZERO
+	eng.ball.pos = p.pos
+	eng.ball.owner_id = p.id
+	var plan = eng.brain.on_ball
+	var shots := 0
+	for i in range(40):
+		eng.rng.seed = 900 + i
+		plan.last_shot[0] = -10.0
+		plan.decide_cd.clear()
+		p.cooldown = 0.0
+		var before: int = int(eng.stats[0]["shots"])
+		plan._try_shot(p, p.pos.distance_to(goal), eng.opponent_goal_angle(p), 0.0, true)
+		if int(eng.stats[0]["shots"]) > before:
+			shots += 1
+	assert_gt(shots, 8,
+		"a clean 10 m chance never took the quick finish in %d tries" % shots)
+
+func test_final_third_supports_offer_at_the_box_edge() -> void:
+	var eng := _shape_scene(72)
+	var carrier = _role(eng, 0, "ST")
+	var support = _role(eng, 0, "CAM")
+	assert_not_null(support, "the fixture has no attacking midfielder")
+	var goal: Vector2 = eng.target_goal_pos(0)
+	for q in eng.players:
+		if q.team == 1 and not q.is_gk:
+			q.pos = goal + Vector2(-20.0, float((q.id % 40) - 20))
+			q.vel = Vector2.ZERO
+	carrier.pos = goal + Vector2(-9.0, 34.0)
+	carrier.vel = Vector2.ZERO
+	support.pos = goal + Vector2(-16.0, 30.0)
+	support.vel = Vector2.ZERO
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	eng.brain._update_shapes()
+	var final_third: float = eng.attacking_x(0, support.target)
+	eng.ball.pos = Vector2(20.0, 34.0)
+	eng.brain._update_shapes()
+	var own_half: float = eng.attacking_x(0, support.target)
+	assert_gt(final_third - own_half, 1.5,
+		"the support did not climb toward the box edge for a final-third ball")

@@ -81,6 +81,17 @@ func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
 
 
 func _support(p: Variant, target: Vector2, owner: Variant) -> Vector2:
+	var ball_ax: float = e.attacking_x(p.team, e.ball.pos)
+	if ball_ax > e.L * 0.72:
+		var ahead: Vector2 = target
+		var line: float = pq.offside_line(p.team)
+		var box_edge: float = e.L - 16.5
+		var want_ax: float = minf(box_edge + 3.0, line - OFFSIDE_CAP_MARGIN)
+		if want_ax > e.attacking_x(p.team, target):
+			ahead.x = e.pitch_x(p.team, want_ax)
+			var pull: float = clampf((34.0 - p.pos.y) * 0.25, -4.0, 4.0)
+			ahead.y += pull
+			return target.lerp(ahead, SUPPORT_BLEND)
 	var want: float = clampf(SUPPORT_DIST - 6.0, OPEN_SUPPORT_MIN, OPEN_SUPPORT_MAX)
 	var offset: Vector2 = p.pos - owner.pos
 	if offset.length() < 0.1:
