@@ -101,9 +101,7 @@ static func _manager_chip(club: Dictionary, club_id: String) -> Dictionary:
 	var text := str(club.get("manager", "The manager")).to_upper()
 	var target_id := manager_id if manager_id != "" else club_id
 	if state == "vacant" and caretaker != "":
-		text = "VACANT  ·  CARETAKER %s" % str(
-			PLDatabase.row("SELECT name FROM manager WHERE manager_id = ?;",
-				[caretaker]).get("name", "")).to_upper()
+		text = "VACANT  ·  CARETAKER %s" % WikiModel.repo().manager_name(caretaker).to_upper()
 		target_id = caretaker
 	return {"text": text, "target": {"page": WikiModel.MANAGER, "id": target_id},
 		"accent": WikiModel.hex(club.get("color", Color.WHITE))}

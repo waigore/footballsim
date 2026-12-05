@@ -37,6 +37,10 @@ static func live_for(player_id: String) -> Dictionary:
 	return MarketWarRecords.live_for(player_id)
 
 
+static func open_for_club(club_id: String) -> Array:
+	return MarketWarRecords.open_for_club(club_id)
+
+
 static func blocked(player_id: String, window_id: String) -> bool:
 	return MarketWarRecords.blocked(player_id, window_id)
 
