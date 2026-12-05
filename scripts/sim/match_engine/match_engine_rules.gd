@@ -13,8 +13,10 @@ func _check_rules() -> void:
 		var goal_team: int = defending_team(ball.pos)
 		if goal_team < 0:
 			return
-		if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H:
-
+		var cross := MatchStats.goal_plane_point(
+			ball.pos, ball.vel, ball.z, ball.vz, goal_line)
+		if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 and cross.y <= GOAL_H \
+				and ball.shot_branch != "miss":
 
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
@@ -28,8 +30,7 @@ func _check_rules() -> void:
 			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
 			var gk = _gk_of(goal_team)
 			if gk != null:
-				var cross_y: float = MatchStats.goal_plane_point(
-					ball.pos, ball.vel, ball.z, ball.vz, goal_line).x
+				var cross_y: float = cross.x
 				var save_p: float = ball.shot_save_p
 				if save_p < 0.0:
 					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
@@ -45,6 +46,7 @@ func _check_rules() -> void:
 					ball.shot_team = -1
 					ball.shot_saved = true
 					ball.shot_save_p = -1.0
+					ball.shot_branch = ""
 					gk.cooldown = 0.5
 					if was_shot:
 						gk.stats["saves"] += 1
@@ -54,9 +56,7 @@ func _check_rules() -> void:
 					return
 			_score_goal(goal_team)
 			return
-		if not ball.planned_goal:
-			var cross: Vector2 = MatchStats.goal_plane_point(
-				ball.pos, ball.vel, ball.z, ball.vz, goal_line)
+		if not ball.planned_goal and ball.shot_branch != "miss":
 			var frame: String = MatchStats.frame_hit(W * 0.5, GOAL_W, GOAL_H, cross.x, cross.y)
 			if frame != "" and _woodwork(goal_team, frame, goal_line):
 				return
@@ -200,6 +200,7 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	ball.shot_team = -1
 	ball.shot_saved = false
 	ball.shot_save_p = -1.0
+	ball.shot_branch = ""
 	ball.planned_goal = false
 	ball.loose_t = 0.0
 	if shooter != null:

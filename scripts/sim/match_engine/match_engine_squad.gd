@@ -1,7 +1,7 @@
 extends "res://scripts/sim/match_engine/match_engine_core.gd"
 
 
-const XG_SCALE := 0.25
+const XG_SCALE := 0.36
 
 
 const XG_CONTEST_ELASTICITY := 0.13

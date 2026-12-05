@@ -80,6 +80,8 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var speed = Attrs.shot_speed(p, power) * rng.randf_range(0.94, 1.06)
 	var priced_save := clampf(line_save_chance(gkk, 1 - p.team, corner, speed), 0.0, 1.0)
 	var frame_aim := ""
+	var branch_kind := ""
+	ball.shot_branch = ""
 	ball.planned_goal = false
 	if force_goal:
 		var keeper_y: float = goal.y
@@ -89,10 +91,12 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 		corner = goal.y + keep_side * minf(GOAL_W * 0.5 - 1.0, rng.randf_range(1.8, 2.4))
 		framed_y = corner
 		ball.planned_goal = true
+		branch_kind = "planned"
 		speed *= 0.96
 	else:
 		var split := _shot_split(xg, priced_save)
 		var roll: float = rng.randf()
+		branch_kind = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
 			framed_y = corner
 			ball.planned_goal = true
@@ -132,6 +136,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	ball.shot_time = clock
 	ball.shot_saved = false
 	ball.shot_save_p = -1.0 if force_goal else priced_save
+	ball.shot_branch = branch_kind
 	if kind == "penalty":
 		penalty_live = true
 		penalty_live_taker_id = p.id
@@ -181,7 +186,25 @@ func expected_goals(pos: Vector2, aim_y: float, team: int) -> float:
 	var ang: float = opponent_goal_angle_for(pos, goal)
 	var xg: float = exp(-0.125 * d) * (0.22 + ang * 0.55)
 	xg *= 1.0 - clampf((absf(aim_y) - 1.0) * 0.06, 0.0, 0.25)
+	xg *= 1.0 - 0.55 * shot_block_share(pos, goal, team)
 	return clampf(xg * XG_SCALE * float(xg_form[team]), 0.006, 0.86)
+
+
+func shot_block_share(pos: Vector2, goal: Vector2, team: int) -> float:
+	var to_goal: Vector2 = (goal - pos).normalized()
+	var dist: float = pos.distance_to(goal)
+	var flight: float = dist / 20.0
+	var share := 0.0
+	for q in outfield_of(1 - team):
+		var rel: Vector2 = q.pos - pos
+		var along: float = rel.dot(to_goal)
+		if along <= 0.7 or along >= dist - 1.0:
+			continue
+		var perp: float = absf(rel.cross(to_goal))
+		if perp < 2.0:
+			var react: float = along / 20.0 + perp / 6.0
+			share += clampf(1.0 - react / maxf(flight, 0.05), 0.0, 1.0)
+	return clampf(share, 0.0, 1.0)
 
 
 func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:
