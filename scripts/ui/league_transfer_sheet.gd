@@ -1,30 +1,14 @@
 class_name LeagueTransferSheet
-extends RefCounted
+extends LeagueBoardSheet
 
 
-const HEADER := LeagueExtra.HEADER
-const ROW_H := LeagueExtra.ROW_H
-const GAP := LeagueExtra.GAP
-
-var hints := DateHints.new()
-
-var board := MarketBoard.new()
+func _chrome_title(_view: Dictionary) -> String:
+	return "TRANSFERS"
 
 
-func settle(items: Array, vp: Vector2) -> void:
-	board.settle(items, vp)
-
-
-func body_board() -> Control:
-	return board
-
-
-func layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	items.append(LeagueExtra.back_item(touch))
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
-	var y := HEADER + 12.0
+func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
+		touch: bool) -> void:
+	var y := start
 	items.append({"id": "", "kind": "caption", "label": "WINDOWS",
 		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 	y += 24.0
@@ -118,7 +102,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			items.append({"id": "deal:" + str(row.get("id", "")), "kind": "mover",
 				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 			y += row_h + GAP
-	return items
 
 
 static func _closed_line(windows: Array) -> String:
@@ -130,12 +113,3 @@ static func _closed_line(windows: Array) -> String:
 	if opens == "":
 		return "THE WINDOW IS CLOSED"
 	return "THE WINDOW IS CLOSED · OPENS %s" % opens
-
-# gd-tools: no cover start
-
-func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "TRANSFERS", str(view.get("date", "")), 0.0, true,
-		bool(view.get("touch", false)))
-
-# gd-tools: no cover end

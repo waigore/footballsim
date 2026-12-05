@@ -1,36 +1,21 @@
 class_name LeagueJobPickSheet
-extends RefCounted
+extends LeagueBoardSheet
 
 
-const HEADER := LeagueExtra.HEADER
-const ROW_H := LeagueExtra.ROW_H
-const GAP := LeagueExtra.GAP
 const FIELD_H := LeagueExtra.FIELD_H
 
-var hints := DateHints.new()
-
-var board := MarketBoard.new()
-
-
-func settle(items: Array, vp: Vector2) -> void:
-	board.settle(items, vp)
+func _chrome_title(_view: Dictionary) -> String:
+	return "APPOINT"
 
 
-func body_board() -> Control:
-	return board
-
-
-func layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	items.append(LeagueExtra.back_item(touch))
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
-	var y := HEADER + 12.0
+func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
+		_touch: bool) -> void:
+	var y := start
 	var club_id := str(view.get("club_id", ""))
 	if club_id == "":
 		items.append({"id": "", "kind": "note", "label": "No vacancy is open to appoint.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		return items
+		return
 	var club := str(view.get("club_name", club_id))
 	items.append({"id": "", "kind": "title", "label": "APPOINT · %s" % club.to_upper(),
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
@@ -45,7 +30,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"NO MANAGER IS OUT OF WORK", false)
 	_band(items, view, vp, y, row_h, "EMPLOYED", "employed", club_id,
 		"NO EMPLOYED MANAGER MATCHES", false)
-	return items
 
 
 func _band(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: float,
@@ -73,12 +57,3 @@ func _band(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: floa
 			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + GAP
 	return y + 6.0
-
-# gd-tools: no cover start
-
-func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "APPOINT", str(view.get("date", "")), 0.0, true,
-		bool(view.get("touch", false)))
-
-# gd-tools: no cover end

@@ -69,13 +69,27 @@ static func chip_trail() -> float:
 	return CHIP_INSET + 4.0 - LeagueReportCompact.NAME_INSET
 
 
+static func frame_lead() -> float:
+	var widest := 0.0
+	for text in ["00:00", "FT", "FORFEIT", "VOID"]:
+		widest = maxf(widest, kick_lead(text, UiTheme.bold()))
+		widest = maxf(widest, kick_lead(text, UiTheme.medium()))
+	return widest
+
+
+static func list_lead(plan: Array) -> float:
+	return maxf(frame_lead(), gutter(plan))
+
+
 static func chip_rect(cell: Rect2) -> Rect2:
 	return Rect2(cell.end.x - CHIP_INSET, cell.position.y + 2.0, CHIP_W, cell.size.y - 4.0)
 
 
-static func band(rect: Rect2, lead: float = 0.0, trail: float = 0.0) -> Dictionary:
-	return LeagueReportCompact.bands(rect, lead, trail)
+static func band(rect: Rect2, lead: float = -1.0, trail: float = -1.0) -> Dictionary:
+	var left := frame_lead() if lead < 0.0 else lead
+	var right := chip_trail() if trail < 0.0 else trail
+	return LeagueReportCompact.bands(rect, left, right)
 
 
 static func clubs_x(rect: Rect2, kickoff: String, font: Font) -> float:
-	return float(band(rect, kick_lead(kickoff, font))["home_x"])
+	return float(band(rect, kick_lead(kickoff, font), chip_trail())["home_x"])

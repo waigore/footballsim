@@ -1,30 +1,14 @@
 class_name LeagueJobsSheet
-extends RefCounted
+extends LeagueBoardSheet
 
 
-const HEADER := LeagueExtra.HEADER
-const ROW_H := LeagueExtra.ROW_H
-const GAP := LeagueExtra.GAP
-
-var hints := DateHints.new()
-
-var board := MarketBoard.new()
+func _chrome_title(_view: Dictionary) -> String:
+	return "JOBS"
 
 
-func settle(items: Array, vp: Vector2) -> void:
-	board.settle(items, vp)
-
-
-func body_board() -> Control:
-	return board
-
-
-func layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	items.append(LeagueExtra.back_item(touch))
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
-	var y := HEADER + 12.0
+func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
+		touch: bool) -> void:
+	var y := start
 	y = _vacancies(items, view, vp, y, row_h, touch)
 	y = _shortlists(items, view, vp, y, row_h, touch)
 	y = _news(items, view, vp, y, row_h, "RUMOURS", "rumours",
@@ -33,7 +17,6 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	y = _contracts(items, view, vp, y, row_h)
 	y = _unemployed(items, view, vp, y, row_h)
 	_news(items, view, vp, y, row_h, "OPEN FEED", "feed", "NO MANAGERIAL NEWS YET")
-	return items
 
 
 func _vacancies(items: Array, view: Dictionary, vp: Vector2, y_in: float,
@@ -174,12 +157,3 @@ func _unemployed(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + GAP
 	return y + 6.0
-
-# gd-tools: no cover start
-
-func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "JOBS", str(view.get("date", "")), 0.0, true,
-		bool(view.get("touch", false)))
-
-# gd-tools: no cover end
