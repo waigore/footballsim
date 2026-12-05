@@ -2458,6 +2458,27 @@ domain = "market_ffp"
 match = "scripts/ui/wiki_screen_input.gd*"
 domain = "market_ffp"
 
+# The shared board-sheet scaffold: every market and job sheet inherits
+# its back door, scrolling board and chrome from one file, so a base edit runs
+# each suite that mounts one of those sheets.
+[domains.board_sheets]
+suites = [
+  "test_chrome_rhythm.gd",
+  "test_jobs_ui.gd",
+  "test_league_board_sheets.gd",
+  "test_league_sheets.gd",
+  "test_market_news.gd",
+  "test_market_permit_ui.gd",
+  "test_market_ui.gd",
+  "test_market_wars.gd",
+  "test_ui_body_board.gd",
+  "test_wiki_screen.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_board_sheet.gd*"
+domain = "board_sheets"
+
 # The shared scroll body, its door Controls and the market/cup-draw bodies as
 # Control trees (#817). One narrow domain so a body or row-widget edit runs the
 # four suites that mount them instead of the sim-heavy market catch-all.
