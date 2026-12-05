@@ -44,6 +44,7 @@ func _check_rules() -> void:
 					ball.vz = 1.8
 					ball.shot_team = -1
 					ball.shot_saved = true
+					ball.shot_save_p = -1.0
 					gk.cooldown = 0.5
 					if was_shot:
 						gk.stats["saves"] += 1

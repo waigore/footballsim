@@ -104,7 +104,7 @@ func _due(p) -> bool:
 	return true
 
 func _shoot_score(sho: float, xg: float, pressure: float, blocked: float) -> float:
-	var score: float = (sho / 100.0) * 1.05 + xg * SHOOT_XG_WEIGHT - pressure * 0.32 - blocked * 0.55
+	var score: float = (sho / 100.0) * 1.05 + xg * SHOOT_XG_WEIGHT - pressure * 0.26 - blocked * 0.40
 	if sho < 55.0:
 		score -= 0.30
 	return score
@@ -124,7 +124,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 
 	var to_goal: Vector2 = (goal - p.pos).normalized()
 	var facing_goal: float = p.facing.dot(to_goal)
-	if dist < 12.5 and blocked < 0.20 and facing_goal > 0.25 and e.rng.randf() < 0.18:
+	if dist < 12.5 and blocked < 0.30 and facing_goal > 0.25 and e.rng.randf() < 0.22:
 		_finish(p, dist)
 		return true
 	if shoot_score > SHOOT_THRESHOLD + pressure * 0.18:
