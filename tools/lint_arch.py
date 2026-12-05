@@ -582,6 +582,26 @@ def check_layer_imports(failures: list[str]) -> None:
             )
 
 
+UI_PLDB_RE = re.compile(r"\bPLDatabase\s*\.")
+
+
+def check_ui_data_doors(failures: list[str]) -> None:
+    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
+    for path in iter_game_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if not rel.startswith("scripts/ui/"):
+            continue
+        raw = path.read_text(encoding="utf-8")
+        for match in UI_PLDB_RE.finditer(raw):
+            line_start = raw.rfind("\n", 0, match.start()) + 1
+            if "#" in raw[line_start : match.start()]:
+                continue
+            failures.append(
+                f"{rel}:{_line_of(raw, match.start())}: RUB-P3-03 UI must read "
+                f"through a data door, not PLDatabase"
+            )
+
+
 def load_sim_packages() -> dict:
     """Load tools/arch_sim_packages.toml (packages, edges, ratchets)."""
     if not SIM_PACKAGES_PATH.is_file():
@@ -1260,6 +1280,7 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
+    check_ui_data_doors(failures)
     check_money_writers(failures)
     check_club_competition_door(failures)
     check_sim_packages(failures, sim_packages)

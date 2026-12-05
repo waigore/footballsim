@@ -94,10 +94,7 @@ static func _career(out: Dictionary, manager_id: String, _manager: Dictionary,
 
 
 static func _spells(out: Dictionary, manager_id: String) -> void:
-	var rows := PLDatabase.rows(
-		"SELECT s.*, c.name AS club_name, c.competition_id FROM manager_spell s "
-		+ "LEFT JOIN club c ON c.id = s.club_id WHERE s.manager_id = ? "
-		+ "ORDER BY s.started_on DESC, s.id DESC;", [manager_id])
+	var rows := JobPeople.spells(manager_id)
 	if rows.is_empty():
 		return
 	out["blocks"].append({"k": "section", "text": "SPELLS"})

@@ -91,6 +91,15 @@ static func career(manager_id: String) -> Dictionary:
 	return PLDatabase.row("SELECT * FROM manager_career WHERE manager_id = ?;", [manager_id])
 
 
+static func spells(manager_id: String) -> Array:
+	if manager_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT s.*, c.name AS club_name, c.competition_id FROM manager_spell s "
+		+ "LEFT JOIN club c ON c.id = s.club_id WHERE s.manager_id = ? "
+		+ "ORDER BY s.started_on DESC, s.id DESC;", [manager_id])
+
+
 static func ensure_career(manager_id: String, date: String) -> void:
 	if manager_id == "" or not available():
 		return

@@ -118,6 +118,19 @@ func test_results_and_fixtures_ahead_never_overlap() -> void:
 	assert_eq(played.size() + ahead.size(), 38, "a club plays 38 games in the snapshot")
 
 
+func test_the_competition_ledger_reads_results_and_the_next_night() -> void:
+	var competition_id := str(day_one[0]["competition_id"])
+	var played := LeagueLedger.competition_results(competition_id, 10)
+	assert_gte(played.size(), 1, "the competition ledger has no result")
+	for row in played:
+		assert_eq(str(row["status"]), "played", "a result is not played")
+	var ahead := LeagueLedger.competition_upcoming(competition_id, 8)
+	assert_gte(ahead.size(), 1, "the competition ledger has no fixture ahead")
+	assert_true(LeagueLedger.next_kickoff(competition_id) != "", "no next night was read")
+	assert_eq(LeagueLedger.competition_results("", 10), [], "an empty competition read results")
+	assert_eq(LeagueLedger.competition_upcoming("", 8), [], "an empty competition read ahead")
+	assert_eq(LeagueLedger.next_kickoff(""), "", "an empty competition named a night")
+
 func test_a_finished_season_says_nothing_is_left() -> void:
 	var club_id := str(day_one[0]["home_club_id"])
 	_finish_by_hand(season)

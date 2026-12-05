@@ -182,6 +182,27 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 	assert_eq(WikiAbsence.status({"kind": "injury", "due_on": "2026-09-05"}, club_id),
 		"INJ  ·  BACK 5/SEP/2026", "the return wording is not the league's date form")
 
+func test_the_history_door_reads_the_season_s_own_lines() -> void:
+	var player_id := str(scorers[0]["player_id"])
+	var lines := PlayerHistory.club_lines(player_id)
+	assert_gte(lines.size(), 1, "the season line is missing from the history door")
+	assert_ne(str(lines[0].get("club_name", "")), "", "the history door named no club")
+	assert_true(PlayerHistory.available(), "the history door lost its table")
+	assert_eq(PlayerHistory.club_lines(""), [], "an empty id returned history")
+	assert_eq(PlayerHistory.player_spells(""), [], "an empty id returned spells")
+	assert_true(PlayerHistory.club_spells(str(first["home_club_id"])) is Array,
+		"the club spell read is not a list")
+	var club_id := str(first["home_club_id"])
+	var competition_id := PLRepository.competition_of(club_id)
+	var roster := MarketRegistration.roster(club_id, competition_id)
+	assert_gte(roster.size(), 1, "the registration door lost the squad")
+	assert_eq(MarketRegistration.roster("", ""), [], "an empty club read a roster")
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	if manager_id != "":
+		assert_ne(PLRepository.shared().manager_name(manager_id), "",
+			"the manager door lost a seated manager")
+	assert_eq(PLRepository.shared().manager_name(""), "", "an empty id named a manager")
+
 func _clear_absences() -> void:
 	PLDatabase.execute("DELETE FROM league_absence;")
 
