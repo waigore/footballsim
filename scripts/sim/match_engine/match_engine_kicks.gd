@@ -188,8 +188,12 @@ func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = nu
 func _specialist_factor(shooter: Variant, team: int) -> float:
 	if shooter == null:
 		return 1.0
-	return LiveAttrs.specialist_multiplier(
-		Attrs.shooting_skill(shooter), float(team_finishing_mean[team]))
+	var skill: float = Attrs.shooting_skill(shooter)
+	var mean: float = float(team_finishing_mean[team])
+	var factor: float = LiveAttrs.specialist_multiplier(skill, mean)
+	if AttrLiveConstraints.enabled:
+		AttrLiveConstraints.audit("specialist", {"shooter": skill, "mean": mean, "mult": factor})
+	return factor
 
 
 func _miss_spray(p: Player, dist: float, pressure: float) -> float:
