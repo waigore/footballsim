@@ -81,7 +81,7 @@ func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
 
 
 func _support(p: Variant, target: Vector2, owner: Variant) -> Vector2:
-	var want: float = clampf(SUPPORT_DIST - 3.0, OPEN_SUPPORT_MIN, OPEN_SUPPORT_MAX)
+	var want: float = clampf(SUPPORT_DIST - 6.0, OPEN_SUPPORT_MIN, OPEN_SUPPORT_MAX)
 	var offset: Vector2 = p.pos - owner.pos
 	if offset.length() < 0.1:
 		offset = (target - owner.pos)
@@ -95,7 +95,7 @@ func _support(p: Variant, target: Vector2, owner: Variant) -> Vector2:
 	var pocket: Vector2 = owner.pos + Vector2(behind, shadow.y) * want
 	pocket.x = clampf(pocket.x, 0.5, e.L - 0.5)
 	pocket.y = clampf(pocket.y, 2.0, e.W - 2.0)
-	return target.lerp(pocket, 0.6)
+	return target.lerp(pocket, 0.30)
 
 
 func _shadow_away(owner: Variant, lateral: float) -> Vector2:

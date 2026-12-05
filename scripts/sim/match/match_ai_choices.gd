@@ -110,7 +110,7 @@ func _due(p) -> bool:
 	var pressure: float = e.pressure_on(p)
 	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
 	var base: float = 0.30 if deep_attack else 0.55
-	base *= 1.0 - clampf(pressure, 0.0, 1.5) * 0.40
+	base *= 1.0 - clampf(pressure, 0.0, 1.5) * 0.18
 	decide_cd[p.id] = e.clock + base + e.rng.randf_range(0.0, 0.12)
 	return true
 
