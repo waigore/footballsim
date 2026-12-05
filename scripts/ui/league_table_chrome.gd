@@ -14,7 +14,11 @@ static func bands_for(rules: Dictionary) -> Array:
 		if int(rules.get("promotion_playoff_places", 0)) > 0:
 			out.append("playoff")
 	else:
-		out.append_array(BANDS.slice(0, BANDS.size() - 1))
+		for band in BANDS.slice(0, BANDS.size() - 1):
+			if int(rules.get(band + "_places", 0)) > 0:
+				out.append(str(band))
+		if int(rules.get("europe_playoff_places", 0)) > 0:
+			out.append("europe_playoff")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
 	out.append("relegation")
@@ -64,15 +68,14 @@ static func sentence_rect(vp: Vector2) -> Rect2:
 	if narrow(vp) or vp.x < SENTENCE_VP:
 		return Rect2()
 	var box: float = ChromeRhythm.box_h(UiTheme.medium(), SENTENCE_SIZE)
-	return Rect2(24.0, vp.y - LeagueChrome.BAR_H, vp.x - 48.0, box)
+	return Rect2(24.0, vp.y - LeagueChrome.BAR_H - box - ChromeRhythm.CLEAR, vp.x - 48.0, box)
 
 
 static func legend_rect(vp: Vector2) -> Rect2:
 	if narrow(vp):
 		return Rect2(24.0, 48.0, vp.x - 48.0, 1.0)
 	var strip := sentence_rect(vp)
-	var base: float = strip.end.y + ChromeRhythm.CLEAR + ChromeRhythm.ascent(UiTheme.bold(),
-		LEGEND_SIZE)
+	var base: float = strip.position.y + ChromeRhythm.ascent(UiTheme.bold(), LEGEND_SIZE)
 	return Rect2(350.0, base, vp.x - 24.0 - 350.0, 0.0)
 
 

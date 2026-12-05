@@ -112,6 +112,12 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
+func _current() -> LeagueSeason:
+	if season == null or LeagueSeason.active != season:
+		season = _restore(PRISTINE)
+	return season
+
+
 func _lone(drop: String) -> LeagueSeason:
 	var current := _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
@@ -201,9 +207,10 @@ func test_the_bands_read_each_italian_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current := _current()
 	assert_eq(current.save.competition_ids(), ITALIAN, "the save lost a tier")
-	assert_eq(int(current.state()["total"]), 760, "the Italian pair is not two full calendars")
+	assert_eq(current.record.fixtures.all(-1).size(), 760,
+		"the Italian pair is not two full calendars")
 	for cid in ITALIAN:
 		assert_eq(current.record.fixtures.all(-1, str(cid)).size(), 380,
 			"%s did not build its double round robin" % cid)
@@ -211,7 +218,6 @@ func test_the_pair_builds_two_full_calendars() -> void:
 			"%s table is the wrong size" % cid)
 		assert_eq(int(current.rules_by[str(cid)]["matchdays"]), 38,
 			"%s matchday count is wrong" % cid)
-	current.close()
 
 
 func test_the_bracket_is_the_italian_six() -> void:
@@ -423,12 +429,14 @@ func test_the_helpers_settle_every_kind_of_tie() -> void:
 		"no two-leg tie settled past points")
 	assert_true(legs.has("penalties") or legs.has("extra time"),
 		"no level two-leg tie reached extra time")
-	var pens := LeagueSerieB._tie_dict("FINAL", high, low, [], 3, 3, true, "penalties",
-		str(high["club_id"]), Vector2i(4, 2))
+	var pens := LeagueTie.tie_dict(current, "FINAL", "SB", high, low, [], 3, 3, true,
+		"penalties", str(high["club_id"]), Vector2i(4, 2))
 	assert_true(str(pens["text"]).contains("pens"), "a shootout has no reading")
-	var place := LeagueSerieB._tie_dict("FINAL", high, low, [], 2, 2, false, "higher place",
-		str(high["club_id"]), Vector2i(-1, -1))
+	assert_eq(str(pens["loser_club_id"]), str(low["club_id"]), "a shootout names no loser")
+	var place := LeagueTie.tie_dict(current, "FINAL", "SB", high, low, [], 2, 2, false,
+		"higher place", str(high["club_id"]), Vector2i(-1, -1))
 	assert_true(str(place["text"]).contains("higher place"), "a place win has no reading")
+	assert_eq(str(place["winner_club_id"]), str(high["club_id"]), "a place win names no winner")
 	current.close()
 
 

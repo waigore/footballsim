@@ -4,43 +4,82 @@
     {
       "id": "C-GEOM-01",
       "text": "Every active league competition holds exactly the club count its rules declare.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "league",
       "owner": "season-geometry"
     },
     {
       "id": "C-GEOM-02",
-      "text": "A club holds at most one live European entry; a drop-down row is the named exception.",
-      "tiers": ["A", "C"],
+      "text": "A club holds at most one live continental entry per confederation; a drop-down row is the named exception.",
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "europe",
       "owner": "season-geometry"
     },
     {
       "id": "C-GEOM-03",
       "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier.",
-      "tiers": ["A", "B", "C"],
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
       "scope": "league",
       "owner": "season-geometry"
     },
     {
       "id": "C-GEOM-04",
-      "text": "A promotion and relegation pair swaps equal sizes.",
-      "tiers": ["A", "C"],
+      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation.",
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "pyramid",
       "owner": "season-geometry"
     },
     {
       "id": "C-GEOM-05",
       "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "cup",
       "owner": "season-geometry"
     },
     {
       "id": "C-GEOM-06",
       "text": "Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, and the FA Cup's first five proper rounds are marked draw.",
-      "tiers": ["A", "B"],
+      "tiers": [
+        "A",
+        "B"
+      ],
       "scope": "cup",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-07",
+      "text": "The six nacompetitie entrants are exactly four period places plus two by place, with no ineligible, duplicate or Jong club, and every period place is substituted inside its own period.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "pyramid",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-08",
+      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+      "tiers": [
+        "A"
+      ],
+      "scope": "europe",
       "owner": "season-geometry"
     }
   ]

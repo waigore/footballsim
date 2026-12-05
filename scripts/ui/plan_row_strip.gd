@@ -1,14 +1,14 @@
 class_name PlanRowStrip
 extends Control
 
-const CHIP_W := 68.0
-
 var _rows: Array = []
 var _cards: Array = []
 var _chips: Array = []
 var _heads: Array = []
 var _notes: Array = []
 var _suggest: Panel = null
+var _lead := 0.0
+var _trail := 0.0
 
 
 func _init() -> void:
@@ -20,6 +20,8 @@ func _init() -> void:
 
 
 func settle(items: Array) -> void:
+	_lead = _gutter(items)
+	_trail = LeaguePlanRows.chip_trail()
 	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
 	for item in items:
 		var kind := str(item.get("kind", ""))
@@ -42,7 +44,7 @@ func settle(items: Array) -> void:
 					card.visible = true
 					card.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 					card.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
-					card.show_result(item["fixture"])
+					card.show_result(item["fixture"], _lead, _trail)
 					continue
 				var row := _row(used["row"])
 				used["row"] += 1
@@ -52,7 +54,7 @@ func settle(items: Array) -> void:
 				var fx: Dictionary = item["fixture"]
 				row.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 				row.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
-				row.show_fixture(fx, fx.get("events", []))
+				row.show_fixture(fx, fx.get("events", []), false, _lead, _trail)
 			"chip":
 				if not (item.get("fixture") is Dictionary):
 					_suggest_at(_suggest, rect, str(item.get("label", "")))
@@ -78,15 +80,25 @@ func settle(items: Array) -> void:
 
 
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
-	label.position = rect.position
-	label.size = rect.size
 	label.visible = true
 	var px := 11 if kind == "hint" else 12
 	label.add_theme_font_override("font", UiTheme.bold() if kind == "hint" else UiTheme.medium())
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color",
 		UiTheme.color(&"dim") if kind == "hint" else UiTheme.color(&"soft"))
-	WikiText.fill(label, text, Vector2(0.0, 14.0), rect.size.x)
+	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	label.size = rect.size
+
+
+func _gutter(items: Array) -> float:
+	var rows: Array = []
+	for item in items:
+		if str(item.get("kind", "")) != "row":
+			continue
+		var fx = item.get("fixture", {})
+		if fx is Dictionary:
+			rows.append(fx)
+	return LeaguePlanRows.gutter(rows)
 
 
 func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:

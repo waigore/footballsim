@@ -30,6 +30,8 @@ cites them.
 | C-PHASE-11 | One whistle per phase: one player count, one team count, one restart, flags cleared. | A, B, C |
 | C-PHASE-12 | When either side's on-pitch count drops below seven the match ends abandoned on that tick; no further play, extra time or shootout. | A, B, C |
 | C-PHASE-13 | An abandoned result is 3-0 to the side still at or above seven, or the live score when its lead over the side at fault is already above 3-0; the short side never keeps a lead. | A, B, C |
+| C-PHASE-14 | A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last touch is a defending player, keeper included; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side. | A, B, C |
+| C-PHASE-15 | A goal marked penalty is the taker's, never an own goal, and only the scoring side's score rises; a penalty the keeper holds and carries into his own net is an own goal with no penalty mark; the helper, when present, is a different player on the scoring side inside the 16-second window. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -47,6 +49,21 @@ sending-offs so "the event after a goal" has exactly one answer. A goal's next
 event is its conceding side's kickoff; a restart's possession goes to the side
 the restart is for; a shootout kick lands in the second half or the second
 period of extra time.
+
+## The goal credit
+
+`C-PHASE-14` says the last touch decides: a ball between the posts and under the
+bar is exactly one goal for the side attacking that goal, and an own goal
+exactly when the last touch is a defending player, the keeper included. There is
+no third outcome — never a corner, never returned to play — and the phase after
+a goal is the conceding side's kick-off. The goal audit snapshot carries the
+last-touch team, the keeper flag, the own-goal flag, the scorer's team, the
+helper's team and time.
+
+`C-PHASE-15` makes a penalty goal the taker's, never an own goal, with no
+helper. A penalty a keeper holds and carries over his own line is an own goal
+with no penalty mark, and any helper is a different player on the scoring side
+inside the sixteen-second window ([DR-20261203-13](https://github.com/waigore/footballsim/wiki/dr-20261203-13)).
 
 ## The silent drift this domain fixes
 

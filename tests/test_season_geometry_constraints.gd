@@ -68,10 +68,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
-	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 6,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 8,
 		"every tiered predicate needs a check")
 
 
@@ -81,7 +81,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 6, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 8, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -259,6 +259,45 @@ func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 		["season_geometry_constraint_breaches"]).is_empty(),
 		"the domain still writes its own breach key")
 	ConstraintOracles.clear()
+
+
+func test_a_dutch_playoff_pair_counts_its_extra_drop() -> void:
+	var season := _fresh("dutch_pair")
+	PLDatabase.execute("UPDATE league_rules SET playoff_format = 'dutch_nacompetitie', "
+		+ "promotion_places = 2 WHERE competition_id = 'CH';")
+	PLDatabase.execute("UPDATE league_rules SET relegation_places = 1, "
+		+ "relegation_playoff_places = 2 WHERE competition_id = 'PL';")
+	var balanced := SeasonGeometryConstraints.scan("pyramid")
+	assert_false(_ids(balanced).has(SeasonGeometryConstraints.ID_BALANCE),
+		"the dutch pair counted the extra drop twice: %s"
+		% JSON.stringify(balanced.get("breaches")))
+	PLDatabase.execute("UPDATE league_rules SET relegation_playoff_places = 0 "
+		+ "WHERE competition_id = 'PL';")
+	var unbalanced := SeasonGeometryConstraints.scan("pyramid")
+	assert_true(_ids(unbalanced).has(SeasonGeometryConstraints.ID_BALANCE),
+		"the dutch pair hid a promotion mismatch")
+
+
+func test_period_rules_count_the_period_entrants() -> void:
+	var season := _fresh("periods")
+	PLDatabase.execute("UPDATE league_rules SET period_rounds = '1-6' "
+		+ "WHERE competition_id = 'CH';")
+	var report := SeasonGeometryConstraints.scan("pyramid")
+	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_PERIODS),
+		"a one-period shape under-counted its entrants: %s"
+		% JSON.stringify(report.get("breaches")))
+
+
+func test_the_scope_collector_fails_closed_on_an_unknown_name() -> void:
+	assert_eq(SeasonGeometryConstraintScopes.collect("moon").size(), 0,
+		"an unknown scope collected breaches")
+
+
+func test_the_scope_reads_leagues_when_no_competition_is_active() -> void:
+	var season := _fresh("inactive")
+	PLDatabase.execute("UPDATE save_competition SET active = 0;")
+	var leagues := SeasonGeometryConstraintScopes.active_leagues()
+	assert_true(leagues.has("PL"), "the inactive save lost its league tiers")
 
 
 func test_a_settled_multi_tier_season_keeps_the_membership_invariants() -> void:

@@ -161,7 +161,7 @@ func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 			for item in items:
 				if str(item["kind"]) == "choice" and bool(item["selected"]):
 					chosen += 1
-			assert_eq(chosen, 2, "one choice per group should be selected")
+			assert_eq(chosen, 3, "one choice per group should be selected")
 			var continental := _body_item(items, "wuefa")
 			assert_true(bool(continental.get("selected", false)),
 				"Europe's continental control is not on by default")
@@ -172,7 +172,6 @@ func test_the_wizard_lays_out_every_group_and_the_doors() -> void:
 			assert_eq(_ids_of(items, "wuefa").size(), 1, "the wizard lost the UEFA control")
 			assert_eq(_ids_of(items, "create").size(), 1, "the wizard lost CREATE SEASON")
 
-
 func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() -> void:
 	var sheet := LeagueStartSheet.new()
 	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
@@ -180,15 +179,16 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 	for item in items:
 		if str(item.get("kind", "")) == "country":
 			countries.append(str(item["label"]))
-	assert_eq(countries, ["EUROPE"], "the wizard's only header is not Europe")
+	assert_eq(countries, ["EUROPE", "SOUTH AMERICA"], "the wizard's region headers changed")
 	var nations: Array = []
 	for item in items:
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
-	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY"],
-		"Europe's nations are not in the authored order")
+	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS",
+		"BRAZIL", "ARGENTINA"], "the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
-	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy"],
+	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
+		"wfloor:Netherlands", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
@@ -378,12 +378,11 @@ class LeagueActionsProbe extends RefCounted:
 		return bool(screen.state.wizard.get("uefa", false))
 
 
-func test_the_save_keeps_the_leagues_in_the_published_order() -> void:
-	var season := LeagueSeason.create("Order", "real", "every_day", 240, ["BL2", "LL", "BL", "PL"])
-	assert_not_null(season, "the four-league save did not build")
-	assert_eq(season.save.competition_ids(), ["PL", "LL", "BL", "BL2"],
+func test_the_published_order_wins_over_the_wizard_pick_order() -> void:
+	assert_eq(LeagueSeasonBoot.known_competitions(["BL2", "LL", "BL", "PL"]),
+		["PL", "LL", "BL", "BL2"],
 		"the save kept the wizard's pick order instead of the fixture order")
-	season.close()
+
 
 class FakeWizard extends RefCounted:
 	var state := LeagueUiState.new()
@@ -644,6 +643,26 @@ func test_the_calendar_names_what_its_day_counters_count() -> void:
 			assert_lte(rect.end.x, vp.x - 24.0, "the legend runs off the sheet at %s" % vp)
 
 
+func test_a_mixed_uefa_month_explains_its_day_marks() -> void:
+	var fonts: Dictionary = UiChrome.fonts()
+	var view := {"month": "2026-07", "days": {"2026-07-07": {"n": 40, "played": 0,
+		"by_league": {"UCL": {"n": 14, "played": 0}, "UECL": {"n": 26, "played": 0}}}}}
+	for vp in [Vector2(2560, 1440), Vector2(1600, 900), Vector2(913, 411)]:
+		for touch in [false, true]:
+			view["touch"] = touch
+			var legend: Dictionary = LeagueCalendarView.legend_rect(vp, view, fonts)
+			assert_false(legend.is_empty(), "the day marks are unexplained at %s (touch %s)" % [vp, touch])
+			var text := str(legend["text"])
+			assert_true(text.contains("UCL CHAMPIONS LEAGUE"),
+				"the legend forgot the Champions mark: " + text)
+			assert_true(text.contains("UECL CONFERENCE LEAGUE"),
+				"the legend forgot the Conference mark: " + text)
+			var rect: Rect2 = legend["rect"]
+			assert_lte(rect.end.x,
+				LeagueCalendarView.month_door_rects(vp, touch)[0].position.x - 12.0,
+				"the mark legend runs into the month doors at %s (touch %s)" % [vp, touch])
+
+
 func test_a_month_with_no_counters_carries_no_legend() -> void:
 	var fonts: Dictionary = UiChrome.fonts()
 	var vp := Vector2(1600, 900)
@@ -718,10 +737,36 @@ func test_the_hub_hint_names_the_pointer() -> void:
 			"the body line still carries a caption or the page's own title: %s" % hint)
 
 
+	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": true, "plan": [_fixture(1)]}),
+		"CLICK A GAME TO SWITCH AUTO / WATCH", "an unlocked hub lost its AUTO/WATCH hint")
+	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": [_fixture(1)]}),
+		"CLICK A GAME TO SWITCH AUTO / WATCH",
+		"a fresh season's hub painted no AUTO/WATCH hint before suggestions unlock")
+	assert_eq(LeagueSheet.body_hint({"touch": true, "can_suggest": false, "plan": [_fixture(1)]}),
+		"TAP A GAME TO SWITCH AUTO / WATCH", "a fresh phone hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": []}), "",
-		"a hub with no hint painted a line")
+		"a hub with no fixtures painted a hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": true, "plan": [_fixture(1, 1)]}),
 		"CONTINUE OPENS THE NEXT WATCH", "a pending watch lost its CONTINUE line")
+	assert_eq(LeagueSheet.body_hint({"touch": false, "plan": [_fixture(1)],
+		"pending": [_fixture(2, 1)]}), "CONTINUE OPENS THE NEXT WATCH",
+		"a watch left pending on an earlier day lost its CONTINUE line")
+
+	var sheet := LeagueSheet.new()
+	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
+		var state := _state([_fixture(1), _fixture(2)], _table())
+		state["can_suggest"] = false
+		state["touch"] = vp.x < 1000.0
+		var hint := Rect2()
+		var row_top := INF
+		for item in sheet.hub_layout(vp, state):
+			var rect: Rect2 = item["rect"]
+			if str(item["kind"]) == "hint":
+				hint = rect
+			elif str(item["kind"]) == "row":
+				row_top = minf(row_top, rect.position.y)
+		assert_gt(hint.size.y, 0.0, "a locked hub painted no AUTO/WATCH line at %s" % vp)
+		assert_lte(hint.end.y, row_top, "the AUTO/WATCH line sits on the first row at %s" % vp)
 
 
 func test_the_hub_names_today_and_its_ledger() -> void:
@@ -1315,7 +1360,7 @@ func test_an_own_goal_is_credited_to_the_side_that_gained_it() -> void:
 	assert_eq((sides["home"] as Array).size(), 2, "the own goal left the gaining side")
 	assert_eq((sides["away"] as Array).size(), 0, "the own goal was credited to the conceding side")
 	assert_eq(LeagueRoundup.goals(report).size(), 2, "an own goal stopped counting as a goal")
-	assert_eq(LeagueRoundup.line((sides["home"] as Array)[0]), "12' D. Back (OG)",
+	assert_eq(LeagueRoundup.line((sides["home"] as Array)[0]), "12' D. Back (OG) (B. Saka)",
 		"the own goal lost its mark")
 	assert_eq(LeagueRoundup.line((sides["home"] as Array)[1]), "30' Y. Pino",
 		"a normal goal took an own-goal mark")

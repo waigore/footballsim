@@ -40,13 +40,12 @@ static func _days(season: LeagueSeason, filters: Dictionary) -> Array:
 
 
 static func _team_matches(fx: Dictionary, query: String) -> bool:
-	var q := query.strip_edges().to_lower()
-	if q == "":
+	if query.strip_edges() == "":
 		return true
 	for key in ["home_club_id", "away_club_id"]:
 		var club := PLRepository.shared().club(str(fx.get(key, "")))
-		var hay := "%s %s" % [str(club.get("name", "")), str(club.get("abbr", ""))]
-		if hay.to_lower().find(q) >= 0:
+		if EntitySearch.matches([club.get("name", ""), club.get("abbr", ""),
+				club.get("short", "")], query):
 			return true
 	return false
 
@@ -70,10 +69,6 @@ static func _leaders(season: LeagueSeason, filters: Dictionary) -> Array:
 
 static func _matching_clubs(query: String) -> Array:
 	var teams: Array = []
-	for cid in PLCompetitions.active_ids():
-		for id in PLRepository.shared().club_ids(str(cid)):
-			var club := PLRepository.shared().club(str(id))
-			var hay := "%s %s" % [str(club.get("name", "")), str(club.get("abbr", ""))]
-			if hay.to_lower().find(query) >= 0:
-				teams.append(str(id))
+	for hit in EntitySearch.run(query, EntitySearch.CLUB, 400):
+		teams.append(str(hit["id"]))
 	return teams

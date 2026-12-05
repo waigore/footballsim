@@ -84,12 +84,14 @@ func test_the_list_flips_up_when_the_fold_below_is_short() -> void:
 	list.set_options(["0", "1", "2"], 0)
 	var anchor := Rect2(24.0, 300.0, 240.0, 34.0)
 	var vp := Vector2(913, 411)
-	var below := list.place(anchor, vp, vp.y - 60.0)
+	var below := FloorListMetrics.place_for(anchor, vp, vp.y - 60.0,
+		list.visible_rows(), list.touch)
 	assert_lte(below.position.y, anchor.position.y, "the list did not flip up near the fold")
 	assert_gte(below.position.y, FloorList.EDGE_INSET, "the flipped list left the sheet edge")
 	assert_lte(below.end.y, anchor.position.y, "the flipped list sits on its own row")
 	var tall := Rect2(24.0, 100.0, 240.0, 34.0)
-	var roomy := list.place(tall, Vector2(913, 600), 600.0)
+	var roomy := FloorListMetrics.place_for(tall, Vector2(913, 600), 600.0,
+		list.visible_rows(), list.touch)
 	assert_gte(roomy.position.y, tall.end.y, "a roomy list opened upwards")
 	assert_lte(roomy.end.y, 600.0 - FloorList.EDGE_INSET + 0.01,
 		"a roomy list ran past the fold")
@@ -117,6 +119,46 @@ func test_only_the_marked_row_wins_a_press_and_a_press_picks_it() -> void:
 	list.queue_free()
 
 
+func test_a_row_owns_its_mark_bar_label_and_plate() -> void:
+	var seat := FloorOptionRow.new()
+	add_child(seat)
+	seat.size = Vector2(200.0, 30.0)
+	seat.paint("HOME", false, false)
+	assert_true(seat is Panel, "the row stopped being a panel seat")
+	assert_false((seat.get_node("Mark") as ColorRect).visible, "an unmarked row lit its bar")
+	assert_eq((seat.get_node("Text") as Label).text, "HOME", "the row lost its label")
+	seat.paint("HOME", false, true)
+	var bar := seat.get_node("Mark") as ColorRect
+	assert_true(bar.visible, "a marked row hid its bar")
+	assert_eq(bar.color, UiTheme.color(&"gold"), "the marked bar stopped reading the theme")
+	assert_eq(bar.position, Vector2(2.0, FloorOptionRow.PAD), "the mark bar left its inset")
+	seat.paint("HOME", true, true)
+	assert_eq((seat.get_node("Text") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"gold"), "the chosen row stopped inking gold")
+	seat.queue_free()
+
+
+func test_the_list_seats_are_option_rows_that_track_its_state() -> void:
+	var list := _list()
+	list.set_options(["A", "B", "C"], 0)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	assert_true(list.get_node_or_null("Skin") is Panel, "the list lost its plate skin")
+	for seat in list.get_children():
+		if not str(seat.name).begins_with("Option"):
+			continue
+		assert_true(seat is FloorOptionRow, "the list built a row that is not a FloorOptionRow")
+	var first := list.get_node("Option0") as FloorOptionRow
+	var second := list.get_node("Option1") as FloorOptionRow
+	assert_true((first.get_node("Text") as Label).get_theme_color("font_color") \
+		== UiTheme.color(&"gold"), "the chosen row's seat lost its gold ink")
+	assert_true((second.get_node("Mark") as ColorRect).visible == false,
+		"an unchosen row lit its mark bar under settle")
+	list.move_mark(1)
+	assert_true((second.get_node("Mark") as ColorRect).visible, "the mark did not repaint its seat")
+	assert_false((first.get_node("Mark") as ColorRect).visible, "the old seat kept its bar")
+	list.queue_free()
+
+
 func test_the_list_moves_its_mark_with_the_keyboard() -> void:
 	var list := _list()
 	list.set_options(["0", "1", "2", "3", "4", "5", "6"], 0)
@@ -131,6 +173,31 @@ func test_the_list_moves_its_mark_with_the_keyboard() -> void:
 	list.mark_first()
 	assert_eq(list.mark, 0, "Home did not return the mark")
 	assert_eq(list.scroll, 0.0, "Home did not return the scroll")
+	list.queue_free()
+
+
+func test_the_list_paints_its_plate_through_a_skin_child() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 0)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	var skin := list.get_node_or_null("Skin") as Panel
+	assert_true(skin != null, "the list owns no plate of its own")
+	assert_eq(skin.size, list.size, "the plate does not fill the list")
+	assert_true(skin.visible, "a settled list hid its plate")
+	list.queue_free()
+
+
+func test_the_list_answers_its_rect_without_a_window_probe() -> void:
+	var list := _list()
+	list.set_options(["0", "1", "2"], 1)
+	var anchor := Rect2(24.0, 300.0, 240.0, 34.0)
+	var rect := FloorListMetrics.place_for(anchor, Vector2(913, 411), 351.0,
+		list.visible_rows(), list.touch)
+	assert_eq(rect.size.y, list.list_height(), "the placed rect lost the list height")
+	assert_eq(rect.size.y, FloorListMetrics.height_for(3, false),
+		"the placed rect lost the metric height")
+	assert_eq(rect.position.x, FloorListMetrics.place_for(anchor, Vector2(913, 411), 351.0,
+		3, false).position.x, "the placed rect drifted from its metric twin")
 	list.queue_free()
 
 
@@ -167,7 +234,7 @@ func test_the_tick_toggles_only_when_live() -> void:
 
 func test_no_control_reaches_for_a_window_or_a_popup() -> void:
 	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
-			"res://ui/components/tick_button.gd"]:
+			"res://ui/components/floor_option_row.gd", "res://ui/components/tick_button.gd"]:
 		var source := FileAccess.get_file_as_string(path)
 		assert_true(source != "", "%s is missing" % path)
 		for banned in ["OptionButton", "PopupMenu", "popup(", "Window"]:
@@ -176,7 +243,7 @@ func test_no_control_reaches_for_a_window_or_a_popup() -> void:
 
 func test_the_controls_are_container_built_and_theme_read() -> void:
 	for path in ["res://ui/components/floor_select.gd", "res://ui/components/floor_list.gd",
-			"res://ui/components/tick_button.gd"]:
+			"res://ui/components/floor_option_row.gd", "res://ui/components/tick_button.gd"]:
 		var source := FileAccess.get_file_as_string(path)
 		assert_false(source.contains("func _draw("), "%s paints its layout" % path)
 		assert_true(source.contains("UiTheme.color("), "%s forks its own palette" % path)

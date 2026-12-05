@@ -8,24 +8,24 @@ const LINE := 15.0
 const TIGHT_BASE := 32.0
 const TIGHT_LINE := 14.0
 const GUTTER := 16.0
-const INSET := 10.0
+const INSET := LeagueReportCompact.NAME_INSET
 
 
 static func columns(rect: Rect2) -> Dictionary:
-	var mid := rect.position.x + rect.size.x * 0.5
-	var away_x := mid + GUTTER * 0.5
+	var place := LeagueReportCompact.bands(rect)
+	var away_w: float = float(place["away_w"])
 	return {
-		"home_x": rect.position.x + INSET,
-		"away_x": away_x,
-		"mid_x": mid,
-		"home_w": maxf(rect.size.x * 0.5 - INSET - GUTTER, 60.0),
-		"away_w": maxf(rect.end.x - away_x - INSET, 60.0),
+		"home_x": place["home_x"],
+		"away_x": float(place["away_r"]) - away_w,
+		"mid_x": place["score_x"],
+		"home_w": place["home_w"],
+		"away_w": away_w,
 	}
 
 
 static func score_x(rect: Rect2, centered: bool = false) -> float:
 	if centered:
-		return float(columns(rect)["mid_x"])
+		return float(LeagueReportCompact.bands(rect)["score_x"])
 	return rect.end.x - 12.0
 
 

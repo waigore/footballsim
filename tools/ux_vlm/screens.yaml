@@ -29,6 +29,7 @@ support_paths:
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd
+- scripts/ui/start_save_rows.gd
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/state/shell_ui_state.gd
@@ -170,6 +171,14 @@ screens:
   - scripts/ui/plan_compact_card.gd
   - scripts/ui/pinned_strip.gd
   - ui/components/plan_row.gd
+  - scripts/ui/search_band.gd
+  - scripts/ui/search_focus.gd
+  - scripts/ui/search_frame.gd
+  - scripts/ui/search_hold.gd
+  - scripts/ui/search_state.gd
+  - scripts/ui/league_search_pick.gd
+  - scripts/ui/league_clubs.gd
+  - ui/components/search_overlay.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
   primary_cta:
     labels:
@@ -299,6 +308,18 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-conmebol
+  title: CONMEBOL
+  kind: browse
+  scripts:
+  - scripts/ui/league_conmebol_sheet.gd
+  - scripts/ui/league_conmebol_view.gd
+  - scripts/ui/league_conmebol_actions.gd
+  - scripts/ui/league_europe_body.gd
+  - scripts/ui/europe_chrome_parts.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
 - id: league-cups
   title: Domestic cups
   kind: browse
@@ -338,6 +359,7 @@ screens:
   scripts:
   - scripts/ui/league_jobs_sheet.gd
   - scripts/ui/league_job_sheet.gd
+  - scripts/ui/league_job_pick_sheet.gd
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/board_pool.gd
@@ -388,6 +410,8 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/wiki_screen.gd
+  - scripts/ui/wiki_search.gd
+  - scripts/ui/league_search_pick.gd
   - scripts/ui/wiki_screen_sync.gd
   - scripts/ui/wiki_screen_input.gd
   - scripts/ui/wiki_host.gd
@@ -424,6 +448,13 @@ screens:
   - scripts/ui/wiki_registration.gd
   - scripts/ui/wiki_strip_row.gd
   - scripts/ui/state/wiki_ui_state.gd
+  - scripts/ui/search_band.gd
+  - scripts/ui/search_focus.gd
+  - scripts/ui/search_frame.gd
+  - scripts/ui/search_hold.gd
+  - scripts/ui/search_state.gd
+  - scripts/ui/league_clubs.gd
+  - ui/components/search_overlay.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-81-after-encyclopedia.jpg
 - id: quit-confirm
   title: Quit confirm

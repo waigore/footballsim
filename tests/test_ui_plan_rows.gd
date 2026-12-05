@@ -97,13 +97,14 @@ func test_a_played_game_lists_its_events_under_the_right_club() -> void:
 	var marks := 0
 	var home_marks := 0
 	var away_marks := 0
-	var places := LeagueBlock.columns(Rect2(Vector2.ZERO, row.size))
+	var places := row.bands()
+	var away_x: float = float(places["away_r"]) - float(places["away_w"])
 	for child in row.get_children():
 		if child is ResultMark:
 			marks += 1
 			if (child as Control).position.x == float(places["home_x"]):
 				home_marks += 1
-			elif (child as Control).position.x == float(places["away_x"]):
+			elif (child as Control).position.x == away_x:
 				away_marks += 1
 	assert_eq(marks, 3, "the result lost an event mark")
 	assert_eq(home_marks, 2, "the home goals left their column")
@@ -256,12 +257,13 @@ func test_a_result_zone_covers_the_club_heading() -> void:
 	var zones := strip.name_zones()
 	assert_eq(zones.size(), 2, "a result should name both clubs")
 	var row := strip._rows[0] as PlanRow
-	var places := LeagueBlock.columns(Rect2(Vector2.ZERO, row.size))
+	var places := row.bands()
+	var away_x: float = float(places["away_r"]) - float(places["away_w"])
 	assert_almost_eq((zones[0]["rect"] as Rect2).position.x,
 		row.position.x + float(places["home_x"]), 0.01,
 		"the home heading zone left its column")
 	assert_almost_eq((zones[1]["rect"] as Rect2).position.x,
-		row.position.x + float(places["away_x"]), 0.01,
+		row.position.x + away_x, 0.01,
 		"the away heading zone left its column")
 
 
@@ -376,6 +378,273 @@ func test_a_competition_head_restarts_the_hub_grid() -> void:
 		"the second league did not restart the hub grid")
 	assert_gte((cells[1]["rect"] as Rect2).position.y, head.end.y,
 		"a hub fixture climbed over its competition head")
+
+
+func test_pending_rows_share_one_home_and_away_edge() -> void:
+	var long_home := _fixture(1)
+	long_home["home_name"] = "Wolverhampton Wanderers"
+	var plan: Array = [long_home, _fixture(2)]
+	_open(DESKTOP, plan)
+	var first := strip._rows[0] as PlanRow
+	var second := strip._rows[1] as PlanRow
+	assert_almost_eq(first._home.position.x, second._home.position.x, 0.01,
+		"the pending home names do not share an edge")
+	assert_almost_eq(first._away.position.x + first._away.size.x,
+		second._away.position.x + second._away.size.x, 0.01,
+		"the pending away names do not share a right edge")
+
+
+func test_a_pending_row_puts_the_v_on_the_row_midline() -> void:
+	var plan: Array = [_fixture(1), _fixture(2)]
+	_open(DESKTOP, plan)
+	for row in strip._rows:
+		var node := row as PlanRow
+		var mid: float = node.size.x * 0.5
+		assert_almost_eq(node._between.position.x + node._between.size.x * 0.5 - 1.0, mid, 1.0,
+			"the v left the row midline")
+
+
+func test_the_whistle_keeps_both_names_on_their_bands() -> void:
+	var pending := _fixture(1)
+	pending["home_name"] = "Brighton & Hove Albion"
+	pending["away_name"] = "Nottingham Forest"
+	strip.position = Vector2.ZERO
+	strip.size = DESKTOP
+	strip.settle(_grid_items([pending], DESKTOP))
+	var before := strip._rows[0] as PlanRow
+	var home_x: float = before._home.position.x
+	var away_r: float = before._away.position.x + before._away.size.x
+	var played := pending.duplicate(true)
+	played["status"] = "played"
+	played["home_goals"] = 1
+	played["away_goals"] = 0
+	strip.settle(_grid_items([played], DESKTOP))
+	assert_eq(strip._cards.size(), 1, "the played hub row drew no compact card")
+	var after := strip._cards[0] as PlanCompactCard
+	assert_true(after.visible, "the compact card was left hidden")
+	assert_almost_eq(after._home.position.x, home_x, 0.01,
+		"the home name moved sideways at the whistle")
+	assert_almost_eq(after._away.position.x + after._away.size.x, away_r, 0.01,
+		"the away name moved sideways at the whistle")
+
+
+func test_a_played_plan_row_keeps_the_same_bands() -> void:
+	var pending := _fixture(1)
+	pending["home_name"] = "Brighton & Hove Albion"
+	pending["away_name"] = "Nottingham Forest"
+	_open(DESKTOP, [pending])
+	var before := strip._rows[0] as PlanRow
+	var home_x: float = before._home.position.x
+	var away_r: float = before._away.position.x + before._away.size.x
+	var played := pending.duplicate(true)
+	played["status"] = "played"
+	played["home_goals"] = 1
+	played["away_goals"] = 0
+	_open(DESKTOP, [played])
+	var after := strip._rows[0] as PlanRow
+	assert_eq(after.kind, PlanRow.RESULT, "the played row did not become a result")
+	assert_almost_eq(after._home_head.position.x, home_x, 0.01,
+		"the home name moved sideways at the whistle")
+	assert_almost_eq(after._away_head.position.x + after._away_head.size.x, away_r, 0.01,
+		"the away name moved sideways at the whistle")
+
+
+func test_the_away_band_reserves_the_toggle_chip() -> void:
+	var plan: Array = [_fixture(1)]
+	var items := _open(DESKTOP, plan)
+	var row := strip._rows[0] as PlanRow
+	var chip := Rect2()
+	for item in items:
+		if str(item.get("kind", "")) == "chip":
+			chip = item["rect"]
+	assert_gt(chip.size.x, 0.0, "the pending row lost its toggle chip")
+	assert_lte(row._away.position.x + row._away.size.x - 2.0, row.position.x + chip.position.x,
+		"the away name runs under the AUTO/WATCH chip")
+
+
+func test_a_wide_europe_tonight_fills_two_equal_columns() -> void:
+	var sheet := LeagueEuropeSheet.new()
+	var view := {"cards": [], "tonight": [_fixture(1), _fixture(2), _fixture(3)],
+		"touch": false, "day": "", "interests": []}
+	var items: Array = sheet.layout(DESKTOP, view)
+	var cells: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "row":
+			cells.append(item["rect"] as Rect2)
+	assert_eq(cells.size(), 3, "a UEFA night lost a fixture")
+	assert_gt(cells[1].position.x, cells[0].position.x,
+		"Europe Tonight kept one full-width column on a wide sheet")
+	assert_eq(cells[1].position.y, cells[0].position.y,
+		"the first two UEFA fixtures are not on one line")
+	assert_almost_eq(cells[0].size.x, cells[1].size.x, 0.01,
+		"the two Europe Tonight columns are not equal")
+	assert_eq(cells[2].position.x, cells[0].position.x,
+		"the third UEFA fixture did not return to the left column")
+
+
+func test_a_narrow_europe_tonight_keeps_one_column() -> void:
+	var sheet := LeagueEuropeSheet.new()
+	var view := {"cards": [], "tonight": [_fixture(1), _fixture(2)],
+		"touch": false, "day": "", "interests": []}
+	var items: Array = sheet.layout(PHONE, view)
+	var cells: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "row":
+			cells.append(item["rect"] as Rect2)
+	assert_eq(cells.size(), 2, "a narrow UEFA night lost a fixture")
+	for i in range(cells.size()):
+		assert_eq(cells[i].position.x, LeagueReportCompact.GRID_EDGE,
+			"a narrow UEFA night cell left the single column")
+		if i > 0:
+			assert_gt(cells[i].position.y, cells[i - 1].position.y,
+				"two narrow UEFA cells share a line")
+
+
+func test_the_cup_draw_pair_columns_ignore_the_pot_label() -> void:
+	var view := {"name": "FA CUP", "date": "2026-11-01", "touch": false, "regional": true,
+		"shown": 3, "round_name": "First round", "pairs": [
+			{"pot": "N", "home_name": "Arsenal", "away_name": "Chelsea"},
+			{"pot": "NORTHERN SECTION", "home_name": "Everton", "away_name": "Fulham"},
+			{"pot": "SOUTH", "home_name": "Leeds United", "away_name": "Millwall"},
+		]}
+	var sheet := LeagueCupDrawSheet.new()
+	var items: Array = sheet.draw_layout(DESKTOP, view)
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, DESKTOP)
+	var rows: Array = []
+	for row in board._pairs:
+		if (row as Control).visible:
+			rows.append(row as SheetRow)
+	assert_eq(rows.size(), 3, "the draw body lost a pair row")
+	var home_x: float = (rows[0].get_node("Home") as Label).position.x
+	var away_label := rows[0].get_node("Away") as Label
+	var away_r: float = away_label.position.x + away_label.size.x
+	for row in rows:
+		assert_almost_eq((row.get_node("Home") as Label).position.x, home_x, 0.01,
+			"a pair's home column moved with its pot label")
+		var away := row.get_node("Away") as Label
+		assert_almost_eq(away.position.x + away.size.x, away_r, 0.01,
+			"a pair's away column moved with its pot label")
+	board.queue_free()
+
+
+func test_a_played_row_prints_its_status_in_the_kick_off_gutter() -> void:
+	var played := _fixture(1, true)
+	_open(DESKTOP, [played])
+	var card := strip._cards[0] as PlanCompactCard
+	assert_true(card._kick.visible, "a played hub row left its gutter blank")
+	assert_eq(card._kick.text, "FT", "a played hub row does not read FT")
+	assert_almost_eq(card._kick.position.x, LeagueReportCompact.KICK_INSET, 0.01,
+		"the FT token left the gutter inset")
+	assert_gt(card._kick.size.x, 0.0, "the FT token was placed with no width and clipped")
+	assert_lt(card._kick.size.x, card._home.position.x,
+		"the FT token runs into the home club name")
+
+
+func test_a_played_row_never_prints_a_kick_off_time() -> void:
+	var played := _fixture(1, true)
+	assert_eq(played["kickoff_time"], "15:00", "the fixture lost its stored time")
+	assert_eq(LeaguePlanRows.status_text(played), "FT", "a played row does not read FT")
+	assert_eq(LeaguePlanRows.token(played), "FT",
+		"a played row whose save still holds a time printed that time instead of FT")
+
+
+func test_a_forfeit_row_names_the_forfeit_in_the_gutter() -> void:
+	var played := _fixture(1, true)
+	played["result_kind"] = MatchFloor.REASON_SIDE
+	assert_eq(LeaguePlanRows.status_text(played), "FORFEIT",
+		"a forfeit row lost its name")
+	assert_eq(LeaguePlanRows.status_ink(played), &"soft",
+		"a forfeit took the full-time gold")
+	var voided := _fixture(2, true)
+	voided["result_kind"] = MatchFloor.REASON_BOTH
+	assert_eq(LeaguePlanRows.status_text(voided), "VOID", "a void row lost its name")
+
+
+func test_the_gutter_holds_its_width_when_a_row_settles() -> void:
+	var pending := _fixture(1)
+	pending["kickoff_time"] = "17:30"
+	var played := pending.duplicate(true)
+	played["status"] = "played"
+	played["home_goals"] = 1
+	played["away_goals"] = 0
+	var before := LeaguePlanRows.gutter([pending])
+	var after := LeaguePlanRows.gutter([played])
+	assert_gte(before, after,
+		"the gutter shrank at the whistle, so a settled list indents its clubs differently")
+	assert_gt(before, 0.0, "a timed list reserved no kick-off gutter")
+
+
+func test_a_gutter_wide_enough_for_every_token_the_list_prints() -> void:
+	var plan: Array = [_fixture(1), _fixture(2), _fixture(3, true)]
+	var lead := LeaguePlanRows.gutter(plan)
+	var bold := UiTheme.bold()
+	for fx in plan:
+		var text := LeaguePlanRows.token(fx as Dictionary)
+		if text == "":
+			continue
+		var ink: float = LeagueReportCompact.KICK_INSET * 2.0 + InterestNames.width(bold, text, 10)
+		assert_gte(lead, ink - LeagueReportCompact.NAME_INSET - 0.01,
+			"the %s token would be clipped by the gutter" % text)
+
+
+func test_the_europe_tonight_gutter_matches_the_hub() -> void:
+	var plan: Array = [_fixture(1), _fixture(2, true)]
+	var sheet := LeagueEuropeSheet.new()
+	var view := {"cards": [], "tonight": plan, "touch": false, "day": "", "interests": []}
+	sheet.layout(DESKTOP, view)
+	var strip_eu: PlanRowStrip = sheet.body.strip
+	strip_eu.settle(sheet.layout(DESKTOP, view))
+	assert_almost_eq(strip_eu._lead, LeaguePlanRows.gutter(plan), 0.01,
+		"Europe Tonight sized its gutter apart from the shared helper")
+
+
+func test_a_calendar_played_card_prints_ft_in_its_gutter() -> void:
+	var card := ResultCard.new()
+	add_child(card)
+	card.size = Vector2(460.0, 30.0)
+	card.show_result(_fixture(1, true), [])
+	assert_true((card._kick as Label).visible, "a played calendar card left its gutter blank")
+	assert_eq((card._kick as Label).text, "FT", "a played calendar card does not read FT")
+	assert_gt((card._kick as Label).size.x, 0.0, "the calendar FT was clipped away")
+	var voided := _fixture(1, true)
+	voided["result_kind"] = MatchFloor.REASON_BOTH
+	card.show_result(voided, [])
+	assert_eq((card._kick as Label).text, "VOID",
+		"a void calendar card took the forfeit label")
+	card.queue_free()
+
+
+func test_a_revealed_result_row_prints_ft_with_its_own_width() -> void:
+	var fx := _fixture(1, true)
+	var lead := LeaguePlanRows.gutter([fx])
+	var row := PlanRow.new()
+	add_child(row)
+	row.size = Vector2(700.0, LeagueBlock.BASE)
+	row.show_result(fx, [], lead)
+	assert_true(row._kick.visible, "a revealed result row left its gutter blank")
+	assert_eq(row._kick.text, "FT", "a revealed result row does not read FT")
+	assert_gt(row._kick.size.x, 0.0,
+		"the FT token was placed with no width, so clip_text erased it")
+	assert_lt(row._kick.position.x + row._kick.size.x, row._home_head.position.x,
+		"the FT token runs into the home club heading")
+	row.queue_free()
+
+
+func test_a_revealed_forfeit_row_names_it_in_the_gutter() -> void:
+	var fx := _fixture(1, true)
+	fx["result_kind"] = MatchFloor.REASON_SIDE
+	var lead := LeaguePlanRows.gutter([fx])
+	var row := PlanRow.new()
+	add_child(row)
+	row.size = Vector2(700.0, LeagueBlock.BASE)
+	row.show_result(fx, [], lead)
+	assert_eq(row._kick.text, "FORFEIT", "a revealed forfeit row lost its name")
+	assert_gt(row._kick.size.x, 0.0, "the FORFEIT token was clipped away")
+	assert_lt(row._kick.position.x + row._kick.size.x, row._home_head.position.x,
+		"the FORFEIT token runs into the home club heading")
+	row.queue_free()
 
 
 func test_the_strip_paints_nothing_by_hand() -> void:

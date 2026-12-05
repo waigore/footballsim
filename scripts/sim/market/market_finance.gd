@@ -23,18 +23,8 @@ const KINDS := [KIND_GATE, KIND_COMMERCIAL, KIND_PRIZE, KIND_FEE, KIND_WAGE, KIN
 const CASH_KINDS := [KIND_GATE, KIND_COMMERCIAL, KIND_PRIZE, KIND_FEE, KIND_WAGE, KIND_AGENT,
 	KIND_SELL_ON, KIND_SOLIDARITY, KIND_TRAINING, KIND_FFP, KIND_RELEASE, KIND_MANAGEMENT]
 
-static var _ready_path := ""
-static var _ready := false
-
-
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path and path != "":
-		return _ready
-	_ready_path = path
-	_ready = path != "" and not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'club_finance';").is_empty()
-	return _ready
+	return PLDatabase.table_exists("club_finance")
 
 
 static func bootstrap(save: LeagueSave) -> Dictionary:
@@ -156,9 +146,8 @@ static func can_afford(club_id: String, amount: int) -> bool:
 
 
 static func invalidate() -> void:
-	_ready_path = ""
+	PLDatabase.forget_tables()
 	MarketFinanceFlows.invalidate()
-
 
 
 static func amortisation(fee: int, years: int = 0) -> int:

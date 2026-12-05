@@ -6,6 +6,7 @@ const ITEMS := [
 	{"id": "nav:fixtures", "label": "TODAY'S FIXTURES", "icon": "fixtures", "pose": "hub"},
 	{"id": "nav:table", "label": "TABLES", "icon": "table", "pose": "table"},
 	{"id": "nav:europe", "label": "EUROPE", "icon": "europe", "pose": "europe"},
+	{"id": "nav:conmebol", "label": "CONMEBOL", "icon": "conmebol", "pose": "conmebol"},
 	{"id": "nav:transfers", "label": "TRANSFERS", "icon": "transfers", "pose": "transfers"},
 	{"id": "nav:jobs", "label": "JOBS", "icon": "jobs", "pose": "jobs"},
 	{"id": "nav:calendar", "label": "CALENDAR", "icon": "calendar", "pose": "calendar"},
@@ -48,6 +49,7 @@ var active := "nav:fixtures"
 
 var touch := false
 var europe_on := true
+var conmebol_on := false
 
 var cups := false
 
@@ -127,12 +129,14 @@ func tab_rect(vp: Vector2) -> Rect2:
 		if door.size.x > 0.0:
 			return door
 		return Rect2(TAB_INSET, vp.y * 0.5 - TAP_DOOR * 0.5, TAP_DOOR, TAP_DOOR)
-	return Rect2(-2.0, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
+	return Rect2(0.0, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
 
 func items() -> Array:
 	var out: Array = []
 	for item in rows(cups):
 		if not europe_on and str(item["id"]) == "nav:europe":
+			continue
+		if not conmebol_on and str(item["id"]) == "nav:conmebol":
 			continue
 		out.append(item)
 	return out

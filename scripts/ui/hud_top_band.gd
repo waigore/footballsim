@@ -94,26 +94,38 @@ static func chip_shown(mode: String, fast: bool, paused: bool, match_time: float
 
 func _badge(p: HudPaint, c: CanvasItem, engine, r: Rect2, t: int, f_bold: Font) -> void:
 	var d: Dictionary = engine.teams[t]["data"]
-	p.panel(c, d["color"].darkened(0.25), r, 10, Color(1, 1, 1, 0.14))
-	c.draw_rect(Rect2(r.position.x + 3, r.position.y + 3, r.size.x - 6, 10), d["color"].lightened(0.10))
+	var face: Color = d["color"].lightened(0.10)
+	p.panel(c, face, r, 10, Color(1, 1, 1, 0.14))
 	var code: String = d["abbr"]
 	var w: float = f_bold.get_string_size(code, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var col: Color = Kits.ink(d["color"].lightened(0.10))
+	var col: Color = Kits.ink(face)
 	p.text(c, Vector2(r.position.x + r.size.x * 0.5 - w * 0.5, r.position.y + r.size.y * 0.62), code, 17, col, f_bold)
+
+
+const META_W := 286.0
+const META_H := 96.0
+const META_MARGIN := 24.0
+const META_BRAND_SIZE := 13
+const META_VENUE_SIZE := 13
+
+
+static func meta_rect() -> Rect2:
+	return Rect2(META_MARGIN, META_MARGIN, META_W, META_H)
 
 
 func meta(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchContext, touch: bool, mouse: Vector2, f_bold: Font, f_med: Font) -> void:
 	if touch or p.compact():
 		return
-	var x := 24.0
-	var y := 24.0
-	p.panel(c, UiChrome.C_PANEL, Rect2(x, y, 286, 96), 10, Color(1, 1, 1, 0.07))
+	var card := meta_rect()
+	var x: float = card.position.x
+	var y: float = card.position.y
+	p.panel(c, UiChrome.C_PANEL, card, 10, Color(1, 1, 1, 0.07))
 	c.draw_rect(Rect2(x + 1, y + 12, 3, 30), UiChrome.C_GOLD)
 	var home: Dictionary = engine.teams[0]["data"]
 	var venue: String = engine.venue().to_upper()
 	var city: String = engine.venue_city().to_upper()
-	UiChrome.wordmark(c, Vector2(x + 14, y + 16), 13, f_bold)
-	p.text(c, Vector2(x + 14, y + 33), "%s  ·  %s" % [venue, city], 13, UiChrome.C_TEXT, f_bold)
+	p.wordmark(c, Vector2(x + 14, y + 16), META_BRAND_SIZE, f_bold)
+	p.text(c, Vector2(x + 14, y + 33), "%s  ·  %s" % [venue, city], META_VENUE_SIZE, UiChrome.C_TEXT, f_bold)
 	p.text(c, Vector2(x + 14, y + 47), "%s  ·  ATT. %s" % [billing_line(model.billing, engine), thousands(int(home.get("capacity", 0)))], 9, UiChrome.C_DIM, f_med)
 	p.text(c, Vector2(x + 14, y + 60), "REFEREE", 9, UiChrome.C_DIM, f_bold)
 	p.text(c, Vector2(x + 70, y + 60), engine.referee_name, 10, UiChrome.C_TEXT, f_bold)

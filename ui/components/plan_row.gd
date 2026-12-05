@@ -14,6 +14,8 @@ var kind := FIXTURE
 var tight := false
 var _home_club := ""
 var _away_club := ""
+var _lead := 0.0
+var _trail := 0.0
 
 var _kick: Label = null
 var _home: Label = null
@@ -64,14 +66,17 @@ func _build() -> void:
 	add_child(_away_head)
 
 
-func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false) -> void:
+func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
+		lead: float = 0.0, trail: float = 0.0) -> void:
 	kind = FIXTURE
 	tight = next_tight
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
 	var played := str(fx.get("status", "")) == "played"
+	_lead = lead
+	_trail = trail
 	if played:
-		show_result(fx, after)
+		show_result(fx, after, lead, trail)
 		return
 	_hide_events()
 	_home_head.visible = false
@@ -81,20 +86,22 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false) -> voi
 	var line_y: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
 	_kick.visible = str(fx.get("kickoff_time", "")) != ""
 	_kick.text = str(fx.get("kickoff_time", ""))
-	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE, 0.0)
-	var x: float = 8.0
-	if _kick.visible:
-		x = 8.0 + InterestNames.width(med, _kick.text, KICK_SIZE) + 8.0
-	var room: float = maxf((size.x - 96.0 - x) * 0.46, 60.0)
-	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE, room)
-	LeafText.place(_home, Vector2(x, line_y), NAME_SIZE, room)
-	x += InterestNames.width(bold, _home.text, NAME_SIZE) + 8.0
+	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE,
+		InterestNames.width(med, _kick.text, KICK_SIZE) + 2.0)
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
+	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE,
+		float(place["home_w"]))
+	LeafText.place(_home, Vector2(float(place["home_x"]), line_y), NAME_SIZE,
+		float(place["home_w"]))
 	_between.visible = true
-	LeafText.place(_between, Vector2(x, line_y), KICK_SIZE, 0.0)
-	x += InterestNames.width(med, "v", KICK_SIZE) + 8.0
+	var versus: float = InterestNames.width(med, "v", KICK_SIZE)
+	LeafText.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, line_y),
+		KICK_SIZE, versus + 2.0)
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
-		maxf(size.x - 96.0 - x, 60.0))
-	LeafText.place(_away, Vector2(x, line_y), NAME_SIZE, maxf(size.x - x, 0.0))
+		float(place["away_w"]))
+	var away_w: float = InterestNames.width(bold, _away.text, NAME_SIZE)
+	LeafText.place(_away, Vector2(float(place["away_r"]) - away_w, line_y), NAME_SIZE,
+		away_w + 2.0)
 	_away.visible = true
 	_score.visible = false
 	_tag.visible = int(fx.get("suggested", 0)) == 1
@@ -105,15 +112,17 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false) -> voi
 		LeafText.place(_tag, Vector2(size.x - 78.0 - tag_w, line_y - 2.0), KICK_SIZE, tag_w + 8.0)
 
 
-func show_result(fx: Dictionary, events: Array) -> void:
+func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
+		trail: float = 0.0) -> void:
 	kind = RESULT
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
-	_kick.visible = true
-	_kick.text = "FT"
-	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	var status := LeaguePlanRows.status_text(fx)
+	_kick.visible = status != ""
+	_kick.text = status
+	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fx)))
 	var bold := UiTheme.bold()
-	var places := LeagueBlock.columns(Rect2(Vector2.ZERO, size))
+	var places := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
 	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
 		NAME_SIZE, float(places["home_w"]))
 	_away_head.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold,
@@ -122,9 +131,11 @@ func show_result(fx: Dictionary, events: Array) -> void:
 	_away_head.visible = true
 	LeafText.place(_home_head, Vector2(float(places["home_x"]), 15.0), NAME_SIZE,
 		float(places["home_w"]))
-	LeafText.place(_away_head, Vector2(float(places["away_x"]), 15.0), NAME_SIZE,
-		float(places["away_w"]))
-	LeafText.place(_kick, Vector2(8.0, 15.0), KICK_SIZE, 0.0)
+	var away_w: float = InterestNames.width(bold, _away_head.text, NAME_SIZE)
+	LeafText.place(_away_head, Vector2(float(places["away_r"]) - away_w, 15.0), NAME_SIZE,
+		away_w + 2.0)
+	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, 15.0), KICK_SIZE,
+		InterestNames.width(UiTheme.bold(), _kick.text, KICK_SIZE) + 2.0)
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false
@@ -134,7 +145,8 @@ func show_result(fx: Dictionary, events: Array) -> void:
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		SCORE_SIZE).x
-	LeafText.place(_score, Vector2(size.x - 12.0 - score_w, 16.0), SCORE_SIZE, score_w + 4.0)
+	LeafText.place(_score, Vector2(float(places["score_x"]) - score_w * 0.5, 16.0),
+		SCORE_SIZE, score_w + 4.0)
 	_show_events(events, places)
 
 
@@ -147,9 +159,10 @@ func _show_events(events: Array, places: Dictionary) -> void:
 		var club := str(entry.get("club_id", ""))
 		var bucket := "home" if home_id == "" or club == home_id else "away"
 		(sides[bucket] as Array).append(entry)
+	var away_x: float = float(places["away_r"]) - float(places["away_w"])
 	var columns := [
 		{"x": float(places["home_x"]), "w": float(places["home_w"]), "rows": sides["home"]},
-		{"x": float(places["away_x"]), "w": float(places["away_w"]), "rows": sides["away"]},
+		{"x": away_x, "w": float(places["away_w"]), "rows": sides["away"]},
 	]
 	for column in columns:
 		var rows: Array = column["rows"]
@@ -209,15 +222,20 @@ func set_ink(side: String, ink: Color) -> void:
 	head.add_theme_color_override("font_color", ink)
 
 
+func bands() -> Dictionary:
+	return LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
+
+
 func name_zones() -> Array:
 	if kind == RESULT:
-		var places := LeagueBlock.columns(Rect2(Vector2.ZERO, size))
+		var places := bands()
 		var h := LeagueBlock.BASE
+		var away_w: float = float(places["away_w"])
 		return [
 			{"club_id": _home_club, "rect": Rect2(float(places["home_x"]), 0.0,
 				float(places["home_w"]), h)},
-			{"club_id": _away_club, "rect": Rect2(float(places["away_x"]), 0.0,
-				float(places["away_w"]), h)},
+			{"club_id": _away_club, "rect": Rect2(float(places["away_r"]) - away_w, 0.0,
+				away_w, h)},
 		]
 	var out: Array = []
 	var font := UiTheme.bold()

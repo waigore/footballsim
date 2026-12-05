@@ -58,7 +58,7 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 			"away_ink": LeagueInterestMark.ink(interest, str(fx.get("away_club_id", "")))})
 		tallest = maxf(tallest, h)
 		if not played:
-			var chip := Rect2(cell.end.x - 72.0, y + 2.0, 68.0, h - 4.0)
+			var chip := LeaguePlanRows.chip_rect(cell)
 			var followed := LeagueInterestMark.follows(interest, fx)
 			items.append({"id": "" if followed else "toggle:" + str(fx["id"]), "kind": "chip",
 				"rect": chip, "fixture": fx, "followed": followed})

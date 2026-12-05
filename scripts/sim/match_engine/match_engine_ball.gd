@@ -136,8 +136,7 @@ func _resolve_shot_block() -> void:
 			ball.z = maxf(ball.z, 0.3)
 			ball.shot_team = -1
 			ball.planned_goal = false
-			ball.last_touch_id = q.id
-			ball.last_touch_team = q.team
+			_note_touch(q)
 			q.cooldown = 0.5
 			_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 			_flash(0.35)

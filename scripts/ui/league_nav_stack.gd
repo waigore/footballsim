@@ -46,6 +46,9 @@ static func snapshot(screen) -> Dictionary:
 		"draw": (screen.state.draw_state as Dictionary).duplicate(true),
 		"deal": str(screen.deal_id),
 		"job": str(screen.get("job_id")) if screen.get("job_id") != null else "",
+		"job_pick": str(screen.get("job_pick_club"))
+			if screen.get("job_pick_club") != null else "",
+		"job_query": str(screen.state.job_query),
 		"war": str(screen.get("war_id")) if screen.get("war_id") != null else "",
 		"scroll": float(body.scroll) if body != null else 0.0,
 		"hscroll": float(body.hscroll) if body != null else 0.0,
@@ -64,6 +67,7 @@ static func restore(screen, entry: Dictionary) -> void:
 	screen.state.roundup = (entry.get("roundup", []) as Array).duplicate(true)
 	screen.state.report_back = str(entry.get("report_back", screen.MODE_HUB))
 	screen.state.interest_query = str(entry.get("query", ""))
+	screen.state.job_query = str(entry.get("job_query", screen.state.job_query))
 	screen.state.sys = (entry.get("sys", {}) as Dictionary).duplicate(true)
 	screen.state.cup_focus = str(entry.get("cup", screen.state.cup_focus))
 	screen.state.cups_round = str(entry.get("cup_round", screen.state.cups_round))
@@ -71,6 +75,8 @@ static func restore(screen, entry: Dictionary) -> void:
 	screen.deal_id = str(entry.get("deal", screen.deal_id))
 	if screen.get("job_id") != null:
 		screen.job_id = str(entry.get("job", screen.job_id))
+	if screen.get("job_pick_club") != null:
+		screen.job_pick_club = str(entry.get("job_pick", screen.job_pick_club))
 	if screen.get("war_id") != null:
 		screen.war_id = str(entry.get("war", screen.war_id))
 	screen.refresh()

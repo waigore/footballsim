@@ -3,10 +3,12 @@ extends Panel
 
 const NAME_SIZE := 13
 const SCORE_SIZE := 13
+const KICK_SIZE := LeaguePlanRows.STATUS_SIZE
 
 var _home_club := ""
 var _away_club := ""
 
+var _kick: Label = null
 var _home: Label = null
 var _score: Label = null
 var _away: Label = null
@@ -19,6 +21,9 @@ func _init() -> void:
 	if box != null:
 		box.set_corner_radius_all(6)
 		add_theme_stylebox_override("panel", box)
+	_kick = LeafText.label("Kick", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_kick)
 	_home = LeafText.label("Home", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_home.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_home)
@@ -30,12 +35,13 @@ func _init() -> void:
 	add_child(_away)
 
 
-func show_result(fx: Dictionary) -> void:
+func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0) -> void:
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
 	var bold := UiTheme.bold()
-	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold)
+	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold, lead, trail)
 	var base: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
+	_show_status(fx, base)
 	_home.text = str((place["home"] as Dictionary)["text"])
 	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), NAME_SIZE,
 		float((place["home"] as Dictionary)["w"]))
@@ -50,6 +56,15 @@ func show_result(fx: Dictionary) -> void:
 	LeafText.place(_score, Vector2(float((place["score"] as Dictionary)["x"]) - score_w * 0.5,
 		base), SCORE_SIZE, score_w + 4.0)
 	_score.visible = true
+
+
+func _show_status(fx: Dictionary, base: float) -> void:
+	var text := LeaguePlanRows.status_text(fx)
+	_kick.visible = text != ""
+	_kick.text = text
+	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fx)))
+	var width: float = InterestNames.width(UiTheme.bold(), text, KICK_SIZE) + 2.0
+	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, base), KICK_SIZE, width)
 
 
 func set_ink(side: String, ink: Color) -> void:

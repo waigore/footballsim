@@ -102,6 +102,12 @@ func _fresh() -> LeagueSeason:
 	return _restore(PRISTINE)
 
 
+func _current() -> LeagueSeason:
+	if season == null or LeagueSeason.active != season:
+		season = _restore(PRISTINE)
+	return season
+
+
 func _lone(drop: String) -> LeagueSeason:
 	var current := _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
@@ -211,14 +217,14 @@ func test_the_bands_read_each_spanish_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current := _current()
 	assert_eq(current.save.competition_ids(), SPANISH, "the save lost a tier")
-	assert_eq(int(current.state()["total"]), 842, "the Spanish pair is not two full calendars")
+	assert_eq(current.record.fixtures.all(-1).size(), 842,
+		"the Spanish pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "LL").size(), 380, "La Liga is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "LL2").size(), 462, "La Liga 2 is not a double round robin")
 	assert_eq(current.record.standings.table("LL2").size(), 22, "the Segunda table is the wrong size")
 	assert_eq(int(current.rules_by["LL2"]["matchdays"]), 42, "the Segunda matchday count is wrong")
-	current.close()
 
 
 func test_the_bracket_is_the_spanish_four() -> void:
@@ -234,10 +240,19 @@ func test_the_bracket_is_the_spanish_four() -> void:
 	assert_eq(rounds.size(), 2, "the Spanish bracket is not two rounds")
 	assert_eq(str(rounds[0]["name"]), "SEMI-FINALS", "the first round is not the semi-finals")
 	var semis: Array = rounds[0]["ties"]
-	assert_eq(str(semis[0]["home"]), seeds[0], "the first semi-final is not 3 v 6")
-	assert_eq(str(semis[0]["away"]), seeds[3], "the first semi-final is not 3 v 6")
-	assert_eq(str(semis[1]["home"]), seeds[1], "the second semi-final is not 4 v 5")
-	assert_eq(str(semis[1]["away"]), seeds[2], "the second semi-final is not 4 v 5")
+	var pairs := [[0, 3], [1, 2]]
+	for i in range(2):
+		var tie: Dictionary = semis[i]
+		var seat: Array = pairs[i]
+		var want: Array = [seeds[seat[0]], seeds[seat[1]]]
+		if int(tie["home_position"]) > int(tie["away_position"]):
+			want = [seeds[seat[1]], seeds[seat[0]]]
+		assert_eq([str(tie["home"]), str(tie["away"])], want,
+			"semi-final %d is not the seeded pair" % (i + 1))
+		var seats: Array = [int(tie["home_position"]), int(tie["away_position"])]
+		seats.sort()
+		assert_true(seats[0] in [3, 4], "a semi-final is not the third or fourth place")
+		assert_true(seats[1] in [5, 6], "a semi-final is not the fifth or sixth place")
 	for tie in semis:
 		var legs: Array = (tie as Dictionary)["legs"]
 		assert_eq(legs.size(), 2, "a semi-final is not two legs")
@@ -278,14 +293,20 @@ func test_a_level_tie_goes_to_extra_time_and_then_the_higher_place() -> void:
 		"position": 6, "points": 60}
 	var seen := {}
 	for i in range(40):
-		var tie := LeagueSegunda._tie(current, "LL2", "T%d" % i, high, low)
-		seen[str(tie["decided_by"])] = true
+		var tied := LeagueSegunda._tie(current, "LL2", "T%d" % i, high, low)
+		seen[str(tied["decided_by"])] = true
+		var swapped := LeagueSegunda._tie(current, "LL2", "T%d" % i, low, high)
+		assert_eq(str(swapped["home"]), str(low["club_id"]),
+			"a swapped tie does not seat its first club at home")
+		var tie := tied
 		assert_eq(int(tie["pens_home"]), -1, "Spain took penalties")
 		assert_eq(int(tie["pens_away"]), -1, "Spain took penalties")
 		var legs: Array = tie["legs"]
-		assert_eq(str(legs[0]["home"]), str(low["club_id"]), "the first leg is not at the lower place")
+		assert_eq(str(legs[0]["home"]), str(low["club_id"]),
+			"the first leg is not at the lower place")
 		if int(tie["home_goals"]) > int(tie["away_goals"]):
-			assert_eq(str(tie["winner_club_id"]), str(high["club_id"]), "the higher place lost")
+			assert_eq(str(tie["winner_club_id"]), str(high["club_id"]),
+				"the higher place lost")
 	assert_true(seen.has("aggregate"), "no Spanish tie settled on aggregate")
 	assert_true(seen.has("extra time") or seen.has("higher place"),
 		"no Spanish tie reached extra time")

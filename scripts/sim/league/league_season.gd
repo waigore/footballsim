@@ -8,7 +8,8 @@ signal state_changed
 static var active: LeagueSeason = null
 
 
-const COMPETITION_ORDER: Array = ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2", "SA", "SB"]
+const COMPETITION_ORDER: Array = ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2",
+	"SA", "SB", "ER", "ED", "BSA", "BSB", "APD", "APN"]
 
 var save: LeagueSave = null
 var record: LeagueRecord = null
@@ -34,9 +35,10 @@ var market_day := ""
 
 static func create(name: String, calendar_mode: String, advance_mode: String, seed: int = 0,
 		competitions: Array = ["PL"], cups: bool = false,
-		cup_countries: Array = [], uefa: bool = false) -> LeagueSeason:
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeason:
 	return LeagueSeasonBoot.create(name, calendar_mode, advance_mode, seed, competitions, cups,
-		cup_countries, uefa)
+		cup_countries, uefa, conmebol, season_start)
 
 
 static func open(slug: String) -> LeagueSeason:

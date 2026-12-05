@@ -107,8 +107,7 @@ static func _pick_candidate(save: LeagueSave, day: String, club_id: String, grou
 
 static func _marked_everywhere() -> Dictionary:
 	var out := {}
-	if PLDatabase.row(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_shed';").is_empty():
+	if not PLDatabase.table_exists("market_shed"):
 		return out
 	for row in PLDatabase.rows("SELECT player_id FROM market_shed;"):
 		out[str(row.get("player_id", ""))] = true

@@ -98,11 +98,23 @@ ACCESS = {
         "UEL": {"LP": [("cup", "CI"), ("place", 5)]},
         "UECL": {"POMP": [("place", 6)]},
     },
+    # The Netherlands at frozen rank 6: the Eredivisie's own six places, 2 UCL
+    # LP for 1st and 2nd, 3rd to UCL Q3, the KNVB Beker winner to the UEL LP, 4th
+    # to UEL Q2, and the European play-off winner to UECL Q2 -- no league place
+    # fills that last slot, so it is the `playoff` slot kind. The Dutch cup
+    # fallback names the 5th rather than the generic cursor (5th leaves the
+    # play-off when the cup winner is already in the UCL places); the field
+    # therefore reads 6-9. The game applies that fallback in the sim, never here.
+    "NED": {
+        "UCL": {"LP": [("place", 1), ("place", 2)], "Q3LP": [("place", 3)]},
+        "UEL": {"LP": [("cup", "KNVB")], "Q2": [("place", 4)]},
+        "UECL": {"Q2MP": [("playoff", "UECL")]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
-ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA"}
+ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -111,6 +123,11 @@ CLUB_ALIASES = {
     "Milan": "AC Milan",
     "Roma": "AS Roma",
     "Bournemouth": "AFC Bournemouth",
+    "Ajax": "Ajax Amsterdam",
+    "Feyenoord": "Feyenoord Rotterdam",
+    "NEC": "NEC Nijmegen",
+    "AZ": "AZ Alkmaar",
+    "Twente": "FC Twente",
 }
 
 ## One stub per entrant outside the four shipped associations:
@@ -119,8 +136,6 @@ STUBS = [
     ("Paris Saint-Germain", "PSG", "Paris Saint-Germain", 74, "FRA"),
     ("Lens", "LEN", "Lens", 74, "FRA"),
     ("Lille", "LIL", "Lille", 74, "FRA"),
-    ("PSV Eindhoven", "PE", "PSV Eindhoven", 71, "NED"),
-    ("Feyenoord", "FEY", "Feyenoord", 71, "NED"),
     ("Porto", "POR", "Porto", 71, "POR"),
     ("Sporting CP", "SC", "Sporting CP", 71, "POR"),
     ("Club Brugge", "CB", "Club Brugge", 71, "BEL"),
@@ -132,7 +147,6 @@ STUBS = [
     ("LASK", "LAS", "LASK", 69, "AUT"),
     ("Celtic", "CEL", "Celtic", 69, "SCO"),
     ("Lyon", "LYO", "Lyon", 74, "FRA"),
-    ("NEC", "NEC", "NEC", 71, "NED"),
     ("Union Saint-Gilloise", "USG", "Union Saint-Gilloise", 71, "BEL"),
     ("Sparta Prague", "SP2", "Sparta Prague", 71, "CZE"),
     ("Bodø/Glimt", "BG", "Bodø/Glimt", 69, "NOR"),
@@ -181,7 +195,6 @@ STUBS = [
     ("Tre Fiori", "TF", "Tre Fiori", 61, "SMR"),
     ("Marseille", "MAR", "Marseille", 74, "FRA"),
     ("Rennes", "REN", "Rennes", 74, "FRA"),
-    ("AZ", "AZ", "AZ", 71, "NED"),
     ("Torreense", "TOR", "Torreense", 71, "POR"),
     ("Sint-Truiden", "ST", "Sint-Truiden", 71, "BEL"),
     ("Viktoria Plzeň", "VP", "Viktoria Plzeň", 71, "CZE"),
@@ -191,7 +204,6 @@ STUBS = [
     ("Red Bull Salzburg", "RBS", "Red Bull Salzburg", 69, "AUT"),
     ("Rangers", "RAN", "Rangers", 69, "SCO"),
     ("Jagiellonia Białystok", "JBY", "Jagiellonia Białystok", 69, "POL"),
-    ("Twente", "TWE", "Twente", 71, "NED"),
     ("Benfica", "BEN", "Benfica", 71, "POR"),
     ("Anderlecht", "AND", "Anderlecht", 71, "BEL"),
     ("Hradec Králové", "HK", "Hradec Králové", 71, "CZE"),
@@ -216,7 +228,6 @@ STUBS = [
     ("Sheriff Tiraspol", "ST", "Sheriff Tiraspol", 63, "MDA"),
     ("Vestri", "VES", "Vestri", 63, "ISL"),
     ("Monaco", "MON", "Monaco", 74, "FRA"),
-    ("Ajax", "AJA", "Ajax", 71, "NED"),
     ("Braga", "BRA", "Braga", 71, "POR"),
     ("Gent", "GEN", "Gent", 71, "BEL"),
     ("Jablonec", "JAB", "Jablonec", 71, "CZE"),

@@ -184,11 +184,12 @@ static func context(save: LeagueSave, played_season: int) -> Dictionary:
 	var bound_slots: Dictionary = {}
 	for cid in bound.keys():
 		for iso in (bound[cid] as Dictionary).keys():
-			for round_id in ((bound[cid] as Dictionary)[iso] as Dictionary).keys():
-				var key := "%s|%s" % [str(cid), str(round_id)]
-				var slots := int((((bound[cid] as Dictionary)[iso] as Dictionary)[round_id]
-					as Dictionary)["slots"])
-				bound_slots[key] = int(bound_slots.get(key, 0)) + slots
+			for key in ((bound[cid] as Dictionary)[iso] as Dictionary).keys():
+				var entry: Dictionary = (((bound[cid] as Dictionary)[iso] as Dictionary)[key]
+					as Dictionary)
+				var slot_key := "%s|%s" % [str(cid), str(entry.get("round", ""))]
+				bound_slots[slot_key] = int(bound_slots.get(slot_key, 0)) \
+					+ int(entry.get("slots", 0))
 	var readings := LeagueUefaCoefficients.single_season(save, played_season)
 	var title_holders: Dictionary = {}
 	var eps: Array = []

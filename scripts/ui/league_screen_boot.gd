@@ -26,6 +26,9 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.add_child(screen.overlay)
 	screen.resized.connect(screen.refresh)
 	screen.interest.club_at = func(p: Vector2) -> String:
+		var held: String = SearchHold.club_at(screen, p)
+		if held != "":
+			return held
 		if screen.rows_names == null or screen.body == null:
 			return ""
 		if not Rect2(screen.body.position, screen.body.size).has_point(p):
@@ -37,5 +40,14 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.menu_layer.hold = screen.interest
 	screen.menu_layer.screen = screen
 	screen.add_child(screen.menu_layer)
+	screen.search_layer = SearchOverlay.new()
+	screen.search_layer.name = "Search"
+	screen.add_child(screen.search_layer)
+	screen.search.bind(screen)
+	screen.search.attach(screen.search_layer)
+	screen.search.on_refresh = screen.refresh
+	screen.search.on_pick = func(hit: Dictionary) -> bool:
+		return LeagueSearchPick.open(screen, hit)
 	screen.pages = LeagueScreenPages.new(screen)
 	screen.input = LeagueScreenInput.new(screen)
+	screen.search.load_prefs()

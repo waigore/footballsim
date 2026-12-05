@@ -17,6 +17,7 @@ defensive line.
 | `tools/constraints_registry.py` | The validation rules |
 | `tools/check_<domain>_constraints.py` | Thin CLIs |
 | `tools/check_constraints_all.py` | Cross-domain pass |
+| `tools/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
 | `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 
@@ -61,13 +62,15 @@ order.
 ## Commands
 
 ```bash
+python tools/run_constraints_lint.py
 python tools/check_constraints_all.py --check
 python tools/check_constraints_all.py --check --strict
 python tools/check_constraints_all.py --self-test
 python tools/check_constraints_all.py --bench
 ```
 
-CI runs the cross-domain pass and one lint job per domain on tier 1 (≤5 s each);
-the Alloy models run as tier-2 jobs.
+CI tier 1: one `constraints-lint` job runs every landed domain CLI in parallel,
+then the cross-domain pass. Alloy model *proving* stays tier 2; `--alloy` drift
+gates still run in that PR job.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.
