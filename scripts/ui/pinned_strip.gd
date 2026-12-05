@@ -8,6 +8,7 @@ const CHIP_SIZE := 13
 var _ground: ColorRect = null
 var _ground_edge: ColorRect = null
 var _doors: Array = []
+var _band_plate: ColorRect = null
 var _band_root: Control = null
 var _band_doors: Array = []
 
@@ -19,6 +20,7 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_ground = _rect("Ground", Color(UiTheme.color(&"bg"), 0.96))
 	_ground_edge = _rect("GroundEdge", _band_edge())
+	_band_plate = _rect("BandPlate", Color(UiTheme.color(&"bg"), 0.97))
 	_band_root = Control.new()
 	_band_root.name = "Band"
 	_band_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,16 +43,23 @@ func settle(items: Array, vp: Vector2) -> void:
 	_ground_edge.position = ground.position
 	_ground_edge.size = Vector2(ground.size.x, 1.0)
 	var view := Rect2()
+	var plate := Rect2()
 	for item in items:
 		if item.get("view") is Rect2:
 			view = item["view"]
+			plate = item["rect"]
 			break
+	_band_plate.visible = view.size.x > 0.0 and view.size.y > 0.0
+	_band_plate.position = plate.position
+	_band_plate.size = plate.size
 	_band_root.position = view.position
 	_band_root.size = view.size
 	_band_root.visible = view.size.x > 0.0 and view.size.y > 0.0
 	var used := 0
 	var band_used := 0
 	for item in items:
+		if item.get("view") is Rect2:
+			continue
 		var rect: Rect2 = item["rect"]
 		if bool(item.get("in_band", false)):
 			_band_door_at(band_used, Rect2(rect.position - view.position, rect.size), item)
