@@ -136,6 +136,26 @@ func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 		"Europe's season index moved with the other hemisphere")
 
 
+func test_rolling_finished_europe_leaves_south_america_live() -> void:
+	var season := _fresh("two_continent_europe_roll")
+	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
+		_finish_only(season, str(cid))
+	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
+		"Europe is not finished")
+	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"South America should still be live")
+	var south_clock := str(season.save.current_date())
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the Europe rollover failed")
+	assert_eq(str(result.get("hemisphere", "")), "europe", "the wrong hemisphere rolled")
+	assert_true(str(season.save.current_date()) >= south_clock,
+		"the clock moved backward")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, "europe"), 1,
+		"Europe's season index did not advance")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, "south_america"), 0,
+		"South America's season index moved with the other hemisphere")
+
+
 func _finish_only(season: LeagueSeason, competition_id: String) -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
