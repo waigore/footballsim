@@ -8,7 +8,7 @@ const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
 
 var opened: Array = []
-var pristine := ""
+var pristine_modes: Dictionary = {}
 
 
 func before_all() -> void:
@@ -17,18 +17,21 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_ai_pristine", "generated", "", SEED, ["PL"], false)
-	assert_not_null(built, "the AI pristine season was not created")
-	pristine = "pristine.sqlite"
-	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
-	built.close()
+	for mode in ["fixture_days", "every_day"]:
+		var built := LeagueSeason.create("_ai_pristine_%s" % mode, "generated", mode, SEED,
+			["PL"], false)
+		assert_not_null(built, "the AI pristine %s season was not created" % mode)
+		var snap := "pristine_%s.sqlite" % mode
+		TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+		built.close()
+		pristine_modes[mode] = snap
 
 
 func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
-	pristine = ""
+	pristine_modes.clear()
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -41,9 +44,9 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
-	assert_true(pristine != "", "the AI pristine season was never snapped")
-	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
+func _fresh(name: String, mode: String = "fixture_days") -> LeagueSeason:
+	assert_true(pristine_modes.has(mode), "the AI pristine %s season was never snapped" % mode)
+	var season := TestSeasonMint.restore(SAVE_DIR, name, str(pristine_modes[mode]))
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	MarketTick.invalidate()
@@ -204,6 +207,13 @@ func test_the_market_never_consumes_the_season_rng() -> void:
 	assert_eq(season.rng.state, state, "a market tick moved the season RNG")
 
 
+func test_both_clock_modes_produce_the_same_transcript() -> void:
+	var first := _transcript("fixture_days")
+	var second := _transcript("every_day")
+	assert_eq(first.size(), second.size(), "the two modes signed a different number of deals")
+	assert_eq(first, second, "the two modes produced a different transcript")
+
+
 func test_a_completeness_top_up_refills_a_thin_squad() -> void:
 	_fresh("AI Complete")
 	var club_id := _club()
@@ -288,3 +298,18 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
 	assert_gt(_signed_count(), 0, "the AI signed nobody under the ceiling")
 	assert_eq(_over_wage_budget(), before, "an AI day put a club past its wage budget")
+
+
+func _transcript(mode: String) -> Array:
+	var season := _fresh("AI Transcript " + mode, mode)
+	var guard := 0
+	while season.save.status() != "complete" and guard < 400:
+		TestSeasonMint.fast_advance(season)
+		guard += 1
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT player_id, from_club_id, to_club_id, fee, state FROM deal ORDER BY opened_on, id;"):
+		out.append("%s|%s|%s|%d|%s" % [str(row.get("player_id", "")),
+			str(row.get("from_club_id", "")), str(row.get("to_club_id", "")),
+			int(row.get("fee", 0)), str(row.get("state", ""))])
+	return out

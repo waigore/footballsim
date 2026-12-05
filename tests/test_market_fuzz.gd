@@ -48,6 +48,22 @@ func test_same_seed_produces_the_same_transcript() -> void:
 	assert_eq(first["transcript"], second["transcript"], "the transcript drifted")
 
 
+func test_both_tick_modes_agree() -> void:
+	_setup()
+	var every := _run({"mode": "every_day", "lite": "1"})
+	_setup()
+	var fixtures := _run({"mode": "fixture_days", "lite": "1"})
+	assert_eq(bool(every["ok"]), bool(fixtures["ok"]), "the modes disagree on the verdict")
+	assert_eq(_sorted(every["breaches"]), _sorted(fixtures["breaches"]),
+		"the modes disagree on the predicate set")
+
+
+func _sorted(ids: Array) -> Array:
+	var out := ids.duplicate()
+	out.sort()
+	return out
+
+
 func test_plant_is_caught_and_replays() -> void:
 	_setup()
 	var planted := _run({"plant": "signed_after_commit", "lite": "1"})
