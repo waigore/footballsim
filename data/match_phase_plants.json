@@ -128,6 +128,12 @@
       "alloy": {"broken": "penalty_own_goal"}
     },
     {
+      "name": "throw_in_crowd",
+      "expected": ["C-PHASE-16"],
+      "scope": "restart",
+      "alloy": {"broken": "throw_in_crowd"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",
