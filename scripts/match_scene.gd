@@ -30,7 +30,7 @@ static func build(game: Node) -> void:
 	game.hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game.hud_layer.add_child(game.hud)
 	game.hud.game = game
-	game.touch = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	game.touch = DisplayCaps.touch()
 	game.camera = MatchCamera.new(game)
 	game.view = MatchView.new(game)
 	game.input = MatchInput.new(game)

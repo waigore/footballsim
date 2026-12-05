@@ -282,7 +282,6 @@ suites = [
   "test_league_surface.gd",
   "test_multi_ui.gd",
   "test_ui_cups.gd",
-  "test_ui_cup_rounds.gd",
   "test_league_cup_ui.gd",
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
@@ -309,7 +308,6 @@ suites = [
   "test_league_cup_ui.gd",
   # The cups list, the cup rounds and the bracket on pooled Control trees (#514).
   "test_ui_cups.gd",
-  "test_ui_cup_rounds.gd",
   # The report and calendar result lines as Control cards (#514).
   "test_ui_result_lines.gd",
 
@@ -346,7 +344,6 @@ suites = [
   "test_league_cups.gd",
   "test_league_cup_ui.gd",
   "test_ui_cups.gd",
-  "test_ui_cup_rounds.gd",
   "test_cup_season.gd",
   "test_cup_season.gd",
   "test_league_surface.gd",
@@ -569,6 +566,7 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
+  "test_match_movement_metrics.gd",
 ]
 
 # The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
@@ -1228,7 +1226,6 @@ suites = [
   "test_league_europe.gd",
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
-  "test_ui_europe_boards.gd",
   "test_uefa_live_access.gd",
 ]
 
@@ -2552,7 +2549,6 @@ domain = "market_ffp"
 suites = [
   "test_chrome_rhythm.gd",
   "test_jobs_ui.gd",
-  "test_league_board_sheets.gd",
   "test_league_sheets.gd",
   "test_market_news.gd",
   "test_market_permit_ui.gd",
@@ -3129,6 +3125,11 @@ domain = "match_movement_constraints"
 match = "scripts/sim/match_engine/match_movement_constraints.gd*"
 domain = "match_movement_constraints"
 
+# The window metric sampler the hills evaluator reads (#1149).
+[[rules]]
+match = "scripts/sim/match_engine/match_movement_metrics.gd*"
+domain = "match_movement_constraints"
+
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
 # suite: same theme, one boot.
 [[rules]]
@@ -3254,10 +3255,6 @@ domain = "europe"
 
 [[rules]]
 match = "scripts/ui/league_europe_draw.gd*"
-domain = "europe"
-
-[[rules]]
-match = "tests/test_ui_europe_boards.gd*"
 domain = "europe"
 
 # The Europe league-phase table that now feeds the stage board (#817) and the
@@ -5139,7 +5136,7 @@ domain = "ui_theme"
 # back; the surfaces that mount it ride their own domains.
 [domains.leaf_text]
 suites = [
-  "test_ui_wiki_text.gd",
+  "test_ui_wiki_body.gd",
 ]
 
 # The leaf text reads its fonts straight from the theme, so the two domains
@@ -5600,10 +5597,6 @@ domain = "report_ui"
 [[rules]]
 match = "tests/test_ui_report_board.gd*"
 domain = "report_ui"
-
-[[rules]]
-match = "tests/test_ui_league_chrome_view.gd*"
-domain = "league_ui"
 
 [[rules]]
 match = "scripts/ui/league_report_sheet.gd*"

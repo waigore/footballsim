@@ -68,10 +68,10 @@ static func scale_for(dp_height: float) -> float:
 
 
 static func overlay_scale() -> float:
-	if not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
+	if not DisplayCaps.touch():
 		return 1.0
-	var px := DisplayServer.screen_get_size()
-	var density: float = maxf(DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi() / 160.0)
+	var px := DisplayCaps.screen_size()
+	var density: float = maxf(DisplayCaps.screen_scale(), DisplayCaps.screen_dpi() / 160.0)
 	if px.x <= 0 or px.y <= 0 or density <= 0.0:
 		return 1.0
 	return scale_for(float(mini(px.x, px.y)) / density)
