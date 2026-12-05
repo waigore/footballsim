@@ -36,7 +36,7 @@ one (`C-AVAIL-11`). Every advance heals an injury by elapsed days × its rate
 ## Tiers
 
 Tier A is the runtime oracle plus the AUTO/WATCH parity test. Tier B is
-`tests/test_availability_fuzz.gd`, a seeded corpus of injury and ban masks; it
+`tests/test_availability_constraints.gd`, a seeded corpus of injury and ban masks; it
 proves scoping, OUT parity, cut-off length and the re-scope count on CI tier 2,
 never the merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
 

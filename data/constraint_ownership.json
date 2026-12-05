@@ -22,7 +22,8 @@
     "league-setup",
     "uefa-access",
     "conmebol-access",
-    "match-shape"
+    "match-shape",
+    "match-movement"
   ],
   "facts": [
     {
@@ -1212,7 +1213,9 @@
     {
       "id": "C-SHAPE-04",
       "owner": "match-shape",
-      "cited_by": []
+      "cited_by": [
+        "match-movement"
+      ]
     },
     {
       "id": "C-SHAPE-05",
@@ -1237,6 +1240,56 @@
     {
       "id": "C-MATCH-28",
       "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-01",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-02",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-03",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-04",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-05",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-06",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-07",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-08",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-09",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-10",
+      "owner": "match-movement",
       "cited_by": []
     }
   ]

@@ -70,6 +70,7 @@ class Player:
 	var mark_id := -1
 	var run_until := 0.0
 	var run_to := Vector2.ZERO
+	var run_kind := ""
 
 
 	var spd_max := 0.0
@@ -161,6 +162,7 @@ var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
 var shape_pass: Dictionary = {}
+var pressing: Array = [{"id": -1, "since": -1.0}, {"id": -1, "since": -1.0}]
 var stoppage_seq := 0
 
 var clock = 0.0

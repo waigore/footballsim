@@ -62,7 +62,7 @@ func _reach(p: Variant, owner: Variant, path: Dictionary) -> float:
 	return pq.reach_time_on(p, path)
 
 
-func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, in_box: bool) -> void:
+func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, _in_box: bool) -> void:
 	var presser: Variant = _committed(t, ranked)
 	_press(presser, owner)
 	_record_presser(t, presser)
@@ -73,8 +73,38 @@ func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, in_box: boo
 	_record_cover(t, cover, spot)
 
 
-func _committed(_t: int, ranked: Array) -> Variant:
-	return ranked[0]["p"]
+func _committed(t: int, ranked: Array) -> Variant:
+	var best: Variant = ranked[0]["p"]
+	var state: Dictionary = e.pressing[t]
+	var held = e.by_id.get(int(state.get("id", -1)), null)
+	var current = _sticky(t, held, ranked)
+	if current == null:
+		return _resticky(t, best)
+	return current
+
+
+func _sticky(t: int, held: Variant, ranked: Array) -> Variant:
+	if held == null or held.sent_off or held.is_gk or held.team != t:
+		return null
+	var since: float = float((e.pressing[t] as Dictionary).get("since", -1.0))
+	if e.clock - since < MatchMovementParams.PRESS_SWITCH_MIN:
+		return held
+	for item in ranked:
+		if item["p"] != held:
+			continue
+		var best_rt: float = float(ranked[0]["t"])
+		var held_rt: float = float(item["t"])
+		if held_rt <= best_rt + MatchMovementParams.PRESS_HYSTERESIS_EDGE \
+				or float(ranked[0]["p"].pos.distance_to(e.ball.pos)) \
+				< held.pos.distance_to(e.ball.pos) - MatchMovementParams.PRESS_HYSTERESIS_HOLD:
+			return held
+		return null
+	return null
+
+
+func _resticky(t: int, best: Variant) -> Variant:
+	e.pressing[t] = {"id": int(best.id), "since": e.clock}
+	return best
 
 
 func _cover_candidate(t: int, presser: Variant) -> Variant:
