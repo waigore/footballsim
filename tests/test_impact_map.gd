@@ -108,7 +108,7 @@ func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_wiki_model.gd"),
 		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_attr_view.gd"),
+	assert_true(suites.has("tests/test_attributes.gd"),
 		"a player-log edit lost the attribute-sheet suite: %s" % JSON.stringify(suites))
 	assert_true(suites.size() <= 6,
 		"a player-log edit expanded to %d suites; the log must stay on the player "
