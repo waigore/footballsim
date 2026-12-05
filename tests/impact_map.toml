@@ -146,6 +146,17 @@ suites = [
   "test_managers.gd",
 ]
 
+[domains.live_attrs]
+suites = [
+  "test_live_attrs.gd",
+  "test_live_attrs_constraints.gd",
+  "test_attributes.gd",
+  "test_finishing.gd",
+  "test_match_ai_choices.gd",
+  "test_constraint_registry.gd",
+  "test_youth_intake.gd",
+]
+
 # The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
 # plus the selection, engine and surface suites that read it.
 [domains.stamina_constraints]
@@ -1496,6 +1507,22 @@ suites = [
   "test_ui_start_board.gd",
 ]
 
+# The transfer board view and its market readers: the view assembles rows from
+# MarketWarRecords/MarketDealRecords, so its edits ride the market suites that
+# mount it instead of the season-rollover path in market_ffp (#1199).
+[domains.market_board]
+suites = [
+  "test_market_ui.gd",
+  "test_market_news.gd",
+  "test_market_deals.gd",
+  "test_market_wars.gd",
+  "test_wiki_screen.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_board"
+
 [[rules]]
 match = "scripts/ui/league_hub_filters.gd*"
 domain = "hub_filter"
@@ -1526,6 +1553,49 @@ domain = "hub_filter"
 [[rules]]
 match = "scripts/ui/league_chrome_picker.gd*"
 domain = "hub_filter"
+
+# Babysit #1200: live-attrs call sites peel onto live_attrs ahead of
+# goal_credit / stamina_constraints / save / youth_intake catch-alls so the
+# locked-blend tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_choices.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/attrs/live_attrs.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/attr_live_constraints.gd*"
+domain = "live_attrs"
 
 # Babysit #1168: first-match peels so advance-to-date stays on the clock set
 # ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
@@ -2150,6 +2220,23 @@ domain = "south_america"
 [[rules]]
 match = "scripts/sim/league/stamina_constraints.gd*"
 domain = "stamina_constraints"
+
+# Live sub-stats (#1192/#1193): the squad build, the shot and the youth sheet now
+# carry the sub-stat blend and the specialist factor. These paths ride the lean
+# live-attrs suites (the engine builds they share) instead of the eleven-suite
+# stamina group or the rollover-heavy youth domain, so tier 1 stays inside five
+# minutes. Placed ahead of those broad catch-alls below.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_squad.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_kicks.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "live_attrs"
 
 # While South America (#1121) lands, hemisphere condition rides the SA suites
 # instead of the eleven-suite stamina group.
@@ -4897,6 +4984,14 @@ domain = "managers"
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
 domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/attrs/live_attrs.gd*"
+domain = "live_attrs"
+
+[[rules]]
+match = "scripts/sim/match_engine/attr_live_constraints.gd*"
+domain = "live_attrs"
 
 [[rules]]
 match = "scripts/sim/attrs/attr_roles.gd*"

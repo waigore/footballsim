@@ -69,15 +69,36 @@ def main() -> int:
     print("  width   :", round(float(metrics.get("width_oop_avg", 0.0)), 1), "m")
     print("  block   :", round(float(metrics.get("block_len_avg", 0.0)), 1), "m")
     print("  runs/10m:", round(float(metrics.get("runs_per_10min", 0.0)), 1))
+    print("  goals   :", round(float(metrics.get("goals_per_game", 0.0)), 2),
+          "per match (Poisson smoke, lambda/side",
+          round(float(metrics.get("poisson_lambda_side", 0.0)), 2), ")")
+    print("  xg      :", round(float(metrics.get("xg_per_game", 0.0)), 2), "per match")
+    for anchor in ("mci_ips", "mci_mci"):
+        if f"{anchor}_lambda_home" not in metrics:
+            continue
+        print(f"  {anchor}: goals",
+              round(float(metrics.get(f"{anchor}_goals_home", 0.0)), 2), "-",
+              round(float(metrics.get(f"{anchor}_goals_away", 0.0)), 2),
+              "vs lambda",
+              round(float(metrics.get(f"{anchor}_lambda_home", 0.0)), 2), "-",
+              round(float(metrics.get(f"{anchor}_lambda_away", 0.0)), 2),
+              "| gaps",
+              round(float(metrics.get(f"{anchor}_gap_home", 0.0)), 2), "/",
+              round(float(metrics.get(f"{anchor}_tol_home", 0.0)), 2), ",",
+              round(float(metrics.get(f"{anchor}_gap_away", 0.0)), 2), "/",
+              round(float(metrics.get(f"{anchor}_tol_away", 0.0)), 2))
     if result.get("passed"):
         print("Movement stays inside its frozen bands and hard gates.")
         return 0
     for failure in result.get("failures", []):
         print(f"FAIL: {failure}", file=sys.stderr)
     print(
-        "Movement is out of band or broke a hard gate. Run "
-        "`python tools/match_movement_eval.py` and, if a band misses, a hills "
-        "climb on MatchMovementParams until it is back in band.",
+        "Movement is out of band or broke a hard gate (including the Poisson "
+        "scoring smoke: goals far off the model lambda or off displayed xG). "
+        "Run `python tools/match_movement_eval.py`, and, if a band misses, a "
+        "hills climb on MatchMovementParams until it is back in band; if the "
+        "smoke misses, the scoreline needs the movement/finishing fix, not a "
+        "band change.",
         file=sys.stderr,
     )
     return 1

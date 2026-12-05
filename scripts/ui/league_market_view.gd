@@ -67,17 +67,8 @@ static func wars(index: int, limit: int) -> Array:
 	if not MarketWars.available():
 		return []
 	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT w.*, p.name AS player_name, c.name AS seller_name, "
-			+ "(SELECT COUNT(*) FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active') "
-			+ "AS bidders, (SELECT MAX(fee) FROM market_bid b WHERE b.war_id = w.id "
-			+ "AND b.state = 'active') AS lead FROM market_war w "
-			+ "JOIN player p ON p.id = w.player_id LEFT JOIN club c ON c.id = w.from_club_id "
-			+ "WHERE w.season_index = ? AND w.state = 'open' "
-			+ "ORDER BY w.closes_on, lead DESC, w.id LIMIT ?;", [index, maxi(limit, 1)]):
+	for row in MarketWarRecords.open_board(index, limit):
 		var item: Dictionary = row
-		item["player_name"] = player_name(str(row.get("player_id", "")))
-		item["seller_name"] = club_name(str(row.get("from_club_id", "")))
 		item["lead"] = int(row.get("lead", 0))
 		item["bidders"] = int(row.get("bidders", 0))
 		out.append(item)
@@ -87,18 +78,8 @@ static func wars(index: int, limit: int) -> Array:
 static func recent_wars(index: int, day: String, days: int) -> Array:
 	if not MarketWars.available() or day == "":
 		return []
-	var out: Array = []
 	var since := FixtureCalendar.add_days(day, -maxi(days, 1))
-	for row in PLDatabase.rows(
-			"SELECT w.*, c.name AS seller_name FROM market_war w "
-			+ "LEFT JOIN club c ON c.id = w.from_club_id WHERE w.season_index = ? "
-			+ "AND w.state <> 'open' AND w.closes_on >= ? ORDER BY w.closes_on DESC, w.id "
-			+ "LIMIT 8;", [index, since]):
-		var item: Dictionary = row
-		item["player_name"] = player_name(str(row.get("player_id", "")))
-		item["seller_name"] = club_name(str(row.get("from_club_id", "")))
-		out.append(item)
-	return out
+	return MarketWarRecords.recent_board(index, since, 8)
 
 
 static func war(screen: Object) -> Dictionary:
@@ -232,13 +213,7 @@ static func _cup_tied_note(deal: Dictionary) -> String:
 
 static func free_agents(limit: int) -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT p.id, p.name, p.pos, p.ovr, p.club_id, "
-			+ "(SELECT c.club_id FROM player_contract c WHERE c.player_id = p.id "
-			+ "ORDER BY c.end_date DESC LIMIT 1) AS last_club FROM player p "
-			+ "WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
-			+ "WHERE c.player_id = p.id AND c.status = 'active') "
-			+ "ORDER BY p.ovr DESC, p.id LIMIT ?;", [maxi(limit, 1)]):
+	for row in MarketDealRecords.free_agents(limit):
 		out.append({"id": str(row["id"]), "name": str(row.get("name", "")),
 			"pos": str(row.get("pos", "")), "ovr": int(row.get("ovr", 0)),
 			"last_club": club_name(str(row.get("last_club", "")))})
@@ -246,27 +221,18 @@ static func free_agents(limit: int) -> Array:
 
 
 static func movers(index: int, limit: int) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT * FROM deal WHERE season_index = ? AND state = 'signed' "
-			+ "ORDER BY fee DESC, id LIMIT ?;", [index, maxi(limit, 1)]):
-		var item: Dictionary = row
-		item["player_name"] = player_name(str(row.get("player_id", "")))
-		item["from_name"] = club_name(str(row.get("from_club_id", "")))
-		item["to_name"] = club_name(str(row.get("to_club_id", "")))
-		out.append(item)
-	return out
+	return MarketDealRecords.signed_movers(index, limit)
 
 
 static func player_name(player_id: String) -> String:
 	if player_id == "":
 		return "A PLAYER"
-	return str(PLDatabase.row("SELECT name FROM player WHERE id = ?;", [player_id]).get(
-		"name", player_id))
+	var found := PLRepository.shared().player_name(player_id)
+	return found if found != "" else player_id
 
 
 static func club_name(club_id: String) -> String:
 	if club_id == "":
 		return "FREE AGENT"
-	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get(
-		"name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id

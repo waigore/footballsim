@@ -52,8 +52,37 @@ static func pass_speed_for(p: Variant, dist: float) -> float:
 
 
 static func shot_sigma_deg(p: Variant, dist: float, pressure: float) -> float:
-	var sho: float = float(p.attr["sho"])
+	var sho: float = shooting_skill(p)
 	return 5.5 + (100.0 - sho) * 0.170 + dist * 0.085 + pressure * 9.2
+
+
+static func shooting_skill(p: Variant) -> float:
+	return float(p.attr["sho"])
+
+
+static func long_shot_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.long_shot_skill(p.subs)
+	return float(p.attr["sho"])
+
+
+static func escape_pass_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.escape_pass_skill(p.subs)
+	return float(p.attr.get("pas", 50))
+
+
+static func pressure_hold_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.pressure_hold_skill(p.subs)
+	return float(p.attr.get("dri", 50))
+
+
+static func has_subs(p: Variant) -> bool:
+	if p == null:
+		return false
+	var subs: Variant = p.get("subs") if p is Object else null
+	return subs is Dictionary and not (subs as Dictionary).is_empty()
 
 
 static func shot_speed(p: Variant, power: float = 1.0) -> float:

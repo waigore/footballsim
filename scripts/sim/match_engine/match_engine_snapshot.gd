@@ -40,8 +40,9 @@ func _players_snapshot() -> Array:
 	for p in players:
 		out.append({
 			"id": p.id, "key": p.key, "team": p.team, "name": p.name, "number": p.number, "role": p.role,
-			"pos_label": p.pos_label, "attr": p.attr, "gk": p.gk, "base": p.base,
-			"pos": p.pos, "vel": p.vel, "facing": p.facing, "target": p.target,
+			"pos_label": p.pos_label, "attr": p.attr, "subs": p.subs, "gk": p.gk,
+			"base": p.base, "pos": p.pos, "vel": p.vel, "facing": p.facing,
+			"target": p.target,
 			"stamina": p.stamina, "state": p.state, "has_ball": p.has_ball,
 			"yellow": p.yellow, "red": p.red, "sent_off": p.sent_off, "is_gk": p.is_gk,
 			"injured": p.injured,
@@ -181,6 +182,7 @@ func _restore_players(d: Dictionary) -> void:
 		p.role = pd["role"]
 		p.pos_label = pd["pos_label"]
 		p.attr = pd["attr"].duplicate(true)
+		p.subs = (pd.get("subs", {}) as Dictionary).duplicate(true)
 		p.gk = pd["gk"].duplicate(true)
 		p.base = pd["base"]
 		p.pos = pd["pos"]

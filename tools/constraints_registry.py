@@ -81,6 +81,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/match_engine/match_shape_constraints.gd"},
     "match-movement": {"slug": "match_movement", "family": "MOVE",
                        "oracle": "scripts/sim/match_engine/match_movement_constraints.gd"},
+    "live-attrs": {"slug": "live_attrs", "family": "ATTR",
+                   "oracle": "scripts/sim/match_engine/attr_live_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
