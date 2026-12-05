@@ -71,9 +71,6 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
-	var sigma = Attrs.shot_sigma_deg(p, dist, pressure) / home_factor(p) * condition_shot_sigma
-	if kind == "penalty":
-		sigma *= 0.30
 	var gkk = _gk_of(1 - p.team)
 	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team)
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
@@ -89,7 +86,6 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 		var keep_side: float = 1.0 if keeper_y <= goal.y else -1.0
 		corner = goal.y + keep_side * minf(GOAL_W * 0.5 - 1.0, rng.randf_range(1.8, 2.4))
 		framed_y = corner
-		sigma = 0.0
 		ball.planned_goal = true
 		speed *= 0.96
 	else:
@@ -109,22 +105,24 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 				framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
 		else:
 			framed_y = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.60))
-	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x) + deg_to_rad(rng.randf_range(-sigma, sigma))
+	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
 	var tg0: float = (goal.x - p.pos.x) / maxf(absf(dir.x), 0.05) * signf(goal.x - p.pos.x)
 	var flight: float = maxf(0.12, dist / maxf(speed, 1.0))
+	var drag: float = clampf(0.055 * flight, 0.0, 0.85)
+	flight = maxf(0.12, -log(1.0 - drag) / 0.055)
 	var zt = clampf(aim_z + rng.randf_range(-0.35, 0.35), 0.12, 2.6)
 	if ball.planned_goal:
 		zt = clampf(zt, 0.15, 1.9)
 	elif frame_aim == "bar":
-		zt = GOAL_H + 0.07
+		zt = GOAL_H + 0.12
 	elif frame_aim == "post":
 		zt = clampf(rng.randf_range(0.35, 1.5), 0.15, GOAL_H - 0.2)
 	ball.vz = (zt - 0.11) / flight + 0.5 * 9.81 * flight
 	ball.vz = clampf(ball.vz, -1.0, 9.0)
 	ball.vel = dir * speed
 	ball.z = 0.11
-	ball.spin = 0.0 if ball.planned_goal or frame_aim != "" else rng.randf_range(-1.6, 1.6)
+	ball.spin = 0.0
 	ball.owner_id = -1
 	_note_touch(p)
 	ball.last_kick_id = p.id
@@ -138,13 +136,9 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	_mark_offside_at_kick(p)
 	if not force_goal:
 		ball.assist_id = -1
-	var tg: float = (goal.x - p.pos.x) / maxf(absf(dir.x * speed), 0.1) * signf(goal.x - p.pos.x)
-	if tg > 0.0:
-		var y_at: float = p.pos.y + dir.y * speed * tg
-		var z_at: float = 0.11 + ball.vz * tg - 4.905 * tg * tg
-		if absf(y_at - goal.y) < GOAL_W * 0.5 and z_at < GOAL_H and z_at > -0.1:
-			p.stats["on_target"] += 1
-			stats[p.team]["on_target"] += 1
+	if absf(framed_y - goal.y) < GOAL_W * 0.5 and zt < GOAL_H and zt > -0.1:
+		p.stats["on_target"] += 1
+		stats[p.team]["on_target"] += 1
 	p.has_ball = false
 	p.cooldown = 0.45
 	p.state = "shoot"
