@@ -68,9 +68,9 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 			"the shot recorded %.3f xG against a %.3f chance" % [added, e.expected_goals(p.pos, 0.0, 0)])
 		if int(e.stats[0]["on_target"]) > on_target:
 			on_target += 1
-	assert_between(float(on_target) / float(n), 0.10, 0.60,
+	assert_between(float(on_target) / float(n), 0.15, 0.60,
 		"%.0f%% of a 10 m chance was on target" % (100.0 * float(on_target) / float(n)))
-	assert_gt(xg_sum / float(n), 0.02, "fixture is not a real chance")
+	assert_gt(xg_sum / float(n), 0.03, "fixture is not a real chance")
 
 func test_low_quality_chance_converts_rarely() -> void:
 	var e := _eng(13)
@@ -306,7 +306,7 @@ func test_equal_squads_carry_no_pricing_edge() -> void:
 		"equal squads did not read the same chance quality")
 	var goal: Vector2 = e.target_goal_pos(0)
 	var xg: float = e.expected_goals(goal + Vector2(-11.0, 0.0), 0.0, 0)
-	assert_between(xg, 0.021, 0.026, "a central 11 m chance is outside the calibrated band")
+	assert_between(xg, 0.030, 0.036, "a central 11 m chance is outside the calibrated band")
 
 func test_the_canonical_chance_sits_on_the_census_level() -> void:
 
@@ -315,8 +315,8 @@ func test_the_canonical_chance_sits_on_the_census_level() -> void:
 	var strong := MatchEngine.new(1, "ENG-MCI1", "ENG-IPS1")
 	var even_xg: float = even.expected_goals(even.target_goal_pos(0) + Vector2(-12.0, 0.0), 0.0, 0)
 	var strong_xg: float = strong.expected_goals(strong.target_goal_pos(0) + Vector2(-12.0, 0.0), 0.0, 0)
-	assert_between(even_xg, 0.018, 0.022, "the even fixture's chance left the calibrated level")
-	assert_between(strong_xg, 0.030, 0.035, "the rating-gap chance left the calibrated level")
+	assert_between(even_xg, 0.025, 0.031, "the even fixture's chance left the calibrated level")
+	assert_between(strong_xg, 0.042, 0.049, "the rating-gap chance left the calibrated level")
 
 func test_underdog_openness_is_capped_below_the_fixture_total() -> void:
 
