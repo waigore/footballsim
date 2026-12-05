@@ -112,8 +112,8 @@ func test_the_close_long_gate_switches_the_read_skill() -> void:
 	var plan = eng.brain.on_ball
 	var p = _outfield(eng, 0)
 	p.subs = _subs(92, 35, 60)
-	var close: float = plan._shot_skill(p, 12.0)
-	var far: float = plan._shot_skill(p, 22.0)
+	var close: float = plan.shots.skill(p, 12.0)
+	var far: float = plan.shots.skill(p, 22.0)
 	assert_almost_eq(close, Attrs.shooting_skill(p), 0.001,
 		"a close chance did not read the finishing skill")
 	assert_almost_eq(far, Attrs.long_shot_skill(p), 0.001,

@@ -48,7 +48,7 @@ func _init() -> void:
 						style["crossing"] = level
 						eng.live_style[0] = style
 						eng.brain.on_ball.reset_state()
-						var choice: Dictionary = eng.brain.on_ball._best_pass(p, style)
+						var choice: Dictionary = eng.brain.on_ball.passes.best_pass(p, style)
 						kinds.append(str(choice["kind"]))
 					cells += 1
 					if kinds[0] == "cross":

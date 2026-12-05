@@ -30,7 +30,7 @@ static func press_triggered(engine: Variant, t: int) -> bool:
 	if absf(engine.ball.pos.y - engine.W * 0.5) > 24.0:
 		return true
 	if engine.brain != null and engine.brain.on_ball != null:
-		var chain: Array = engine.brain.on_ball.pass_chain[owner.team]
+		var chain: Array = engine.brain.on_ball.passes.pass_chain[owner.team]
 		if chain.size() >= 2:
 			return true
 	return false

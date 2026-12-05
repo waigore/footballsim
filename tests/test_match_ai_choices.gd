@@ -27,15 +27,15 @@ func _clear_opponents(eng, team: int, keep := -1) -> void:
 func test_reset_state_forgets_chains_and_cooldowns() -> void:
 	var eng := _scene(61)
 	var plan = eng.brain.on_ball
-	plan.chain_team = 0
-	plan.pass_chain[0] = [1, 2]
+	plan.passes.chain_team = 0
+	plan.passes.pass_chain[0] = [1, 2]
 	plan.decide_cd[7] = 99.0
-	plan.last_shot[0] = 40.0
+	plan.shots.last_shot[0] = 40.0
 	plan.reset_state()
-	assert_eq(plan.chain_team, -1, "the pass chain team survived a reset")
-	assert_eq(plan.pass_chain[0].size(), 0, "the pass chain survived a reset")
+	assert_eq(plan.passes.chain_team, -1, "the pass chain team survived a reset")
+	assert_eq(plan.passes.pass_chain[0].size(), 0, "the pass chain survived a reset")
 	assert_true(plan.decide_cd.is_empty(), "the decision cooldowns survived a reset")
-	assert_almost_eq(plan.last_shot[0], -10.0, 0.01, "the shot timer survived a reset")
+	assert_almost_eq(plan.shots.last_shot[0], -10.0, 0.01, "the shot timer survived a reset")
 
 func test_a_keeper_in_possession_distributes() -> void:
 	var eng := _scene(62)
@@ -94,8 +94,8 @@ func test_a_carrier_in_the_box_shoots() -> void:
 		p.action_t = 0.0
 		p.cooldown = 0.0
 		eng.brain.on_ball.decide(p)
-		if eng.brain.on_ball.last_shot[0] > -1.0:
-			shot_at = eng.brain.on_ball.last_shot[0]
+		if eng.brain.on_ball.shots.last_shot[0] > -1.0:
+			shot_at = eng.brain.on_ball.shots.last_shot[0]
 			break
 	assert_gt(shot_at, -1.0, "a striker alone in the box never shot")
 	assert_ne(eng.ball.owner_id, p.id, "the striker still owned the ball after shooting")
@@ -124,27 +124,27 @@ func test_a_wide_carrier_crosses_or_passes_into_the_box() -> void:
 func test_the_crossing_lever_moves_the_choice_to_cross() -> void:
 
 
-	var low: float = MatchAIPlanning.cross_pull({"crossing": 0.0})
-	var mid: float = MatchAIPlanning.cross_pull({"crossing": 0.5})
-	var high: float = MatchAIPlanning.cross_pull({"crossing": 1.0})
+	var low: float = MatchAIPasses.cross_pull({"crossing": 0.0})
+	var mid: float = MatchAIPasses.cross_pull({"crossing": 0.5})
+	var high: float = MatchAIPasses.cross_pull({"crossing": 1.0})
 	assert_lt(low, mid, "a side told not to cross still valued the cross as much")
 	assert_gt(high, mid, "a side told to cross did not value the cross more")
 	assert_gt(high - low, 0.90,
 		"the crossing lever's whole range barely moves the cross (%0.2f)" % (high - low))
 
 
-	var weakest: float = MatchAIPlanning.cross_pull({"crossing": 0.48})
-	var strongest: float = MatchAIPlanning.cross_pull({"crossing": 0.60})
+	var weakest: float = MatchAIPasses.cross_pull({"crossing": 0.48})
+	var strongest: float = MatchAIPasses.cross_pull({"crossing": 0.60})
 	assert_gt(strongest - weakest, 0.15,
 		"the shipped clubs' own crossing spread is worth nothing (%0.2f)" % (strongest - weakest))
 
 
 func test_the_default_crossing_level_keeps_the_old_pull() -> void:
-	assert_almost_eq(MatchAIPlanning.cross_pull({"crossing": 0.5}), 0.28, 0.0001,
+	assert_almost_eq(MatchAIPasses.cross_pull({"crossing": 0.5}), 0.28, 0.0001,
 		"the default crossing level no longer reproduces the shipped cross pull")
 
 
-	assert_almost_eq(MatchAIPlanning.cross_pull({}), 0.28, 0.0001,
+	assert_almost_eq(MatchAIPasses.cross_pull({}), 0.28, 0.0001,
 		"a style without a crossing lever did not fall back to the default")
 
 
@@ -166,7 +166,7 @@ func test_a_wide_carrier_still_plays_the_ball_in_at_a_low_lever() -> void:
 	style["crossing"] = 0.0
 	eng.live_style[0] = style
 	eng.brain.on_ball.reset_state()
-	var choice: Dictionary = eng.brain.on_ball._best_pass(p, style)
+	var choice: Dictionary = eng.brain.on_ball.passes.best_pass(p, style)
 	assert_false((choice["mate"] as Object) == null, "a low lever stranded the wide carrier")
 
 func test_a_crowded_own_box_clears() -> void:
@@ -359,12 +359,12 @@ func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
 		/ even.expected_goals(even.target_goal_pos(0) + Vector2(-23.0, 0.0), 0.0, 0)
 	assert_gt(ratio, 4.0,
 		"a 9 m chance is priced only %.1f times a 23 m one, so distance cannot drive the decision" % ratio)
-	var near: float = plan._shoot_score(float(p.attr["sho"]), 0.05, 0.0, 0.0)
-	var far: float = plan._shoot_score(float(p.attr["sho"]), 0.006, 0.0, 0.0)
+	var near: float = plan.shots.score(float(p.attr["sho"]), 0.05, 0.0, 0.0)
+	var far: float = plan.shots.score(float(p.attr["sho"]), 0.006, 0.0, 0.0)
 	assert_gt(near - far, 0.20,
 		"a 9 m chance outscores a 23 m one by only %.2f, so the score ignores the chance" % (near - far))
-	assert_gt(near, MatchAIPlanning.SHOOT_THRESHOLD - 0.25,
-		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIPlanning.SHOOT_THRESHOLD])
+	assert_gt(near, MatchAIShots.SHOOT_THRESHOLD - 0.25,
+		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIShots.SHOOT_THRESHOLD])
 
 func test_a_close_clean_chance_takes_the_quick_finish() -> void:
 	var eng := _scene(71)
@@ -384,11 +384,11 @@ func test_a_close_clean_chance_takes_the_quick_finish() -> void:
 	var shots := 0
 	for i in range(40):
 		eng.rng.seed = 900 + i
-		plan.last_shot[0] = -10.0
+		plan.shots.last_shot[0] = -10.0
 		plan.decide_cd.clear()
 		p.cooldown = 0.0
 		var before: int = int(eng.stats[0]["shots"])
-		plan._try_shot(p, p.pos.distance_to(goal), eng.opponent_goal_angle(p), 0.0, true)
+		plan.shots.try_shot(p, p.pos.distance_to(goal), eng.opponent_goal_angle(p), 0.0, true)
 		if int(eng.stats[0]["shots"]) > before:
 			shots += 1
 	assert_gt(shots, 8,
@@ -439,14 +439,14 @@ func test_a_live_runner_earns_the_feed_bonus() -> void:
 	eng.ball.pos = carrier.pos
 	eng.possession_team = 0
 	var style := {"directness": 0.5, "crossing": 0.5, "tempo": 0.5}
-	var with_run: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	var with_run: Dictionary = eng.brain.on_ball.passes.best_pass(carrier, style)
 	assert_not_null(with_run.get("mate"), "no pass mate with a live runner on")
 	assert_eq(with_run["mate"].id, runner.id, "the live runner was not the pass target")
 	assert_eq(str(with_run.get("kind", "")), "through",
 		"a live runner did not earn a through feed")
-	var lead: Variant = eng.brain.on_ball._run_lead(runner, 0.4)
+	var lead: Variant = eng.brain.on_ball.passes.run_lead(runner, 0.4)
 	assert_true(lead != null, "a live behind run produced no lead point")
 	runner.run_kind = ""
-	var without: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	var without: Dictionary = eng.brain.on_ball.passes.best_pass(carrier, style)
 	assert_gt(float(with_run.get("score", -99.0)) - float(without.get("score", -99.0)), 0.2,
 		"clearing the run did not drop the pass score by the feed bonus")
