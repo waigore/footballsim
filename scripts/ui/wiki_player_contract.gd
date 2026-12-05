@@ -21,10 +21,8 @@ static func blocks(player_id: String, club_name: String, registered: String) -> 
 	var options := int(contract.get("option_years", 0))
 	if options > 0:
 		items.append(["OPTION", "+%d YR" % options, false])
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-		[str(contract.get("club_id", ""))])
-	if not club.is_empty():
-		var competition_id := str(club.get("competition_id", ""))
+	var competition_id := PLRepository.competition_of(str(contract.get("club_id", "")))
+	if competition_id != "":
 		var registration := MarketDealRecords.registration(player_id, competition_id)
 		if not registration.is_empty():
 			var state := str(registration.get("state", "")).to_upper()
@@ -52,11 +50,10 @@ static func _permit_line(player_id: String, club_id: String, registration: Dicti
 static func registration_blocks(player_id: String, club_id: String) -> Array:
 	if club_id == "" or not MarketRegistration.available():
 		return []
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	if club.is_empty():
+	var domestic := PLRepository.competition_of(club_id)
+	if domestic == "":
 		return []
 	var out: Array = []
-	var domestic := str(club.get("competition_id", ""))
 	var lists: Array = [domestic]
 	for extra in SquadList.entries(club_id):
 		if not lists.has(str(extra)):

@@ -7,17 +7,10 @@ const PROVISIONAL_TAG := "PROVISIONAL"
 const UNLISTED_TAG := "UNLISTED"
 
 
-static func competition_of(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-		[club_id]).get("competition_id", ""))
-
-
 static func summary(club_id: String) -> Dictionary:
 	if club_id == "" or not MarketRegistration.available():
 		return {}
-	var competition_id := competition_of(club_id)
+	var competition_id := PLRepository.competition_of(club_id)
 	if competition_id == "" or MarketEligibility.is_uefa(competition_id):
 		return {}
 	if not MarketEligibility.is_domestic(competition_id) \
@@ -51,7 +44,7 @@ static func flags(club_id: String) -> Dictionary:
 	var out := {}
 	if club_id == "" or not MarketRegistration.available():
 		return out
-	var competition_id := competition_of(club_id)
+	var competition_id := PLRepository.competition_of(club_id)
 	if competition_id == "":
 		return out
 	for row in MarketRegistration.rows_of(club_id, competition_id):

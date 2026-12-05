@@ -645,6 +645,9 @@ suites = [
 suites = [
   "test_league_save.gd",
   "test_market_contracts.gd",
+  # Babysit #1186: release and wiki god doors cover competition_of call sites
+  # peeled onto save for the tier-1 wall.
+  "test_squad_quota.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -1598,6 +1601,69 @@ domain = "season_clock"
 [[rules]]
 match = "tools/constraints_registry.py"
 domain = "season_clock"
+
+# Babysit #1186: competition_of call sites peel onto save so the door refactor
+# stays inside the tier-1 five-minute wall. Keep league_ledger on season_ledger
+# and league_report on knockout_constraints (impact_map pins).
+[[rules]]
+match = "scripts/sim/league/availability_constraint_scopes.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_contract_review.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_sanctions.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_lists.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_loan_register.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_needs.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_release.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope_query.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_registration.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "save"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
