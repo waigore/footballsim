@@ -31,6 +31,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | UEFA live coefficients; qualifying draws; live pots | DR-20261203-09 |
 | Global search: five entity types, four bands | `entity_search.gd`; DR-20261204-02 |
 | One movement model both sides: block, run budget, rest-defence, runs | `MatchMovementParams`; DR-20261205-01 |
+| Day-by-day clock; `ADVANCE TO DATE` | `league_calendar_view.gd`; #1101, #1168 |
 
 ## Remaining gaps (impact order)
 
@@ -39,10 +40,9 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 1 | Painted cup bracket tree | UX Cups "ahead"; bracket draws columns |
 | 2 | Native match hot loop | DR-20261123-02; GDScript |
 
-Wiki drift: ux/cups still marks the draw reveal Ahead;
-`league_cup_draw_sheet.gd` paints it, and `season_rollover.gd` settles
-the coefficient roll. The C-MOVE-05..10 windowed bands are scored by the
-in-repo `match_movement` hills evaluator (DR-20261205-01, #1149).
+Wiki drift: `ux/cups` still marks the reveal `Ahead`;
+`league_cup_draw_sheet.gd` paints it. C-MOVE-05..10 bands are scored by the
+hills evaluator (DR-20261205-01, #1149).
 
 ## Next pick
 
