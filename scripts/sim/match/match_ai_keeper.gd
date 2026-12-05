@@ -21,7 +21,7 @@ func shape(gk: Variant) -> void:
 	var depth: float = clampf(5.0 - dist * 0.065, 1.2, 4.0)
 	var guard: Vector2 = own + to_ball.normalized() * depth
 	guard.y = clampf(guard.y, own.y - 2.8, own.y + 2.8)
-	var near: float = own.x + (2.0 if gk.team == 0 else -2.0)
+	var near: float = own.x + 2.0 * float(e.attacking_dir(gk.team))
 	guard.x = clampf(guard.x, minf(own.x, near), maxf(own.x, near))
 	if ball.owner_id < 0 and dist < 20.0 and ball.z < 1.2:
 		guard = _loose_ball(gk, ball, guard)
@@ -43,7 +43,7 @@ func _dive(gk: Variant, own: Vector2, ball: Variant, dist: float) -> bool:
 	var react: float = brain.gk_react_at[gk.team]
 	if react >= 0.0 and e.clock <= react:
 		return false
-	var reach_x: float = own.x + (0.55 if gk.team == 0 else -0.55)
+	var reach_x: float = own.x + 0.55 * float(e.attacking_dir(gk.team))
 	gk.speed_scale = 1.0
 	gk.state = "gk_dive"
 	if absf(y_cross - gk.pos.y) > 1.2:

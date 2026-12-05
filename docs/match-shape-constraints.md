@@ -1,13 +1,13 @@
 # Match shape constraints
 
 The out-of-possession block's named invariants: how `line` and `press` read
-into a held defensive line, one presser and one cover.
+into a held defensive line, a dynamic press budget with one cover.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
 | C-SHAPE-01 | The back line holds 8 + 34 × `line` m, 7–10 m per 0.25 step | A, B |
-| C-SHAPE-02 | At most one defending body presses an owned carrier outside the box | A, B |
-| C-SHAPE-03 | The cover stands 2–12 m goal-side of the ball, clear of the carrier | A, B |
+| C-SHAPE-02 | Outside the box the pressers stay within the live press budget (one low, two on a trigger or high press away from the own third) and never exceed two | A, B |
+| C-SHAPE-03 | The cover stands 2–12 m goal-side of the ball, clear of the carrier; a high press or opponent build-up may shade a lateral outlet, still 2 m clear | A, B |
 | C-SHAPE-04 | Every back outside the box holds within 3 m of the held line | A, B |
 | C-SHAPE-05 | The held line stays at least 3 m goal-side of a ball in the third | A, B |
 
