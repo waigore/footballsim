@@ -9,111 +9,13 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		return _apply_finished_hemisphere(season)
 	if season.save.status() != "complete" or season.record.fixtures.unplayed() > 0:
 		return {"ok": false, "reason": "season_open"}
-	var heal_from := str(season.save.current_date())
 	var played_index := season.save.season_index()
-	var played_label := season.save.season_label()
-	var index := played_index + 1
-	var trace: Array = []
-	var settled := SeasonSettle.apply(season)
-	trace.append("settle")
-	var sanctioned := MarketFFPSanctions.settle(season.save, season.save.current_date())
-	trace.append("ffp_sanctions")
-	var archived := SeasonArchive.write(season, played_index)
-	trace.append("archive")
-	var coefficients := LeagueUefaCoefficients.settle_all(season.save, played_index)
-	trace.append("uefa_coefficients")
-	var amortised := MarketAmortisation.post_due_for_save(season.save, index, season.save.current_date())
-	trace.append("amortise")
-	var cup_winners := _cup_winners()
-	var cup_runners := _cup_runners()
-	SeasonCalendar.shift(season, 1)
-	trace.append("calendar")
-	var label := SeasonCalendar.next_label(season.save.season_label())
-	var start := _start_date(season)
-	var ageing := SeasonAgeing.apply(season, index, start)
-	trace.append("age")
-	SeasonCondition.reset_all()
-	MarketAmortisation.dispose_orphaned(start, index)
-	trace.append("dispose")
-	var loans := MarketLoans.review(season.save, start)
-	trace.append("loans")
-	var contracts := MarketContracts.review(season.save, index, start)
-	trace.append("contracts")
-	var jobs := JobTick.rollover(season.save, played_index, start)
-	trace.append("jobs_review")
-	var youth := YouthIntake.apply(season.save, index, start)
-	trace.append("youth")
-	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
-	MarketFinanceFlows.season_end(season.save, played_index)
-	trace.append("finance_tick")
-	season.save.put_meta("gates_through", "")
-	SeasonArchive.clear_live(season)
-	trace.append("clear_live")
-	_reset_wars()
-	trace.append("reset_wars")
-	season.save.put_meta(SeasonSettle.LINKED_KEY, "")
-	season.record.report.memo.clear()
-	season.save.set_season(index, label)
-	trace.append("season_bump")
-	_reset_cup_pools()
-	trace.append("cup_pools_reset")
-	var entries := LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
-	trace.append("europe_entries")
-	var conmebol_e := LeagueConmebolEntries.regenerate(season, played_index)
-	trace.append("conmebol_entries")
-	var pools := LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
-	trace.append("cup_pools")
-	var installed := _install_fixtures(season, index)
-	trace.append("fixtures")
-	var applied := MarketFFPSanctions.apply_all(season.save)
-	MarketFFPSanctions.sync_state(season.save, index, season.save.current_date())
-	trace.append("ffp_apply")
-	var lists := MarketLists.submit_all(start)
-	trace.append("lists")
-	season.record.standings.recompute()
-	trace.append("standings")
-	StrongestXI.apply_all()
-	trace.append("xi")
-	MarketFinanceFlows.roll(season.save, start)
-	trace.append("finance_roll")
-	var first := season.record.fixtures.next_date("")
-	SeasonAvailability.day_tick(heal_from, first)
-	season.save.set_date(first)
-	season.save.set_matchday(season.matchday_of(first))
-	season.save.set_status("in_progress")
-	season.save.reload()
-	season.rules_by = season.save.rules_by
-	season.rules = season.save.rules
-	trace.append("clock")
-	LeagueCupState.start(season)
-	trace.append("cup_state")
-	LeagueUefaState.start(season)
-	trace.append("uefa_state")
-	season.record.interest.force_watch()
-	trace.append("interest")
-	season.save.reload()
-	season.rules_by = season.save.rules_by
-	season.rules = season.save.rules
-	MarketTick.invalidate()
-	MarketShortlist.reset()
-	PLRepository.shared().invalidate()
-	trace.append("market_scan")
-	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
-	ConstraintOracles.after("rollover", {
-		"played_index": played_index, "index": index,
-		"played_label": played_label, "label": label,
-		"expected_label": SeasonCalendar.next_label(played_label),
-		"trace": trace,
-		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
+	return _roll(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": played_index, "index": played_index + 1,
+		"played_label": season.save.season_label(),
+		"from_date": str(season.save.current_date()),
 	})
-	return {
-		"ok": true, "season_index": index, "season_label": label, "date": first,
-		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
-		"amortised": amortised,
-		"loans": loans, "contracts": contracts, "jobs": jobs, "youth": youth, "fixtures": installed,
-		"entries": entries, "pools": pools, "lists": lists,
-		"sanctions": sanctioned, "applied": applied, "coefficients": coefficients,
-	}
 
 
 static func _reset_cup_pools() -> void:
@@ -128,33 +30,62 @@ static func _apply_finished_hemisphere(season: LeagueSeason) -> Dictionary:
 		hemisphere = SeasonHemisphere.SOUTH_AMERICA
 	if hemisphere == "":
 		return {"ok": false, "reason": "season_open"}
-	var comps := SeasonHemisphere.competitions(season, hemisphere)
 	var played_index := SeasonHemisphereRollover.index_of(season.save, hemisphere)
-	var index := played_index + 1
-	var played_label := SeasonHemisphereRollover.label_of(season.save, hemisphere)
-	var label := SeasonCalendar.next_label(played_label) if hemisphere == SeasonHemisphere.EUROPE \
-		else str(int(played_label.left(4)) + 1)
-	var from_date := str(season.save.current_date())
+	return _roll(season, {
+		"hemisphere": hemisphere,
+		"competitions": SeasonHemisphere.competitions(season, hemisphere),
+		"played_index": played_index, "index": played_index + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, hemisphere),
+		"from_date": str(season.save.current_date()),
+	})
+
+
+static func _roll(season: LeagueSeason, plan: Dictionary) -> Dictionary:
+	var hemisphere := str(plan["hemisphere"])
+	var comps: Array = plan["competitions"]
+	var played_index := int(plan["played_index"])
+	var index := int(plan["index"])
+	var played_label := str(plan["played_label"])
+	var from_date := str(plan["from_date"])
 	var trace: Array = []
-	var settled := SeasonSettle.apply_hemisphere(season, comps)
+	var settled := SeasonSettle.apply_hemisphere(season, comps) if hemisphere != "" \
+		else SeasonSettle.apply(season)
 	trace.append("settle")
 	var sanctioned := MarketFFPSanctions.settle(season.save, season.save.current_date())
 	trace.append("ffp_sanctions")
-	var archived := SeasonHemisphereRollover.archive(season, hemisphere, played_index)
+	var archived = SeasonHemisphereRollover.archive(season, hemisphere, played_index) \
+		if hemisphere != "" else SeasonArchive.write(season, played_index)
 	trace.append("archive")
-	var coefficients := 0
-	if hemisphere == SeasonHemisphere.EUROPE:
+	var coefficients = 0
+	if hemisphere == "":
+		coefficients = LeagueUefaCoefficients.settle_all(season.save, played_index)
+	elif hemisphere == SeasonHemisphere.EUROPE:
 		coefficients = int(LeagueUefaCoefficients.settle_all(season.save, played_index)
 			.get("settled", 0))
 	trace.append("uefa_coefficients")
 	var amortised := MarketAmortisation.post_due_for_save(season.save, index,
 		season.save.current_date())
 	trace.append("amortise")
+	var cup_winners := _cup_winners()
+	var cup_runners := _cup_runners()
+	var label := played_label
 	var start := from_date
-	var ageing := SeasonAgeing.apply_hemisphere(season, index, comps)
+	if hemisphere == "":
+		SeasonCalendar.shift(season, 1)
+		label = SeasonCalendar.next_label(played_label)
+		start = _start_date(season)
+	elif hemisphere == SeasonHemisphere.EUROPE:
+		label = SeasonCalendar.next_label(played_label)
+	else:
+		label = str(int(played_label.left(4)) + 1)
 	trace.append("calendar")
+	var ageing := SeasonAgeing.apply_hemisphere(season, index, comps) if hemisphere != "" \
+		else SeasonAgeing.apply(season, index, start)
 	trace.append("age")
-	SeasonCondition.reset_all_for(comps)
+	if hemisphere == "":
+		SeasonCondition.reset_all()
+	else:
+		SeasonCondition.reset_all_for(comps)
 	MarketAmortisation.dispose_orphaned(start, index)
 	trace.append("dispose")
 	var loans := MarketLoans.review(season.save, start)
@@ -168,27 +99,44 @@ static func _apply_finished_hemisphere(season: LeagueSeason) -> Dictionary:
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
 	MarketFinanceFlows.season_end(season.save, played_index)
 	trace.append("finance_tick")
-	SeasonHemisphereRollover.clear_fixtures(comps)
+	if hemisphere == "":
+		season.save.put_meta("gates_through", "")
+		SeasonArchive.clear_live(season)
+	else:
+		SeasonHemisphereRollover.clear_fixtures(comps)
 	trace.append("clear_live")
 	_reset_wars()
 	trace.append("reset_wars")
-	SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
+	if hemisphere == "":
+		season.save.put_meta(SeasonSettle.LINKED_KEY, "")
+		season.record.report.memo.clear()
+		season.save.set_season(index, label)
+	else:
+		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
 	_reset_cup_pools()
 	trace.append("cup_pools_reset")
-	var entries := 0
-	if hemisphere == SeasonHemisphere.EUROPE:
-		entries = int(LeagueEuropeEntries.regenerate(season, played_index, _cup_winners())
+	var entries = 0
+	if hemisphere == "":
+		entries = LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
+	elif hemisphere == SeasonHemisphere.EUROPE:
+		entries = int(LeagueEuropeEntries.regenerate(season, played_index, cup_winners)
 			.get("written", 0))
 	trace.append("europe_entries")
 	LeagueConmebolEntries.regenerate(season, played_index)
 	trace.append("conmebol_entries")
-	var pools := 0
-	if hemisphere == SeasonHemisphere.EUROPE:
-		pools = int(LeagueCupPools.rebuild(season, played_index, _cup_winners(), _cup_runners())
+	var pools = 0
+	if hemisphere == "":
+		pools = LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
+	elif hemisphere == SeasonHemisphere.EUROPE:
+		pools = int(LeagueCupPools.rebuild(season, played_index, cup_winners, cup_runners)
 			.get("written", 0))
 	trace.append("cup_pools")
-	var installed := SeasonHemisphereRollover.install_fixtures(season, comps, index)
+	var installed := 0
+	if hemisphere == "":
+		installed = _install_fixtures(season, index)
+	else:
+		installed = SeasonHemisphereRollover.install_fixtures(season, comps, index)
 	trace.append("fixtures")
 	var applied := MarketFFPSanctions.apply_all(season.save)
 	MarketFFPSanctions.sync_state(season.save, index, season.save.current_date())
@@ -201,16 +149,22 @@ static func _apply_finished_hemisphere(season: LeagueSeason) -> Dictionary:
 	trace.append("xi")
 	MarketFinanceFlows.roll(season.save, start)
 	trace.append("finance_roll")
-	var other_next := SeasonHemisphere.next_date(season, SeasonHemisphere.other(hemisphere))
-	var own_next := SeasonHemisphere.next_date(season, hemisphere)
 	var clock := from_date
-	if own_next != "" and own_next > clock:
-		clock = own_next
-	if other_next != "" and other_next < clock:
-		clock = other_next
-	clock = maxi_date(clock, from_date)
+	if hemisphere == "":
+		clock = season.record.fixtures.next_date("")
+		SeasonAvailability.day_tick(from_date, clock)
+	else:
+		var other_next := SeasonHemisphere.next_date(season, SeasonHemisphere.other(hemisphere))
+		var own_next := SeasonHemisphere.next_date(season, hemisphere)
+		if own_next != "" and own_next > clock:
+			clock = own_next
+		if other_next != "" and other_next < clock:
+			clock = other_next
+		clock = maxi_date(clock, from_date)
 	season.save.set_date(clock)
 	season.save.set_matchday(season.matchday_of(clock))
+	if hemisphere == "":
+		season.save.set_status("in_progress")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
@@ -221,27 +175,39 @@ static func _apply_finished_hemisphere(season: LeagueSeason) -> Dictionary:
 	trace.append("uefa_state")
 	season.record.interest.force_watch()
 	trace.append("interest")
-	PLRepository.shared().invalidate()
-	MarketTick.invalidate()
-	MarketShortlist.reset()
+	if hemisphere == "":
+		season.save.reload()
+		season.rules_by = season.save.rules_by
+		season.rules = season.save.rules
+		MarketTick.invalidate()
+		MarketShortlist.reset()
+		PLRepository.shared().invalidate()
+	else:
+		PLRepository.shared().invalidate()
+		MarketTick.invalidate()
+		MarketShortlist.reset()
 	trace.append("market_scan")
-	season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
+	if hemisphere != "":
+		season.save.put_meta(SeasonHemisphere.trace_key(hemisphere), JSON.stringify(trace))
 	season.save.put_meta(ConstraintOracles.TRACE_KEY, JSON.stringify(trace))
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
-		"expected_label": label,
+		"expected_label": label if hemisphere != "" else SeasonCalendar.next_label(played_label),
 		"trace": trace,
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
-	return {
-		"ok": true, "hemisphere": hemisphere, "season_index": index, "season_label": label,
-		"date": clock, "settled": not settled.is_empty(), "archived": archived,
-		"aged": ageing, "amortised": amortised, "loans": loans, "contracts": contracts,
-		"jobs": jobs, "youth": youth, "fixtures": installed, "entries": entries,
-		"pools": pools, "lists": lists, "sanctions": sanctioned, "applied": applied,
+	var out := {
+		"ok": true, "season_index": index, "season_label": label, "date": clock,
+		"settled": not settled.is_empty(), "archived": archived, "aged": ageing,
+		"amortised": amortised, "loans": loans, "contracts": contracts, "jobs": jobs,
+		"youth": youth, "fixtures": installed, "entries": entries, "pools": pools,
+		"lists": lists, "sanctions": sanctioned, "applied": applied,
 		"coefficients": coefficients,
 	}
+	if hemisphere != "":
+		out["hemisphere"] = hemisphere
+	return out
 
 
 static func maxi_date(a: String, b: String) -> String:
