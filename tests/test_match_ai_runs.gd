@@ -149,3 +149,47 @@ func test_pass_reception_is_not_a_proactive_run() -> void:
 		"a pass reception was not marked receive")
 	assert_null(eng.brain.on_ball._run_lead(st, 0.4),
 		"a pass reception was treated as a proactive run")
+
+
+func test_runs_commit_from_twenty_metres_out() -> void:
+	var eng := _engine(9209)
+	var carrier = _by_role(eng, 0, "CAM")
+	carrier.pos = eng.to_world(0, Vector2(20.0 / eng.L + 0.02, 0.5))
+	var rw = _by_role(eng, 0, "RW")
+	rw.pos = eng.to_world(0, Vector2(0.42, 0.8))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p.id != carrier.id:
+			p.run_kind = ""
+			p.run_cooldown = 0.0
+	eng.brain.runs.commit_at[0] = -1.0e9
+	eng.brain._update_shapes()
+	var active := 0
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE and eng.clock < p.run_until:
+			active += 1
+	assert_gte(active, 1, "no run committed once the ball passed twenty metres")
+
+
+func test_a_skilled_escape_keeps_the_ball_more_than_a_weak_one() -> void:
+	var eng := _engine(9210)
+	var plan = eng.brain.on_ball
+	var skilled = eng.outfield_of(0)[0]
+	var weak = eng.outfield_of(0)[1]
+	skilled.attr["dri"] = 95
+	skilled.attr["pac"] = 90
+	skilled.attr["phy"] = 80
+	weak.attr["dri"] = 25
+	weak.attr["pac"] = 30
+	weak.attr["phy"] = 35
+	assert_gt(Attrs.escape_skill(skilled), Attrs.escape_skill(weak),
+		"escape skill did not separate a silky carrier from a clumsy one")
+	assert_gt(Attrs.dribble_decision(skilled), Attrs.dribble_decision(weak),
+		"dribble decision did not separate the two carriers")
+	var pressure := 1.4
+	var strong: float = plan._dribble_score(skilled, 20.0, pressure, plan.e.style_of(0), false)
+	var poor: float = plan._dribble_score(weak, 20.0, pressure, plan.e.style_of(0), false)
+	assert_gt(strong, poor,
+		"under pressure the skilled carrier did not score a higher dribble")

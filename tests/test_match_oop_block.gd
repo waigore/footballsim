@@ -141,6 +141,66 @@ func test_the_presser_sticks_instead_of_ping_ponging() -> void:
 	assert_lte(switches, 2, "the presser switched %d times over nine seconds" % switches)
 
 
+func test_a_completed_pass_hands_pressure_to_the_new_carrier() -> void:
+	var eng := _engine(8115)
+	var carrier = null
+	var mate = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			if carrier == null:
+				carrier = p
+			elif mate == null:
+				mate = p
+	carrier.pos = eng.to_world(0, Vector2(0.52, 0.5))
+	mate.pos = eng.to_world(0, Vector2(0.66, 0.7))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.clock += 0.11
+	eng.brain._update_shapes()
+	var first := int((eng.pressing[1] as Dictionary).get("id", -1))
+	assert_gte(first, 0, "nobody pressed the first carrier")
+	eng.ball.pos = mate.pos
+	eng.ball.owner_id = mate.id
+	eng.clock += 0.11
+	eng.brain._update_shapes()
+	var state: Dictionary = eng.pressing[1]
+	assert_eq(int(state.get("carrier", -1)), int(mate.id),
+		"pressure did not hand off to the new carrier's presser")
+	for p in eng.players:
+		if p.team == 1 and str(p.state) == "press":
+			assert_lte(p.pos.distance_to(mate.pos), p.pos.distance_to(carrier.pos) + 4.0,
+				"the press chase the old carrier's lane, not the new one")
+
+
+func test_the_hysteresis_hands_off_to_a_clearly_closer_body() -> void:
+	var eng := _engine(8116)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	carrier.pos = eng.to_world(0, Vector2(0.52, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	var defence: Array = []
+	for p in eng.players:
+		if p.team == 1 and not p.is_gk and not p.sent_off:
+			defence.append(p)
+	var near = defence[0]
+	var far = defence[1]
+	near.pos = carrier.pos + Vector2(2.5, 0.0)
+	far.pos = carrier.pos + Vector2(13.0, 0.0)
+	eng.pressing[1] = {"id": int(far.id), "since": eng.clock - 5.0, "carrier": int(carrier.id)}
+	eng.clock += 0.11
+	eng.brain._update_shapes()
+	var held_id := int((eng.pressing[1] as Dictionary).get("id", -1))
+	var held = eng.by_id.get(held_id, null)
+	assert_not_null(held, "the press handed off to nobody")
+	assert_lt(held.pos.distance_to(carrier.pos), far.pos.distance_to(carrier.pos) - 3.0,
+		"a clearly closer defender did not take over the press")
+
+
 func test_wingbacks_join_the_midfield_line_outside_the_defensive_third() -> void:
 	for formation in ["3-5-2", "3-4-3"]:
 		var eng := _engine(8106)

@@ -221,9 +221,20 @@ func test_keeper_parry_pushes_the_ball_wide_and_stays_loose() -> void:
 			assert_eq(gk.stats["saves"], 1, "a parry was not counted as a save")
 	assert_gt(parried, 0, "the keeper never parried a shot")
 
+
+func test_a_parry_pushes_the_ball_away_from_the_goal_mouth() -> void:
+	var above: Vector2 = MatchEngine.parry_away(1, 10.0, 68.0)
+	assert_gt(above.x, 0.0, "the parry did not leave the goal along the attack")
+	assert_lt(above.y, 0.0, "a ball above the centre was parried toward the middle")
+	var below: Vector2 = MatchEngine.parry_away(1, 58.0, 68.0)
+	assert_gt(below.x, 0.0, "the parry did not leave the goal along the attack")
+	assert_gt(below.y, 0.0, "a ball below the centre was parried toward the middle")
+	var swapped: Vector2 = MatchEngine.parry_away(-1, 10.0, 68.0)
+	assert_lt(swapped.x, 0.0, "the parry did not follow a swapped attacking direction")
+	assert_lt(swapped.y, 0.0, "the swapped parry was not pushed wide")
+
+
 func test_keeper_smothers_a_carrier_who_broke_through() -> void:
-
-
 	var smothered := 0
 	for seed_in in range(TRIES):
 		var eng := _eng(seed_in + 200)

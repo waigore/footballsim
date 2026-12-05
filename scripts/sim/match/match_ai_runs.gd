@@ -3,11 +3,14 @@ extends RefCounted
 
 
 const PROACTIVE := ["behind", "check", "overlap", "box_crash"]
+const RUN_SUPPORT_FLOOR := 20.0
+const RUN_COMMIT_GAP := 22.0
 
 
 var e = null
 var pq = null
 var brain = null
+var commit_at := [-1.0e9, -1.0e9]
 
 
 func _init(owner: MatchAI) -> void:
@@ -51,9 +54,11 @@ func _clear(p: Variant) -> void:
 func _commit(bt: int, owner: Variant) -> void:
 	if _active(bt) >= MatchMovementParams.RUN_BUDGET:
 		return
+	if e.clock - float(commit_at[bt]) < RUN_COMMIT_GAP:
+		return
 	var style: Dictionary = e.style_of(bt)
 	var ball_ax: float = e.attacking_x(bt, e.ball.pos)
-	if ball_ax < e.L * 0.42:
+	if ball_ax < RUN_SUPPORT_FLOOR:
 		return
 	var candidates: Array = []
 	for p in e.outfield_of(bt):
@@ -75,6 +80,8 @@ func _commit(bt: int, owner: Variant) -> void:
 			continue
 		used.append(kind)
 		_launch(p, bt, kind)
+		commit_at[bt] = e.clock
+		return
 
 
 func _active(bt: int) -> int:

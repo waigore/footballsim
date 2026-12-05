@@ -51,6 +51,57 @@ func test_the_meter_sees_typed_runs() -> void:
 	assert_gte(float(s["active_runner_share"]), 0.0, "runner share went negative")
 
 
+func test_a_run_that_receives_a_pass_counts_and_two_runs_count_twice() -> void:
+	var eng := _engine(9304)
+	var pair = _by_role(eng, 0, "RW")
+	var carrier = _by_role(eng, 0, "CAM")
+	carrier.pos = eng.to_world(0, Vector2(0.62, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	pair.pos = eng.to_world(0, Vector2(0.78, 0.82))
+	var meter := MatchMovementMetrics.new()
+	meter.reset()
+	eng.clock = 10.0
+	pair.run_kind = "behind"
+	pair.run_until = eng.clock + 2.0
+	meter.sample(eng)
+	pair.run_kind = "receive"
+	meter.sample(eng)
+	var one := meter.summary(true)
+	assert_almost_eq(float(one["run_to_pass"]), 1.0, 0.001,
+		"a run fed by a pass inside three seconds did not score")
+	eng.clock = 30.0
+	pair.run_kind = "behind"
+	pair.run_until = eng.clock + 2.0
+	meter.sample(eng)
+	eng.clock = 40.0
+	pair.run_kind = "receive"
+	meter.sample(eng)
+	var two := meter.summary(true)
+	assert_almost_eq(float(two["run_to_pass"]), 0.5, 0.001,
+		"a second run was conflated with the first runner's history")
+
+
+func test_a_run_that_dies_without_a_pass_never_scores() -> void:
+	var eng := _engine(9305)
+	var rw = _by_role(eng, 0, "RW")
+	rw.pos = eng.to_world(0, Vector2(0.78, 0.82))
+	var meter := MatchMovementMetrics.new()
+	meter.reset()
+	eng.clock = 5.0
+	rw.run_kind = "behind"
+	rw.run_until = eng.clock + 1.0
+	meter.sample(eng)
+	eng.clock = 7.0
+	rw.run_kind = ""
+	rw.run_until = 0.0
+	meter.sample(eng)
+	var s := meter.summary(true)
+	assert_almost_eq(float(s["run_to_pass"]), 0.0, 0.001,
+		"a run that received nothing was scored as a pass")
+
+
 func test_the_meter_reports_rest_defence() -> void:
 	var eng := _engine(9303)
 	var carrier = _by_role(eng, 0, "CAM")

@@ -126,3 +126,14 @@ static func stamina_drain(p: Variant, speed: float, dt: float) -> float:
 	var intensity: float = clampf(speed / max(1.0, max_speed(p)), 0.0, 1.0)
 	var per_sec: float = STAMINA_BASE + intensity * intensity * STAMINA_EXERTION
 	return per_sec * dt * stamina_factor(p)
+
+
+static func dribble_decision(p: Variant) -> float:
+	return clampf(float(p.attr["dri"]) / 100.0 * 0.6 + float(p.attr["pas"]) / 100.0 * 0.4, 0.0, 1.0)
+
+
+static func escape_skill(p: Variant) -> float:
+	var pac: float = float(p.attr["pac"]) / 100.0
+	var dri: float = float(p.attr["dri"]) / 100.0
+	var phy: float = float(p.attr["phy"]) / 100.0
+	return clampf(dri * 0.55 + pac * 0.25 + phy * 0.20, 0.0, 1.0)
