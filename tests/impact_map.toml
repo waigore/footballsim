@@ -1544,14 +1544,6 @@ match = "scripts/data/league_rules.gd*"
 domain = "season_clock"
 
 [[rules]]
-match = "scripts/ui/league_system_actions.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_system.gd*"
-domain = "season_clock"
-
-[[rules]]
 match = "scripts/ui/league_doors.gd*"
 domain = "season_clock"
 
@@ -1565,10 +1557,6 @@ domain = "season_clock"
 
 [[rules]]
 match = "scripts/ui/league_wizard_actions.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_busy.gd*"
 domain = "season_clock"
 
 [[rules]]
