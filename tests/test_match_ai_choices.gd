@@ -450,3 +450,132 @@ func test_a_live_runner_earns_the_feed_bonus() -> void:
 	var without: Dictionary = eng.brain.on_ball.passes.best_pass(carrier, style)
 	assert_gt(float(with_run.get("score", -99.0)) - float(without.get("score", -99.0)), 0.2,
 		"clearing the run did not drop the pass score by the feed bonus")
+
+
+func test_a_weak_finisher_pays_the_shot_score_penalty() -> void:
+	var plan = _scene(80).brain.on_ball
+	var weak: float = plan.shots.score(40.0, 0.05, 0.0, 0.0)
+	var strong: float = plan.shots.score(60.0, 0.05, 0.0, 0.0)
+	assert_lt(weak, strong, "the weak finisher did not pay the shot-score penalty")
+
+func test_a_set_intent_holds_the_open_play_shot_off() -> void:
+	var eng := _scene(81)
+	var p = _striker(eng)
+	var plan = eng.brain.on_ball
+	plan.intent = plan
+	assert_false(plan.shots.try_shot(p, 10.0, 0.5, 0.0, true),
+		"a set intent still let a shot go")
+	assert_false(plan.shots.try_long_shot(p, 22.0, 0.0, 0.2),
+		"a set intent still let a long shot go")
+	plan.intent = null
+
+func _clear_lane_scene(seed_in: int, sho: float) -> Array:
+	var eng := _scene(seed_in)
+	var p = _striker(eng)
+	eng.ball.pos = p.pos
+	eng.ball.owner_id = p.id
+	p.facing = Vector2(1, 0)
+	p.cooldown = 0.0
+	p.attr["sho"] = sho
+	p.subs = {}
+	for q in eng.players:
+		if q.team == 1 and not q.is_gk:
+			q.pos = Vector2(2.0, 2.0 + float(q.id % 60))
+	eng.brain.on_ball.reset_state()
+	return [eng, p, eng.brain.on_ball]
+
+func test_a_mid_range_chance_below_the_threshold_declines() -> void:
+	var scene: Array = _clear_lane_scene(82, 41.0)
+	var eng: MatchEngine = scene[0]
+	var p = scene[1]
+	var plan = scene[2]
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-20.0, 0.0)
+	assert_false(plan.shots.try_shot(p, 20.0, 0.5, 1.0, false),
+		"a low-value mid-range chance still fired")
+
+func test_a_final_third_chance_gets_the_confidence_bump() -> void:
+	var scene: Array = _clear_lane_scene(83, 85.0)
+	var eng: MatchEngine = scene[0]
+	var p = scene[1]
+	var plan = scene[2]
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-21.0, 0.0)
+	var final_third := 0
+	for i in range(400):
+		eng.rng.seed = 4000 + i
+		p.cooldown = 0.0
+		plan.shots.last_shot[0] = -10.0
+		if plan.shots.try_shot(p, 21.0, 0.5, 0.5, true):
+			final_third += 1
+	var open_play := 0
+	for i in range(400):
+		eng.rng.seed = 4000 + i
+		p.cooldown = 0.0
+		plan.shots.last_shot[0] = -10.0
+		if plan.shots.try_shot(p, 21.0, 0.5, 0.5, false):
+			open_play += 1
+	assert_gt(final_third, 0, "a final-third chance never took the confidence bump")
+	assert_eq(open_play, 0, "a chance without the bump still cleared the shoot threshold")
+
+func test_a_rare_long_shot_fires_for_a_strong_finisher() -> void:
+	var scene: Array = _clear_lane_scene(84, 90.0)
+	var eng: MatchEngine = scene[0]
+	var p = scene[1]
+	var plan = scene[2]
+	var before: int = int(eng.stats[0]["shots"])
+	for i in range(3000):
+		eng.rng.seed = 5000 + i
+		p.cooldown = 0.0
+		plan.shots.try_long_shot(p, 22.0, 0.0, 0.2)
+	assert_gt(int(eng.stats[0]["shots"]) - before, 0,
+		"a strong finisher never took the rare long shot in 3000 tries")
+
+func test_a_long_pass_chain_forgets_its_oldest_link() -> void:
+	var eng := _scene(85)
+	var p = _outfield(eng, 0)
+	var plan = eng.brain.on_ball
+	plan.passes.reset()
+	for i in range(4):
+		plan.passes.remember(p)
+	assert_eq(plan.passes.pass_chain[p.team].size(), 3, "the chain grew past three links")
+
+func test_recycle_break_needs_a_known_chain_and_open_mate() -> void:
+	var eng := _scene(86)
+	var p = _striker(eng)
+	eng.ball.pos = p.pos
+	eng.ball.owner_id = p.id
+	for q in eng.players:
+		if q.team == 1 and not q.is_gk:
+			q.pos = Vector2(2.0, 2.0 + float(q.id % 60))
+	var mate = null
+	for q in eng.players:
+		if q.team == 0 and q.id != p.id and not q.is_gk:
+			mate = q
+			break
+	mate.pos = p.pos + Vector2(8.0, 0.0)
+	mate.vel = Vector2.ZERO
+	var plan = eng.brain.on_ball
+	plan.passes.reset()
+	var style := {"directness": 0.5, "crossing": 0.5}
+	assert_null(plan.passes.recycle_break(p, 1.5, style), "an empty chain recycled")
+	plan.passes.chain_team = p.team
+	plan.passes.pass_chain[p.team] = [p.id + 500, p.id + 501]
+	assert_null(plan.passes.recycle_break(p, 1.5, style),
+		"a chain without the carrier recycled")
+	plan.passes.pass_chain[p.team] = [p.id + 500, p.id]
+	assert_not_null(plan.passes.recycle_break(p, 1.5, style),
+		"an open mate in a known chain had no break")
+
+func test_run_lead_expires_with_the_run_and_respects_offside() -> void:
+	var eng := _scene(87)
+	var runner = _outfield(eng, 0)
+	var plan = eng.brain.on_ball
+	runner.run_kind = "behind"
+	runner.run_to = Vector2(eng.L * 0.7, eng.W * 0.5)
+	runner.run_until = -1.0
+	assert_null(plan.passes.run_lead(runner, 0.4), "an expired run still led")
+	runner.run_until = eng.clock + 4.0
+	runner.pos = Vector2(eng.L - 5.0, eng.W * 0.5)
+	runner.run_to = Vector2(eng.L + 20.0, eng.W * 0.5)
+	assert_null(plan.passes.run_lead(runner, 0.4), "an offside lead was returned")
