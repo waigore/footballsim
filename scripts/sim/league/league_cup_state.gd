@@ -108,6 +108,23 @@ static func winner(competition_id: String) -> String:
 	return LeagueCupTie.winner_of(competition_id, last)
 
 
+static func tie_count(competition_id: String, round_id: String) -> int:
+	if competition_id == "" or round_id == "":
+		return 0
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+		[competition_id, round_id])
+	return int(row.get("n", 0))
+
+
+static func stage_fixtures(competition_id: String, round_id: String) -> Array:
+	if competition_id == "" or round_id == "":
+		return []
+	return PLDatabase.rows(
+		"SELECT id, status FROM league_fixture WHERE competition_id = ? AND stage = ? "
+		+ "ORDER BY id, leg;", [competition_id, round_id])
+
+
 static func runner_up(competition_id: String) -> String:
 	var rounds := LeagueCup.rounds(competition_id)
 	if rounds.is_empty():

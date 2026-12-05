@@ -95,6 +95,35 @@ static func upcoming(club_id: String = "", limit: int = 6, competition_id: Strin
 	return PLDatabase.rows(sql, bindings)
 
 
+static func competition_results(competition_id: String, limit: int) -> Array:
+	if competition_id == "":
+		return []
+	return PLDatabase.rows(
+		FIXTURE_SELECT + "WHERE f.competition_id = ? AND f.status = 'played' "
+		+ "ORDER BY f.kickoff DESC, f.id DESC LIMIT ?;",
+		[competition_id, maxi(limit, 1)])
+
+
+static func competition_upcoming(competition_id: String, limit: int) -> Array:
+	if competition_id == "":
+		return []
+	return PLDatabase.rows(
+		UPCOMING_SELECT + "WHERE f.competition_id = ? AND f.status <> 'played' "
+		+ "ORDER BY f.kickoff, f.kickoff_time LIMIT ?;",
+		[competition_id, maxi(limit, 1)])
+
+
+static func next_kickoff(competition_id: String) -> String:
+	if competition_id == "":
+		return ""
+	var row := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
+		+ "AND status <> 'played';", [competition_id])
+	if row.get("d", null) == null:
+		return ""
+	return str(row["d"])
+
+
 static func player_line(player_id: String) -> Dictionary:
 	var row := PLDatabase.row(
 		"SELECT COALESCE(SUM(apps), 0) AS apps, COALESCE(SUM(goals), 0) AS goals, "
