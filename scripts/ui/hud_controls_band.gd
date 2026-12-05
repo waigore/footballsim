@@ -50,6 +50,7 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 
 func control_specs(p: HudPaint, game, touch: bool, phase: String = "", held: bool = false) -> Array:
 	var over: bool = phase == "full_time"
+	var skipping: bool = not over and game.get("skip_armed") == true
 	var watch: bool = MatchBilling.league_watch(game)
 	var speed_hint: String = "1-4"
 	if game.mode != "full" and game.fast_mode:
@@ -58,7 +59,7 @@ func control_specs(p: HudPaint, game, touch: bool, phase: String = "", held: boo
 		["pause", "PAUSE" if not game.paused else "RESUME", "SPACE", not over],
 		["speed", speed_label(game), speed_hint, not over],
 		["mode", Prefs.mode_label(game.mode), "H", true],
-		["skip", "STOP" if game.get("skip_armed") == true else "SKIP", "S", not over],
+		["skip", "STOP" if skipping else "SKIP", "S", not over],
 		["camera", "FOLLOW" if game.camera_follow else "WIDE", "C", true],
 		["league", "LEAGUE", "L", true],
 		["restart", "PLAY AGAIN" if over else "RESTART", "R", not (over and held) and not watch],
