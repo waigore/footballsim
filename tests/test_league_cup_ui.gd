@@ -378,6 +378,21 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	assert_true(_fact(WikiCup.facts("CS", "F", LeagueCupState.honours("CS")), "RUNNER-UP") != "",
 		"the cup facts lost the runner-up")
 
+func test_the_cup_state_door_feeds_the_view() -> void:
+	create_season()
+	var stage := LeagueCupState.stage("FAC")
+	assert_true(stage != "", "the cup state lost its stage")
+	assert_eq(LeagueCupState.fixture_slots("FAC", stage), LeagueCupView.fixtures_of("FAC", stage),
+		"the cup state door and the view read different slots")
+	assert_eq(LeagueCupState.next_date("FAC"), LeagueCupView.next_date("FAC"),
+		"the cup state door and the view read different nights")
+	assert_eq(LeagueCupState.clubs_left("FAC"), LeagueCupView.clubs_left("FAC"),
+		"the cup state door and the view read different fields")
+	assert_eq(LeagueCupState.fixtures_ahead("FAC").size(), WikiCup.fixtures_ahead("FAC").size(),
+		"the cup page and the state door read different fixture counts")
+	assert_true(LeagueCupState.results("FAC").is_empty(), "an untouched cup claims results")
+
+
 func _has_section(page: Dictionary, title: String) -> bool:
 	for block in page.get("blocks", []):
 		var row: Dictionary = block

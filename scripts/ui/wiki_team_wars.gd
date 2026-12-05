@@ -6,11 +6,7 @@ static func blocks(club_id: String) -> Array:
 	if not MarketWars.available() or club_id == "":
 		return []
 	var rows: Array = []
-	for row in PLDatabase.rows(
-			"SELECT w.* FROM market_war w WHERE w.state = 'open' AND "
-			+ "(w.from_club_id = ? OR EXISTS (SELECT 1 FROM market_bid b WHERE b.war_id = w.id "
-			+ "AND b.buyer_id = ? AND b.state = 'active')) ORDER BY w.closes_on, w.id;",
-			[club_id, club_id]):
+	for row in MarketWars.open_for_club(club_id):
 		var war: Dictionary = row
 		var seller := str(war.get("from_club_id", "")) == club_id
 		var bidders := MarketWars.bids(str(war.get("id", "")), true)

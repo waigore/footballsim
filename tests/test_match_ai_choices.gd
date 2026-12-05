@@ -417,3 +417,36 @@ func test_final_third_supports_offer_at_the_box_edge() -> void:
 	var own_half: float = eng.attacking_x(0, support.target)
 	assert_gt(final_third - own_half, 1.5,
 		"the support did not climb toward the box edge for a final-third ball")
+
+
+func test_a_live_runner_earns_the_feed_bonus() -> void:
+	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.58, 0.001,
+		"RUN_PASS_BONUS drifted off the 0.58 feed that restores run_to_pass")
+	var eng := _shape_scene(74)
+	_clear_opponents(eng, 0)
+	var carrier = _role(eng, 0, "CAM")
+	var runner = _role(eng, 0, "ST")
+	assert_not_null(carrier, "the fixture has no CAM")
+	assert_not_null(runner, "the fixture has no ST")
+	carrier.pos = Vector2(eng.L * 0.55, eng.W * 0.5)
+	carrier.vel = Vector2.ZERO
+	runner.pos = Vector2(eng.L * 0.72, eng.W * 0.42)
+	runner.vel = Vector2.ZERO
+	runner.run_kind = "behind"
+	runner.run_to = Vector2(eng.L * 0.86, eng.W * 0.42)
+	runner.run_until = eng.clock + 4.0
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	eng.possession_team = 0
+	var style := {"directness": 0.5, "crossing": 0.5, "tempo": 0.5}
+	var with_run: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	assert_not_null(with_run.get("mate"), "no pass mate with a live runner on")
+	assert_eq(with_run["mate"].id, runner.id, "the live runner was not the pass target")
+	assert_eq(str(with_run.get("kind", "")), "through",
+		"a live runner did not earn a through feed")
+	var lead: Variant = eng.brain.on_ball._run_lead(runner, 0.4)
+	assert_true(lead != null, "a live behind run produced no lead point")
+	runner.run_kind = ""
+	var without: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	assert_gt(float(with_run.get("score", -99.0)) - float(without.get("score", -99.0)), 0.2,
+		"clearing the run did not drop the pass score by the feed bonus")

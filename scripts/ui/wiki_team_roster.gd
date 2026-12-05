@@ -161,12 +161,7 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 	if int(projection.get("lapses", 0)) > 0:
 		out["blocks"].append({"k": "note", "text": projection_line(reading)})
 	var rows: Array = []
-	for row in PLDatabase.rows(
-			"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt, r.permit_state, "
-			+ "r.permit_reason FROM player p "
-			+ "LEFT JOIN player_registration r ON r.player_id = p.id "
-			+ "AND r.competition_id = ? WHERE p.club_id = ? ORDER BY p.ord;",
-			[competition_id, club_id]):
+	for row in MarketRegistration.roster(club_id, competition_id):
 		var state_value: Variant = row.get("state", "")
 		var state := "" if state_value == null else str(state_value)
 		if state == "":

@@ -92,8 +92,9 @@ static func _list_blocks(player_id: String, club_id: String, competition_id: Str
 	elif over:
 		var alternative := MarketRepair.next_candidate(club_id, competition_id)
 		if alternative != "":
-			var alt_name := str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
-				[alternative]).get("name", alternative))
+			var alt_name := WikiModel.repo().player_name(alternative)
+			if alt_name == "":
+				alt_name = alternative
 			out.append({"k": "note", "text": "HIM LEAVING OFF BREAKS %s  ·  SAFE: %s" % [
 				MarketDealCopy.reason(MarketRepairFloors.first_floor_broken(club_id, competition_id,
 					row)), alt_name.to_upper()]})

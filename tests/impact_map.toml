@@ -1519,6 +1519,65 @@ suites = [
   "test_wiki_screen.gd",
 ]
 
+# Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
+# five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
+# Keep league_ledger on season_ledger (ledger pin in test_impact_map).
+[domains.wiki_data_doors]
+suites = [
+  "test_wiki_season.gd",
+  "test_wiki_upcoming.gd",
+  "test_wiki_model.gd",
+  "test_wiki_entry.gd",
+  "test_wiki_render.gd",
+  "test_league_cup_ui.gd",
+  "test_market_wars.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/data/player_history.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/sim/market/market_wars.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/wiki_history.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/wiki_team_wars.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/wiki_manager.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/league_cup_view.gd*"
+domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/ui/league_cup_*.gd*"
+domain = "wiki_data_doors"
+
 [[rules]]
 match = "scripts/ui/league_market_view.gd*"
 domain = "market_board"
