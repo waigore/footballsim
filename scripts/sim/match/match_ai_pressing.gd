@@ -35,9 +35,7 @@ func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
 	var ball_depth: float = float(plan.get("ball_depth", 0.0))
 	var in_box: bool = bool(plan.get("in_box", false))
 	var out: Array = []
-	for p in e.players:
-		if p.team != t or p.sent_off or p.is_gk:
-			continue
+	for p in e.outfield_of(t):
 		if not _in_reach(p, travel):
 			continue
 		var rt: float = _reach(p, owner, path)
@@ -111,8 +109,8 @@ func _cover_candidate(t: int, presser: Variant) -> Variant:
 	var target: Vector2 = _cover_point(t)
 	var best = null
 	var bd := 1e9
-	for p in e.players:
-		if p.team != t or p.sent_off or p.is_gk or p == presser:
+	for p in e.outfield_of(t):
+		if p == presser:
 			continue
 		if MatchAIDefence.is_centre_back(p):
 			continue

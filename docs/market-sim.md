@@ -15,7 +15,7 @@ Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
 `--inject <reason>`, `--json`, `--keep`. A run exits `1` on a failed invariant,
 injection or isolation drift. `--keep` keeps the scratch save.
 
-The `fuzz` verb adds `--deals`, `--mode`, `--stop-at`, `--plant`, `--bench`,
+The `fuzz` verb adds `--deals`, `--stop-at`, `--plant`, `--bench`,
 `--lite`. One seed drives the corpus; a breach prints seed/step/replay.
 `--lite` shortens the plan; `--bench` fails above 120 s.
 
@@ -37,7 +37,7 @@ plant id, name, scope or map drifts.
 | `amort` / `ledger --amort` | one fee over N seasons | slices, sum, write-off |
 | `ledger --arrears` | one club driven red, then black | flag, shortfall, clear tick |
 | `deal` | one permanent move end to end | validators, commit, clearance |
-| `ai` | a world season of AI deals | volume, spread, mode equivalence |
+| `ai` | a world season of AI deals | volume, spread, stranded clubs |
 | `loan` | a loan split, trigger and return | registration, splits, caps, obligations |
 | `clauses` | clause, sell-on, agent, solidarity | money beyond the fee |
 | `clearance` | a cross-association move | pending freeze, failure, a clear after the window shuts |
@@ -48,7 +48,7 @@ plant id, name, scope or map drifts.
 | `move` | a mid-season move across a played fixture | both clubs' lines, history |
 | `war` | open, join, raise, withdraw, block, resolve | lifecycle, matrix signs, fingerprint |
 | `constraints` | the registry at each scope | the oracle, plants, bench |
-| `fuzz` | a seeded legal corpus | Tier B determinism, replay, mode parity |
+| `fuzz` | a seeded legal corpus | Tier B determinism, replay, coverage |
 | `ui-fixture` | writes a canned market save | the market UI suites world |
 
 Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.

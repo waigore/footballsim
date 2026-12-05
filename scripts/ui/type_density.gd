@@ -8,7 +8,7 @@ static func window_stretch(view: Viewport) -> float:
 	if view == null:
 		return 1.0
 	var visible: Vector2 = view.get_visible_rect().size
-	var window := Vector2(DisplayServer.window_get_size())
+	var window := DisplayCaps.window_size()
 	if visible.x <= 0.0 or visible.y <= 0.0 or window.x <= 0.0 or window.y <= 0.0:
 		return 1.0
 	return maxf(window.x / visible.x, window.y / visible.y)

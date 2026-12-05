@@ -136,9 +136,7 @@ func _try_shot(p, dist: float, angle: float, pressure: float, final_third: bool)
 func _blocked_lanes(p, goal: Vector2) -> float:
 	var blocked: float = 0.0
 	var to_goal: Vector2 = (goal - p.pos).normalized()
-	for q in e.players:
-		if q.team == p.team or q.is_gk or q.sent_off:
-			continue
+	for q in e.outfield_of(1 - p.team):
 		var rel: Vector2 = q.pos - p.pos
 		var along: float = rel.dot(to_goal)
 		if along > 0.7 and along < 16.0:
