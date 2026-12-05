@@ -130,7 +130,7 @@ func test_best_pass_feeds_an_active_runner() -> void:
 	rw.run_kind = "behind"
 	rw.run_to = rw.pos + Vector2(8.0, 0.0)
 	rw.run_until = eng.clock + 2.0
-	var lead: Variant = eng.brain.on_ball._run_lead(rw, 0.4)
+	var lead: Variant = eng.brain.on_ball.passes.run_lead(rw, 0.4)
 	assert_not_null(lead, "an active behind run found no lead pass")
 	var point: Vector2 = lead
 	assert_gt(eng.attacking_x(0, point), eng.attacking_x(0, rw.pos) - 0.5,
@@ -147,7 +147,7 @@ func test_pass_reception_is_not_a_proactive_run() -> void:
 	eng.pass_ball(carrier, st.pos, false, st, "pass")
 	assert_eq(str(st.run_kind), "receive",
 		"a pass reception was not marked receive")
-	assert_null(eng.brain.on_ball._run_lead(st, 0.4),
+	assert_null(eng.brain.on_ball.passes.run_lead(st, 0.4),
 		"a pass reception was treated as a proactive run")
 
 

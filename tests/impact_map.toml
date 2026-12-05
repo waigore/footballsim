@@ -3385,7 +3385,16 @@ match = "scripts/sim/shared/match_marking.gd*"
 domain = "tactics"
 
 # The on-ball half of the brain shares MatchAI's suite: off it no carrier
-# decision has a test.
+# decision has a test. The planner keeps orchestration; its shot and pass
+# modules ride the same domain.
+[[rules]]
+match = "scripts/sim/match/match_ai_shots.gd*"
+domain = "match_ai_choices"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_passes.gd*"
+domain = "match_ai_choices"
+
 [[rules]]
 match = "scripts/sim/match/match_ai_choices.gd*"
 domain = "match_ai_choices"
