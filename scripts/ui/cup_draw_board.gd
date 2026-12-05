@@ -29,6 +29,7 @@ func settle(items: Array, vp: Vector2, settled := "") -> void:
 	var chips := 0
 	var pairs := 0
 	var notes := 0
+	var pot_w := _pot_column(items)
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
@@ -39,12 +40,28 @@ func settle(items: Array, vp: Vector2, settled := "") -> void:
 				_note_at(_note(notes), rect, str(item.get("label", "")))
 				notes += 1
 			"pair":
-				_pair_at(_pair(pairs), rect, item.get("pair", {}))
+				_pair_at(_pair(pairs), rect, item.get("pair", {}), pot_w)
 				pairs += 1
 	BoardPool.hide_tail(_chips, chips)
 	BoardPool.hide_tail(_pairs, pairs)
 	BoardPool.hide_tail(_notes, notes)
 	_settle_footer(settled)
+
+
+static func _pot_column(items: Array) -> float:
+	var med := UiTheme.medium()
+	var widest := 0.0
+	for item in items:
+		if str(item.get("kind", "")) != "pair":
+			continue
+		var pair: Dictionary = item.get("pair", {})
+		var text := str(pair.get("pot", ""))
+		if text == "":
+			continue
+		widest = maxf(widest, WikiText.width(med, text, ChromeDensity.read_size(POT_SIZE)))
+	if widest <= 0.0:
+		return 0.0
+	return widest + 16.0
 
 
 func _settle_footer(line: String) -> void:
@@ -78,36 +95,43 @@ func _pot_at(root: Control, rect: Rect2, pots: Array) -> void:
 		x += w + 8.0
 
 
-func _pair_at(row: SheetRow, rect: Rect2, pair: Dictionary) -> void:
+func _pair_at(row: SheetRow, rect: Rect2, pair: Dictionary, pot_w: float) -> void:
 	row.show_row(rect, "", "", {"body": true, "radius": 5})
 	(row.get_node("Right") as Label).visible = false
 	var pot := str(pair.get("pot", ""))
-	var pot_w: float = WikiText.width(UiTheme.medium(), pot, ChromeDensity.read_size(POT_SIZE)) + 16.0
+	var local := Rect2(Vector2.ZERO, rect.size)
+	var name_size := ChromeDensity.read_size(NAME_SIZE)
+	var place := LeagueReportCompact.pair_bands(local, pot_w)
 	var pot_label := row.get_node("Left") as Label
-	pot_label.visible = true
+	pot_label.visible = pot != ""
 	pot_label.add_theme_font_override("font", UiTheme.medium())
 	pot_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(POT_SIZE))
 	pot_label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	WikiText.fill(pot_label, pot, Vector2(10.0, rect.size.y * 0.5 + 4.0), rect.size.x)
-	var room: float = maxf((rect.size.x - pot_w - 60.0) * 0.46, 60.0)
-	_name_at(row, "Home", rect, pot_w + 10.0, room, str(pair.get("home_name", "")))
-	var vs_x := pot_w + 10.0 + room + 6.0
+	WikiText.fill(pot_label, pot, Vector2(float(place["pot_x"]), rect.size.y * 0.5 + 4.0),
+		maxf(pot_w, 0.0))
+	_name_at(row, "Home", rect, float(place["home_x"]), float(place["home_w"]),
+		str(pair.get("home_name", "")), name_size)
 	var versus := row.get_node("Versus") as Label
 	versus.visible = true
-	WikiText.fill(versus, "v", Vector2(vs_x, rect.size.y * 0.5 + 4.0), rect.size.x)
-	_name_at(row, "Away", rect, vs_x + 16.0,
-		maxf(rect.size.x - 12.0 - (vs_x + 16.0), 60.0), str(pair.get("away_name", "")))
+	WikiText.center(versus, "v", float(place["score_x"]), rect.size.y * 0.5 + 4.0)
+	_name_at(row, "Away", rect, float(place["away_r"]) - float(place["away_w"]),
+		float(place["away_w"]), str(pair.get("away_name", "")), name_size)
 
 
 func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: float,
-		name: String) -> void:
+		name: String, px: int) -> void:
 	var label := row.get_node(node_name) as Label
 	label.visible = true
 	label.add_theme_font_override("font", UiTheme.bold())
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(NAME_SIZE))
+	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-	WikiText.fill(label, LeagueColumns.fit_name(name, UiTheme.bold(), ChromeDensity.read_size(
-		NAME_SIZE), room), Vector2(x, rect.size.y * 0.5 + 5.0), room)
+	var base: float = rect.size.y * 0.5 + 5.0
+	var fitted := LeagueColumns.fit_name(name, UiTheme.bold(), ChromeDensity.read_size(NAME_SIZE),
+		room)
+	if node_name == "Away":
+		WikiText.right(label, fitted, x + room, base)
+		return
+	WikiText.fill(label, fitted, Vector2(x, base), room)
 
 
 func _note_at(label: Label, rect: Rect2, text: String) -> void:

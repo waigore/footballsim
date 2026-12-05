@@ -342,7 +342,7 @@ func test_a_pl_only_save_still_opens_as_pl_active() -> void:
 	var single := TestSeasonMint.restore(SAVE_DIR, "Old World", PL_ONLY, LeagueSeason.active)
 	assert_not_null(single, "the PL-only save was not restored")
 	assert_eq(single.save.competition_ids(), ["PL"], "a default save is not PL-only")
-	assert_eq(int(single.state()["total"]), 380, "a PL-only save is not one calendar")
+	assert_eq(single.record.fixtures.all(-1).size(), 380, "a PL-only save is not one calendar")
 	var slug := str(single.save.slug)
 	single.close()
 	var reopened := LeagueSeason.open(slug)

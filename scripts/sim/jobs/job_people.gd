@@ -11,8 +11,7 @@ const COLUMNS := [
 
 
 static func available() -> bool:
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'manager';").is_empty()
+	return PLDatabase.table_exists("manager")
 
 
 static func manager(manager_id: String) -> Dictionary:

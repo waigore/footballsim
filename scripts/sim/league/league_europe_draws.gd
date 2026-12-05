@@ -16,15 +16,53 @@ static func _marker(competition_id: String, round_id: String) -> String:
 
 
 static func drawn(competition_id: String, round_id: String) -> bool:
-	if round_id == LeagueUefa.LEAGUE_STAGE:
-		var phase := PLDatabase.row(
-			"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? AND stage = ? LIMIT 1;",
-			[competition_id, round_id])
-		return not phase.is_empty()
-	var ties := PLDatabase.row(
-		"SELECT 1 AS n FROM cup_tie WHERE competition_id = ? AND round_id = ? LIMIT 1;",
-		[competition_id, round_id])
-	return not ties.is_empty()
+	return LeagueUefa.has_stage(competition_id, round_id)
+
+
+static func draw_stage(season: LeagueSeason, competition_id: String, round_id: String,
+		pool: Array) -> bool:
+	if season == null or season.save == null:
+		return false
+	var ids := LeagueCupDraw.unique(pool)
+	if ids.size() < 2:
+		return false
+	var rule := LeagueUefa.round_rule(competition_id, round_id)
+	if round_id != LeagueUefa.LEAGUE_STAGE and not LeagueEurope.KO_ROUNDS.has(round_id):
+		var pairs := _seeded_pairs(season, ids)
+		return _install(season, competition_id, round_id, pairs, rule)
+	var pairs := LeagueCupDraw.settle(season, competition_id, round_id, ids)
+	if pairs.is_empty():
+		return false
+	return _install(season, competition_id, round_id, pairs, rule)
+
+
+static func _seeded_pairs(season: LeagueSeason, ids: Array) -> Array:
+	var values := LeagueUefaCoefficients.seeding_values(season.save,
+		season.save.season_index())
+	var ranked := ids.duplicate()
+	ranked.sort_custom(func(a: String, b: String) -> bool:
+		var left := float(values.get(a, 0.0))
+		var right := float(values.get(b, 0.0))
+		if left != right:
+			return left > right
+		return LeagueUefa.club_name(a) < LeagueUefa.club_name(b)
+	)
+	var half := ranked.size() / 2
+	var seeded := ranked.slice(0, half)
+	var unseeded := ranked.slice(half)
+	var pairs: Array = []
+	for i in range(seeded.size()):
+		pairs.append({"home": str(unseeded[i]), "away": str(seeded[i])})
+	return pairs
+
+
+static func _install(season: LeagueSeason, competition_id: String, round_id: String,
+		pairs: Array, rule: Dictionary) -> bool:
+	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
+	LeagueCupTie.install_round(competition_id, round_id, position, pairs, rule, "uefa",
+		season.save.season_index())
+	season.save.set_status("in_progress")
+	return true
 
 
 static func pending_draws(save: LeagueSave) -> Array:

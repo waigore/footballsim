@@ -67,6 +67,26 @@
       ]
     },
     {
+      "name": "jong_holds_a_promotion_place",
+      "expected": ["C-GEOM-07"],
+      "scope": "pyramid",
+      "sql": [
+        {
+          "sql": "UPDATE club SET reserve_of = (SELECT id FROM club WHERE competition_id = 'ER' AND stub = 0 ORDER BY id LIMIT 1) WHERE id = (SELECT id FROM club WHERE competition_id = 'ED' AND reserve_of = '' ORDER BY id LIMIT 1);"
+        }
+      ]
+    },
+    {
+      "name": "playoff_slot_off_the_winner",
+      "expected": ["C-GEOM-08"],
+      "scope": "europe",
+      "sql": [
+        {
+          "sql": "UPDATE save_meta SET value = replace(value, '\"kind\":\"playoff\"', '\"kind\":\"place\"') WHERE key = 'uefa_entries';"
+        }
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-GEOM-01"],
       "scope": "league",

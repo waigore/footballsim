@@ -21,6 +21,7 @@
     "jobs",
     "league-setup",
     "uefa-access",
+    "conmebol-access",
     "match-shape"
   ],
   "facts": [
@@ -181,7 +182,8 @@
       "id": "C-GEOM-02",
       "owner": "season-geometry",
       "cited_by": [
-        "rollover"
+        "rollover",
+        "conmebol-access"
       ]
     },
     {
@@ -602,6 +604,16 @@
     },
     {
       "id": "C-GEOM-06",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-07",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-08",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1138,6 +1150,51 @@
       "cited_by": []
     },
     {
+      "id": "C-SETUP-04",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-05",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-01",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-02",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-03",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-04",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-05",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-06",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-07",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
       "id": "C-SHAPE-01",
       "owner": "match-shape",
       "cited_by": []
@@ -1160,6 +1217,21 @@
     {
       "id": "C-SHAPE-05",
       "owner": "match-shape",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-14",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-15",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-MATCH-28",
+      "owner": "match-report",
       "cited_by": []
     }
   ]

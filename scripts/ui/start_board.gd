@@ -7,14 +7,10 @@ const FIELD_LABEL_SIZE := 10
 const FIELD_SIZE := 15
 const CHOICE_SIZE := 12
 const SWITCH_SIZE := 11
-const SAVE_NAME_SIZE := 14
-const SAVE_LINE_SIZE := 10
-const DELETE_SIZE := 13
 const FIELD_LABEL_DROP := 8.0
 const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
 const FIELD_BASELINE := 25.0
-const ROW_RISE := 5.0
 const STRIPE_W := 3.0
 const STRIPE_PAD := 6.0
 const SWITCH_INSET := 14.0
@@ -25,13 +21,14 @@ const KNOB_LEFT := 13.0
 const KNOB_RIGHT := 32.0
 const CARET_W := 2.0
 const CARET_TOP := 9.0
-const ROW_INSET := 12.0
 
 var hints: DateHints = null
 var view := {}
 var extras: Array = []
 
 var _pools := {}
+
+var _saves := StartSaveRows.new()
 
 var _countries: Array = []
 var _country_rules: Array = []
@@ -43,8 +40,6 @@ var _ticks: Array = []
 var _continentals: Array = []
 var _buttons: Array = []
 var _switches: Array = []
-var _save_rows: Array = []
-var _deletes: Array = []
 
 
 func _init() -> void:
@@ -55,6 +50,8 @@ func _init() -> void:
 
 
 func controls(kind: String) -> Array:
+	if StartSaveRows.owns(kind):
+		return _saves.controls(kind)
 	return _pool(kind)
 
 
@@ -69,22 +66,19 @@ func _publish() -> void:
 	_continentals = _pool("continental")
 	_buttons = _pool("button")
 	_switches = _pool("switch")
-	_save_rows = _pool("save_row")
-	_deletes = _pool("delete")
 
 
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
-		"switch": 0, "save_row": 0, "delete": 0, "inline": 0, "nation": 0, "floor": 0,
-		"tick": 0, "continental": 0}
-	for item in extras:
-		var rect: Rect2 = item["rect"]
-		_inline_at(used["inline"], rect, item)
-		used["inline"] += 1
+		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "continental": 0}
+	var rows: Array = []
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
+		if StartSaveRows.owns(kind):
+			rows.append(item)
+			continue
 		match kind:
 			"country":
 				_country_at(used["country"], rect, item)
@@ -106,15 +100,10 @@ func settle(items: Array, live: bool) -> void:
 				_button_at(used["button"], rect, item)
 			"switch":
 				_switch_at(used["switch"], rect, item)
-			"save_row":
-				_save_at(used["save_row"], rect, item)
-			"delete":
-				_delete_at(used["delete"], rect, item)
-			"inline":
-				_inline_at(used["inline"], rect, item)
 			_:
 				continue
 		used[kind] += 1
+	_saves.settle(rows, extras, self, hints)
 	for kind in used:
 		BoardPool.hide_tail(_pool(kind), used[kind])
 	_publish()
@@ -282,47 +271,6 @@ func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	WikiText.style_panel(dot, UiTheme.color(&"ink") if on else UiTheme.color(&"dim"), int(KNOB_R))
 
 
-func _save_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var panel := BoardPool.at(BoardPool.pool(_pool("save_row"), self, index, "Save",
-		_build_save), rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
-	var save: Dictionary = item["save"]
-	var name := panel.get_node("Name") as Label
-	WikiText.fill_color(name, UiTheme.color(&"text"))
-	WikiText.fill(name, str(save["name"]),
-		Vector2(ROW_INSET, rect.size.y * 0.5 - 3.0), maxf(rect.size.x - ROW_INSET * 2.0, 0.0))
-	var current := str(save.get("current_date", ""))
-	var dated: String = FixtureCalendar.day_label(current)
-	var leagues := BoardPool.league_badges(str(save.get("competitions", "PL")),
-		str(save.get("uefa", "off")))
-	var status := LeagueLoadSheet.status_label(str(save.get("status", "")))
-	var line: String = "%s · %s · %s" % [dated, status, leagues] if dated != "" \
-		else "%s · %s" % [status, leagues]
-	var sub := panel.get_node("Line") as Label
-	WikiText.fill_color(sub, UiTheme.color(&"dim"))
-	WikiText.fill(sub, line, Vector2(ROW_INSET, rect.size.y * 0.5 + 12.0),
-		maxf(rect.size.x - ROW_INSET * 2.0, 0.0))
-	if current != "" and hints != null:
-		hints.add(DateHints.strip(UiTheme.medium(), dated,
-			Vector2(rect.position.x + ROW_INSET, rect.position.y + rect.size.y * 0.5 + 12.0),
-			SAVE_LINE_SIZE), current)
-
-
-func _delete_at(index: int, rect: Rect2, _item: Dictionary) -> void:
-	var panel := BoardPool.at(BoardPool.texted(_pool("delete"), self, index, "Delete",
-		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect,
-		UiTheme.color(&"danger").darkened(0.35), 5, UiTheme.color(&"danger"))
-	var x := panel.get_node("Text") as Label
-	WikiText.fill_color(x, UiTheme.color(&"text"))
-	WikiText.center(x, "X", rect.size.x * 0.5, rect.size.y * 0.5 + ROW_RISE)
-	x.visible = true
-
-
-func _inline_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var label := BoardPool.leaf(_pool("inline"), self, index, "Inline",
-		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
-	_label_at(label, rect, str(item.get("label", "")))
-
-
 func _pool(kind: String) -> Array:
 	if not _pools.has(kind):
 		_pools[kind] = []
@@ -350,10 +298,3 @@ func _build_switch(panel: Panel) -> void:
 		node.name = part
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(node)
-
-
-func _build_save(panel: Panel) -> void:
-	WikiText.label(panel, "Name", ChromeDensity.read_size(SAVE_NAME_SIZE), true,
-		UiTheme.color(&"text"))
-	WikiText.label(panel, "Line", ChromeDensity.read_size(SAVE_LINE_SIZE), false,
-		UiTheme.color(&"dim"))

@@ -18,18 +18,17 @@ A `db_version` bump replaces the cache and clears in-sim stats.
 
 ## Competitions
 
-Eleven leagues: England's five tiers (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's
-`LL`/`LL2`, Germany's `BL`/`BL2`, Italy's `SA`/`SB` — 234 league clubs, 380 with
-cup stubs. Club ids country-stable (`ENG-MUN1`), player ids UUIDs. Wiki rules:
-[16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
-[18](https://github.com/waigore/footballsim/wiki/dr-20261128-18) /
-[33](https://github.com/waigore/footballsim/wiki/dr-20261128-33).
+Thirteen leagues: England's five tiers (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's
+`LL`/`LL2`, Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the Netherlands' `ER`/`ED` —
+272 league clubs, 444 with cup stubs. Club ids country-stable (`ENG-MUN1`),
+player ids UUIDs. Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
+[DR-20261128-33](https://github.com/waigore/footballsim/wiki/dr-20261128-33) /
+[DR-20261203-08](https://github.com/waigore/footballsim/wiki/dr-20261203-08).
 
-Nine cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
-`DFBP`, `DFLS`, `CI`, `SCI`; wiki
+Eleven cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
+`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Their pools need 146 **stub** clubs (colours, tier band, synthetic squad); a stub
-never matches the sheet.
+Their pools need 172 **stub** clubs (colours, tier band, synthetic squad).
 
 ## Tool
 

@@ -1,286 +1,437 @@
 {
-  "contract": {
-    "clause_years": 2,
-    "option_share": 0.34,
-    "option_step": 0.1,
-    "renewal_years": 2,
-    "years_max": 4,
-    "years_min": 1
+ "contract": {
+  "clause_years": 2,
+  "option_share": 0.34,
+  "option_step": 0.1,
+  "renewal_years": 2,
+  "years_max": 4,
+  "years_min": 1
+ },
+ "revenue": {
+  "default_multiplier": 1.0,
+  "default_ticket_price": 14,
+  "home_fixtures": 19,
+  "multiplier": {
+   "BL": 3.2,
+   "BL2": 1.3,
+   "CH": 1.5,
+   "L1": 1.3,
+   "L2": 1.2,
+   "LL": 3.2,
+   "LL2": 1.3,
+   "NL": 1.1,
+   "PL": 3.6,
+   "SA": 3.0,
+   "SB": 1.3,
+   "ER": 2.4,
+   "ED": 1.2,
+   "BSA": 2.6,
+   "BSB": 1.2,
+   "APD": 2.2,
+   "APN": 1.1
   },
-  "revenue": {
-    "default_multiplier": 1.0,
-    "default_ticket_price": 14,
-    "home_fixtures": 19,
-    "multiplier": {
-      "BL": 3.2,
-      "BL2": 1.3,
-      "CH": 1.5,
-      "L1": 1.3,
-      "L2": 1.2,
-      "LL": 3.2,
-      "LL2": 1.3,
-      "NL": 1.1,
-      "PL": 3.6,
-      "SA": 3.0,
-      "SB": 1.3
-    },
-    "ticket_price": {
-      "BL": 32,
-      "BL2": 18,
-      "CH": 24,
-      "L1": 19,
-      "L2": 16,
-      "LL": 34,
-      "LL2": 17,
-      "NL": 12,
-      "PL": 42,
-      "SA": 30,
-      "SB": 15
-    }
-  },
-  "wage": {
-    "budget_share": 0.55,
-    "round_to": 10,
-    "safety": 0.96,
-    "weight_floor": 30
-  },
-  "finance": {
-    "opening_cash_share": 0.15,
-    "commercial_share": 0.4,
-    "attendance": 0.92,
-    "form_swing": 0.06,
-    "amortisation_years": 4
-  },
-  "prize": {
-    "pool": {
-      "PL": 120000000,
-      "CH": 30000000,
-      "L1": 12000000,
-      "L2": 8000000,
-      "NL": 4000000,
-      "LL2": 3000000,
-      "LL": 80000000,
-      "BL": 70000000,
-      "BL2": 20000000,
-      "SA": 70000000,
-      "SB": 12000000
-    },
-    "default_pool": 4000000,
-    "cup": {
-      "FAC": 6000000,
-      "EFLC": 4000000,
-      "CDR": 4000000,
-      "CI": 3000000,
-      "DFBP": 4000000
-    },
-    "supercup": {
-      "CS": 2000000,
-      "SCE": 1000000,
-      "DFLS": 1500000,
-      "SCI": 1000000
-    },
-    "cup_default": 3000000,
-    "supercup_default": 1000000,
-    "cup_round_weight": 0.45,
-    "supercup_round_weight": 0.35,
-    "uefa": {
-      "UCL": {
-        "place_pool": 50000000,
-        "win_bonus": 1400000,
-        "knockout": {"KOPO": 4000000, "R16": 6000000, "QF": 8000000, "SF": 10000000, "F": 12000000}
-      },
-      "UEL": {
-        "place_pool": 20000000,
-        "win_bonus": 600000,
-        "knockout": {"KOPO": 1200000, "R16": 2000000, "QF": 3000000, "SF": 4000000, "F": 5000000}
-      },
-      "UECL": {
-        "place_pool": 10000000,
-        "win_bonus": 300000,
-        "knockout": {"KOPO": 600000, "R16": 1000000, "QF": 1500000, "SF": 2000000, "F": 2500000}
-      }
-    }
-  },
-  "currency": {
-    "base": "GBP",
-    "default": "GBP",
-    "symbols": {
-      "GBP": "\u00a3",
-      "EUR": "\u20ac",
-      "USD": "$"
-    },
-    "rates": {
-      "GBP": 1.0,
-      "EUR": 1.17,
-      "USD": 1.27
-    }
-  },
-  "deal": {
-    "clearance_days_max": 5,
-    "clearance_days_min": 1,
-    "clearance_fail_share": 0.08,
-    "fee_min": 0,
-    "wage_min": 1,
-    "years_max": 5,
-    "years_min": 1
-  },
-  "valuation": {
-    "bands": [
-      {"min_ovr": 85, "value": 90000000},
-      {"min_ovr": 80, "value": 45000000},
-      {"min_ovr": 75, "value": 22000000},
-      {"min_ovr": 70, "value": 10000000},
-      {"min_ovr": 65, "value": 4500000},
-      {"min_ovr": 60, "value": 1800000},
-      {"min_ovr": 0, "value": 400000}
-    ],
-    "age": [
-      {"max": 20, "mult": 1.15},
-      {"max": 23, "mult": 1.10},
-      {"max": 27, "mult": 1.00},
-      {"max": 30, "mult": 0.80},
-      {"max": 32, "mult": 0.60},
-      {"max": 34, "mult": 0.40},
-      {"max": 200, "mult": 0.25}
-    ],
-    "contract": [
-      {"min": 4, "mult": 1.10},
-      {"min": 3, "mult": 1.05},
-      {"min": 2, "mult": 1.00},
-      {"min": 1, "mult": 0.85},
-      {"min": 0, "mult": 0.55}
-    ],
-    "position": {
-      "default": 1.00,
-      "GK": 0.85,
-      "RB": 1.00,
-      "LB": 1.00,
-      "CB": 0.95,
-      "RCB": 0.95,
-      "LCB": 0.95,
-      "CDM": 1.00,
-      "RDM": 1.00,
-      "LDM": 1.00,
-      "CM": 1.00,
-      "RM": 1.08,
-      "LM": 1.08,
-      "CAM": 1.10,
-      "RW": 1.08,
-      "LW": 1.08,
-      "ST": 1.12
-    },
-    "form": {
-      "weight": 0.30,
-      "floor": 0.90,
-      "ceiling": 1.15,
-      "expected": {
-        "GK": 0.0,
-        "FB": 0.08,
-        "CB": 0.05,
-        "PIVOT": 0.10,
-        "WING": 0.28,
-        "CAM": 0.32,
-        "ST": 0.40
-      }
-    },
-    "wage_per_million": 2200,
-    "wage_step": 10,
-    "wage_uplift": 1.05
-  },
-  "need": {
-    "required": {"GK": 2, "DEF": 8, "MID": 8, "ATT": 5},
-    "quality_gap": 3,
-    "reserve_share": 0.10,
-    "severity_cap": 1.0
-  },
-  "ai": {
-    "deals_per_club_day": 0.028,
-    "shortlist_cap": 50,
-    "need_ceiling_min": 1.00,
-    "need_ceiling_max": 1.35,
-    "seller_floor_min": 0.75,
-    "seller_floor_max": 1.15,
-    "clearance_batch": 40
-  },
-  "war": {
-    "min_fee": 5000000,
-    "quiet_days": 3,
-    "raise_step": 0.04,
-    "raises_per_day": 1,
-    "raise_chance": 0.35,
-    "max_live": 60,
-    "max_per_club": 3,
-    "max_bidders": 6,
-    "need_floor": 0.15,
-    "rival_ceiling": 1.15,
-    "top_reputation": 6,
-    "seed_salt_min": 20,
-    "seed_salt_max": 39,
-    "bidder": {
-      "need": 0.30,
-      "fee": 0.25,
-      "wage": 0.15,
-      "reputation": 0.12,
-      "domestic": 0.08,
-      "derby": 0.10
-    },
-    "seller": {
-      "fee": 0.60,
-      "reputation": 0.15,
-      "domestic": 0.15,
-      "derby": -0.10
-    }
-  },
-  "list": {
-    "uefa": {
-      "slots": 25,
-      "trained_min": 4,
-      "u21_free": 1
-    }
-  },
-  "loan": {
-    "cap_in": 6,
-    "cap_out": 6,
-    "cap_pair": 2,
-    "days_min": 28,
-    "days_max": 330
-  },
-  "clause": {
-    "ask_multiple": 1.5
-  },
-  "attribution": {
-    "solidarity_share": 0.05,
-    "solidarity_from_age": 12,
-    "solidarity_to_age": 23,
-    "training_bands": [
-      {"to_age": 11, "amount": 10000},
-      {"to_age": 15, "amount": 50000},
-      {"to_age": 21, "amount": 150000},
-      {"to_age": 30, "amount": 90000}
-    ]
-  },
-  "registration": {
-    "slots": 25,
-    "homegrown_min": 8,
-    "u21_age": 21,
-    "uefa_association_trained_min": 4,
-    "italy_club_trained_min": 4,
-    "italy_association_trained_min": 8,
-    "eu_associations": ["ESP", "GER", "ITA"],
-    "eu_nationalities": [
-      "France", "Portugal", "Netherlands", "Belgium", "Croatia", "Poland",
-      "Sweden", "Denmark", "Austria", "Republic of Ireland", "Ireland",
-      "Finland", "Greece", "Czechia", "Slovakia", "Slovenia", "Hungary",
-      "Romania", "Bulgaria", "Lithuania", "Latvia", "Estonia", "Luxembourg",
-      "Malta", "Cyprus"
-    ],
-    "non_eu_cap": {"ESP": 3, "ITA": 2, "GER": 0},
-    "permit_min_ovr": {"ENG": 72}
-  },
-  "ffp": {
-    "window_years": 3,
-    "allowed_loss": {"ENG": 105000000, "ESP": 90000000, "GER": 90000000, "ITA": 90000000},
-    "default_allowed_loss": 45000000,
-    "deduction_points": 6
+  "ticket_price": {
+   "BL": 32,
+   "BL2": 18,
+   "CH": 24,
+   "L1": 19,
+   "L2": 16,
+   "LL": 34,
+   "LL2": 17,
+   "NL": 12,
+   "PL": 42,
+   "SA": 30,
+   "SB": 15,
+   "ER": 28,
+   "ED": 14,
+   "BSA": 18,
+   "BSB": 9,
+   "APD": 15,
+   "APN": 8
   }
+ },
+ "wage": {
+  "budget_share": 0.55,
+  "round_to": 10,
+  "safety": 0.96,
+  "weight_floor": 30
+ },
+ "finance": {
+  "opening_cash_share": 0.15,
+  "commercial_share": 0.4,
+  "attendance": 0.92,
+  "form_swing": 0.06,
+  "amortisation_years": 4
+ },
+ "prize": {
+  "pool": {
+   "PL": 120000000,
+   "CH": 30000000,
+   "L1": 12000000,
+   "L2": 8000000,
+   "NL": 4000000,
+   "LL2": 3000000,
+   "LL": 80000000,
+   "BL": 70000000,
+   "BL2": 20000000,
+   "SA": 70000000,
+   "SB": 12000000,
+   "ER": 30000000,
+   "ED": 6000000,
+   "BSA": 25000000,
+   "BSB": 5000000,
+   "APD": 20000000,
+   "APN": 4000000
+  },
+  "default_pool": 4000000,
+  "cup": {
+   "FAC": 6000000,
+   "EFLC": 4000000,
+   "CDR": 4000000,
+   "CI": 3000000,
+   "DFBP": 4000000,
+   "KNVB": 3000000,
+   "CDB": 4000000,
+   "CAR": 3000000
+  },
+  "supercup": {
+   "CS": 2000000,
+   "SCE": 1000000,
+   "DFLS": 1500000,
+   "SCI": 1000000,
+   "JCS": 900000,
+   "SCB": 1000000,
+   "SCA": 1000000
+  },
+  "cup_default": 3000000,
+  "supercup_default": 1000000,
+  "cup_round_weight": 0.45,
+  "supercup_round_weight": 0.35,
+  "uefa": {
+   "UCL": {
+    "place_pool": 50000000,
+    "win_bonus": 1400000,
+    "knockout": {
+     "KOPO": 4000000,
+     "R16": 6000000,
+     "QF": 8000000,
+     "SF": 10000000,
+     "F": 12000000
+    }
+   },
+   "UEL": {
+    "place_pool": 20000000,
+    "win_bonus": 600000,
+    "knockout": {
+     "KOPO": 1200000,
+     "R16": 2000000,
+     "QF": 3000000,
+     "SF": 4000000,
+     "F": 5000000
+    }
+   },
+   "UECL": {
+    "place_pool": 10000000,
+    "win_bonus": 300000,
+    "knockout": {
+     "KOPO": 600000,
+     "R16": 1000000,
+     "QF": 1500000,
+     "SF": 2000000,
+     "F": 2500000
+    }
+   }
+  }
+ },
+ "currency": {
+  "base": "GBP",
+  "default": "GBP",
+  "symbols": {
+   "GBP": "£",
+   "EUR": "€",
+   "USD": "$"
+  },
+  "rates": {
+   "GBP": 1.0,
+   "EUR": 1.17,
+   "USD": 1.27
+  }
+ },
+ "deal": {
+  "clearance_days_max": 5,
+  "clearance_days_min": 1,
+  "clearance_fail_share": 0.08,
+  "fee_min": 0,
+  "wage_min": 1,
+  "years_max": 5,
+  "years_min": 1
+ },
+ "valuation": {
+  "bands": [
+   {
+    "min_ovr": 85,
+    "value": 90000000
+   },
+   {
+    "min_ovr": 80,
+    "value": 45000000
+   },
+   {
+    "min_ovr": 75,
+    "value": 22000000
+   },
+   {
+    "min_ovr": 70,
+    "value": 10000000
+   },
+   {
+    "min_ovr": 65,
+    "value": 4500000
+   },
+   {
+    "min_ovr": 60,
+    "value": 1800000
+   },
+   {
+    "min_ovr": 0,
+    "value": 400000
+   }
+  ],
+  "age": [
+   {
+    "max": 20,
+    "mult": 1.15
+   },
+   {
+    "max": 23,
+    "mult": 1.1
+   },
+   {
+    "max": 27,
+    "mult": 1.0
+   },
+   {
+    "max": 30,
+    "mult": 0.8
+   },
+   {
+    "max": 32,
+    "mult": 0.6
+   },
+   {
+    "max": 34,
+    "mult": 0.4
+   },
+   {
+    "max": 200,
+    "mult": 0.25
+   }
+  ],
+  "contract": [
+   {
+    "min": 4,
+    "mult": 1.1
+   },
+   {
+    "min": 3,
+    "mult": 1.05
+   },
+   {
+    "min": 2,
+    "mult": 1.0
+   },
+   {
+    "min": 1,
+    "mult": 0.85
+   },
+   {
+    "min": 0,
+    "mult": 0.55
+   }
+  ],
+  "position": {
+   "default": 1.0,
+   "GK": 0.85,
+   "RB": 1.0,
+   "LB": 1.0,
+   "CB": 0.95,
+   "RCB": 0.95,
+   "LCB": 0.95,
+   "CDM": 1.0,
+   "RDM": 1.0,
+   "LDM": 1.0,
+   "CM": 1.0,
+   "RM": 1.08,
+   "LM": 1.08,
+   "CAM": 1.1,
+   "RW": 1.08,
+   "LW": 1.08,
+   "ST": 1.12
+  },
+  "form": {
+   "weight": 0.3,
+   "floor": 0.9,
+   "ceiling": 1.15,
+   "expected": {
+    "GK": 0.0,
+    "FB": 0.08,
+    "CB": 0.05,
+    "PIVOT": 0.1,
+    "WING": 0.28,
+    "CAM": 0.32,
+    "ST": 0.4
+   }
+  },
+  "wage_per_million": 2200,
+  "wage_step": 10,
+  "wage_uplift": 1.05
+ },
+ "need": {
+  "required": {
+   "GK": 2,
+   "DEF": 8,
+   "MID": 8,
+   "ATT": 5
+  },
+  "quality_gap": 3,
+  "reserve_share": 0.1,
+  "severity_cap": 1.0
+ },
+ "ai": {
+  "deals_per_club_day": 0.028,
+  "shortlist_cap": 50,
+  "need_ceiling_min": 1.0,
+  "need_ceiling_max": 1.35,
+  "seller_floor_min": 0.75,
+  "seller_floor_max": 1.15,
+  "clearance_batch": 40
+ },
+ "war": {
+  "min_fee": 5000000,
+  "quiet_days": 3,
+  "raise_step": 0.04,
+  "raises_per_day": 1,
+  "raise_chance": 0.35,
+  "max_live": 60,
+  "max_per_club": 3,
+  "max_bidders": 6,
+  "need_floor": 0.15,
+  "rival_ceiling": 1.15,
+  "top_reputation": 6,
+  "seed_salt_min": 20,
+  "seed_salt_max": 39,
+  "bidder": {
+   "need": 0.3,
+   "fee": 0.25,
+   "wage": 0.15,
+   "reputation": 0.12,
+   "domestic": 0.08,
+   "derby": 0.1
+  },
+  "seller": {
+   "fee": 0.6,
+   "reputation": 0.15,
+   "domestic": 0.15,
+   "derby": -0.1
+  }
+ },
+ "list": {
+  "uefa": {
+   "slots": 25,
+   "trained_min": 4,
+   "u21_free": 1
+  }
+ },
+ "loan": {
+  "cap_in": 6,
+  "cap_out": 6,
+  "cap_pair": 2,
+  "days_min": 28,
+  "days_max": 330
+ },
+ "clause": {
+  "ask_multiple": 1.5
+ },
+ "attribution": {
+  "solidarity_share": 0.05,
+  "solidarity_from_age": 12,
+  "solidarity_to_age": 23,
+  "training_bands": [
+   {
+    "to_age": 11,
+    "amount": 10000
+   },
+   {
+    "to_age": 15,
+    "amount": 50000
+   },
+   {
+    "to_age": 21,
+    "amount": 150000
+   },
+   {
+    "to_age": 30,
+    "amount": 90000
+   }
+  ]
+ },
+ "registration": {
+  "slots": 25,
+  "homegrown_min": 8,
+  "u21_age": 21,
+  "uefa_association_trained_min": 4,
+  "italy_club_trained_min": 4,
+  "italy_association_trained_min": 8,
+  "eu_associations": [
+   "ESP",
+   "GER",
+   "ITA"
+  ],
+  "eu_nationalities": [
+   "France",
+   "Portugal",
+   "Netherlands",
+   "Belgium",
+   "Croatia",
+   "Poland",
+   "Sweden",
+   "Denmark",
+   "Austria",
+   "Republic of Ireland",
+   "Ireland",
+   "Finland",
+   "Greece",
+   "Czechia",
+   "Slovakia",
+   "Slovenia",
+   "Hungary",
+   "Romania",
+   "Bulgaria",
+   "Lithuania",
+   "Latvia",
+   "Estonia",
+   "Luxembourg",
+   "Malta",
+   "Cyprus"
+  ],
+  "non_eu_cap": {
+   "ESP": 3,
+   "ITA": 2,
+   "GER": 0
+  },
+  "permit_min_ovr": {
+   "ENG": 72
+  }
+ },
+ "ffp": {
+  "window_years": 3,
+  "allowed_loss": {
+   "ENG": 105000000,
+   "ESP": 90000000,
+   "GER": 90000000,
+   "ITA": 90000000
+  },
+  "default_allowed_loss": 45000000,
+  "deduction_points": 6
+ }
 }

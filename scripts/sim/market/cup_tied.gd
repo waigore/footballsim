@@ -26,11 +26,7 @@ static func family_of(competition_id: String) -> String:
 
 
 static func available() -> bool:
-	if PLDatabase.get_db() == null:
-		return false
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'match_event';"
-		).is_empty()
+	return PLDatabase.table_exists("match_event")
 
 
 static func label_of(competition_id: String) -> String:

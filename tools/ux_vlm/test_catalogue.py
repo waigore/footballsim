@@ -382,6 +382,12 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
         "match overlay" in spacing and "out of the floors" in spacing,
         f"the spacing rubric must exempt the match overlay: {spacing}",
     )
+    _assert(
+        "decorative edge handle" in spacing
+        and "skip it under spacing" in spacing
+        and "scrollbar thumb" in spacing,
+        f"the spacing rubric must skip decorative edge handles: {spacing}",
+    )
     clipping = _flat(by_id["clipping"]["prompt"])
     for failure in ("wedge or sliver", "rounded plate", "decorative stripe"):
         _assert(failure in clipping, f"the clipping rubric lost the {failure!r} failure")

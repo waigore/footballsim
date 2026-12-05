@@ -92,32 +92,74 @@ func _pre_match() -> void:
 	await _shot("pre-match")
 
 func _match_hud() -> void:
+	if scene.prematch == null or not scene.prematch.is_open():
+		scene.menus.close()
+		scene.fixture.close()
+		scene.seeded = SEED
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
-		await _frames(3)
-	scene.paused = true
-	scene.match_time = 0.0
-	scene.engine.clock = 63.0 * 60.0
-	scene.engine.score[0] = 2
-	scene.engine.score[1] = 1
+		await _frames(2)
+	_freeze_match_pose()
+	scene.seeded = SEED
+	scene.new_match(SEED)
+	_freeze_match_pose()
+	if scene.engine != null:
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.half = 2
+		scene.engine.teams[0]["dir"] = -1
+		scene.engine.teams[1]["dir"] = 1
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.engine.stats[0]["possession"] = 50.0
+		scene.engine.stats[1]["possession"] = 50.0
+		scene.engine.setup_kickoff(1, false)
+		for p in scene.engine.players:
+			p.celebrate = 0.0
+			p.vel = Vector2.ZERO
+	if scene.hud != null and scene.hud.ticker != null:
+		var t = scene.hud.ticker
+		t.label = "KICK OFF"
+		t.text = "Manchester City start the second half looking for a way back."
+		t.minute = 63
+		t.hold = 99.0
+		t.ev_id = 9001
+		t.last_clock = scene.engine.clock if scene.engine != null else 63.0 * 60.0
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud")
 
 func _match_hud_hidden() -> void:
+	_freeze_match_pose()
 	scene.hud.set_hud_visible(false, true)
 	scene.hud.queue_redraw()
 	await _shot("match-hud-hidden")
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 
+
+func _freeze_match_pose() -> void:
+	scene.paused = true
+	scene.match_time = 0.0
+	scene.set_process(false)
+	if scene.hud != null:
+		scene.hud.set_process(false)
+		scene.hud.slide = 1.0 if scene.hud.hud_visible else 0.0
+	if scene.actors != null:
+		scene.actors.time = 0.0
+		scene.actors.flash = 0.0
+		scene.actors.ball_trail.clear()
+		scene.actors.set_process(false)
+		scene.actors.queue_redraw()
+
 func _season_block() -> void:
 	var need_season := false
 	for id in [
 		"league-hub", "league-table", "league-calendar", "new-league", "load-league",
 		"match-report", "league-podium", "league-system", "league-stats",
-		"league-interest", "league-europe", "league-cups", "league-transfers",
-		"league-jobs", "league-news",
+		"league-interest", "league-europe", "league-conmebol", "league-cups",
+		"league-transfers", "league-jobs", "league-news",
 	]:
 		if _needed(id):
 			need_season = true
@@ -127,8 +169,12 @@ func _season_block() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.close()
 	await _maybe("new-league", _new_league)
+	var comps: Array = ["PL"]
+	var want_conmebol := _needed("league-conmebol")
+	if want_conmebol:
+		comps = ["PL", "BSA"]
 	var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
-		["PL"], false, [], true)
+		comps, false, [], true, want_conmebol)
 	if season == null:
 		print("SKIP season sheets (no season)")
 		return
@@ -162,6 +208,13 @@ func _season_block() -> void:
 	await _maybe("league-europe", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "europe")
 		await _shot("league-europe"))
+	await _maybe("league-conmebol", func() -> void:
+		if league.screen.season != null and league.screen.season.save != null:
+			league.screen.season.save.put_meta("conmebol", "on")
+			league.screen.panel.conmebol_on = true
+		LeagueConmebolActions.open(league.screen)
+		await _frames(3)
+		await _shot("league-conmebol"))
 	await _maybe("league-cups", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
 		league.screen.refresh()
@@ -171,12 +224,17 @@ func _season_block() -> void:
 		await _shot("league-transfers"))
 	await _maybe("league-jobs", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "jobs")
+		var pick_club := ""
 		if league.screen.season != null:
 			var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
 			JobAppoint.sack(league.screen.season.save, club,
 				league.screen.season.save.current_date(), "performance")
+			pick_club = club
 			league.screen.refresh()
-		await _shot("league-jobs"))
+		await _shot("league-jobs")
+		if pick_club != "":
+			LeagueJobDoors.press(league.screen, "jpick:%s" % pick_club)
+			await _shot("league-jobs-pick"))
 	await _maybe("league-news", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 		league.screen.refresh()
@@ -186,8 +244,13 @@ func _season_block() -> void:
 
 func _new_league() -> void:
 	scene.menus.close()
+	if scene.arena != null:
+		scene.arena.visible = false
 	league.open_wizard()
 	await _frames(4)
+	if league.screen != null and league.screen.panel != null:
+		league.screen.panel.settle()
+	await _frames(2)
 	await _shot("new-league")
 	league.close()
 	await _frames(2)
@@ -229,9 +292,11 @@ func _wiki() -> void:
 func _shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
+	_freeze_match_pose()
 	_freeze_backdrop()
 	scene.view.sync_type_density()
 	await _frames(5)
+	_freeze_match_pose()
 	RenderingServer.force_draw(false)
 	var tex: ViewportTexture = scene.get_viewport().get_texture()
 	if tex == null:

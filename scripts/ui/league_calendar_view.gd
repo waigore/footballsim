@@ -86,11 +86,17 @@ static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dic
 	var left: float = 24.0 + UiChrome.text_width(bold, label, 13) + 12.0
 	var right: float = month_door_rects(vp, bool(view.get("touch", false)))[0].position.x - 12.0
 	var room: float = right - left
-	for text in [LEGEND, LEGEND_SHORT]:
+	for text in [_legend_text(view), LEGEND_SHORT]:
 		var width: float = UiChrome.text_width(bold, str(text), LEGEND_SIZE)
 		if width <= room:
 			return {"text": str(text), "rect": Rect2(left, HEADER + 13.0, width, 12.0)}
 	return {}
+
+
+static func _legend_text(view: Dictionary) -> String:
+	var marks := LeagueCalendarBoard.mark_legend(view.get("days", {}))
+	var out: String = LEGEND if marks == "" else "%s%s%s" % [marks, "  ·  ", LEGEND]
+	return out
 
 
 static func _month_has_fixtures(view: Dictionary) -> bool:

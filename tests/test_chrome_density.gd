@@ -150,9 +150,33 @@ func test_every_paint_primitive_lifts_a_sub_floor_caption() -> void:
 	assert_eq(WikiChrome.text_size(8), ChromeDensity.MIN_READ,
 		"the encyclopedia kept a sub-floor caption")
 
+func test_the_wordmark_measures_at_the_size_it_paints() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var stock: Dictionary = HudPrimitives.wordmark_span(13, bold)
+	assert_eq(int(stock["px"]), 13, "a stock desktop lifted the fixture card's wordmark")
+	assert_almost_eq(float(stock["total"]), UiChrome.wordmark_width(13, bold), 0.01,
+		"the wordmark's measure and paint disagree at the design size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var lifted: Dictionary = HudPrimitives.wordmark_span(13, bold)
+	var px: int = ChromeDensity.read_size(13)
+	assert_gt(px, 13, "a retina desktop still paints the wordmark at its design size")
+	assert_eq(int(lifted["px"]), px, "the wordmark measured at a size it does not paint")
+	assert_almost_eq(float(lifted["head"]),
+		bold.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, 0.01,
+		"the head was measured at the design size but painted at the lifted one")
+	assert_almost_eq(float(lifted["total"]), UiChrome.wordmark_width(13, bold), 0.01,
+		"UiChrome measured the lifted wordmark at a different size than the paint")
+	var old_head: float = bold.get_string_size(UiChrome.PRODUCT, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	assert_lt(old_head + 13.0 * 0.22, float(lifted["head"]),
+		"the raw-size measure never put SIM over FOOTBALL at this density")
+	assert_gte(float(lifted["gap"]), 1.0, "the lifted wordmark has no gap between its words")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	assert_almost_eq(UiChrome.wordmark_width(13, bold), float(stock["total"]), 0.01,
+		"the stock measure did not come back")
+
+
 func test_a_date_strip_still_covers_the_lifted_caption() -> void:
-
-
 	var bold: Font = UiChrome.fonts()["bold"]
 	var strip := DateHints.strip(bold, "SAT", Vector2(10.0, 40.0), 9)
 	assert_gte(strip.size.y, float(ChromeDensity.MIN_READ),

@@ -19,18 +19,15 @@ Base rules for opening and landing PRs (humans and agents).
 
 | Check | Workflow | Meaning |
 |-------|----------|---------|
+| `static-lints` | [CI](../.github/workflows/ci.yml) | Docs/comments/tools/arch/data-ids/skills + closing keywords; ≤15 PR-check budget |
+| `constraints-lint` | [CI](../.github/workflows/ci.yml) | All domain constraint CLIs in parallel + cross-domain pass |
 | `tests` | [CI](../.github/workflows/ci.yml) | Tier 1 impacted + 80% patch; no-op without code; `main` push skips |
 | `build` | [CI](../.github/workflows/ci.yml) | Headless import/compile; else no-op |
 | `e2e-smoke` | [CI](../.github/workflows/ci.yml) | Needs `build`; smoke when present; else no-op |
-| `docs-lint` | [CI](../.github/workflows/ci.yml) | Docs ≤ 500 words — always |
-| `no-comments-lint` | [CI](../.github/workflows/ci.yml) | Ban comments in scripts/tests/playtests `.gd` |
-| `tools-hygiene` | [CI](../.github/workflows/ci.yml) | Ban `issueN_`/`probe`/`tools/test_*` leftovers |
-| `arch-lint` | [CI](../.github/workflows/ci.yml) | P3 + static P1 (2D/icons/hover) |
-| `data-ids` | [CI](../.github/workflows/ci.yml) | No club-by-abbr; UUID players |
-| `skills-isolation` | [CI](../.github/workflows/ci.yml) | Fail if code **and** skills both change |
 | `ai-bench-report` | [CI](../.github/workflows/ci.yml) | PR AI paths: hills ≥ baseline; else no-op |
 | `ux-vlm` | [CI](../.github/workflows/ci.yml) | UI paths: completeness; live capture; Evidence SHA-256; VLM |
-| `pr-closing-keywords` | [workflow](../.github/workflows/pr-closing-keywords.yml) | Ban closing keywords + issue ref in title/body |
+
+**Budget:** main-targeted `pull_request` workflows may declare **≤15** top-level jobs total (incl. `automerge`). New constraint domains join `constraints-lint` — never a new PR job. Enforced by `tools/lint_pr_check_budget.py`.
 
 Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e_smoke.gd`, `tools/smoke/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Docs-only / skills-only OK.
 
@@ -91,5 +88,5 @@ Never merge to `main` outside a PR that satisfied the ruleset checks.
 
 - [ ] Maps to a pillar (`P1`–`P5`) or is docs/tooling-only
 - [ ] Opened with `gh`; no `Fixes`/`Closes`/`Resolves` + `#N`
-- [ ] Checks green (`pr-closing-keywords`, `tools-hygiene`, `skills-isolation`, `ux-vlm` as needed)
+- [ ] Checks green (`static-lints`, `constraints-lint`, `ux-vlm` as needed)
 - [ ] Branch current; squash / `--auto` — no bypass

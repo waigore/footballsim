@@ -32,18 +32,9 @@ const DIGEST_ROWS := 12
 const RUMOUR_FEE := 5_000_000
 const RUMOUR_TOP := 6
 
-static var _ready_path := ""
-static var _ready := false
-
 
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path and path != "":
-		return _ready
-	_ready_path = path
-	_ready = path != "" and not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_news';").is_empty()
-	return _ready
+	return PLDatabase.table_exists("market_news")
 
 
 static func on_state(deal_id: String, state: String, date: String) -> void:
@@ -96,9 +87,4 @@ static func feed(season_index: int = -1, limit: int = 50, date: String = "") -> 
 
 static func headline(item: Dictionary) -> String:
 	return MarketNewsFeed.headline(item)
-
-
-static func invalidate() -> void:
-	_ready_path = ""
-	_ready = false
 

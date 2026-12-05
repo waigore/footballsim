@@ -11,7 +11,19 @@
         "adds": "ADDS UCL · UEL · UECL",
         "default_on": true
       },
-      "countries": ["England", "Spain", "Germany", "Italy"]
+      "countries": ["England", "Spain", "Germany", "Italy", "Netherlands"]
+    },
+    {
+      "id": "south_america",
+      "label": "South America",
+      "order": 1,
+      "continental": {
+        "id": "CONMEBOL",
+        "label": "CONMEBOL CLUB COMPETITIONS (2026)",
+        "adds": "ADDS LIBERTADORES · SUDAMERICANA · RECOPA",
+        "default_on": true
+      },
+      "countries": ["Brazil", "Argentina"]
     }
   ]
 }

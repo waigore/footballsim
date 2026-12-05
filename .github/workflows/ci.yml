@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,615 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  docs-lint:
-    name: docs-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Lint docs word limit (≤500)
-        run: python tools/lint_docs_words.py
-
-  no-comments-lint:
-    name: no-comments-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Ban comments in scripts/tests/playtests .gd
-        run: python tools/lint_no_comments.py
-
-  market-constraints-lint:
-    name: market-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_market_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_market_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_market_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
-
-  lineup-constraints-lint:
-    name: lineup-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_lineup_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_lineup_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_lineup_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_lineup_constraints.py --oracle scripts/sim/league/lineup_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_lineup_constraints.py --alloy tools/formal/lineup/model.als
-
-  season-geometry-constraints-lint:
-    name: season-geometry-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_season_geometry_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_season_geometry_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_season_geometry_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_season_geometry_constraints.py --oracle scripts/sim/league/geometry_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_season_geometry_constraints.py --alloy tools/formal/season_geometry/model.als
-
-  availability-constraints-lint:
-    name: availability-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_availability_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_availability_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_availability_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_availability_constraints.py --oracle scripts/sim/league/availability_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_availability_constraints.py --alloy tools/formal/availability/model.als
-
-  match-report-constraints-lint:
-    name: match-report-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_match_report_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_match_report_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_match_report_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
-
-  # The seam (#676): one schema, one checker, one ownership map. Pending
-  # citations (an owner registry that has not landed) pass; --strict is the
-  # theme-close gate.
-  constraints-all-lint:
-    name: constraints-all-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the cross-domain pass catches its samples
-        run: python tools/check_constraints_all.py --self-test
-
-      - name: Run the cross-domain pass
-        run: python tools/check_constraints_all.py --check
-
-      - name: Bench the pass and the dispatch lookup
-        run: python tools/check_constraints_all.py --bench
-
-  rollover-constraints-lint:
-    name: rollover-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_rollover_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_rollover_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_rollover_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_rollover_constraints.py --oracle scripts/sim/league/rollover_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
-
-
-  substitutions-constraints-lint:
-    name: substitutions-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_substitutions_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_substitutions_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_substitutions_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_substitutions_constraints.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
-
-
-  fixtures-constraints-lint:
-    name: fixtures-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_fixtures_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_fixtures_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_fixtures_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_fixtures_constraints.py --oracle scripts/sim/league/fixtures_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_fixtures_constraints.py --alloy tools/formal/fixtures/model.als
-
-
-  interest-constraints-lint:
-    name: interest-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_interest_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_interest_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_interest_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_interest_constraints.py --oracle scripts/sim/league/interest_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_interest_constraints.py --alloy tools/formal/interest/model.als
-
-
-  knockout-constraints-lint:
-    name: knockout-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_knockout_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_knockout_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_knockout_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
-
-
-  match-phase-constraints-lint:
-    name: match-phase-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_match_phase_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_match_phase_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_match_phase_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_match_phase_constraints.py --oracle scripts/sim/match_engine/match_phase_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
-
-  # The held-line block (#1033): the out-of-possession shape at Tier A and B.
-  match-shape-constraints-lint:
-    name: match-shape-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_match_shape_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_match_shape_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_match_shape_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_match_shape_constraints.py --oracle scripts/sim/match_engine/match_shape_constraints.gd
-
-
-  match-clock-constraints-lint:
-    name: match-clock-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_match_clock_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_match_clock_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_match_clock_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_match_clock_constraints.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_match_clock_constraints.py --alloy tools/formal/match_clock/model.als
-
-
-  handball-constraints-lint:
-    name: handball-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_handball_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_handball_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_handball_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_handball_constraints.py --oracle scripts/sim/match_engine/handball_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_handball_constraints.py --alloy tools/formal/handball/model.als
-
-
-  added-time-constraints-lint:
-    name: added-time-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_added_time_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_added_time_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_added_time_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_added_time_constraints.py --oracle scripts/sim/match_engine/added_time_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
-
-
-  fouls-constraints-lint:
-    name: fouls-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_fouls_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_fouls_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_fouls_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_fouls_constraints.py --oracle scripts/sim/match_engine/fouls_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_fouls_constraints.py --alloy tools/formal/fouls/model.als
-
-
-  conditions-constraints-lint:
-    name: conditions-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_conditions_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_conditions_constraints.py --check --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_conditions_constraints.py --oracle scripts/sim/shared/conditions_constraints.gd
-
-  stamina-constraints-lint:
-    name: stamina-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_stamina_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_stamina_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_stamina_constraints.py --plants --print-summary
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_stamina_constraints.py --oracle scripts/sim/league/stamina_constraints.gd
-
-      - name: Check the Alloy model declares every tier-C id
-        run: python tools/check_stamina_constraints.py --alloy tools/formal/stamina/model.als
-
-  league-setup-constraints-lint:
-    name: league-setup-constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the checker catches its samples
-        run: python tools/check_league_setup_constraints.py --self-test
-
-      - name: Check the registry against the prose mirror
-        run: python tools/check_league_setup_constraints.py --check --print-summary
-
-      - name: Check the plant corpus against the registry
-        run: python tools/check_league_setup_constraints.py --plants --print-summary
-
-      - name: Prove the predicates against the shipped regions and plants
-        run: python tools/check_league_setup_constraints.py --prove
-
-      - name: Check the oracle's deferred table
-        run: python tools/check_league_setup_constraints.py --oracle scripts/sim/league/league_setup_constraints.gd
-
-  tools-hygiene:
-    name: tools-hygiene
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Ban leftover issue/probe/proto-test scripts under tools/
-        run: python tools/lint_tools_hygiene.py
-
-      - name: Prove the shard coverage merge is path-aware
-        run: python tools/merge_coverage_shards.py --self-test
-
-  arch-lint:
-    name: arch-lint
+  static-lints:
+    name: static-lints
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -632,6 +26,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Prove the PR check budget linter
+        run: python tools/lint_pr_check_budget.py --self-test
+
+      - name: Enforce ≤15 main-PR workflow jobs
+        run: python tools/lint_pr_check_budget.py
+
+      - name: Lint docs word limit (≤500)
+        run: python tools/lint_docs_words.py
+
+      - name: Ban comments in scripts/tests/playtests .gd
+        run: python tools/lint_no_comments.py
+
+      - name: Ban leftover issue/probe/proto-test scripts under tools/
+        run: python tools/lint_tools_hygiene.py
+
+      - name: Prove the shard coverage merge is path-aware
+        run: python tools/merge_coverage_shards.py --self-test
 
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
@@ -647,22 +59,6 @@ jobs:
       - name: Lint UI architecture (Controls, palette, hit-rects, reactive views)
         run: python tools/lint_ui.py
 
-  # Identity guardrail: club ids are country-stable and player ids are UUIDs, so
-  # the data-access layer may never key a club by abbreviation or rebuild a
-  # player id out of a club id. Abbreviations stay display-only.
-  data-ids:
-    name: data-ids
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Prove the identity rules catch their samples
         run: python tools/lint_data_ids.py --self-test
 
@@ -672,19 +68,9 @@ jobs:
       - name: Verify the shipped seed's id shapes
         run: python tools/pl_snapshot.py verify
 
-  # Ban code ∩ skills in one PR so agents cannot rewrite their own workflows
-  # while shipping game/test changes. Docs-only and skills-only PRs are fine.
-  skills-isolation:
-    name: skills-isolation
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: github.event_name == 'pull_request'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Detect code vs skills changes
         id: filter
+        if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@v3
         with:
           filters: |
@@ -706,15 +92,59 @@ jobs:
               - '.grok/skills/**'
 
       - name: Fail if code and skills both changed
-        if: steps.filter.outputs.code == 'true' && steps.filter.outputs.skills == 'true'
+        if: github.event_name == 'pull_request' && steps.filter.outputs.code == 'true' && steps.filter.outputs.skills == 'true'
         run: |
           echo "PR changes both test-triggering code paths and skill trees." >&2
           echo "Split into separate PRs: code-only or skills-only (docs+skills OK)." >&2
           exit 1
 
       - name: Skills isolation OK
-        if: steps.filter.outputs.code != 'true' || steps.filter.outputs.skills != 'true'
+        if: github.event_name != 'pull_request' || steps.filter.outputs.code != 'true' || steps.filter.outputs.skills != 'true'
         run: echo "code∩skills empty — OK."
+
+      - name: Prove the PR closing-keywords linter
+        if: github.event_name == 'pull_request'
+        run: python tools/lint_pr_closing_keywords.py --self-test
+
+      - name: Fetch PR title and body
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .title > /tmp/pr_title.txt
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .body > /tmp/pr_body.md
+
+      - name: Ban GitHub closing keywords in title and body
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          python tools/lint_pr_closing_keywords.py \
+            --title @/tmp/pr_title.txt \
+            --body @/tmp/pr_body.md
+
+  constraints-lint:
+    name: constraints-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the parallel constraints runner
+        run: python tools/run_constraints_lint.py --self-test
+
+      - name: Run all domain constraint lints in parallel
+        run: python tools/run_constraints_lint.py
 
   tests:
     name: tests

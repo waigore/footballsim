@@ -7,12 +7,14 @@ signal changed(scope: String)
 var mode := "wizard"
 var wizard := {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
 	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
-	"uefa": true, "error": ""}
+	"uefa": true, "conmebol": false, "season_start": "europe", "season_start_override": false,
+	"error": ""}
 var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
 var stats_filter := {"league": "", "month": "", "team": "", "stat": "goals"}
 var report_filter := {"league": "", "interest": false}
 var interest_query := ""
+var job_query := ""
 var calendar_filter := ""
 var cups_round := ""
 var cup_focus := ""
@@ -40,12 +42,14 @@ func mark(scope: String) -> void:
 	changed.emit(scope)
 
 
-func open_wizard(uefa_available: bool) -> void:
+func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void:
 	mode = "wizard"
 	var floors := LeagueFloors.default_floors()
 	wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
 		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
-		"uefa": uefa_available, "cups_off": [], "error": ""}
+		"uefa": uefa_available, "conmebol": conmebol_available, "cups_off": [],
+		"season_start": LeagueWizardActions.default_start(floors),
+		"season_start_override": false, "error": ""}
 	mark("wizard")
 
 

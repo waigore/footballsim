@@ -25,9 +25,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(LeagueExtra.back_item(touch))
 	var row_h: float = UiChrome.tap_h(ROW_H, touch)
 	var y := HEADER + 12.0
-	y = _vacancies(items, view, vp, y, row_h)
+	y = _vacancies(items, view, vp, y, row_h, touch)
 	y = _shortlists(items, view, vp, y, row_h, touch)
-	y = _news(items, view, vp, y, row_h, "RUMOURS", "rumours", "NO RUMOURS · NO SEAT IS MOVING")
+	y = _news(items, view, vp, y, row_h, "RUMOURS", "rumours",
+		"NO RUMOURS · NO SEAT IS MOVING", true)
 	y = _news(items, view, vp, y, row_h, "MOVES", "moves", "NO MOVES YET")
 	y = _contracts(items, view, vp, y, row_h)
 	y = _unemployed(items, view, vp, y, row_h)
@@ -36,7 +37,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 
 func _vacancies(items: Array, view: Dictionary, vp: Vector2, y_in: float,
-		row_h: float) -> float:
+		row_h: float, touch: bool) -> float:
 	var y := y_in
 	items.append({"id": "", "kind": "caption", "label": "VACANCIES",
 		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
@@ -53,8 +54,12 @@ func _vacancies(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 		items.append({"id": door, "kind": "market_row",
 			"row": {"headline": "%s · VACANT %dD" % [
 				str(row.get("club_name", "")), int(row.get("days", 0))]},
-			"right": str(row.get("caretaker", "")),
+			"right": str(row.get("caretaker", "")), "right_inset": 112.0,
 			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+		items.append({"id": "jpick:%s" % str(row.get("club_id", "")), "kind": "button",
+			"label": "APPOINT…", "primary": false,
+			"rect": Rect2(vp.x - 24.0 - 104.0, y + 3.0, 104.0,
+				UiChrome.tap_h(28.0, touch))})
 		y += row_h + GAP
 	return y + 6.0
 
@@ -89,7 +94,8 @@ func _shortlists(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 
 
 func _news(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: float,
-		caption: String, key: String, empty: String) -> float:
+		caption: String, key: String, empty: String, appoint := false) -> float:
+	var touch := bool(view.get("touch", false))
 	var y := y_in
 	items.append({"id": "", "kind": "caption", "label": caption,
 		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
@@ -101,12 +107,30 @@ func _news(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: floa
 		y += 26.0
 	for item in rows:
 		var row: Dictionary = item
+		var door := _rumour_appoint(row) if appoint else ""
 		items.append({"id": "jobnews:" + str(row.get("id", "")), "kind": "market_row",
 			"row": {"headline": str(row.get("headline", ""))},
 			"right": str(row.get("kind", "")).to_upper(),
+			"right_inset": 120.0 if door != "" else 0.0,
 			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+		if door != "":
+			items.append({"id": door, "kind": "button", "label": "APPOINT",
+				"primary": false, "rect": Rect2(vp.x - 24.0 - 104.0, y + 3.0, 104.0,
+					UiChrome.tap_h(28.0, touch))})
 		y += row_h + GAP
 	return y + 6.0
+
+
+static func _rumour_appoint(row: Dictionary) -> String:
+	if not bool(row.get("vacant", false)):
+		return ""
+	if [JobNews.SACK, JobNews.RESIGN, JobNews.MUTUAL, JobNews.REVIEW,
+			JobNews.EXPIRE].has(str(row.get("kind", ""))):
+		var club_id := str(row.get("club_id", ""))
+		var manager_id := str(row.get("manager_id", ""))
+		if club_id != "" and manager_id != "":
+			return "jappoint:%s:%s" % [club_id, manager_id]
+	return ""
 
 
 func _contracts(items: Array, view: Dictionary, vp: Vector2, y_in: float,

@@ -38,8 +38,7 @@ static func newest_first(a: Dictionary, b: Dictionary) -> bool:
 
 static func live(date: String, seen: Dictionary) -> Array:
 	var out: Array = []
-	if PLDatabase.row(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_war';").is_empty():
+	if not PLDatabase.table_exists("market_war"):
 		return out
 	for row in PLDatabase.rows(
 			"SELECT w.id, w.season_index, w.player_id, w.from_club_id, "

@@ -78,12 +78,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 						UiChrome.tap_h(28.0, touch))})
 			y += row_h + GAP
 		y += 6.0
+	var news_h := UiChrome.tap_h(28.0, touch)
 	items.append({"id": "", "kind": "caption", "label": "NEWS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
+		"rect": Rect2(24.0, y, maxf(vp.x - 48.0 - 148.0, 80.0), news_h)})
 	items.append({"id": "transfer:news", "kind": "button", "label": "OPEN FEED",
-		"primary": false, "rect": Rect2(vp.x - 24.0 - 140.0, y - 4.0, 140.0,
-			UiChrome.tap_h(28.0, touch))})
-	y += 26.0
+		"primary": false, "rect": Rect2(vp.x - 24.0 - 140.0, y, 140.0, news_h)})
+	y += news_h + 6.0
 	var news: Array = view.get("news", [])
 	if news.is_empty():
 		items.append({"id": "", "kind": "note",

@@ -127,11 +127,46 @@ func test_the_hub_shows_its_hint_and_empty_state_without_painting() -> void:
 	add_child(strip)
 	strip.settle(items)
 	var shown := ""
+	var empty_rect := Rect2()
+	for item in items:
+		if str(item["kind"]) == "empty":
+			empty_rect = item["rect"]
 	for child in strip.get_children():
 		if child is Label and (child as Label).visible and \
 				(child as Label).text.contains("CONTINUE moves the clock"):
 			shown = (child as Label).text
+			assert_almost_eq((child as Label).position.x, empty_rect.position.x, 0.5,
+				"the empty note left its lane")
+			assert_between((child as Label).position.y, empty_rect.position.y - 4.0,
+				empty_rect.end.y, "the empty note sits outside its lane")
 	assert_true(shown != "", "the empty day drew no note")
+	strip.queue_free()
+	_hub_hint_sits_in_its_lane()
+
+
+func _hub_hint_sits_in_its_lane() -> void:
+	var sheet := LeagueSheet.new()
+	var state := {"plan": [{"id": "f1", "status": "pending", "watched": 0,
+		"home_name": "HOME", "away_name": "AWAY"}], "can_suggest": false, "touch": false}
+	var items: Array = sheet.hub_layout(DESKTOP, state)
+	var hint_rect := Rect2()
+	for item in items:
+		if str(item["kind"]) == "hint":
+			hint_rect = item["rect"]
+	assert_gt(hint_rect.size.y, 0.0, "the hub laid out no hint")
+	var strip := sheet.strip
+	add_child(strip)
+	strip.settle(items)
+	var placed := false
+	for child in strip.get_children():
+		if child is Label and (child as Label).visible and \
+				(child as Label).text.contains("CLICK A GAME"):
+			assert_almost_eq((child as Label).position.x, hint_rect.position.x, 0.5,
+				"the hint left the header strip")
+			assert_between((child as Label).position.y, hint_rect.position.y - 4.0,
+				hint_rect.end.y, "the hint sits off the strip it belongs to")
+			placed = true
+	assert_true(placed, "the hint never reached the strip")
 	strip.queue_free()
 
 
@@ -184,6 +219,48 @@ func test_a_frozen_body_answers_no_door() -> void:
 	assert_eq(body.hit(Vector2(rect.get_center().x, rect.get_center().y - body.scroll)), id,
 		"an unfrozen body lost %s" % id)
 	body.free()
+
+
+func test_the_pick_sheet_settles_its_filter_and_appoint_rows() -> void:
+	var view := {
+		"date": DATE, "touch": false, "club_id": "ENG-DUMMY", "club_name": "Dummy FC",
+		"query": "",
+		"shortlist": [{"manager_id": "MGR-1", "name": "A. One", "fit": 0.9, "blocked": false}],
+		"unemployed": [{"manager_id": "MGR-2", "name": "B. Two", "line": "REP 60"}],
+		"employed": [{"manager_id": "MGR-3", "name": "C. Three", "club_id": "ENG-X",
+			"club_name": "Ex FC"}],
+	}
+	var vp := Vector2(1280, 800)
+	var sheet := LeagueJobPickSheet.new()
+	var items: Array = sheet.layout(vp, view)
+	var kinds := _market_row_kinds(items)
+	assert_true(kinds.has("field"), "the picker lost its filter item")
+	assert_true(kinds.has("market_row"), "the picker lost its rows")
+	var board := sheet.body_board()
+	add_child(board)
+	sheet.settle(items, vp)
+	var rows := 0
+	var filter := false
+	var appoints := 0
+	for child in board.get_children():
+		if child is SheetRow and (child as Control).visible:
+			var left_leaf := (child as Control).get_node("Left") as Label
+			if left_leaf != null and left_leaf.visible \
+					and left_leaf.text.begins_with("C. Three"):
+				rows += 1
+		if child is Panel and (child as Panel).visible and child.name.begins_with("Field"):
+			filter = true
+	var left := ""
+	for item in items:
+		if str(item.get("id", "")).begins_with("jappoint:"):
+			appoints += 1
+		if str(item.get("kind", "")) == "market_row":
+			left = str((item.get("row", {}) as Dictionary).get("headline", ""))
+	assert_true(filter, "the picker drew no filter field")
+	assert_gte(rows, 1, "the picker drew no employed row")
+	assert_gte(appoints, 3, "the picker offered too few APPOINT doors")
+	assert_ne(left, "", "the picker lost its row headlines")
+	board.queue_free()
 
 
 func test_a_sheet_row_places_its_two_leaves() -> void:

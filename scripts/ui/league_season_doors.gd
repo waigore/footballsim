@@ -2,6 +2,34 @@ class_name LeagueSeasonDoors
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("toggle:"):
+		toggle_fixture(screen, id.substr(7))
+		screen.refresh()
+		return true
+	if id.begins_with("fixture:"):
+		press_fixture(screen, id.substr(8))
+		return true
+	if id.begins_with("day:"):
+		LeagueCalendar.pick(screen, id.substr(4))
+		return true
+	if id.begins_with("cal:"):
+		LeagueCalendar.set_filter(screen, id.substr(4))
+		return true
+	if id.begins_with("month:"):
+		LeagueCalendar.shift(screen, int(id.substr(6)))
+		return true
+	if id.begins_with("statsday:"):
+		open_day(screen, id.substr(9))
+		screen.refresh()
+		return true
+	if id == "suggest":
+		screen.season.suggest()
+		screen.refresh()
+		return true
+	return false
+
+
 static func continue_day(screen) -> LeagueBusyJob:
 	if screen.mode == screen.MODE_REPORT:
 		leave_results(screen)

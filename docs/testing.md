@@ -26,9 +26,9 @@ Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
 - [`tools/e2e_smoke.gd`](../tools/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
   **0-0 included**; **≤130 s**.
-- [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — a generated season with **every seed
-  competition** (seed **1200**), all fixtures Auto. Continues run to **≥21 calendar days** and past
-  every league's opener; every fixture due in that window must be played. Wall budget **≤120 s**.
+- [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — every seed competition (seed
+  **1200**), Auto fixtures, **≥21** calendar days; due matches in-window must be played. Out-of-window
+  calendars skipped (calendar-year vs August). Wall **≤120 s**.
 
 Each leg checks its budget while it works **and** on exit.
 
@@ -71,8 +71,8 @@ body use block form (inline arms drop the file); a ternary in `:=` needs an expl
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; each suite boot re-instruments every
-  measured file, so suite count drives the wall.
+- Cache shared state in `before_all`; suite boots re-instrument every measured
+  file, so fold leaf suites into one file.
 - Reuse models: one `PoissonModel` per fixture, not per season.
 - Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
   season inside a test.

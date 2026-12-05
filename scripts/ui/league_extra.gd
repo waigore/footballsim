@@ -22,6 +22,31 @@ const TITLE_FLOOR := 40.0
 
 static var header_cache := {}
 
+static var band_field := Rect2()
+static var band_door := Rect2()
+
+static var band_lanes: Callable = Callable()
+
+
+static func reserve(lanes: Callable) -> void:
+	band_lanes = lanes
+
+
+static func release() -> void:
+	band_lanes = Callable()
+	band_field = Rect2()
+	band_door = Rect2()
+
+
+static func settle_lanes(vp: Vector2, touch: bool, right: float) -> void:
+	if not band_lanes.is_valid():
+		band_field = Rect2()
+		band_door = Rect2()
+		return
+	var pair: Array = band_lanes.call(vp, touch, right)
+	band_field = pair[0] if pair.size() > 0 else Rect2()
+	band_door = pair[1] if pair.size() > 1 else Rect2()
+
 
 static func back_rect(touch := false) -> Rect2:
 	if touch:
@@ -103,14 +128,45 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 	UiChrome.panel(c, header_cache, rect, UiChrome.C_PANEL_LIGHT, 7)
 	UiChrome.text_c(c, rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 5.0,
 		"BACK", 12, UiChrome.C_TEXT, bold)
-	var band := header_band(vp, bold, title, caption, right, caps, touch, nav)
+	settle_lanes(vp, touch, right)
+	var band: Dictionary = header_band(vp, bold, title, caption, right, caps, touch, nav)
+	if band_field != Rect2() or band_door != Rect2():
+		band = search_lanes(vp, bold, title, caption, right, touch, nav)
 	var title_rect: Rect2 = band["title_rect"]
 	UiChrome.text(c, Vector2(title_rect.position.x, 36.0), str(band["title"]), TITLE_SIZE,
 		UiChrome.C_GOLD, bold)
 	if str(band["caption"]) != "":
-		UiChrome.text_r(c, vp.x - 24.0 - right, 34.0, str(band["caption"]), 10, UiChrome.C_DIM, bold)
+		var strip: Rect2 = band["caption_rect"]
+		UiChrome.text_r(c, strip.end.x, 34.0, str(band["caption"]), 10, UiChrome.C_DIM, bold)
 	hairline(c, vp)
 	return band
+
+
+static func search_lanes(vp: Vector2, bold: Font, title: String, caption: String,
+		right: float, touch: bool, nav: bool) -> Dictionary:
+	var lane_left: float = title_x(vp, touch, nav)
+	var lane_end: float = vp.x - 24.0 - right
+	var title_end: float = lane_end
+	if band_field != Rect2():
+		title_end = band_field.position.x - 12.0
+	elif band_door != Rect2():
+		title_end = band_door.position.x - 10.0
+	var label: String = title.to_upper()
+	var room: float = title_end - lane_left
+	var shown: String = ""
+	if room > TITLE_FLOOR:
+		shown = LeagueColumns.fit_name(label, bold, TITLE_SIZE, room)
+	var title_w: float = UiChrome.text_width(bold, shown, TITLE_SIZE)
+	var out := {"title": shown, "title_rect": Rect2(lane_left, 20.0, title_w, 16.0),
+		"caption": "", "caption_rect": Rect2()}
+	var space: float = title_end - (lane_left + title_w + 12.0)
+	if caption == "" or space < CAPTION_MIN:
+		return out
+	var fit: String = LeagueColumns.fit_name(caption, bold, 10, space)
+	out["caption"] = fit
+	var caption_w: float = UiChrome.text_width(bold, fit, 10)
+	out["caption_rect"] = Rect2(title_end - caption_w, 24.0, caption_w, 14.0)
+	return out
 
 
 static func hairline(c: CanvasItem, vp: Vector2) -> void:
@@ -122,12 +178,21 @@ static func hairline(c: CanvasItem, vp: Vector2) -> void:
 static func league_head_text(competition_id: String, matchday: int,
 		stage: String = "") -> String:
 	var name: String = PLRepository.shared().competition_name(competition_id)
-	var text := "%s  ·  %s" % [name, MatchBilling.matchday_label(matchday)]
-	if LeagueCup.is_cup(competition_id):
-		text = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition_id, stage)]
+	var parts := PackedStringArray()
+	var round := MatchBilling.matchday_label(matchday)
 	if LeagueUefa.is_continental(competition_id):
-		text = "UEFA NIGHT  ·  %s  ·  %s" % [name, LeagueEurope.badge(stage)]
-	return text
+		parts.append("UEFA NIGHT")
+		round = LeagueEurope.badge(stage)
+	elif LeagueCup.is_cup(competition_id):
+		round = LeagueCupView.stage_name(competition_id, stage)
+	parts.append(name)
+	parts.append(round)
+	var shown := PackedStringArray()
+	for part in parts:
+		var text := str(part).strip_edges()
+		if text != "":
+			shown.append(text)
+	return "  ·  ".join(shown)
 
 
 static func distinct_competitions(fixtures: Array) -> int:

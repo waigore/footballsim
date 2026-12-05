@@ -2,11 +2,8 @@ class_name LeagueSaveSchema
 extends RefCounted
 
 
-
 static func table_exists(name: String) -> bool:
-	var row := PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name])
-	return not row.is_empty()
+	return PLDatabase.table_exists(name)
 
 
 static func active_from_disk() -> Array:

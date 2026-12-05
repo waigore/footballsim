@@ -113,7 +113,7 @@ def re_strip_fence(text: str) -> str:
 
 def _chat(
     messages: list[dict[str, Any]],
-    timeout: float = 45.0,
+    timeout: float = 90.0,
     *,
     max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> str:
@@ -145,20 +145,35 @@ def _chat(
         ) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    try:
-        raw = _post(body)
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        if exc.code == 400 and (
-            "reasoning" in detail
-            or "thinking" in detail
-            or "enable_thinking" in detail
-        ):
-            payload.pop("reasoning", None)
-            payload.pop("enable_thinking", None)
-            raw = _post(json.dumps(payload).encode("utf-8"))
-        else:
+    attempts = 3
+    raw: dict[str, Any] | None = None
+    last_err: BaseException | None = None
+    for attempt in range(attempts):
+        try:
+            raw = _post(body)
+            break
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            if exc.code == 400 and (
+                "reasoning" in detail
+                or "thinking" in detail
+                or "enable_thinking" in detail
+            ):
+                payload.pop("reasoning", None)
+                payload.pop("enable_thinking", None)
+                body = json.dumps(payload).encode("utf-8")
+                raw = _post(body)
+                break
             raise RuntimeError(f"VLM HTTP {exc.code}: {detail}") from exc
+        except (TimeoutError, urllib.error.URLError, OSError) as exc:
+            last_err = exc
+            if attempt + 1 >= attempts:
+                raise RuntimeError(
+                    f"VLM transport failed after {attempts} attempts: {exc}"
+                ) from exc
+            time.sleep(1.5 * (attempt + 1))
+    if raw is None:
+        raise RuntimeError(f"VLM transport failed: {last_err}")
 
     choices = raw.get("choices") or []
     if not choices:

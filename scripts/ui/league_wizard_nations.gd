@@ -86,9 +86,13 @@ static func floors_of(view: Dictionary) -> Dictionary:
 
 
 static func uefa_ready(floors: Dictionary) -> bool:
-	if not LeagueEurope.available():
+	return region_continental_ready(floors, "europe")
+
+
+static func region_continental_ready(floors: Dictionary, region_id: String) -> bool:
+	if region_id == "europe" and not LeagueEurope.available():
 		return false
-	for country in LeagueRegions.countries_in("europe"):
+	for country in LeagueRegions.countries_in(region_id):
 		if str(floors.get(country, LeagueFloors.OFF)) != LeagueFloors.OFF:
 			return true
 	return false
@@ -119,14 +123,15 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 			y += pitch
 		var continental: Dictionary = group.get("continental", {})
 		if not continental.is_empty():
-			items.append(_continental(view, floors, continental, x, y, room, toggle_h))
+			items.append(_continental(view, floors, continental, str(group.get("id", "")),
+				x, y, room, toggle_h))
 			y += pitch
 		y += BLOCK_GAP
 	return {"items": items, "y": y}
 
 
 static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
-		inset: float, list: FloorList) -> Dictionary:
+		inset: float) -> Dictionary:
 	var nation := str(view.get("floor_open", ""))
 	if nation == "":
 		return {}
@@ -143,18 +148,11 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
 				chosen = i
 	if anchor.size.y <= 0.0 or options.is_empty():
 		return {}
-	var probe := FloorList.new()
-	probe.touch = touch
-	probe.set_options(labels_of(options), chosen, ids_of(options))
-	var panel := probe.window(anchor, vp, fold_for(vp, inset))
-	if list != null:
-		list.touch = touch
-		list.set_options(labels_of(options), chosen, ids_of(options))
-		list.settle(panel.get("rect", Rect2()))
-	probe.free()
+	var panel := FloorListMetrics.place_for(anchor, vp, fold_for(vp, inset), options.size(), touch)
 	return {"id": "wlist:" + nation, "kind": "floor_list", "label": "", "overlay": true,
 		"pinned": true, "anchor": anchor, "options": options, "touch": touch,
-		"rect": panel.get("rect", Rect2()), "nation": nation, "chosen": chosen}
+		"labels": labels_of(options), "ids": ids_of(options), "rect": panel,
+		"nation": nation, "chosen": chosen}
 
 
 static func fold_for(vp: Vector2, inset: float) -> float:
@@ -228,10 +226,14 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 
 
 static func _continental(view: Dictionary, floors: Dictionary, continental: Dictionary,
-		x: float, y: float, room: float, toggle_h: float) -> Dictionary:
-	var live := uefa_ready(floors)
-	return {"id": "wuefa", "kind": "continental",
+		region_id: String, x: float, y: float, room: float, toggle_h: float) -> Dictionary:
+	var live := region_continental_ready(floors, region_id)
+	var key := "conmebol" if region_id == "south_america" else "uefa"
+	var id := "wconmebol" if region_id == "south_america" else "wuefa"
+	var reason := "NEEDS A SOUTH AMERICAN NATION" if key == "conmebol" \
+		else "NEEDS A EUROPEAN NATION"
+	return {"id": id, "kind": "continental", "region": region_id,
 		"label": str(continental.get("label", "")), "sub": str(continental.get("adds", "")),
 		"rect": Rect2(x, y, room, toggle_h),
-		"selected": live and bool(view.get("uefa", false)), "disabled": not live,
-		"reason": "" if live else "NEEDS A EUROPEAN NATION"}
+		"selected": live and bool(view.get(key, false)), "disabled": not live,
+		"reason": "" if live else reason}
