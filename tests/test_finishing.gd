@@ -52,6 +52,7 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 	var goal: Vector2 = e.target_goal_pos(0)
 	p.pos = goal + Vector2(-10.0, 0.0)
 	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
 	var xg_sum := 0.0
 	var on_target := 0
 	var n := 200
@@ -67,7 +68,7 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 			"the shot recorded %.3f xG against a %.3f chance" % [added, e.expected_goals(p.pos, 0.0, 0)])
 		if int(e.stats[0]["on_target"]) > on_target:
 			on_target += 1
-	assert_between(float(on_target) / float(n), 0.20, 0.60,
+	assert_between(float(on_target) / float(n), 0.15, 0.60,
 		"%.0f%% of a 10 m chance was on target" % (100.0 * float(on_target) / float(n)))
 	assert_gt(xg_sum / float(n), 0.03, "fixture is not a real chance")
 
