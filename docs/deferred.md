@@ -34,6 +34,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Day-by-day clock; `ADVANCE TO DATE` | `league_calendar_view.gd`; #1101, #1168 |
 | Ball out of play: coast 3 m, locked restarts | out module; DR-20261205-02 |
 | Today's Fixtures competition + `FOLLOWED` chips | `LeagueHubFilters`; DR-20261205-03 |
+| Live sub-stats: locked blends, close/long gate, specialist xG | `LiveAttrs`, `AttrLiveConstraints`; DR-20261205-04 |
 
 ## Remaining gaps (impact order)
 
