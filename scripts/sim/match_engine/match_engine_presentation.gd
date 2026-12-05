@@ -2,7 +2,15 @@ extends "res://scripts/sim/match_engine/match_engine_separation.gd"
 
 
 func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
-		indirect: bool = false) -> void:
+		indirect: bool = false, _out_facts: Dictionary = {}) -> void:
+	pass
+
+
+func _lock_ball_out() -> bool:
+	return false
+
+
+func _lock_out(_sig: Dictionary, _defender: int = -1) -> void:
 	pass
 
 

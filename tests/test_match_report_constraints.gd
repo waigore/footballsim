@@ -868,21 +868,22 @@ func test_penalty_goals_carry_no_assist_and_never_share_a_scorer() -> void:
 	var xi := _xi()
 	for seed in range(1, SEEDS + 1):
 		var events := MatchEvents.side(seed, "fuzz-MCI-BUR", "ENG-MCI1", xi, 6)
-		var scorers := {}
 		for e in events:
-			if str(e["kind"]) != "goal":
-				continue
-			scorers[int(e["minute"])] = str(e["player_id"])
-			if bool(e.get("penalty", false)):
+			if str(e["kind"]) == "goal" and bool(e.get("penalty", false)):
 				assert_false(e.has("assist_id"), "a penalty carried an assist at seed %d" % seed)
-		for e in events:
 			if str(e["kind"]) != "assist":
 				continue
 			var minute := int(e["minute"])
-			assert_true(scorers.has(minute), "an assist had no goal at seed %d" % seed)
-			if scorers.has(minute):
-				assert_ne(str(e["player_id"]), str(scorers[minute]),
-					"an assist scored the goal at seed %d" % seed)
+			var matched := false
+			for goal in events:
+				if str(goal["kind"]) != "goal" or int(goal["minute"]) != minute:
+					continue
+				if str(goal.get("assist_id", "")) != str(e["player_id"]):
+					continue
+				matched = true
+				assert_ne(str(e["player_id"]), str(goal["player_id"]),
+					"an assist scored its own goal at seed %d" % seed)
+			assert_true(matched, "an assist had no goal at seed %d" % seed)
 
 
 func test_events_name_the_selection_and_sit_in_the_window() -> void:

@@ -40,12 +40,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_sixteen_predicates() -> void:
+func test_the_registry_reads_twenty_one_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 16, "the registry should hold sixteen predicates")
-	assert_eq(int(counts["checked"]), 16, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 21, "the registry should hold twenty-one predicates")
+	assert_eq(int(counts["checked"]), 21, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 16, "sixteen predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 21, "twenty-one predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -342,6 +342,111 @@ func test_possession_kept_by_the_wrong_side_trips_the_restart_fact() -> void:
 				"last_touch": -1}, "possession_team": 0}])
 	assert_true(_ids(report).has(MatchPhaseConstraints.ID_RESTART),
 		"a restart to side 1 with possession on side 0 was not caught")
+
+
+func test_the_out_oracle_faults_a_touch_after_the_crossing() -> void:
+	var eng := _engine(7120)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	MatchPhaseConstraints.clear()
+	eng.ball.last_touch_id += 1
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_OUT),
+		"a touch after the ball went out slipped")
+
+
+func test_the_out_oracle_faults_a_claim_while_out() -> void:
+	var eng := _engine(7121)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	MatchPhaseConstraints.clear()
+	eng.ball.owner_id = int(eng.players[0].id)
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_OUT),
+		"a claim while the ball was out slipped")
+
+
+func test_the_coast_oracle_faults_a_runoff_past_three_metres() -> void:
+	var eng := _engine(7122)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	MatchPhaseConstraints.clear()
+	eng.ball.pos.y = -3.2
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_COAST),
+		"a run-off past 3 m slipped")
+
+
+func test_a_clean_coast_is_silent() -> void:
+	var eng := _engine(7123)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.vel = Vector2(0.0, -1.0)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_OUT),
+		"a clean coast reported %s" % JSON.stringify(_ids(report)))
+	assert_false(_ids(report).has(MatchPhaseConstraints.ID_COAST),
+		"a clean coast reported %s" % JSON.stringify(_ids(report)))
+
+
+func test_the_restart_oracle_faults_a_mid_coast_snap() -> void:
+	var eng := _engine(7124)
+	var facts := _out_facts("throw_in", 1, 0, Vector2(30.0, 0.0), 0.0, 0.5, 5.0)
+	eng.ball.last_touch_team = 0
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), -1.0, false, facts)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SNAP),
+		"a restart snapped mid-coast")
+
+
+func test_the_restart_oracle_faults_a_wrong_out_kind() -> void:
+	var eng := _engine(7125)
+	var facts := _out_facts("goal_kick", 1, 0, Vector2(eng.L, 10.0), eng.L, 3.0, 0.0)
+	facts["defender"] = 1
+	eng.ball.last_touch_team = 0
+	eng._start_restart("corner", 0, Vector2(eng.L, 0.0), -1.0, false, facts)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_OUT_KIND),
+		"a goal-line exit with the wrong restart kind slipped")
+
+
+func test_the_restart_oracle_faults_a_spot_off_the_crossed_line() -> void:
+	var eng := _engine(7126)
+	var facts := _out_facts("corner", 0, 1, Vector2(eng.L, 10.0), eng.L, 3.0, 0.0)
+	facts["defender"] = 1
+	eng.ball.last_touch_team = 1
+	eng._start_restart("corner", 0, Vector2(eng.L, 60.0), -1.0, false, facts)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SPOT),
+		"a corner on the wrong flag slipped")
+
+
+func test_a_clean_out_restart_is_silent() -> void:
+	var eng := _engine(7127)
+	var facts := _out_facts("throw_in", 1, 0, Vector2(30.0, 0.0), 0.0, 2.5, 0.04)
+	eng.ball.last_touch_team = 0
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), -1.0, false, facts)
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_KIND),
+		"a clean out restart reported %s" % JSON.stringify(_breach_ids()))
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SNAP),
+		"a clean out restart snapped early")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SPOT),
+		"a clean out restart moved its spot")
+
+
+func _out_facts(kind: String, team: int, last_touch: int, cross: Vector2,
+		side: float, distance: float, speed: float) -> Dictionary:
+	var goal_line: bool = kind != "throw_in"
+	return {"line": "goal_line" if goal_line else "touchline",
+		"axis": "x" if goal_line else "y",
+		"side": side, "cross": cross, "kind": kind, "team": team, "defender": -1,
+		"last_touch": last_touch, "possession": team, "loose": false,
+		"distance": distance, "speed": speed, "spot": Vector2.ZERO}
 
 
 func test_the_oracle_stays_off_unless_enabled() -> void:
