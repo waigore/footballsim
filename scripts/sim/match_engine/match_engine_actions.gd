@@ -1,6 +1,14 @@
 extends "res://scripts/sim/match_engine/match_engine_duels.gd"
 
 
+const PARRY_WIDE := 0.85
+
+
+static func parry_away(attack_dir: int, ball_y: float, field_width: float) -> Vector2:
+	var wide: float = -1.0 if ball_y < field_width * 0.5 else 1.0
+	return Vector2(float(attack_dir), PARRY_WIDE * wide).normalized()
+
+
 func _try_control(p, d: float) -> void:
 	var speed = ball.vel.length()
 	var q = Attrs.first_touch_quality(p)
@@ -101,7 +109,7 @@ func _gk_claim(gk, d: float) -> void:
 		gk.action_t = 0.8
 		gk.state = "gk_hold"
 	else:
-		var away = Vector2(attacking_dir(gk.team), 0.85 * (1.0 if ball.pos.y < W * 0.5 else -1.0)).normalized()
+		var away = parry_away(attacking_dir(gk.team), ball.pos.y, W)
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
 		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
 		ball.vz = 1.6

@@ -21,11 +21,11 @@ var _rest_ok := 0
 var _rest_total := 0
 var _runner_ticks := 0
 var _run_commits := 0
+var _run_passes := 0
 var _support_ok := 0
 var _ahead_ok := 0
 var _open_total := 0
-var _seen_runs := {}
-var _pass_after := {}
+var _active_runs := {}
 
 
 func reset() -> void:
@@ -39,11 +39,11 @@ func reset() -> void:
 	_rest_total = 0
 	_runner_ticks = 0
 	_run_commits = 0
+	_run_passes = 0
 	_support_ok = 0
 	_ahead_ok = 0
 	_open_total = 0
-	_seen_runs = {}
-	_pass_after = {}
+	_active_runs = {}
 
 
 func sample(engine: MatchEngine) -> void:
@@ -88,13 +88,13 @@ func _sample_ip(engine: MatchEngine, t: int) -> void:
 	for p in engine.players:
 		if p.team != t or p.is_gk or p.sent_off:
 			continue
-		if str(p.run_kind) in PROACTIVE and engine.clock < p.run_until:
+		var kind := str(p.run_kind)
+		if kind in PROACTIVE and engine.clock < p.run_until:
 			active += 1
-			if not _seen_runs.has(int(p.id)):
-				_seen_runs[int(p.id)] = engine.clock
-				_run_commits += 1
-			else:
-				_pass_after[int(p.id)] = engine.clock
+			_touch_run(engine, p)
+		elif kind == "receive" and _active_runs.has(int(p.id)):
+			_receive_run(engine, p)
+	_prune_runs(engine)
 	if active > 0:
 		_runner_ticks += 1
 	if ball_depth > engine.L * 0.66:
@@ -112,6 +112,35 @@ func _sample_ip(engine: MatchEngine, t: int) -> void:
 		_support_ok += 1
 	if _has_ahead(engine, t, carrier):
 		_ahead_ok += 1
+
+
+func _touch_run(engine: MatchEngine, p: Variant) -> void:
+	var id := int(p.id)
+	if _active_runs.has(id):
+		return
+	_active_runs[id] = engine.clock
+	_run_commits += 1
+
+
+func _receive_run(engine: MatchEngine, p: Variant) -> void:
+	var id := int(p.id)
+	var started: float = float(_active_runs[id])
+	_active_runs.erase(id)
+	if engine.clock - started <= 3.0:
+		_run_passes += 1
+
+
+func _prune_runs(engine: MatchEngine) -> void:
+	for raw_id in _active_runs.keys():
+		var id := int(raw_id)
+		var p = engine.by_id.get(id, null)
+		if p == null or p.sent_off:
+			_active_runs.erase(id)
+			continue
+		var kind := str(p.run_kind)
+		if kind in PROACTIVE and engine.clock < p.run_until:
+			continue
+		_active_runs.erase(id)
 
 
 func _has_support(engine: MatchEngine, t: int, carrier: Variant) -> bool:
@@ -153,10 +182,6 @@ func summary(hard_ok: bool) -> Dictionary:
 	var oop := maxf(1.0, float(_oop_samples))
 	var open := maxf(1.0, float(_open_total))
 	var minutes: float = float(_ticks) * (1.0 / 60.0) / 60.0
-	var run_passes := 0
-	for key in _seen_runs:
-		if _pass_after.has(key) and float(_pass_after[key]) - float(_seen_runs[key]) <= 3.0:
-			run_passes += 1
 	return {
 		"hard_ok": hard_ok,
 		"width_oop_avg": _width_sum / oop,
@@ -165,7 +190,7 @@ func summary(hard_ok: bool) -> Dictionary:
 		"rest_defence_share": float(_rest_ok) / maxf(1.0, float(_rest_total)),
 		"active_runner_share": float(_runner_ticks) / maxf(1.0, float(_ticks)),
 		"runs_per_10min": float(_run_commits) / maxf(0.001, minutes) * 10.0,
-		"run_to_pass": float(run_passes) / maxf(1.0, float(_run_commits)),
+		"run_to_pass": float(_run_passes) / maxf(1.0, float(_run_commits)),
 		"support_share": float(_support_ok) / open,
 		"ahead_share": float(_ahead_ok) / open,
 	}

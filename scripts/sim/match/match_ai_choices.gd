@@ -76,6 +76,14 @@ func decide(p) -> void:
 			return
 	if _try_long_shot(p, dist, pressure, angle):
 		return
+	var break_pt: Variant = _recycle_break(p, pressure, style)
+	if break_pt != null:
+		var target: Vector2 = break_pt
+		if e.verbose:
+			e._vlog("  decide-break %s away from pressure %.2f" % [p.name, pressure])
+		_remember_pass(p)
+		e.pass_ball(p, target, false, null, "pass")
+		return
 	var best = _best_pass(p, style)
 	var drib_score: float = _dribble_score(p, dist, pressure, style, own_third)
 	var clear_score: float = _clear_score(p, pressure, own_third)
@@ -101,7 +109,9 @@ func _due(p) -> bool:
 		return false
 	var pressure: float = e.pressure_on(p)
 	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	decide_cd[p.id] = e.clock + ((0.30 if deep_attack else 0.55) + pressure * 0.12 + e.rng.randf_range(0.0, 0.12))
+	var base: float = 0.30 if deep_attack else 0.55
+	base *= 1.0 - clampf(pressure, 0.0, 1.5) * 0.18
+	decide_cd[p.id] = e.clock + base + e.rng.randf_range(0.0, 0.12)
 	return true
 
 func _shot_skill(p: Variant, dist: float) -> float:
@@ -157,6 +167,42 @@ func _try_long_shot(p, dist: float, pressure: float, angle: float) -> bool:
 	return false
 
 
+func _recycle_break(p: Variant, pressure: float, style: Dictionary) -> Variant:
+	if pressure < 1.0:
+		return null
+	var chain: Array = pass_chain[p.team]
+	if chain.size() < 2:
+		return null
+	if not chain.has(int(p.id)):
+		return null
+	var best = null
+	var best_score := 0.0
+	for q in e.teammates_of(p):
+		if q.id == p.id or q.is_gk:
+			continue
+		var d: float = p.pos.distance_to(q.pos)
+		if d < 6.0 or d > 34.0:
+			continue
+		var open: float = minf(10.0, e.nearest_opponent_dist(q.pos, p.team))
+		if open < open_min_for_break(pressure):
+			continue
+		var lane: float = pq.lane_risk(p.pos, q.pos, p.team)
+		var forward: float = e.attacking_x(p.team, q.pos) - e.attacking_x(p.team, p.pos)
+		var score: float = open * 0.30 - lane * 1.6 + clampf(forward, -10.0, 10.0) * 0.04
+		score += Attrs.escape_skill(p) * 0.35
+		score += (1.0 - float(style.get("directness", 0.5))) * 0.10
+		if score > best_score:
+			best_score = score
+			best = q
+	if best == null or best_score < 0.55:
+		return null
+	return best.pos + best.vel * 0.25
+
+
+static func open_min_for_break(pressure: float) -> float:
+	return clampf(2.5 + pressure * 1.5, 2.5, 5.5)
+
+
 func _best_pass(p, style: Dictionary) -> Dictionary:
 	var best = null
 	var best_s := -1e9
@@ -172,7 +218,7 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 			continue
 
 
-		if e.would_be_offside(q) and e.rng.randf() < 0.55 + float(p.attr["pas"]) * 0.004:
+		if e.would_be_offside(q) and e.rng.randf() < 0.55 + Attrs.dribble_decision(p) * 0.40:
 			continue
 		var flight: float = d / 14.0
 		var lead: Vector2 = q.vel * clampf(flight, 0.15, 1.1)
@@ -250,7 +296,8 @@ func _run_lead(q: Variant, flight: float) -> Variant:
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)
-	var score: float = (p.attr["dri"] / 100.0) * 1.18 + minf(space, 14.0) * 0.10 - pressure * 0.45
+	var score: float = Attrs.dribble_decision(p) * 1.18 + minf(space, 14.0) * 0.10 - pressure * 0.45
+	score += Attrs.escape_skill(p) * clampf(pressure - 0.5, 0.0, 1.5) * 0.45
 	score += _urgency(p.team) * 0.55
 	if dist < 16.0:
 		score -= 0.45

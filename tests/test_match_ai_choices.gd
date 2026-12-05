@@ -269,6 +269,23 @@ func test_the_keeper_dives_at_a_shot_heading_for_his_goal() -> void:
 		"the dive did not reach across his goal line")
 
 
+func test_the_keeper_dives_across_his_goal_line_after_the_teams_swap_ends() -> void:
+	var eng := _shape_scene(62)
+	for t in range(2):
+		eng.teams[t]["dir"] *= -1
+	var gk = _keeper(eng, 0)
+	assert_not_null(gk, "the fixture has no keeper")
+	_park_the_attack(eng)
+	var own: Vector2 = eng.own_goal_pos(0)
+	var attack_dir: int = eng.attacking_dir(0)
+	eng.ball.pos = own + Vector2(20.0 * float(attack_dir), 0.0)
+	eng.ball.vel = Vector2(20.0 * -float(attack_dir), 0.0)
+	eng.brain._update_shapes()
+	assert_eq(gk.state, "gk_dive", "the keeper stood still after the ends swapped")
+	assert_almost_eq(gk.target.x, own.x + 0.55 * float(attack_dir), 0.001,
+		"the dive reached the wrong side of the goal line after the ends swapped")
+
+
 func test_the_keeper_holds_his_line_until_his_reaction_expires() -> void:
 	var eng := _shape_scene(64)
 	var gk = _keeper(eng, 0)
