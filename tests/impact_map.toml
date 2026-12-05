@@ -258,7 +258,6 @@ suites = [
   "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_advance_date.gd",
-  "test_season_advance_fuzz.gd",
 ]
 
 # The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and

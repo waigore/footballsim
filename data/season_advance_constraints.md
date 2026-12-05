@@ -33,6 +33,6 @@ python tools/check_season_advance_constraints.py --alloy tools/formal/season_adv
 
 - Registry: `data/season_advance_constraints.json`; mirror: this page.
 - Tier A: `SeasonAdvanceConstraints.scan` against the live save and a run context.
-- Tier B: `tests/test_season_advance_fuzz.gd` (seeded targets).
+- Tier B: `tests/test_league_advance_date.gd` (seeded targets).
 - Tier C: `tools/formal/season_advance/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.
