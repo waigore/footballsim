@@ -14,7 +14,7 @@ static func _place(vp: Vector2, touch: bool, left: float, right: float) -> Dicti
 	if vp.x > 0.0:
 		return LeagueReportCompact.grid(vp, touch)
 	return {"cols": 1, "w": maxf(right - left, 0.0), "x": [left],
-		"h": UiChrome.tap_h(LeagueReportCompact.COMPACT_H, touch), "gap": 0.0}
+		"h": LeagueReportCompact.row_h(touch), "gap": 0.0}
 
 
 static func layout(plan: Array, interest: Dictionary, left: float, right: float,

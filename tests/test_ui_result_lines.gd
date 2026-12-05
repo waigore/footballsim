@@ -299,9 +299,8 @@ func test_a_pending_calendar_day_shares_one_name_band() -> void:
 	var second := cards[1] as ResultCard
 	assert_almost_eq((first._home as Label).position.x, (second._home as Label).position.x,
 		0.01, "the pending home names do not share an edge")
-	assert_almost_eq((first._away as Label).position.x + (first._away as Label).size.x,
-		(second._away as Label).position.x + (second._away as Label).size.x, 0.01,
-		"the pending away names do not share an edge")
+	assert_almost_eq(_glyph_right(first._away as Label), _glyph_right(second._away as Label),
+		0.01, "the pending away names do not share a painted right edge")
 
 
 func test_a_calendar_played_card_keeps_the_pending_bands() -> void:
@@ -334,6 +333,12 @@ func _visible_lines(card: ResultCard) -> Array:
 		if (node as Control).visible:
 			out.append(node)
 	return out
+
+
+func _glyph_right(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	return label.position.x + font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 func test_a_forfeit_result_card_names_the_forfeit() -> void:
 	var fx := _fixture(true)

@@ -1,8 +1,8 @@
 class_name PlanCompactCard
 extends Panel
 
-const NAME_SIZE := 13
-const SCORE_SIZE := 13
+const NAME_SIZE := LeagueReportCompact.NAME_SIZE
+const SCORE_SIZE := LeagueReportCompact.NAME_SIZE
 const KICK_SIZE := LeaguePlanRows.STATUS_SIZE
 
 var _home_club := ""
@@ -39,22 +39,23 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0) -> void:
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
 	var bold := UiTheme.bold()
+	var name_px := LeagueReportCompact.name_px()
 	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold, lead, trail)
-	var base: float = size.y * 0.5 + 4.0 if size.y > 0.0 else 0.0
+	var base: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
 	_show_status(fx, base)
 	_home.text = str((place["home"] as Dictionary)["text"])
-	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), NAME_SIZE,
+	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), name_px,
 		float((place["home"] as Dictionary)["w"]))
 	_home.visible = true
 	_away.text = str((place["away"] as Dictionary)["text"])
-	var away_w: float = InterestNames.width(bold, _away.text, NAME_SIZE)
-	LeafText.place(_away, Vector2(float((place["away"] as Dictionary)["right"]) - away_w, base),
-		NAME_SIZE, away_w + 2.0)
+	LeafText.place_right(_away, Vector2(float((place["away"] as Dictionary)["right"]), base),
+		name_px)
 	_away.visible = true
 	_score.text = str((place["score"] as Dictionary)["text"])
-	var score_w: float = InterestNames.width(bold, _score.text, SCORE_SIZE)
+	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		name_px).x
 	LeafText.place(_score, Vector2(float((place["score"] as Dictionary)["x"]) - score_w * 0.5,
-		base), SCORE_SIZE, score_w + 4.0)
+		base), name_px, score_w + 4.0)
 	_score.visible = true
 
 
