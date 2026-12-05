@@ -2,21 +2,21 @@ class_name LeagueSeasonBoot
 extends RefCounted
 
 
-static func create(name: String, calendar_mode: String, advance_mode: String, seed: int = 0,
+static func create(name: String, calendar_mode: String, seed: int = 0,
 		competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeason:
-	var job := begin_create(name, calendar_mode, advance_mode, seed, competitions, cups,
+	var job := begin_create(name, calendar_mode, seed, competitions, cups,
 		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeason
 
 
-static func begin_create(name: String, calendar_mode: String, advance_mode: String,
+static func begin_create(name: String, calendar_mode: String,
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueBusyJob:
 	var ctx := {
-		"name": name, "calendar_mode": calendar_mode, "advance_mode": advance_mode,
+		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
 		"season_start": season_start,
@@ -29,9 +29,7 @@ static func begin_create(name: String, calendar_mode: String, advance_mode: Stri
 
 static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var calendar_mode := str(ctx["calendar_mode"])
-	var advance_mode := str(ctx["advance_mode"])
 	ctx["saved_mode"] = calendar_mode if LeagueRules.CALENDAR_MODES.has(calendar_mode) else "generated"
-	ctx["saved_advance"] = advance_mode if LeagueRules.ADVANCE_MODES.has(advance_mode) else "fixture_days"
 	var seed := int(ctx["seed"])
 	if seed == 0:
 		seed = int(Time.get_unix_time_from_system()) % 1000000
@@ -53,7 +51,7 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 
 
 static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
-	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), str(ctx["saved_advance"]), cid)
+	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), cid)
 	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid)
@@ -240,7 +238,9 @@ static func open(slug: String) -> LeagueSeason:
 	season.record.interest.force_watch()
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
-	season.roll_clock()
+	if save.status() != "complete" and season.record.fixtures.unplayed() == 0:
+		save.set_status("complete")
+		SeasonSettle.apply(season)
 	FixtureScheduler.apply(save)
 	LeagueSeason.active = season
 	return season

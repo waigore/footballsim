@@ -57,7 +57,7 @@ func _phone() -> void:
 
 
 func _league() -> void:
-	var season := LeagueSeason.create("Club Names", "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create("Club Names", "generated", SEED)
 	if season == null:
 		print("SKIP league (no season)")
 		return

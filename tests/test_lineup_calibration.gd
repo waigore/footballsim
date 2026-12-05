@@ -22,7 +22,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("_lineup_calibration", "generated", "fixture_days", SEED,
+	season = LeagueSeason.create("_lineup_calibration", "generated", SEED,
 		[COMP], false)
 	assert_not_null(season, "the lineup calibration season was not created")
 

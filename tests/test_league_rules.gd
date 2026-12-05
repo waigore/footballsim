@@ -54,15 +54,12 @@ func test_normalising_a_partial_row_keeps_the_template() -> void:
 	assert_eq(str(rules["season_start"]), "2027-08-14", "the window override did not take")
 	assert_almost_eq(float(rules["weekend_bias"]), 0.9, 0.001, "the weekend bias did not take")
 	assert_eq(int(rules["relegation_places"]), 3, "a missing field lost its default")
-	assert_eq(str(rules["advance_mode"]), "fixture_days", "a missing policy lost its default")
 
 func test_setup_choices_are_validated() -> void:
-	var r := LeagueRules.defaults("real", "every_day")
+	var r := LeagueRules.defaults("real")
 	assert_eq(str(r["calendar_mode"]), "real", "a real setup was dropped")
-	assert_eq(str(r["advance_mode"]), "every_day", "an every-day setup was dropped")
-	var bad := LeagueRules.defaults("nonsense", "nonsense")
+	var bad := LeagueRules.defaults("nonsense")
 	assert_eq(str(bad["calendar_mode"]), "generated", "a bad calendar mode was kept")
-	assert_eq(str(bad["advance_mode"]), "fixture_days", "a bad advance mode was kept")
 
 
 func _xi() -> Array:
@@ -492,7 +489,6 @@ func test_a_single_row_rules_table_is_lifted_per_competition() -> void:
 	assert_false(columns.has("id"), "the legacy id column survived the migration")
 	var lifted := LeagueRules.read("LL")
 	assert_eq(int(lifted["midweek_matchdays"]), 4, "the save's own rule row was not copied")
-	assert_eq(str(lifted["advance_mode"]), "every_day", "the saved clock policy was not copied")
 	assert_eq(str(lifted["calendar_mode"]), "real", "the saved calendar mode was not copied")
 	assert_eq(PLDatabase.rows("SELECT * FROM league_rules;").size(), 1,
 		"the migration invented a second competition")

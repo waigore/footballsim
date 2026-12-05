@@ -1,0 +1,216 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_advance_date_1102")
+var CACHE_DIR := TestScratch.dir("cache_advance_date_1102")
+const SEED := 1102
+
+var pristine := ""
+var opened: Array = []
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("Advance Date", "generated", SEED)
+	assert_not_null(built, "the advance-date pristine was not created")
+	pristine = "pristine.sqlite"
+	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
+	built.close()
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	pristine = ""
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _view(extra: Dictionary = {}) -> Dictionary:
+	var view := {"month": "2026-08", "day": "2026-08-15", "touch": false, "filters": [],
+		"days": {}, "day_fixtures": [], "interests": [], "can_advance": false,
+		"advance_target": "", "advance_notice": ""}
+	view.merge(extra, true)
+	return view
+
+
+func _item(items: Array, id: String) -> Dictionary:
+	for item in items:
+		if str(item.get("id", "")) == id:
+			return item
+	return {}
+
+
+func test_a_run_lands_on_the_target_and_leaves_that_day_unplayed() -> void:
+	var season := _fresh("land_on_target")
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 12)
+	var job := LeagueSeasonAdvance.to_date(season, target)
+	var result: Dictionary = job.run_to_end()
+	assert_eq(str(season.save.current_date()), target, "the run did not land on the target")
+	assert_false(bool(result.get("complete", true)), "a mid-season run reported complete")
+	var target_rows := season.record.fixtures.on(target)
+	for fx in target_rows:
+		assert_eq(str(fx["status"]), "pending", "the run played a fixture on the target day")
+	for fx in season.record.fixtures.all():
+		if str(fx["kickoff"]) < target:
+			assert_eq(str(fx["status"]), "played",
+				"a fixture before the target was left unplayed")
+
+
+func test_a_run_force_autos_a_watched_club_and_keeps_the_flag() -> void:
+	var season := _fresh("force_auto")
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 20)
+	var held := ""
+	for fx in season.record.fixtures.all():
+		if str(fx["kickoff"]) > str(season.save.current_date()) \
+				and str(fx["kickoff"]) < target and str(fx["status"]) != "played":
+			held = str(fx["id"])
+			break
+	assert_true(held != "", "the fixture window holds no game to watch")
+	assert_true(season.set_watch(held, true), "the save did not take the watch flag")
+	var interests: Array = season.record.interest.interests()
+	LeagueSeasonAdvance.to_date(season, target).run_to_end()
+	var watched := season.record.fixtures.one(held)
+	assert_eq(str(watched["status"]), "played", "the force-Auto run skipped a watched game")
+	assert_eq(int(watched["watched"]), 1, "the run cleared the fixture's Watch flag")
+	assert_eq(season.record.interest.interests(), interests,
+		"the run changed the interest shortlist")
+
+
+func test_a_run_that_empties_the_season_reports_complete() -> void:
+	var season := _fresh("season_complete")
+	var target := _drain_except_today(season)
+	var result: Dictionary = LeagueSeasonAdvance.to_date(season, target).run_to_end()
+	assert_true(bool(result.get("complete", false)), "the run did not close the drained season")
+	assert_eq(str(season.save.status()), "complete", "the save did not close")
+	assert_eq(season.record.fixtures.unplayed(), 0, "the run left fixtures unplayed")
+
+
+func test_can_advance_only_for_a_future_day_with_games_left() -> void:
+	var season := _fresh("can_advance")
+	var screen: FakeCalendarScreen = _fake(season)
+	var current := str(season.save.current_date())
+	screen.state.day = current
+	assert_false(LeagueCalendarViewBuilder.can_advance(screen, season.state(), season),
+		"today offered Advance to date")
+	screen.state.day = FixtureCalendar.add_days(current, 3)
+	assert_true(LeagueCalendarViewBuilder.can_advance(screen, season.state(), season),
+		"a future day hid Advance to date")
+	var complete := {"status": "complete", "date": current, "played": 380, "total": 380}
+	assert_false(LeagueCalendarViewBuilder.can_advance(screen, complete, season),
+		"a finished season offered Advance to date")
+
+
+func test_the_door_sits_in_the_header_primary_slot_and_shifts_the_month_arrows() -> void:
+	for raw in [Vector2(1600, 900), Vector2(913, 411)]:
+		var vp: Vector2 = raw
+		var touch: bool = vp.y < 500.0
+		var plain := LeagueCalendarView.new().layout(vp, _view({"touch": touch}))
+		assert_true(_item(plain, LeagueBusy.ADVANCE).is_empty(),
+			"a quiet calendar drew the Advance door at %s" % vp)
+		var shown := LeagueCalendarView.new().layout(vp,
+			_view({"touch": touch, "can_advance": true}))
+		var door := _item(shown, LeagueBusy.ADVANCE)
+		assert_false(door.is_empty(), "a future day hid the Advance door at %s" % vp)
+		assert_eq(str(door.get("label", "")), "ADVANCE TO DATE",
+			"the door named another action at %s" % vp)
+		assert_eq(door["rect"], LeagueExtra.primary_rect(vp, 140.0, touch),
+			"the door left the header primary slot at %s" % vp)
+		assert_gte((door["rect"] as Rect2).size.y, UiChrome.TAP_H if touch else 0.0,
+			"the door is under a finger at %s" % vp)
+		var next: Rect2 = _item(shown, "month:1")["rect"]
+		var plain_next: Rect2 = _item(plain, "month:1")["rect"]
+		assert_lt(next.end.x, plain_next.end.x,
+			"the month arrows did not make room for the door at %s" % vp)
+		assert_false(next.intersects(door["rect"] as Rect2),
+			"the month arrows sit on the Advance door at %s" % vp)
+
+
+func test_pressing_the_door_runs_chunked_and_stays_on_the_calendar() -> void:
+	var season := _fresh("ui_press")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	var target := FixtureCalendar.add_days(str(season.save.current_date()), 6)
+	screen.state.month = target.substr(0, 7)
+	LeagueCalendar.open(screen)
+	screen.state.day = target
+	screen.refresh()
+	var door := _item(screen.buttons, LeagueBusy.ADVANCE)
+	assert_false(door.is_empty(), "the calendar did not draw the Advance door")
+	screen.click(LeagueBusy.ADVANCE)
+	assert_true(screen.busy, "the press did not take the busy door")
+	assert_eq(str(screen.busy_door), LeagueBusy.ADVANCE, "another door took the run")
+	var label := str(_item(screen.buttons, LeagueBusy.ADVANCE).get("label", ""))
+	assert_true(label.begins_with("%s ADVANCING" % ChromeRhythm.PENDING),
+		"the busy door did not read ADVANCING: %s" % label)
+	assert_true(label.ends_with(str(screen.advance_days)),
+		"the busy door did not name the day count: %s" % label)
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.busy, "the run never released the busy door")
+	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the run left the calendar")
+	assert_eq(str(screen.state.day), target, "the calendar dropped the target day")
+	assert_eq(str(season.save.current_date()), target, "the clock did not land on the target")
+	assert_true(str(screen.state.advance_notice).contains(FixtureCalendar.day_label(target)),
+		"the calendar lost its result line")
+	screen.queue_free()
+
+
+func test_a_run_that_ends_the_season_opens_the_podium() -> void:
+	var season := _fresh("ui_podium")
+	var target := _drain_except_today(season)
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	screen.state.month = str(season.save.current_date()).substr(0, 7)
+	LeagueCalendar.open(screen)
+	screen.state.day = target
+	screen.state.month = target.substr(0, 7)
+	screen.refresh()
+	screen.click(LeagueBusy.ADVANCE)
+	LeagueBusy.run_to_end(screen)
+	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "a finished run did not open the podium")
+	screen.queue_free()
+
+
+func _drain_except_today(season: LeagueSeason) -> String:
+	var current := str(season.save.current_date())
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+		+ "WHERE kickoff <> ?;", [current])
+	season.record.standings.recompute()
+	return FixtureCalendar.add_days(current, 3)
+
+
+func _fake(season: LeagueSeason) -> FakeCalendarScreen:
+	var out := FakeCalendarScreen.new()
+	out.season = season
+	return out
+
+
+class FakeCalendarScreen:
+	var state := LeagueUiState.new()
+	var season: LeagueSeason = null
+	var touch := false

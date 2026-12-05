@@ -21,7 +21,7 @@ func _initialize() -> void:
 	league.open_wizard()
 	await _shot("league_wizard")
 	league.close()
-	var season := LeagueSeason.create("Evidence Season", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("Evidence Season", "generated", 2026)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()

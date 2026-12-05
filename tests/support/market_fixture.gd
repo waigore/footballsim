@@ -20,7 +20,7 @@ static func open(name: String, seed_value: int = SEED) -> void:
 	TestScratch.clear(_cache_dir)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_%s_pristine" % name, "generated", "fixture_days",
+	var built := LeagueSeason.create("_%s_pristine" % name, "generated",
 		seed_value, ["PL"], false)
 	if built == null:
 		_ready = false

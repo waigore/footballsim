@@ -17,7 +17,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Cup Tied Fuzz", "generated", "fixture_days", SEED,
+	season = LeagueSeason.create("Cup Tied Fuzz", "generated", SEED,
 		["PL"], true, [], true)
 	assert_not_null(season, "the fuzz season was not created: %s" % LeagueSave.last_error)
 	opened.append(season)

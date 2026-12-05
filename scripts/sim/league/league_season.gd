@@ -33,11 +33,11 @@ var market_days := 0
 var market_day := ""
 
 
-static func create(name: String, calendar_mode: String, advance_mode: String, seed: int = 0,
+static func create(name: String, calendar_mode: String, seed: int = 0,
 		competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeason:
-	return LeagueSeasonBoot.create(name, calendar_mode, advance_mode, seed, competitions, cups,
+	return LeagueSeasonBoot.create(name, calendar_mode, seed, competitions, cups,
 		cup_countries, uefa, conmebol, season_start)
 
 
@@ -105,17 +105,6 @@ func suggest() -> Array:
 	return LeaguePlanner.suggest(self)
 
 
-func set_advance_mode(mode: String) -> bool:
-	if save == null:
-		return false
-	var ok := save.set_advance_mode(mode)
-	if ok:
-		rules_by = save.rules_by
-		rules = save.rules
-		state_changed.emit()
-	return ok
-
-
 func advance() -> Dictionary:
 	if save == null or record == null:
 		return {"ok": false}
@@ -175,12 +164,10 @@ func roll_clock() -> void:
 	LeagueClock.move(self, crossed, next)
 
 func _next_date(date: String) -> String:
-	if str(rules.get("advance_mode", "fixture_days")) == "every_day":
-		var d := FixtureCalendar.add_days(date, 1)
-		if d > str(rules.get("season_end", d)) and record.fixtures.unplayed() == 0:
-			return ""
-		return d
-	return record.fixtures.next_date(date)
+	var d := FixtureCalendar.add_days(date, 1)
+	if d > str(rules.get("season_end", d)) and record.fixtures.unplayed() == 0:
+		return ""
+	return d
 
 func matchday_of(date: String) -> int:
 	var rows := record.fixtures.on(date)

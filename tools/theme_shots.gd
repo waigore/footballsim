@@ -43,7 +43,7 @@ func _initialize() -> void:
 	if scene.arena != null:
 		scene.arena.visible = false
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("UI 512 Theme Evidence", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("UI 512 Theme Evidence", "generated", 2026)
 	if season != null:
 		league.show_season(season)
 		await _frames(2)

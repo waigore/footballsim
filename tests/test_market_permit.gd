@@ -37,7 +37,7 @@ func _clean() -> void:
 
 func _fresh(name: String, competitions: Array = ["PL", "CH", "LL", "SA", "BL"]) -> LeagueSeason:
 	var season := MarketSandbox.open_cached(name, SEED, competitions, false, [], false,
-		"fixture_days", true)
+		true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
 	opened.append(season)
 	return season

@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_system_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_system_pristine", "generated", SEED)
 	assert_not_null(built, "the system pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -113,7 +113,7 @@ func test_the_hub_opens_the_system_sheet_and_back_returns() -> void:
 	for item in screen().buttons:
 		if str(item["kind"]) == "row":
 			rows.append(str(item["id"]))
-	assert_eq(rows, ["sys:quick", "sys:save", "sys:load", "sys:menu", "sys:quit", "sys:advance"],
+	assert_eq(rows, ["sys:quick", "sys:save", "sys:load", "sys:menu", "sys:quit"],
 		"the System sheet is missing an action")
 	press_id("back")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")

@@ -126,6 +126,9 @@ static func press(screen, id: String) -> bool:
 		return false
 	if LeagueBusy.busy(screen):
 		return false
+	if id == LeagueBusy.ADVANCE:
+		LeagueSeasonDoors.advance_to_date(screen)
+		return true
 	if LeagueBusy.gated(id):
 		_slow(screen, id)
 		return true

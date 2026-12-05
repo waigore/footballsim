@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_roll_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeason.create("_roll_pristine", "generated", SEED,
 		["PL"], false)
 	assert_not_null(built, "the rollover pristine season was not created")
 	TestSeasonMint.mark_finished(built)

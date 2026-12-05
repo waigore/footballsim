@@ -4,8 +4,8 @@ extends RefCounted
 
 const DEFAULT_DIR := "user://saves"
 const EXT := ".sqlite"
-const SCHEMA_VERSION := 23
-const NEW_SAVE_MESSAGE := "This save predates the transfer market. Start a new league."
+const SCHEMA_VERSION := 24
+const NEW_SAVE_MESSAGE := "This save predates the day-by-day clock. Start a new league."
 
 
 static var dir := DEFAULT_DIR
@@ -85,10 +85,6 @@ func matchday() -> int:
 	return LeagueSaveMeta.matchday(self)
 
 
-func advance_mode() -> String:
-	return LeagueSaveMeta.advance_mode(self)
-
-
 func theme_ready() -> bool:
 	return LeagueSaveMeta.theme_ready(self)
 
@@ -127,17 +123,6 @@ func rules_for(competition_id: String) -> Dictionary:
 		return rules_by[competition_id]
 	return rules
 
-
-func set_advance_mode(value: String) -> bool:
-	var mode := value if LeagueRules.ADVANCE_MODES.has(value) else "fixture_days"
-	var ok := true
-	for cid in actives:
-		var r := rules_for(str(cid)).duplicate(true)
-		r["advance_mode"] = mode
-		ok = LeagueRules.write(str(cid), r) and ok
-		rules_by[str(cid)] = r
-	rules = rules_for(str(actives[0])) if not actives.is_empty() else rules
-	return put_meta("advance_mode", mode) and ok
 
 func reload() -> void:
 	if not ensure_open():

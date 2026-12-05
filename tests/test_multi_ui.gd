@@ -10,7 +10,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Shared World", "generated", "fixture_days", 9101, ["PL", "LL"])
+	season = LeagueSeason.create("Shared World", "generated", 9101, ["PL", "LL"])
 
 func after_all() -> void:
 	if season != null:
@@ -394,20 +394,6 @@ func test_the_wizard_floor_keeps_the_cascade_and_repaints() -> void:
 	assert_eq(screen.state.wizard["competitions"], ["LL", "LL2"],
 		"La Liga 2 did not bring La Liga with it")
 
-func test_the_system_sheet_can_switch_the_advance_mode() -> void:
-	assert_not_null(season, "the shared season was not created")
-
-	if season.save.advance_mode() != "fixture_days":
-		season.set_advance_mode("fixture_days")
-	var screen := FakeSys.new()
-	screen.season = season
-	screen.state.sys = {"status": "", "error": ""}
-	LeagueSystemActions.toggle_advance(screen)
-	assert_eq(season.save.advance_mode(), "every_day", "the clock policy did not switch")
-	assert_true(str(screen.state.sys["status"]).begins_with("ADVANCE:"), "the switch was silent")
-	LeagueSystemActions.toggle_advance(screen)
-	assert_eq(season.save.advance_mode(), "fixture_days", "the clock policy did not switch back")
-
 class FakeStats:
 	var state := LeagueUiState.new()
 	var season = null
@@ -451,21 +437,3 @@ class FakeWizard:
 
 	func refresh() -> void:
 		refreshes += 1
-
-class FakeSys:
-	var state := LeagueUiState.new()
-	var season = null
-	var pages = null
-	var refreshes := 0
-
-	func _init() -> void:
-		pages = self
-
-	func refresh() -> void:
-		refreshes += 1
-
-	func close() -> void:
-		pass
-
-	func push_page() -> void:
-		pass

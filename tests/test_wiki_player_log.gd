@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Player Log Season", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Player Log Season", "generated", SEED)
 	assert_not_null(season, "the season was not created")
 	season.advance()
 	season.advance()

@@ -5,9 +5,8 @@ extends RefCounted
 ## the AI modules are the whole world.
 ##
 ##   godot --headless --path . --script res://tools/market_sim.gd -- ai \
-##     --clubs 172 --days 365 --mode fixture_days
+##     --clubs 172 --days 365
 ##
-## --mode  fixture_days | every_day  (both must print the same transcript)
 ## --json  the printed line is the whole transcript
 
 
@@ -16,11 +15,9 @@ const ALL := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2", "SA", "SB"
 
 static func run(options: Dictionary) -> Dictionary:
 	var seed_value := int(options.get("seed", "9101"))
-	var mode := str(options.get("mode", "fixture_days"))
-	if not LeagueRules.ADVANCE_MODES.has(mode):
-		mode = "fixture_days"
 	var comps := competitions(int(options.get("clubs", "172")))
-	var season: LeagueSeason = MarketSandbox.open_cached("ai", seed_value, comps, false, [], false, mode)
+	var season: LeagueSeason = MarketSandbox.open_cached("ai", seed_value, comps, false, [],
+		false)
 	if season == null:
 		return {"ok": false, "reason": "the save could not be created",
 			"detail": LeagueSave.last_error}
@@ -60,7 +57,7 @@ static func run(options: Dictionary) -> Dictionary:
 			MarketCurrency.format(int(entry.get("fee", 0))), str(entry.get("state", ""))])
 	season.close()
 	return {
-		"ok": ok, "mode": mode, "clubs": clubs, "days": days, "signed": signed,
+		"ok": ok, "clubs": clubs, "days": days, "signed": signed,
 		"fingerprint": fingerprint, "spread": spread, "reasons": reasons,
 		"stranded": stranded, "deals": transcript, "wars": wars,
 	}

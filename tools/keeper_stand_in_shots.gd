@@ -18,7 +18,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await _frames(4)
 	scene.menus.close()
-	var season := LeagueSeason.create("Stand-in Keeper Evidence", "generated", "fixture_days",
+	var season := LeagueSeason.create("Stand-in Keeper Evidence", "generated",
 		SEED, ["PL"], false)
 	if season == null:
 		print("EXIT no season")

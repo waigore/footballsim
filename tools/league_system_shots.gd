@@ -23,7 +23,7 @@ func _initialize() -> void:
 	root.size = Vector2i(1600, 900)
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("System Evidence", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("System Evidence", "generated", 2026)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()

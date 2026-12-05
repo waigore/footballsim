@@ -30,7 +30,7 @@ func after_all() -> void:
 	PLRepository.shared().invalidate()
 
 func _mint(snap: String, name: String, seed: int, comps: Array) -> void:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps, true)
+	var built := LeagueSeason.create(name, "generated", seed, comps, true)
 	assert_not_null(built, "the %s cup season was not created" % name)
 	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
 	built.close()

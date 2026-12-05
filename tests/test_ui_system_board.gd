@@ -18,8 +18,7 @@ func after_all() -> void:
 
 
 func _view(extra: Dictionary = {}) -> Dictionary:
-	var view := {"naming": false, "save_name": "", "advance_mode": "fixture_days",
-		"name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
+	var view := {"naming": false, "save_name": "", "name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
 	view.merge(extra, true)
 	return view
 
@@ -50,7 +49,8 @@ func test_every_row_lands_on_its_layout_rect() -> void:
 		var items := _open(vp, _view())
 		var rows := _of_kind(items, "row")
 		var shown := _shown(sheet.board._rows)
-		assert_eq(rows.size(), 6, "the System sheet lost an action at %s" % vp)
+		assert_eq(rows.size(), LeagueSystemSheet.ACTIONS.size(),
+			"the System sheet lost an action at %s" % vp)
 		assert_eq(shown.size(), rows.size(), "an action row lost its Control at %s" % vp)
 		for i in range(rows.size()):
 			var rect: Rect2 = (rows[i] as Dictionary)["rect"]
@@ -71,21 +71,6 @@ func test_a_row_reads_its_action_and_hint() -> void:
 		ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE), "the row lost its readable label")
 	var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_eq(style.bg_color, UiTheme.color(&"panel"), "the row left its panel ground")
-
-
-func test_the_advance_row_names_the_next_mode() -> void:
-	for mode in ["fixture_days", "every_day"]:
-		var items := _open(DESKTOP, _view({"advance_mode": mode}))
-		var advance: Dictionary = {}
-		for item in _of_kind(items, "row"):
-			if str(item["id"]) == "sys:advance":
-				advance = item
-		var expected := "FIXTURE DAYS" if mode == "fixture_days" else "EVERY DAY"
-		assert_eq(str(advance["label"]), "ADVANCE: " + expected,
-			"the advance row reads another mode")
-		var panel := _shown(sheet.board._rows)[5] as Panel
-		assert_true((panel.get_node("Hint") as Label).text.contains("click"),
-			"a desktop advance row lost its pointer hint")
 
 
 func test_a_naming_sheet_reads_its_field_and_doors() -> void:

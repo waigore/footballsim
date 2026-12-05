@@ -43,7 +43,6 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	var primary_rules := _rules_for_input(rules,
 		str(save.actives[0]) if not save.actives.is_empty() else "PL")
 	save.put_meta("calendar_mode", str(primary_rules["calendar_mode"]))
-	save.put_meta("advance_mode", str(primary_rules["advance_mode"]))
 	for cid in save.actives:
 		LeagueRules.write(str(cid), _rules_for_input(rules, str(cid)))
 	save.rules_by = LeagueRules.read_all()
@@ -80,7 +79,7 @@ static func _discard(path: String) -> void:
 
 static func _rules_for_input(rules: Dictionary, competition_id: String) -> Dictionary:
 	if rules.has("win_points") or rules.is_empty():
-		var base := LeagueRules.defaults("generated", "fixture_days", competition_id)
+		var base := LeagueRules.defaults("generated", competition_id)
 		for key in rules.keys():
 			if base.has(key):
 				base[key] = rules[key]

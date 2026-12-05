@@ -40,7 +40,7 @@ func _initialize() -> void:
 	scene._sync_overlay_scale()
 	scene._close_select()
 	scene.menus.close()
-	var season := LeagueSeason.create("Chrome Evidence", "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create("Chrome Evidence", "generated", SEED)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()

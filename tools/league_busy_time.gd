@@ -32,7 +32,7 @@ func _init() -> void:
 
 	var wanted: Array = PLCompetitions.active_ids()
 	var created := Time.get_ticks_msec()
-	var season := LeagueSeason.create("Busy Time", "generated", "fixture_days", SEED, wanted)
+	var season := LeagueSeason.create("Busy Time", "generated", SEED, wanted)
 	if season == null:
 		_fail("the all-league season was not created (%s)" % LeagueSave.last_error)
 		return

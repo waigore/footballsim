@@ -3032,6 +3032,14 @@ domain = "south_america"
 match = "scripts/sim/league/league_season_state.gd*"
 domain = "season_clock"
 
+[[rules]]
+match = "scripts/sim/league/league_season_advance.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/sim/league/season_advance_constraints.gd*"
+domain = "season_clock"
+
 # The hub caption carries the schedule notice (#985): keep it on the clock set
 # instead of the 20-suite league_ui group.
 [[rules]]

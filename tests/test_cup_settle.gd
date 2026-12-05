@@ -14,7 +14,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Cup Settle", "generated", "fixture_days", SEED, ["PL"], true)
+	season = LeagueSeason.create("Cup Settle", "generated", SEED, ["PL"], true)
 
 func after_all() -> void:
 	if season != null:

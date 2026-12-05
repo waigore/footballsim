@@ -15,7 +15,7 @@ const DAYS := 6
 
 func _init() -> void:
 	MatchReportConstraints.assert_on_breach = false
-	var built := LeagueSeason.create("Own Goal Evidence", "generated", "fixture_days", SEED,
+	var built := LeagueSeason.create("Own Goal Evidence", "generated", SEED,
 		["PL"], false)
 	if built == null:
 		print("EXIT could not create a season")

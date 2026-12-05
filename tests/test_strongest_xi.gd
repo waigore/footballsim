@@ -57,7 +57,7 @@ func test_the_best_player_in_a_role_starts() -> void:
 	assert_true(picked.has(str(best_striker["id"])), "the best striker did not start")
 
 func test_the_choice_is_written_into_the_save() -> void:
-	var season := LeagueSeason.create("XI Season", "generated", "fixture_days", 5)
+	var season := LeagueSeason.create("XI Season", "generated", 5)
 	assert_not_null(season, "the season was not created")
 	var applied := StrongestXI.apply_all()
 	assert_eq(applied, 20, "not every club got its XI")

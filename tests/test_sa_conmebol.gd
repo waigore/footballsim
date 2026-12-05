@@ -37,17 +37,17 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", "fixture_days", 606,
+	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", 606,
 		["BSA", "APD"], false, [], false, true)
 	assert_not_null(base, "the CONMEBOL pristine was not created")
 	TestSeasonMint.snapshot(base, LeagueSave.dir, SNAP)
 	base.close()
-	var both := LeagueSeasonBoot.create("_sa_conmebol_both", "generated", "fixture_days", 611,
+	var both := LeagueSeasonBoot.create("_sa_conmebol_both", "generated", 611,
 		["PL", "BSA"], false, [], true, true)
 	assert_not_null(both, "the two-confederation pristine was not created")
 	TestSeasonMint.snapshot(both, LeagueSave.dir, BOTH_SNAP)
 	both.close()
-	var off := LeagueSeasonBoot.create("_sa_conmebol_off", "generated", "fixture_days", 613,
+	var off := LeagueSeasonBoot.create("_sa_conmebol_off", "generated", 613,
 		["BSA"], false, [], false, false)
 	assert_not_null(off, "the CONMEBOL-off pristine was not created")
 	TestSeasonMint.snapshot(off, LeagueSave.dir, OFF_SNAP)

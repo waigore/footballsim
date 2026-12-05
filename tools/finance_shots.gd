@@ -34,7 +34,7 @@ func _initialize() -> void:
 	scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await _frames(3)
-	var season := LeagueSeason.create("Finance Evidence", "generated", "fixture_days", SEED,
+	var season := LeagueSeason.create("Finance Evidence", "generated", SEED,
 		["PL"], false)
 	if season == null:
 		print("EXIT could not create a season")

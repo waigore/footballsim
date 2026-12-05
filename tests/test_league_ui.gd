@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_ui_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_ui_pristine", "generated", SEED)
 	assert_not_null(built, "the league UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -142,8 +142,6 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open")
 	press_id("mode:real")
 	assert_eq(str(screen().state.wizard["calendar_mode"]), "real", "the fixture mode was not taken")
-	press_id("adv:every_day")
-	assert_eq(str(screen().state.wizard["advance_mode"]), "every_day", "the advance mode was not taken")
 	press_id("wcups:England")
 	assert_eq(screen().state.wizard["cups_off"], ["England"],
 		"the wizard's cups switch did not turn England off")
@@ -158,7 +156,6 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	press_id("create")
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
-	assert_eq(str(LeagueSeason.active.state()["advance_mode"]), "every_day", "the save did not keep its advance mode")
 
 func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
 	var saved: float = screen().ui_scale if screen() != null else 1.0

@@ -75,6 +75,8 @@ DOMAINS = {
                      "oracle": "scripts/sim/league/league_setup_constraints.gd"},
     "jobs": {"slug": "jobs", "family": "JOB",
              "oracle": "scripts/sim/jobs/jobs_constraints.gd"},
+    "season-advance": {"slug": "season_advance", "family": "ADV",
+                       "oracle": "scripts/sim/league/season_advance_constraints.gd"},
     "match-shape": {"slug": "match_shape", "family": "SHAPE",
                     "oracle": "scripts/sim/match_engine/match_shape_constraints.gd"},
 }

@@ -49,7 +49,7 @@ func _init() -> void:
 	if wanted.size() < 2:
 		_fail("the seed carries %d competition(s); a multi-league smoke needs 2+" % wanted.size())
 		return
-	var season := LeagueSeason.create("Smoke All Leagues", "generated", "fixture_days", SEED, wanted)
+	var season := LeagueSeason.create("Smoke All Leagues", "generated", SEED, wanted)
 	if season == null:
 		_fail("the all-league season was not created (%s)" % LeagueSave.last_error)
 		return

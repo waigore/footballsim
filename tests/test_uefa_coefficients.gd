@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("_uefa_ledger", "generated", "fixture_days", SEED,
+	season = LeagueSeason.create("_uefa_ledger", "generated", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "no ledger season")
 

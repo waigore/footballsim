@@ -13,7 +13,7 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await _frames(3)
 	league = scene.menus.league
-	var season := LeagueSeason.create(NAME, "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create(NAME, "generated", SEED)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()
@@ -81,7 +81,7 @@ func _initialize() -> void:
 
 func _mixed_day() -> void:
 	await _scale(0.0)
-	var world := LeagueSeason.create("Mixed Day Evidence", "generated", "fixture_days", SEED + 7,
+	var world := LeagueSeason.create("Mixed Day Evidence", "generated", SEED + 7,
 		["PL", "LL"])
 	if world == null:
 		print("MIXED could not create a two-league season")

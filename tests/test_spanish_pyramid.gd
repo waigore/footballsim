@@ -43,7 +43,7 @@ func _clean() -> void:
 
 
 func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	var built := LeagueSeason.create(name, "generated", seed, comps)
 	if built == null:
 		return null
 	_mark_finished(built)

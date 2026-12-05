@@ -42,7 +42,7 @@ func before_all() -> void:
 	PLRepository.shared().invalidate()
 
 
-	season = LeagueSeason.create("Long Press", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Long Press", "generated", SEED)
 	assert_not_null(season, "the shared long-press season was not created")
 	slug = season.save.slug
 	_snapshot()

@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "fixture_days", 505,
+	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
 	TestSeasonMint.snapshot(mixed, LeagueSave.dir, MIXED_SNAP)
@@ -56,7 +56,7 @@ func test_the_default_start_is_more_tiers_with_europe_on_a_tie() -> void:
 
 
 func test_a_later_start_epoch_shifts_the_window_forward() -> void:
-	var rules := LeagueRules.defaults("generated", "fixture_days", "BSA")
+	var rules := LeagueRules.defaults("generated", "BSA")
 	var original := str(rules["season_start"])
 	SeasonStart.apply_epoch(rules, "BSA", "europe")
 	assert_true(str(rules["season_start"]) >= SeasonStart.EUROPE_EPOCH,
@@ -66,7 +66,7 @@ func test_a_later_start_epoch_shifts_the_window_forward() -> void:
 
 
 func test_a_south_american_start_leaves_its_window_alone() -> void:
-	var rules := LeagueRules.defaults("generated", "fixture_days", "BSA")
+	var rules := LeagueRules.defaults("generated", "BSA")
 	var original := str(rules["season_start"])
 	SeasonStart.apply_epoch(rules, "BSA", "south_america")
 	assert_eq(str(rules["season_start"]), original,

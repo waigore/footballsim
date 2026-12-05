@@ -52,7 +52,7 @@ func _picker() -> void:
 func _hub() -> void:
 	var league: LeagueHost = scene.menus.league
 	await _phone()
-	var season := LeagueSeason.create("Tap Target Evidence", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("Tap Target Evidence", "generated", 2026)
 	if season == null:
 		print("HUB no season")
 		return

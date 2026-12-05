@@ -16,7 +16,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	snapshot = PositionRace.series("ENG-MUN1")
-	season = LeagueSeason.create("Position Race", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Position Race", "generated", SEED)
 
 func after_all() -> void:
 	if season != null:

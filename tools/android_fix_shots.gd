@@ -57,7 +57,7 @@ func _initialize() -> void:
 	scene.fixture.close()
 	# ---- #273: the New League form, reached from a season whose drawer was out.
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("Android Fix Evidence", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("Android Fix Evidence", "generated", 2026)
 	if season != null:
 		league.show_season(season)
 		await _frames(2)

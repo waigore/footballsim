@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var base := LeagueSeason.create("Chunked Base", "generated", "fixture_days", SEED + 1)
+	var base := LeagueSeason.create("Chunked Base", "generated", SEED + 1)
 	assert_not_null(base, "the base season was not created")
 	TestSeasonMint.snapshot(base, SAVE_DIR, BASE_SNAP)
 	base.close()
@@ -61,12 +61,12 @@ func _step_through(job: LeagueBusyJob, budget: int = 4000) -> void:
 		guard += 1
 
 func test_a_stepped_create_matches_a_synchronous_one() -> void:
-	var sync := LeagueSeason.create("Stepped Create", "generated", "fixture_days", SEED,
+	var sync := LeagueSeason.create("Stepped Create", "generated", SEED,
 		["PL", "LL"])
 	assert_not_null(sync, "the synchronous season was not created")
 	var wanted := _snapshot(sync)
 	_close()
-	var job := LeagueSeasonBoot.begin_create("Stepped Create", "generated", "fixture_days", SEED,
+	var job := LeagueSeasonBoot.begin_create("Stepped Create", "generated", SEED,
 		["PL", "LL"])
 	assert_not_null(job, "the stepped create returned no job")
 	job.step(1)
@@ -146,7 +146,7 @@ func test_an_interrupted_advance_resumes_the_same_day() -> void:
 
 func test_a_building_save_is_neither_listed_nor_offered() -> void:
 	_close()
-	var job := LeagueSeasonBoot.begin_create("Building Season", "generated", "fixture_days", SEED + 3)
+	var job := LeagueSeasonBoot.begin_create("Building Season", "generated", SEED + 3)
 	assert_not_null(job, "the stepped create returned no job")
 	job.step(1)
 	var slugs: Array = []

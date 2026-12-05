@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_clauses_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeason.create("_clauses_pristine", "generated", SEED,
 		["PL"], false)
 	assert_not_null(built, "the clauses pristine season was not created")
 	TestMarketFixture.fund_wage_room(built)

@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
+	season = LeagueSeason.create("Italian Pair", "generated", SEED, ITALIAN)
 	assert_not_null(season, "the Italian pair season was not created")
 	slug = season.save.slug
 	_snapshot_as(EARLY)

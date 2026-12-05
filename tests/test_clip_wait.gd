@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Clip Wait", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Clip Wait", "generated", SEED)
 	season.advance()
 	var best := 0
 	for row in season.record.fixtures.all():

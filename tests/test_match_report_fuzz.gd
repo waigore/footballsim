@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_report_fuzz_pristine", "generated", "fixture_days",
+	var built := LeagueSeason.create("_report_fuzz_pristine", "generated",
 		CLIP_SEED, ["PL"], false)
 	assert_not_null(built, "the report fuzz pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)

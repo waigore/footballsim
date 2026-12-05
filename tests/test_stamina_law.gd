@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Stamina Season", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Stamina Season", "generated", SEED)
 
 
 func after_all() -> void:

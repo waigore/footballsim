@@ -38,7 +38,7 @@ func _clean() -> void:
 
 
 func _mint(name: String, uefa: bool) -> void:
-	var built := LeagueSeason.create("Cup Tied Mint", "generated", "fixture_days", SEED,
+	var built := LeagueSeason.create("Cup Tied Mint", "generated", SEED,
 		["PL"], uefa, [], uefa)
 	assert_not_null(built, "the %s pristine season was not created: %s"
 		% [name, LeagueSave.last_error])

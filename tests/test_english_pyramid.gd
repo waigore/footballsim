@@ -35,13 +35,13 @@ func before_all() -> void:
 	slug = season.save.slug if season != null else ""
 	expected_bracket = LeaguePlayoffs.build(season, "CH") if season != null else {}
 	var pair := LeagueSeason.create(
-		"Two Tiers", "generated", "fixture_days", 42, ["PL", "CH"])
+		"Two Tiers", "generated", 42, ["PL", "CH"])
 	assert_not_null(pair, "the shared two-tier calendar did not build")
 	slug_pair = pair.save.slug
 	_snapshot_as(pair, PAIR_EMPTY)
 	pair.close()
 	var seeded := LeagueSeason.create(
-		"Bracket B", "generated", "fixture_days", SEED, ["PL", "CH"])
+		"Bracket B", "generated", SEED, ["PL", "CH"])
 	assert_not_null(seeded, "the shared seed calendar did not build")
 	slug_pair_seed = seeded.save.slug
 	_mark_finished(seeded)
@@ -58,7 +58,7 @@ func before_all() -> void:
 	_snapshot_as(lone, LONE_PL)
 	lone.close()
 	var stack := LeagueSeason.create(
-		"Stack 4", "generated", "fixture_days", 15, STACK4)
+		"Stack 4", "generated", 15, STACK4)
 	assert_not_null(stack, "the shared four-tier stack did not build")
 	slug_stack = stack.save.slug
 	_snapshot_as(stack, STACK4_EMPTY)
@@ -139,7 +139,7 @@ func _mark_finished(built: LeagueSeason) -> void:
 
 
 func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	var built := LeagueSeason.create(name, "generated", seed, comps)
 	if built == null:
 		return null
 	_mark_finished(built)

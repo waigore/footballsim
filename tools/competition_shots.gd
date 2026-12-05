@@ -26,7 +26,7 @@ func _initialize() -> void:
 	await _frames(3)
 	scene.menus.close()
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("Billing Evidence", "generated", "fixture_days", SEED)
+	var season := LeagueSeason.create("Billing Evidence", "generated", SEED)
 	if season == null:
 		print("EXIT could not create a season")
 		quit()

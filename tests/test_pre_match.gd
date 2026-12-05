@@ -58,13 +58,13 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var uefa := LeagueSeason.create("_uefa_caption", "generated", "fixture_days", SEED,
+	var uefa := LeagueSeason.create("_uefa_caption", "generated", SEED,
 		["PL"], false, [], true)
 	assert_not_null(uefa, "the UEFA caption pristine was not created")
 	TestSeasonMint.snapshot(uefa, SAVE_DIR, UEFA_SNAP)
 	uefa.close()
 	uefa_ready = true
-	season = LeagueSeason.create("Briefing Season", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Briefing Season", "generated", SEED)
 	assert_not_null(season, "the briefing season was not created")
 	briefing_slug = str(season.save.slug)
 

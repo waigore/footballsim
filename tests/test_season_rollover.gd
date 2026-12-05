@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_open_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_open_pristine", "generated", SEED)
 	assert_not_null(built, "the open PL pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, SNAP_OPEN)
 	built.close()
@@ -69,7 +69,7 @@ func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
 		uefa: bool = false) -> LeagueSeason:
 	var key := _shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
-		var built := LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
+		var built := LeagueSeason.create("_build_%s" % key, "generated", SEED,
 			comps, cups, [], uefa)
 		assert_not_null(built, "the %s finished shape was not created" % key)
 		TestSeasonMint.mark_finished(built)
@@ -95,7 +95,7 @@ func _labels(season: LeagueSeason) -> Array:
 
 
 func test_a_new_save_lands_on_the_first_season() -> void:
-	var season := _track(LeagueSeason.create("Season One", "generated", "fixture_days", SEED))
+	var season := _track(LeagueSeason.create("Season One", "generated", SEED))
 	assert_not_null(season, "the save was not created")
 	assert_true(season.save.theme_ready(), "a new save is not a market save")
 	assert_eq(season.save.season_index(), 0, "a new save did not open on season one")

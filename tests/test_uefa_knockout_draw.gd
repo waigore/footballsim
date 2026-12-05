@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("UEFA KO Draw", "generated", "fixture_days", SEED,
+	season = LeagueSeason.create("UEFA KO Draw", "generated", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "the UEFA season was not created")
 	_build_table()

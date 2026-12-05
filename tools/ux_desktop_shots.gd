@@ -39,7 +39,7 @@ func _initialize() -> void:
 	await _frames(2)
 	# ---- league-hub, with the season's drawer out
 	var league: LeagueHost = scene.menus.league
-	var season := LeagueSeason.create("UX Desktop Evidence", "generated", "fixture_days", 2026)
+	var season := LeagueSeason.create("UX Desktop Evidence", "generated", 2026)
 	if season != null:
 		league.show_season(season)
 		await _frames(2)

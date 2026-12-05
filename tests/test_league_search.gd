@@ -17,7 +17,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	EntitySearch.invalidate()
-	var built := LeagueSeason.create("_search_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_search_pristine", "generated", SEED)
 	assert_not_null(built, "the search pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
