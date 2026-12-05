@@ -45,10 +45,6 @@ static func plan_hint(touch: bool) -> String:
 
 static func body_hint(state: Dictionary) -> String:
 	var plan: Array = state.get("plan", [])
-	for fx in plan:
-		if bool((fx as Dictionary).get("live", false)):
-			return "TAP LIVE TO RETURN TO THE MATCH" if bool(state.get("touch", false)) \
-				else "CLICK LIVE TO RETURN TO THE MATCH"
 	if watch_pending(plan) or watch_pending(state.get("pending", [])):
 		return "CONTINUE OPENS THE NEXT WATCH"
 	if plan.is_empty():

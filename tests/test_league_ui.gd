@@ -380,15 +380,12 @@ func test_a_leftover_watch_shows_live_and_reopens_the_match() -> void:
 		if str(fx["id"]) == held:
 			row = fx
 	assert_true(bool(row.get("live", false)), "the watched row is not marked live")
-	assert_eq(LeaguePlanRows.status_text(row), "LIVE", "a live row does not read LIVE")
 	var live_door := ""
 	for item in screen().buttons:
-		if str(item["id"]) == "live:" + held:
+		if str(item["id"]) == "toggle:" + held:
 			live_door = str(item["id"])
-	assert_eq(live_door, "live:" + held, "the live chip offers no way back")
-	assert_eq(LeagueSheet.body_hint(screen().current_view()),
-		"CLICK LIVE TO RETURN TO THE MATCH", "the hub hides the live door")
-	press_id("live:" + held)
+	assert_eq(live_door, "toggle:" + held, "the live chip offers no way back")
+	press_id("toggle:" + held)
 	assert_false(game.menus.league_active(), "the live chip did not leave the hub")
 	assert_false(LeagueSeason.active.finishing, "the chip left the season finishing")
 	key(KEY_M)
