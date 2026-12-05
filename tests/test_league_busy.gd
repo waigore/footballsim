@@ -14,7 +14,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Busy Season", "generated", "", SEED)
+	season = LeagueSeason.create("Busy Season", "generated", "fixture_days", SEED)
 	screen = LeagueScreen.new()
 	add_child(screen)
 
@@ -37,10 +37,6 @@ func _clean() -> void:
 		TestScratch.clear(folder)
 
 func _hub() -> void:
-	var guard := 0
-	while season.record.fixtures.unplayed() > 0 and season.plan().is_empty() and guard < 400:
-		season.advance()
-		guard += 1
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.busy = false

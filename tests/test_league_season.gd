@@ -13,7 +13,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Loop Season", "generated", "", SEED)
+	season = LeagueSeason.create("Loop Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:
@@ -64,8 +64,7 @@ func test_continue_settles_the_autos_and_moves_the_clock() -> void:
 
 func test_a_watch_holds_the_clock_until_the_match_is_played() -> void:
 	var date := str(season.state()["date"])
-	var fixtures := _advance_to_fixtures()
-	date = str(season.state()["date"])
+	var fixtures := season.plan()
 	assert_eq(fixtures.size(), 10, "the second matchday is short")
 	var held := str(fixtures[0]["id"])
 	assert_true(season.set_watch(held, true), "the planner did not take a watch flag")
@@ -101,7 +100,7 @@ func test_a_watch_holds_the_clock_until_the_match_is_played() -> void:
 
 
 func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
-	var fixtures := _advance_to_fixtures()
+	var fixtures := season.plan()
 	var held := str(fixtures[fixtures.size() - 1]["id"])
 	season.set_watch(held, true)
 	var blocked := season.advance()
@@ -172,7 +171,13 @@ func test_a_second_watch_mid_season_records_and_rolls_on() -> void:
 	assert_eq((season.report(held)["score"] as Array)[1], 0, "the second watch lost its score")
 
 func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
-	var fixtures := _advance_to_fixtures()
+	var fixtures: Array = []
+	for fx in season.plan():
+		if str(fx["status"]) != "played":
+			fixtures.append(fx)
+	if fixtures.is_empty():
+		season.advance()
+		fixtures = season.plan()
 	assert_false(fixtures.is_empty(), "the clock holds no fixture to watch")
 	var held := str(fixtures[0]["id"])
 	season.set_watch(held, true)
@@ -222,7 +227,13 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 		"the substituted scorer lost his goal from the season line")
 
 func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
-	var fixtures := _advance_to_fixtures()
+	var fixtures: Array = []
+	for fx in season.plan():
+		if str(fx["status"]) != "played":
+			fixtures.append(fx)
+	if fixtures.is_empty():
+		season.advance()
+		fixtures = season.plan()
 	assert_false(fixtures.is_empty(), "the clock holds no fixture to watch")
 	var held := str(fixtures[0]["id"])
 	season.set_watch(held, true)
@@ -275,7 +286,13 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 
 
 func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
-	var fixtures := _advance_to_fixtures()
+	var fixtures: Array = []
+	for fx in season.plan():
+		if str(fx["status"]) != "played":
+			fixtures.append(fx)
+	if fixtures.is_empty():
+		season.advance()
+		fixtures = season.plan()
 	assert_false(fixtures.is_empty(), "the clock holds no fixture to watch")
 	var held := str(fixtures[0]["id"])
 	season.set_watch(held, true)
@@ -461,22 +478,6 @@ func test_recompute_restores_a_drifted_side_record() -> void:
 	assert_eq(int(found["home_gf"]), int(row["home_gf"]), "the recompute lost the home goals")
 	assert_eq(int(found["away_played"]), int(row["away_played"]), "the recompute lost the away games")
 	assert_eq(int(found["points"]), int(row["points"]), "the recompute lost the points")
-
-func _advance_to_fixtures() -> Array:
-	var guard := 0
-	while guard < 400:
-		var fixtures: Array = []
-		for fx in season.plan():
-			if str(fx["status"]) != "played":
-				fixtures.append(fx)
-		if not fixtures.is_empty():
-			return fixtures
-		if season.record.fixtures.unplayed() == 0:
-			break
-		season.advance()
-		guard += 1
-	return []
-
 
 func _play_until(rounds: int) -> void:
 	if season.record.fixtures.completed_matchdays() >= rounds:
