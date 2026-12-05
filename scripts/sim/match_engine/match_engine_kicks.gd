@@ -73,7 +73,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
 	var gkk = _gk_of(1 - p.team)
-	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team)
+	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var corner: float = goal.y + side * minf(GOAL_W * 0.5 - 0.12, rng.randf_range(2.1, 3.45))
 	var framed_y: float = goal.y + clampf(aim_y, -GOAL_W * 0.5 + 0.30, GOAL_W * 0.5 - 0.30)
@@ -105,7 +105,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 			else:
 				framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
 		else:
-			framed_y = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.60))
+			framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
 	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
 	var tg0: float = (goal.x - p.pos.x) / maxf(absf(dir.x), 0.05) * signf(goal.x - p.pos.x)
@@ -173,13 +173,27 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	brain.on_shot(p)
 
 
-func expected_goals(pos: Vector2, aim_y: float, team: int) -> float:
+func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = null) -> float:
 	var goal: Vector2 = target_goal_pos(team)
 	var d: float = pos.distance_to(goal)
 	var ang: float = opponent_goal_angle_for(pos, goal)
 	var xg: float = exp(-0.125 * d) * (0.22 + ang * 0.55)
 	xg *= 1.0 - clampf((absf(aim_y) - 1.0) * 0.06, 0.0, 0.25)
-	return clampf(xg * XG_SCALE * float(xg_form[team]), 0.006, 0.86)
+	xg = xg * XG_SCALE * float(xg_form[team]) * _specialist_factor(shooter, team)
+	return clampf(xg, 0.006, 0.86)
+
+
+func _specialist_factor(shooter: Variant, team: int) -> float:
+	if shooter == null:
+		return 1.0
+	return LiveAttrs.specialist_multiplier(
+		Attrs.shooting_skill(shooter), float(team_finishing_mean[team]))
+
+
+func _miss_spray(p: Player, dist: float, pressure: float) -> float:
+	var sigma: float = Attrs.shot_sigma_deg(p, dist, pressure) * condition_shot_sigma
+	var factor: float = clampf(sigma / 10.0, 0.55, 2.6)
+	return clampf(rng.randf_range(0.30, 1.60) * factor, 0.20, 3.20)
 
 
 func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:

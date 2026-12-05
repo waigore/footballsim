@@ -101,12 +101,12 @@ static func _club(club: Dictionary, count: int, seed: int, season_index: int,
 				+ "dri, def, phy, height, gk_div, gk_han, gk_kic, gk_ref, gk_spd, squad, ord, "
 				+ "espn_id, age, nationality, date_of_birth, subs, extras, ratings_matched, "
 				+ "homegrown_club_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-				+ "?, ?, 'bench', ?, '', ?, ?, ?, '{}', ?, 0, ?);",
+				+ "?, ?, 'bench', ?, '', ?, ?, ?, ?, ?, 0, ?);",
 				[id, club_id, name, number, role, role, ovr, attrs["pac"], attrs["sho"],
 				 attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
 				 attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
-				 attrs["gk"][4], ord, age, nationality, dob, JSON.stringify({"potential": ovr}),
-				 club_id]):
+				 attrs["gk"][4], ord, age, nationality, dob, JSON.stringify(attrs["subs"]),
+				 JSON.stringify({"potential": ovr}), club_id]):
 			continue
 		var wage := maxi(step, int(round(float(ovr) * 12.0 / float(step))) * step)
 		PLDatabase.execute(
@@ -156,45 +156,13 @@ static func _dob(date: String, age: int, seed: int, id: String, salt: int) -> St
 
 
 static func _attributes(ovr: int, role: String, seed: int, id: String, salt: int) -> Dictionary:
-	var out := {"pac": 50, "sho": 50, "pas": 50, "dri": 50, "def": 50, "phy": 50,
-		"gk": [ovr, ovr, ovr, ovr, ovr]}
-	if role == "GK":
-		out["pac"] = clampi(ovr - 20 + _jitter(seed, id, salt, 10), 1, 99)
-		out["sho"] = clampi(20 + _jitter(seed, id, salt, 11), 1, 99)
-		out["pas"] = clampi(ovr - 5 + _jitter(seed, id, salt, 12), 1, 99)
-		out["dri"] = clampi(ovr - 10 + _jitter(seed, id, salt, 13), 1, 99)
-		out["def"] = clampi(30 + _jitter(seed, id, salt, 14), 1, 99)
-		out["phy"] = clampi(ovr - 5 + _jitter(seed, id, salt, 15), 1, 99)
-		out["gk"] = [
-			clampi(ovr + _jitter(seed, id, salt, 16), 1, 99),
-			clampi(ovr + _jitter(seed, id, salt, 17), 1, 99),
-			clampi(ovr + _jitter(seed, id, salt, 18), 1, 99),
-			clampi(ovr + _jitter(seed, id, salt, 19), 1, 99),
-			clampi(ovr - 20 + _jitter(seed, id, salt, 20), 1, 99),
-		]
-		return out
-	var profile: Dictionary = {
-		"pac": 0, "sho": 0, "pas": 0, "dri": 0, "def": 0, "phy": 0,
+	var wobble := (MarketSeed.mix(seed, id, salt + 21) % 13) - 6
+	var subs := FCRatings.synthesize(float(ovr), role, wobble)
+	var faces := FCRatings.face_stats(subs)
+	var gk := FCRatings.keeper_stats(subs)
+	return {
+		"subs": subs,
+		"pac": faces["pace"], "sho": faces["shooting"], "pas": faces["passing"],
+		"dri": faces["dribbling"], "def": faces["defending"], "phy": faces["physic"],
+		"gk": [gk["div"], gk["han"], gk["kic"], gk["ref"], gk["spd"]],
 	}
-	match role:
-		"RB", "LB":
-			profile = {"pac": 8, "sho": -12, "pas": 0, "dri": 2, "def": 4, "phy": 0}
-		"RCB", "LCB":
-			profile = {"pac": -2, "sho": -18, "pas": -4, "dri": -8, "def": 12, "phy": 8}
-		"RDM", "LDM":
-			profile = {"pac": -2, "sho": -8, "pas": 6, "dri": 2, "def": 8, "phy": 6}
-		"CAM":
-			profile = {"pac": 4, "sho": 4, "pas": 8, "dri": 10, "def": -12, "phy": -4}
-		"RW", "LW":
-			profile = {"pac": 10, "sho": 4, "pas": 2, "dri": 10, "def": -12, "phy": -4}
-		"ST":
-			profile = {"pac": 6, "sho": 12, "pas": -4, "dri": 4, "def": -16, "phy": 6}
-	var key := 30
-	for stat in ["pac", "sho", "pas", "dri", "def", "phy"]:
-		out[stat] = clampi(ovr + int(profile.get(stat, 0)) + _jitter(seed, id, salt, key), 1, 99)
-		key += 1
-	return out
-
-
-static func _jitter(seed: int, id: String, salt: int, key: int) -> int:
-	return (MarketSeed.mix(seed, id, salt + key) % 17) - 8

@@ -146,6 +146,14 @@ suites = [
   "test_managers.gd",
 ]
 
+[domains.live_attrs]
+suites = [
+  "test_live_attrs.gd",
+  "test_attributes.gd",
+  "test_finishing.gd",
+  "test_match_ai_choices.gd",
+]
+
 # The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
 # plus the selection, engine and surface suites that read it.
 [domains.stamina_constraints]
@@ -4898,6 +4906,10 @@ domain = "managers"
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
 domain = "match_engine"
+
+[[rules]]
+match = "scripts/sim/attrs/live_attrs.gd*"
+domain = "live_attrs"
 
 [[rules]]
 match = "scripts/sim/attrs/attr_roles.gd*"

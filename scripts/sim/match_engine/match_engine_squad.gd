@@ -151,6 +151,19 @@ func _build_squads() -> void:
 			by_id[p.id] = p
 			i += 1
 	_touch_squad()
+	_recompute_finishing_mean()
+
+
+func _recompute_finishing_mean() -> void:
+	for t in range(2):
+		var total := 0.0
+		var count := 0
+		for q in players:
+			if q.team != t or q.sent_off or q.is_gk:
+				continue
+			total += Attrs.shooting_skill(q)
+			count += 1
+		team_finishing_mean[t] = total / float(maxi(count, 1))
 
 
 func sides_dict() -> Dictionary:
@@ -162,7 +175,7 @@ func sides_dict() -> Dictionary:
 			"ovr": p.attr["ovr"], "pac": p.attr["pac"], "sho": p.attr["sho"],
 			"pas": p.attr["pas"], "dri": p.attr["dri"], "def": p.attr["def"],
 			"phy": p.attr["phy"], "height": p.attr.get("height", 180),
-			"gk": p.gk.duplicate(true),
+			"gk": p.gk.duplicate(true), "subs": p.subs.duplicate(true),
 		}
 		if p.team == 0:
 			out["home"].append(pd)
@@ -180,9 +193,11 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 	p.number = pd["number"]
 	p.role = pd["role"]
 	p.pos_label = pd["pos"]
+	p.subs = (pd.get("subs", {}) as Dictionary).duplicate(true)
+	var faces := _live_faces(pd)
 	p.attr = {
-		"ovr": pd["ovr"], "pac": pd["pac"], "sho": pd["sho"], "pas": pd["pas"],
-		"dri": pd["dri"], "def": pd["def"], "phy": pd["phy"],
+		"ovr": pd["ovr"], "pac": faces["pac"], "sho": faces["sho"], "pas": faces["pas"],
+		"dri": faces["dri"], "def": faces["def"], "phy": faces["phy"],
 		"sta": pd.get("sta", pd["phy"]), "height": pd.get("height", 180),
 	}
 	p.gk = pd.get("gk", {}).duplicate(true)

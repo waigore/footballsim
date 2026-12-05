@@ -47,6 +47,7 @@ class Player:
 	var pos_label := ""
 	var shirt := 0
 	var attr := {}
+	var subs := {}
 	var gk := {}
 	var base := Vector2.ZERO
 	var pos := Vector2.ZERO
@@ -148,6 +149,7 @@ var condition_total := 1.0
 var condition_pass_sigma := 1.0
 var condition_shot_sigma := 1.0
 var condition_speed := 1.0
+var team_finishing_mean := [50.0, 50.0]
 var condition_parry := 0.0
 var seed_value = 4242
 var squad_sides: Dictionary = {}
@@ -299,6 +301,16 @@ func _credit_stoppage(cause: String, restart: String = "", injury: bool = false)
 	if AddedTimeConstraints.enabled:
 		AddedTimeConstraints.audit("credit",
 			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
+
+
+func _live_faces(pd: Dictionary) -> Dictionary:
+	var subs: Dictionary = pd.get("subs", {})
+	if subs.is_empty():
+		return {
+			"pac": pd["pac"], "sho": pd["sho"], "pas": pd["pas"],
+			"dri": pd["dri"], "def": pd["def"], "phy": pd["phy"],
+		}
+	return LiveAttrs.face_blend(subs)
 
 
 func _fill_attr_cache(p: Player) -> void:
