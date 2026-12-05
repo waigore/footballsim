@@ -74,13 +74,13 @@ static func subtitle(competition_id: String, stage: String, honour: Dictionary,
 	if stage == "":
 		return "NOT DRAWN YET"
 	return "%s  ·  %d CLUBS IN" % [LeagueCupView.stage_name(competition_id, stage),
-		LeagueCupView.clubs_left(competition_id)]
+		LeagueCupState.clubs_left(competition_id)]
 
 
 static func facts(competition_id: String, stage: String, honour: Dictionary,
 		bound: bool = true) -> Array:
 	var rule := LeagueCup.round_rule(competition_id, stage)
-	var next := LeagueCupView.next_date(competition_id) if bound else ""
+	var next := LeagueCupState.next_date(competition_id) if bound else ""
 	var items: Array = [
 		["KIND", LeagueCup.kind(competition_id).to_upper()],
 		["ROUNDS", str(LeagueCup.rounds(competition_id).size())],
@@ -135,7 +135,7 @@ static func tie_rows(competition_id: String, round_row: Dictionary) -> Array:
 
 static func fixtures_ahead(competition_id: String) -> Array:
 	var rows: Array = []
-	for row in LeagueLedger.competition_upcoming(competition_id, 8):
+	for row in LeagueCupState.fixtures_ahead(competition_id):
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				str(row["away_name"])],
@@ -147,7 +147,7 @@ static func fixtures_ahead(competition_id: String) -> Array:
 
 static func results(competition_id: String) -> Array:
 	var rows: Array = []
-	for row in LeagueLedger.competition_results(competition_id, 10):
+	for row in LeagueCupState.results(competition_id):
 		rows.append({
 			"cells": [FixtureCalendar.day_label(str(row["kickoff"])), str(row["home_name"]),
 				"%d – %d" % [int(row["home_goals"]), int(row["away_goals"])], str(row["away_name"])],
