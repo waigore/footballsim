@@ -27,11 +27,11 @@ static func press_triggered(engine: Variant, t: int) -> bool:
 	var owner = engine.ball_owner()
 	if owner == null or owner.team == t:
 		return false
-	if absf(engine.ball.pos.y - engine.W * 0.5) > 24.0:
+	if absf(engine.ball.pos.y - engine.W * 0.5) > 29.0:
 		return true
 	if engine.brain != null and engine.brain.on_ball != null:
 		var chain: Array = engine.brain.on_ball.pass_chain[owner.team]
-		if chain.size() >= 2:
+		if chain.size() >= 4:
 			return true
 	return false
 
@@ -41,9 +41,11 @@ static func press_budget(style: Dictionary, ball_depth: float, triggered: bool) 
 	var trig := str(style.get("press_trigger", "standard"))
 	if press < 0.35 and trig != "high":
 		return 1
-	if press > 0.65 or trig == "high":
-		return ANTI_SWARM if ball_depth >= 35.0 else 1
-	return ANTI_SWARM if triggered else 1
+	if trig == "high":
+		return ANTI_SWARM if ball_depth >= 52.5 else 1
+	if press > 0.65:
+		return ANTI_SWARM if ball_depth >= 70.0 else 1
+	return ANTI_SWARM if triggered and ball_depth >= 52.5 else 1
 
 
 func apply(plans: Dictionary = {}) -> void:

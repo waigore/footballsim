@@ -162,8 +162,10 @@ func test_the_press_budget_reads_style_trigger_and_zone() -> void:
 		"a medium press spent two with no trigger")
 	assert_eq(MatchAIPressing.press_budget(mid, 60.0, true), 2,
 		"a medium press did not rise to two on a trigger")
-	assert_eq(MatchAIPressing.press_budget(high, 60.0, false), 2,
-		"a high press stayed at one presser")
+	assert_eq(MatchAIPressing.press_budget(high, 75.0, false), 2,
+		"a high press stayed at one presser in the final third")
+	assert_eq(MatchAIPressing.press_budget(high, 60.0, false), 1,
+		"a high press swarmed two before the final third")
 	assert_eq(MatchAIPressing.press_budget(high, 20.0, false), 1,
 		"a high press swarmed two in its own third")
 	assert_eq(MatchAIPressing.press_budget(trigger, 60.0, false), 2,
