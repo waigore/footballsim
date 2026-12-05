@@ -41,8 +41,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 Wiki drift: ux/cups still marks the draw reveal Ahead;
 `league_cup_draw_sheet.gd` paints it, and `season_rollover.gd` settles
-the coefficient roll. Blocked, unranked: C-MOVE-05..10 (windowed bands)
-wait on the frozen in-repo hills evaluator (DR-20261205-01, #1149).
+the coefficient roll. The C-MOVE-05..10 windowed bands are scored by the
+in-repo `match_movement` hills evaluator (DR-20261205-01, #1149).
 
 ## Next pick
 
