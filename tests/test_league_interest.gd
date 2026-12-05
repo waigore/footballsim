@@ -230,3 +230,77 @@ func _item_with(items: Array, kind: String, club_id: String) -> Dictionary:
 		if str(item["id"]) == "club:" + club_id:
 			return item
 	return {}
+
+
+func _record_season(name: String) -> LeagueSeason:
+	var previous: LeagueSeason = LeagueSeason.active
+	var record_slug := LeagueSaveCatalog.slugify(name)
+	var opened := TestSeasonMint.restore(SAVE_DIR, record_slug, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(opened, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	opened.save.put_meta("name", name.strip_edges())
+	season = opened
+	return opened
+
+
+func _record_row(current: LeagueSeason, club_id: String) -> Dictionary:
+	for r in current.record.standings.table():
+		if str(r["club_id"]) == club_id:
+			return r
+	return {}
+
+
+func test_the_fixtures_door_installs_a_calendar_before_the_clips_exist() -> void:
+	var current := _record_season("Record Fixtures")
+	assert_eq(current.record.fixtures.all().size(), 380, "the calendar is not a full season")
+	assert_eq(current.record.fixtures.all(1).size(), 10, "gameweek one is short")
+	assert_eq(current.record.fixtures.unplayed(), 380, "a new season already counted played games")
+	assert_eq(current.record.fixtures.on(current.save.current_date()).size(), 10,
+		"the clock's day does not hold its matchday")
+	var dates := current.record.fixtures.dates()
+	assert_true(not dates.is_empty(), "the calendar has no dates")
+	assert_eq(str(dates[0]), str(current.save.current_date()),
+		"the first date is not the clock's day")
+	current.close()
+
+
+func test_another_record_season_wears_its_own_slug() -> void:
+	var current := _record_season("Record Split A")
+	var twin := _record_season("Record Split B")
+	assert_true(twin.record != current.record, "two seasons shared one ledger")
+	assert_true(twin.save != current.save, "two seasons shared one save")
+	assert_eq(current.matches_remaining(), 380, "the first season lost its calendar")
+	assert_eq(current.record.fixtures.all().size(), 380, "the first season lost its fixtures")
+	twin.close()
+	current.close()
+
+
+func test_unknown_fixture_ids_are_refused() -> void:
+	var current := _record_season("Record Unknown")
+	assert_true(not current.set_interest("", true), "an empty club reached the shortlist")
+	var missing := current.record.fixtures.one("gw99-NONE-NONE")
+	assert_true(missing.is_empty(), "an unknown fixture came back as a row")
+	assert_true(current.report("gw99-NONE-NONE").is_empty(), "an unknown fixture made a report")
+	assert_true(current.start_watch("gw99-NONE-NONE").is_empty(), "an unknown fixture took a watch")
+	current.close()
+
+
+func test_a_result_and_recompute_repair_the_table() -> void:
+	var current := _record_season("Record Recompute")
+	var fx: Dictionary = current.plan()[0]
+	var id := str(fx["id"])
+	PLDatabase.execute(
+		"UPDATE league_table SET home_gf = 999, away_played = 0, points = 0 "
+		+ "WHERE club_id = ? OR club_id = ?;",
+		[str(fx["home_club_id"]), str(fx["away_club_id"])])
+	current.record.report.save_result(id, 3, 1, "", "", current.record.standings)
+	current.record.standings.recompute()
+	var row := current.record.fixtures.one(id)
+	assert_eq(str(row["status"]), "played", "the fixture did not take its result")
+	var home := _record_row(current, str(fx["home_club_id"]))
+	var away := _record_row(current, str(fx["away_club_id"]))
+	assert_eq(int(home["points"]), 3, "the winner was not paid three points")
+	assert_eq(int(home["home_gf"]), 3, "the home goals did not move with the result")
+	assert_eq(int(away["away_ga"]), 3, "the away goals against did not move")
+	assert_eq(current.record.fixtures.played(), 1, "the ledger did not count the result")
+	assert_eq(current.record.fixtures.unplayed(), 379, "the ledger lost a pending fixture")
+	current.close()

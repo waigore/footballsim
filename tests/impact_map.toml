@@ -84,7 +84,6 @@ suites = [
   "test_engine_rules.gd",
   "test_match_stats.gd",
   "test_extra_time.gd",
-  "test_keeper_stand_in.gd",
   "test_match_floor.gd",
 ]
 
@@ -131,7 +130,7 @@ suites = [
   "test_chrome_density.gd",
   "test_ui_theme.gd",
   "test_match_mode.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_extra_time.gd",
   "test_pitch_geometry.gd",
 ]
@@ -162,7 +161,7 @@ suites = [
 [domains.stamina_constraints]
 suites = [
   "test_stamina_law.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
   "test_pre_match.gd",
@@ -304,7 +303,7 @@ suites = [
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
   "test_interest_long_press.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
 ]
 
 # Pure league screen wiring: the screen node, its pages/input, the host and the
@@ -332,7 +331,7 @@ suites = [
   "test_league_europe_ui.gd",
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_hud_chrome.gd",
 ]
 
@@ -446,7 +445,7 @@ suites = [
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
   "test_multi_ui.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_league_ui.gd",
 ]
 
@@ -510,12 +509,11 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
-  # The menu Control tree and its door widget (#514).
+  # The menu Control tree and its door widget (#514), plus phone↔desktop
+  # intent parity for the menu/settings/confirm/panel sheets (REQ-P5-07).
   "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
-  # Phone↔desktop intent parity for menu/settings/confirm (REQ-P5-07).
-  "test_ux_parity.gd",
   # The season-waiting menu: RESUME SEASON, its keys and the New League confirm (#805).
   "test_menu_season.gd",
 ]
@@ -775,9 +773,8 @@ suites = [
 [domains.lineup_constraints]
 suites = [
   "test_lineup_constraints.gd",
-  "test_strongest_xi.gd",
   "test_season_availability.gd",
-  "test_keeper_stand_in.gd",
+  "test_match_laws.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -867,7 +864,7 @@ suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
   "test_extra_time.gd",
-  "test_keeper_stand_in.gd",
+  "test_match_laws.gd",
 ]
 
 # The fixtures domain (#675): the unique key, the save-wide date exclusivity
@@ -903,6 +900,9 @@ suites = [
   "test_league_table_chrome.gd",
   # Schema/migrate add the tie-leg columns; the save suite opens a fresh DB.
   "test_league_save.gd",
+  # The tie model's seed, one-leg and aggregate readers (they share the
+  # Italian pair's finished save; folded here to drop a suite boot).
+  "test_italian_pyramid.gd",
   # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
   "test_fixture_calendar.gd",
   "test_fixtures_constraints.gd",
@@ -1048,7 +1048,7 @@ suites = [
   "test_season_rollover.gd",
   "test_market_amortisation.gd",
   "test_market_clearance.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
 ]
 
 # The market's league surfaces (#452/#453): the transfer hub, inspector and
@@ -1081,7 +1081,7 @@ suites = [
   "test_market_windows.gd",
   "test_wiki_model.gd",
   "test_wiki_season.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
   "test_squad_list.gd",
 ]
 
@@ -1110,7 +1110,7 @@ suites = [
   "test_market_news.gd",
   "test_league_save.gd",
   "test_league_table_chrome.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
   "test_wiki_screen.gd",
   "test_season_rollover.gd",
 ]
@@ -1147,7 +1147,7 @@ suites = [
   "test_league_rules.gd",
   "test_league_save.gd",
   "test_fixture_calendar.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
   "test_league_season.gd",
   "test_season_availability.gd",
   "test_pre_match.gd",
@@ -1171,7 +1171,7 @@ suites = [
   "test_interest_long_press.gd",
   # The painted name fields and the keyboard they hand to the platform (#201).
   # Phone↔desktop league-panel intent parity (REQ-P5-07).
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   # The German pair starts and runs a season from the shipped seed (#239),
   # and its Relegation, bands and membership swap (#240).
   "test_german_relegation.gd",
@@ -1251,14 +1251,14 @@ suites = [
   "test_poisson_model.gd",
   "test_pre_match.gd",
   "test_squad_list.gd",
-  "test_keeper_stand_in.gd",
+  "test_match_laws.gd",
 ]
 
 [domains.squad_list]
 suites = [
   "test_squad_list.gd",
   "test_market_deals.gd",
-  "test_strongest_xi.gd",
+  "test_lineup_constraints.gd",
   "test_wiki_model.gd",
   "test_attr_view.gd",
 ]
@@ -1372,7 +1372,7 @@ suites = [
   "test_fixture_calendar.gd",
   "test_ui_interest_board.gd",
   "test_wiki_render.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
 ]
 
 # Teams of Interest: the long-press menu, its Control card and the HUD/picker/
@@ -1383,7 +1383,7 @@ suites = [
   "test_interest_long_press.gd",
   "test_league_interest.gd",
   "test_ui_interest_board.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_wiki_render.gd",
 ]
 
@@ -1911,7 +1911,7 @@ domain = "jobs_wiki"
 suites = [
   "test_league_panel_ui.gd",
   "test_league_sheets.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_market_ui.gd",
   "test_jobs_ui.gd",
 ]
@@ -1949,7 +1949,6 @@ suites = [
   "test_rollover_constraints.gd",
   "test_league_save.gd",
   "test_pre_match.gd",
-  "test_strongest_xi.gd",
   "test_lineup_constraints.gd",
   "test_wiki_model.gd",
   "test_market_finance.gd",
@@ -2134,7 +2133,7 @@ suites = [
   "test_league_ui.gd",
   "test_league_sheets.gd",
   "test_league_panel_ui.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
   "test_jobs_ui.gd",
 ]
 
@@ -5165,7 +5164,7 @@ suites = [
   "test_ui_settings_screen.gd",
   "test_ui_state.gd",
   "test_menu_nav.gd",
-  "test_ux_parity.gd",
+  "test_ui_menu_screen.gd",
 ]
 
 [domains.search]
@@ -6019,10 +6018,6 @@ domain = "impact_map"
 match = "tests/test_pitch_geometry.gd*"
 domain = "pitch_queries"
 
-[[rules]]
-match = "tests/test_ux_parity.gd*"
-domain = "shell"
-
 # The table's form reading (DR-20261128-12): the fold over the ledger's played
 # fixtures, the columns that lay the pips and the season state that decorates
 # the table with them. One suite pins the reading against the ledger.
@@ -6034,12 +6029,6 @@ domain = "league"
 # play-out and swap, pinned against the shipped seed.
 [[rules]]
 match = "tests/test_italian_pyramid.gd*"
-domain = "league"
-
-# The tie model's own suite: the seed key, the one-leg preliminary, the
-# aggregate and the side readers every play-off format now shares.
-[[rules]]
-match = "tests/test_league_tie.gd*"
 domain = "league"
 
 # The Spanish pyramid's own suite (#496/#498): the pair's tiers, rules, bracket,
