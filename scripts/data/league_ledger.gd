@@ -28,8 +28,7 @@ static func bound() -> bool:
 
 
 static func competition_of(club_id: String) -> String:
-	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	return str(row.get("competition_id", ""))
+	return PLRepository.competition_of(club_id)
 
 
 static func competition_ids() -> Array:

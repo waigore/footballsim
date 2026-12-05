@@ -134,6 +134,33 @@
       "alloy": {"broken": "throw_in_crowd"}
     },
     {
+      "name": "out_touched_after_crossing",
+      "expected": ["C-PHASE-17"],
+      "scope": "out"
+    },
+    {
+      "name": "out_past_the_runoff",
+      "expected": ["C-PHASE-18"],
+      "scope": "out"
+    },
+    {
+      "name": "out_snapped_mid_coast",
+      "expected": ["C-PHASE-19"],
+      "scope": "restart"
+    },
+    {
+      "name": "out_goal_line_kind",
+      "expected": ["C-PHASE-20"],
+      "scope": "restart",
+      "alloy": {"broken": "out_goal_line_kind"}
+    },
+    {
+      "name": "out_spot_line",
+      "expected": ["C-PHASE-21"],
+      "scope": "restart",
+      "alloy": {"broken": "out_spot_line"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

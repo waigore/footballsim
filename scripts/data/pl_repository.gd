@@ -89,6 +89,13 @@ func competition_name(competition_id: String) -> String:
 	return str(row.get("short_name", row.get("name", competition_id)))
 
 
+static func competition_of(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	return str(row.get("competition_id", ""))
+
+
 func club_ids(competition_id: String = "") -> Array:
 	var ids: Array = []
 	if competition_id == "":

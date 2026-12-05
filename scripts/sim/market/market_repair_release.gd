@@ -29,19 +29,19 @@ static func release(club_id: String, player_id: String, competition_id: String,
 	PLDatabase.execute(
 		"UPDATE player_registration SET state = 'closed', reason = 'released' "
 		+ "WHERE player_id = ?;", [player_id])
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	var history_competition := PLRepository.competition_of(club_id)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_history (player_id, season_index, club_id, competition_id, "
 		+ "kind, from_date, to_date) VALUES (?, ?, ?, ?, 'released', ?, ?);",
-		[player_id, index, club_id, str(club.get("competition_id", "")),
+		[player_id, index, club_id, history_competition,
 			str(contract.get("start_date", "")), date])
 	MarketRepairMarks.unmark_available(player_id)
 	PLDatabase.transaction("COMMIT;")
 	MarketFinance.invalidate()
-	MarketNews.listing(MarketNews.RELEASED, club_id, player_id, competition_id, date,
+	MarketNews.listing(MarketNews.RELEASED, club_id, player_id, history_competition, date,
 		MarketWages.money(payoff))
 	return {"ok": true, "code": "ok", "payoff": payoff, "club_id": club_id,
-		"competition_id": competition_id}
+		"competition_id": history_competition}
 
 
 static func release_legal(club_id: String, player_id: String, competition_id: String) -> bool:

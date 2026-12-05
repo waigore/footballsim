@@ -645,6 +645,9 @@ suites = [
 suites = [
   "test_league_save.gd",
   "test_market_contracts.gd",
+  # Babysit #1186: release and wiki god doors cover competition_of call sites
+  # peeled onto save for the tier-1 wall.
+  "test_squad_quota.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -939,6 +942,15 @@ suites = [
 [domains.knockout_fuzz]
 suites = [
   "test_knockout_fuzz.gd",
+]
+
+[domains.out_of_play]
+suites = [
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+  "test_match_stats.gd",
 ]
 
 # The match-phase domain (#827–#829): the phase machine oracle, the engine
@@ -1467,6 +1479,55 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
+# Today's Fixtures competition / FOLLOWED filter (#1127): the hub's own chip
+# strip, its pinned band and scroll, the same-day retention, and the shared
+# narrow chip badge. One thin domain of the suites that mount or drive those
+# surfaces, so the filter never rides the 40-suite league catch-all past the
+# tier-1 five-minute wall. Tier 2 still runs every league, season and SA suite.
+[domains.hub_filter]
+suites = [
+  "test_hub_filter.gd",
+  "test_league_sheets.gd",
+  "test_ui_body_board.gd",
+  "test_ui_plan_rows.gd",
+  "test_multi_ui.gd",
+  "test_league_interest.gd",
+  # The hub caption's schedule notice (#985), kept beside the sheet that draws it.
+  "test_fixture_scheduler.gd",
+  "test_ui_start_board.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_hub_filters.gd*"
+domain = "hub_filter"
+
+# The hub sheet's own chip strip and filtered plan (#1127). Ahead of the #985
+# season_clock rule so a filter edit runs the hub suites, and the caption's own
+# suite stays in the set above.
+[[rules]]
+match = "scripts/ui/league_sheet.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/league_nav_stack.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/league_body.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/pinned_strip.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "hub_filter"
+
 # Babysit #1168: first-match peels so advance-to-date stays on the clock set
 # ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
 [[rules]]
@@ -1541,9 +1602,80 @@ domain = "season_clock"
 match = "tools/constraints_registry.py"
 domain = "season_clock"
 
+# Babysit #1186: competition_of call sites peel onto save so the door refactor
+# stays inside the tier-1 five-minute wall. Keep league_ledger on season_ledger
+# and league_report on knockout_constraints (impact_map pins).
+[[rules]]
+match = "scripts/sim/league/availability_constraint_scopes.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_contract_review.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_sanctions.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_lists.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_loan_register.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_needs.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_release.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope_query.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_player_contract.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_registration.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_out_of_play.gd*"
+domain = "out_of_play"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_out_constraints.gd*"
+domain = "out_of_play"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"

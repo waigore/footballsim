@@ -77,10 +77,9 @@ static func profile(club_id: String) -> Dictionary:
 	var key := PLDatabase.current_path() + "|" + club_id
 	if _profiles.has(key):
 		return _profiles[key]
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	if club.is_empty():
+	var competition_id := PLRepository.competition_of(club_id)
+	if competition_id == "":
 		return {}
-	var competition_id := str(club.get("competition_id", ""))
 	var median := tier_median(competition_id)
 	var need := required()
 	var depth := {}
