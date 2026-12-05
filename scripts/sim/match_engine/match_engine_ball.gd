@@ -11,6 +11,7 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 			var ahead = p.facing * lead + p.vel * 0.045
 			var target = p.pos + ahead
 			ball.pos = ball.pos.lerp(target, clampf(dt * 16.0, 0.0, 1.0))
+			ball.pos.y = clampf(ball.pos.y, 0.12, W - 0.12)
 			ball.vel = p.vel
 			ball.z = 0.0
 			ball.vz = 0.0
