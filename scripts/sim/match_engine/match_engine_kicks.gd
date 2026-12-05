@@ -55,6 +55,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 	if receiver != null:
 		receiver.run_to = aim
 		receiver.run_until = clock + 2.6
+		receiver.run_kind = "receive"
 	if verbose:
 		_vlog("PASS %s -> %s aim=(%.1f,%.1f) dist=%.1f loft=%s kind=%s" % [p.name, receiver.name if receiver != null else "-", aim.x, aim.y, dist, str(lofted), kind])
 	if kind == "cross":
