@@ -67,6 +67,8 @@ func settle(items: Array) -> void:
 				chip.visible = true
 				chip.setup(int((item["fixture"] as Dictionary).get("watched", 0)) == 1,
 					bool(item.get("followed", false)))
+				if bool((item["fixture"] as Dictionary).get("live", false)):
+					chip.text = "LIVE"
 			"hint", "empty":
 				_note_at(_note(used["note"]), rect, kind, str(item.get("label", "")))
 				used["note"] += 1

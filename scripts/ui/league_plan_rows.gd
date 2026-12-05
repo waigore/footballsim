@@ -12,6 +12,8 @@ const STATUS_SIZE := KICK_SIZE
 
 
 static func status_text(fixture: Dictionary) -> String:
+	if bool(fixture.get("live", false)):
+		return "LIVE"
 	if str(fixture.get("status", "")) != "played":
 		return ""
 	var reason := str(fixture.get("result_kind", ""))

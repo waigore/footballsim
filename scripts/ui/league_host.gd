@@ -97,6 +97,17 @@ func close() -> void:
 	if screen != null and screen.is_open():
 		screen.pages.close()
 
+
+func resume_match() -> void:
+	if layer != null:
+		layer.visible = false
+	if screen != null:
+		screen.focus.blur()
+	port.set_paused(false)
+	port.set_select_visible(false)
+	port.set_hud_visible(true)
+
+
 func _activate() -> void:
 	if layer == null:
 		build()

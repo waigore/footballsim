@@ -10,6 +10,9 @@ static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("fixture:"):
 		press_fixture(screen, id.substr(8))
 		return true
+	if id.begins_with("live:"):
+		resume_watch(screen, id.substr(5))
+		return true
 	if id.begins_with("day:"):
 		LeagueCalendar.pick(screen, id.substr(4))
 		return true
@@ -102,6 +105,15 @@ static func toggle_fixture(screen, fixture_id: String) -> void:
 	screen.season.set_watch(fixture_id, int(fx["watched"]) != 1)
 
 
+static func resume_watch(screen: Object, fixture_id: String) -> void:
+	if screen.season == null or not screen.season.finishing:
+		return
+	if fixture_id != screen.season.watching_fixture:
+		return
+	if screen.body != null and screen.body.host != null and screen.body.host.watch != null:
+		screen.body.host.watch.resume()
+
+
 static func press_fixture(screen, fixture_id: String) -> void:
 	if screen.season == null:
 		return
@@ -110,6 +122,8 @@ static func press_fixture(screen, fixture_id: String) -> void:
 		return
 	if str(fx["status"]) == "played":
 		screen.pages.show_report(fixture_id)
+	elif screen.season.finishing and fixture_id == screen.season.watching_fixture:
+		resume_watch(screen, fixture_id)
 	elif int(fx["watched"]) == 1:
 		var watch: Dictionary = screen.season.start_watch(fixture_id)
 		if not watch.is_empty():

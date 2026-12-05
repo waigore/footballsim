@@ -47,6 +47,18 @@ func leave() -> bool:
 	return true
 
 
+func resume() -> bool:
+	if host == null:
+		return false
+	var season: LeagueSeason = host.season
+	if engine == null or season == null or not season.finishing:
+		return false
+	engine = null
+	season.finishing = false
+	host.resume_match()
+	return true
+
+
 func tick() -> void:
 	if host == null:
 		return

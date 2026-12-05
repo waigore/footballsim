@@ -362,6 +362,47 @@ func test_a_leftover_watch_finishes_behind_the_main_menu() -> void:
 	assert_false(bool(game.menus.league.layer.visible), "the hub popped over the main menu")
 	game.menus.shell.nav.close()
 
+func test_a_leftover_watch_shows_live_and_reopens_the_match() -> void:
+	var plan := _matchday_hub()
+	var held := str(plan[0]["id"])
+	if int(plan[0]["watched"]) != 1:
+		press_id("toggle:" + held)
+	press_id("continue")
+	assert_false(game.paused, "Continue did not open the watched match")
+	game.engine.half = 2
+	game.engine.clock = 5399.9
+	game.engine.added[1] = 0.0
+	key(KEY_M)
+	assert_true(game.menus.league_active(), "MENU left the season")
+	assert_true(game.menus.league.watch.settling(), "the host is not finishing the match")
+	var row := {}
+	for fx in screen().current_view()["plan"]:
+		if str(fx["id"]) == held:
+			row = fx
+	assert_true(bool(row.get("live", false)), "the watched row is not marked live")
+	assert_eq(LeaguePlanRows.status_text(row), "LIVE", "a live row does not read LIVE")
+	var live_door := ""
+	for item in screen().buttons:
+		if str(item["id"]) == "live:" + held:
+			live_door = str(item["id"])
+	assert_eq(live_door, "live:" + held, "the live chip offers no way back")
+	assert_eq(LeagueSheet.body_hint(screen().current_view()),
+		"CLICK LIVE TO RETURN TO THE MATCH", "the hub hides the live door")
+	press_id("fixture:" + held)
+	assert_false(game.menus.league_active(), "the live row did not leave the hub")
+	assert_false(game.paused, "the resumed match stayed paused")
+	assert_false(LeagueSeason.active.finishing, "the season still believes it is finishing")
+	assert_eq(LeagueSeason.active.watching_fixture, held, "the resumed watch lost its fixture")
+	assert_false(game.menus.league.watch.settling(), "the watch kept fast-forwarding the match")
+	game.engine.score[0] = 1
+	game.engine.phase = "full_time"
+	game._process(0.016)
+	assert_true(bool(LeagueSeason.active.report(held)["played"]), "the resumed match was not saved")
+	assert_eq(LeagueSeason.active.watching_fixture, "", "the watch was not cleared at full time")
+	key(KEY_SPACE)
+	assert_true(game.menus.league_active(), "the full-time card did not hand the hub back")
+	_leave_season()
+
 func test_a_report_play_door_plays_the_stored_clip_and_comes_back() -> void:
 	var season := LeagueSeason.active
 	var fixture := ""

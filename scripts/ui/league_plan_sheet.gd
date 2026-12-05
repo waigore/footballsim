@@ -60,7 +60,10 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 		if not played:
 			var chip := LeaguePlanRows.chip_rect(cell)
 			var followed := LeagueInterestMark.follows(interest, fx)
-			items.append({"id": "" if followed else "toggle:" + str(fx["id"]), "kind": "chip",
+			var live := bool(fx.get("live", false))
+			var chip_id := "live:" + str(fx["id"]) if live \
+				else ("" if followed else "toggle:" + str(fx["id"]))
+			items.append({"id": chip_id, "kind": "chip",
 				"rect": chip, "fixture": fx, "followed": followed})
 		col += 1
 		if col >= cols:
