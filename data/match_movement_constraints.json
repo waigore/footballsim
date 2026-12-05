@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-MOVE-01",
+      "text": "A side's outfield splits into at least two coherent formation lines by base x, and no two lines share the same base x gap, so every one of the twelve formations clusters into back, midfield and front groups rather than one flat row.",
+      "tiers": ["A", "B"],
+      "scope": "open",
+      "owner": "match-movement",
+      "cites": ["C-SHAPE-04"]
+    },
+    {
+      "id": "C-MOVE-02",
+      "text": "At most three attacking outfielders carry a proactive run (behind, check, overlap or box crash) at once, counted apart from pass-reception runs.",
+      "tiers": ["A", "B"],
+      "scope": "open",
+      "owner": "match-movement"
+    },
+    {
+      "id": "C-MOVE-03",
+      "text": "With the ball in a side's attacking third, at least two of its outfielders stay behind the ball's depth, keeping a rest-defence floor.",
+      "tiers": ["A", "B"],
+      "scope": "open",
+      "owner": "match-movement"
+    },
+    {
+      "id": "C-MOVE-04",
+      "text": "A proactive run commits onside: its target never passes the offside line at the moment of the run.",
+      "tiers": ["A", "B"],
+      "scope": "open",
+      "owner": "match-movement"
+    },
+    {
+      "id": "C-MOVE-05",
+      "text": "The out-of-possession block centroid shifts toward the ball's side and its lateral width stays inside the frozen compact-block band.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed compact-block band; lands with the hills evaluator", "unblocked_by": 1149}
+    },
+    {
+      "id": "C-MOVE-06",
+      "text": "Inter-line stagger and total block length stay inside the frozen vertical-compactness band across all twelve formations.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed vertical-compactness band; lands with the hills evaluator", "unblocked_by": 1149}
+    },
+    {
+      "id": "C-MOVE-07",
+      "text": "Attacking lateral span tracks the width lever inside its band while the rest-defence shelf keeps three bodies behind the ball in open play.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed attacking-shape band; lands with the positional-play work", "unblocked_by": 1152}
+    },
+    {
+      "id": "C-MOVE-08",
+      "text": "Proactive run rate and active-runner presence stay inside the frozen run-economy band without burning stamina.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed run-economy band; lands with the attacking-run work", "unblocked_by": 1152}
+    },
+    {
+      "id": "C-MOVE-09",
+      "text": "An open support pocket and an open progressive option appear at the frozen baseline rates, measured with a two-and-a-half metre clearance.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed support-pocket band; lands with the positional-play work", "unblocked_by": 1152}
+    },
+    {
+      "id": "C-MOVE-10",
+      "text": "A usable share of proactive runs receives the pass within three seconds, so carriers actually use the runs.",
+      "tiers": [],
+      "scope": "open",
+      "owner": "match-movement",
+      "deferred": {"reason": "windowed run-to-pass band; lands with the pass-selection work", "unblocked_by": 1152}
+    }
+  ]
+}

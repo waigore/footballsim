@@ -561,6 +561,17 @@ suites = [
   "test_match_shape_fuzz.gd",
 ]
 
+# The unified movement domain (#1148): the shared params table, the runtime
+# oracle and its seeded fuzz. Its own domain so a movement edit stays on the
+# movement suites instead of the whole match_engine group.
+[domains.match_movement_constraints]
+suites = [
+  "test_match_movement_constraints.gd",
+  "test_match_movement_fuzz.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_ai_choices.gd",
+]
+
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
 # card over the same planted-corpus pattern, and both bodies ran in under a
 # second while each paid a full-plan instrumentation boot. One suite holds both
@@ -2997,6 +3008,17 @@ domain = "match_shape_constraints"
 [[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"
 domain = "match_engine"
+
+# The unified movement table and its oracle (#1148): the editable movement
+# constants, the shared catalog and the movement corpus ride the movement
+# domain ahead of the match_engine wildcard.
+[[rules]]
+match = "scripts/sim/match/match_movement_params.gd*"
+domain = "match_movement_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_movement_constraints.gd*"
+domain = "match_movement_constraints"
 
 # The marking band is read by the shape (MatchAI) and pinned by the tactics
 # suite: same theme, one boot.
