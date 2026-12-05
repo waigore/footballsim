@@ -61,6 +61,17 @@ static func grid_top(touch: bool, filters: bool = false) -> float:
 	return out
 
 
+static func can_advance(state: Dictionary, chosen: String, season: LeagueSeason) -> bool:
+	if season == null or season.save == null or season.finishing:
+		return false
+	if str(state.get("status", "")) == "complete":
+		return false
+	if int(state.get("total", 0)) - int(state.get("played", 0)) <= 0:
+		return false
+	var current := str(state.get("date", ""))
+	return chosen != "" and current != "" and chosen > current
+
+
 static func primary_shift(vp: Vector2, view: Dictionary) -> float:
 	if not bool(view.get("can_advance", false)):
 		return 0.0

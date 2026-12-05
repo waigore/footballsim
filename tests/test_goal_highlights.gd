@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Clip Season", "generated", "fixture_days", SEED)
+	season = LeagueSeason.create("Clip Season", "generated", "", SEED)
 	home_xi = StrongestXI.pick(TeamData.get_team("ENG-MUN1"))
 	away_xi = StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
 
@@ -1073,7 +1073,12 @@ func test_the_oracle_catches_a_pack_without_an_official() -> void:
 		"a good pack raised an official breach")
 
 func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
-	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var fx := ""
+	for candidate in season.record.fixtures.all():
+		if str(candidate["status"]) != "played":
+			fx = str(candidate["id"])
+			break
+	assert_true(fx != "", "the save holds no unplayed fixture")
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	season.record.clips.clear(fx)

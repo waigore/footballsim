@@ -63,7 +63,6 @@ static func shift(screen, delta: int) -> void:
 
 
 static func pick(screen, date: String) -> void:
-	screen.state.advance_notice = ""
 	screen.state.day = date
 	screen.state.day_fixtures = []
 	if screen.season != null:

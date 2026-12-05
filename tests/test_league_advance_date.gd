@@ -111,13 +111,13 @@ func test_can_advance_only_for_a_future_day_with_games_left() -> void:
 	var screen: FakeCalendarScreen = _fake(season)
 	var current := str(season.save.current_date())
 	screen.state.day = current
-	assert_false(LeagueCalendarViewBuilder.can_advance(screen, season.state(), season),
+	assert_false(LeagueCalendarView.can_advance(season.state(), str(screen.state.day), season),
 		"today offered Advance to date")
 	screen.state.day = FixtureCalendar.add_days(current, 3)
-	assert_true(LeagueCalendarViewBuilder.can_advance(screen, season.state(), season),
+	assert_true(LeagueCalendarView.can_advance(season.state(), str(screen.state.day), season),
 		"a future day hid Advance to date")
 	var complete := {"status": "complete", "date": current, "played": 380, "total": 380}
-	assert_false(LeagueCalendarViewBuilder.can_advance(screen, complete, season),
+	assert_false(LeagueCalendarView.can_advance(complete, str(screen.state.day), season),
 		"a finished season offered Advance to date")
 
 

@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_europe_ui_pristine", "generated", "", SEED,
+	var built := LeagueSeason.create("_europe_ui_pristine", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(built, "the Europe UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -307,7 +307,7 @@ func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
 func test_the_wizard_offers_europe_and_the_panel_fits_a_phone() -> void:
 	var start := LeagueStartSheet.new()
 	var view := {"name": "", "competitions": ["PL"], "calendar_mode": "generated",
-		"uefa": true, "touch": true}
+		"advance_mode": "fixture_days", "uefa": true, "touch": true}
 	var items: Array = start.wizard_layout(Vector2(913, 411), view)
 	var found: Dictionary = {}
 	for item in items:
@@ -532,7 +532,7 @@ class DoorFake extends RefCounted:
 	func _init() -> void:
 		pages = self
 		state.wizard = {"uefa": true, "competitions": ["PL"], "name": "Door",
-			"calendar_mode": "generated"}
+			"calendar_mode": "generated", "advance_mode": "fixture_days"}
 		state.month = "2026-07"
 
 	func refresh() -> void:

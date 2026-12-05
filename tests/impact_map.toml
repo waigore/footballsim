@@ -246,10 +246,13 @@ suites = [
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
+  "test_fixture_scheduler.gd",
+  "test_fixtures_constraints.gd",
+  "test_fixture_calendar.gd",
+  "test_multi_league.gd",
   "test_league_busy.gd",
-  "test_league_advance_date.gd",
-  "test_season_advance_constraints.gd",
-  "test_season_advance_fuzz.gd",
+  "test_league_chunked_work.gd",
+  "test_season_availability.gd",
 ]
 
 # The hub's pooled plan strip (#514): its fixture rows, AUTO/WATCH chips and
@@ -1477,76 +1480,6 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
-# Babysit #1168: first-match peels so advance-to-date stays on the clock set
-# ahead of south_america / league_surface / market_ui catch-alls.
-[[rules]]
-match = "tests/support/season_mint.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/sim/league/league_season.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/sim/league/league_season_boot.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_calendar_view.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_view.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_screen.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_start_sheet.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/state/league_ui_state.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_save.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_save_meta.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_rules_store.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_rules_templates.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_system_actions.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_save_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_season_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_wizard_actions.gd*"
-domain = "season_clock"
-
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "goal_credit"
@@ -1831,12 +1764,6 @@ domain = "jobs_bridge"
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "jobs_bridge"
-
-# Babysit #1168: advance-mode meta drop on save boot rides the clock set, not
-# the twelve-suite jobs_bridge wall.
-[[rules]]
-match = "scripts/data/league_save_boot.gd*"
-domain = "season_clock"
 
 [[rules]]
 match = "scripts/data/league_save_boot.gd*"
@@ -2794,6 +2721,10 @@ domain = "league_busy"
 match = "scripts/sim/league/league_season_advance.gd*"
 domain = "season_clock"
 
+[[rules]]
+match = "scripts/sim/league/season_advance_constraints.gd*"
+domain = "season_clock"
+
 # The Continue door hands its advance job to the gate (#875). Kept off the broad
 # league catch-all (42 suites) so a door edit rides the gate suites inside the
 # tier-1 5 min budget, exactly as #889 did for the gate itself.
@@ -3117,89 +3048,12 @@ domain = "tactics"
 # not stack the eight-suite clock set on the pyramid suites.
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
-# Babysit #1168: advance-to-date rides the clock set, not the SA wall.
-domain = "season_clock"
+# While South America (#1121) lands, peel off dutch so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 [[rules]]
 match = "scripts/sim/league/league_season_state.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/sim/league/league_season_advance.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/sim/league/season_advance_constraints.gd*"
-domain = "season_clock"
-
-# Babysit #1168: keep advance-mode retirement and registry wiring on the clock
-# set so tier-1 does not pull dutch / constraints_seam / league_ui walls.
-[[rules]]
-match = "scripts/data/league_rules.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "tools/constraints_registry.py"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_calendar_view_builder.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_calendar_view.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_view.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_screen.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_start_sheet.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/state/league_ui_state.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_save.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_save_meta.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_rules_store.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/data/league_rules_templates.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_system_actions.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_save_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_season_doors.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "scripts/ui/league_wizard_actions.gd*"
 domain = "season_clock"
 
 # The hub caption carries the schedule notice (#985): keep it on the clock set
@@ -3213,8 +3067,9 @@ domain = "season_clock"
 # the selection, instead of the five extra squad suites.
 [[rules]]
 match = "scripts/sim/league/league_season_boot.gd*"
-# Babysit #1168: advance-to-date rides the clock set, not the SA wall.
-domain = "season_clock"
+# While South America (#1121) lands, peel off season_clock so tier-1
+# stays inside the five-minute wall.
+domain = "south_america"
 
 # Europe is its own destination (#437): the hub read models, the two sheets and
 # their doors. Narrowed here so a continental surface does not drag the whole
@@ -5585,24 +5440,6 @@ domain = "stats_ui"
 match = "scripts/ui/stats_board.gd*"
 domain = "stats_ui"
 
-# Advance-to-date header door (#1100): keep calendar.gd on the clock set, not
-# the 38-suite league catch-all, so tier-1 stays inside five minutes.
-[[rules]]
-match = "scripts/ui/league_calendar.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "tests/test_league_advance_date.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "tests/test_season_advance_constraints.gd*"
-domain = "season_clock"
-
-[[rules]]
-match = "tests/test_season_advance_fuzz.gd*"
-domain = "season_clock"
-
 # The calendar screen and the board it pools (#514), ahead of the broad league
 # rule so a calendar edit stays inside tier 1.
 [[rules]]
@@ -5797,10 +5634,9 @@ domain = "poisson"
 
 # Season mint helper: before the support/** catch-all so a mint edit stays on
 # its consumer suites inside the tier-1 5 min budget.
-# Babysit #1168: day-by-day fast_advance rides the clock set, not knockout.
 [[rules]]
 match = "tests/support/season_mint.gd*"
-domain = "season_clock"
+domain = "knockout_constraints"
 
 # Named-plant corpus loader: before the support/** catch-all so a loader edit
 # stays on the constraint suites that call TestPlants.

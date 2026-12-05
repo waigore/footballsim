@@ -12,6 +12,9 @@ static func run(options: Dictionary) -> Dictionary:
 	var clubs := maxi(int(str(options.get("clubs", "8"))), 2)
 	var days := maxi(int(str(options.get("days", "30"))), 1)
 	var deals := clampi(int(str(options.get("deals", "40"))), 1, MAX_DEALS)
+	var mode := str(options.get("mode", "every_day"))
+	if not ["every_day", "fixture_days"].has(mode):
+		mode = "every_day"
 	var stop_at := -1
 	if options.has("stop-at"):
 		stop_at = maxi(int(str(options.get("stop-at", "0"))), 0)
@@ -25,7 +28,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var started := Time.get_ticks_msec()
 	var assert_breach := MarketConstraints.assert_on_breach
 	MarketConstraints.assert_on_breach = false
-	var season := _open_season(seed_value)
+	var season := _open_season(seed_value, mode)
 	if season == null:
 		MarketConstraints.assert_on_breach = assert_breach
 		return {"ok": false, "reason": "the save could not be created",
@@ -94,7 +97,7 @@ static func run(options: Dictionary) -> Dictionary:
 	var completed := stop_at < 0 or stop_at >= actions.size()
 	var out := {
 		"ok": breaches.is_empty() and (plant == "" or planted or not completed),
-		"seed": seed_value, "clubs": club_ids.size(), "days": days,
+		"seed": seed_value, "mode": mode, "clubs": club_ids.size(), "days": days,
 		"deals": deals, "steps": actions.size(), "executed": executed,
 		"transcript": transcript, "hash": hash, "covered": covered,
 		"deferred": int(counts.get("deferred", 0)),
@@ -104,7 +107,7 @@ static func run(options: Dictionary) -> Dictionary:
 		out["breach"] = {
 			"seed": seed_value, "step": executed, "predicate": str(breaches[0].get("id", "")),
 			"detail": str(breaches[0].get("detail", "")),
-			"command": _replay(seed_value, clubs, days, deals, stop_at, plant, executed),
+			"command": _replay(seed_value, clubs, days, deals, mode, stop_at, plant, executed),
 		}
 	if plant != "" and not planted and completed:
 		out["ok"] = false
@@ -122,14 +125,14 @@ static func run(options: Dictionary) -> Dictionary:
 	return out
 
 
-static func _open_season(seed_value: int) -> LeagueSeason:
+static func _open_season(seed_value: int, mode: String) -> LeagueSeason:
 	return MarketSandbox.open_cached("fuzz", seed_value, ["PL", "LL"], true, ["England"], true,
-		true)
+		mode, true)
 
 
 static func _say(out: Dictionary, duration: int) -> void:
-	MarketSandbox.say("fuzz: seed=%d clubs=%d days=%d deals=%d steps=%d executed=%d" % [
-		int(out["seed"]), int(out["clubs"]), int(out["days"]),
+	MarketSandbox.say("fuzz: seed=%d mode=%s clubs=%d days=%d deals=%d steps=%d executed=%d" % [
+		int(out["seed"]), str(out["mode"]), int(out["clubs"]), int(out["days"]),
 		int(out["deals"]), int(out["steps"]), int(out["executed"])])
 	MarketSandbox.say("fuzz: transcript %s" % str(out["hash"]))
 	MarketSandbox.say("fuzz: deferred %d" % int(out["deferred"]))
@@ -148,12 +151,12 @@ static func _say(out: Dictionary, duration: int) -> void:
 		MarketSandbox.say("fuzz: %s" % str(out.get("reason", "failed")))
 
 
-static func _replay(seed_value: int, clubs: int, days: int, deals: int,
+static func _replay(seed_value: int, clubs: int, days: int, deals: int, mode: String,
 		stop_at: int, plant: String, step: int) -> String:
 	var stop := step if stop_at < 0 else stop_at
 	var command := "tools/market_sim.sh fuzz --seed %d --clubs %d --days %d --deals %d" % [
 		seed_value, clubs, days, deals]
-	command += " --stop-at %d" % stop
+	command += " --mode %s --stop-at %d" % [mode, stop]
 	if plant != "":
 		command += " --plant " + plant
 	return command

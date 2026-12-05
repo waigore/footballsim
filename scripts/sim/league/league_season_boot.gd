@@ -6,7 +6,7 @@ static func create(name: String, calendar_mode: String, _advance_mode: String = 
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
 		season_start: String = "") -> LeagueSeason:
-	var job := begin_create(name, calendar_mode, _advance_mode, seed, competitions, cups,
+	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
 		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeason
 
@@ -51,7 +51,7 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 
 
 static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
-	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), cid)
+	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), "", cid)
 	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid)

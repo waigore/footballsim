@@ -79,7 +79,7 @@ static func _discard(path: String) -> void:
 
 static func _rules_for_input(rules: Dictionary, competition_id: String) -> Dictionary:
 	if rules.has("win_points") or rules.is_empty():
-		var base := LeagueRules.defaults("generated", competition_id)
+		var base := LeagueRules.defaults("generated", "", competition_id)
 		for key in rules.keys():
 			if base.has(key):
 				base[key] = rules[key]

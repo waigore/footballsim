@@ -76,7 +76,7 @@ static func read(competition_id: String = "") -> Dictionary:
 		row = PLDatabase.row("SELECT * FROM league_rules WHERE competition_id = ?;", [competition_id])
 	if row.is_empty():
 		return LeagueRulesTemplates.defaults(
-			"generated", competition_id if competition_id != "" else "PL")
+			"generated", "", competition_id if competition_id != "" else "PL")
 	return normalize(row)
 
 

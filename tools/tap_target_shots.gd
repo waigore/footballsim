@@ -52,7 +52,7 @@ func _picker() -> void:
 func _hub() -> void:
 	var league: LeagueHost = scene.menus.league
 	await _phone()
-	var season := LeagueSeason.create("Tap Target Evidence", "generated", "", 2026)
+	var season := LeagueSeason.create("Tap Target Evidence", "generated", "fixture_days", 2026)
 	if season == null:
 		print("HUB no season")
 		return
@@ -165,7 +165,7 @@ func _extra(league: LeagueHost) -> void:
 	screen.refresh()
 	await _frames(2)
 	await _shot("tap369_wizard_360")
-	_print_doors("wizard", ["wleague:", "mode:"])
+	_print_doors("wizard", ["wleague:", "mode:", "adv:"])
 
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.refresh()

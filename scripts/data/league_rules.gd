@@ -7,9 +7,9 @@ const DEFAULTS := LeagueRulesTemplates.DEFAULTS
 const CALENDAR_MODES := LeagueRulesTemplates.CALENDAR_MODES
 
 
-static func defaults(calendar_mode: String = "generated",
+static func defaults(calendar_mode: String = "generated", _advance_mode: String = "",
 		competition_id: String = "PL") -> Dictionary:
-	return LeagueRulesTemplates.defaults(calendar_mode, competition_id)
+	return LeagueRulesTemplates.defaults(calendar_mode, "", competition_id)
 
 
 static func template(competition_id: String) -> Dictionary:

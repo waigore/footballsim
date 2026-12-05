@@ -11,12 +11,15 @@ static func press(screen: Object, id: String) -> bool:
 		press_fixture(screen, id.substr(8))
 		return true
 	if id.begins_with("day:"):
+		screen.state.advance_notice = ""
 		LeagueCalendar.pick(screen, id.substr(4))
 		return true
 	if id.begins_with("cal:"):
+		screen.state.advance_notice = ""
 		LeagueCalendar.set_filter(screen, id.substr(4))
 		return true
 	if id.begins_with("month:"):
+		screen.state.advance_notice = ""
 		LeagueCalendar.shift(screen, int(id.substr(6)))
 		return true
 	if id.begins_with("statsday:"):

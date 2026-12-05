@@ -269,6 +269,7 @@ static func open_table(screen) -> void:
 
 
 static func open_calendar(screen) -> void:
+	screen.state.advance_notice = ""
 	go(screen, screen.MODE_CALENDAR)
 	LeagueCalendar.open(screen)
 

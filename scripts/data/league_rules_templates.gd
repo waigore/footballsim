@@ -196,7 +196,7 @@ const DEFAULTS := TEMPLATES["PL"]
 const CALENDAR_MODES := ["real", "generated"]
 
 
-static func defaults(calendar_mode: String = "generated",
+static func defaults(calendar_mode: String = "generated", _advance_mode: String = "",
 		competition_id: String = "PL") -> Dictionary:
 	var out: Dictionary = template(competition_id).duplicate(true)
 	out["calendar_mode"] = calendar_mode if CALENDAR_MODES.has(calendar_mode) else "generated"
