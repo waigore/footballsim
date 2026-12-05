@@ -311,3 +311,21 @@ func test_a_body_outside_the_press_travel_does_not_chase() -> void:
 	eng.brain._update_shapes()
 	assert_ne(hunter.state, "press",
 		"a striker 40 m from his station chased a ball outside his travel")
+
+
+func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
+	var eng := _scene(69)
+	var plan = eng.brain.on_ball
+	var p = _outfield(eng, 0)
+	_clear_opponents(eng, 0)
+	var even := MatchEngine.new(1, "ENG-MCI1", "ENG-MCI1")
+	var ratio: float = even.expected_goals(even.target_goal_pos(0) + Vector2(-9.0, 0.0), 0.0, 0) \
+		/ even.expected_goals(even.target_goal_pos(0) + Vector2(-23.0, 0.0), 0.0, 0)
+	assert_gt(ratio, 4.0,
+		"a 9 m chance is priced only %.1f times a 23 m one, so distance cannot drive the decision" % ratio)
+	var near: float = plan._shoot_score(float(p.attr["sho"]), 0.05, 0.0, 0.0)
+	var far: float = plan._shoot_score(float(p.attr["sho"]), 0.006, 0.0, 0.0)
+	assert_gt(near - far, 0.20,
+		"a 9 m chance outscores a 23 m one by only %.2f, so the score ignores the chance" % (near - far))
+	assert_gt(near, MatchAIPlanning.SHOOT_THRESHOLD - 0.25,
+		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIPlanning.SHOOT_THRESHOLD])
