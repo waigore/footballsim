@@ -71,6 +71,7 @@ class Player:
 	var run_until := 0.0
 	var run_to := Vector2.ZERO
 	var run_kind := ""
+	var run_cooldown := 0.0
 
 
 	var spd_max := 0.0

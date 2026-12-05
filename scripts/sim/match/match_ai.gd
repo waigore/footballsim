@@ -6,6 +6,7 @@ var e = null
 var pq = null
 var on_ball: MatchAIPlanning = null
 var shapes: MatchAIShapes = null
+var runs: MatchAIRuns = null
 var shape_timer = 0.0
 var mark_timer = 0.0
 var gk_react_at = [-1.0, -1.0]
@@ -16,6 +17,7 @@ func _init(engine) -> void:
 	pq = PitchQueries.new(engine)
 	on_ball = MatchAIPlanning.new(self)
 	shapes = MatchAIShapes.new(self)
+	runs = MatchAIRuns.new(self)
 
 func on_kickoff() -> void:
 	on_ball.reset_state()
@@ -56,6 +58,7 @@ func update_restart(dt: float, restart: Dictionary) -> void:
 
 
 func _update_shapes() -> void:
+	runs.advance()
 	shapes.update()
 
 

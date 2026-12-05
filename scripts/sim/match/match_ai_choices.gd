@@ -195,6 +195,17 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 		if absf(q.pos.y - p.pos.y) > 26.0 and open > 7.0 and d < 42.0:
 			s += 0.38
 
+		var runner_pt: Variant = _run_lead(q, flight)
+		if runner_pt != null:
+			s += MatchMovementParams.RUN_PASS_BONUS
+			if s > best_s:
+				best_s = s
+				best = q
+				best_point = runner_pt
+				best_kind = "through"
+				best_loft = false
+			continue
+
 		if prog > 0.18 and e.push_of(q) > 0.6 and d < 24.0:
 			var space_behind: float = pq.space_behind(p.team, q)
 			if space_behind > 4.0:
@@ -227,6 +238,18 @@ func _best_pass(p, style: Dictionary) -> Dictionary:
 			best_kind = "pass"
 			best_loft = d > 30.0 or lane > 0.75
 	return {"mate": best, "score": best_s, "point": best_point, "kind": best_kind, "loft": best_loft}
+
+func _run_lead(q, flight: float) -> Variant:
+	if str(q.run_kind) == "" or str(q.run_kind) == "receive":
+		return null
+	if e.clock >= q.run_until:
+		return null
+	var lead: Vector2 = (q.run_to - q.pos).normalized() * minf(
+		q.pos.distance_to(q.run_to), MatchMovementParams.RUN_PASS_REACH)
+	var point: Vector2 = q.pos + lead + q.vel * clampf(flight, 0.1, 0.6)
+	if e.attacking_x(q.team, point) > pq.offside_line(q.team) + MatchMovementParams.RUN_OFFSIDE_MARGIN:
+		return null
+	return point
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)
