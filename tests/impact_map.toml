@@ -583,6 +583,16 @@ suites = [
   "test_tactics.gd",
 ]
 
+# The in-possession positional play and typed runs (#1152): commits, cancels,
+# cooldowns, the rest-defence shelf and the pass-to-runner lead.
+[domains.match_ai_runs]
+suites = [
+  "test_match_ai_runs.gd",
+  "test_match_ai_choices.gd",
+  "test_match_movement_constraints.gd",
+  "test_match_oop_block.gd",
+]
+
 # The card-law oracles (#825 handball, #865 fouls): both award a restart and a
 # card over the same planted-corpus pattern, and both bodies ran in under a
 # second while each paid a full-plan instrumentation boot. One suite holds both
@@ -3004,7 +3014,13 @@ domain = "match_engine"
 # and the keeper's line. All read by the shape pass the tactics suite pins.
 [[rules]]
 match = "scripts/sim/match/match_ai_attack.gd*"
-domain = "match_engine"
+domain = "match_ai_runs"
+
+# The typed attacking runs (#1152): the commit/cancel lifecycle, the budget and
+# the carry-forward pass-to-runner lead.
+[[rules]]
+match = "scripts/sim/match/match_ai_runs.gd*"
+domain = "match_ai_runs"
 
 # The held-line block, its press and cover (#1033): the shape domain's own
 # oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
