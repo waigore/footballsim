@@ -237,6 +237,70 @@ func test_a_marked_back_is_clamped_to_the_line() -> void:
 		"a marked back was sent %.2f m off the line by his man" % absf(depth - held))
 
 
+func _rest(eng: MatchEngine, t: int, role: String) -> Vector2:
+	var p = null
+	for q in eng.players:
+		if q.team == t and q.role == role:
+			p = q
+			break
+	assert_not_null(p, "team %d has no %s" % [t, role])
+	var defender: int = 1 - t
+	var plan: Dictionary = MatchAIDefence.plan(eng, t)
+	return eng.brain.shapes._rest_target(p, eng.ball, defender, plan)
+
+
+func test_a_higher_line_pushes_midfield_higher_not_deeper() -> void:
+	for t in [0, 1]:
+		var eng := _engine(9013)
+		eng.possession_team = 1 - t
+		var lows: Array = []
+		var highs: Array = []
+		for line in [0.0, 0.5, 1.0]:
+			var style: Dictionary = eng.live_style[t].duplicate(true)
+			style["line"] = line
+			eng.live_style[t] = style
+			lows.append(eng.attacking_x(t, _rest(eng, t, "RDM")))
+			highs.append(eng.attacking_x(t, _rest(eng, t, "ST")))
+		assert_gt(float(highs[1]), float(highs[0]),
+			"team %d midfield dropped when line rose 0.0 -> 0.5" % t)
+		assert_gt(float(highs[2]), float(highs[1]),
+			"team %d midfield dropped when line rose 0.5 -> 1.0" % t)
+		assert_gt(float(lows[1]), float(lows[0]),
+			"team %d holders dropped when line rose" % t)
+
+
+func test_holding_midfielders_stay_ahead_of_the_back_line() -> void:
+	for t in [0, 1]:
+		var eng := _engine(9014)
+		eng.possession_team = 1 - t
+		for line in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			var style: Dictionary = eng.live_style[t].duplicate(true)
+			style["line"] = line
+			eng.live_style[t] = style
+			var back: float = eng.attacking_x(t, _rest(eng, t, "RCB"))
+			var hold: float = eng.attacking_x(t, _rest(eng, t, "RDM"))
+			assert_gte(hold, back,
+				"team %d at line %.2f targeted a holder %.1f m behind the back line"
+				% [t, line, back - hold])
+
+
+func test_the_block_shifts_toward_the_ball_side() -> void:
+	for t in [0, 1]:
+		for role in ["RCB", "RDM"]:
+			var eng := _engine(9015)
+			eng.possession_team = 1 - t
+			eng.ball.pos = eng.to_world(t, Vector2(0.5, 0.5))
+			var middle: float = _rest(eng, t, role).y
+			eng.ball.pos = eng.to_world(t, Vector2(0.5, 0.9))
+			var right: float = _rest(eng, t, role).y
+			eng.ball.pos = eng.to_world(t, Vector2(0.5, 0.1))
+			var left: float = _rest(eng, t, role).y
+			assert_gt(right, middle,
+				"team %d %s shifted away from a right-flank ball" % [t, role])
+			assert_lt(left, middle,
+				"team %d %s shifted away from a left-flank ball" % [t, role])
+
+
 func test_a_clean_shape_reports_nothing() -> void:
 	var eng := _engine(9009)
 	_park(eng, 0, 45.0)
