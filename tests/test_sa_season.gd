@@ -4,6 +4,7 @@ extends GdToolsTest
 const SAVE_DIR := "saves_sa_season"
 const CACHE_DIR := "cache_sa_season"
 const MIXED_SNAP := "_sa_mixed.sqlite"
+const PL_SNAP := "_sa_pl.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
@@ -20,6 +21,12 @@ func before_all() -> void:
 	assert_not_null(mixed, "the two-continent pristine was not created")
 	TestSeasonMint.snapshot(mixed, LeagueSave.dir, MIXED_SNAP)
 	mixed.close()
+	var pl := LeagueSeason.create("_sa_pl_base", "generated", "fixture_days", 505)
+	assert_not_null(pl, "the Europe-only pristine was not created")
+	TestSeasonMint.mark_finished(pl)
+	SeasonSettle.apply(pl)
+	TestSeasonMint.snapshot(pl, LeagueSave.dir, PL_SNAP)
+	pl.close()
 	pristine_ready = true
 
 
@@ -154,6 +161,28 @@ func test_rolling_finished_europe_leaves_south_america_live() -> void:
 		"Europe's season index did not advance")
 	assert_eq(SeasonHemisphereRollover.index_of(season.save, "south_america"), 0,
 		"South America's season index moved with the other hemisphere")
+
+
+func _finished_pl(name: String) -> LeagueSeason:
+	assert_true(pristine_ready, "the Europe-only pristine was never snapped")
+	var season := TestSeasonMint.restore(LeagueSave.dir, name, PL_SNAP)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> void:
+	var season := _finished_pl("one_continent_roll")
+	assert_false(SeasonHemisphere.both_continents(season), "the save is not single-continent")
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the full rollover failed")
+	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")
+	assert_eq(season.save.season_index(), 1, "the season index did not advance")
+	assert_eq(season.save.status(), "in_progress", "the next season did not open")
+	assert_eq(season.record.fixtures.unplayed(), 380, "the next season is not a full calendar")
+	assert_eq(season.record.fixtures.played(), 0, "the next season opens with played fixtures")
+	assert_true(str(season.save.current_date()) >= "2027-06-01",
+		"the next season's clock is still in the old season")
 
 
 func _finish_only(season: LeagueSeason, competition_id: String) -> void:
