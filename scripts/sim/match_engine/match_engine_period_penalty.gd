@@ -172,6 +172,7 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	ball.shot_team = -1
 	ball.shot_saved = true
 	ball.shot_save_p = -1.0
+	ball.shot_branch = ""
 	gk.cooldown = 0.5
 	if was_shot:
 		gk.stats["saves"] += 1

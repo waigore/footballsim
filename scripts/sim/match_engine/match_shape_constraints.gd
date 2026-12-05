@@ -25,7 +25,7 @@ const LINE_MAX := 45.0
 const LINE_STEP_MIN := 7.0
 const LINE_STEP_MAX := 10.0
 const LINE_TOLERANCE := 0.25
-const PRESS_LIMIT := 1
+const PRESS_LIMIT := 2
 const PRESS_RADIUS := 2.0
 const COVER_MIN_BEHIND := 2.0
 const COVER_MAX_BEHIND := 12.0
@@ -82,6 +82,8 @@ static func _team_record(engine: MatchEngine, t: int) -> Dictionary:
 		plan = MatchAIDefence.plan(engine, t)
 	var box_now: bool = bool(in_box.get(t, plan.get("in_box", false)))
 	var held_now: float = float(held.get(t, plan.get("held", 0.0)))
+	var budget_now: int = clampi(int(plan.get("budget", 1)), 1, PRESS_LIMIT)
+	var shading_now: bool = bool(pass_state.get("shading", false))
 	var bodies: Array = []
 	for p in engine.players:
 		if p.team != t or p.is_gk:
@@ -104,6 +106,8 @@ static func _team_record(engine: MatchEngine, t: int) -> Dictionary:
 		"held": held_now,
 		"ball_depth": float(plan.get("ball_depth", 0.0)),
 		"in_box": box_now,
+		"budget": budget_now,
+		"shading": shading_now,
 		"owned": engine.ball_owner() != null,
 		"attacking": t_attacking,
 		"pressers": pressers.duplicate(),
@@ -137,7 +141,8 @@ static func _team(body: Dictionary) -> Array:
 	var owned: bool = bool(body.get("owned", false))
 	var held: float = float(body.get("held", 0.0))
 	var ball_depth: float = float(body.get("ball_depth", 0.0))
-	found.append_array(press_breaches(owned, in_box, _near_count(body)))
+	var budget: int = int(body.get("budget", 1))
+	found.append_array(press_breaches(owned, in_box, _near_count(body), budget))
 	found.append_array(cover_breaches(body))
 	found.append_array(flat_breaches(_back_depths(body), held, in_box))
 	found.append_array(goalside_breaches(in_box, ball_depth, held))
@@ -169,12 +174,14 @@ static func line_breaches(pairs: Array) -> Array:
 	return found
 
 
-static func press_breaches(owned: bool, in_box: bool, near_count: int) -> Array:
+static func press_breaches(owned: bool, in_box: bool, near_count: int,
+		budget: int = 1) -> Array:
 	if not owned or in_box:
 		return []
-	if near_count > PRESS_LIMIT:
+	var allowed: int = clampi(budget, 1, PRESS_LIMIT)
+	if near_count > allowed:
 		return [breach(ID_PRESS, "%d defenders targeted the carrier, not %d"
-			% [near_count, PRESS_LIMIT])]
+			% [near_count, allowed])]
 	return []
 
 
@@ -185,16 +192,18 @@ static func cover_breaches(body: Dictionary) -> Array:
 	var axis: Vector2 = body.get("axis", Vector2.LEFT)
 	var cover: Vector2 = body.get("cover_pos", ball)
 	var carrier: Vector2 = body.get("carrier_pos", ball)
+	var shading: bool = bool(body.get("shading", false))
 	var offset: Vector2 = cover - ball
 	var behind: float = offset.dot(axis)
 	var lateral: float = absf(offset.dot(Vector2(-axis.y, axis.x)))
 	var found: Array = []
-	if behind < COVER_MIN_BEHIND or behind > COVER_MAX_BEHIND:
-		found.append(breach(ID_COVER, "the cover stood %.2f m behind the ball, not %.0f..%.0f"
-			% [behind, COVER_MIN_BEHIND, COVER_MAX_BEHIND]))
-	if lateral > COVER_AXIS_SLACK:
-		found.append(breach(ID_COVER,
-			"the cover stood %.2f m off the ball-to-goal line" % lateral))
+	if not shading:
+		if behind < COVER_MIN_BEHIND or behind > COVER_MAX_BEHIND:
+			found.append(breach(ID_COVER, "the cover stood %.2f m behind the ball, not %.0f..%.0f"
+				% [behind, COVER_MIN_BEHIND, COVER_MAX_BEHIND]))
+		if lateral > COVER_AXIS_SLACK:
+			found.append(breach(ID_COVER,
+				"the cover stood %.2f m off the ball-to-goal line" % lateral))
 	if cover.distance_to(carrier) < COVER_CARRIER_CLEARANCE:
 		found.append(breach(ID_COVER, "the cover stood on the carrier's toes"))
 	return found
@@ -275,12 +284,14 @@ static func from_overrides(overrides: Dictionary) -> Dictionary:
 			return {"line_pairs": overrides.get("pairs", []), "teams": {}}
 		"press":
 			var near: int = int(overrides.get("near", 1))
+			var budget: int = int(overrides.get("budget", near))
 			var bodies: Array = []
 			for i in near:
-				bodies.append({"id": 100 + i, "role": "RB", "state": "press",
+				bodies.append({"id": 100 + i, "role": "CM", "state": "press",
 					"target": ball, "depth": ball_depth})
 			return {"line_pairs": [], "teams": {0: {"in_box": false, "owned": true,
 				"held": held, "ball_depth": ball_depth, "presser": 100,
+				"budget": budget, "shading": false,
 				"cover": -1, "carrier_pos": ball, "ball_pos": ball, "axis": axis,
 				"bodies": bodies}}}
 		"cover":
@@ -291,6 +302,7 @@ static func from_overrides(overrides: Dictionary) -> Dictionary:
 				cover = ball
 			return {"line_pairs": [], "teams": {0: {"in_box": false, "owned": true,
 				"held": held, "ball_depth": ball_depth, "presser": 100, "cover": 101,
+				"budget": 1, "shading": bool(overrides.get("shading", false)),
 				"cover_pos": cover, "carrier_pos": ball, "ball_pos": ball,
 				"axis": axis, "bodies": []}}}
 		"flat":

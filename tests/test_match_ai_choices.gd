@@ -269,6 +269,23 @@ func test_the_keeper_dives_at_a_shot_heading_for_his_goal() -> void:
 		"the dive did not reach across his goal line")
 
 
+func test_the_keeper_dives_across_his_goal_line_after_the_teams_swap_ends() -> void:
+	var eng := _shape_scene(62)
+	for t in range(2):
+		eng.teams[t]["dir"] *= -1
+	var gk = _keeper(eng, 0)
+	assert_not_null(gk, "the fixture has no keeper")
+	_park_the_attack(eng)
+	var own: Vector2 = eng.own_goal_pos(0)
+	var attack_dir: int = eng.attacking_dir(0)
+	eng.ball.pos = own + Vector2(20.0 * float(attack_dir), 0.0)
+	eng.ball.vel = Vector2(20.0 * -float(attack_dir), 0.0)
+	eng.brain._update_shapes()
+	assert_eq(gk.state, "gk_dive", "the keeper stood still after the ends swapped")
+	assert_almost_eq(gk.target.x, own.x + 0.55 * float(attack_dir), 0.001,
+		"the dive reached the wrong side of the goal line after the ends swapped")
+
+
 func test_the_keeper_holds_his_line_until_his_reaction_expires() -> void:
 	var eng := _shape_scene(64)
 	var gk = _keeper(eng, 0)
@@ -348,3 +365,88 @@ func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
 		"a 9 m chance outscores a 23 m one by only %.2f, so the score ignores the chance" % (near - far))
 	assert_gt(near, MatchAIPlanning.SHOOT_THRESHOLD - 0.25,
 		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIPlanning.SHOOT_THRESHOLD])
+
+func test_a_close_clean_chance_takes_the_quick_finish() -> void:
+	var eng := _scene(71)
+	var p = _role(eng, 0, "ST")
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-10.0, 0.0)
+	p.vel = Vector2.ZERO
+	p.facing = (goal - p.pos).normalized()
+	p.cooldown = 0.0
+	for q in eng.players:
+		if q.team == 1:
+			q.pos = Vector2(2.0, 2.0 + float(q.id % 30))
+			q.vel = Vector2.ZERO
+	eng.ball.pos = p.pos
+	eng.ball.owner_id = p.id
+	var plan = eng.brain.on_ball
+	var shots := 0
+	for i in range(40):
+		eng.rng.seed = 900 + i
+		plan.last_shot[0] = -10.0
+		plan.decide_cd.clear()
+		p.cooldown = 0.0
+		var before: int = int(eng.stats[0]["shots"])
+		plan._try_shot(p, p.pos.distance_to(goal), eng.opponent_goal_angle(p), 0.0, true)
+		if int(eng.stats[0]["shots"]) > before:
+			shots += 1
+	assert_gt(shots, 8,
+		"a clean 10 m chance never took the quick finish in %d tries" % shots)
+
+func test_final_third_supports_offer_at_the_box_edge() -> void:
+	var eng := _shape_scene(72)
+	var carrier = _role(eng, 0, "ST")
+	var support = _role(eng, 0, "CAM")
+	assert_not_null(support, "the fixture has no attacking midfielder")
+	var goal: Vector2 = eng.target_goal_pos(0)
+	for q in eng.players:
+		if q.team == 1 and not q.is_gk:
+			q.pos = goal + Vector2(-20.0, float((q.id % 40) - 20))
+			q.vel = Vector2.ZERO
+	carrier.pos = goal + Vector2(-9.0, 34.0)
+	carrier.vel = Vector2.ZERO
+	support.pos = goal + Vector2(-16.0, 30.0)
+	support.vel = Vector2.ZERO
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	eng.brain._update_shapes()
+	var final_third: float = eng.attacking_x(0, support.target)
+	eng.ball.pos = Vector2(20.0, 34.0)
+	eng.brain._update_shapes()
+	var own_half: float = eng.attacking_x(0, support.target)
+	assert_gt(final_third - own_half, 1.5,
+		"the support did not climb toward the box edge for a final-third ball")
+
+
+func test_a_live_runner_earns_the_feed_bonus() -> void:
+	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.58, 0.001,
+		"RUN_PASS_BONUS drifted off the 0.58 feed that restores run_to_pass")
+	var eng := _shape_scene(74)
+	_clear_opponents(eng, 0)
+	var carrier = _role(eng, 0, "CAM")
+	var runner = _role(eng, 0, "ST")
+	assert_not_null(carrier, "the fixture has no CAM")
+	assert_not_null(runner, "the fixture has no ST")
+	carrier.pos = Vector2(eng.L * 0.55, eng.W * 0.5)
+	carrier.vel = Vector2.ZERO
+	runner.pos = Vector2(eng.L * 0.72, eng.W * 0.42)
+	runner.vel = Vector2.ZERO
+	runner.run_kind = "behind"
+	runner.run_to = Vector2(eng.L * 0.86, eng.W * 0.42)
+	runner.run_until = eng.clock + 4.0
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	eng.possession_team = 0
+	var style := {"directness": 0.5, "crossing": 0.5, "tempo": 0.5}
+	var with_run: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	assert_not_null(with_run.get("mate"), "no pass mate with a live runner on")
+	assert_eq(with_run["mate"].id, runner.id, "the live runner was not the pass target")
+	assert_eq(str(with_run.get("kind", "")), "through",
+		"a live runner did not earn a through feed")
+	var lead: Variant = eng.brain.on_ball._run_lead(runner, 0.4)
+	assert_true(lead != null, "a live behind run produced no lead point")
+	runner.run_kind = ""
+	var without: Dictionary = eng.brain.on_ball._best_pass(carrier, style)
+	assert_gt(float(with_run.get("score", -99.0)) - float(without.get("score", -99.0)), 0.2,
+		"clearing the run did not drop the pass score by the feed bonus")
