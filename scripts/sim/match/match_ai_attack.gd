@@ -44,7 +44,7 @@ func shape(p: Variant, fallback: Vector2) -> Vector2:
 	var owner = e.ball_owner()
 	if owner != null and owner.team == p.team and owner.id != p.id \
 			and p.pos.distance_to(owner.pos) < SUPPORT_DIST and e.push_of(p) > SUPPORT_PUSH:
-		target = _support(p, target)
+		target = _support(p, target, owner)
 	if p.role in ["RW", "LW"] and absf(ball.pos.y - 34.0) < RUN_WIDE_BAND:
 		target = _wide(p, target)
 	if e.push_of(p) >= OFFSIDE_CAP_PUSH:
@@ -80,10 +80,31 @@ func _runner(p: Variant, target: Vector2, my_ax: float) -> Vector2:
 	return Vector2(e.pitch_x(p.team, run_x), world_y)
 
 
-func _support(p: Variant, target: Vector2) -> Vector2:
-	var ahead: Vector2 = target
-	ahead.x += e.attacking_dir(p.team) * SUPPORT_LEAD
-	return target.lerp(ahead, SUPPORT_BLEND)
+func _support(p: Variant, target: Vector2, owner: Variant) -> Vector2:
+	var want: float = clampf(SUPPORT_DIST - 6.0, OPEN_SUPPORT_MIN, OPEN_SUPPORT_MAX)
+	var offset: Vector2 = p.pos - owner.pos
+	if offset.length() < 0.1:
+		offset = (target - owner.pos)
+	if offset.length() < 0.1:
+		return target
+	var dir: Vector2 = offset.normalized()
+	var forward: float = dir.x * float(e.attacking_dir(p.team))
+	var behind: float = clampf(forward, -0.55, 0.15)
+	var lateral: float = signf(dir.y) if absf(dir.y) > 0.01 else 1.0
+	var shadow: Vector2 = _shadow_away(owner, lateral)
+	var pocket: Vector2 = owner.pos + Vector2(behind, shadow.y) * want
+	pocket.x = clampf(pocket.x, 0.5, e.L - 0.5)
+	pocket.y = clampf(pocket.y, 2.0, e.W - 2.0)
+	return target.lerp(pocket, 0.30)
+
+
+func _shadow_away(owner: Variant, lateral: float) -> Vector2:
+	var near = e.nearest_opponent(owner.pos, owner.team)
+	var lane: float = 0.0
+	if near != null:
+		lane = signf(owner.pos.y - near.pos.y)
+	var side: float = lateral if lane == 0.0 else lane
+	return Vector2(0.0, clampf(side, -1.0, 1.0) * 0.75)
 
 
 func _wide(p: Variant, target: Vector2) -> Vector2:

@@ -151,9 +151,79 @@ func test_an_owned_ball_in_the_box_still_draws_a_cover() -> void:
 	assert_eq(covers, 1, "the box carrier drew %d covers" % covers)
 
 
+func test_the_press_budget_reads_style_trigger_and_zone() -> void:
+	var low := {"press": 0.2, "press_trigger": "standard"}
+	var mid := {"press": 0.5, "press_trigger": "standard"}
+	var high := {"press": 0.8, "press_trigger": "standard"}
+	var trigger := {"press": 0.5, "press_trigger": "high"}
+	assert_eq(MatchAIPressing.press_budget(low, 60.0, true), 1,
+		"a low press spent a second presser on a trigger")
+	assert_eq(MatchAIPressing.press_budget(mid, 60.0, false), 1,
+		"a medium press spent two with no trigger")
+	assert_eq(MatchAIPressing.press_budget(mid, 60.0, true), 2,
+		"a medium press did not rise to two on a trigger")
+	assert_eq(MatchAIPressing.press_budget(high, 60.0, false), 2,
+		"a high press stayed at one presser")
+	assert_eq(MatchAIPressing.press_budget(high, 20.0, false), 1,
+		"a high press swarmed two in its own third")
+	assert_eq(MatchAIPressing.press_budget(trigger, 60.0, false), 2,
+		"a high trigger stayed at one presser")
+
+
+func test_a_high_press_fields_a_second_presser_and_cover_outside_the_box() -> void:
+	var eng := _engine(9023)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(1, Vector2(0.62, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.live_style[1] = {"line": 0.6, "press": 0.9, "press_trigger": "high",
+		"width": 0.5, "possession": 0.5, "marking": "zonal"}
+	eng.brain._update_shapes()
+	var pressers := 0
+	var covers := 0
+	for p in eng.players:
+		if p.team != 1 or p.is_gk or p.sent_off:
+			continue
+		if str(p.state) == "press":
+			pressers += 1
+		if str(p.state) == "cover":
+			covers += 1
+	assert_eq(pressers, 2, "a high press fielded %d pressers, not two" % pressers)
+	assert_eq(covers, 1, "a high press fielded %d covers, not one" % covers)
+	var report := MatchShapeConstraints.audit(eng, "shape")
+	assert_false(_ids(report).has(MatchShapeConstraints.ID_PRESS),
+		"a high press tripped the anti-swarm cap: %s" % JSON.stringify(_ids(report)))
+
+
+func test_a_high_press_never_swarms_a_third_body() -> void:
+	var eng := _engine(9024)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	carrier.pos = eng.to_world(1, Vector2(0.55, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.live_style[1] = {"line": 0.7, "press": 1.0, "press_trigger": "high",
+		"width": 0.5, "possession": 0.5, "marking": "zonal"}
+	eng.brain._update_shapes()
+	var pressers := 0
+	for p in eng.players:
+		if p.team == 1 and not p.is_gk and not p.sent_off and str(p.state) == "press":
+			pressers += 1
+	assert_lte(pressers, 2, "a max press fielded %d bodies, above the anti-swarm cap" % pressers)
+
+
 func test_centre_backs_do_not_press_high() -> void:
 	var eng := _engine(9003)
-	eng.ball.pos = eng.to_world(1, Vector2(0.70, 0.5))
 	eng.brain._update_shapes()
 	for p in _backs(eng, 1):
 		if MatchAIDefence.is_centre_back(p):
