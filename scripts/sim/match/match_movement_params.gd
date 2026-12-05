@@ -90,7 +90,7 @@ const RUN_THROUGH_MIN := 4.0
 const RUN_THROUGH_MAX := 9.0
 const RUN_THROUGH_SCALE := 0.5
 const RUN_BEHIND_BIAS := 0.6
-const RUN_PASS_BONUS := 0.46
+const RUN_PASS_BONUS := 0.58
 const RUN_PASS_LEAD := 0.35
 const RUN_PASS_REACH := 3.2
 
