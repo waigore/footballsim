@@ -287,11 +287,6 @@ func _forget_touches() -> void:
 	(ball.last_touch_time_by_team as Array)[1] = -10.0
 
 
-var _squad_rev := 0
-var _team_cache := [[], []]
-var _team_cache_rev := -1
-
-
 func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
 	var credited: bool = AddedTimeConstraints.catalog_has(cause)
 	if credited:

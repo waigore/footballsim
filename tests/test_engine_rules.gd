@@ -812,6 +812,33 @@ func test_a_direct_penalty_goal_is_the_takers_and_marked() -> void:
 	assert_true(bool(rows[0].get("penalty", false)), "the report row lost the penalty mark")
 
 
+func test_the_outfield_roster_owns_the_team_and_keeper_filter() -> void:
+	var eng := _eng(97)
+	var gk = eng._gk_of(0)
+	var before: Array = eng.outfield_of(0)
+	assert_eq(before.size(), 10, "the outfield list did not hold the ten home outfielders")
+	for p in before:
+		assert_eq(p.team, 0, "the outfield list leaked an away player")
+		assert_false(p.is_gk, "the outfield list leaked a keeper")
+	assert_false(before.has(gk), "the home keeper was listed as an outfielder")
+	var dropped = before[0]
+	dropped.sent_off = true
+	eng._touch_squad()
+	var after: Array = eng.outfield_of(0)
+	assert_eq(after.size(), 9, "a sent-off outfielder survived the squad revision")
+	assert_false(after.has(dropped), "the roster served the stale list after a revision")
+
+
+func test_marking_leaves_the_shared_roster_order_alone() -> void:
+	var eng := _eng(98)
+	var before: Array = eng.outfield_of(0).duplicate()
+	eng.brain.shapes.assign_marks()
+	var after: Array = eng.outfield_of(0)
+	assert_eq(after.size(), before.size(), "the marking pass changed the roster size")
+	for i in before.size():
+		assert_eq(after[i], before[i], "the marking pass reordered the shared roster")
+
+
 func test_a_penalty_held_and_carried_in_is_an_own_goal() -> void:
 	var eng := _eng(96)
 	var taker = _outfield(eng, 0)

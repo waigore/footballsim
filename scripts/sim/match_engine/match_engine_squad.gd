@@ -72,6 +72,13 @@ func _calibrate_finishing() -> void:
 		})
 
 
+var _squad_rev := 0
+var _team_cache := [[], []]
+var _team_cache_rev := -1
+var _outfield_cache := [[], []]
+var _outfield_cache_rev := -1
+
+
 func team_players(t: int) -> Array:
 	if _team_cache_rev != _squad_rev:
 		_team_cache[0].clear()
@@ -81,6 +88,18 @@ func team_players(t: int) -> Array:
 				_team_cache[q.team].append(q)
 		_team_cache_rev = _squad_rev
 	return _team_cache[t]
+
+func outfield_of(t: int) -> Array:
+	if _outfield_cache_rev != _squad_rev:
+		team_players(0)
+		_outfield_cache[0].clear()
+		_outfield_cache[1].clear()
+		for side in range(2):
+			for q in _team_cache[side]:
+				if not q.is_gk:
+					_outfield_cache[side].append(q)
+		_outfield_cache_rev = _squad_rev
+	return _outfield_cache[t]
 
 func _touch_squad() -> void:
 	_squad_rev += 1

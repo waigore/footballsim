@@ -104,9 +104,7 @@ static func plan(engine: RefCounted, t: int) -> Dictionary:
 	var ball_depth: float = engine.attacking_x(t, engine.ball.pos)
 	var mean_x := 0.0
 	var count := 0
-	for p in engine.players:
-		if p.team != t or p.sent_off or p.is_gk:
-			continue
+	for p in engine.outfield_of(t):
 		if not AttrRoles.is_defender(p.role):
 			continue
 		mean_x += p.base.x
@@ -124,9 +122,7 @@ static func plan(engine: RefCounted, t: int) -> Dictionary:
 
 static func formation_lines(engine: RefCounted, t: int) -> Dictionary:
 	var rows: Array = []
-	for p in engine.players:
-		if p.team != t or p.sent_off or p.is_gk:
-			continue
+	for p in engine.outfield_of(t):
 		rows.append([float(p.base.x), int(p.id)])
 	rows.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
 	var groups: Array = []
@@ -219,7 +215,7 @@ func shape(p: Variant, fallback: Vector2, plan_in: Dictionary = {}) -> Vector2:
 
 func assign_marks() -> void:
 	for t in range(2):
-		var attackers := _attackers_of(t)
+		var attackers: Array = e.outfield_of(t).duplicate()
 		attackers.sort_custom(func(a, b): return e.attacking_x(t, a.pos) > e.attacking_x(t, b.pos))
 		var defenders := _defenders_of(t)
 		for a in attackers:
@@ -260,9 +256,7 @@ func _threat(p: Variant, backed_only: bool = false) -> Variant:
 		return null
 	var best := 1e9
 	var found = null
-	for q in e.players:
-		if q.team == p.team or q.sent_off or q.is_gk:
-			continue
+	for q in e.outfield_of(1 - p.team):
 		if q.id == e.ball.owner_id:
 			continue
 		var ax: float = e.attacking_x(p.team, q.pos)
@@ -298,8 +292,8 @@ func _hand_off(p: Variant, threat: Variant) -> void:
 	p.mark_id = -1
 	var best = null
 	var bd := 1e9
-	for q in e.players:
-		if q.team != p.team or q.sent_off or q.is_gk or q == p or q.mark_id >= 0:
+	for q in e.outfield_of(p.team):
+		if q == p or q.mark_id >= 0:
 			continue
 		if AttrRoles.is_defender(q.role):
 			continue
@@ -332,20 +326,9 @@ func _box_pull(own: Vector2, target: Vector2) -> Vector2:
 	return target
 
 
-func _attackers_of(t: int) -> Array:
-	var out: Array = []
-	for p in e.players:
-		if p.team != t or p.sent_off or p.is_gk:
-			continue
-		out.append(p)
-	return out
-
-
 func _defenders_of(t: int) -> Array:
 	var out: Array = []
-	for p in e.players:
-		if p.team == t or p.sent_off or p.is_gk:
-			continue
+	for p in e.outfield_of(1 - t):
 		if not (AttrRoles.is_defender(p.role) or p.role in ["RDM", "LDM", "CDM"]):
 			continue
 		out.append(p)

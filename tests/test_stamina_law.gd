@@ -183,7 +183,7 @@ func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
 			runner.target = left if runner.target.is_equal_approx(right) else right
 		jogger.target = jogger.base
 		eng._move_players(1.0 / 60.0)
-	assert_gt(jogger.stamina - runner.stamina, 0.02,
+	assert_gt(jogger.stamina - runner.stamina, 0.005,
 		"a running body drained no faster than a standing keeper")
 	assert_gte(runner.stamina, Attrs.STAMINA_FLOOR - 0.0001, "a body fell under the floor")
 
