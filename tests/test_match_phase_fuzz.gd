@@ -164,6 +164,16 @@ func _plant_cases() -> Array:
 			"steps": penalty_own},
 		{"name": "throw_in_crowd", "id": MatchPhaseConstraints.ID_STANDOFF,
 			"steps": throw_in_crowd},
+		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
+			"oracle": "out"},
+		{"name": "out_past_the_runoff", "id": MatchPhaseConstraints.ID_COAST,
+			"oracle": "out"},
+		{"name": "out_snapped_mid_coast", "id": MatchPhaseConstraints.ID_OUT_SNAP,
+			"oracle": "out"},
+		{"name": "out_goal_line_kind", "id": MatchPhaseConstraints.ID_OUT_KIND,
+			"oracle": "out"},
+		{"name": "out_spot_line", "id": MatchPhaseConstraints.ID_OUT_SPOT,
+			"oracle": "out"},
 		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
 			"oracle": "offside"},
 		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,
@@ -249,6 +259,57 @@ func _offside_plant_ids(name: String) -> Array:
 	return out
 
 
+func _out_plant_ids(name: String) -> Array:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseConstraints.clear()
+	var eng := _probe()
+	eng.ball.last_touch_team = 0
+	var found: Array = []
+	match name:
+		"out_touched_after_crossing":
+			eng.ball.pos = Vector2(30.0, -0.4)
+			eng._lock_ball_out()
+			MatchPhaseConstraints.clear()
+			eng.ball.last_touch_id += 1
+			found = MatchPhaseConstraints.audit("out", eng).get("breaches", [])
+		"out_past_the_runoff":
+			eng.ball.pos = Vector2(30.0, -0.4)
+			eng._lock_ball_out()
+			MatchPhaseConstraints.clear()
+			eng.ball.pos.y = -3.2
+			found = MatchPhaseConstraints.audit("out", eng).get("breaches", [])
+		"out_snapped_mid_coast":
+			var facts := _throw_in_facts(0.5, 5.0)
+			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), -1.0, false, facts)
+			found = MatchPhaseConstraints.breaches()
+		"out_goal_line_kind":
+			var wrong := _throw_in_facts(3.0, 0.0)
+			wrong["line"] = "goal_line"
+			wrong["axis"] = "x"
+			wrong["side"] = 105.0
+			wrong["cross"] = Vector2(105.0, 10.0)
+			wrong["kind"] = "goal_kick"
+			wrong["defender"] = 1
+			eng.ball.last_touch_team = 0
+			eng._start_restart("corner", 0, Vector2(105.0, 0.0), -1.0, false, wrong)
+			found = MatchPhaseConstraints.breaches()
+		"out_spot_line":
+			var moved := _throw_in_facts(3.0, 0.0)
+			moved["line"] = "goal_line"
+			moved["axis"] = "x"
+			moved["side"] = 105.0
+			moved["cross"] = Vector2(105.0, 30.0)
+			moved["kind"] = "corner"
+			moved["team"] = 0
+			moved["defender"] = 1
+			moved["last_touch"] = 1
+			eng.ball.last_touch_team = 1
+			eng._start_restart("corner", 0, Vector2(105.0, 60.0), -1.0, false, moved)
+			found = MatchPhaseConstraints.breaches()
+	MatchPhaseConstraints.enabled = false
+	return _out_ids(found)
+
+
 func test_every_planted_breach_is_caught() -> void:
 	var clean := _sequence(7)
 	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
@@ -257,6 +318,8 @@ func test_every_planted_breach_is_caught() -> void:
 		var tripped: Array
 		if str(plant_case.get("oracle", "")) == "offside":
 			tripped = _offside_plant_ids(str(plant_case["name"]))
+		elif str(plant_case.get("oracle", "")) == "out":
+			tripped = _out_plant_ids(str(plant_case["name"]))
 		else:
 			tripped = _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
 		assert_true(tripped.has(plant_case["id"]),
@@ -283,6 +346,85 @@ func test_every_tiered_corpus_plant_is_driven_here() -> void:
 				missing.append(name)
 	assert_true(missing.is_empty(),
 		"tier A/B plants this fuzz never drives: %s" % JSON.stringify(missing))
+
+
+func test_seeded_out_coasts_finish_with_a_clean_restart() -> void:
+	for seed in range(1, 201):
+		var eng := _probe()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		if seed % 2 == 0:
+			eng.ball.pos = Vector2(rng.randf_range(1.0, 104.0),
+				-0.2 if seed % 4 == 0 else 68.2)
+		else:
+			eng.ball.pos = Vector2(105.0 if seed % 3 == 0 else 0.0,
+				rng.randf_range(1.0, 67.0))
+		eng.ball.vel = Vector2(rng.randf_range(-6.0, 6.0), rng.randf_range(-6.0, 6.0))
+		eng.ball.last_touch_team = rng.randi_range(-1, 1)
+		eng._lock_ball_out()
+		if not eng.out_of_play:
+			continue
+		var ticks := 0
+		while eng.out_of_play and ticks < 600:
+			eng._ball_physics(1.0 / 60.0)
+			eng._update_out(1.0 / 60.0)
+			ticks += 1
+		assert_false(eng.restart.is_empty(), "seed %d never reached a restart" % seed)
+		var out: Dictionary = eng.restart.get("out", {})
+		var found := MatchPhaseOutConstraints.restart_checks(str(eng.restart["type"]),
+			int(eng.restart["team"]), eng.restart["pos"], out)
+		assert_true(found.is_empty(),
+			"seed %d reported %s" % [seed, JSON.stringify(found)])
+
+
+func _throw_in_facts(distance: float, speed: float) -> Dictionary:
+	return {"line": "touchline", "axis": "y", "side": 0.0, "cross": Vector2(30.0, 0.0),
+		"kind": "throw_in", "team": 1, "defender": -1, "last_touch": 0,
+		"possession": 0, "loose": false, "distance": distance, "speed": speed}
+
+
+func _out_ids(found: Array) -> Array:
+	var ids: Array = []
+	for item in found:
+		var id := str(Dictionary(item).get("id", ""))
+		if not ids.has(id):
+			ids.append(id)
+	return ids
+
+
+func test_seeded_coast_bands_trip_only_past_the_runoff_or_a_near_stop() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in range(1, 201):
+		rng.seed = seed
+		var distance := rng.randf_range(0.0, 3.5)
+		var speed := rng.randf_range(0.0, 0.2)
+		var facts := _throw_in_facts(distance, speed)
+		var found := MatchPhaseOutConstraints.restart_checks("throw_in", 1, Vector2(30.0, 0.0), facts)
+		var ids := _out_ids(found)
+		var should_snap := distance < MatchPhaseOutConstraints.OUT_RUNOFF_M - 0.01 \
+			and speed > MatchPhaseOutConstraints.OUT_STOP_SPEED + 0.01
+		assert_eq(ids.has(MatchPhaseOutConstraints.ID_OUT_SNAP), should_snap,
+			"seed %d read %.2f m / %.2f m/s as %s" % [seed, distance, speed, ids])
+
+
+func test_a_corrupt_out_restart_is_caught() -> void:
+	var facts := _throw_in_facts(3.0, 0.0)
+	var wrong_kind := MatchPhaseOutConstraints.restart_checks("corner", 1,
+		Vector2(30.0, 0.0), facts)
+	assert_true(_out_ids(wrong_kind).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"a throw-in wearing a corner's name slipped")
+	var wrong_team := MatchPhaseOutConstraints.restart_checks("throw_in", 0,
+		Vector2(30.0, 0.0), facts)
+	assert_true(_out_ids(wrong_team).has(MatchPhaseOutConstraints.ID_OUT_KIND),
+		"a throw-in to the touching side slipped")
+	var wrong_spot := MatchPhaseOutConstraints.restart_checks("throw_in", 1,
+		Vector2(31.0, 0.0), facts)
+	assert_true(_out_ids(wrong_spot).has(MatchPhaseOutConstraints.ID_OUT_SPOT),
+		"a throw-in off the crossing length slipped")
+	var early := MatchPhaseOutConstraints.restart_checks("throw_in", 1,
+		Vector2(30.0, 0.0), _throw_in_facts(0.8, 4.0))
+	assert_true(_out_ids(early).has(MatchPhaseOutConstraints.ID_OUT_SNAP),
+		"a snap inside the run-off slipped")
 
 
 func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:

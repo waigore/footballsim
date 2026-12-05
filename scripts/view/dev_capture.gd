@@ -21,6 +21,12 @@ var open_fixture := false
 
 var want_wiki := ""
 
+var out_demo := false
+var out_demo_kind := "throw_in"
+var out_demo_at := -1.0
+var out_demo_next := 0.0
+var out_shots := 0
+
 
 func parse(game, args := OS.get_cmdline_user_args()) -> void:
 	for a in args:
@@ -55,6 +61,12 @@ func parse(game, args := OS.get_cmdline_user_args()) -> void:
 			game.engine.phase = "goal"
 			game.engine.goal_timer = 8.0
 			game.engine.last_goal = {"team": 0, "conceded_by": 1, "scorer": "B. Šeško", "minute": 63, "own_goal": false}
+		elif a.begins_with("--out-demo"):
+			out_demo = true
+			out_demo_kind = a.substr(11).trim_prefix("=") if a.length() > 11 else "throw_in"
+			if out_demo_kind == "":
+				out_demo_kind = "throw_in"
+			out_demo_at = 1.5
 		elif a == "--managers":
 			game.engine.manager.demo()
 		elif a == "--menu":
@@ -73,6 +85,8 @@ func parse(game, args := OS.get_cmdline_user_args()) -> void:
 
 func tick(game, delta: float) -> void:
 	elapsed += delta
+	if out_demo:
+		_drive_out_demo(game)
 	if want_wiki != "":
 		var bits: PackedStringArray = want_wiki.split(":")
 		game.wiki_host.open_page(bits[0], bits[1] if bits.size() > 1 else "")
@@ -94,6 +108,35 @@ func shots(game) -> void:
 		goal_captured = true
 		_save(game, "res://shots/goal.png")
 		print("saved goal banner at clock=", game.engine.display_clock())
+
+
+func _drive_out_demo(game: Variant) -> void:
+	var eng = game.engine
+	if out_demo_at >= 0.0 and elapsed >= out_demo_at and eng.phase == "play":
+		var p = null
+		for q in eng.players:
+			if q.team == 0 and not q.is_gk:
+				p = q
+				break
+		eng.ball.owner_id = -1
+		eng.ball.pos = Vector2(52.5, eng.W - 0.2)
+		eng.ball.vel = Vector2(0.0, 10.0)
+		eng.ball.z = 0.0
+		eng.ball.vz = 0.0
+		eng.ball.last_touch_team = 0
+		eng.ball.last_touch_id = p.id if p != null else -1
+		if out_demo_kind != "throw_in":
+			eng.ball.pos = Vector2(eng.L - 0.2, 10.0)
+			eng.ball.vel = Vector2(10.0, 0.0)
+			eng.ball.last_touch_team = 1 if out_demo_kind == "corner" else 0
+		out_demo_at = -1.0
+		out_demo_next = elapsed
+	if out_demo_at < 0.0 and out_shots < 60 and elapsed >= out_demo_next:
+		_save(game, "res://shots/out_%02d.png" % out_shots)
+		print("saved out shot ", out_shots, " clock=", eng.display_clock(),
+			" phase=", eng.phase, " out=", eng.out_of_play)
+		out_shots += 1
+		out_demo_next = elapsed + 0.08
 
 
 func _save(game, path: String) -> void:

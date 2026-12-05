@@ -930,6 +930,15 @@ suites = [
   "test_knockout_fuzz.gd",
 ]
 
+[domains.out_of_play]
+suites = [
+  "test_match_laws.gd",
+  "test_engine_rules.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+  "test_match_stats.gd",
+]
+
 # The match-phase domain (#827–#829): the phase machine oracle, the engine
 # commit hooks that dispatch it, and the laws suites that drive a period end.
 # Its own domain so a phase edit never drags the whole season group into tier 1.
@@ -1553,6 +1562,14 @@ domain = "season_clock"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_ball.gd*"
 domain = "goal_credit"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_out_of_play.gd*"
+domain = "out_of_play"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_out_constraints.gd*"
+domain = "out_of_play"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"

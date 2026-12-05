@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_rules.gd"
+extends "res://scripts/sim/match_engine/match_engine_out_of_play.gd"
 
 
 func _grant_extra_time_bench() -> void:

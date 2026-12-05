@@ -6,7 +6,7 @@ const THROW_IN_MARGIN := 0.35
 
 
 func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
-		indirect: bool = false) -> void:
+		indirect: bool = false, out_facts: Dictionary = {}) -> void:
 	if phase == "goal":
 		return
 	_note_penalty_clear()
@@ -57,6 +57,8 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
 		"indirect": indirect}
+	if not out_facts.is_empty():
+		restart["out"] = out_facts.duplicate(true)
 	restart_timer = d
 	if kind in ["free_kick", "corner"]:
 		var min_d = 9.15

@@ -583,21 +583,127 @@ func test_an_outfielder_never_stands_past_the_touchline() -> void:
 			"a body chasing an off-pitch target stood off the pitch at y=%.2f" % p.pos.y)
 
 
-func test_a_carried_ball_stays_inside_the_touchline() -> void:
+func test_a_carried_ball_may_cross_the_touchline() -> void:
 	var eng := MatchEngine.new(67)
 	eng.phase = "play"
 	var carrier = _outfield(eng, 0)
-	carrier.pos = Vector2(eng.L * 0.5, eng.W - 0.4)
+	carrier.pos = Vector2(eng.L * 0.5, eng.W + 0.4)
 	carrier.facing = Vector2(0.0, 1.0)
 	carrier.vel = Vector2.ZERO
 	eng.ball.owner_id = carrier.id
 	eng.ball.pos = carrier.pos
-	for _i in range(120):
+	eng._lock_ball_out()
+	assert_true(eng.out_of_play, "a carried ball over the touchline was not out")
+	assert_eq(eng.ball.owner_id, -1, "the carrier kept the ball after it went out")
+	assert_eq(str(eng.out_state.get("line", "")), "touchline", "the carried ball left by the wrong line")
+
+
+func test_the_out_ball_coasts_before_the_restart_snaps() -> void:
+	var eng := MatchEngine.new(68)
+	eng.phase = "play"
+	var watcher = _outfield(eng, 1)
+	eng.ball.pos = Vector2(30.0, -0.05)
+	eng.ball.vel = Vector2(0.0, -8.0)
+	eng.ball.last_touch_team = 0
+	eng.ball.last_touch_id = watcher.id
+	eng._lock_ball_out()
+	assert_true(eng.out_of_play, "a ball past the touchline was not out")
+	watcher.pos = eng.ball.pos
+	var lowest: float = eng.ball.pos.y
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
 		eng._ball_physics(1.0 / 60.0)
-	assert_between(eng.ball.pos.y, 0.0, eng.W,
-		"a carried ball crossed the touchline at y=%.2f" % eng.ball.pos.y)
-	assert_lt(absf(eng.ball.pos.y - carrier.pos.y), 2.5,
-		"the carried ball drifted %.2f m off its carrier's feet" % absf(eng.ball.pos.y - carrier.pos.y))
+		eng._ball_interactions(1.0 / 60.0)
+		if eng.out_of_play:
+			lowest = minf(lowest, eng.ball.pos.y)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(eng.phase, "restart", "the out ball never reached its restart")
+	assert_lt(lowest, -0.2, "the ball did not coast into the run-off")
+	assert_eq(eng.ball.owner_id, -1, "a player claimed the ball while it was out")
+	assert_eq(str(eng.restart["type"]), "throw_in", "the touchline exit did not give a throw-in")
+	assert_eq(int(eng.restart["team"]), 1, "the throw-in went to the wrong side")
+	var out: Dictionary = eng.restart.get("out", {})
+	assert_true(float(out.get("distance", 0.0)) >= eng.OUT_RUNOFF_M - 0.01
+		or float(out.get("speed", 9.0)) <= eng.OUT_STOP_SPEED + 0.01,
+		"the restart snapped before the run-off ended")
+	assert_eq((eng.restart["pos"] as Vector2).y, 0.0, "the throw-in was not on the touchline")
+	assert_between((eng.restart["pos"] as Vector2).x, 0.5, eng.L - 0.5,
+		"the throw-in spot was not clamped off the flag")
+
+
+func test_a_ball_that_nearly_stops_ends_the_coast_early() -> void:
+	var eng := MatchEngine.new(69)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(40.0, -0.2)
+	eng.ball.vel = Vector2(0.0, -0.06)
+	eng.ball.last_touch_team = 1
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	var out: Dictionary = eng.restart.get("out", {})
+	assert_true(float(out.get("distance", 9.0)) < 1.0,
+		"a near stop did not end the coast inside the run-off")
+	assert_eq(str(eng.restart["type"]), "throw_in", "the early coast lost its restart")
+
+
+func test_a_corner_is_placed_on_the_crossed_goal_line() -> void:
+	var eng := MatchEngine.new(70)
+	eng.phase = "play"
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 10.0)
+	eng.ball.last_touch_team = 1
+	eng.ball.last_touch_id = defender.id
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(str(eng.restart["type"]), "corner", "the defender's last touch was not a corner")
+	assert_eq(int(eng.restart["team"]), 0, "the corner went to the wrong side")
+	assert_eq(eng.restart["pos"], Vector2(eng.L, 0.0), "the corner was not at the crossed flag")
+
+
+func test_a_goal_kick_is_placed_on_the_defending_six_yard_line() -> void:
+	var eng := MatchEngine.new(71)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(0.0, 20.0)
+	eng.ball.last_touch_team = 1
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(str(eng.restart["type"]), "goal_kick", "an attacker's last touch was not a goal kick")
+	assert_eq(int(eng.restart["team"]), 0, "the goal kick went to the wrong side")
+	assert_eq(eng.restart["pos"], eng.goal_kick_pos(0), "the goal kick was off the six-yard line")
+
+
+func test_a_snapshot_keeps_the_ball_mid_coast() -> void:
+	var eng := MatchEngine.new(72)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.2)
+	eng.ball.vel = Vector2(0.0, -6.0)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	eng._ball_physics(1.0 / 60.0)
+	var saved: Dictionary = eng.to_dict()
+	var other := MatchEngine.new(72)
+	other.from_dict(saved)
+	assert_true(other.out_of_play, "the snapshot dropped the out of play state")
+	assert_eq(str(other.out_state.get("line", "")), "touchline", "the snapshot moved the exit line")
+	var ticks := 0
+	while other.out_of_play and ticks < 600:
+		other._ball_physics(1.0 / 60.0)
+		other._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(other.phase, "restart", "the restored coast never reached its restart")
+	assert_eq(str(other.restart["type"]), "throw_in", "the restored coast lost its restart")
 
 
 func _eng(seed_in: int = 61) -> MatchEngine:
