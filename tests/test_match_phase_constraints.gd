@@ -40,12 +40,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_fifteen_predicates() -> void:
+func test_the_registry_reads_sixteen_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
-	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 16, "the registry should hold sixteen predicates")
+	assert_eq(int(counts["checked"]), 16, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 15, "fifteen predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 16, "sixteen predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -150,6 +150,52 @@ func test_a_throw_in_for_the_wrong_side_trips_the_restart_fact() -> void:
 	eng._start_restart("throw_in", 0, Vector2(30.0, 0.0))
 	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_RESTART),
 		"a throw-in to the side that last touched was not caught")
+
+
+func test_the_throw_in_award_holds_every_opponent_two_metres_away() -> void:
+	var eng := _engine(7116)
+	var spot := Vector2(30.0, 0.0)
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			q.pos = spot + Vector2(0.0, 0.4)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			assert_gte(q.pos.distance_to(spot), MatchPhaseConstraints.THROW_IN_STANDOFF,
+				"an opponent stood %.2f m from the throw-in" % q.pos.distance_to(spot))
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_STANDOFF),
+		"the stand-off was reported as breached after the award")
+
+
+func test_the_throw_in_standoff_never_pulls_an_opponent_in() -> void:
+	var eng := _engine(7117)
+	var spot := Vector2(30.0, 0.0)
+	var q = null
+	for p in eng.players:
+		if p.team == 1 and not p.sent_off and not p.is_gk:
+			q = p
+			break
+	q.pos = spot + Vector2(0.0, 6.0)
+	q.target = spot
+	var before: float = q.pos.distance_to(spot)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	assert_gte(q.pos.distance_to(spot), before - 0.001, "the ring pulled a far opponent in")
+	assert_gte(q.target.distance_to(spot), before - 0.001, "a far opponent was told to crowd the spot")
+
+
+func test_an_opponent_inside_the_throw_in_ring_trips_the_standoff_fact() -> void:
+	var eng := _engine(7118)
+	var spot := Vector2(30.0, 0.0)
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			q.pos = spot + Vector2(0.0, 1.0)
+	eng.ball.last_touch_team = 1
+	eng.restart = {"type": "throw_in", "team": 0, "pos": spot, "taker": -1}
+	var report := MatchPhaseConstraints.audit("restart", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_STANDOFF),
+		"an opponent inside the throw-in ring was not caught")
 
 
 func test_a_score_without_goals_trips_the_score_fact() -> void:
