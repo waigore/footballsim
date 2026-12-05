@@ -215,6 +215,7 @@ func team(club_id: String) -> Dictionary:
 			"pos": p["pos"], "ovr": p["ovr"], "pac": p["pac"], "sho": p["sho"],
 			"pas": p["pas"], "dri": p["dri"], "def": p["def"], "phy": p["phy"],
 			"sta": p["sta"], "height": p["height"], "gk": p.get("gk", {}),
+			"subs": p.get("subs", {}),
 		}
 		if str(p["squad"]) == "bench":
 			bench.append(item)
