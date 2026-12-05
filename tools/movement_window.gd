@@ -71,7 +71,7 @@ func one(index: int) -> Dictionary:
 		meter.sample(eng)
 		ticks -= 1
 		guard += 1
-	var metrics: Dictionary = meter.summary()
+	var metrics: Dictionary = meter.summary(bool(MatchMovementConstraints.audit_last().get("ok", true)))
 	metrics["seed"] = seed_in
 	metrics["formation"] = str(spec["formation"])
 	metrics["shots"] = int(eng.stats[0]["shots"]) + int(eng.stats[1]["shots"])

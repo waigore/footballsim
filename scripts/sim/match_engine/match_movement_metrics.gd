@@ -21,7 +21,6 @@ var _rest_ok := 0
 var _rest_total := 0
 var _runner_ticks := 0
 var _run_commits := 0
-var _run_passes := 0
 var _support_ok := 0
 var _ahead_ok := 0
 var _open_total := 0
@@ -40,7 +39,6 @@ func reset() -> void:
 	_rest_total = 0
 	_runner_ticks = 0
 	_run_commits = 0
-	_run_passes = 0
 	_support_ok = 0
 	_ahead_ok = 0
 	_open_total = 0
@@ -48,14 +46,14 @@ func reset() -> void:
 	_pass_after = {}
 
 
-func sample(engine) -> void:
+func sample(engine: MatchEngine) -> void:
 	_ticks += 1
 	var bt: int = engine.possession_team
 	_sample_oop(engine, 1 - bt)
 	_sample_ip(engine, bt)
 
 
-func _sample_oop(engine, t: int) -> void:
+func _sample_oop(engine: MatchEngine, t: int) -> void:
 	var ys: Array = []
 	var ds: Array = []
 	var cy := 0.0
@@ -83,7 +81,7 @@ func _sample_oop(engine, t: int) -> void:
 			_couple_ok += 1
 
 
-func _sample_ip(engine, t: int) -> void:
+func _sample_ip(engine: MatchEngine, t: int) -> void:
 	var ball_depth: float = engine.attacking_x(t, engine.ball.pos)
 	var carrier = engine.ball_owner()
 	var active := 0
@@ -116,7 +114,7 @@ func _sample_ip(engine, t: int) -> void:
 		_ahead_ok += 1
 
 
-func _has_support(engine, t: int, carrier) -> bool:
+func _has_support(engine: MatchEngine, t: int, carrier: Variant) -> bool:
 	for p in engine.players:
 		if p.team != t or p.is_gk or p.id == carrier.id:
 			continue
@@ -130,7 +128,7 @@ func _has_support(engine, t: int, carrier) -> bool:
 	return false
 
 
-func _has_ahead(engine, t: int, carrier) -> bool:
+func _has_ahead(engine: MatchEngine, t: int, carrier: Variant) -> bool:
 	var carrier_ax: float = engine.attacking_x(t, carrier.pos)
 	for p in engine.players:
 		if p.team != t or p.is_gk or p.id == carrier.id:
@@ -147,11 +145,11 @@ func _has_ahead(engine, t: int, carrier) -> bool:
 	return false
 
 
-func _clear(engine, t: int, pos: Vector2) -> bool:
+func _clear(engine: MatchEngine, t: int, pos: Vector2) -> bool:
 	return engine.nearest_opponent_dist(pos, t) >= OPEN_CLEARANCE
 
 
-func summary() -> Dictionary:
+func summary(hard_ok: bool) -> Dictionary:
 	var oop := maxf(1.0, float(_oop_samples))
 	var open := maxf(1.0, float(_open_total))
 	var minutes: float = float(_ticks) * (1.0 / 60.0) / 60.0
@@ -159,10 +157,6 @@ func summary() -> Dictionary:
 	for key in _seen_runs:
 		if _pass_after.has(key) and float(_pass_after[key]) - float(_seen_runs[key]) <= 3.0:
 			run_passes += 1
-	var hard_ok := true
-	var report := MatchMovementConstraints.audit_last()
-	if report.get("ok") == false:
-		hard_ok = false
 	return {
 		"hard_ok": hard_ok,
 		"width_oop_avg": _width_sum / oop,
