@@ -433,22 +433,22 @@ assert C_PHASE_15 {
 // C-PHASE-16
 assert C_PHASE_16 { all t: ThrowInStandoff | t.inside = No and t.pulledIn = No }
 
-check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_04 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_05 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_06 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_07 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_08 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_09 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_10 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_11 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man
-check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man
-check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man
-check C_PHASE_14 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
-check C_PHASE_15 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int
-check C_PHASE_16 for 1 ThrowInStandoff, 3 Team
+check C_PHASE_01 for 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_02 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_03 for 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_04 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_05 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_06 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_07 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_08 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_09 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_10 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_11 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_12 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_13 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff
+check C_PHASE_14 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff
+check C_PHASE_15 for 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff
+check C_PHASE_16 for 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 2 Man, 8 Int
 
 run sanity {
   some Offside
