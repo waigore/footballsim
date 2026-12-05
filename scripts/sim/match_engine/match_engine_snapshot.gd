@@ -64,7 +64,7 @@ func _ball_snapshot() -> Dictionary:
 		"assist_id": ball.assist_id, "assist_time": ball.assist_time,
 		"shot_team": ball.shot_team, "shot_time": ball.shot_time, "shot_saved": ball.shot_saved,
 		"planned_goal": ball.planned_goal, "loose_t": ball.loose_t,
-		"shot_xg": ball.shot_xg,
+		"shot_xg": ball.shot_xg, "shot_save_p": ball.shot_save_p,
 	}
 
 
@@ -145,6 +145,7 @@ func _restore_ball(d: Dictionary) -> void:
 	ball.shot_saved = b.get("shot_saved", false)
 	ball.planned_goal = bool(b.get("planned_goal", false))
 	ball.shot_xg = b.get("shot_xg", 0.0)
+	ball.shot_save_p = float(b.get("shot_save_p", -1.0))
 	ball.loose_t = b.get("loose_t", 0.0)
 	out_of_play = bool(d.get("out_of_play", false))
 	out_state = (d.get("out", {}) as Dictionary).duplicate(true)
