@@ -18,8 +18,8 @@ domain owns and must not restate it:
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
-| C-ROLL-01 | season_index and season_label move together by exactly one. | A, C |
-| C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step. | A, C |
+| C-ROLL-01 | On a single-continent save `season_index` and `season_label` move together by exactly one; on a two-continent save the finishing hemisphere's pair moves by one while the other is unchanged, and `current_date` never moves backward. | A, C |
+| C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a two-continent save each step is scoped to the finishing hemisphere. | A, C |
 
 ## Checker
 

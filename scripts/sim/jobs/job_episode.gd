@@ -3,8 +3,7 @@ extends RefCounted
 
 
 static func available() -> bool:
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'job_episode';").is_empty()
+	return PLDatabase.table_exists("job_episode")
 
 
 static func ensure(kind: String, club_id: String, manager_id: String, date: String,

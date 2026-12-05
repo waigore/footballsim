@@ -121,3 +121,13 @@ static func reset_all() -> void:
 	if not enabled():
 		return
 	PLDatabase.execute("DELETE FROM player_condition;")
+
+
+static func reset_all_for(comps: Array) -> void:
+	if not enabled() or comps.is_empty():
+		return
+	for cid in comps:
+		PLDatabase.execute(
+			"DELETE FROM player_condition WHERE player_id IN "
+			+ "(SELECT p.id FROM player p JOIN club c ON c.id = p.club_id "
+			+ "WHERE c.competition_id = ?);", [str(cid)])

@@ -2,6 +2,20 @@ class_name LeagueSaveDoors
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("open:"):
+		open_save(screen, id.substr(5))
+		return true
+	if id.begins_with("delete:"):
+		screen.delete.ask_from(screen.state.saves, id.substr(7))
+		screen.refresh()
+		return true
+	if id == "season:new":
+		start_season(screen)
+		return true
+	return false
+
+
 static func start_season(screen: Object) -> void:
 	if screen.season == null:
 		return
@@ -26,9 +40,11 @@ static func create(screen: Object) -> LeagueBusyJob:
 	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
 	var countries: Array = LeagueWizardActions.cups_on(screen)
 	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()
+	var conmebol := bool(screen.state.wizard.get("conmebol", false)) and LeagueConmebol.available()
+	var start := str(screen.state.wizard.get("season_start", "europe"))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
 		str(screen.state.wizard["calendar_mode"]), str(screen.state.wizard["advance_mode"]), 0,
-		comps, not countries.is_empty(), countries, uefa)
+		comps, not countries.is_empty(), countries, uefa, conmebol, start)
 	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()

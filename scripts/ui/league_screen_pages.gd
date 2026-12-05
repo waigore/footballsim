@@ -12,7 +12,7 @@ func open_wizard() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
 	screen.delete.clear()
 	screen.nav.clear()
-	screen.state.open_wizard(LeagueEurope.available())
+	screen.state.open_wizard(LeagueEurope.available(), LeagueConmebol.available())
 	screen.visible = true
 	screen.refresh()
 
@@ -107,6 +107,8 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_interest
 		"europe":
 			return screen.sheet_europe
+		"conmebol":
+			return screen.sheet_conmebol
 		"europe_stage":
 			return screen.sheet_europe_stage
 		"europe_draw":
@@ -183,6 +185,7 @@ func refresh() -> void:
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)
+	screen.panel.conmebol_on = LeagueConmebol.runs(save)
 
 
 	if screen.panel.active == "":
@@ -234,5 +237,15 @@ func paint(vp: Vector2) -> void:
 	var owned: RefCounted = sheet(pose)
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
+	_reserve_search(screen)
 	Callable(owned, str(pose[3])).call(chrome, vp, fonts, LeagueView.build(screen), screen.hints)
+	LeagueExtra.release()
 	chrome.end()
+	screen.search.settle()
+
+
+static func _reserve_search(screen: LeagueScreen) -> void:
+	if screen.has_search():
+		LeagueExtra.reserve(Callable(screen.search, "lanes"))
+	else:
+		LeagueExtra.release()

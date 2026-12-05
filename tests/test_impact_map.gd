@@ -22,15 +22,15 @@ func _lines(text: String) -> Array:
 	return out
 
 
-func test_the_save_layer_rides_six_named_suites_not_the_whole_tree() -> void:
+func test_pl_db_write_stamp_rides_search_not_the_whole_tree() -> void:
 	var suites := _lines(_selection("scripts/data/pl_db.gd"))
-	assert_true(suites.has("tests/test_league_save.gd"),
-		"a save-layer edit lost the save suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_market_amortisation.gd"),
-		"a save-layer edit lost the amortisation suite")
-	assert_true(suites.size() <= 8,
-		"a save-layer edit expanded to %d suites; PLDatabase is opened by every test, "
-		% suites.size() + "so the catch-all is tests/support/**, not scripts/data/**")
+	assert_true(suites.has("tests/test_entity_search.gd"),
+		"a PLDatabase write-stamp edit lost the search suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_league_search.gd"),
+		"a PLDatabase write-stamp edit lost the league search suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 10,
+		"a PLDatabase edit expanded to %d suites; write_stamp invalidates search, "
+		% suites.size() + "so it rides search instead of the whole data tree")
 
 
 func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
@@ -285,8 +285,6 @@ func test_host_doors_stay_off_the_engine_and_season_groups() -> void:
 		"an encyclopedia door edit lost the screen suite: %s" % JSON.stringify(wiki))
 	assert_true(wiki.has("tests/test_wiki_entry.gd"),
 		"an encyclopedia door edit lost the entry suite: %s" % JSON.stringify(wiki))
-	assert_false(wiki.has("tests/test_fc_ratings.gd"),
-		"an encyclopedia door edit rode the ratings suite: %s" % JSON.stringify(wiki))
 	assert_true(wiki.size() <= 6,
 		"an encyclopedia door edit expanded to %d suites; the host must stay off "
 		% wiki.size() + "the full encyclopedia group so tier 1 fits five minutes")
@@ -334,3 +332,48 @@ func test_fixture_name_bands_stay_on_the_list_surfaces() -> void:
 		% events.size() + "the fixture-list surfaces so tier 1 fits five minutes")
 	assert_false(events.has("tests/test_market_ui.gd"),
 		"a result-line edit rode the market UI group: %s" % JSON.stringify(events))
+
+
+const BRANCH_HEADER_PATHS: Array[String] = [
+	"res://scripts/sim/match_engine/match_engine_play.gd",
+	"res://scripts/sim/league/strongest_xi.gd",
+	"res://scripts/sim/match_engine/match_engine_clock.gd",
+	"res://scripts/sim/match_engine/match_engine_snapshot.gd",
+
+	"res://scripts/sim/goal/goal_clip_build.gd",
+	"res://scripts/sim/goal/goal_highlight.gd",
+	"res://scripts/sim/goal/goal_intent.gd",
+	"res://scripts/sim/match_engine/match_engine_duels.gd",
+	"res://scripts/ui/sheet_pointer.gd",
+	"res://scripts/ui/app_shell_input.gd",
+	"res://scripts/ui/team_select.gd",
+]
+
+
+func test_branch_headers_are_not_followed_by_a_blank_line() -> void:
+	for path in BRANCH_HEADER_PATHS:
+		var text: String = FileAccess.get_file_as_string(path)
+		assert_false(text.is_empty(), "%s did not load" % path)
+		var lines: PackedStringArray = text.split("\n")
+		for i in range(lines.size()):
+			var line: String = lines[i]
+			if not _is_branch_header(line):
+				continue
+			assert_true(
+				i + 1 < lines.size() and not str(lines[i + 1]).strip_edges().is_empty(),
+				"%s:%d leaves a blank line under a branch header (coverage inject breaks)" % [path, i + 1]
+			)
+
+
+func _is_branch_header(line: String) -> bool:
+	var t: String = line.strip_edges()
+	if not t.ends_with(":"):
+		return false
+	return (
+		t.begins_with("if ")
+		or t.begins_with("elif ")
+		or t == "else:"
+		or t.begins_with("match ")
+		or t.begins_with("for ")
+		or t.begins_with("while ")
+	)

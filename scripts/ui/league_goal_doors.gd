@@ -2,6 +2,13 @@ class_name LeagueGoalDoors
 extends RefCounted
 
 
+static func press(screen: Object, id: String) -> bool:
+	if not id.begins_with("goal:"):
+		return false
+	play(screen, int(id.substr(5)))
+	return true
+
+
 static func play(screen, index: int) -> void:
 	if screen.mode != screen.MODE_REPORT or screen.clip_loading or not has_clip(screen, index):
 		return

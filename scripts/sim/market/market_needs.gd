@@ -135,8 +135,7 @@ static func budget(club_id: String) -> int:
 static func committed(club_id: String) -> int:
 	if club_id == "":
 		return 0
-	if PLDatabase.row(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_bid';").is_empty():
+	if not PLDatabase.table_exists("market_bid"):
 		return 0
 	var row := PLDatabase.row(
 		"SELECT COALESCE(SUM(b.fee + b.loan_fee + b.agent_fee + b.signing_bonus "

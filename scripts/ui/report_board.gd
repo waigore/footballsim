@@ -28,6 +28,10 @@ static func caption_y() -> float:
 	return ReportChrome.caption_y()
 
 
+static func head_band_h() -> float:
+	return ChromeRhythm.box_h(UiTheme.bold(), HEAD_LABEL_SIZE) + 4.0 + ChromeRhythm.CLEAR
+
+
 static func events_top() -> float:
 	return ReportChrome.events_top()
 

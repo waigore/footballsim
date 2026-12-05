@@ -7,9 +7,6 @@ const ACTIVE := "active"
 const EXPIRED := "expired"
 const RENEWED := "renewed"
 
-static var _ready_path := ""
-static var _ready := false
-
 
 static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 	if save == null or not save.ensure_open() or not available():
@@ -131,13 +128,7 @@ static func free_agent_count() -> int:
 
 
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path:
-		return _ready
-	_ready_path = path
-	_ready = not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'player_contract';").is_empty()
-	return _ready
+	return PLDatabase.table_exists("player_contract")
 
 
 static func _insert_squad(club_id: String, squad: Array, wages: Dictionary, seed: int,

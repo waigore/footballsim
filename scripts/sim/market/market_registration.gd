@@ -15,18 +15,8 @@ const OK := "ok"
 const PERMIT := "permit"
 
 
-static var _ready_path := ""
-static var _ready := false
-
-
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path:
-		return _ready
-	_ready_path = path
-	_ready = not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'player_registration';").is_empty()
-	return _ready
+	return PLDatabase.table_exists("player_registration")
 
 
 static func row(player_id: String, competition_id: String) -> Dictionary:

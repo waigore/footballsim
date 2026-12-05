@@ -23,19 +23,8 @@ const UPCOMING_SELECT := (
 )
 
 
-static var _path := ""
-static var _bound := false
-
-
 static func bound() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _path:
-		return _bound
-	_path = path
-	_bound = not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'league_fixture';"
-	).is_empty()
-	return _bound
+	return PLDatabase.table_exists("league_fixture")
 
 
 static func competition_of(club_id: String) -> String:

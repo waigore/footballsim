@@ -18,6 +18,7 @@ const CREATE_SQL := (
 	+ "europe_playoff_places INTEGER NOT NULL DEFAULT 0, "
 	+ "floor_places INTEGER NOT NULL DEFAULT 0, "
 	+ "period_rounds TEXT NOT NULL DEFAULT '', "
+	+ "wins_before_gd INTEGER NOT NULL DEFAULT 0, "
 	+ "playoff_format TEXT NOT NULL DEFAULT '');"
 )
 
@@ -26,8 +27,8 @@ const UPSERT_SQL := (
 	+ "ucl_places, uel_places, uecl_places, matchdays, season_start, season_end, weekend_bias, "
 	+ "midweek_matchdays, advance_mode, calendar_mode, clubs, promotion_places, "
 	+ "promotion_playoff_places, relegation_playoff_places, promotion_skip_gap, playout_places, "
-	+ "europe_playoff_places, floor_places, period_rounds, playoff_format) "
-	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+	+ "europe_playoff_places, floor_places, period_rounds, playoff_format, wins_before_gd) "
+	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 	+ "ON CONFLICT(competition_id) DO UPDATE SET win_points = excluded.win_points, "
 	+ "draw_points = excluded.draw_points, relegation_places = excluded.relegation_places, "
 	+ "ucl_places = excluded.ucl_places, uel_places = excluded.uel_places, "
@@ -43,6 +44,7 @@ const UPSERT_SQL := (
 	+ "europe_playoff_places = excluded.europe_playoff_places, "
 	+ "floor_places = excluded.floor_places, "
 	+ "period_rounds = excluded.period_rounds, "
+	+ "wins_before_gd = excluded.wins_before_gd, "
 	+ "playoff_format = excluded.playoff_format;"
 )
 
@@ -50,6 +52,7 @@ const UPSERT_SQL := (
 const LINK_COLUMNS := [
 	"clubs", "promotion_places", "promotion_playoff_places", "relegation_playoff_places",
 	"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places",
+	"wins_before_gd",
 ]
 
 
@@ -61,6 +64,7 @@ const COLUMNS := [
 	"midweek_matchdays", "advance_mode", "calendar_mode", "clubs", "promotion_places",
 	"promotion_playoff_places", "relegation_playoff_places", "promotion_skip_gap",
 	"playout_places", "europe_playoff_places", "floor_places", "period_rounds", "playoff_format",
+	"wins_before_gd",
 ]
 
 
@@ -92,7 +96,8 @@ static func normalize(raw: Dictionary) -> Dictionary:
 	for key in ["win_points", "draw_points", "relegation_places", "ucl_places",
 			"uel_places", "uecl_places", "matchdays", "midweek_matchdays", "clubs",
 			"promotion_places", "promotion_playoff_places", "relegation_playoff_places",
-			"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places"]:
+			"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places",
+			"wins_before_gd"]:
 		out[key] = int(raw.get(key, out.get(key, 0)))
 	for key in ["season_start", "season_end", "advance_mode", "calendar_mode", "playoff_format",
 			"period_rounds"]:

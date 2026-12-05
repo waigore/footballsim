@@ -84,6 +84,7 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 	var line_h := float(place["h"])
 	var step := line_h + float(place["gap"])
 	var col := 0
+	var head_h: float = ReportBoard.head_band_h()
 	for report in rows:
 		var fx := block_fixture(report)
 		var comp := str(fx.get("competition_id", ""))
@@ -94,8 +95,8 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 			last_comp = comp
 			items.append({"id": "", "kind": "league_head", "competition": comp,
 				"matchday": int(fx.get("matchday", 1)),
-				"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})
-			y += 18.0
+				"rect": Rect2(24.0, y, vp.x - 48.0, head_h)})
+			y += head_h
 		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), line_h)
 		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
 			"compact": true, "report": report, "rect": row})

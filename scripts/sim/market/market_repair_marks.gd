@@ -30,5 +30,4 @@ static func shed_marked(club_id: String) -> Dictionary:
 
 
 static func shed_table() -> bool:
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'market_shed';").is_empty()
+	return PLDatabase.table_exists("market_shed")

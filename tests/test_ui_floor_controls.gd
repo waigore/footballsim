@@ -84,12 +84,14 @@ func test_the_list_flips_up_when_the_fold_below_is_short() -> void:
 	list.set_options(["0", "1", "2"], 0)
 	var anchor := Rect2(24.0, 300.0, 240.0, 34.0)
 	var vp := Vector2(913, 411)
-	var below := list.place(anchor, vp, vp.y - 60.0)
+	var below := FloorListMetrics.place_for(anchor, vp, vp.y - 60.0,
+		list.visible_rows(), list.touch)
 	assert_lte(below.position.y, anchor.position.y, "the list did not flip up near the fold")
 	assert_gte(below.position.y, FloorList.EDGE_INSET, "the flipped list left the sheet edge")
 	assert_lte(below.end.y, anchor.position.y, "the flipped list sits on its own row")
 	var tall := Rect2(24.0, 100.0, 240.0, 34.0)
-	var roomy := list.place(tall, Vector2(913, 600), 600.0)
+	var roomy := FloorListMetrics.place_for(tall, Vector2(913, 600), 600.0,
+		list.visible_rows(), list.touch)
 	assert_gte(roomy.position.y, tall.end.y, "a roomy list opened upwards")
 	assert_lte(roomy.end.y, 600.0 - FloorList.EDGE_INSET + 0.01,
 		"a roomy list ran past the fold")
@@ -188,11 +190,14 @@ func test_the_list_paints_its_plate_through_a_skin_child() -> void:
 func test_the_list_answers_its_rect_without_a_window_probe() -> void:
 	var list := _list()
 	list.set_options(["0", "1", "2"], 1)
-	var rect := list.place(Rect2(24.0, 300.0, 240.0, 34.0), Vector2(913, 411), 351.0)
-	var same := list.place_for(Rect2(24.0, 300.0, 240.0, 34.0), Vector2(913, 411), 351.0,
-		list.visible_rows(), false)
-	assert_eq(rect, same, "the placed rect drifted from its static twin")
+	var anchor := Rect2(24.0, 300.0, 240.0, 34.0)
+	var rect := FloorListMetrics.place_for(anchor, Vector2(913, 411), 351.0,
+		list.visible_rows(), list.touch)
 	assert_eq(rect.size.y, list.list_height(), "the placed rect lost the list height")
+	assert_eq(rect.size.y, FloorListMetrics.height_for(3, false),
+		"the placed rect lost the metric height")
+	assert_eq(rect.position.x, FloorListMetrics.place_for(anchor, Vector2(913, 411), 351.0,
+		3, false).position.x, "the placed rect drifted from its metric twin")
 	list.queue_free()
 
 

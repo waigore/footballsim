@@ -400,6 +400,77 @@ func test_the_panel_doors_jump_pose_and_bind_the_table() -> void:
 	var first := LeagueSeasonDoors._held([{"id": "only", "watched": 0}])
 	assert_eq(str(first["id"]), "only", "Continue lost the only pending fixture")
 
+func test_each_domain_door_claims_only_its_own_prefixes() -> void:
+	_hub()
+	assert_false(LeagueSeasonDoors.press(screen, "club:ENG-ARS1"), "the season doors claimed a club")
+	assert_false(LeagueSaveDoors.press(screen, "match:gw01"), "the save doors claimed a report row")
+	assert_false(LeagueGoalDoors.press(screen, "match:gw01"), "the goal doors claimed a report row")
+	assert_false(LeagueWizardActions.press(screen, "nav:table"), "the wizard doors claimed a panel jump")
+	assert_false(LeaguePanelDoors.press(screen, "suggest"), "the panel doors claimed a season chip")
+	assert_false(LeagueSystemActions.press(screen, "sysx"), "the system doors claimed a foreign id")
+	assert_false(LeagueDoors.press(screen, ""), "an empty id was claimed")
+	assert_false(LeagueDoors.press(screen, "nobody"), "a foreign id was claimed")
+	var depth: int = screen.nav.depth()
+	assert_true(LeagueDoors.press(screen, "panel"), "the menu door was not claimed")
+	assert_true(screen.panel.is_open(), "the menu door did not slide the panel in")
+	assert_true(LeagueDoors.press(screen, "panel:close"), "the close door was not claimed")
+	assert_false(screen.panel.is_open(), "the close door left the panel in")
+	assert_eq(screen.nav.depth(), depth, "opening and closing the panel moved the history")
+
+func test_the_wizard_and_season_doors_take_their_own_prefixes() -> void:
+	screen.mode = LeagueScreen.MODE_WIZARD
+	screen.state.wizard = {"name": "", "calendar_mode": "fixture_days", "advance_mode": "fixture_days",
+		"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "",
+		"cups_off": [], "uefa": true, "error": ""}
+	assert_true(LeagueWizardActions.press(screen, "mode:calendar_days"), "the wizard mode chip was not claimed")
+	assert_eq(str(screen.state.wizard["calendar_mode"]), "calendar_days", "the calendar mode did not change")
+	assert_true(LeagueWizardActions.press(screen, "adv:calendar_days"), "the wizard advance chip was not claimed")
+	assert_eq(str(screen.state.wizard["advance_mode"]), "calendar_days", "the advance mode did not change")
+	screen.state.wizard["floors"] = {"England": "PL"}
+	screen.state.wizard["floor_open"] = ""
+	screen.state.wizard["cups_off"] = []
+	assert_true(LeagueWizardActions.press(screen, "wfloor:England"), "the floor door was not claimed")
+	assert_eq(LeagueWizardActions.floor_open(screen), "England", "the floor list did not open")
+	assert_true(LeagueWizardActions.press(screen, "wpick:England:PL"), "the floor pick was not claimed")
+	assert_true(LeagueWizardActions.press(screen, "wlist:close"), "the floor close was not claimed")
+	assert_eq(LeagueWizardActions.floor_open(screen), "", "the floor list stayed open")
+	assert_true(LeagueWizardActions.press(screen, "wcups:England"), "the cup chip was not claimed")
+	assert_eq(screen.state.wizard["cups_off"], ["England"], "the cup chip did not switch off")
+	if LeagueWizardActions.uefa_live(screen):
+		var uefa_before := bool(screen.state.wizard["uefa"])
+		assert_true(LeagueWizardActions.press(screen, "wuefa"), "the UEFA chip was not claimed")
+		assert_eq(bool(screen.state.wizard["uefa"]), not uefa_before, "the UEFA chip did not flip")
+	_hub()
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	screen.state.month = "2000-01"
+	assert_true(LeagueSeasonDoors.press(screen, "month:1"), "the month door was not claimed")
+	assert_eq(str(screen.state.month), LeagueMonth.shift("2000-01", 1), "the month door did not step")
+	screen.mode = LeagueScreen.MODE_HUB
+	assert_true(LeagueSeasonDoors.press(screen, "suggest"), "the suggest door was not claimed")
+
+func test_the_root_and_panel_doors_claim_their_own_ids() -> void:
+	_hub()
+	var club_seen: Array = []
+	screen.club_requested.connect(func(club_id: String) -> void: club_seen.append(club_id))
+	assert_true(LeagueDoors.press(screen, "club:ENG-ARS1"), "the club link was not claimed")
+	assert_eq(club_seen, ["ENG-ARS1"], "the club link did not name its club")
+	assert_true(LeagueDoors.press(screen, "calendar"), "the calendar door was not claimed")
+	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the calendar door did not open the calendar")
+	_hub()
+	assert_true(LeagueDoors.press(screen, "podium"), "the podium door was not claimed")
+	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "the podium door did not open the podium")
+	_hub()
+	assert_true(LeagueDoors.press(screen, "table"), "the table door was not claimed")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
+	_hub()
+	assert_true(LeaguePanelDoors.press(screen, "nav:stats"), "the panel jump was not claimed")
+	assert_eq(screen.mode, LeagueScreen.MODE_STATS, "the panel jump did not open Stats")
+	assert_true(LeaguePanelDoors.press(screen, "interest:add:ENG-ARS1"), "the shortlist add was not claimed")
+	assert_true(LeaguePanelDoors.press(screen, "interest:remove:ENG-ARS1"), "the shortlist remove was not claimed")
+	screen.state.saves = LeagueSaveCatalog.list()
+	assert_true(LeagueSaveDoors.press(screen, "delete:nope"), "the delete door was not claimed")
+	screen.delete.clear()
+
 func test_deleting_the_open_save_unloads_it_first() -> void:
 	var copy_slug := season.save.write_copy("Doors Throwaway")
 	assert_true(copy_slug != "", "the throwaway save was not written")

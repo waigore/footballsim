@@ -11,6 +11,10 @@ static var _db: SQLite = null
 static var _open_path := ""
 static var _version := -1
 static var _depth := 0
+static var _tables := {}
+static var _tables_key := ""
+
+static var write_stamp := 0
 
 
 static func cache_directory() -> String:
@@ -106,6 +110,7 @@ static func close() -> void:
 	_db = null
 	_open_path = ""
 	_version = -1
+	forget_tables()
 
 
 static func open_path(path: String) -> bool:
@@ -152,6 +157,8 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	if not db.query_with_bindings(sql, bindings):
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false
+	write_stamp += 1
+	EntitySearch.invalidate()
 	return true
 
 static func transaction(sql: String) -> bool:
@@ -173,3 +180,21 @@ static func reset() -> void:
 
 static func current_path() -> String:
 	return _open_path
+
+
+static func table_exists(name: String) -> bool:
+	if name == "" or get_db() == null:
+		return false
+	var key := "%s:%d" % [current_path(), write_stamp]
+	if key != _tables_key:
+		_tables.clear()
+		_tables_key = key
+	if not _tables.has(name):
+		_tables[name] = not row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name]).is_empty()
+	return bool(_tables[name])
+
+
+static func forget_tables() -> void:
+	_tables.clear()
+	_tables_key = ""

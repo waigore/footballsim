@@ -19,8 +19,7 @@ const CAP := 240
 
 
 static func available() -> bool:
-	return not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'job_news';").is_empty()
+	return PLDatabase.table_exists("job_news")
 
 
 static func write(kind: String, date: String, club_id: String, manager_id: String,

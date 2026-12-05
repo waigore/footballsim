@@ -22,18 +22,8 @@ const FIELDS := ["id", "kind", "season_index", "state", "from_club_id", "to_club
 	"god", "opened_on", "signed_on", "clears_on", "deal_terms", "war_id"]
 
 
-static var _ready_path := ""
-static var _ready := false
-
-
 static func available() -> bool:
-	var path := PLDatabase.current_path()
-	if path == _ready_path:
-		return _ready
-	_ready_path = path
-	_ready = not PLDatabase.row(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'deal';").is_empty()
-	return _ready
+	return PLDatabase.table_exists(TABLE)
 
 
 static func next_id(player_id: String, date: String) -> String:

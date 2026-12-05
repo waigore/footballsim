@@ -125,6 +125,32 @@ func test_one_body_presses_an_owned_ball_outside_the_box() -> void:
 	assert_lte(near, 1, "%d defenders pressed one carrier" % near)
 
 
+func test_an_owned_ball_in_the_box_still_draws_a_cover() -> void:
+	var eng := _engine(9012)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(1, Vector2(0.11, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.brain._update_shapes()
+	var pressers := 0
+	var covers := 0
+	for p in eng.players:
+		if p.team != 1 or p.is_gk or p.sent_off:
+			continue
+		if str(p.state) == "press":
+			pressers += 1
+		if str(p.state) == "cover":
+			covers += 1
+	assert_eq(pressers, 1, "the box carrier drew %d pressers" % pressers)
+	assert_eq(covers, 1, "the box carrier drew %d covers" % covers)
+
+
 func test_centre_backs_do_not_press_high() -> void:
 	var eng := _engine(9003)
 	eng.ball.pos = eng.to_world(1, Vector2(0.70, 0.5))

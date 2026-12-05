@@ -18,7 +18,9 @@ from PIL import Image, ImageDraw
 SIZE = 96
 SS = 4  # supersampling factor
 OUT = Path("assets/ui/league")
+EXTRA_OUT = Path("assets/icons/league")
 ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system")
+EXTRA_ICONS = ("conmebol",)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
@@ -116,6 +118,18 @@ def _draw_europe(d: ImageDraw.ImageDraw) -> None:
     d.arc([cx - 26 * s, cy - 30 * s, cx + 26 * s, cy + 30 * s], 200, 340, fill=WHITE, width=6 * s)
 
 
+def _draw_conmebol(d: ImageDraw.ImageDraw) -> None:
+    """A trophy cup with a low handle bar, unlike the UEFA globe."""
+    s = SS
+    cx = 48 * s
+    d.rounded_rectangle([cx - 24 * s, 20 * s, cx + 24 * s, 58 * s], radius=10 * s,
+                        outline=WHITE, width=7 * s)
+    d.rectangle([cx - 8 * s, 58 * s, cx + 8 * s, 68 * s], fill=WHITE)
+    d.rectangle([cx - 18 * s, 68 * s, cx + 18 * s, 76 * s], fill=WHITE)
+    d.arc([cx - 36 * s, 24 * s, cx - 16 * s, 52 * s], 90, 270, fill=WHITE, width=6 * s)
+    d.arc([cx + 16 * s, 24 * s, cx + 36 * s, 52 * s], 270, 90, fill=WHITE, width=6 * s)
+
+
 def build(name: str) -> Image.Image:
     im = _canvas()
     d = ImageDraw.Draw(im)
@@ -125,8 +139,13 @@ def build(name: str) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    EXTRA_OUT.mkdir(parents=True, exist_ok=True)
     for name in ICONS:
         path = OUT / f"{name}.png"
+        build(name).save(path)
+        print(f"wrote {path}")
+    for name in EXTRA_ICONS:
+        path = EXTRA_OUT / f"{name}.png"
         build(name).save(path)
         print(f"wrote {path}")
 

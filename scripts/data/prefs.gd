@@ -15,6 +15,23 @@ const KEY_HUD := "hud_visible"
 
 const DEFAULT_HUD := true
 
+const KEY_SEARCH := "search_open"
+const DEFAULT_SEARCH_DESKTOP := true
+const DEFAULT_SEARCH_TOUCH := false
+
+
+static func load_search(touch: bool = false, path: String = PATH) -> bool:
+	var fallback: bool = DEFAULT_SEARCH_TOUCH if touch else DEFAULT_SEARCH_DESKTOP
+	var raw = _read(path).get_value(SECTION_UI, KEY_SEARCH, fallback)
+	if typeof(raw) != TYPE_BOOL:
+		return fallback
+	return bool(raw)
+
+static func save_search(open: bool, path: String = PATH) -> bool:
+	var cfg := _read(path)
+	cfg.set_value(SECTION_UI, KEY_SEARCH, bool(open))
+	return cfg.save(path) == OK
+
 
 const MODES := ["highlights", "goals", "full"]
 const DEFAULT_MODE := "highlights"

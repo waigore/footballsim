@@ -117,9 +117,10 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	kind = RESULT
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
-	_kick.visible = true
-	_kick.text = "FT"
-	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	var status := LeaguePlanRows.status_text(fx)
+	_kick.visible = status != ""
+	_kick.text = status
+	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fx)))
 	var bold := UiTheme.bold()
 	var places := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
 	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
@@ -133,7 +134,8 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	var away_w: float = InterestNames.width(bold, _away_head.text, NAME_SIZE)
 	LeafText.place(_away_head, Vector2(float(places["away_r"]) - away_w, 15.0), NAME_SIZE,
 		away_w + 2.0)
-	LeafText.place(_kick, Vector2(8.0, 15.0), KICK_SIZE, 0.0)
+	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, 15.0), KICK_SIZE,
+		InterestNames.width(UiTheme.bold(), _kick.text, KICK_SIZE) + 2.0)
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false

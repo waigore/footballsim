@@ -15,7 +15,7 @@ are the writers, and this domain only proves their result.
 | ID | Meaning | Tiers |
 |----|---------|-------|
 | C-GEOM-01 | Every active league competition holds exactly the club count its rules declare. | A, B, C |
-| C-GEOM-02 | A club holds at most one live European entry; a drop-down row is the named exception. | A, C |
+| C-GEOM-02 | A club holds at most one live continental entry per confederation; a drop-down row is the named exception. | A, C |
 | C-GEOM-03 | A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. | A, B, C |
 | C-GEOM-04 | A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation. | A, C |
 | C-GEOM-05 | Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs. | A, C |
