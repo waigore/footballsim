@@ -129,7 +129,7 @@ static func _homegrown_case(club_id: String, competition_id: String) -> Dictiona
 static func _non_eu_case(club_id: String, competition_id: String) -> Dictionary:
 	var counts := MarketRegistration.tally(club_id, competition_id)
 	var association := str(counts.get("association_code", ""))
-	var cap := MarketEligibility.non_eu_cap(association)
+	var cap := MarketEligibility.non_eu_cap(association, competition_id)
 	if cap < 0:
 		return _capped_non_eu_case()
 	counts["slots"] = mini(int(counts.get("slots", 0)), MarketEligibility.slots())
