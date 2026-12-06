@@ -15,6 +15,9 @@ const SIX_W := 18.32
 const PEN_D := 11.0
 const CENTER := Vector2(52.5, 34.0)
 const DT := 1.0 / 60.0
+const OUT_RUNOFF_M := 3.0
+const OUT_STOP_SPEED := 0.05
+const OUT_PLAYER_STEP := 0.75
 
 const FAST_FORWARD_TICKS := 60 * 60 * 200
 
@@ -44,6 +47,7 @@ class Player:
 	var pos_label := ""
 	var shirt := 0
 	var attr := {}
+	var subs := {}
 	var gk := {}
 	var base := Vector2.ZERO
 	var pos := Vector2.ZERO
@@ -70,6 +74,8 @@ class Player:
 	var mark_id := -1
 	var run_until := 0.0
 	var run_to := Vector2.ZERO
+	var run_kind := ""
+	var run_cooldown := 0.0
 
 
 	var spd_max := 0.0
@@ -117,6 +123,8 @@ class Ball:
 	var shot_team := -1
 	var shot_time := -10.0
 	var shot_xg := 0.0
+	var shot_save_p := -1.0
+	var shot_branch := ""
 	var last_touch_time := -10.0
 	var shot_saved := false
 	var planned_goal := false
@@ -143,6 +151,7 @@ var condition_total := 1.0
 var condition_pass_sigma := 1.0
 var condition_shot_sigma := 1.0
 var condition_speed := 1.0
+var team_finishing_mean := [50.0, 50.0]
 var condition_parry := 0.0
 var seed_value = 4242
 var squad_sides: Dictionary = {}
@@ -161,6 +170,7 @@ var brain = null
 var manager = null
 var live_style: Array = [{}, {}]
 var shape_pass: Dictionary = {}
+var pressing: Array = [{"id": -1, "since": -1.0}, {"id": -1, "since": -1.0}]
 var stoppage_seq := 0
 
 var clock = 0.0
@@ -169,6 +179,8 @@ var phase = "play"
 var phase_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
+var out_of_play := false
+var out_state: Dictionary = {}
 
 var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
@@ -273,6 +285,8 @@ func _note_touch(p: Player) -> void:
 	ball.last_touch_id = p.id
 	ball.last_touch_team = team
 	ball.last_touch_time = clock
+	ball.shot_save_p = -1.0
+	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
 
@@ -284,11 +298,6 @@ func _forget_touches() -> void:
 	(ball.last_touch_time_by_team as Array)[1] = -10.0
 
 
-var _squad_rev := 0
-var _team_cache := [[], []]
-var _team_cache_rev := -1
-
-
 func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
 	var credited: bool = AddedTimeConstraints.catalog_has(cause)
 	if credited:
@@ -296,6 +305,16 @@ func _credit_stoppage(cause: String, restart: String = "", injury: bool = false)
 	if AddedTimeConstraints.enabled:
 		AddedTimeConstraints.audit("credit",
 			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
+
+
+func _live_faces(pd: Dictionary) -> Dictionary:
+	var subs: Dictionary = pd.get("subs", {})
+	if subs.is_empty():
+		return {
+			"pac": pd["pac"], "sho": pd["sho"], "pas": pd["pas"],
+			"dri": pd["dri"], "def": pd["def"], "phy": pd["phy"],
+		}
+	return LiveAttrs.face_blend(subs)
 
 
 func _fill_attr_cache(p: Player) -> void:

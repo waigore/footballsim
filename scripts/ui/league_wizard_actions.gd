@@ -30,10 +30,6 @@ static func press(screen: Object, id: String) -> bool:
 		screen.state.wizard["calendar_mode"] = id.substr(5)
 		screen.refresh()
 		return true
-	if id.begins_with("adv:"):
-		screen.state.wizard["advance_mode"] = id.substr(4)
-		screen.refresh()
-		return true
 	return false
 
 

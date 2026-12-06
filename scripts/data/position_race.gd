@@ -6,8 +6,7 @@ const MIN_DAYS := 2
 
 
 static func series(club_id: String) -> Dictionary:
-	var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	var competition := str(club.get("competition_id", ""))
+	var competition := PLRepository.competition_of(club_id)
 	if competition == "":
 		return {}
 	var clubs := _clubs(competition)

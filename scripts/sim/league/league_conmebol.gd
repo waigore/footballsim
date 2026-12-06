@@ -106,26 +106,11 @@ static func alive(competition_id: String) -> int:
 	var stage := stage_of(competition_id)
 	if stage == "":
 		return 0
-	var row := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM (SELECT home_club_id AS c FROM cup_tie "
-		+ "WHERE competition_id = ? AND round_id = ? UNION SELECT away_club_id FROM cup_tie "
-		+ "WHERE competition_id = ? AND round_id = ?);",
-		[competition_id, stage, competition_id, stage])
-	return int(row.get("n", 0))
+	return LeagueContinental.alive_from_ties(competition_id, stage)
 
 
 static func next_night(save: LeagueSave, competition_id: String = "") -> String:
-	if save == null:
-		return ""
-	var sql := "SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played'"
-	var bindings: Array = []
-	if competition_id != "":
-		sql += " AND competition_id = ?"
-		bindings.append(competition_id)
-	var row := PLDatabase.row(sql + ";", bindings)
-	if row.get("d", null) == null:
-		return ""
-	return str(row["d"])
+	return LeagueContinental.next_night(save, competition_id)
 
 
 static func card(save: LeagueSave, competition_id: String) -> Dictionary:
@@ -141,38 +126,8 @@ static func card(save: LeagueSave, competition_id: String) -> Dictionary:
 
 
 static func tonight(save: LeagueSave) -> Array:
-	if save == null:
-		return []
-	var out: Array = []
-	for cid in active_ids(save):
-		for fx in PLDatabase.rows(
-				"SELECT f.*, h.name AS home_name, h.abbr AS home_abbr, a.name AS away_name, "
-				+ "a.abbr AS away_abbr FROM league_fixture f JOIN club h ON h.id = f.home_club_id "
-				+ "JOIN club a ON a.id = f.away_club_id WHERE f.competition_id = ? AND f.kickoff = ? "
-				+ "ORDER BY f.kickoff_time, f.id;", [str(cid), save.current_date()]):
-			out.append(fx)
-	return out
+	return LeagueContinental.tonight_for(save, active_ids(save))
 
 
 static func honours(save: LeagueSave) -> Array:
-	var out: Array = []
-	for cid in active_ids(save):
-		var competition_id := str(cid)
-		var tie := LeagueCupState.final(competition_id)
-		if tie.is_empty() or str(tie.get("winner_club_id", "")) == "":
-			continue
-		var winner := str(tie["winner_club_id"])
-		var home := str(tie.get("home_club_id", ""))
-		var runner := str(tie.get("away_club_id", "")) if winner == home \
-			else str(tie.get("home_club_id", ""))
-		var comp := PLRepository.shared().competition(competition_id)
-		out.append({"id": competition_id,
-			"name": str(comp.get("name", competition_id)),
-			"short": str(comp.get("short_name", competition_id)),
-			"winner": winner, "winner_name": LeagueUefa.club_name(winner),
-			"runner_up": runner, "runner_up_name": LeagueUefa.club_name(runner),
-			"home_goals": int(tie.get("home_goals", 0)), "away_goals": int(tie.get("away_goals", 0)),
-			"pens_home": int(tie.get("pens_home", -1)), "pens_away": int(tie.get("pens_away", -1)),
-			"extra_time": int(tie.get("extra_time", 0)) == 1,
-			"winner_home": winner == home})
-	return out
+	return LeagueContinental.honours_for(save, active_ids(save), false)

@@ -92,4 +92,4 @@ Reads go through `PLRepository`, keyed by stable ids; `TeamData` is the
 engine-facing facade, so the sim never talks SQL. Every card re-derives from its
 `subs` through `FCRatings`; the wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
-is the SoT, and the sim reads face bars only.
+is the SoT. Watched match reads `subs` via locked blends; Poisson keeps faces.

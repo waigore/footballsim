@@ -46,6 +46,11 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 		ball.pos += ball.vel * dt * 0.55
 
 func _ball_interactions(dt: float) -> void:
+	if out_of_play:
+		return
+	_lock_ball_out()
+	if out_of_play:
+		return
 	if ball.planned_goal:
 		return
 	var owned_at_entry := _settle_possession(dt)

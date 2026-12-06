@@ -5,6 +5,7 @@ func to_dict() -> Dictionary:
 	return {
 		"clock": clock, "half": half, "phase": phase, "restart": restart.duplicate(true),
 		"restart_timer": restart_timer, "added": added.duplicate(), "score": score.duplicate(),
+		"out_of_play": out_of_play, "out": out_state.duplicate(true),
 		"possession_team": possession_team, "possession_loose": possession_loose,
 		"ball": _ball_snapshot(), "players": _players_snapshot(),
 		"stats": stats.duplicate(true), "events": events.duplicate(true),
@@ -39,8 +40,9 @@ func _players_snapshot() -> Array:
 	for p in players:
 		out.append({
 			"id": p.id, "key": p.key, "team": p.team, "name": p.name, "number": p.number, "role": p.role,
-			"pos_label": p.pos_label, "attr": p.attr, "gk": p.gk, "base": p.base,
-			"pos": p.pos, "vel": p.vel, "facing": p.facing, "target": p.target,
+			"pos_label": p.pos_label, "attr": p.attr, "subs": p.subs, "gk": p.gk,
+			"base": p.base, "pos": p.pos, "vel": p.vel, "facing": p.facing,
+			"target": p.target,
 			"stamina": p.stamina, "state": p.state, "has_ball": p.has_ball,
 			"yellow": p.yellow, "red": p.red, "sent_off": p.sent_off, "is_gk": p.is_gk,
 			"injured": p.injured,
@@ -63,7 +65,7 @@ func _ball_snapshot() -> Dictionary:
 		"assist_id": ball.assist_id, "assist_time": ball.assist_time,
 		"shot_team": ball.shot_team, "shot_time": ball.shot_time, "shot_saved": ball.shot_saved,
 		"planned_goal": ball.planned_goal, "loose_t": ball.loose_t,
-		"shot_xg": ball.shot_xg,
+		"shot_xg": ball.shot_xg, "shot_save_p": ball.shot_save_p,
 	}
 
 
@@ -144,7 +146,12 @@ func _restore_ball(d: Dictionary) -> void:
 	ball.shot_saved = b.get("shot_saved", false)
 	ball.planned_goal = bool(b.get("planned_goal", false))
 	ball.shot_xg = b.get("shot_xg", 0.0)
+	ball.shot_save_p = float(b.get("shot_save_p", -1.0))
 	ball.loose_t = b.get("loose_t", 0.0)
+	out_of_play = bool(d.get("out_of_play", false))
+	out_state = (d.get("out", {}) as Dictionary).duplicate(true)
+	if out_state.is_empty():
+		out_of_play = false
 
 
 func _restore_referee(d: Dictionary) -> void:
@@ -175,6 +182,7 @@ func _restore_players(d: Dictionary) -> void:
 		p.role = pd["role"]
 		p.pos_label = pd["pos_label"]
 		p.attr = pd["attr"].duplicate(true)
+		p.subs = (pd.get("subs", {}) as Dictionary).duplicate(true)
 		p.gk = pd["gk"].duplicate(true)
 		p.base = pd["base"]
 		p.pos = pd["pos"]

@@ -55,6 +55,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 	if receiver != null:
 		receiver.run_to = aim
 		receiver.run_until = clock + 2.6
+		receiver.run_kind = "receive"
 	if verbose:
 		_vlog("PASS %s -> %s aim=(%.1f,%.1f) dist=%.1f loft=%s kind=%s" % [p.name, receiver.name if receiver != null else "-", aim.x, aim.y, dist, str(lofted), kind])
 	if kind == "cross":
@@ -71,16 +72,16 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
-	var sigma = Attrs.shot_sigma_deg(p, dist, pressure) / home_factor(p) * condition_shot_sigma
-	if kind == "penalty":
-		sigma *= 0.30
 	var gkk = _gk_of(1 - p.team)
-	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team)
+	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var corner: float = goal.y + side * minf(GOAL_W * 0.5 - 0.12, rng.randf_range(2.1, 3.45))
 	var framed_y: float = goal.y + clampf(aim_y, -GOAL_W * 0.5 + 0.30, GOAL_W * 0.5 - 0.30)
 	var speed = Attrs.shot_speed(p, power) * rng.randf_range(0.94, 1.06)
+	var priced_save := clampf(line_save_chance(gkk, 1 - p.team, corner, speed), 0.0, 1.0)
 	var frame_aim := ""
+	var branch_kind := ""
+	ball.shot_branch = ""
 	ball.planned_goal = false
 	if force_goal:
 		var keeper_y: float = goal.y
@@ -89,12 +90,13 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 		var keep_side: float = 1.0 if keeper_y <= goal.y else -1.0
 		corner = goal.y + keep_side * minf(GOAL_W * 0.5 - 1.0, rng.randf_range(1.8, 2.4))
 		framed_y = corner
-		sigma = 0.0
 		ball.planned_goal = true
+		branch_kind = "planned"
 		speed *= 0.96
 	else:
-		var split := _shot_split(xg, line_save_chance(gkk, 1 - p.team, corner, speed))
+		var split := _shot_split(xg, priced_save)
 		var roll: float = rng.randf()
+		branch_kind = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
 			framed_y = corner
 			ball.planned_goal = true
@@ -108,29 +110,33 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 			else:
 				framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
 		else:
-			framed_y = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.60))
-	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x) + deg_to_rad(rng.randf_range(-sigma, sigma))
+			framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
+	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
 	var tg0: float = (goal.x - p.pos.x) / maxf(absf(dir.x), 0.05) * signf(goal.x - p.pos.x)
 	var flight: float = maxf(0.12, dist / maxf(speed, 1.0))
+	var drag: float = clampf(0.055 * flight, 0.0, 0.85)
+	flight = maxf(0.12, -log(1.0 - drag) / 0.055)
 	var zt = clampf(aim_z + rng.randf_range(-0.35, 0.35), 0.12, 2.6)
 	if ball.planned_goal:
 		zt = clampf(zt, 0.15, 1.9)
 	elif frame_aim == "bar":
-		zt = GOAL_H + 0.07
+		zt = GOAL_H + 0.12
 	elif frame_aim == "post":
 		zt = clampf(rng.randf_range(0.35, 1.5), 0.15, GOAL_H - 0.2)
 	ball.vz = (zt - 0.11) / flight + 0.5 * 9.81 * flight
 	ball.vz = clampf(ball.vz, -1.0, 9.0)
 	ball.vel = dir * speed
 	ball.z = 0.11
-	ball.spin = 0.0 if ball.planned_goal or frame_aim != "" else rng.randf_range(-1.6, 1.6)
+	ball.spin = 0.0
 	ball.owner_id = -1
 	_note_touch(p)
 	ball.last_kick_id = p.id
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
+	ball.shot_save_p = -1.0 if force_goal else priced_save
+	ball.shot_branch = branch_kind
 	if kind == "penalty":
 		penalty_live = true
 		penalty_live_taker_id = p.id
@@ -138,13 +144,9 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	_mark_offside_at_kick(p)
 	if not force_goal:
 		ball.assist_id = -1
-	var tg: float = (goal.x - p.pos.x) / maxf(absf(dir.x * speed), 0.1) * signf(goal.x - p.pos.x)
-	if tg > 0.0:
-		var y_at: float = p.pos.y + dir.y * speed * tg
-		var z_at: float = 0.11 + ball.vz * tg - 4.905 * tg * tg
-		if absf(y_at - goal.y) < GOAL_W * 0.5 and z_at < GOAL_H and z_at > -0.1:
-			p.stats["on_target"] += 1
-			stats[p.team]["on_target"] += 1
+	if absf(framed_y - goal.y) < GOAL_W * 0.5 and zt < GOAL_H and zt > -0.1:
+		p.stats["on_target"] += 1
+		stats[p.team]["on_target"] += 1
 	p.has_ball = false
 	p.cooldown = 0.45
 	p.state = "shoot"
@@ -178,13 +180,49 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	brain.on_shot(p)
 
 
-func expected_goals(pos: Vector2, aim_y: float, team: int) -> float:
+func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = null) -> float:
 	var goal: Vector2 = target_goal_pos(team)
 	var d: float = pos.distance_to(goal)
 	var ang: float = opponent_goal_angle_for(pos, goal)
 	var xg: float = exp(-0.125 * d) * (0.22 + ang * 0.55)
 	xg *= 1.0 - clampf((absf(aim_y) - 1.0) * 0.06, 0.0, 0.25)
-	return clampf(xg * XG_SCALE * float(xg_form[team]), 0.006, 0.86)
+	xg *= 1.0 - 0.55 * shot_block_share(pos, goal, team)
+	xg = xg * XG_SCALE * float(xg_form[team]) * _specialist_factor(shooter, team)
+	return clampf(xg, 0.006, 0.86)
+
+
+func _specialist_factor(shooter: Variant, team: int) -> float:
+	if shooter == null:
+		return 1.0
+	var skill: float = Attrs.shooting_skill(shooter)
+	var mean: float = float(team_finishing_mean[team])
+	var factor: float = LiveAttrs.specialist_multiplier(skill, mean)
+	if AttrLiveConstraints.enabled:
+		AttrLiveConstraints.audit("specialist", {"shooter": skill, "mean": mean, "mult": factor})
+	return factor
+
+
+func _miss_spray(p: Player, dist: float, pressure: float) -> float:
+	var sigma: float = Attrs.shot_sigma_deg(p, dist, pressure) * condition_shot_sigma
+	var factor: float = clampf(sigma / 10.0, 0.55, 2.6)
+	return clampf(rng.randf_range(0.30, 1.60) * factor, 0.20, 3.20)
+
+
+func shot_block_share(pos: Vector2, goal: Vector2, team: int) -> float:
+	var to_goal: Vector2 = (goal - pos).normalized()
+	var dist: float = pos.distance_to(goal)
+	var flight: float = dist / 20.0
+	var share := 0.0
+	for q in outfield_of(1 - team):
+		var rel: Vector2 = q.pos - pos
+		var along: float = rel.dot(to_goal)
+		if along <= 0.7 or along >= dist - 1.0:
+			continue
+		var perp: float = absf(rel.cross(to_goal))
+		if perp < 2.0:
+			var react: float = along / 20.0 + perp / 6.0
+			share += clampf(1.0 - react / maxf(flight, 0.05), 0.0, 1.0)
+	return clampf(share, 0.0, 1.0)
 
 
 func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:

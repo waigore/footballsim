@@ -56,6 +56,41 @@ static func live_for(player_id: String) -> Dictionary:
 		+ "ORDER BY opens_on DESC, id DESC LIMIT 1;", [player_id])
 
 
+static func open_board(season_index: int, limit: int) -> Array:
+	if not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT w.*, COALESCE(p.name, w.player_id) AS player_name, "
+		+ "COALESCE(c.name, '') AS seller_name, "
+		+ "(SELECT COUNT(*) FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active') "
+		+ "AS bidders, (SELECT MAX(fee) FROM market_bid b WHERE b.war_id = w.id "
+		+ "AND b.state = 'active') AS lead FROM market_war w "
+		+ "LEFT JOIN player p ON p.id = w.player_id LEFT JOIN club c ON c.id = w.from_club_id "
+		+ "WHERE w.season_index = ? AND w.state = 'open' "
+		+ "ORDER BY w.closes_on, lead DESC, w.id LIMIT ?;", [season_index, maxi(limit, 1)])
+
+
+static func recent_board(season_index: int, since: String, limit: int) -> Array:
+	if since == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT w.*, COALESCE(p.name, w.player_id) AS player_name, "
+		+ "COALESCE(c.name, '') AS seller_name FROM market_war w "
+		+ "LEFT JOIN player p ON p.id = w.player_id LEFT JOIN club c ON c.id = w.from_club_id "
+		+ "WHERE w.season_index = ? AND w.state <> 'open' AND w.closes_on >= ? "
+		+ "ORDER BY w.closes_on DESC, w.id LIMIT ?;", [season_index, since, maxi(limit, 1)])
+
+
+static func open_for_club(club_id: String) -> Array:
+	if club_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT w.* FROM market_war w WHERE w.state = 'open' AND "
+		+ "(w.from_club_id = ? OR EXISTS (SELECT 1 FROM market_bid b WHERE b.war_id = w.id "
+		+ "AND b.buyer_id = ? AND b.state = 'active')) ORDER BY w.closes_on, w.id;",
+		[club_id, club_id])
+
+
 static func blocked(player_id: String, window_id: String) -> bool:
 	if player_id == "" or window_id == "" or not available():
 		return false

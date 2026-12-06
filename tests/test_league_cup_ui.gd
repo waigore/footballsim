@@ -21,8 +21,10 @@ func before_all() -> void:
 	assert_not_null(cups, "the cups UI pristine was not created")
 	TestSeasonMint.snapshot(cups, SAVE_DIR, PRISTINE_CUPS)
 	cups.close()
-	var plain := LeagueSeason.create("_cup_ui_off", "generated", "fixture_days", SEED + 1, ["PL"])
+	var plain := TestSeasonMint.restore(SAVE_DIR, "_cup_ui_off_edit", PRISTINE_CUPS)
 	assert_not_null(plain, "the cups-off UI pristine was not created")
+	plain.save.put_meta("cups", "off")
+	plain.save.put_meta("cups_off", "England")
 	TestSeasonMint.snapshot(plain, SAVE_DIR, PRISTINE_OFF)
 	plain.close()
 	open_ready = true
@@ -156,6 +158,10 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	press_floor("Spain", "LL")
 	press_id("wcups:England")
 	assert_eq(LeagueWizardActions.cups_on(screen()), ["Spain"], "the wizard kept England's cups on")
+	if has_id("wuefa"):
+		press_id("wuefa")
+	if has_id("wconmebol"):
+		press_id("wconmebol")
 	press_id("create")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
 	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), ["CDR", "SCE"],
@@ -176,20 +182,20 @@ func cups_disabled(country: String) -> bool:
 			return bool(item.get("disabled", false))
 	return false
 
-func test_every_country_off_creates_a_save_that_runs_no_cups() -> void:
+func test_a_cups_off_save_runs_no_cups_and_keeps_them_off_on_reopen() -> void:
 	open_wizard()
 	press_id("wcups:England")
-	press_id("create")
-	assert_eq(screen().mode, "hub", "the wizard did not open a season")
+	assert_eq(LeagueWizardActions.cups_on(screen()), [],
+		"a save with its only cups switch off would still run cups")
+	var plain := _open_cups_off("Cups Off")
+	assert_not_null(plain, "the cups-off season was not created")
+	var slug := plain.save.slug
+	game.menus.league.show_season(plain)
+	assert_eq(screen().mode, "hub", "the save did not open on its hub")
 	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), [],
 		"a save created with its only cups switch off still runs cups")
 	assert_false(LeagueScreenPages.has_cups(screen()), "the drawer still offers a CUPS door")
 	assert_false(screen().panel.cups, "the drawer kept the CUPS row")
-
-func test_a_cups_off_save_opens_with_cups_off() -> void:
-	var plain := _open_cups_off("Cups Off")
-	assert_not_null(plain, "the cups-off season was not created")
-	var slug := plain.save.slug
 	plain.close()
 	game.menus.league.open_save(slug)
 	assert_eq(screen().mode, "hub", "the save did not open on its hub")
@@ -371,6 +377,21 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	assert_true(str(honour["subtitle"]).contains("WINNER"), "a settled cup has no winner line")
 	assert_true(_fact(WikiCup.facts("CS", "F", LeagueCupState.honours("CS")), "RUNNER-UP") != "",
 		"the cup facts lost the runner-up")
+
+func test_the_cup_state_door_feeds_the_view() -> void:
+	create_season()
+	var stage := LeagueCupState.stage("FAC")
+	assert_true(stage != "", "the cup state lost its stage")
+	assert_eq(LeagueCupState.fixture_slots("FAC", stage), LeagueCupView.fixtures_of("FAC", stage),
+		"the cup state door and the view read different slots")
+	assert_eq(LeagueCupState.next_date("FAC"), LeagueCupView.next_date("FAC"),
+		"the cup state door and the view read different nights")
+	assert_eq(LeagueCupState.clubs_left("FAC"), LeagueCupView.clubs_left("FAC"),
+		"the cup state door and the view read different fields")
+	assert_eq(LeagueCupState.fixtures_ahead("FAC").size(), WikiCup.fixtures_ahead("FAC").size(),
+		"the cup page and the state door read different fixture counts")
+	assert_true(LeagueCupState.results("FAC").is_empty(), "an untouched cup claims results")
+
 
 func _has_section(page: Dictionary, title: String) -> bool:
 	for block in page.get("blocks", []):

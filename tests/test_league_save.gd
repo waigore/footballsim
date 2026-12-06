@@ -56,7 +56,6 @@ func _fresh(name: String, rules: Dictionary = {}) -> LeagueSave:
 
 func _stamp_rules(save: LeagueSave, rules: Dictionary) -> void:
 	save.put_meta("calendar_mode", str(rules.get("calendar_mode", "generated")))
-	save.put_meta("advance_mode", str(rules.get("advance_mode", "fixture_days")))
 	for cid in save.actives:
 		LeagueRules.write(str(cid), LeagueRules.normalize(rules))
 	save.rules_by = LeagueRules.read_all()
@@ -92,11 +91,10 @@ func test_the_schema_probe_reads_the_live_save() -> void:
 		"the probe cached a table after it was dropped")
 
 func test_name_rules_and_status_round_trip() -> void:
-	var rules := LeagueRules.defaults("generated", "every_day")
+	var rules := LeagueRules.defaults("generated")
 	rules["ucl_places"] = 3
 	var save := _fresh("Round Trip", rules)
 	assert_eq(save.name(), "Round Trip", "the save lost its name")
-	assert_eq(save.advance_mode(), "every_day", "the advance mode was not stamped")
 	assert_true(save.theme_ready(), "a stamped save is not market-ready")
 	assert_eq(save.season_label(), str(save.meta.get("season_label", "")), "the label facade drifted")
 	save.set_date("2027-01-02")
@@ -121,7 +119,6 @@ func test_meta_and_persist_refuse_a_null_save() -> void:
 	assert_false(LeagueSaveMeta.set_season(null, 1, "x"), "a null save took a season bump")
 	assert_eq(LeagueSaveMeta.matchday(null), 1, "a null save lost the default gameweek")
 	LeagueSaveMeta.set_matchday(null, 9)
-	assert_eq(LeagueSaveMeta.advance_mode(null), "fixture_days", "a null save lost the default clock")
 	assert_false(LeagueSavePersist.touch(null), "Quick Save accepted a null save")
 	assert_eq(LeagueSavePersist.write_copy(null, "Ghost"), "", "Save As accepted a null save")
 

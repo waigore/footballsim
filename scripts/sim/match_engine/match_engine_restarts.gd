@@ -1,8 +1,12 @@
 extends "res://scripts/sim/match_engine/match_engine_decider.gd"
 
 
+const THROW_IN_STANDOFF := 2.0
+const THROW_IN_MARGIN := 0.35
+
+
 func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
-		indirect: bool = false) -> void:
+		indirect: bool = false, out_facts: Dictionary = {}) -> void:
 	if phase == "goal":
 		return
 	_note_penalty_clear()
@@ -53,14 +57,9 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
 		"indirect": indirect}
+	if not out_facts.is_empty():
+		restart["out"] = out_facts.duplicate(true)
 	restart_timer = d
-	MatchPhaseConstraints.audit("restart", self)
-	MatchPhaseOffside.audit(self, "restart", {"kind": kind})
-	if taker != null:
-		taker.target = pos + (pos - own_goal_pos(team)).normalized() * 0.9
-		taker.speed_scale = 1.0
-		ball.last_touch_team = team
-
 	if kind in ["free_kick", "corner"]:
 		var min_d = 9.15
 		for q in players:
@@ -72,8 +71,16 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 				if away.length() < 0.1:
 					away = Vector2(0, 1)
 				q.pos = pos + away * (min_d + 0.4)
+	elif kind == "throw_in":
+		_hold_throw_in(pos, team)
 	elif kind == "penalty":
 		_arrange_penalty(team, taker, pos)
+	MatchPhaseConstraints.audit("restart", self)
+	MatchPhaseOffside.audit(self, "restart", {"kind": kind})
+	if taker != null:
+		taker.target = pos + (pos - own_goal_pos(team)).normalized() * 0.9
+		taker.speed_scale = 1.0
+		ball.last_touch_team = team
 	_vlog("RESTART %s team %s at (%.1f,%.1f)" % [kind, teams[team]["id"], pos.x, pos.y])
 	if kind == "penalty":
 		_note_penalty_award(taker, team)
@@ -81,6 +88,27 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 
 	if manager != null and not directed:
 		manager.on_stoppage(kind, team)
+
+
+func _hold_throw_in(pos: Vector2, team: int) -> void:
+	for q in players:
+		if q.team == team or q.sent_off:
+			continue
+		var off: Vector2 = q.pos - pos
+		if off.length() < THROW_IN_STANDOFF:
+			if off.length() < 0.1:
+				off = Vector2(0.0, -1.0 if pos.y < W * 0.5 else 1.0)
+			off = off.normalized()
+			q.pos = pos + off * (THROW_IN_STANDOFF + THROW_IN_MARGIN)
+			q.target = q.pos
+			continue
+		var radius: float = maxf(off.length(), THROW_IN_STANDOFF + THROW_IN_MARGIN)
+		var aim: Vector2 = q.target - pos
+		if aim.length() >= radius:
+			continue
+		if aim.length() < 0.1:
+			aim = off
+		q.target = pos + aim.normalized() * radius
 
 
 func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
@@ -123,6 +151,8 @@ func _update_restart(dt: float) -> void:
 	restart_timer -= dt
 	brain.update_restart(dt, restart)
 	MatchShapeConstraints.audit(self, "shape")
+	if str(restart.get("type", "")) == "throw_in":
+		_hold_throw_in(restart["pos"], int(restart["team"]))
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker != null and not taker.sent_off:
 		var spot: Vector2 = restart["pos"]

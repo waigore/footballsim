@@ -5,15 +5,18 @@ const ASSIST_WINDOW := 16.0
 
 
 func _check_rules() -> void:
-
+	if out_of_play:
+		return
 	if ball.pos.x <= 0.0 or ball.pos.x >= L:
 		var at_left: bool = ball.pos.x <= 0.0
 		var goal_line: float = 0.0 if at_left else L
 		var goal_team: int = defending_team(ball.pos)
 		if goal_team < 0:
 			return
-		if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H:
-
+		var cross := MatchStats.goal_plane_point(
+			ball.pos, ball.vel, ball.z, ball.vz, goal_line)
+		if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 and cross.y <= GOAL_H \
+				and ball.shot_branch != "miss":
 
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
@@ -27,9 +30,10 @@ func _check_rules() -> void:
 			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
 			var gk = _gk_of(goal_team)
 			if gk != null:
-				var cross_y: float = MatchStats.goal_plane_point(
-					ball.pos, ball.vel, ball.z, ball.vz, goal_line).x
-				var save_p: float = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
+				var cross_y: float = cross.x
+				var save_p: float = ball.shot_save_p
+				if save_p < 0.0:
+					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
 				var kept_out: bool = save_p > 0.0 and rng.randf() < save_p
 				if kept_out and not ball.planned_goal:
@@ -41,6 +45,8 @@ func _check_rules() -> void:
 					ball.vz = 1.8
 					ball.shot_team = -1
 					ball.shot_saved = true
+					ball.shot_save_p = -1.0
+					ball.shot_branch = ""
 					gk.cooldown = 0.5
 					if was_shot:
 						gk.stats["saves"] += 1
@@ -50,17 +56,14 @@ func _check_rules() -> void:
 					return
 			_score_goal(goal_team)
 			return
-		if not ball.planned_goal:
-			var cross: Vector2 = MatchStats.goal_plane_point(
-				ball.pos, ball.vel, ball.z, ball.vz, goal_line)
+		if not ball.planned_goal and ball.shot_branch != "miss":
 			var frame: String = MatchStats.frame_hit(W * 0.5, GOAL_W, GOAL_H, cross.x, cross.y)
 			if frame != "" and _woodwork(goal_team, frame, goal_line):
 				return
 		_goal_line_out(goal_team)
 		return
 	if ball.pos.y <= 0.0 or ball.pos.y >= W:
-		var to_team = 1 - ball.last_touch_team if ball.last_touch_team >= 0 else 0
-		_start_restart("throw_in", to_team, Vector2(clampf(ball.pos.x, 0.5, L - 0.5), 0.0 if ball.pos.y < 0.0 else W))
+		_lock_ball_out()
 		return
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
@@ -196,6 +199,8 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 		ball.vel = Vector2(into_play * absf(ball.vel.x) * 0.55, across * rng.randf_range(1.5, 4.0))
 	ball.shot_team = -1
 	ball.shot_saved = false
+	ball.shot_save_p = -1.0
+	ball.shot_branch = ""
 	ball.planned_goal = false
 	ball.loose_t = 0.0
 	if shooter != null:
@@ -206,15 +211,10 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	return true
 
 func _goal_line_out(defending_team: int) -> void:
-	var last_team = ball.last_touch_team
-	var y = clampf(ball.pos.y, 0.5, W - 0.5)
-	var goal_x = 0.0 if defending_team == 0 else L
-	if last_team == defending_team:
-
-		var corner_y = 0.0 if y < W * 0.5 else W
-		_start_restart("corner", 1 - defending_team, Vector2(goal_x, corner_y))
-	else:
-		_start_restart("goal_kick", defending_team, Vector2(goal_x, W * 0.5))
+	var goal_x := 0.0 if defending_team == 0 else L
+	var y := clampf(ball.pos.y, 0.0, W)
+	_lock_out({"line": "goal_line", "axis": "x", "side": goal_x,
+		"cross": Vector2(goal_x, y)}, defending_team)
 
 func _offside(p, reason: String = "play") -> void:
 	if not p.offside_flag:

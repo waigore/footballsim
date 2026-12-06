@@ -43,6 +43,11 @@ CASH_WRITE_RE = re.compile(
     r"(?is)\bupdate\s+club_finance\s+set\b[^;]{0,400}?\bcash\b"
     r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
 )
+# REQ-P3-01 — one door resolves a club's competition.
+CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository.gd"})
+CLUB_COMPETITION_SQL_RE = re.compile(
+    r"(?i)select\s+competition_id\s+from\s+club\s+where\s+id\s*=\s*\?;"
+)
 AUTOLOAD_ALLOWLIST_PATH = ROOT / "tools" / "arch_autoload_allowlist.txt"
 AUTOLOAD_CONSUMERS_PATH = ROOT / "tools" / "arch_autoload_consumers.txt"
 UI_ICONS_PATH = ROOT / "tools" / "arch_ui_icons.txt"
@@ -149,6 +154,9 @@ DOLLAR_PATH_RE = re.compile(r"(?<![\w$])\$([A-Za-z_][\w/]*)")
 PERCENT_RE = re.compile(r"(?<![\w%])%[A-Za-z_]\w*")
 PLATFORM_API_RE = re.compile(
     r"\b(?:OS\.get_name|OS\.get_distribution_name|DisplayServer\.get_name)\s*\("
+    r"|\bDisplayServer\.(?:window_get_size|screen_get_size|screen_get_scale|screen_get_dpi"
+    r"|is_touchscreen_available)\s*\("
+    r"|\bOS\.has_feature\s*\(\s*[\"'](?:mobile|android|ios)[\"']"
 )
 NODEISH_EXTENDS = frozenset(
     {
@@ -571,6 +579,26 @@ def check_layer_imports(failures: list[str]) -> None:
             failures.append(
                 f"{rel}:{line}: RUB-P3-03 layer ban {src} must not extend "
                 f"{tlayer} ({target})"
+            )
+
+
+UI_PLDB_RE = re.compile(r"\bPLDatabase\s*\.")
+
+
+def check_ui_data_doors(failures: list[str]) -> None:
+    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
+    for path in iter_game_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if not rel.startswith("scripts/ui/"):
+            continue
+        raw = path.read_text(encoding="utf-8")
+        for match in UI_PLDB_RE.finditer(raw):
+            line_start = raw.rfind("\n", 0, match.start()) + 1
+            if "#" in raw[line_start : match.start()]:
+                continue
+            failures.append(
+                f"{rel}:{_line_of(raw, match.start())}: RUB-P3-03 UI must read "
+                f"through a data door, not PLDatabase"
             )
 
 
@@ -1097,6 +1125,21 @@ def check_money_writers(failures: list[str]) -> None:
             )
 
 
+def check_club_competition_door(failures: list[str]) -> None:
+    """REQ-P3-01: PLRepository.competition_of is the only club-competition read."""
+    for path in iter_game_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in CLUB_COMPETITION_DOORS:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found = CLUB_COMPETITION_SQL_RE.search(text)
+        if found:
+            failures.append(
+                f"{rel}:{_line_of(text, found.start())}: RUB-P3-01 club competition "
+                "read bypasses PLRepository.competition_of"
+            )
+
+
 def check_no_hover_only_ux(failures: list[str]) -> None:
     """REQ-P1-05 / RUB-P1-05: no hover-only critical UX APIs in game UI."""
     scan_roots = (
@@ -1237,7 +1280,9 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
+    check_ui_data_doors(failures)
     check_money_writers(failures)
+    check_club_competition_door(failures)
     check_sim_packages(failures, sim_packages)
     check_sim_packages_ratchet(failures, sim_packages, base_ref)
     check_platform(failures)

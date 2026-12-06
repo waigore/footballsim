@@ -5,7 +5,7 @@ extends RefCounted
 signal changed(scope: String)
 
 var mode := "wizard"
-var wizard := {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
+var wizard := {"name": "", "calendar_mode": "generated",
 	"competitions": ["PL"], "floors": {"England": "PL"}, "floor_open": "", "cups_off": [],
 	"uefa": true, "conmebol": false, "season_start": "europe", "season_start_override": false,
 	"error": ""}
@@ -13,6 +13,9 @@ var europe := {"comp": "", "tab": "", "round": ""}
 var europe_draw := {"competition": "", "round": "", "revealed": 0, "done": false, "t": 0.0}
 var stats_filter := {"league": "", "month": "", "team": "", "stat": "goals"}
 var report_filter := {"league": "", "interest": false}
+var hub_filter := {"league": "", "interest": false}
+var hub_filter_date := ""
+var hub_scroll := 0.0
 var interest_query := ""
 var job_query := ""
 var calendar_filter := ""
@@ -21,6 +24,8 @@ var cup_focus := ""
 var draw_state := {"shown": 0, "clock": 0.0}
 var month := ""
 var day := ""
+var advance_target := ""
+var advance_notice := ""
 var day_fixtures: Array = []
 var days_cache := {}
 var report: Dictionary = {}
@@ -45,7 +50,7 @@ func mark(scope: String) -> void:
 func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void:
 	mode = "wizard"
 	var floors := LeagueFloors.default_floors()
-	wizard = {"name": "", "calendar_mode": "generated", "advance_mode": "fixture_days",
+	wizard = {"name": "", "calendar_mode": "generated",
 		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
 		"uefa": uefa_available, "conmebol": conmebol_available, "cups_off": [],
 		"season_start": LeagueWizardActions.default_start(floors),

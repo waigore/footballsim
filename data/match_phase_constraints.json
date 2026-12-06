@@ -91,6 +91,42 @@
       "text": "A goal marked penalty is the taker's, never an own goal, and only the scoring side's score rises; a penalty the keeper holds and carries into his own net is an own goal with no penalty mark; the helper, when present, is a different player on the scoring side inside the 16-second window.",
       "tiers": ["A", "B", "C"],
       "scope": "goal"
+    },
+    {
+      "id": "C-PHASE-16",
+      "text": "After a throw-in is awarded, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-17",
+      "text": "The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the posts and under the bar is resolved as goal, save or woodwork before any out.",
+      "tiers": ["A", "B"],
+      "scope": "out"
+    },
+    {
+      "id": "C-PHASE-18",
+      "text": "An out ball coasts into the run-off and ends the coast at 3.0 m past the crossed line or when its horizontal speed is at or below 0.05 m/s, whichever comes first.",
+      "tiers": ["A", "B"],
+      "scope": "out"
+    },
+    {
+      "id": "C-PHASE-19",
+      "text": "The restart snap waits for the coast to end; it never begins while the ball is still coasting.",
+      "tiers": ["A", "B"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-20",
+      "text": "A goal-line exit is a corner exactly when the last touch is the side defending that goal, and a goal kick otherwise (including no touch); a touchline exit is a throw-in to the side that did not touch it last, else to the side without the ball, else the away side; never both and never a home default.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-21",
+      "text": "The restart is put down on the line the ball crossed: a corner on that goal line at the flag on the half of the width the ball left, a goal kick 5.5 m in from that goal line at mid-width, and a throw-in on that touchline at the crossing length kept between 0.5 m and 104.5 m.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
     }
   ]
 }

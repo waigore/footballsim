@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func settle(items: Array) -> void:
-	_lead = _gutter(items)
+	_lead = LeaguePlanRows.list_lead(_plan_rows(items))
 	_trail = LeaguePlanRows.chip_trail()
 	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
 	for item in items:
@@ -67,6 +67,8 @@ func settle(items: Array) -> void:
 				chip.visible = true
 				chip.setup(int((item["fixture"] as Dictionary).get("watched", 0)) == 1,
 					bool(item.get("followed", false)))
+				if bool((item["fixture"] as Dictionary).get("live", false)):
+					chip.text = "LIVE"
 			"hint", "empty":
 				_note_at(_note(used["note"]), rect, kind, str(item.get("label", "")))
 				used["note"] += 1
@@ -90,7 +92,7 @@ func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
 	label.size = rect.size
 
 
-func _gutter(items: Array) -> float:
+func _plan_rows(items: Array) -> Array:
 	var rows: Array = []
 	for item in items:
 		if str(item.get("kind", "")) != "row":
@@ -98,7 +100,11 @@ func _gutter(items: Array) -> float:
 		var fx = item.get("fixture", {})
 		if fx is Dictionary:
 			rows.append(fx)
-	return LeaguePlanRows.gutter(rows)
+	return rows
+
+
+func _gutter(items: Array) -> float:
+	return LeaguePlanRows.gutter(_plan_rows(items))
 
 
 func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:

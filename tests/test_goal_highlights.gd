@@ -1073,7 +1073,9 @@ func test_the_oracle_catches_a_pack_without_an_official() -> void:
 		"a good pack raised an official breach")
 
 func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
-	var fx := str((season.plan()[0] as Dictionary)["id"])
+	var fixtures: Array = season.record.fixtures.all(2)
+	assert_gt(fixtures.size(), 0, "the clip season has no fixtures")
+	var fx := str((fixtures[0] as Dictionary)["id"])
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	season.record.clips.clear(fx)

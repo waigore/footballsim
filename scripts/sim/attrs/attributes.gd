@@ -52,8 +52,37 @@ static func pass_speed_for(p: Variant, dist: float) -> float:
 
 
 static func shot_sigma_deg(p: Variant, dist: float, pressure: float) -> float:
-	var sho: float = float(p.attr["sho"])
+	var sho: float = shooting_skill(p)
 	return 5.5 + (100.0 - sho) * 0.170 + dist * 0.085 + pressure * 9.2
+
+
+static func shooting_skill(p: Variant) -> float:
+	return float(p.attr["sho"])
+
+
+static func long_shot_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.long_shot_skill(p.subs)
+	return float(p.attr["sho"])
+
+
+static func escape_pass_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.escape_pass_skill(p.subs)
+	return float(p.attr.get("pas", 50))
+
+
+static func pressure_hold_skill(p: Variant) -> float:
+	if has_subs(p):
+		return LiveAttrs.pressure_hold_skill(p.subs)
+	return float(p.attr.get("dri", 50))
+
+
+static func has_subs(p: Variant) -> bool:
+	if p == null:
+		return false
+	var subs: Variant = p.get("subs") if p is Object else null
+	return subs is Dictionary and not (subs as Dictionary).is_empty()
 
 
 static func shot_speed(p: Variant, power: float = 1.0) -> float:
@@ -97,3 +126,14 @@ static func stamina_drain(p: Variant, speed: float, dt: float) -> float:
 	var intensity: float = clampf(speed / max(1.0, max_speed(p)), 0.0, 1.0)
 	var per_sec: float = STAMINA_BASE + intensity * intensity * STAMINA_EXERTION
 	return per_sec * dt * stamina_factor(p)
+
+
+static func dribble_decision(p: Variant) -> float:
+	return clampf(float(p.attr["dri"]) / 100.0 * 0.6 + float(p.attr["pas"]) / 100.0 * 0.4, 0.0, 1.0)
+
+
+static func escape_skill(p: Variant) -> float:
+	var pac: float = float(p.attr["pac"]) / 100.0
+	var dri: float = float(p.attr["dri"]) / 100.0
+	var phy: float = float(p.attr["phy"]) / 100.0
+	return clampf(dri * 0.55 + pac * 0.25 + phy * 0.20, 0.0, 1.0)
