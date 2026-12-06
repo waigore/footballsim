@@ -40,6 +40,7 @@ var touch := false
 var hud_visible := true
 var slide := 1.0
 var on_hud_changed = null
+var stats_scroll := 0
 
 
 var ticker: HudCommentary = null
@@ -114,6 +115,19 @@ func toggle_hud() -> void:
 	set_hud_visible(not hud_visible)
 
 
+func scroll_stats(delta: int) -> void:
+	stats_scroll = clampi(stats_scroll + delta, 0, HudLayout.stats_scroll_max(design_vp()))
+	queue_redraw()
+
+
+func toggle_player_stats() -> void:
+	if card == null:
+		return
+	card.stats_open = not card.stats_open
+	Prefs.save_player_stats(card.stats_open)
+	queue_redraw()
+
+
 func _read_followed() -> void:
 	var season = LeagueSeason.active
 	if _followed_bound != season:
@@ -155,7 +169,7 @@ func _draw() -> void:
 
 		draw_set_transform(Vector2(0.0, -HudLayout.HUD_SLIDE_TOP * lift))
 		top_band.meta(p, self, engine, model, touch, mouse, f_bold, f_med)
-		roster_band.stats(p, self, engine, f_bold, f_med)
+		roster_band.stats(p, self, engine, f_bold, f_med, stats_scroll)
 		if manager_card != null:
 			manager_card.draw(self, vp, f_bold, f_med, engine)
 		draw_set_transform(Vector2(0.0, HudLayout.HUD_SLIDE_BOTTOM * lift))
@@ -168,9 +182,12 @@ func _draw() -> void:
 		if hud_visible and card != null:
 			card.touch = touch
 			card.mode = Prefs.load_attrs()
+			card.stats_open = Prefs.load_player_stats(touch or HudLayout.is_compact(vp))
 			card.draw(self, vp, f_bold, f_med, engine, game)
 			if card.player(engine, game) != null:
 				chrome.add_button("profile", card.profile_rect(vp), "PROFILE", "")
+				if not HudLayout.is_compact(vp) or card.rect_for(vp).size.y >= 108.0:
+					chrome.add_button("card:stats", card.stats_door(vp), "STATS", "")
 				var door: Rect2 = card.attrs_rect(vp)
 				if HudLayout.is_compact(vp):
 					chrome.add_button("attrs:sheet", door, "FULL SHEET", "")

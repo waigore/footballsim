@@ -140,6 +140,12 @@ func click(p: Vector2) -> void:
 			game.wiki_host.open_page(WikiModel.PLAYER, str(focused.key))
 	elif b.begins_with("attrs:"):
 		Prefs.save_attrs(b.substr(6))
+	elif b == "card:stats":
+		game.hud.toggle_player_stats()
+	elif b == "stats:up":
+		game.hud.scroll_stats(-1)
+	elif b == "stats:down":
+		game.hud.scroll_stats(1)
 	elif b == "manager_card":
 		game.hud.manager_card.dismiss()
 	elif b == "restart":

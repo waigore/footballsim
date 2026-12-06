@@ -155,6 +155,19 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
+# Match HUD fold / passes / dispossession (#1264): the chrome, toggle, stats and
+# input suites that pin the live line. Kept off hud_chrome / prefs / match_input
+# catch-alls so tier 1 stays inside five minutes.
+[domains.match_hud]
+suites = [
+  "test_hud_chrome.gd",
+  "test_hud_toggle.gd",
+  "test_match_stats.gd",
+  "test_match_input.gd",
+  "test_match_mode.gd",
+  "test_touch_flow.gd",
+]
+
 [domains.hud_chrome]
 suites = [
   "test_hud_chrome.gd",
@@ -1797,6 +1810,41 @@ domain = "hub_filter"
 [[rules]]
 match = "scripts/ui/league_chrome_picker.gd*"
 domain = "hub_filter"
+
+# Babysit #1264: Player.stats dispossession and the match HUD fold peel onto
+# match_stats / match_hud / main ahead of live_attrs / foul_and_handball /
+# hud_chrome / prefs / match_input catch-alls so the tip stays inside five minutes.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "match_stats"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "match_stats"
+
+[[rules]]
+match = "scripts/ui/hud.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_player_card.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_roster_band.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/view/match_input.gd*"
+domain = "main"
 
 # Babysit #1200: live-attrs call sites peel onto live_attrs ahead of
 # goal_credit / stamina_constraints / save / youth_intake catch-alls so the

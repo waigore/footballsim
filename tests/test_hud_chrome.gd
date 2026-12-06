@@ -225,7 +225,9 @@ func test_phone_bar_carries_one_tappable_teams_door() -> void:
 	assert_eq(ids.count("teams"), 1, "expected exactly one teams door, got %s" % str(ids))
 
 
-	assert_eq(ids.size(), HudLayout.CONTROL_COUNT_TOUCH + 2 + 1, "the phone should hold the bar, two club doors and the HUD pill: %s" % str(ids))
+	assert_eq(ids.count("stats:up"), 1, "the phone lost its stats-up door: %s" % str(ids))
+	assert_eq(ids.count("stats:down"), 1, "the phone lost its stats-down door: %s" % str(ids))
+	assert_eq(ids.size(), HudLayout.CONTROL_COUNT_TOUCH + 2 + 1 + 2, "the phone should hold the bar, two club doors, the HUD pill and the stats stepper: %s" % str(ids))
 	for b in hud.buttons:
 		var r: Rect2 = b["rect"]
 		var mid: Vector2 = r.position + r.size * 0.5
@@ -246,7 +248,8 @@ func test_desktop_bar_keeps_the_fixture_panel_door() -> void:
 	for b in hud.buttons:
 		ids.append(str(b["id"]))
 	assert_eq(ids.count("teams"), 1, "expected the fixture panel's teams door only, got %s" % str(ids))
-	assert_eq(ids.size(), HudLayout.CONTROL_COUNT + 1 + 2 + 1, "desktop should hold the bar, the fixture door, two club doors and the HUD pill")
+	assert_eq(ids.count("stats:down"), 1, "the desktop card lost its stats stepper: %s" % str(ids))
+	assert_eq(ids.size(), HudLayout.CONTROL_COUNT + 1 + 2 + 1 + 2, "desktop should hold the bar, the fixture door, two club doors, the HUD pill and the stats stepper")
 	hud.queue_free()
 
 
@@ -1067,6 +1070,136 @@ func test_a_tablet_bar_counts_the_teams_door() -> void:
 	assert_eq(HudLayout.control_count(vp, true), HudLayout.CONTROL_COUNT_TOUCH, "a touch bar is missing the teams door")
 	assert_eq(HudLayout.controls_rect(vp), HudLayout.controls_rect(vp, false), "touch moved the desktop bar")
 	assert_ne(HudLayout.controls_rect(vp, true), HudLayout.controls_rect(vp, false), "the touch bar did not grow")
+
+func test_passes_is_the_lowest_priority_stats_row() -> void:
+	var eng := MatchEngine.new(700)
+	eng.stats[0]["passes"] = 40
+	eng.stats[0]["passes_ok"] = 31
+	eng.stats[1]["passes"] = 25
+	eng.stats[1]["passes_ok"] = 18
+	var rows: Array = HudRosterBand.stat_rows(eng)
+	assert_eq(rows.size(), HudLayout.STATS_ROWS, "the match stats card lost a row")
+	for i in range(rows.size() - 1):
+		assert_ne(str(rows[i][0]), "PASSES", "passes is not the bottom of the priority list")
+	var last: Array = rows[rows.size() - 1]
+	assert_eq(str(last[0]), "PASSES", "the lowest-priority row is not passes")
+	assert_eq(str(last[1]), "31/40", "the home pass count is not completed/attempts")
+	assert_eq(str(last[2]), "18/25", "the away pass count is not completed/attempts")
+
+
+func test_a_short_phone_can_reach_every_stats_row_with_the_stepper() -> void:
+	for vp in COMPACT_SIZES:
+		var seen := {}
+		for step in range(0, HudLayout.stats_scroll_max(vp) + 1):
+			var window: Vector2i = HudLayout.stats_window(vp, step)
+			for i in range(window.x, window.y):
+				seen[i] = true
+		assert_eq(seen.size(), HudLayout.STATS_ROWS,
+			"not every row is reachable at %s: %s" % [vp, str(seen.keys())])
+		assert_eq(HudLayout.stats_window(vp, 0),
+			Vector2i(0, HudLayout.stats_row_limit(vp)), "the window does not start at the top at %s" % vp)
+		var end: Vector2i = HudLayout.stats_window(vp, HudLayout.stats_scroll_max(vp))
+		assert_eq(end.y, HudLayout.STATS_ROWS, "the last step stopped short at %s" % vp)
+		var card: Rect2 = HudLayout.stats_rect(vp)
+		var rail: Rect2 = HudLayout.stats_rail_rect(vp)
+		assert_true(card.encloses(rail), "the stepper left the stats card at %s" % vp)
+		assert_lt(rail.end.y, HudLayout.momentum_rule_y(vp),
+			"the stepper covers the momentum footer at %s" % vp)
+		var halves: Array = HudLayout.stats_stepper_rects(vp)
+		assert_true(rail.encloses(halves[0]) and rail.encloses(halves[1]),
+			"a stepper half left its rail at %s" % vp)
+		assert_gte((halves[0] as Rect2).size.y, 20.0, "the up step is too small at %s" % vp)
+
+
+func test_the_stats_card_paints_both_teams_passes_when_scrolled() -> void:
+	var eng := MatchEngine.new(701)
+	eng.stats[0]["passes"] = 40
+	eng.stats[0]["passes_ok"] = 31
+	eng.stats[1]["passes"] = 25
+	eng.stats[1]["passes_ok"] = 18
+	var hud := _hud(eng)
+	hud.ui_scale = 1.0
+	var surface := LabelSurface.new()
+	var shipped: HudChrome = hud.chrome
+	hud.chrome = surface
+	hud.stats_scroll = HudLayout.stats_scroll_max(hud.design_vp())
+	hud.queue_redraw()
+	await get_tree().process_frame
+	hud.chrome = shipped
+	var box: Rect2 = HudLayout.stats_rect(hud.design_vp())
+	var painted: Array = []
+	for t in surface.texts:
+		if box.grow(2.0).has_point(t["pos"]):
+			painted.append(str(t["s"]))
+	assert_true(painted.has("PASSES"), "the scrolled card drew no passes row: %s" % str(painted))
+	assert_true(painted.has("31/40"), "the home passes were not painted completed/attempts")
+	assert_true(painted.has("18/25"), "the away passes were not painted completed/attempts")
+	hud.queue_free()
+
+
+func test_the_player_stats_fold_is_remembered_with_its_device_default() -> void:
+	var path := TestScratch.file("test_hud_player_stats.cfg")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_true(Prefs.load_player_stats(false, path), "desktop did not start expanded")
+	assert_false(Prefs.load_player_stats(true, path), "a phone did not start collapsed")
+	assert_true(Prefs.save_player_stats(true, path), "the open fold was not stored")
+	assert_true(Prefs.load_player_stats(true, path), "a saved open fold was not remembered")
+	assert_true(Prefs.save_player_stats(false, path), "the closed fold was not stored")
+	assert_false(Prefs.load_player_stats(false, path), "a saved closed fold was not remembered")
+	var cfg := ConfigFile.new()
+	cfg.set_value(Prefs.SECTION_UI, Prefs.KEY_PLAYER_STATS, "nope")
+	cfg.save(path)
+	assert_true(Prefs.load_player_stats(false, path), "a corrupt pref broke the desktop default")
+	assert_false(Prefs.load_player_stats(true, path), "a corrupt pref broke the phone default")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_the_focused_card_offers_a_match_stats_fold_door() -> void:
+	var eng := MatchEngine.new(702)
+	var hud := _hud(eng)
+	hud.game.focus_id = eng.players[2].id
+	hud.ui_scale = 1.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var door := Rect2()
+	for b in hud.buttons:
+		if str(b["id"]) == "card:stats":
+			door = b["rect"]
+	assert_true(door.size.y > 0.0, "the desktop card has no match-stats fold door")
+	assert_eq(hud.button_at(door.get_center()), "card:stats", "the fold door does not answer a press")
+	assert_true(hud.card.rect_for(hud.design_vp()).encloses(door), "the desktop fold door left the card")
+	hud.touch = true
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	door = Rect2()
+	for b in hud.buttons:
+		if str(b["id"]) == "card:stats":
+			door = b["rect"]
+	assert_true(door.size.y > 0.0, "the phone card has no match-stats fold door")
+	var card: Rect2 = hud.card.rect_for(hud.design_vp())
+	assert_true(card.encloses(door), "the phone fold door left the card")
+	assert_gte(door.position.y, card.position.y + 80.0, "the phone fold door sits on the attribute bars")
+	assert_eq(hud.button_at(door.get_center()), "card:stats", "the phone fold door does not answer a press")
+	hud.queue_free()
+
+
+func test_toggling_the_match_stats_fold_saves_the_choice() -> void:
+	var eng := MatchEngine.new(703)
+	var hud := _hud(eng)
+	hud.game.focus_id = eng.players[2].id
+	hud.card.stats_open = true
+	hud.toggle_player_stats()
+	assert_false(hud.card.stats_open, "the fold did not close")
+	assert_false(Prefs.load_player_stats(false), "a closed fold was not saved")
+	hud.card.stats_open = false
+	hud.toggle_player_stats()
+	assert_true(hud.card.stats_open, "the fold did not open")
+	assert_true(Prefs.load_player_stats(true), "an open fold was not saved")
+	assert_true(Prefs.save_player_stats(true), "the desktop default was not restored")
+	hud.queue_free()
+
 
 func test_short_viewports_drop_stats_rows() -> void:
 	var tall := Vector2(1000, 450)

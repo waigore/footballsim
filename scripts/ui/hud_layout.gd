@@ -231,6 +231,46 @@ static func stats_row_limit(vp: Vector2) -> int:
 	return 5
 
 
+const STATS_ROWS := 6
+const STATS_STEP_TALL := 18.0
+const STATS_STEP_COMPACT := 16.0
+const STATS_RAIL_W := 26.0
+const STATS_RAIL_TOP := 38.0
+
+
+static func stats_step(vp: Vector2) -> float:
+	return STATS_STEP_COMPACT if is_compact(vp) else STATS_STEP_TALL
+
+
+static func stats_scroll_max(vp: Vector2) -> int:
+	return maxi(0, STATS_ROWS - stats_row_limit(vp))
+
+
+static func stats_window(vp: Vector2, scroll: int = 0) -> Vector2i:
+	var rows := stats_row_limit(vp)
+	var first := clampi(scroll, 0, stats_scroll_max(vp))
+	return Vector2i(first, mini(first + rows, STATS_ROWS))
+
+
+static func stats_rail_rect(vp: Vector2) -> Rect2:
+	var box := stats_rect(vp)
+	var rows := stats_row_limit(vp)
+	var step := stats_step(vp)
+	var top: float = box.position.y + STATS_RAIL_TOP
+	var bottom: float = box.position.y + 45.0 + step * float(rows - 1) + 5.0
+	return Rect2(box.end.x - 10.0 - STATS_RAIL_W, top, STATS_RAIL_W, maxf(bottom - top, 44.0))
+
+
+static func stats_stepper_rects(vp: Vector2) -> Array:
+	var rail := stats_rail_rect(vp)
+	var gap := 2.0
+	var h: float = floor((rail.size.y - gap) * 0.5)
+	return [
+		Rect2(rail.position.x, rail.position.y, rail.size.x, h),
+		Rect2(rail.position.x, rail.position.y + h + gap, rail.size.x, rail.size.y - h - gap),
+	]
+
+
 static func pitch_band(vp: Vector2, touch := false) -> Rect2:
 	var top: float = scoreboard_rect(vp).end.y + 27.0
 	var bottom: float = controls_rect(vp, touch).position.y
