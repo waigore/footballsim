@@ -116,7 +116,7 @@ func toggle_hud() -> void:
 
 
 func scroll_stats(delta: int) -> void:
-	stats_scroll = clampi(stats_scroll + delta, 0, HudLayout.stats_scroll_max(design_vp()))
+	stats_scroll = clampi(stats_scroll + delta, 0, HudStatsLayout.stats_scroll_max(design_vp()))
 	queue_redraw()
 
 
