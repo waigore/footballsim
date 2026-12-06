@@ -1545,6 +1545,58 @@ suites = [
   "test_wiki_screen.gd",
 ]
 
+# Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
+# boot, standings, table and rules paths. First-match peel them onto spain_lower
+# ahead of french / dutch / south_america / season_clock / table_ui / save
+# catch-alls so the 26-suite tip selection fits the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_spain_*.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "spain_lower"
+
 # Babysit #1242 / #1232: France Ligue 1/2 + cups touch shared ladder, cup,
 # Europe, wiki and seed paths. First-match peel them onto french ahead of
 # dutch / south_america / wiki / hub_filter / market_permit / season_clock /
