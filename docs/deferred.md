@@ -12,6 +12,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Keeper nomination + stand-in; Law 12 hands | DR-20261201-06, 20261206-04 |
 | Poisson / Dixon–Coles | `poisson_model.gd`; DR-20261122-04..28-21 |
 | Pyramids: ENG, GER, ITA, NED; Spain to LL4; France to FL2 | DR-20261123-01..28-33, 20261206-03..05 |
+| Treaty nationality; French barrage + hub cups | `french_ligue2_ladder.gd`; #1258, #1261 |
 | Season saves; play-offs; relegation; filial law | `league_spain_pyramid.gd`; DR-20261124-01..28-30, 20261206-03 |
 | Chrome: system, Resume, hubs, `SKIP` | DR-20261124-07..28-05; 20261201-01..03-01 |
 | Whistle, roundup, encyclopedia; club ids, UUIDs, FC cards | DR-20261125-04..30-10, 28-16..20 |
@@ -44,13 +45,12 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
 | 5 | C-LINEUP-09 absolute targets | 50%/10% + whole-family-out; unfiled |
 
-Footnotes: `ux/cups` still marks the draw reveal `Ahead`, and
-`league_cup_draw_sheet.gd` reveals it. France keeps the house tiebreak and
-yellow table (a named simplification).
+Footnotes: `ux/cups` still marks draw reveal `Ahead`
+(`league_cup_draw_sheet.gd`). France keeps house tiebreak and yellow table.
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02), the oldest gap.
+**Native match hot loop** (DR-20261123-02).
 
 ## Out of scope
 
