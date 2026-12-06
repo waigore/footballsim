@@ -1880,6 +1880,14 @@ match = "scripts/sim/match_engine/match_phase_out_constraints.gd*"
 domain = "out_of_play"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "goal_credit"
 
@@ -2652,6 +2660,14 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "match_laws"
 
@@ -2715,6 +2731,14 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]

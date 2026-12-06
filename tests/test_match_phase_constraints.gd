@@ -162,7 +162,7 @@ func test_the_throw_in_award_holds_every_opponent_two_metres_away() -> void:
 	eng._start_restart("throw_in", 0, spot)
 	for q in eng.players:
 		if q.team == 1 and not q.sent_off:
-			assert_gte(q.pos.distance_to(spot), MatchPhaseConstraints.THROW_IN_STANDOFF,
+			assert_gte(q.pos.distance_to(spot), MatchPhaseRestartChecks.THROW_IN_STANDOFF,
 				"an opponent stood %.2f m from the throw-in" % q.pos.distance_to(spot))
 	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_STANDOFF),
 		"the stand-off was reported as breached after the award")
