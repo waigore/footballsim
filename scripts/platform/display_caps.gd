@@ -18,6 +18,12 @@ static func touch() -> bool:
 	return is_mobile() or touchscreen()
 
 
+static func primary_shortcut(key: String) -> String:
+	if OS.get_name() == "macOS":
+		return "⌘" + key
+	return "CTRL " + key
+
+
 static func window_size() -> Vector2:
 	return Vector2(DisplayServer.window_get_size())
 

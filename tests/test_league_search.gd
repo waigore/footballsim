@@ -265,6 +265,21 @@ func test_a_slash_and_cmd_k_take_the_field() -> void:
 	key(KEY_ESCAPE)
 
 
+func test_the_search_hint_names_the_modifier_this_host_can_press() -> void:
+	assert_eq(SearchOverlay.hint_text(true), "Search the world",
+		"a touch hint named a keyboard key")
+	var want := "Search the world   /   " + DisplayCaps.primary_shortcut("K")
+	assert_eq(SearchOverlay.hint_text(false), want,
+		"the desktop hint did not name the host shortcut")
+	if OS.get_name() != "macOS":
+		assert_false(SearchOverlay.hint_text(false).contains("⌘"),
+			"a non-Mac host was told to press Command")
+	hub()
+	var s := screen()
+	assert_true(s.search.field_shown(), "the desktop hub hid its field")
+	assert_eq(s.search.overlay._hint.text, want, "the painted field hint named another key")
+
+
 func test_a_phone_hides_the_field_behind_a_door_and_opens_it_on_tap() -> void:
 	hub()
 	if FileAccess.file_exists(PREFS):
