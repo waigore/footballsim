@@ -104,6 +104,7 @@ func _attempt_tackle(d, carrier) -> void:
 	if rng.randf() < chance:
 		d.stats["tackles"] += 1
 		stats[d.team]["tackles"] += 1
+		carrier.stats["dispossessions"] = int(carrier.stats.get("dispossessions", 0)) + 1
 		carrier.has_ball = false
 		carrier.cooldown = 0.45
 		ball.owner_id = -1
