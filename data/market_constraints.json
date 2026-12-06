@@ -598,7 +598,7 @@
     },
     {
       "id": "C-PERMIT-01",
-      "text": "A registration reads ineligible for permit exactly when the player's nationality is non-EU for the club's association and his overall rating is under that association's published floor; a matching association never fails.",
+      "text": "A registration reads `ineligible` for `permit` exactly when the player's nationality is non-exempt for the club's association and his overall rating is under that association's published floor. Exemption is the association's own treaty set: England exempts only the UK and Ireland (Common Travel Area) post-Brexit, France exempts the EU/EEA, Switzerland, Samoa/ACP and EU-Association (Malaja) groups, Spain adds Samoa, and the Netherlands, Italy and Germany exempt the EU/EEA plus Switzerland. A matching association never fails.",
       "tiers": [
         "A",
         "B",
@@ -616,7 +616,7 @@
     },
     {
       "id": "C-PERMIT-03",
-      "text": "An ineligible registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list.",
+      "text": "An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2) and per association otherwise (Spain 3, Italy 2, Germany 0).",
       "tiers": [
         "A"
       ],

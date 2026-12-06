@@ -307,9 +307,14 @@ func _settle_league_phase(club: String, competition_id: String = "UCL") -> void:
 func _spare_adults(seller: String, count: int) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
-			"SELECT id FROM player WHERE club_id = ? AND age >= 21 ORDER BY ovr, id LIMIT ?;",
-			[seller, count]):
-		out.append(str(row["id"]))
+			"SELECT id, nationality, ovr FROM player WHERE club_id = ? AND age >= 21 "
+			+ "ORDER BY ovr DESC, id;", [seller]):
+		var pid := str(row["id"])
+		if not MarketEligibility.is_non_eu(str(row["nationality"]), "ENG") \
+				or int(row["ovr"]) >= MarketEligibility.permit_threshold("ENG"):
+			out.append(pid)
+		if out.size() >= count:
+			break
 	return out
 
 
