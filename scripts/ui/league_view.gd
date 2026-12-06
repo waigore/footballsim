@@ -139,6 +139,7 @@ static func build(screen) -> Dictionary:
 			str(screen.state.day), season)
 		calendar["advance_target"] = str(screen.state.advance_target)
 		calendar["advance_notice"] = str(screen.state.advance_notice)
+		calendar["advance"] = LeagueBusy.advance_state(screen)
 		return calendar
 	if mode == LeagueScreen.MODE_REPORT:
 		return LeagueReportView.build(screen, state)
