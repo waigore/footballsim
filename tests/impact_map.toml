@@ -3359,6 +3359,10 @@ match = "scripts/sim/match/match_ai_pressing.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
+match = "scripts/sim/match/match_ai_press_positions.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
 match = "scripts/sim/match/match_ai_keeper.gd*"
 domain = "match_engine"
 
