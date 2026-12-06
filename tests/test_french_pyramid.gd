@@ -286,17 +286,17 @@ func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance()
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):
 		stub = str(row["id"])
-	assert_eq(SeasonGeometryConstraintScopes._host_home("lower_two", fl, stub), stub,
+	assert_eq(GeometryCupScopes.host_home("lower_two", fl, stub), stub,
 		"the oracle did not hand a two-division tie to the lower club")
-	assert_eq(SeasonGeometryConstraintScopes._host_home("lower_two", fl, fl2), fl,
+	assert_eq(GeometryCupScopes.host_home("lower_two", fl, fl2), fl,
 		"the oracle moved a one-division tie off the first club drawn")
 	var rules := current.save.rules_for("FL2")
 	var top_rules := current.save.rules_for("FL")
-	var balanced := SeasonGeometryConstraintScopes._conditional_balance("FL", "FL2", rules,
+	var balanced := GeometryPyramidScopes.conditional_balance("FL", "FL2", rules,
 		int(top_rules.get("relegation_places", 0)))
 	assert_true(balanced.is_empty(), "the balanced French pair was reported")
 	rules["promotion_places"] = 5
-	var broken := SeasonGeometryConstraintScopes._conditional_balance("FL", "FL2", rules,
+	var broken := GeometryPyramidScopes.conditional_balance("FL", "FL2", rules,
 		int(top_rules.get("relegation_places", 0)))
 	assert_true(broken.size() > 0, "an unbalanced French pair was not reported")
 	current.close()

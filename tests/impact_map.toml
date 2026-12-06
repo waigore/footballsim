@@ -108,7 +108,7 @@ suites = [
 
 [domains.finishing]
 suites = [
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
 ]
 
@@ -117,7 +117,7 @@ suites = [
   "test_match_laws.gd",
   "test_engine_rules.gd",
   "test_match_stats.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -142,7 +142,16 @@ suites = [
 suites = [
   "test_match_stats.gd",
   "test_engine_rules.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
+]
+
+# MatchPlayer / MatchBall / MatchOfficial leave the engine core (#refactor):
+# their own leaf suite plus the stats fuzz that boots a live engine around them.
+[domains.match_entities]
+suites = [
+  "test_match_entities.gd",
+  "test_match_stats.gd",
+  "test_match_engine_fuzz.gd",
 ]
 
 [domains.restart]
@@ -178,7 +187,7 @@ suites = [
   "test_ui_theme.gd",
   "test_match_mode.gd",
   "test_ui_menu_screen.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_pitch_geometry.gd",
 ]
 
@@ -196,7 +205,7 @@ suites = [
 suites = [
   "test_live_attrs.gd",
   "test_attributes.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_conditions_constraints.gd",
   "test_youth_intake.gd",
@@ -425,7 +434,7 @@ suites = [
 [domains.cup_hosting]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
   "test_league_cup_ui.gd",
@@ -591,17 +600,15 @@ suites = [
 [domains.match_engine]
 suites = [
   "test_match_laws.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_tactics.gd",
   "test_match_ai_choices.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
   "test_match_contact.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
-  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
   "test_match_shape_constraints.gd",
   "test_match_movement_fuzz.gd",
@@ -913,7 +920,7 @@ suites = [
 suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_laws.gd",
 ]
 
@@ -989,7 +996,7 @@ suites = [
 [domains.knockout_constraints]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
@@ -1020,7 +1027,7 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -1051,7 +1058,7 @@ suites = [
 suites = [
   "test_match_clock_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
 ]
 
@@ -1802,6 +1809,17 @@ domain = "hub_filter"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "hub_filter"
 
+# Babysit #1282: SearchFocus keys/press peel — league/wiki input call sites onto
+# search ahead of hub_filter / save / market_ffp / squad_quota catch-alls so the
+# tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "search"
+
 [[rules]]
 match = "scripts/ui/league_screen_input.gd*"
 domain = "hub_filter"
@@ -1840,6 +1858,24 @@ domain = "attr_stamina"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "attr_stamina"
+
+# Match entities peel off match_engine_core ahead of match_stats / match_engine
+# catch-alls so the tip stays on the leaf suite and the stats fuzz.
+[[rules]]
+match = "scripts/sim/match_engine/match_player.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_ball.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_official.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "tests/test_match_entities.gd*"
+domain = "match_entities"
 
 # Babysit #1264: Player.stats dispossession and the match HUD fold peel onto
 # match_stats / match_hud / main ahead of live_attrs / foul_and_handball /
@@ -2693,6 +2729,12 @@ domain = "substitutions_constraints"
 
 [[rules]]
 match = "scripts/data/pl_repository.gd*"
+domain = "team_data"
+
+# Catalogue peel (#refactor): leagues/cups/continentals sit ahead of the
+# wiki_data_doors and save rows so a competition-list edit rides test_pl_seed.
+[[rules]]
+match = "scripts/data/pl_repository_catalogue.gd*"
 domain = "team_data"
 
 [[rules]]
