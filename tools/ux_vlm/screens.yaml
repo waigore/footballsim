@@ -184,6 +184,8 @@ screens:
   - ui/components/plan_row.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
+  - scripts/ui/search_keys.gd
+  - scripts/ui/search_press.gd
   - scripts/ui/search_frame.gd
   - scripts/ui/search_hold.gd
   - scripts/ui/search_state.gd
@@ -464,6 +466,8 @@ screens:
   - scripts/ui/state/wiki_ui_state.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
+  - scripts/ui/search_keys.gd
+  - scripts/ui/search_press.gd
   - scripts/ui/search_frame.gd
   - scripts/ui/search_hold.gd
   - scripts/ui/search_state.gd
