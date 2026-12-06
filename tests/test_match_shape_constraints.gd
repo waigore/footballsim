@@ -371,6 +371,57 @@ func test_the_block_shifts_toward_the_ball_side() -> void:
 				"team %d %s shifted away from a left-flank ball" % [t, role])
 
 
+func test_the_press_and_cover_targets_stay_on_the_pitch() -> void:
+	var eng := _engine(9016)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(1, Vector2(0.99, 0.01))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	var backs: Array = _backs(eng, 1)
+	assert_gte(backs.size(), 2, "the fixture fielded fewer than two backs")
+	var plan := MatchAIDefence.plan(eng, 1)
+	var positions := MatchAIPressPositions.new(eng.brain.shapes.pressing)
+	var presser = backs[0]
+	positions.press(presser, carrier)
+	assert_eq(str(presser.state), "press", "the presser was not sent to press")
+	assert_between(presser.target.x, 0.5, eng.L - 0.5,
+		"the press target left the pitch in x")
+	assert_between(presser.target.y, 0.5, eng.W - 0.5,
+		"the press target left the pitch in y")
+	var cover = backs[1]
+	var spot: Vector2 = positions.cover(cover, 1, plan)
+	assert_eq(str(cover.state), "cover", "the cover was not sent to cover")
+	assert_between(spot.x, 0.5, eng.L - 0.5, "the cover spot left the pitch in x")
+	assert_between(spot.y, 0.5, eng.W - 0.5, "the cover spot left the pitch in y")
+	assert_gte(spot.distance_to(carrier.pos), MatchAIDefence.COVER_MIN_CLEARANCE - 0.01,
+		"the cover spot sat on the carrier")
+
+
+func test_the_outlet_only_offers_a_pass_in_range() -> void:
+	var eng := _engine(9017)
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_not_null(carrier, "the fixture had no attacking body")
+	carrier.pos = eng.to_world(1, Vector2(0.5, 0.5))
+	eng.ball.pos = carrier.pos
+	for p in eng.players:
+		if p.team == 0 and p != carrier:
+			p.pos = carrier.pos + Vector2(40.0, 0.0)
+	var positions := MatchAIPressPositions.new(eng.brain.shapes.pressing)
+	assert_null(positions.primary_outlet(carrier),
+		"a teammate 40 m away counted as a pass outlet")
+	assert_null(positions.primary_outlet(null),
+		"a loose ball still named a pass outlet")
+
+
 func test_a_clean_shape_reports_nothing() -> void:
 	var eng := _engine(9009)
 	_park(eng, 0, 45.0)
