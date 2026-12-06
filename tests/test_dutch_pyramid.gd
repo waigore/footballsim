@@ -143,11 +143,13 @@ func test_the_bands_read_each_dutch_tier() -> void:
 	assert_eq(LeagueRules.zone(8, ed), "playoff", "the eighth is not in the nacompetitie band")
 	assert_eq(LeagueRules.zone(19, ed), "relegation", "the 19th does not read RELEGATED")
 	assert_eq(LeagueRules.zone(20, ed), "relegation", "the 20th does not read RELEGATED")
+	assert_eq(LeagueRules.zone(16, er), "barrage", "the 16th does not play the nacompetitie")
 	assert_eq(LeagueTableChrome.bands_for(er),
-		["ucl", "uel", "europe_playoff", "relegation"],
+		["ucl", "uel", "europe_playoff", "barrage", "relegation"],
 		"the Eredivisie legend is wrong")
 	assert_eq(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(er), true),
-		["UCL", "UEL", "ECL PLAY-OFF", "REL"], "the Eredivisie phone legend is wrong")
+		["UCL", "UEL", "ECL PLAY-OFF", "BARR", "REL"],
+		"the Eredivisie phone legend is wrong")
 
 
 func test_the_pair_builds_two_full_calendars() -> void:

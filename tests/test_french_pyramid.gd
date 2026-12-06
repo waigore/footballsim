@@ -111,7 +111,7 @@ func test_the_bands_read_each_french_tier() -> void:
 	assert_eq(LeagueRules.zone(4, fl), "ucl", "the Ligue 1 fourth lost its UCL band")
 	assert_eq(LeagueRules.zone(5, fl), "uel", "the fifth is not UEL")
 	assert_eq(LeagueRules.zone(6, fl), "uecl", "the sixth is not UECL")
-	assert_eq(LeagueRules.zone(16, fl), "playoff", "the 16th does not play the barrage")
+	assert_eq(LeagueRules.zone(16, fl), "barrage", "the 16th does not play the barrage")
 	assert_eq(LeagueRules.zone(17, fl), "relegation", "the 17th does not go down")
 	assert_eq(LeagueRules.zone(18, fl), "relegation", "the 18th does not go down")
 	var fl2 := LeagueRules.template("FL2")

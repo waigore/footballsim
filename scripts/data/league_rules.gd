@@ -79,7 +79,7 @@ static func zone(position: int, rules: Dictionary) -> String:
 	if playout > 0 and position > size - down - playout:
 		return "playout"
 	if playoff > 0 and position > size - down - playoff:
-		return "playoff"
+		return "barrage"
 	return ""
 
 
@@ -96,6 +96,8 @@ static func zone_label(band: String) -> String:
 		return "UP"
 	if band == "playoff":
 		return "PLO"
+	if band == "barrage":
+		return "BARR"
 	if band == "playout":
 		return "PLY"
 	if band == "relegation":

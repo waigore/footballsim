@@ -101,6 +101,15 @@ func test_the_cups_activate_for_a_french_save() -> void:
 	assert_true(LeagueCup.countries().has("France"), "France is not a cup country")
 
 
+func test_the_cups_hub_lists_both_french_cups() -> void:
+	var cards := LeagueCupView.cups(season)
+	var ids: Array = []
+	for card in cards:
+		ids.append(str((card as Dictionary).get("id", "")))
+	assert_true(ids.has("CDF"), "the cups hub does not list the Coupe de France")
+	assert_true(ids.has("TDC"), "the cups hub does not list the Trophée des Champions")
+
+
 func test_the_season_one_pool_matches_the_field() -> void:
 	var r8 := LeagueCup.entrants("CDF", "R8")
 	var r64 := LeagueCup.entrants("CDF", "R64")
