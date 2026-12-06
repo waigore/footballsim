@@ -33,7 +33,7 @@ func _reset_period_tracking() -> void:
 	penalty_live_team = -1
 
 
-func _note_penalty_award(taker: Player, team: int) -> void:
+func _note_penalty_award(taker: MatchPlayer, team: int) -> void:
 	penalty_awarded_period = true
 	period_penalty_team = team
 	period_penalty_taker_id = taker.id if taker != null else -1
@@ -44,7 +44,7 @@ func _note_penalty_clear() -> void:
 	penalty_live = false
 
 
-func _note_penalty_taken(taker: Player, team: int) -> void:
+func _note_penalty_taken(taker: MatchPlayer, team: int) -> void:
 	penalty_taken_period = true
 	penalty_live = true
 	penalty_live_taker_id = taker.id if taker != null else -1

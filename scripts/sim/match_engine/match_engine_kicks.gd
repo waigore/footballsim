@@ -5,7 +5,7 @@ const SMOTHER_RADIUS := 2.1
 const SMOTHER_BOX := 3.0
 
 
-func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver: Player = null, kind: String = "pass",
+func pass_ball(p: MatchPlayer, target_point: Vector2, lofted: bool = false, receiver: MatchPlayer = null, kind: String = "pass",
 		mark_offside: bool = true) -> void:
 	if p == null:
 		return
@@ -68,7 +68,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 		_add_involvement(p, "pass", "Pass %dm" % int(dist), p.pos)
 
 
-func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot",
+func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, kind: String = "shot",
 		force_goal: bool = false) -> void:
 	var goal: Vector2 = target_goal_pos(p.team)
 	var dist: float = p.pos.distance_to(goal)
@@ -204,7 +204,7 @@ func _specialist_factor(shooter: Variant, team: int) -> float:
 	return factor
 
 
-func _miss_spray(p: Player, dist: float, pressure: float) -> float:
+func _miss_spray(p: MatchPlayer, dist: float, pressure: float) -> float:
 	var sigma: float = Attrs.shot_sigma_deg(p, dist, pressure) * condition_shot_sigma
 	var factor: float = clampf(sigma / 10.0, 0.55, 2.6)
 	return clampf(rng.randf_range(0.30, 1.60) * factor, 0.20, 3.20)
@@ -233,7 +233,7 @@ func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:
 	return clampf(atan2(half, maxf(dx, 0.4)) / 0.9, 0.0, 1.0)
 
 
-func clear_ball(p: Player, point: Vector2, mark_offside: bool = true) -> void:
+func clear_ball(p: MatchPlayer, point: Vector2, mark_offside: bool = true) -> void:
 	var dist: float = p.pos.distance_to(point)
 	ball.vz = sqrt(2.0 * 9.81 * clampf(dist * 0.22, 4.0, 11.0))
 	var flight = 2.0 * ball.vz / 9.81
@@ -254,7 +254,7 @@ func clear_ball(p: Player, point: Vector2, mark_offside: bool = true) -> void:
 		_mark_offside_at_kick(p)
 
 
-func would_be_offside(receiver: Player) -> bool:
+func would_be_offside(receiver: MatchPlayer) -> bool:
 	var t: int = receiver.team
 	var ax_ball: float = attacking_x(t, ball.pos)
 	var xs := offside_xs(t)
@@ -265,7 +265,7 @@ func would_be_offside(receiver: Player) -> bool:
 	return ax > ax_ball + 0.35 and ax > L * 0.5 and ax > line + 0.45
 
 
-func _mark_offside_at_pass(p: Player) -> void:
+func _mark_offside_at_pass(p: MatchPlayer) -> void:
 	_mark_offside_at_kick(p)
 
 
