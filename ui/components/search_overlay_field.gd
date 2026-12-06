@@ -58,13 +58,13 @@ func build(parent: Node, node_name: String) -> void:
 
 func doors(field: Rect2) -> Array:
 	var out: Array = []
+	if field != Rect2() and panel != null and panel.visible:
+		out.append({"id": "search:field", "kind": "search", "rect": field})
 	for entry in [[clear, "search:clear"], [collapse, "search:collapse"]]:
 		var node := entry[0] as Panel
 		if node != null and node.visible:
 			out.append({"id": str(entry[1]), "kind": "search",
 				"rect": Rect2(node.position, node.size)})
-	if field != Rect2() and panel != null and panel.visible:
-		out.append({"id": "search:field", "kind": "search", "rect": field})
 	return out
 
 
@@ -126,6 +126,9 @@ func _settle_frame(field: Rect2, mid: float, active: bool) -> void:
 func _settle_query(state: EntitySearchState, text_x: float, trail: float, mid: float,
 		clear_w: float) -> void:
 	var room: float = maxf(trail - text_x - clear_w, 20.0)
+	var query_px: int = ChromeDensity.read_size(12)
+	WikiText.style(hint, ChromeDensity.read_size(11), false, UiTheme.color(&"dim"))
+	WikiText.style(text, query_px, false, UiTheme.color(&"text"))
 	hint.visible = state.query == ""
 	hint.position = Vector2(text_x, mid - 8.0)
 	hint.size = Vector2(room, 16.0)
@@ -134,17 +137,19 @@ func _settle_query(state: EntitySearchState, text_x: float, trail: float, mid: f
 	text.position = Vector2(text_x, mid - 9.0)
 	text.size = Vector2(room, 18.0)
 	text.text = state.query
-	_settle_caret(state, text_x, mid, room)
+	_settle_caret(state, text_x, mid, room, query_px)
 	_settle_clear(trail, mid, clear_w)
 
 
-func _settle_caret(state: EntitySearchState, text_x: float, mid: float, room: float) -> void:
+func _settle_caret(state: EntitySearchState, text_x: float, mid: float, room: float,
+		query_px: int) -> void:
 	caret.visible = state.query != "" and state.expanded
 	if not caret.visible:
 		return
-	var px: float = WikiText.width(UiTheme.medium(), state.query, 12)
+	var typed_w: float = UiTheme.medium().get_string_size(state.query,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, query_px).x
 	caret.color = accent
-	caret.position = Vector2(text_x + minf(px, room) + 1.0, mid - 8.0)
+	caret.position = Vector2(text_x + minf(typed_w, room) + 1.0, mid - 8.0)
 	caret.size = Vector2(1.5, 17.0)
 
 
