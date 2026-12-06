@@ -178,11 +178,11 @@ func test_the_prefix_picks_a_type_and_the_chips_do_the_same() -> void:
 	assert_gt(s.search.state.rows.size(), 0, "the player prefix listed nothing")
 	for row in s.search.state.rows:
 		assert_eq(str(row["type"]), EntitySearch.PLAYER, "a typed query returned another type")
-	s.search.chip(EntitySearch.CLUB)
+	SearchPress.chip(s.search, EntitySearch.CLUB)
 	assert_gt(s.search.state.rows.size(), 0, "the CLUB chip listed nothing")
 	for row in s.search.state.rows:
 		assert_eq(str(row["type"]), EntitySearch.CLUB, "the CLUB chip did not filter")
-	s.search.chip("")
+	SearchPress.chip(s.search, "")
 	assert_eq(str(s.search.state.type_filter), "", "the ALL chip did not clear the filter")
 
 
@@ -313,7 +313,7 @@ func test_the_clear_door_beats_the_field_and_empties_the_query() -> void:
 		"the clear door sits outside the field")
 	assert_eq(s.button_at(clear.get_center()), "search:clear",
 		"a press on the clear glyph focused the field instead")
-	assert_true(s.search.press("search:clear"), "the clear door was ignored")
+	assert_true(SearchPress.press(s.search, "search:clear"), "the clear door was ignored")
 	assert_eq(s.search.state.query, "", "clear left the typed query in place")
 	assert_false(field.clear.visible, "clear stayed painted after emptying")
 
@@ -337,7 +337,7 @@ func test_a_phone_hides_the_field_behind_a_door_and_opens_it_on_tap() -> void:
 		if str(item["id"]) == "search:door":
 			found = true
 	assert_true(found, "the phone door is not pressable")
-	s.search.press("search:door")
+	SearchPress.press(s.search, "search:door")
 	assert_true(s.search.field_shown(), "the door did not open the field")
 	var field: Rect2 = s.search.field_rect()
 	assert_gte(field.size.y, 44.0, "the phone field is shorter than a finger")
@@ -442,11 +442,11 @@ func test_wiki_search_opens_another_page_from_the_encyclopedia() -> void:
 	ws.search.load_prefs()
 	ws.search.focus()
 	assert_true(ws.search.list_open(), "focusing the wiki field did not open its list")
-	assert_true(ws.search.unicode("c".unicode_at(0)), "wiki search did not take a letter")
-	assert_true(ws.search.unicode("h".unicode_at(0)), "wiki search did not take a second letter")
+	assert_true(SearchKeys.unicode(ws.search, "c".unicode_at(0)), "wiki search did not take a letter")
+	assert_true(SearchKeys.unicode(ws.search, "h".unicode_at(0)), "wiki search did not take a second letter")
 	assert_gt(ws.search.state.rows.size(), 0, "wiki search listed nothing")
 	var want := str(ws.search.state.rows[0]["id"])
-	assert_true(ws.search.accept(), "wiki search did not accept a row")
+	assert_true(SearchKeys.accept(ws.search), "wiki search did not accept a row")
 	assert_eq(str(ws.current().get("id", "")), want, "wiki search opened another page")
 	assert_true(WikiSearch.pick(ws, {"type": EntitySearch.CLUB, "id": "ENG-MUN1"}),
 		"WikiSearch could not push a club")
@@ -456,6 +456,86 @@ func test_wiki_search_opens_another_page_from_the_encyclopedia() -> void:
 	ws.touch = true
 	assert_gt(WikiSearch.right(ws), 0.0, "a phone wiki has no search right lane")
 	ws.touch = false
+	ws.search.blur()
+
+
+func test_search_keys_and_press_cover_the_peeled_edges() -> void:
+	var bare := SearchFocus.new()
+	assert_false(SearchKeys.wants_focus(KEY_SLASH, 0, true), "typing still wanted focus")
+	assert_false(SearchKeys.code(bare, KEY_A), "an unbound focus typed a letter")
+	assert_false(SearchKeys.unicode(bare, "a".unicode_at(0)), "an unbound focus took unicode")
+	assert_false(SearchKeys.key(bare, KEY_DOWN), "an unbound focus moved the list")
+	assert_false(SearchKeys.ladder(bare, KEY_ESCAPE), "an unbound focus laddered")
+	assert_false(SearchKeys.accept(bare), "an unbound focus accepted")
+	SearchPress.chip(bare, EntitySearch.CLUB)
+	assert_false(SearchPress.press(bare, "search:clear"), "an unbound focus took a press")
+	assert_false(SearchPress.press(bare, "nope"), "a non-search id was handled")
+	assert_false(SearchPress.handles("x"), "a non-search id was claimed")
+	hub()
+	var s := screen()
+	s.search.focus()
+	assert_false(SearchKeys.code(s.search, KEY_BACKSPACE), "empty backspace still cut")
+	assert_true(SearchKeys.code(s.search, KEY_A), "a letter did not type through SearchKeys.code")
+	assert_eq(str(s.search.state.query), "A", "SearchKeys.code did not keep the letter")
+	assert_false(SearchKeys.code(s.search, KEY_F1), "a non-typeable code still typed")
+	assert_false(SearchKeys.unicode(s.search, 1), "a control unicode was taken")
+	s.search.state.expanded = false
+	assert_true(SearchKeys.unicode(s.search, "b".unicode_at(0)), "unicode did not expand the field")
+	assert_true(s.search.state.expanded, "unicode left the field collapsed")
+	s.search.state.open = false
+	assert_false(SearchKeys.key(s.search, KEY_DOWN), "a closed list still moved")
+	assert_false(SearchKeys.key(s.search, KEY_F1), "an unknown list key was claimed")
+	var prev_pick: Callable = s.search.on_pick
+	s.search.on_pick = func(_hit: Dictionary) -> bool:
+		return false
+	s.search.state.query = "ars"
+	s.search.state.changed()
+	assert_gt(s.search.state.rows.size(), 0, "a refuse-pick query listed nothing")
+	assert_false(SearchKeys.accept(s.search), "a refusing pick still accepted")
+	s.search.on_pick = prev_pick
+	s.search.blur()
+	s.search.focus()
+	for _i in range(8):
+		SearchKeys.code(s.search, KEY_BACKSPACE)
+	assert_true(SearchKeys.unicode(s.search, "a".unicode_at(0)), "unicode refused a")
+	assert_true(SearchKeys.unicode(s.search, "r".unicode_at(0)), "unicode refused r")
+	assert_true(SearchKeys.unicode(s.search, "s".unicode_at(0)), "unicode refused s")
+	assert_gt(s.search.state.rows.size(), 0, "ars listed nothing before Enter")
+	assert_true(SearchKeys.key(s.search, KEY_ENTER), "Enter via SearchKeys.key failed")
+	assert_true(wiki().is_open(), "Enter via SearchKeys.key did not open the encyclopedia")
+	var ws = wiki().screen
+	ws.search.prefs_path = PREFS
+	ws.search.load_prefs()
+	ws.search.focus()
+	assert_true(ws.input.text_key(0, "m".unicode_at(0)), "wiki text_key refused a letter")
+	assert_true(ws.input.text_key(KEY_BACKSPACE, 0), "wiki text_key refused backspace")
+	var miss := InputEventKey.new()
+	miss.keycode = KEY_A
+	miss.pressed = true
+	assert_false(ws.input.shortcut(miss), "a plain letter still took the wiki shortcut")
+	ws.search.focus()
+	assert_true(SearchKeys.unicode(ws.search, "m".unicode_at(0)), "wiki unicode refused m")
+	assert_true(SearchKeys.unicode(ws.search, "a".unicode_at(0)), "wiki unicode refused a")
+	assert_true(SearchKeys.unicode(ws.search, "n".unicode_at(0)), "wiki unicode refused n")
+	assert_true(ws.input.edge(KEY_DOWN), "wiki edge did not move the list")
+	assert_true(ws.input.edge(KEY_LEFT), "wiki edge did not keep a field key")
+	assert_true(ws.input.edge(KEY_ESCAPE), "wiki edge did not close the list")
+	ws.click("search:field")
+	assert_true(ws.search.focused, "wiki search:field did not focus")
+	ws.search.state.expanded = false
+	ws.touch = true
+	SearchPress.chip(ws.search, EntitySearch.PLAYER)
+	assert_true(ws.search.state.expanded, "chip left a phone field collapsed")
+	assert_eq(str(ws.search.state.type_filter), EntitySearch.PLAYER, "chip did not set the type")
+	assert_true(SearchPress.press(ws.search, "search:collapse"), "collapse was ignored")
+	assert_false(ws.search.state.expanded, "collapse left the phone field open")
+	ws.touch = false
+	ws.search.load_prefs()
+	ws.search.focus()
+	assert_true(SearchKeys.unicode(ws.search, "a".unicode_at(0)), "wiki unicode refused a short query")
+	assert_gt(ws.search.state.rows.size(), 0, "a short wiki query listed nothing")
+	assert_true(SearchPress.press(ws.search, "search:row:0"), "a wiki row press was ignored")
+	assert_false(SearchPress.press(ws.search, "search:mystery"), "a mystery search id was handled")
 	ws.search.blur()
 
 
@@ -492,7 +572,7 @@ func test_search_hold_and_pick_edges_and_a_second_entity() -> void:
 	assert_eq(LeagueSearchPick.page_of({"type": "nope"}), "", "a bad hit got a page")
 	assert_false(LeagueSearchPick.open(s, {"type": EntitySearch.CLUB, "id": ""}),
 		"an empty id opened a page")
-	assert_true(s.search.accept(), "accept did not open the encyclopedia")
+	assert_true(SearchKeys.accept(s.search), "accept did not open the encyclopedia")
 	assert_true(wiki().is_open(), "accept did not open the encyclopedia")
 	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
 	assert_eq(str(wiki().screen.current().get("id", "")), "ENG-LIV1",
