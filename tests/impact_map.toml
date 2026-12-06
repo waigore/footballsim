@@ -2693,6 +2693,12 @@ domain = "substitutions_constraints"
 match = "scripts/data/pl_repository.gd*"
 domain = "team_data"
 
+# Catalogue peel (#refactor): leagues/cups/continentals sit ahead of the
+# wiki_data_doors and save rows so a competition-list edit rides test_pl_seed.
+[[rules]]
+match = "scripts/data/pl_repository_catalogue.gd*"
+domain = "team_data"
+
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_clock.gd*"
 domain = "match_laws"
