@@ -42,6 +42,9 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	PLRepository.shared().invalidate()
 	var wanted: Array = known_competitions(ctx["competitions"])
 	ctx["wanted"] = wanted
+	var regions := regions_of(wanted)
+	ctx["uefa"] = bool(ctx["uefa"]) and regions.has("europe")
+	ctx["conmebol"] = bool(ctx["conmebol"]) and regions.has("south_america")
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
@@ -201,6 +204,15 @@ static func _off_countries(cup_countries: Array) -> Array:
 		if not cup_countries.has(country):
 			off.append(str(country))
 	return off
+
+
+static func regions_of(competitions: Array) -> Dictionary:
+	var out := {}
+	for entry in competitions:
+		var region := LeagueRegions.region_id(LeagueTiers.country_of(str(entry)))
+		if region != "":
+			out[region] = true
+	return out
 
 
 static func known_competitions(wanted: Array) -> Array:

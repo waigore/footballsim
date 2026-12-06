@@ -145,6 +145,7 @@ func test_the_state_bag_opens_a_wizard_and_sets_both_filters() -> void:
 	state.open_wizard(true)
 	assert_eq(state.mode, "wizard", "the wizard did not open")
 	assert_true(bool(state.wizard["uefa"]), "the wizard forgot the available Europe pot")
+	assert_false(bool(state.wizard["conmebol"]), "a Europe-only default turned CONMEBOL on")
 	state.set_filter("report", "interest", true)
 	assert_true(bool(state.report_filter["interest"]), "the report filter did not take")
 	state.set_filter("elsewhere", "interest", true)
