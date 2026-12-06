@@ -64,7 +64,7 @@ func cover_point(t: int) -> Vector2:
 	var axis: Vector2 = e.own_goal_pos(t) - e.ball.pos
 	if axis.length() < 0.1:
 		axis = Vector2(float(e.attacking_dir(t)), 0.0)
-	return e.ball.pos + axis.normalized() * MatchAIDefence.COVER_BEHIND
+	return e.ball.pos + axis.normalized() * MatchAIBlock.COVER_BEHIND
 
 
 func cover(second: Variant, t: int, plan: Dictionary) -> Vector2:
@@ -74,11 +74,11 @@ func cover(second: Variant, t: int, plan: Dictionary) -> Vector2:
 		var outlet = _lateral_outlet(t, carrier)
 		if outlet != null:
 			var spot: Vector2 = e.ball.pos.lerp(outlet.pos, SHADE_BLEND)
-			if spot.distance_to(carrier.pos) < MatchAIDefence.COVER_MIN_CLEARANCE:
+			if spot.distance_to(carrier.pos) < MatchAIBlock.COVER_MIN_CLEARANCE:
 				var dir: Vector2 = spot - carrier.pos
 				if dir.length() < 0.1:
 					dir = e.own_goal_pos(carrier.team) - carrier.pos
-				spot = carrier.pos + dir.normalized() * MatchAIDefence.COVER_MIN_CLEARANCE
+				spot = carrier.pos + dir.normalized() * MatchAIBlock.COVER_MIN_CLEARANCE
 			second.target = spot
 			second.speed_scale = 0.95
 			second.state = "cover"
@@ -94,13 +94,13 @@ func cover(second: Variant, t: int, plan: Dictionary) -> Vector2:
 	var ball_depth: float = float(plan.get("ball_depth",
 		e.attacking_x(t, e.ball.pos)))
 	var held: float = float(plan.get("held", 0.0))
-	var depth: float = maxf(ball_depth - MatchAIDefence.COVER_BEHIND,
-		held - MatchAIDefence.COVER_LINE_SLACK)
-	depth = clampf(depth, ball_depth - MatchAIDefence.COVER_MAX_BEHIND,
-		ball_depth - MatchAIDefence.COVER_MIN_BEHIND)
+	var depth: float = maxf(ball_depth - MatchAIBlock.COVER_BEHIND,
+		held - MatchAIBlock.COVER_LINE_SLACK)
+	depth = clampf(depth, ball_depth - MatchAIBlock.COVER_MAX_BEHIND,
+		ball_depth - MatchAIBlock.COVER_MIN_BEHIND)
 	var spot_cover: Vector2 = e.ball.pos + axis * (ball_depth - depth)
-	if carrier != null and spot_cover.distance_to(carrier.pos) < MatchAIDefence.COVER_MIN_CLEARANCE:
-		spot_cover = carrier.pos + axis * MatchAIDefence.COVER_MIN_CLEARANCE
+	if carrier != null and spot_cover.distance_to(carrier.pos) < MatchAIBlock.COVER_MIN_CLEARANCE:
+		spot_cover = carrier.pos + axis * MatchAIBlock.COVER_MIN_CLEARANCE
 	second.target = spot_cover
 	second.speed_scale = 0.95
 	second.state = "cover"
