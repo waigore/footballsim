@@ -97,8 +97,10 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	ball.last_touch_team = -1
 	_forget_touches()
 	phase = "restart"
-	restart = {"type": "kickoff", "team": kicking_team, "pos": CENTER, "timer": 1.6, "taker": -1}
-	restart_timer = 1.6
+	restart = {"type": "kickoff", "team": kicking_team, "pos": CENTER,
+		"timer": MatchRestarts.wait_for("kickoff"), "taker": -1,
+		"base_delay": MatchRestarts.wait_for("kickoff"), "patience": 0.0}
+	restart_timer = MatchRestarts.wait_for("kickoff")
 	for p in players:
 		p.pos = to_world(p.team, p.base)
 		p.pos.x = pitch_x(p.team, minf(attacking_x(p.team, p.pos), L * 0.5 - 1.0))

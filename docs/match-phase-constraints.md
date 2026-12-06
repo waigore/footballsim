@@ -19,7 +19,11 @@ one goal, an own goal exactly when the last touch is a defending player (keeper
 included), never a corner and never returned to play, with kick-off to the
 conceding side. `C-PHASE-15` makes a penalty goal the taker's, never an own
 goal, and an own goal from a held and carried penalty carries no penalty mark.
-`C-PHASE-12` ends the match the tick a side drops below seven on the
+`C-PHASE-22` names a dead ball's taker, `C-PHASE-23` holds the corner and
+free-kick ring of 9.15 m on every restart tick (with the free-kick goal-line
+exception), `C-PHASE-24` fixes the indirect free kick and the corner's aim,
+`C-PHASE-25` keeps one base wait per kind and `C-PHASE-26` scales the late-game
+hold. `C-PHASE-12` ends the match the tick a side drops below seven on the
 pitch; `C-PHASE-13` writes 3–0 to the side still at seven, or keeps a live lead
 already above 3–0, and never lets the short side keep a lead. A void, both sides
 short, is 0–0 ([DR-20261201-11](https://github.com/waigore/footballsim/wiki/dr-20261201-11)).

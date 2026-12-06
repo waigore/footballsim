@@ -107,10 +107,11 @@ static func _balance_breaches() -> Array:
 		var lower := LeagueRules.read(bottom)
 		if str(lower.get("playoff_format", "")) == "":
 			continue
-		var down := int(LeagueRules.read(top).get("relegation_places", 0)) \
-			* maxi(int(LeagueRules.read(top).get("groups", 1)), 1)
-		if DutchNacompetitie.format(lower):
-			found.append_array(_dutch_balance(top, bottom, lower, down))
+		var top_rules := LeagueRules.read(top)
+		var down := int(top_rules.get("relegation_places", 0)) \
+			* maxi(int(top_rules.get("groups", 1)), 1)
+		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower):
+			found.append_array(_conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
 			* maxi(int(lower.get("groups", 1)), 1)
@@ -169,7 +170,7 @@ static func _filial_breaches() -> Array:
 	return found
 
 
-static func _dutch_balance(top: String, bottom: String, lower: Dictionary,
+static func _conditional_balance(top: String, bottom: String, lower: Dictionary,
 		down: int) -> Array:
 	var found: Array = []
 	var up := int(lower.get("promotion_places", 0)) + 1
@@ -303,6 +304,8 @@ static func _host_breaches() -> Array:
 
 
 static func _host_home(host: String, first: String, second: String) -> String:
+	if host == "lower_two":
+		return second if LeagueCup.tier_of(second) - LeagueCup.tier_of(first) >= 2 else first
 	if host != "lower":
 		return first
 	var tier_first := LeagueCup.tier_of(first)

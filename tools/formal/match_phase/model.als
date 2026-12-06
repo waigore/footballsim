@@ -130,6 +130,36 @@ sig ThrowInStandoff {
   pulledIn: one Bool
 }
 
+// One dead-ball restart's taker, ring, kick, wait and hold. `insideOpponents`
+// counts opponents inside the ring; `goalLineExempt` counts the free-kick
+// exception standing between the posts; `aimNearFlag` says a corner is aimed
+// toward the flag it was taken from. The hold row records the lead / deficit
+// multiplier and whether the late window is open.
+sig RestartSetup {
+  kind: one RestartKind,
+  takerOutfield: one Bool,
+  takerKeeper: one Bool,
+  nearestOutfield: one Bool,
+  shirtLowest: one Bool,
+  insideOpponents: one Int,
+  goalLineExempt: one Int,
+  pulledIn: one Bool,
+  kickShot: one Bool,
+  indirect: one Bool,
+  cornerNearAim: one Bool,
+  cornerFarAim: one Bool,
+  aimNearFlag: one Bool,
+  penaltyFromMark: one Bool,
+  waitSeconds: one Int,
+  baseWait: one Int,
+  callerShort: one Bool,
+  holdLead: one Bool,
+  holdTrailing: one Bool,
+  holdValue: one Int,
+  holdBase: one Int,
+  late: one Bool
+}
+
 fact populated {
   some Half
   some Possession
@@ -302,6 +332,44 @@ fact abandonAward {
 
 fact throwInStandoff {
   all t: ThrowInStandoff | t.inside = No and t.pulledIn = No
+}
+
+fact restartTaker {
+  all r: RestartSetup |
+    (r.kind in ThrowIn + Corner + FreeKick implies
+      (r.takerOutfield = Yes and r.takerKeeper = No and
+       r.nearestOutfield = Yes and r.shirtLowest = Yes)) and
+    (r.kind = GoalKick implies (r.takerKeeper = Yes and r.takerOutfield = No)) and
+    (r.kind = Penalty implies (r.takerOutfield = Yes and r.takerKeeper = No))
+}
+
+fact restartRing {
+  all r: RestartSetup |
+    r.pulledIn = No and r.insideOpponents >= 0 and r.goalLineExempt >= 0 and
+    (r.kind = Corner implies (r.insideOpponents = 0 and r.goalLineExempt = 0)) and
+    (r.kind = FreeKick implies r.insideOpponents <= r.goalLineExempt) and
+    (r.kind not in Corner + FreeKick implies r.insideOpponents = 0)
+}
+
+fact restartKick {
+  all r: RestartSetup |
+    (r.kind = Corner implies
+      ((r.cornerNearAim = Yes) iff (r.aimNearFlag = Yes)) and
+      ((r.cornerFarAim = Yes) iff (r.aimNearFlag = No))) and
+    (r.kind = FreeKick and r.indirect = Yes implies r.kickShot = No) and
+    (r.kind = Penalty implies (r.penaltyFromMark = Yes and r.kickShot = Yes))
+}
+
+fact restartWait {
+  all r: RestartSetup | r.waitSeconds = r.baseWait and r.callerShort = No
+}
+
+fact restartHold {
+  all r: RestartSetup |
+    (r.kind in Kickoff + Penalty implies r.holdValue = 0) and
+    (r.holdLead = Yes implies r.holdValue >= r.holdBase) and
+    (r.holdTrailing = Yes implies r.holdValue <= r.holdBase) and
+    (r.holdValue != r.holdBase implies r.late = Yes)
 }
 
 
@@ -512,25 +580,65 @@ assert C_PHASE_21 {
     (x.kind = GoalKick implies x.spotInsetM >= 5)
 }
 
-check C_PHASE_01 for 1 BallExit, 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_02 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_03 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_04 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_05 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_06 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_07 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_08 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_09 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_10 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_11 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_12 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_13 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_14 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff
-check C_PHASE_15 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff
-check C_PHASE_16 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 2 Man, 8 Int
+// C-PHASE-22
+assert C_PHASE_22 {
+  all r: RestartSetup |
+    (r.kind in ThrowIn + Corner + FreeKick implies
+      (r.takerOutfield = Yes and r.takerKeeper = No and
+       r.nearestOutfield = Yes and r.shirtLowest = Yes)) and
+    (r.kind = GoalKick implies r.takerKeeper = Yes) and
+    (r.kind = Penalty implies r.takerOutfield = Yes)
+}
 
-check C_PHASE_20 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
-check C_PHASE_21 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff
+// C-PHASE-23
+assert C_PHASE_23 {
+  all r: RestartSetup |
+    r.pulledIn = No and r.insideOpponents >= 0 and
+    (r.kind = Corner implies (r.insideOpponents = 0 and r.goalLineExempt = 0)) and
+    (r.kind = FreeKick implies r.insideOpponents <= r.goalLineExempt)
+}
+
+// C-PHASE-24
+assert C_PHASE_24 {
+  all r: RestartSetup |
+    (r.kind = Corner and r.cornerNearAim = Yes implies r.aimNearFlag = Yes) and
+    (r.kind = Corner and r.cornerFarAim = Yes implies r.aimNearFlag = No) and
+    (r.kind = FreeKick and r.indirect = Yes implies r.kickShot = No) and
+    (r.kind = Penalty implies (r.penaltyFromMark = Yes and r.kickShot = Yes))
+}
+
+// C-PHASE-25
+assert C_PHASE_25 {
+  all r: RestartSetup | r.waitSeconds = r.baseWait and r.callerShort = No
+}
+
+// C-PHASE-26
+assert C_PHASE_26 {
+  all r: RestartSetup |
+    (r.kind in Kickoff + Penalty implies r.holdValue = 0) and
+    (r.holdLead = Yes implies r.holdValue >= r.holdBase) and
+    (r.holdTrailing = Yes implies r.holdValue <= r.holdBase)
+}
+
+check C_PHASE_01 for 1 BallExit, 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_02 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_03 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_04 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_05 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_06 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_07 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_08 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_09 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_10 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_11 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_12 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_13 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_14 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_15 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_16 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 2 Man, 8 Int, 1 RestartSetup
+
+check C_PHASE_20 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
+check C_PHASE_21 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup
 
 run sanity {
   some Offside
@@ -540,4 +648,5 @@ run sanity {
   some x: Outcome | x.abandoned = Yes
   some t: ThrowInStandoff | t.inside = No and t.pulledIn = No
   some x: BallExit | x.kind = Corner
-} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 2 Man, 1 ThrowInStandoff, 1 BallExit, 3 Team, 8 Int
+  some r: RestartSetup | r.kind = Corner
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 2 Man, 1 ThrowInStandoff, 1 BallExit, 2 RestartSetup, 3 Team, 8 Int

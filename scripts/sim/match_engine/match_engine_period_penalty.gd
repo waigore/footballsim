@@ -82,7 +82,7 @@ func _flush_penalty_double_touch() -> void:
 	taker.cooldown = 0.4
 	_emit("penalty_double_touch",
 		_narrate("penalty_double_touch", {"player": taker.name}), 1 - taker.team, taker)
-	_start_restart("free_kick", 1 - taker.team, taker.pos, 1.0, true)
+	_start_restart("free_kick", 1 - taker.team, taker.pos, true)
 
 
 func _tick_period_penalty(dt: float) -> void:
