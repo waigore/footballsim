@@ -10,6 +10,7 @@ const MODES := [COMPACT, FULL, FORM]
 const META_MODE := "table_mode"
 const META_SORT := LeagueTableSort.META_SORT
 const META_DIR := LeagueTableSort.META_DIR
+const META_GROUP := "table_group"
 
 const ROW_H := 22.0
 const TAP_ROW_H := 49.0
@@ -25,6 +26,7 @@ const FULL_COLS := LeagueColumns.FULL_COLS
 var mode := ""
 var order := LeagueTableSort.new()
 var league_tab := ""
+var group_tab := ""
 var cache := {}
 var names := InterestNames.new()
 var board := TableBoard.new()
@@ -51,19 +53,27 @@ static func numeric(cols: Array) -> int:
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var reading := _reading(vp)
-	var rows := order.ordered(view.get("table", []), columns(reading))
+	var table_rows: Array = view.get("table", [])
+	var groups := group_ids(table_rows)
+	var grouped := groups.size() > 1
+	var shown := _group_rows(table_rows, groups, grouped)
+	var rows := order.ordered(shown, columns(reading))
 	var row_h := row_height(view)
 	var row_w := maxf(vp.x - 48.0, LeagueTableLayout.min_row(reading))
 	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading)
 	var comps: Array = view.get("competitions", [])
 	var tab_h: float = TAB_H if comps.size() > 1 else 0.0
 	var touch := bool(view.get("touch", false))
-	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h)
+	var group_h: float = TAB_H if grouped else 0.0
+	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h)
 	var items: Array = []
 	if tab_h > 0.0:
 		items.append_array(LeagueTableLayout.tabs(comps,
 			LeagueTableLayout.current_tab(comps, league_tab), vp))
-	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch, tab_h))
+	if grouped:
+		items.append_array(group_tabs(groups, vp, tab_h, group_tab))
+	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
+		tab_h + group_h))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
@@ -73,6 +83,43 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
 	board.settle(items, reading)
+	return items
+
+
+static func group_ids(rows: Array) -> Array:
+	var out: Array = []
+	for row in rows:
+		var group := str((row as Dictionary).get("group", ""))
+		if group != "" and not out.has(group):
+			out.append(group)
+	return out
+
+
+func _group_rows(rows: Array, groups: Array, grouped: bool) -> Array:
+	if not grouped:
+		group_tab = ""
+		return rows
+	if group_tab == "" or not groups.has(group_tab):
+		group_tab = str(groups[0])
+	var out: Array = []
+	for row in rows:
+		if str((row as Dictionary).get("group", "")) == group_tab:
+			out.append(row)
+	return out
+
+
+static func group_tabs(groups: Array, vp: Vector2, offset: float, current: String) -> Array:
+	var items: Array = []
+	var gap := 8.0
+	var w: float = minf(130.0,
+		(vp.x - 48.0 - gap * float(groups.size() - 1)) / float(maxi(groups.size(), 1)))
+	var x := 24.0
+	for group in groups:
+		items.append({"id": "tbl:group:" + str(group), "kind": "chip",
+			"label": "GROUP " + str(group).replace("Group ", "").to_upper(),
+			"selected": str(group) == current,
+			"rect": Rect2(x, LeagueChrome.HEADER + 2.0 + offset, w, 24.0)})
+		x += w + gap
 	return items
 
 
@@ -96,6 +143,13 @@ func press(id: String, save: LeagueSave) -> bool:
 		if tab == league_tab:
 			return false
 		league_tab = tab
+		group_tab = ""
+		return true
+	if id.begins_with("tbl:group:"):
+		var group := id.substr(10)
+		if group == group_tab:
+			return false
+		group_tab = group
 		return true
 	if id.begins_with("tbl:sort:"):
 		return order.press(id.substr(9), save)

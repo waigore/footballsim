@@ -19,6 +19,8 @@ const CREATE_SQL := (
 	+ "floor_places INTEGER NOT NULL DEFAULT 0, "
 	+ "period_rounds TEXT NOT NULL DEFAULT '', "
 	+ "wins_before_gd INTEGER NOT NULL DEFAULT 0, "
+	+ "groups INTEGER NOT NULL DEFAULT 1, "
+	+ "permanence_places INTEGER NOT NULL DEFAULT 0, "
 	+ "playoff_format TEXT NOT NULL DEFAULT '');"
 )
 
@@ -27,8 +29,9 @@ const UPSERT_SQL := (
 	+ "ucl_places, uel_places, uecl_places, matchdays, season_start, season_end, weekend_bias, "
 	+ "midweek_matchdays, calendar_mode, clubs, promotion_places, "
 	+ "promotion_playoff_places, relegation_playoff_places, promotion_skip_gap, playout_places, "
-	+ "europe_playoff_places, floor_places, period_rounds, playoff_format, wins_before_gd) "
-	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+	+ "europe_playoff_places, floor_places, period_rounds, playoff_format, wins_before_gd, "
+	+ "groups, permanence_places) "
+	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 	+ "ON CONFLICT(competition_id) DO UPDATE SET win_points = excluded.win_points, "
 	+ "draw_points = excluded.draw_points, relegation_places = excluded.relegation_places, "
 	+ "ucl_places = excluded.ucl_places, uel_places = excluded.uel_places, "
@@ -45,6 +48,8 @@ const UPSERT_SQL := (
 	+ "floor_places = excluded.floor_places, "
 	+ "period_rounds = excluded.period_rounds, "
 	+ "wins_before_gd = excluded.wins_before_gd, "
+	+ "groups = excluded.groups, "
+	+ "permanence_places = excluded.permanence_places, "
 	+ "playoff_format = excluded.playoff_format;"
 )
 
@@ -52,7 +57,7 @@ const UPSERT_SQL := (
 const LINK_COLUMNS := [
 	"clubs", "promotion_places", "promotion_playoff_places", "relegation_playoff_places",
 	"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places",
-	"wins_before_gd",
+	"wins_before_gd", "groups", "permanence_places",
 ]
 
 
@@ -64,7 +69,7 @@ const COLUMNS := [
 	"midweek_matchdays", "calendar_mode", "clubs", "promotion_places",
 	"promotion_playoff_places", "relegation_playoff_places", "promotion_skip_gap",
 	"playout_places", "europe_playoff_places", "floor_places", "period_rounds", "playoff_format",
-	"wins_before_gd",
+	"wins_before_gd", "groups", "permanence_places",
 ]
 
 
@@ -97,8 +102,10 @@ static func normalize(raw: Dictionary) -> Dictionary:
 			"uel_places", "uecl_places", "matchdays", "midweek_matchdays", "clubs",
 			"promotion_places", "promotion_playoff_places", "relegation_playoff_places",
 			"promotion_skip_gap", "playout_places", "europe_playoff_places", "floor_places",
-			"wins_before_gd"]:
-		out[key] = int(raw.get(key, out.get(key, 0)))
+			"wins_before_gd", "groups", "permanence_places"]:
+		out[key] = int(raw.get(key, out.get(key, 1 if key == "groups" else 0)))
+	if int(out.get("groups", 1)) < 1:
+		out["groups"] = 1
 	for key in ["season_start", "season_end", "calendar_mode", "playoff_format",
 			"period_rounds"]:
 		if raw.has(key):
@@ -137,8 +144,9 @@ static func migrate(default_competition: String = "") -> void:
 	var have := _columns("league_rules")
 	for column in LINK_COLUMNS:
 		if not have.has(column):
-			PLDatabase.execute("ALTER TABLE league_rules ADD COLUMN %s INTEGER NOT NULL DEFAULT 0;"
-				% column)
+			var default := "1" if column == "groups" else "0"
+			PLDatabase.execute("ALTER TABLE league_rules ADD COLUMN %s INTEGER NOT NULL DEFAULT %s;"
+				% [column, default])
 
 	for column in TEXT_COLUMNS:
 		if not have.has(column):

@@ -4,7 +4,8 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
-	"shootout", "play", "kick", "tick", "abandoned", "out"]
+	"shootout", "play", "kick", "tick", "abandoned", "out", "claim", "decide",
+	"eight", "hold", "release"]
 
 const DOMAIN := "match-phase"
 
@@ -34,6 +35,7 @@ static var enabled := false:
 	set(value):
 		enabled = value
 		MatchPhaseOffside.enabled = value
+		MatchKeeperChecks.enabled = value
 static var assert_on_breach := false
 static var _log: Array = []
 
@@ -84,15 +86,16 @@ static func replay(steps: Array) -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF, ID_FLOOR,
-		ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL, ID_STANDOFF, ID_TAKER, ID_RING,
-		ID_KICK, ID_WAIT, ID_HOLD,
-		MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
+	var ids: Array = [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
+		ID_FLOOR, ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL, ID_STANDOFF, ID_TAKER, ID_RING,
+		ID_KICK, ID_WAIT, ID_HOLD]
+	ids.append_array(MatchKeeperChecks.checked_ids())
+	ids.append_array([MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,
-		MatchPhaseOutConstraints.ID_OUT_SPOT,
-		MatchPhaseOffside.ID_POSITION, MatchPhaseOffside.ID_INVOLVEMENT,
-		MatchPhaseOffside.ID_RESET, MatchPhaseOffside.ID_RESTART,
-		MatchPhaseOffside.ID_ONE_WHISTLE]
+		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOffside.ID_POSITION,
+		MatchPhaseOffside.ID_INVOLVEMENT, MatchPhaseOffside.ID_RESET,
+		MatchPhaseOffside.ID_RESTART, MatchPhaseOffside.ID_ONE_WHISTLE])
+	return ids
 
 
 static func registry_counts() -> Dictionary:
@@ -204,12 +207,8 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 static func _finish(scope: String, found: Array) -> Dictionary:
 	var unique := ConstraintBreaches.unique(found)
 	if not unique.is_empty():
-		_record(unique)
+		_log = ConstraintRegistry.merge(_log, unique)
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "match phase constraint breach: %s" % JSON.stringify(unique[0]))
 	var counts := registry_counts()
 	return ConstraintRegistry.report(scope, unique, counts)
-
-
-static func _record(found: Array) -> void:
-	_log = ConstraintRegistry.merge(_log, found)

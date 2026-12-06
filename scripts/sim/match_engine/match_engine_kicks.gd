@@ -37,6 +37,7 @@ func pass_ball(p: Player, target_point: Vector2, lofted: bool = false, receiver:
 		ball.spin = rng.randf_range(-0.3, 0.3)
 	ball.owner_id = -1
 	_note_touch(p)
+	_note_play(p, "kick")
 	ball.last_kick_id = p.id
 	ball.assist_id = p.id
 	ball.assist_time = clock
@@ -131,6 +132,7 @@ func shoot_ball(p: Player, aim_y: float, aim_z: float, power: float = 1.0, kind:
 	ball.spin = 0.0
 	ball.owner_id = -1
 	_note_touch(p)
+	_note_play(p, "kick")
 	ball.last_kick_id = p.id
 	ball.shot_team = p.team
 	ball.shot_time = clock
@@ -239,6 +241,7 @@ func clear_ball(p: Player, point: Vector2, mark_offside: bool = true) -> void:
 	ball.z = 0.2
 	ball.owner_id = -1
 	_note_touch(p)
+	_note_play(p, "kick")
 	ball.planned_goal = false
 	ball.assist_id = -1
 	p.has_ball = false
@@ -278,4 +281,7 @@ func _smother_carrier() -> void:
 		return
 	var carried = by_id.get(ball.owner_id, null)
 	if carried != null and carried.team != gk.team and gk.pos.distance_to(carried.pos) < SMOTHER_RADIUS:
-		_gk_claim(gk, gk.pos.distance_to(ball.pos))
+		if keeper_hand_offence(gk) == "":
+			_gk_claim(gk, gk.pos.distance_to(ball.pos))
+		else:
+			_try_control(gk, gk.pos.distance_to(ball.pos))

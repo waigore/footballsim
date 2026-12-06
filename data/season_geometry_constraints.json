@@ -81,6 +81,26 @@
       ],
       "scope": "europe",
       "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-09",
+      "text": "Spain is a four-tier cascade. La Liga 2 sends four down to Primera Federación and Primera Federación promotes four up (two group champions plus two cross-group ladder winners); Primera Federación sends five per group (ten) down to Segunda Federación and Segunda Federación promotes ten up (five group champions plus five ladder winners). Each adjacent pair swaps equal sizes, and a save may run any contiguous run.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "pyramid",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-10",
+      "text": "A Spanish filial never shares its senior's tier, never holds a promotion or play-off place, never enters La Liga, and is auto-dropped one tier when its senior is relocated into the filial's tier.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "pyramid",
+      "owner": "season-geometry"
     }
   ]
 }

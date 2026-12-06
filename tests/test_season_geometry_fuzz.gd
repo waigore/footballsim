@@ -120,3 +120,13 @@ func test_a_lopsided_move_is_caught() -> void:
 	var report := SeasonGeometryConstraints.scan("league")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_MEMBERSHIP),
 		"a lopsided move was not reported")
+
+
+func test_the_spanish_cascade_swaps_equal_sizes() -> void:
+	var built := LeagueSeason.create("_geometry_fuzz_spain", "generated", "fixture_days", SEED,
+		["LL", "LL2", "LL3", "LL4"], false)
+	assert_not_null(built, "the Spanish cascade fuzz season was not created")
+	opened.append(built)
+	var report := SeasonGeometryConstraints.scan("pyramid")
+	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_SPAIN),
+		"a fresh Spanish cascade breached C-GEOM-09: %s" % JSON.stringify(report.get("breaches")))

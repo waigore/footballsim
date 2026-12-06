@@ -95,6 +95,21 @@ func test_the_caption_and_the_legend_name_every_band() -> void:
 		assert_true(LeagueChrome.zone_color(band).a > 0.0, "legend band %s paints nothing" % band)
 
 
+func test_the_legend_paints_the_barrage_below_the_promotion_playoff() -> void:
+	var barrage := {"relegation_places": 2, "relegation_playoff_places": 1, "clubs": 18,
+		"ucl_places": 4, "uel_places": 1, "uecl_places": 1}
+	assert_eq(LeagueTableChrome.bands_for(barrage),
+		["ucl", "uel", "uecl", "barrage", "relegation"], "the barrage band is missing")
+	assert_eq(LeagueTableChrome.labels_for(["barrage"], true), ["BARR"],
+		"the barrage phone label is wrong")
+	assert_eq(LeagueTableChrome.labels_for(["barrage"], false), ["BARRAGE"],
+		"the barrage wide label is wrong")
+	assert_eq(LeagueRules.zone_label("barrage"), "BARR", "the barrage zone label is wrong")
+	assert_true(LeagueChrome.zone_color("barrage").a > 0.0, "the barrage band paints nothing")
+	assert_ne(LeagueChrome.zone_color("barrage"), LeagueChrome.zone_color("playoff"),
+		"the barrage band wears the promotion play-off colour")
+
+
 func test_the_sort_sentence_names_the_pointer() -> void:
 	var desk := LeagueTableChrome.sentence(false)
 	var phone := LeagueTableChrome.sentence(true)

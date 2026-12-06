@@ -8,8 +8,8 @@ signal state_changed
 static var active: LeagueSeason = null
 
 
-const COMPETITION_ORDER: Array = ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2",
-	"SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"]
+const COMPETITION_ORDER: Array = ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4",
+	"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"]
 
 var save: LeagueSave = null
 var record: LeagueRecord = null

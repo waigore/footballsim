@@ -216,6 +216,22 @@ func _plant_cases() -> Array:
 			"steps": short_foul_wait},
 		{"name": "leading_side_ignored_time_wasting", "id": MatchPhaseConstraints.ID_HOLD,
 			"steps": lead_hold_short},
+		{"name": "keeper_caught_outside_his_box", "id": MatchKeeperChecks.ID_AREA,
+			"oracle": "keeper"},
+		{"name": "keeper_caught_a_back_pass", "id": MatchKeeperChecks.ID_BAN,
+			"oracle": "keeper"},
+		{"name": "keeper_caught_a_throw_in", "id": MatchKeeperChecks.ID_BAN,
+			"oracle": "keeper"},
+		{"name": "keeper_re_handled_his_release", "id": MatchKeeperChecks.ID_REHANDLE,
+			"oracle": "keeper"},
+		{"name": "keeper_held_past_eight_seconds", "id": MatchKeeperChecks.ID_EIGHT,
+			"oracle": "keeper"},
+		{"name": "keeper_ai_elected_a_banned_claim", "id": MatchKeeperChecks.ID_AVOID,
+			"oracle": "keeper"},
+		{"name": "keeper_held_ball_stripped", "id": MatchKeeperChecks.ID_HOLD,
+			"oracle": "keeper"},
+		{"name": "keeper_short_kick_without_gates", "id": MatchKeeperChecks.ID_SHORT,
+			"oracle": "keeper"},
 		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
 			"oracle": "out"},
 		{"name": "out_past_the_runoff", "id": MatchPhaseConstraints.ID_COAST,
@@ -362,7 +378,48 @@ func _out_plant_ids(name: String) -> Array:
 	return _out_ids(found)
 
 
-func test_every_planted_breach_is_caught() -> void:
+func _keeper_plant_ids(name: String) -> Array:
+	MatchKeeperChecks.enabled = true
+	MatchKeeperChecks.clear()
+	var found: Array = []
+	match name:
+		"keeper_caught_outside_his_box":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": false,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 1, "keeper_team": 0, "last_kind": "kick", "last_id": 7,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_caught_a_back_pass":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "kick", "last_id": 3,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_caught_a_throw_in":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "throw_in", "last_id": 3,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_re_handled_his_release":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "parry", "last_id": 0,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_held_past_eight_seconds":
+			found = MatchKeeperChecks.audit("eight", {"hands_used": true,
+				"hand_seconds": 9.0, "restart": "throw_in", "corner_side_ok": false}).get("breaches", [])
+		"keeper_ai_elected_a_banned_claim":
+			found = MatchKeeperChecks.audit("decide", {"attempted_illegal": true}).get("breaches", [])
+		"keeper_held_ball_stripped":
+			found = MatchKeeperChecks.audit("hold", {"holding": true, "stripped": true}).get("breaches", [])
+		"keeper_short_kick_without_gates":
+			found = MatchKeeperChecks.audit("release", {"short": true, "possession": 0.5,
+				"pressure": 0.9, "roll": false, "mate_near": true}).get("breaches", [])
+	MatchKeeperChecks.enabled = false
+	var out: Array = []
+	for item in found:
+		var id := str(Dictionary(item).get("id", ""))
+		if not out.has(id):
+			out.append(id)
+	return out
 	var clean := _sequence(7)
 	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
 	for item in _plant_cases():
@@ -372,6 +429,8 @@ func test_every_planted_breach_is_caught() -> void:
 			tripped = _offside_plant_ids(str(plant_case["name"]))
 		elif str(plant_case.get("oracle", "")) == "out":
 			tripped = _out_plant_ids(str(plant_case["name"]))
+		elif str(plant_case.get("oracle", "")) == "keeper":
+			tripped = _keeper_plant_ids(str(plant_case["name"]))
 		else:
 			tripped = _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
 		assert_true(tripped.has(plant_case["id"]),

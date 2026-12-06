@@ -130,9 +130,11 @@ static func full_of(row: Rect2, club_min: float) -> Dictionary:
 
 static func club_label(row: Dictionary) -> String:
 	var name := str(row.get("club_name", "")).strip_edges()
-	if name != "":
-		return name
-	return str(row.get("club_abbr", ""))
+	if name == "":
+		name = str(row.get("club_abbr", ""))
+	if bool(row.get("filial", false)):
+		return name + " · FILIAL"
+	return name
 
 
 static func text(row: Dictionary, key: String) -> String:

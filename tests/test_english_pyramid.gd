@@ -7,10 +7,10 @@ const SEED := 7301
 const ENGLISH := ["PL", "CH", "L1", "L2", "NL"]
 const PAIR_EMPTY := "_pair_empty.sqlite"
 const PAIR_SEED_FINISHED := "_pair_seed_finished.sqlite"
-const MIXED := "_mixed.sqlite"
+const NEIGHBOURS_EMPTY := "_neighbours_empty.sqlite"
+const NEIGHBOURS_FINISHED := "_neighbours_finished.sqlite"
 const LONE_PL := "_lone_pl.sqlite"
-const STACK4_EMPTY := "_stack4_empty.sqlite"
-const MIXED_COMPS := ["PL", "CH", "L1", "LL", "BL", "BL2"]
+const NEIGHBOURS := ["PL", "CH", "L1", "L2", "LL", "BL", "BL2"]
 const STACK4 := ["PL", "CH", "L1", "L2"]
 
 var season: LeagueSeason = null
@@ -35,34 +35,28 @@ func before_all() -> void:
 	slug = season.save.slug if season != null else ""
 	expected_bracket = LeaguePlayoffs.build(season, "CH") if season != null else {}
 	var pair := LeagueSeason.create(
-		"Two Tiers", "generated", "fixture_days", 42, ["PL", "CH"])
+		"Two Tiers", "generated", "fixture_days", SEED, ["PL", "CH"])
 	assert_not_null(pair, "the shared two-tier calendar did not build")
 	slug_pair = pair.save.slug
 	_snapshot_as(pair, PAIR_EMPTY)
+	_mark_finished(pair)
+	slug_pair_seed = pair.save.slug
+	_snapshot_as(pair, PAIR_SEED_FINISHED)
 	pair.close()
-	var seeded := LeagueSeason.create(
-		"Bracket B", "generated", "fixture_days", SEED, ["PL", "CH"])
-	assert_not_null(seeded, "the shared seed calendar did not build")
-	slug_pair_seed = seeded.save.slug
-	_mark_finished(seeded)
-	_snapshot_as(seeded, PAIR_SEED_FINISHED)
-	seeded.close()
-	var mixed := _finished("Two Countries", 6060, MIXED_COMPS)
-	assert_not_null(mixed, "the shared mixed-country calendar did not build")
-	slug_mixed = mixed.save.slug
-	_snapshot_as(mixed, MIXED)
-	mixed.close()
+	var neighbours := LeagueSeason.create(
+		"Two Countries", "generated", "fixture_days", 6060, NEIGHBOURS)
+	assert_not_null(neighbours, "the shared mixed-country calendar did not build")
+	slug_stack = neighbours.save.slug
+	_snapshot_as(neighbours, NEIGHBOURS_EMPTY)
+	_mark_finished(neighbours)
+	slug_mixed = neighbours.save.slug
+	_snapshot_as(neighbours, NEIGHBOURS_FINISHED)
+	neighbours.close()
 	var lone := _finished("Premier League Alone", 7, ["PL"])
 	assert_not_null(lone, "the shared lone Premier League did not build")
 	slug_lone = lone.save.slug
 	_snapshot_as(lone, LONE_PL)
 	lone.close()
-	var stack := LeagueSeason.create(
-		"Stack 4", "generated", "fixture_days", 15, STACK4)
-	assert_not_null(stack, "the shared four-tier stack did not build")
-	slug_stack = stack.save.slug
-	_snapshot_as(stack, STACK4_EMPTY)
-	stack.close()
 	season = LeagueSeason.open(slug)
 
 
@@ -124,15 +118,10 @@ func _reopen_main() -> void:
 
 
 func _mark_finished(built: LeagueSeason) -> void:
-	for row in PLDatabase.rows(
-			"SELECT id, home_club_id, away_club_id FROM league_fixture;"):
-		var home := str(row["home_club_id"])
-		var away := str(row["away_club_id"])
-		var hg := 2 if home < away else 0
-		var ag := 2 if away < home else 0
-		PLDatabase.execute(
-			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
-			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', "
+		+ "home_goals = CASE WHEN home_club_id < away_club_id THEN 2 ELSE 0 END, "
+		+ "away_goals = CASE WHEN away_club_id < home_club_id THEN 2 ELSE 0 END;")
 	built.record.standings.recompute()
 	if built.record.fixtures.unplayed() == 0:
 		built.save.set_status("complete")
@@ -185,8 +174,8 @@ func test_the_bands_read_each_tier() -> void:
 		"the Premier League's drop changed")
 
 func test_the_tier_graph_is_one_chain_per_country() -> void:
-	assert_eq(LeagueTiers.order(), ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2",
-		"SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"],
+	assert_eq(LeagueTiers.order(), ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4",
+		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"],
 		"the published competition order moved")
 	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")
@@ -243,9 +232,9 @@ func test_a_five_tier_save_builds_every_calendar() -> void:
 
 
 func test_any_contiguous_english_stack_builds() -> void:
-	var built := _restore(STACK4_EMPTY, slug_stack)
+	var built := _restore(NEIGHBOURS_EMPTY, slug_stack)
 	assert_not_null(built, "the four-tier stack did not build")
-	assert_eq(built.save.competition_ids(), STACK4, "the four-tier stack lost a tier")
+	assert_eq(built.save.competition_ids(), NEIGHBOURS, "the shared save lost a tier")
 	for cid in STACK4:
 		var expected := 380 if cid == "PL" else 552
 		assert_eq(built.record.fixtures.unplayed(str(cid)), expected,
@@ -255,7 +244,7 @@ func test_any_contiguous_english_stack_builds() -> void:
 
 
 func test_the_pyramid_runs_beside_the_other_countries() -> void:
-	var mixed := _restore(MIXED, slug_mixed)
+	var mixed := _restore(NEIGHBOURS_FINISHED, slug_mixed)
 	assert_not_null(mixed, "the mixed save did not build")
 	var brackets := LeaguePlayoffs.build_all(mixed)
 	assert_true(brackets.has("CH"), "the Championship bracket did not settle beside Germany")
