@@ -37,7 +37,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Spain tiers 3–4: wiki SoT → sim, data, UX | #1228, #1229–#1231 |
-| 2 | France through Ligue 2: wiki SoT → data, sim, UX | #1233, #1234–#1236 |
+| 2 | France wiki SoT + UX surfacing; data + sim live | #1233, #1236; #1242 |
 | 3 | Painted cup bracket tree | bracket draws columns |
 | 4 | Native match hot loop | DR-20261123-02; GDScript |
 | 5 | Per-tie WATCH on the cup page | watch via Tonight/calendar |
