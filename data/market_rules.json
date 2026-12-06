@@ -427,8 +427,9 @@
    "ITA": 2,
    "GER": 0
   },
-  "permit_min_ovr": {
-   "ENG": 72
+  "non_eu_cap_by_competition": {
+   "FL": 4,
+   "FL2": 2
   }
  },
  "ffp": {

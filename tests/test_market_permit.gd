@@ -85,10 +85,50 @@ func test_a_home_nation_player_is_never_non_eu_at_a_home_association() -> void:
 		"a Welsh code did not count as association-trained at an English club")
 
 
-func test_an_iso3_eu_nationality_is_not_non_eu() -> void:
-	assert_false(MarketEligibility.is_non_eu("FRA", "ENG"), "FRA read non-EU at an English club")
-	assert_false(MarketEligibility.is_non_eu("POR", "ENG"), "POR read non-EU at an English club")
-	assert_false(MarketEligibility.is_non_eu("DEN", "ENG"), "DEN read non-EU at an English club")
+func test_post_brexit_england_only_exempts_the_common_travel_area() -> void:
+	assert_true(MarketEligibility.is_non_eu("FRA", "ENG"),
+		"a Frenchman read exempt at an English club")
+	assert_true(MarketEligibility.is_non_eu("POR", "ENG"),
+		"a Portuguese read exempt at an English club")
+	assert_true(MarketEligibility.is_non_eu("DEN", "ENG"),
+		"a Dane read exempt at an English club")
+	assert_false(MarketEligibility.is_non_eu("IRL", "ENG"),
+		"an Irishman read non-exempt at an English club")
+	assert_false(MarketEligibility.is_non_eu("Wales", "ENG"),
+		"a Welshman read non-exempt at an English club")
+	assert_false(MarketEligibility.is_non_eu("FRA", "FRA"),
+		"a Frenchman read non-exempt at a French club")
+
+
+func test_france_exempts_its_treaty_groups() -> void:
+	assert_false(MarketEligibility.is_non_eu("FRA", "FRA"), "France read non-EU at home")
+	assert_false(MarketEligibility.is_non_eu("POR", "FRA"),
+		"a Portuguese read non-EU at a French club")
+	assert_false(MarketEligibility.is_non_eu("SUI", "FRA"),
+		"a Swiss read non-EU at a French club")
+	assert_false(MarketEligibility.is_non_eu("MAR", "FRA"),
+		"a Moroccan read non-EU at a French club")
+	assert_false(MarketEligibility.is_non_eu("ALG", "FRA"),
+		"an Algerian read non-EU at a French club")
+	assert_false(MarketEligibility.is_non_eu("SEN", "FRA"),
+		"a Senegalese read non-EU at a French club")
+	assert_true(MarketEligibility.is_non_eu("BRA", "FRA"),
+		"a Brazilian read exempt at a French club")
+
+
+func test_switzerland_moves_with_the_eu_and_spain_adds_samoa() -> void:
+	assert_false(MarketEligibility.is_non_eu("SUI", "ITA"),
+		"a Swiss read non-EU at an Italian club")
+	assert_false(MarketEligibility.is_non_eu("SUI", "GER"),
+		"a Swiss read non-EU at a German club")
+	assert_false(MarketEligibility.is_non_eu("SUI", "NED"),
+		"a Swiss read non-EU at a Dutch club")
+	assert_false(MarketEligibility.is_non_eu("SUI", "ESP"),
+		"a Swiss read non-EU at a Spanish club")
+	assert_false(MarketEligibility.is_non_eu("SEN", "ESP"),
+		"a Senegalese read non-EU at a Spanish club")
+	assert_true(MarketEligibility.is_non_eu("BRA", "NED"),
+		"a Brazilian read exempt at a Dutch club")
 
 
 func test_a_welsh_player_at_a_welsh_club_and_an_english_club() -> void:
@@ -137,8 +177,10 @@ func test_a_seed_carries_no_blank_nationality() -> void:
 
 func test_the_permit_bar_is_the_published_floor() -> void:
 	assert_eq(MarketEligibility.permit_threshold("ENG"), 72, "England's bar is not 72")
+	assert_eq(MarketEligibility.permit_threshold("NED"), 68, "the Netherlands has no bar")
 	assert_eq(MarketEligibility.permit_threshold("ESP"), 0, "Spain invented a permit bar")
 	assert_eq(MarketEligibility.permit_threshold("ITA"), 0, "Italy invented a permit bar")
+	assert_eq(MarketEligibility.permit_threshold("FRA"), 0, "France invented a permit bar")
 
 
 func test_a_non_eu_player_under_the_bar_signs_ineligible_and_keeps_his_slot() -> void:
@@ -243,6 +285,52 @@ func test_a_zero_cap_is_named() -> void:
 		"the zero cap has no words")
 	assert_eq(MarketEligibility.non_eu_code(0), "no_non_eu_place",
 		"a zero cap does not name itself")
+
+
+func test_france_sets_a_per_competition_non_eu_cap() -> void:
+	assert_eq(MarketEligibility.non_eu_cap("FRA", "FL"), 4,
+		"Ligue 1 does not cap four non-EU players")
+	assert_eq(MarketEligibility.non_eu_cap("FRA", "FL2"), 2,
+		"Ligue 2 does not cap two non-EU players")
+	assert_eq(MarketEligibility.non_eu_cap("ESP", "LL"), 3,
+		"La Liga lost its association cap")
+	assert_eq(MarketEligibility.non_eu_cap("GER", "BL"), 0,
+		"the Bundesliga lost its zero cap")
+	assert_eq(MarketEligibility.non_eu_cap("NED", "ER"), -1,
+		"the Eredivisie was given a headcount cap")
+	var counts := {"slots": 20, "homegrown": 12, "association": 12, "non_eu": 5,
+		"club_trained": 8}
+	assert_in("non_eu_cap", MarketEligibility.bands("FL", "FRA", counts),
+		"Ligue 1 allowed a fifth non-EU player")
+	counts["non_eu"] = 3
+	assert_in("non_eu_cap", MarketEligibility.bands("FL2", "FRA", counts),
+		"Ligue 2 allowed a third non-EU player")
+	counts["non_eu"] = 2
+	assert_false(MarketEligibility.bands("FL2", "FRA", counts).has("non_eu_cap"),
+		"Ligue 2 refused its second non-EU place")
+
+
+func test_the_netherlands_enforces_a_68_ovr_permit_floor() -> void:
+	var season := _fresh("Permit Eredivisie", ["ER", "PL"])
+	var club_id := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'ER' ORDER BY id LIMIT 1;").get("id", ""))
+	assert_true(club_id != "", "the seed has no Eredivisie club")
+	var weak := _outside_player(club_id, 60)
+	assert_true(weak != "", "the seed has no weak outsider")
+	_set_nationality(weak, "Brazil")
+	PLDatabase.execute("UPDATE player SET ovr = 60, club_id = ? WHERE id = ?;", [club_id, weak])
+	var verdict := MarketRegistrationGate.permit(weak, club_id)
+	assert_eq(int(verdict.get("floor", 0)), 68, "the Eredivisie bar is not 68")
+	assert_false(bool(verdict.get("ok", true)), "a 60 OVR Brazilian cleared the Dutch bar")
+	PLDatabase.execute("UPDATE player SET ovr = 68 WHERE id = ?;", [weak])
+	assert_true(bool(MarketRegistrationGate.permit(weak, club_id).get("ok", false)),
+		"a 68 OVR Brazilian was refused the Dutch bar")
+	var swiss := _outside_player(club_id, 60)
+	_set_nationality(swiss, "SUI")
+	PLDatabase.execute("UPDATE player SET ovr = 50, club_id = ? WHERE id = ?;", [club_id, swiss])
+	assert_true(bool(MarketRegistrationGate.permit(swiss, club_id).get("ok", false)),
+		"a Swiss player failed the Dutch permit despite free movement")
+	season.close()
 
 
 func test_the_inspector_previews_the_permit_before_the_deal() -> void:

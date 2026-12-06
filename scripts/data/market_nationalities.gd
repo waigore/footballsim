@@ -5,6 +5,12 @@ extends RefCounted
 const PATH := "res://data/nationalities.json"
 const STATELESS := "Stateless"
 
+
+const ALIASES := {
+	"french guiana": "guyana",
+	"comoros islands": "comoros",
+}
+
 static var _doc: Dictionary = {}
 static var _by_name: Dictionary = {}
 static var _by_code: Dictionary = {}
@@ -34,6 +40,10 @@ static func _index() -> void:
 			_by_code[code.to_lower()] = row
 		if code == "" and str(row.get("name", "")) == STATELESS:
 			_stateless = row
+	for alias in ALIASES:
+		var target := str(ALIASES[alias])
+		if _by_name.has(target):
+			_by_name[alias] = _by_name[target]
 
 
 static func rows() -> Array:
@@ -83,6 +93,34 @@ static func association_of(nationality: String) -> String:
 
 static func is_eu(nationality: String) -> bool:
 	return bool(row_of(nationality).get("eu", false))
+
+
+static func treaty_group(group: String) -> Array:
+	var map: Variant = doc().get("treaty", {})
+	if map is Dictionary:
+		var codes: Variant = (map as Dictionary).get(group, [])
+		return codes if codes is Array else []
+	return []
+
+
+static func exempt(nationality: String, association: String) -> bool:
+	var row := row_of(nationality)
+	if row.is_empty():
+		return false
+	var code := str(row.get("code", ""))
+	if code != "" and code == association:
+		return true
+	var map: Variant = doc().get("exempt", {})
+	if not (map is Dictionary):
+		return false
+	var groups: Variant = (map as Dictionary).get(association, [])
+	if not (groups is Array):
+		return false
+	for group in groups:
+		var key := str(group)
+		if key == code or treaty_group(key).has(code):
+			return true
+	return false
 
 
 static func is_home_nation(nationality: String) -> bool:
