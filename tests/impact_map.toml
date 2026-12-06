@@ -635,7 +635,7 @@ suites = [
   # calendars start and advance, the tie, the bands and the membership swap.
   "test_german_relegation.gd",
   # The player log reads the save's own goal/card rows, a ledger query.
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   # The Italian pair (#420): the seed's Serie A and Serie B, their bands and the
   # season that promotes three and drops three.
   "test_italian_pyramid.gd",
@@ -1115,7 +1115,7 @@ suites = [
 # full wiki domain so a player-page edit stays inside the tier-1 budget.
 [domains.wiki_player]
 suites = [
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   "test_wiki_entry.gd",
   "test_wiki_model.gd",
   "test_wiki_render.gd",
@@ -1310,16 +1310,13 @@ suites = [
 suites = [
   "test_wiki_model.gd",
   "test_wiki_screen.gd",
-  "test_wiki_interest.gd",
   "test_wiki_entry.gd",
   "test_wiki_render.gd",
   "test_wiki_season.gd",
   # The club page reads the season ahead: results and the fixtures still to come.
-  "test_wiki_upcoming.gd",
   # The league index and the per-competition hubs (#190).
   "test_pl_stats.gd",
   # The player page reads his season match by match (DR-20261127-10).
-  "test_wiki_player_log.gd",
   # The Simplified / Full attribute sheet and the shared view preference (#411).
   "test_attributes.gd",
   # The encyclopedia Control row, strip and chrome widgets (#514).
@@ -1334,7 +1331,7 @@ suites = [
 # encyclopedia group past the tier-1 five minutes.
 [domains.wiki_player_log]
 suites = [
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   "test_wiki_model.gd",
   "test_wiki_render.gd",
   "test_ui_wiki_body.gd",
@@ -1410,7 +1407,7 @@ suites = [
   "test_german_relegation.gd",
   "test_league_season.gd",
   "test_position_race.gd",
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
 ]
 
 # The goal-clip writer (#1001): goal rows off an event list and the engine's
@@ -1520,7 +1517,6 @@ suites = [
 [domains.wiki_data_doors]
 suites = [
   "test_wiki_season.gd",
-  "test_wiki_upcoming.gd",
   "test_wiki_model.gd",
   "test_wiki_entry.gd",
   "test_wiki_render.gd",
