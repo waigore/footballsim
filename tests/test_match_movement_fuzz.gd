@@ -197,7 +197,7 @@ func test_a_higher_line_never_holds_lower_over_the_corpus() -> void:
 		var previous := -1.0
 		for step in range(0, 21):
 			var line: float = float(step) / 20.0
-			var held: float = MatchAIDefence.held_depth({"line": line}, ball_depth)
+			var held: float = MatchAIBlock.held_depth({"line": line}, ball_depth)
 			assert_true(held >= previous - 0.0001,
 				"seed %d: line %.2f held %.2f m below %.2f at ball depth %.1f"
 				% [seed_in, line, held, previous, ball_depth])
@@ -206,14 +206,14 @@ func test_a_higher_line_never_holds_lower_over_the_corpus() -> void:
 
 func test_the_press_travel_reads_press_once() -> void:
 	for press in [0.0, 0.25, 0.5, 0.75, 1.0]:
-		var travel: float = MatchAIDefence.press_travel(
+		var travel: float = MatchAIBlock.press_travel(
 			{"press": press, "press_trigger": "standard"})
 		assert_almost_eq(travel, 5.0 + 13.0 * press, 0.0001,
 			"press %.2f read travel %.2f" % [press, travel])
 		assert_true(travel >= 5.0 and travel <= 18.0,
 			"press %.2f put travel at %.2f m" % [press, travel])
-	var high: float = MatchAIDefence.press_travel({"press": 0.5, "press_trigger": "high"})
-	var standard: float = MatchAIDefence.press_travel(
+	var high: float = MatchAIBlock.press_travel({"press": 0.5, "press_trigger": "high"})
+	var standard: float = MatchAIBlock.press_travel(
 		{"press": 0.5, "press_trigger": "standard"})
 	assert_almost_eq(high - standard, 4.0, 0.0001,
 		"a high trigger did not add 4 m of travel")

@@ -256,24 +256,24 @@ func test_marking_band_belongs_to_the_defending_side() -> void:
 func test_a_marked_back_holds_within_the_band() -> void:
 	var eng := _mark_inside(56, 1, 25.0)
 	var back = _side_back(eng, 1)
-	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	var held: float = float(MatchAIBlock.plan(eng, 1)["held"])
 	back.mark_id = _side_striker(eng, 0).id
-	var plan: Dictionary = MatchAIDefence.plan(eng, 1)
+	var plan: Dictionary = MatchAIBlock.plan(eng, 1)
 	var target: Vector2 = MatchAIDefence.new(eng.brain.shapes).shape(back, back.pos, plan)
 	var depth: float = eng.attacking_x(1, target)
-	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+	assert_lte(absf(depth - held), MatchAIBlock.BACK_BAND + 0.01,
 		"a marked back was sent %.2f m off the line" % absf(depth - held))
 
 
 func test_a_man_beyond_the_band_hands_off_and_holds() -> void:
 	var eng := _mark_inside(56, 1, 36.0)
 	var back = _side_back(eng, 1)
-	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	var held: float = float(MatchAIBlock.plan(eng, 1)["held"])
 	back.mark_id = _side_striker(eng, 0).id
-	var plan: Dictionary = MatchAIDefence.plan(eng, 1)
+	var plan: Dictionary = MatchAIBlock.plan(eng, 1)
 	var target: Vector2 = MatchAIDefence.new(eng.brain.shapes).shape(back, back.pos, plan)
 	var depth: float = eng.attacking_x(1, target)
-	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+	assert_lte(absf(depth - held), MatchAIBlock.BACK_BAND + 0.01,
 		"a back left the line to chase a man %.2f m off it" % absf(depth - held))
 	assert_eq(back.mark_id, -1, "the back kept a mark he could not hold on the line")
 

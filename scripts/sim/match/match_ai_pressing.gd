@@ -49,7 +49,7 @@ func apply(plans: Dictionary = {}) -> void:
 			continue
 		var plan: Dictionary = plans.get(t, {})
 		if plan.is_empty():
-			plan = MatchAIDefence.plan(e, t)
+			plan = MatchAIBlock.plan(e, t)
 		var in_box: bool = bool(plan.get("in_box", false))
 		var ranked: Array = _rank(t, plan, path, owner)
 		if ranked.is_empty() and owner == null and e.ball.loose_t > 2.0:
@@ -65,7 +65,7 @@ func apply(plans: Dictionary = {}) -> void:
 
 
 func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
-	var travel: float = float(plan.get("travel", 0.0)) + MatchAIDefence.PRESS_TRAVEL_SLACK
+	var travel: float = float(plan.get("travel", 0.0)) + MatchAIBlock.PRESS_TRAVEL_SLACK
 	var ball_depth: float = float(plan.get("ball_depth", 0.0))
 	var in_box: bool = bool(plan.get("in_box", false))
 	var out: Array = []
@@ -73,12 +73,12 @@ func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
 		if not _in_reach(p, travel):
 			continue
 		var rt: float = _reach(p, owner, path)
-		if rt >= MatchAIDefence.PRESS_REACH_TIME:
+		if rt >= MatchAIBlock.PRESS_REACH_TIME:
 			continue
 		if p.stamina < STAMINA_FATIGUE:
 			rt += (STAMINA_FATIGUE - p.stamina) * FATIGUE_PENALTY
 		if MatchAIDefence.is_centre_back(p) and not in_box \
-				and ball_depth > MatchAIDefence.PRESS_THIRD:
+				and ball_depth > MatchAIBlock.PRESS_THIRD:
 			continue
 		out.append({"p": p, "t": rt})
 	out.sort_custom(func(a, b): return a["t"] < b["t"])

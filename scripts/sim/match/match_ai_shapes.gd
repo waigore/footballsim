@@ -46,7 +46,7 @@ func update() -> void:
 			p.state = "shape"
 	var plans := {}
 	for t in range(2):
-		plans[t] = MatchAIDefence.plan(e, t)
+		plans[t] = MatchAIBlock.plan(e, t)
 	e.shape_pass = {"teams": {}, "plans": plans, "tick": e.sim_tick}
 	for p in e.players:
 		if p.sent_off or p.celebrate > 0.0:
@@ -92,7 +92,7 @@ func _rest_target(p: Variant, ball: Variant, bt: int, plan: Dictionary = {}) -> 
 		tx += style["possession"] * REST_X_POSSESSION
 		return e.to_world(p.team, Vector2(clampf(tx, 0.035, 0.96), clampf(ty, 0.035, 0.965)))
 	if AttrRoles.is_defender(p.role) and not plan.is_empty():
-		var depth: float = MatchAIDefence.back_depth(style, float(plan.get("ball_depth", 0.0)),
+		var depth: float = MatchAIBlock.back_depth(style, float(plan.get("ball_depth", 0.0)),
 			b.x, float(plan.get("mean_base_x", b.x)))
 		var back_y: float = 0.5 + (b.y - 0.5) * BACK_Y_SPREAD
 		back_y += (bn.y - 0.5) * BLOCK_LATERAL_COUPLE

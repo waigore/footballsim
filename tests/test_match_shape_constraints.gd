@@ -63,12 +63,12 @@ func test_the_registry_reads_five_predicates() -> void:
 
 func test_line_holds_the_published_table() -> void:
 	for line in [0.0, 0.25, 0.5, 0.75, 1.0]:
-		var held: float = MatchAIDefence.held_depth(
+		var held: float = MatchAIBlock.held_depth(
 			{"line": line, "press": 0.5, "press_trigger": "standard"}, 52.5)
 		assert_almost_eq(held, MatchShapeConstraints.publish_held(line), 0.0001,
 			"line %.2f broke the published table" % line)
-	var deep: float = MatchAIDefence.held_depth({"line": 0.0}, 52.5)
-	var high: float = MatchAIDefence.held_depth({"line": 1.0}, 52.5)
+	var deep: float = MatchAIBlock.held_depth({"line": 0.0}, 52.5)
+	var high: float = MatchAIBlock.held_depth({"line": 1.0}, 52.5)
 	assert_almost_eq(deep, 8.0, 0.5, "line 0 should hold about 8 m")
 	assert_almost_eq(high, 42.0, 0.5, "line 1 should hold about 42 m")
 
@@ -77,7 +77,7 @@ func test_a_higher_line_never_holds_lower() -> void:
 	var previous := -1.0
 	for step in range(0, 21):
 		var line: float = float(step) / 20.0
-		var held: float = MatchAIDefence.held_depth({"line": line}, 52.5)
+		var held: float = MatchAIBlock.held_depth({"line": line}, 52.5)
 		assert_true(held >= previous - 0.0001,
 			"line %.2f held %.2f m, below the previous %.2f" % [line, held, previous])
 		previous = held
@@ -265,7 +265,7 @@ func test_the_cover_stands_goal_side_of_the_ball() -> void:
 func test_the_line_stays_goal_side_of_a_deep_ball() -> void:
 	var eng := _engine(9005)
 	eng.ball.pos = eng.to_world(1, Vector2(0.20, 0.5))
-	var plan := MatchAIDefence.plan(eng, 1)
+	var plan := MatchAIBlock.plan(eng, 1)
 	assert_almost_eq(float(plan["held"]), float(plan["ball_depth"]) - 4.0, 0.01,
 		"a ball in the defensive third did not floor the held line 4 m behind it")
 	assert_gte(float(plan["ball_depth"]) - float(plan["held"]), 3.0,
@@ -275,11 +275,11 @@ func test_the_line_stays_goal_side_of_a_deep_ball() -> void:
 func test_the_box_is_the_only_collapse() -> void:
 	var eng := _engine(9006)
 	eng.ball.pos = eng.to_world(1, Vector2(0.10, 0.5))
-	var plan := MatchAIDefence.plan(eng, 1)
+	var plan := MatchAIBlock.plan(eng, 1)
 	assert_true(bool(plan["in_box"]), "a ball 10.5 m out read as outside the box")
 	var outside := _engine(9007)
 	outside.ball.pos = outside.to_world(1, Vector2(0.30, 0.5))
-	assert_false(bool(MatchAIDefence.plan(outside, 1)["in_box"]),
+	assert_false(bool(MatchAIBlock.plan(outside, 1)["in_box"]),
 		"a ball 31.5 m out read as inside the box")
 
 
@@ -296,14 +296,14 @@ func test_a_marked_back_is_clamped_to_the_line() -> void:
 	eng.ball.pos = carrier.pos
 	eng.ball.owner_id = carrier.id
 	eng.possession_team = 0
-	var held: float = float(MatchAIDefence.plan(eng, 1)["held"])
+	var held: float = float(MatchAIBlock.plan(eng, 1)["held"])
 	var back = _backs(eng, 1)[0]
 	assert_not_null(back, "the fixture fielded no back")
 	back.mark_id = carrier.id
 	carrier.pos = eng.to_world(1, Vector2(0.85, 0.5))
 	eng.brain._update_shapes()
 	var depth: float = eng.attacking_x(1, back.target)
-	assert_lte(absf(depth - held), MatchAIDefence.MARK_BAND + 0.01,
+	assert_lte(absf(depth - held), MatchAIBlock.BACK_BAND + 0.01,
 		"a marked back was sent %.2f m off the line by his man" % absf(depth - held))
 
 
@@ -315,7 +315,7 @@ func _rest(eng: MatchEngine, t: int, role: String) -> Vector2:
 			break
 	assert_not_null(p, "team %d has no %s" % [t, role])
 	var defender: int = 1 - t
-	var plan: Dictionary = MatchAIDefence.plan(eng, t)
+	var plan: Dictionary = MatchAIBlock.plan(eng, t)
 	return eng.brain.shapes._rest_target(p, eng.ball, defender, plan)
 
 
@@ -384,7 +384,7 @@ func test_the_press_and_cover_targets_stay_on_the_pitch() -> void:
 	eng.ball.owner_id = carrier.id
 	var backs: Array = _backs(eng, 1)
 	assert_gte(backs.size(), 2, "the fixture fielded fewer than two backs")
-	var plan := MatchAIDefence.plan(eng, 1)
+	var plan := MatchAIBlock.plan(eng, 1)
 	var positions := MatchAIPressPositions.new(eng.brain.shapes.pressing)
 	var presser = backs[0]
 	positions.press(presser, carrier)
@@ -398,7 +398,7 @@ func test_the_press_and_cover_targets_stay_on_the_pitch() -> void:
 	assert_eq(str(cover.state), "cover", "the cover was not sent to cover")
 	assert_between(spot.x, 0.5, eng.L - 0.5, "the cover spot left the pitch in x")
 	assert_between(spot.y, 0.5, eng.W - 0.5, "the cover spot left the pitch in y")
-	assert_gte(spot.distance_to(carrier.pos), MatchAIDefence.COVER_MIN_CLEARANCE - 0.01,
+	assert_gte(spot.distance_to(carrier.pos), MatchAIBlock.COVER_MIN_CLEARANCE - 0.01,
 		"the cover spot sat on the carrier")
 
 

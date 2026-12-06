@@ -60,7 +60,7 @@ static func record(engine: MatchEngine) -> Dictionary:
 	var pairs: Array = []
 	for line in LINE_SAMPLES:
 		var style := {"line": float(line), "press": 0.5, "press_trigger": "standard"}
-		pairs.append([float(line), MatchAIDefence.held_depth(style, HALF_WAY)])
+		pairs.append([float(line), MatchAIBlock.held_depth(style, HALF_WAY)])
 	var teams: Dictionary = {}
 	for t in range(2):
 		teams[t] = _team_record(engine, t)
@@ -79,7 +79,7 @@ static func _team_record(engine: MatchEngine, t: int) -> Dictionary:
 		held = (engine.shape_pass as Dictionary).get("held", {})
 	var plan: Dictionary = plans.get(t, {})
 	if plan.is_empty():
-		plan = MatchAIDefence.plan(engine, t)
+		plan = MatchAIBlock.plan(engine, t)
 	var box_now: bool = bool(in_box.get(t, plan.get("in_box", false)))
 	var held_now: float = float(held.get(t, plan.get("held", 0.0)))
 	var budget_now: int = clampi(int(plan.get("budget", 1)), 1, PRESS_LIMIT)
