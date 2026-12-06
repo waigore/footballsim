@@ -50,11 +50,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cup_seed_data import (  # noqa: E402
     CUPS, NAME_POOLS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
     CI_PRELIMINARY, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS, SPANISH_STUBS,
-    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES,
+    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES, FRENCH_STUBS, FRENCH_NORTH_CITIES,
 )
 from uefa_seed_data import (  # noqa: E402
     ACCESS as UEFA_ACCESS,
-    ASSOCIATIONS, CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
+    ASSOCIATIONS, ASSOCIATION_LEAGUE as UEFA_ASSOCIATION_LEAGUE,
+    CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
     ENTRANTS as UEFA_ENTRANTS, STUB_NAMES, STUBS as UEFA_STUBS, TIER as UEFA_TIER,
 )
 from conmebol_seed_data import (  # noqa: E402
@@ -81,6 +82,13 @@ SCHEMA_VERSION = 3
 NATIONALITIES = ROOT / "data" / "nationalities.json"
 CACHE_START_FORMATIONS = "data/pl_start_formations.json"
 STATELESS = "Stateless"
+## ESPN's nationality label against the published table's name, where the two
+## disagree but the FIFA code is the same (a birth territory for the parent
+## nation). Both sides must resolve to one code or the seed refuses to build.
+NATIONALITY_ALIASES = {
+    "French Guiana": "Guyana",
+    "Comoros Islands": "Comoros",
+}
 SOURCE_ESPN = "espn"
 SOURCE_SOFIFA = "sofifa"
 RATINGS_SHEET = ROOT / "data" / "fc_sheet.csv"
@@ -90,7 +98,7 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 ## FIFA alpha-3 codes for the associations the seed ships.
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
-                "Brazil": "BRA", "Argentina": "ARG"}
+                "France": "FRA", "Brazil": "BRA", "Argentina": "ARG"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -595,6 +603,46 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
+    # The French pair (#1232): Ligue 1 and Ligue 2, 18 clubs and 34 matchdays
+    # each, no midweek rounds in the 2026/27 window. Ligue 1 paints 4 UCL, 1 UEL
+    # and 1 UECL band, drops 17th-18th and sends 16th to a two-leg barrage
+    # against the Ligue 2 play-off winner. Ligue 2 promotes two automatically,
+    # runs the 3rd-5th stepladder for the barrage place and its floor reads
+    # RELEGATED with nowhere to go (Ligue 3 is out of scope). AS Monaco plays in
+    # the French pyramid and keeps `FRA` as its association. French ids carry
+    # `FRA-`.
+    "FL": {
+        "espn": "fra.1",
+        "name": "Ligue 1",
+        "short_name": "LIGUE 1",
+        "country": "France",
+        "strength": (82.0, 68.0),
+        "capacity": (60000, 8000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "ucl_places": 4, "uel_places": 1, "uecl_places": 1,
+            "season_start": "2026-08-15", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 0,
+        },
+    },
+    "FL2": {
+        "espn": "fra.2",
+        "name": "Ligue 2",
+        "short_name": "LIGUE 2",
+        "country": "France",
+        "strength": (72.0, 62.0),
+        "capacity": (22000, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "promotion_places": 2, "promotion_playoff_places": 3,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "french_ligue2_ladder",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-08", "season_end": "2027-05-17",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -770,6 +818,37 @@ CLUB_ALIASES = {
     "VfL Bochum": "VfL Bochum 1848",
     "VfL Osnabruck": "VfL Osnabrück",
     "Energie Cottbus": "FC Energie Cottbus",
+    "Lille": "Lille OSC",
+    "Lyon": "Olympique Lyonnais",
+    "Marseille": "Olympique de Marseille",
+    "Lens": "RC Lens",
+    "Stade Rennais": "Stade Rennais FC",
+    "AS Monaco": "AS Monaco",
+    "Nice": "OGC Nice",
+    "Strasbourg": "RC Strasbourg Alsace",
+    "Brest": "Stade Brestois 29",
+    "Toulouse": "Toulouse FC",
+    "Nantes": "FC Nantes",
+    "Metz": "FC Metz",
+    "Saint-Étienne": "AS Saint-Étienne",
+    "Clermont Foot": "Clermont Foot 63",
+    "AJ Auxerre": "AJ Auxerre",
+    "Angers": "Angers SCO",
+    "Lorient": "FC Lorient",
+    "Le Havre AC": "Le Havre AC",
+    "Paris FC": "Paris FC",
+    "Guingamp": "En Avant Guingamp",
+    "Grenoble": "Grenoble Foot 38",
+    "Dunkerque": "USL Dunkerque",
+    "Annecy": "FC Annecy",
+    "Rodez Aveyron": "Rodez Aveyron Football",
+    "Pau": "Pau FC",
+    "Stade Laval": "Stade Lavallois Mayenne FC",
+    "Boulogne": "US Boulogne Cote d'Opale",
+    "Red Star FC 93": "Red Star FC",
+    "AS Nancy Lorraine": "AS Nancy Lorraine",
+    "Troyes": "ESTAC Troyes",
+    "Le Mans": "Le Mans FC",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -1911,6 +1990,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Spain", "CDR", SPANISH_STUBS),
         ("Italy", "CI", ITALIAN_STUBS),
         ("Netherlands", "KNVB", DUTCH_STUBS),
+        ("France", "CDF", FRENCH_STUBS),
     ]
 
 
@@ -2001,6 +2081,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("KNVB", club_row, "R1")
     for name in PRIORS["JCS"]["entrants"]:
         add("JCS", club_of("ER", name), "F")
+
+    for club_row in by_comp.get("FL2", []):
+        add("CDF", club_row, "R8")
+    for club_row in by_comp.get("CDF", []):
+        add("CDF", club_row, "R8")
+    for club_row in by_comp.get("FL", []):
+        add("CDF", club_row, "R64")
+    for name in PRIORS["TDC"]["entrants"]:
+        add("TDC", club_of("FL", name), "F")
     return members
 
 
@@ -2031,6 +2120,8 @@ def seed_cups(snapshot: dict) -> dict:
             club["region"] = "north" if city in SPANISH_NORTH else "south"
         elif cid in ("ER", "ED"):
             club["region"] = "north" if city in DUTCH_NORTH_CITIES else "south"
+        elif cid in ("FL", "FL2"):
+            club["region"] = "north" if city in FRENCH_NORTH_CITIES else "south"
 
     ## Drop only the cup catalogue's own stale stubs: a stub owned by another
     ## seed command (the UEFA entry lists) is not the cups' business.
@@ -3062,6 +3153,10 @@ def load_nationalities(path: Path = NATIONALITIES) -> dict:
         by_name[str(row.get("name", "")).lower()] = code
         if code:
             by_name[code.lower()] = code
+    for alias, name in NATIONALITY_ALIASES.items():
+        target = str(name).lower()
+        if target in by_name:
+            by_name[alias.lower()] = by_name[target]
     return {"by_name": by_name, "codes": codes}
 
 

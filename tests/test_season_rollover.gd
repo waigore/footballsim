@@ -486,7 +486,7 @@ func test_season_two_fills_the_places_and_keeps_every_other_slot() -> void:
 			+ "WHERE member_kind = 'club' AND role NOT LIKE 'drop:%';"):
 		var iso := LeagueUefa.association_of(str(row["member_id"]))
 		if LeagueUefa.is_continental(str(row["competition_id"])) \
-				and not ["ENG", "ESP", "GER", "ITA"].has(iso):
+				and not ["ENG", "ESP", "GER", "ITA", "FRA"].has(iso):
 			stub_iso = iso
 			stub_round = str(row["role"])
 			break

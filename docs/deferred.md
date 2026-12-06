@@ -11,7 +11,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Live tactics + IFAB subs; shape-pass; woodwork; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06 |
 | Poisson / Dixon–Coles | `poisson_model.gd`; DR-20261122-04..28-21 |
-| PL + ENG/ESP/GER/ITA/NED pyramids | `data/`; `dutch_*.gd`; DR-20261123-01..28-33 |
+| PL + ENG/ESP/GER/ITA/NED/FRA pyramids | `data/`; `dutch_*.gd`, `french_*.gd`; DR-20261123-01..28-33 |
 | Season saves; play-offs; relegation | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
 | Chrome: system, Resume, hubs, `SKIP` | DR-20261124-07..28-05; DR-20261201-01..03-01 |
 | Whistle; roundup; encyclopedia | DR-20261125-04..30-10 |
@@ -58,8 +58,8 @@ names only the round rail.
 ## Out of scope
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
-- Training, live data, seed refresh, development, Dutch amateur drops: Season Out.
-- Licensed data past seven nations; Club World Cup: Out.
+- Training, live data, seed refresh, development, amateur drops: Season Out.
+- Licensed data past eight nations; Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, deep qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; match HUD: Out.
