@@ -211,8 +211,7 @@ func _draw_compact(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, eng
 		return
 	if not stats_open:
 		var strip := Rect2(x + 22, y + h - 22, w - 44, 16)
-		c.draw_rect(strip, Color(1, 1, 1, 0.05), true)
-		c.draw_rect(strip, Color(1, 1, 1, 0.10), false, 1.0)
+		p.panel(c, Color(1, 1, 1, 0.05), strip, 5, Color(1, 1, 1, 0.10))
 		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", 8, dim, f_bold)
 		_stats_chevron(c, Vector2(x + w - 32, y + h - 14), false, gold)
 		return
