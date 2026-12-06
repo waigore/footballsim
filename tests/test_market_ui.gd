@@ -232,7 +232,7 @@ func test_the_hub_surfaces_windows_news_free_agents_and_movers() -> void:
 	var season := _open()
 	var fake := _fake(season)
 	var view := LeagueMarketView.hub(fake)
-	assert_eq((view.get("windows", []) as Array).size(), 7, "the hub lost an association band")
+	assert_eq((view.get("windows", []) as Array).size(), 8, "the hub lost an association band")
 	assert_false((view.get("news", []) as Array).is_empty(), "the hub carried no news")
 	assert_false((view.get("free_agents", []) as Array).is_empty(), "the hub carried no free agents")
 	assert_false((view.get("movers", []) as Array).is_empty(), "the hub carried no top movers")

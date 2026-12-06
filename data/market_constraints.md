@@ -88,9 +88,9 @@ deferred table may only name them.
 | C-PRIZE-02 | Each payment is exactly one `kind=prize` line naming competition and place/round, and no other kind posts for the same competition event. | A, B, C |
 | C-ARREARS-01 | After a month tick, the persisted `in_arrears` flag equals cash < 0 for every club with a `club_finance` row; a later tick that restores cash >= 0 clears it. | A, B, C |
 | C-ARREARS-02 | While in arrears, `MarketRegistrationGate.admit` refuses an incoming registration with code `arrears`, except on the completeness top-up path or under a force stamp (reason `arrears_override`). | A, B, C |
-| C-PERMIT-01 | A registration reads `ineligible` for `permit` exactly when the player's nationality is non-EU for the club's association and his overall rating is under that association's published floor; a matching association never fails. | A, B, C |
+| C-PERMIT-01 | A registration reads `ineligible` for `permit` exactly when the player's nationality is non-exempt for the club's association and his overall rating is under that association's published floor. Exemption is the association's own treaty set: England exempts only the UK and Ireland (Common Travel Area) post-Brexit, France exempts the EU/EEA, Switzerland, Samoa/ACP and EU-Association (Malaja) groups, Spain adds Samoa, and the Netherlands, Italy and Germany exempt the EU/EEA plus Switzerland. A matching association never fails. | A, B, C |
 | C-PERMIT-02 | Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality. | A |
-| C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list. | A |
+| C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2) and per association otherwise (Spain 3, Italy 2, Germany 0). | A |
 | C-PERMIT-04 | No deal is refused for `permit`; the inspector's preview equals the commit's verdict. | A |
 
 ## Plant corpus
