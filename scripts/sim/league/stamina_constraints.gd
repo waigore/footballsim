@@ -103,8 +103,8 @@ static func _drain(r: Dictionary) -> Array:
 		factor = 0.96
 	elif venue == "away":
 		factor = 1.02
-	var expected: float = (Attrs.STAMINA_BASE + intensity * intensity
-		* Attrs.STAMINA_EXERTION) * Attrs.stamina_factor_from(sta) * factor
+	var expected: float = (AttrStamina.BASE + intensity * intensity
+		* AttrStamina.EXERTION) * AttrStamina.factor_from(sta) * factor
 	var drain := float(r.get("drain", expected))
 	var found: Array = []
 	if absf(drain - expected) > 0.00001:
@@ -116,10 +116,10 @@ static func _drain(r: Dictionary) -> Array:
 static func _reads(r: Dictionary) -> Array:
 	var stamina := float(r.get("stamina", 0.6))
 	var found: Array = []
-	var move := float(r.get("move_scale", Attrs.stamina_move_scale(stamina)))
-	if absf(move - Attrs.stamina_move_scale(stamina)) > TOL:
+	var move := float(r.get("move_scale", AttrStamina.move_scale(stamina)))
+	if absf(move - AttrStamina.move_scale(stamina)) > TOL:
 		found.append(breach(ID_READ, "movement scaled to %.4f, not %.4f"
-			% [move, Attrs.stamina_move_scale(stamina)]))
+			% [move, AttrStamina.move_scale(stamina)]))
 	var injury := float(r.get("injury_chance", 0.25 + (1.0 - stamina) * 0.55))
 	if absf(injury - (0.25 + (1.0 - stamina) * 0.55)) > TOL:
 		found.append(breach(ID_READ, "injury chance read %.4f, not %.4f"
@@ -163,7 +163,7 @@ static func _law(r: Dictionary) -> Array:
 	var start := float(r.get("start", 1.0))
 	var sta := float(r.get("sta", 70.0))
 	var minutes := float(r.get("minutes", 90.0))
-	var expected := start - 0.42 * (minutes / 90.0) * Attrs.stamina_factor_from(sta)
+	var expected := start - 0.42 * (minutes / 90.0) * AttrStamina.factor_from(sta)
 	var auto := float(r.get("auto_condition", expected))
 	var found: Array = []
 	if absf(auto - expected) > TOL:

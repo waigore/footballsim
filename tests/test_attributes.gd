@@ -72,10 +72,10 @@ func test_defending_and_aerial_duels() -> void:
 func test_stamina_drain_follows_effort_and_physicality() -> void:
 	var fit := _p(80, 50, 50, 50, 50, 95)
 	var tired := _p(80, 50, 50, 50, 50, 30)
-	var jog: float = Attrs.stamina_drain(fit, 2.0, 1.0)
-	var sprint: float = Attrs.stamina_drain(fit, 9.0, 1.0)
+	var jog: float = AttrStamina.drain(fit, 2.0, 1.0)
+	var sprint: float = AttrStamina.drain(fit, 9.0, 1.0)
 	assert_gt(sprint, jog, "sprinting does not cost more than jogging")
-	assert_lt(Attrs.stamina_drain(fit, 9.0, 1.0), Attrs.stamina_drain(tired, 9.0, 1.0),
+	assert_lt(AttrStamina.drain(fit, 9.0, 1.0), AttrStamina.drain(tired, 9.0, 1.0),
 		"a stronger player drains as fast as a weak one")
 
 func test_keeper_ratings_map_to_reach_reaction_and_hands() -> void:

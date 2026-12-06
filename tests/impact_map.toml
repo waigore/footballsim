@@ -233,6 +233,14 @@ suites = [
   "test_stamina_fuzz.gd",
 ]
 
+# Babysit #1280: AttrStamina peel — law + Attrs sheet only so call-site renames
+# do not drag match_engine / live_attrs / south_america past the five-minute wall.
+[domains.attr_stamina]
+suites = [
+  "test_stamina_law.gd",
+  "test_attributes.gd",
+]
+
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
 # shared non-match reading density (ChromeDensity).
 # Play-scene glue — input routing, the fixture picker and the design-space
@@ -1810,6 +1818,29 @@ domain = "hub_filter"
 match = "scripts/ui/league_chrome_picker.gd*"
 domain = "hub_filter"
 
+# Babysit #1280: AttrStamina call sites peel onto attr_stamina ahead of
+# match_engine / live_attrs / south_america / stamina_constraints catch-alls so
+# the tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/attrs/attr_stamina.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "attr_stamina"
+
 # Babysit #1264: Player.stats dispossession and the match HUD fold peel onto
 # match_stats / match_hud / main ahead of live_attrs / foul_and_handball /
 # hud_chrome / prefs / match_input catch-alls so the tip stays inside five minutes.
@@ -2549,6 +2580,10 @@ domain = "live_attrs"
 [[rules]]
 match = "scripts/sim/league/season_condition.gd*"
 domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/attrs/attr_stamina.gd*"
+domain = "stamina_constraints"
 
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
