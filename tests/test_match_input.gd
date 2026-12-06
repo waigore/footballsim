@@ -67,6 +67,31 @@ func test_the_cold_start_waits_on_the_menu_and_shows_no_pitch_until_kick_off() -
 	assert_not_null(game2.fixture, "the fixture sheet glue was not built")
 	assert_not_null(game2.view, "the presentation face was not built")
 
+func test_the_stats_stepper_and_card_fold_answer_a_tap() -> void:
+	game.focus_id = game.engine.players[2].id
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var down := _door("stats:down")
+	assert_true(down.size.y > 0.0, "the live bar has no stats-down door")
+	var before: int = game.hud.stats_scroll
+	_tap(down)
+	assert_eq(game.hud.stats_scroll, before + 1, "a tap on the down rail did not step the rows")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	_tap(_door("stats:up"))
+	assert_eq(game.hud.stats_scroll, before, "a tap on the up rail did not step back")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	var open: bool = game.hud.card.stats_open
+	_tap(_door("card:stats"))
+	assert_ne(game.hud.card.stats_open, open, "a tap on the card did not fold its match line")
+	game.hud.queue_redraw()
+	await get_tree().process_frame
+	_tap(_door("card:stats"))
+	assert_eq(game.hud.card.stats_open, open, "a second tap did not unfold the match line")
+	Prefs.save_player_stats(true)
+
+
 func test_the_encyclopedia_swallows_input_while_it_is_open() -> void:
 	game.wiki_host.open_page(WikiModel.LEAGUE, "")
 	assert_true(game.wiki_host.is_open(), "the league page did not open")

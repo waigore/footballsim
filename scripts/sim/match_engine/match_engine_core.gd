@@ -90,7 +90,8 @@ class Player:
 
 	var stats := {
 		"passes": 0, "passes_ok": 0, "shots": 0, "on_target": 0, "goals": 0,
-		"assists": 0, "tackles": 0, "interceptions": 0, "fouls": 0, "saves": 0,
+		"assists": 0, "tackles": 0, "interceptions": 0, "dispossessions": 0,
+		"fouls": 0, "saves": 0,
 		"touches": 0, "distance": 0.0, "rating": 6.0, "offsides": 0,
 	}
 	var involvements := []

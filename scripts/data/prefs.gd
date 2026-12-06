@@ -152,6 +152,30 @@ static func save_attrs(mode: String, path: String = PATH) -> bool:
 	return cfg.save(path) == OK
 
 
+const KEY_PLAYER_STATS := "player_stats_open"
+
+static var _stats_cache := -1
+
+static func load_player_stats(touch: bool = false, path: String = PATH) -> bool:
+	if path == PATH and _stats_cache != -1:
+		return _stats_cache == 1
+	var fallback: bool = not touch
+	var raw = _read(path).get_value(SECTION_UI, KEY_PLAYER_STATS, fallback)
+	if typeof(raw) != TYPE_BOOL:
+		return fallback
+	var open := bool(raw)
+	if path == PATH:
+		_stats_cache = 1 if open else 0
+	return open
+
+static func save_player_stats(open: bool, path: String = PATH) -> bool:
+	var cfg := _read(path)
+	cfg.set_value(SECTION_UI, KEY_PLAYER_STATS, bool(open))
+	if path == PATH:
+		_stats_cache = 1 if open else 0
+	return cfg.save(path) == OK
+
+
 static func _read(path: String) -> ConfigFile:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
