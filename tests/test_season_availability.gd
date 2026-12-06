@@ -18,7 +18,8 @@ func before_all() -> void:
 func after_all() -> void:
 	if season != null:
 		season.close()
-	_clean()
+	TestScratch.release(SAVE_DIR)
+	TestScratch.release(CACHE_DIR)
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
