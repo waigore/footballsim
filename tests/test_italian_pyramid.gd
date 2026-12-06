@@ -203,7 +203,7 @@ func test_the_bands_read_each_italian_tier() -> void:
 	assert_eq(LeagueTableChrome.labels_for(["promotion", "playoff", "playout", "relegation"], true),
 		["UP", "PLO", "PLY", "REL"], "the phone legend captions are wrong")
 	assert_eq(LeagueTableChrome.bands_for(LeagueRules.template("BL")),
-		["ucl", "uel", "uecl", "relegation"], "the Bundesliga legend changed")
+		["ucl", "uel", "uecl", "barrage", "relegation"], "the Bundesliga legend changed")
 
 
 func test_the_pair_builds_two_full_calendars() -> void:

@@ -41,7 +41,8 @@ static func clubs_in(competition_id: String) -> int:
 static func _league_breaches() -> Array:
 	var found: Array = []
 	for cid in active_leagues():
-		var want := int(LeagueRules.read(str(cid)).get("clubs", 0))
+		var rules := LeagueRules.read(str(cid))
+		var want := int(rules.get("clubs", 0)) * maxi(int(rules.get("groups", 1)), 1)
 		if want <= 0:
 			continue
 		var have := clubs_in(str(cid))
@@ -101,18 +102,71 @@ static func _balance_breaches() -> Array:
 	for pair in LeagueTiers.pairs(active_leagues()):
 		var top := str((pair as Array)[0])
 		var bottom := str((pair as Array)[1])
+		if _is_spain_pair(top, bottom):
+			continue
 		var lower := LeagueRules.read(bottom)
 		if str(lower.get("playoff_format", "")) == "":
 			continue
-		var down := int(LeagueRules.read(top).get("relegation_places", 0))
+		var top_rules := LeagueRules.read(top)
+		var down := int(top_rules.get("relegation_places", 0)) \
+			* maxi(int(top_rules.get("groups", 1)), 1)
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower):
 			found.append_array(_conditional_balance(top, bottom, lower, down))
 			continue
-		var up := int(lower.get("promotion_places", 0)) + 1
+		var up := (int(lower.get("promotion_places", 0)) + 1) \
+			* maxi(int(lower.get("groups", 1)), 1)
 		if up != down:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_BALANCE,
 				"%s promotes %d but %s relegates %d" % [bottom, up, top, down]))
 	found.append_array(_period_breaches())
+	found.append_array(_spain_breaches())
+	found.append_array(_filial_breaches())
+	return found
+
+
+static func _is_spain_pair(top: String, bottom: String) -> bool:
+	return (top == "LL2" and bottom == "LL3") or (top == "LL3" and bottom == "LL4")
+
+
+static func _spain_breaches() -> Array:
+	var found: Array = []
+	var actives := active_leagues()
+	for pair in [[ "LL2", "LL3" ], [ "LL3", "LL4" ]]:
+		var top := str(pair[0])
+		var bottom := str(pair[1])
+		if not actives.has(top) or not actives.has(bottom):
+			continue
+		var top_rules := LeagueRules.read(top)
+		var down := int(top_rules.get("relegation_places", 0)) \
+			* maxi(int(top_rules.get("groups", 1)), 1)
+		var lower := LeagueRules.read(bottom)
+		var up := (int(lower.get("promotion_places", 0)) + 1) \
+			* maxi(int(lower.get("groups", 1)), 1)
+		if str(lower.get("playoff_format", "")) in [
+				LeagueSpainLadder.PRIMERA, LeagueSpainLadder.SEGUNDA]:
+			if up != down:
+				found.append(SeasonGeometryConstraints.breach(
+					SeasonGeometryConstraints.ID_SPAIN,
+					"%s promotes %d but %s relegates %d" % [bottom, up, top, down]))
+	return found
+
+
+static func _filial_breaches() -> Array:
+	var found: Array = []
+	var actives := active_leagues()
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '';", []):
+		var filial := str(row["id"])
+		var tier := str(row["competition_id"])
+		if not actives.has(tier):
+			continue
+		var senior := PLRepository.shared().club(str(row["reserve_of"]))
+		if senior.is_empty():
+			continue
+		if str(senior.get("competition_id", "")) == tier:
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_FILIAL,
+				"%s shares %s with its senior %s" % [filial, tier, str(row["reserve_of"])]))
 	return found
 
 

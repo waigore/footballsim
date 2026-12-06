@@ -190,6 +190,51 @@
       "scope": "restart"
     },
     {
+      "name": "keeper_caught_outside_his_box",
+      "expected": ["C-PHASE-27"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_hands_outside_box"}
+    },
+    {
+      "name": "keeper_caught_a_back_pass",
+      "expected": ["C-PHASE-28"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_back_pass_save"}
+    },
+    {
+      "name": "keeper_caught_a_throw_in",
+      "expected": ["C-PHASE-28"],
+      "scope": "claim"
+    },
+    {
+      "name": "keeper_re_handled_his_release",
+      "expected": ["C-PHASE-29"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_rehandle_save"}
+    },
+    {
+      "name": "keeper_held_past_eight_seconds",
+      "expected": ["C-PHASE-30"],
+      "scope": "eight",
+      "alloy": {"broken": "keeper_eight_no_corner"}
+    },
+    {
+      "name": "keeper_ai_elected_a_banned_claim",
+      "expected": ["C-PHASE-31"],
+      "scope": "decide"
+    },
+    {
+      "name": "keeper_held_ball_stripped",
+      "expected": ["C-PHASE-32"],
+      "scope": "hold",
+      "alloy": {"broken": "keeper_hold_stripped"}
+    },
+    {
+      "name": "keeper_short_kick_without_gates",
+      "expected": ["C-PHASE-33"],
+      "scope": "release"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

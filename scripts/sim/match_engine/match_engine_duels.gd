@@ -32,6 +32,7 @@ func _header(p) -> void:
 	p.jump_t = 0.45
 	p.cooldown = 0.7
 	_note_touch(p)
+	_note_play(p, "header")
 	ball.shot_team = -1
 	ball.assist_id = -1
 	ball.planned_goal = false

@@ -41,6 +41,8 @@ static func zone_color(band: String) -> Color:
 		return Color(0.45, 0.85, 0.55)
 	if band == "playoff":
 		return Color(0.93, 0.68, 0.34)
+	if band == "barrage":
+		return Color(0.90, 0.55, 0.32)
 	if band == "playout":
 		return Color(0.86, 0.50, 0.36)
 	if band == "relegation":

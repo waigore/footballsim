@@ -183,6 +183,7 @@ func table(competition_id: String = "") -> Array:
 		rows = PLDatabase.rows(
 			sql + " WHERE t.competition_id = ? ORDER BY " + _order(competition_id) + ";",
 			[competition_id])
+	var grouped := competition_id != "" and _grouped(competition_id)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -191,7 +192,48 @@ func table(competition_id: String = "") -> Array:
 		last = comp
 		rows[i]["position"] = place
 		rows[i]["filial"] = str(rows[i].get("club_reserve_of", "")) != ""
+	if grouped:
+		rows = _regroup(competition_id, rows)
 	return rows
+
+
+func _grouped(competition_id: String) -> bool:
+	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _regroup(competition_id: String, rows: Array) -> Array:
+	var by_club := {}
+	for row in rows:
+		by_club[str((row as Dictionary)["club_id"])] = row
+	var out: Array = []
+	var groups := LeagueGroups.groups_of(competition_id)
+	for group_id in groups:
+		var group_rows: Array = []
+		for club_id in LeagueGroups.members(competition_id, str(group_id)):
+			if by_club.has(club_id):
+				group_rows.append(by_club[club_id])
+		group_rows.sort_custom(_place_order(competition_id))
+		for i in range(group_rows.size()):
+			(group_rows[i] as Dictionary)["position"] = i + 1
+			(group_rows[i] as Dictionary)["group"] = str(group_id)
+		out.append_array(group_rows)
+	return out
+
+
+static func _place_order(competition_id: String) -> Callable:
+	var wins := wins_before_gd(competition_id)
+	return func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["points"]) != int(b["points"]):
+			return int(a["points"]) > int(b["points"])
+		if wins and int(a["won"]) != int(b["won"]):
+			return int(a["won"]) > int(b["won"])
+		var gd_a := int(a["gf"]) - int(a["ga"])
+		var gd_b := int(b["gf"]) - int(b["ga"])
+		if gd_a != gd_b:
+			return gd_a > gd_b
+		if int(a["gf"]) != int(b["gf"]):
+			return int(a["gf"]) > int(b["gf"])
+		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
 
 
 static func _order(competition_id: String) -> String:

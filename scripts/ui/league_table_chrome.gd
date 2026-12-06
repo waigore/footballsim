@@ -19,6 +19,8 @@ static func bands_for(rules: Dictionary) -> Array:
 				out.append(str(band))
 		if int(rules.get("europe_playoff_places", 0)) > 0:
 			out.append("europe_playoff")
+		if int(rules.get("relegation_playoff_places", 0)) > 0:
+			out.append("barrage")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
 	out.append("relegation")
@@ -42,6 +44,8 @@ static func labels_for(bands: Array, short: bool) -> Array:
 			label = "PLO"
 		elif str(band) == "playout":
 			label = "PLY" if short else "PLAY-OUT"
+		elif str(band) == "barrage":
+			label = "BARR" if short else "BARRAGE"
 		elif str(band) == "relegation":
 			label = "REL" if short else "RELEGATION"
 		out.append(label)
