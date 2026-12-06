@@ -15,6 +15,30 @@ func after_all() -> void:
 	PLRepository.shared().invalidate()
 
 
+func _marks(ids: Array) -> String:
+	var out: Array = []
+	for _i in range(ids.size()):
+		out.append("?")
+	return ",".join(out)
+
+
+func _aggression_bars(ids: Array) -> Array:
+	return PLDatabase.rows(
+		"SELECT id, COALESCE(style_aggression, 0.5) AS bar FROM club WHERE id IN (%s);"
+		% _marks(ids), ids)
+
+
+func _keeper_kicking_bars(ids: Array) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT p.club_id AS club_id, p.gk_kic AS kic FROM player p "
+			+ "WHERE p.role = 'GK' AND p.squad <> 'bench' AND p.gk_kic IS NOT NULL "
+			+ "AND p.club_id IN (%s) ORDER BY p.ord;" % _marks(ids), ids):
+		var club_id := str(row["club_id"])
+		if not out.has(club_id):
+			out[club_id] = float(row["kic"])
+	return out
+
 
 func _duel(level: float, trials: int, seed_in: int = 4242) -> Dictionary:
 	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
@@ -62,13 +86,13 @@ func _duel(level: float, trials: int, seed_in: int = 4242) -> Dictionary:
 
 
 func test_the_seed_ships_a_per_club_aggression_bar() -> void:
+	var ids := TeamData.team_ids()
+	var rows := _aggression_bars(ids)
+	assert_eq(rows.size(), ids.size(), "a club ships no aggression bar")
 	var seen := {}
-	for id in TeamData.team_ids():
-		var data := TeamData.get_team(id)
-		var style: Dictionary = data.get("style", {})
-		assert_true(style.has("aggression"), "%s ships no aggression bar" % id)
-		var bar := float(style["aggression"])
-		assert_true(bar >= 0.0 and bar <= 1.0, "%s has an aggression bar outside 0..1 (%.2f)" % [id, bar])
+	for row in rows:
+		var bar := float(row["bar"])
+		assert_true(bar >= 0.0 and bar <= 1.0, "%s has an aggression bar outside 0..1 (%.2f)" % [row["id"], bar])
 		seen[bar] = true
 	assert_gt(seen.size(), 1, "every club ships the same aggression, so the bar cannot be a style")
 
@@ -141,16 +165,12 @@ func _staged(level, seed_in: int = 4242) -> Dictionary:
 
 func test_the_seed_ships_a_per_keeper_kicking_bar() -> void:
 	var seen := {}
+	var ids := TeamData.team_ids()
+	var bars := _keeper_kicking_bars(ids)
 	var n := 0
-	for id in TeamData.team_ids():
-		var data := TeamData.get_team(id)
-		var gk: Dictionary = {}
-		for p in data.get("starters", []):
-			if str(p.get("role", "")) == "GK":
-				gk = p.get("gk", {})
-				break
-		assert_true(gk.has("kic"), "%s ships a keeper with no KICKING bar" % id)
-		var bar := float(gk.get("kic", 0))
+	for id in ids:
+		assert_true(bars.has(id), "%s ships a keeper with no KICKING bar" % id)
+		var bar := float(bars[id])
 		assert_true(bar > 0.0 and bar <= 100.0, "%s has a KICKING bar outside 1..100 (%.0f)" % [id, bar])
 		seen[bar] = true
 		n += 1
