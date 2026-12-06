@@ -109,7 +109,6 @@ static func close() -> void:
 		_db.close_db()
 	_db = null
 	_open_path = ""
-	_version = -1
 	forget_tables()
 
 
@@ -176,7 +175,6 @@ static func transaction(sql: String) -> bool:
 static func reset() -> void:
 	close()
 	_depth = 0
-	_version = -1
 
 static func current_path() -> String:
 	return _open_path
