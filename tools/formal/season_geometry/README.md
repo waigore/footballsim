@@ -14,12 +14,15 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-03 | `ge03`, `C_GEOM_03` |
 | C-GEOM-04 | `ge04`, `C_GEOM_04` |
 | C-GEOM-05 | `ge05`, `C_GEOM_05` |
+| C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
-European memberships), `Round` and `Link` (a pyramid pair with its promotes and
-relegates sets). Raise a bound only when a predicate needs it, and record the
-reason here.
+European memberships), `Round`, `Link` (a pyramid pair with its promotes and
+relegates sets) and `SpainLink` (a `Link` for the Spanish cascade; it inherits
+`Link`, so the C-GEOM-04 fact already covers it and `ge09` restates the
+equal-size pair for C-GEOM-09). Raise a bound only when a predicate needs it,
+and record the reason here.
 
 ## Broken variants
 

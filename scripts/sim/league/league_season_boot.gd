@@ -75,6 +75,8 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
 	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
+	if LeagueGroups.grouped(rules) and mode != "real":
+		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
 	return FixtureCalendar.build(mode, rules, seed, competition_id)
 
 
@@ -107,9 +109,25 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 static func _install(ctx: Dictionary, index: int) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var entry: Dictionary = (ctx["built"] as Array)[index]
-	if not season.record.fixtures.install(entry["fixtures"], str(entry["competition_id"]), false):
+	var competition_id := str(entry["competition_id"])
+	if not season.record.fixtures.install(entry["fixtures"], competition_id, false):
 		return _fail(ctx, "the fixtures could not be installed")
+	var rules: Dictionary = (ctx["rules_map"] as Dictionary).get(competition_id, {})
+	if LeagueGroups.grouped(rules):
+		var groups: Array = LeagueGroups.build(competition_id, rules,
+			int(ctx["seed"]) + index * 97)["groups"]
+		_write_groups(competition_id, groups)
 	return {"ok": true}
+
+
+static func _write_groups(competition_id: String, groups: Array) -> void:
+	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = ?;", [competition_id])
+	for g in range(groups.size()):
+		var letter := char(65 + (g % 26))
+		for club in (groups[g] as Array):
+			PLDatabase.execute(
+				"INSERT OR REPLACE INTO group_member (competition_id, group_id, club_id) "
+				+ "VALUES (?, ?, ?);", [competition_id, letter, str(club)])
 
 
 static func _clock(ctx: Dictionary) -> Dictionary:

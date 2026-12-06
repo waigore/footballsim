@@ -25,10 +25,28 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		LeagueDirectSwap.apply(season, payload["direct_swap"])
 	if payload.has("promotion"):
 		LeaguePromotion.apply(season, payload["promotion"])
+	if payload.has("permanence"):
+		_apply_permanence(season, payload["permanence"])
+	var dropped := LeagueSpainPyramid.auto_drop(season)
+	if not dropped.is_empty():
+		payload["auto_drop"] = dropped
 	BanScope.rescope_leagues_all()
 	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
 	ConstraintOracles.after("settle", {})
 	return payload
+
+
+static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> void:
+	for club_id in permanence.get("relegated", []):
+		var club := str(club_id)
+		if club == "":
+			continue
+		if LeaguePyramid.competition_of(club) != "LL4":
+			continue
+		var below := LeagueTiers.below("LL4")
+		if below == "":
+			continue
+		LeaguePyramid.move_club(club, below)
 
 
 static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
@@ -94,6 +112,21 @@ static func build(season: LeagueSeason) -> Dictionary:
 		var pyramid := LeaguePyramid.movers(season, brackets)
 		if not pyramid.is_empty():
 			payload["pyramid"] = pyramid
+	var spain := LeagueSpainPyramid.links(season, season.save.actives)
+	if not spain.is_empty():
+		var merged: Variant = payload.get("pyramid", {})
+		var links: Array = []
+		if merged is Dictionary and not (merged as Dictionary).is_empty():
+			links = ((merged as Dictionary).get("links", []) as Array).duplicate()
+		links.append_array(spain)
+		payload["pyramid"] = {"links": links, "applied": false}
+		payload["pyramid"]["spain"] = true
+	var permanence := {}
+	if season.save.actives.has("LL4"):
+		permanence = LeagueSpainLadder.permanence_build(season, "LL4",
+			season.save.rules_for("LL4"))
+	if not permanence.is_empty():
+		payload["permanence"] = permanence
 	var euro_playoff := _dutch_europe_playoff(season)
 	if not euro_playoff.is_empty():
 		payload["europe_playoff"] = euro_playoff

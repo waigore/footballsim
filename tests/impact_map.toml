@@ -59,6 +59,24 @@ suites = [
   "test_uefa_live_access.gd",
 ]
 
+# Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
+# ladder and pyramid swap share the tier graph, the group sim and the seed the
+# spanish suites own. A narrow set like `french`, so an edit here does not ride
+# the 44-suite league group (which carries test_season_rollover, over four
+# minutes on its own).
+[domains.spain_lower]
+suites = [
+  "test_spanish_lower.gd",
+  "test_spanish_pyramid.gd",
+  "test_season_geometry_constraints.gd",
+  "test_season_geometry_fuzz.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_pl_seed.gd",
+  "test_multi_league.gd",
+  "test_league_table_chrome.gd",
+]
+
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
 # edit touches — every country's pyramid suite, the rollover, the rules and the
 # seed — without the pre-match, market and single-match suites in the group.
@@ -66,6 +84,7 @@ suites = [
 suites = [
   "test_english_pyramid.gd",
   "test_spanish_pyramid.gd",
+  "test_spanish_lower.gd",
   "test_italian_pyramid.gd",
   "test_dutch_pyramid.gd",
   "test_french_pyramid.gd",
@@ -1526,6 +1545,58 @@ suites = [
   "test_wiki_screen.gd",
 ]
 
+# Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
+# boot, standings, table and rules paths. First-match peel them onto spain_lower
+# ahead of french / dutch / south_america / season_clock / table_ui / save
+# catch-alls so the 26-suite tip selection fits the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_spain_*.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "spain_lower"
+
 # Babysit #1242 / #1232: France Ligue 1/2 + cups touch shared ladder, cup,
 # Europe, wiki and seed paths. First-match peel them onto french ahead of
 # dutch / south_america / wiki / hub_filter / market_permit / season_clock /
@@ -1562,6 +1633,34 @@ domain = "french"
 match = "scripts/sim/league/league_pyramid.gd*"
 domain = "french"
 
+# Spain's tiers 3-4 modules (#1227): group fixtures/tables, the cross-group
+# ladders and the filial pyramid. A narrow spain_lower domain keeps these off
+# the 44-suite league group so tier-1 holds its five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_spain_ladder.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_spain_pyramid.gd*"
+domain = "spain_lower"
+
+# The group-aware season settle rides spain_lower too (#1229), ahead of the
+# season_settle south_america wildcard, so the three SA suites stay out of
+# the tier-1 selection and the five-minute wall holds. The group-aware
+# standings ride it as well (#1229) — the spanish suites read the group
+# tables — so the save-domain trio stays off the selection.
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "spain_lower"
+
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
 domain = "french"
@@ -1591,8 +1690,8 @@ match = "data/nationalities.json"
 domain = "french"
 
 [[rules]]
-match = "tools/pl_snapshot.py"
-domain = "french"
+ match = "tools/pl_snapshot.py"
+ domain = "french"
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
@@ -6146,7 +6245,13 @@ domain = "league"
 # filial block and swap, pinned against the shipped seed.
 [[rules]]
 match = "tests/test_spanish_pyramid.gd*"
-domain = "league"
+domain = "spain_lower"
+
+# Spain's tiers 3-4 (#1227/#1229/#1230): the four-tier chain, group tables,
+# cross-group ladders, permanence play-out and filial law.
+[[rules]]
+match = "tests/test_spanish_lower.gd*"
+domain = "spain_lower"
 
 # ------------------------------------------------------------- project ---
 
