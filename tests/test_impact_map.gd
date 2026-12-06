@@ -22,15 +22,13 @@ func _lines(text: String) -> Array:
 	return out
 
 
-func test_pl_db_write_stamp_rides_search_not_the_whole_tree() -> void:
+func test_pl_db_close_reset_rides_save_not_the_whole_tree() -> void:
 	var suites := _lines(_selection("scripts/data/pl_db.gd"))
-	assert_true(suites.has("tests/test_entity_search.gd"),
-		"a PLDatabase write-stamp edit lost the search suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_league_search.gd"),
-		"a PLDatabase write-stamp edit lost the league search suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 10,
-		"a PLDatabase edit expanded to %d suites; write_stamp invalidates search, "
-		% suites.size() + "so it rides search instead of the whole data tree")
+	assert_true(suites.has("tests/test_league_save.gd"),
+		"a PLDatabase close/reset edit lost the save suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 4,
+		"a PLDatabase edit expanded to %d suites; close/reset memo rides save "
+		% suites.size() + "instead of search or the whole data tree")
 
 
 func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
