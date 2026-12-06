@@ -1091,6 +1091,8 @@ func test_the_adapter_answers_density_and_touch_on_this_runner() -> void:
 	assert_eq(typeof(DisplayCaps.is_mobile()), TYPE_BOOL, "mobile is not a bool")
 	assert_eq(DisplayCaps.touch(), DisplayCaps.is_mobile() or DisplayCaps.touchscreen(),
 		"touch is not the union of mobile and touchscreen")
+	assert_eq(DisplayCaps.primary_shortcut("K"), "⌘K" if OS.get_name() == "macOS" else "CTRL K",
+		"the shortcut does not name this host's modifier")
 	assert_eq(DisplayCaps.window_size(), Vector2(DisplayServer.window_get_size()),
 		"the adapter changed the window size")
 	assert_eq(DisplayCaps.screen_size(), DisplayServer.screen_get_size(),
