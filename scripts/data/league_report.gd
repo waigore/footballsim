@@ -123,8 +123,7 @@ func add_player_lines(rows: Array) -> void:
 		if player_id == "" or club_id == "":
 			continue
 		if not comp_of.has(club_id):
-			var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-			comp_of[club_id] = str(club.get("competition_id", ""))
+			comp_of[club_id] = PLRepository.competition_of(club_id)
 		var line: Dictionary = row.get("line", {})
 		var competition_id := str(row.get("competition_id", ""))
 		if competition_id == "":

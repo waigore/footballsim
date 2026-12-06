@@ -23,7 +23,20 @@
       "name": "press_swarm",
       "expected": ["C-SHAPE-02"],
       "scope": "shape",
-      "overrides": {"kind": "press", "near": 3, "held": 25.0, "ball_depth": 60.0}
+      "overrides": {"kind": "press", "near": 3, "budget": 2, "held": 25.0, "ball_depth": 60.0}
+    },
+    {
+      "name": "press_over_budget",
+      "expected": ["C-SHAPE-02"],
+      "scope": "shape",
+      "overrides": {"kind": "press", "near": 2, "budget": 1, "held": 25.0, "ball_depth": 55.0}
+    },
+    {
+      "name": "press_within_budget",
+      "expected": ["C-SHAPE-02"],
+      "scope": "shape",
+      "miss": true,
+      "overrides": {"kind": "press", "near": 2, "budget": 2, "held": 25.0, "ball_depth": 55.0}
     },
     {
       "name": "cover_at_the_feet",
@@ -36,6 +49,13 @@
       "expected": ["C-SHAPE-03"],
       "scope": "shape",
       "overrides": {"kind": "cover", "behind": 8.0, "lateral": 6.0, "ball_depth": 60.0}
+    },
+    {
+      "name": "cover_shades_an_outlet",
+      "expected": ["C-SHAPE-03"],
+      "scope": "shape",
+      "miss": true,
+      "overrides": {"kind": "cover", "behind": 8.0, "lateral": 6.0, "shading": true, "ball_depth": 72.0}
     },
     {
       "name": "back_line_wedge",

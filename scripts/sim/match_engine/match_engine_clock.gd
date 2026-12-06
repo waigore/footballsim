@@ -85,6 +85,8 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	kickoff_team = kicking_team
 	possession_team = kicking_team
 	possession_loose = false
+	out_of_play = false
+	out_state = {}
 	ball.pos = CENTER
 	ball.vel = Vector2.ZERO
 	ball.z = 0.0
@@ -187,12 +189,16 @@ func tick() -> void:
 	if not directed or clip_ai:
 		brain.update(DT)
 		MatchShapeConstraints.audit(self, "shape")
+		MatchMovementConstraints.audit(self, "open")
 	_move_players(DT)
 	_ball_physics(DT)
 	_ball_interactions(DT)
 	_check_rules()
-	_check_offside_involvement()
-	_update_possession(DT)
+	if out_of_play:
+		_update_out(DT)
+	else:
+		_check_offside_involvement()
+		_update_possession(DT)
 	_update_trails(DT)
 	if not directed:
 		_tick_substitutions()

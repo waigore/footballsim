@@ -4,8 +4,8 @@ extends Panel
 const KYLE := 20.0
 const LINE_H := ResultEventLine.MARK_BOX
 const EDGE := 8.0
-const NAME_SIZE := 13
-const SCORE_SIZE := 13
+const NAME_SIZE := LeagueReportCompact.NAME_SIZE
+const SCORE_SIZE := LeagueReportCompact.NAME_SIZE
 const COMMENT_SIZE := 10
 const COMMENT_TOP := 26.0
 
@@ -14,6 +14,7 @@ var kind := "result"
 var home_club := ""
 var away_club := ""
 var _lead := 0.0
+var _trail := 0.0
 
 var _kick: Label = null
 var _score: Label = null
@@ -70,23 +71,23 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	_kick.add_theme_color_override("font_color", UiTheme.color(LeaguePlanRows.status_ink(fixture)))
 	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
 		InterestNames.width(bold, _kick.text, 10) + 2.0)
-	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
+	var name_px := LeagueReportCompact.name_px()
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	var home := _head(0)
 	var away := _head(1)
 	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE,
 		float(place["home_w"]))
 	away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), bold, NAME_SIZE,
 		float(place["away_w"]))
-	ResultLabels.place(home, Vector2(float(place["home_x"]), 15.0), NAME_SIZE,
+	ResultLabels.place(home, Vector2(float(place["home_x"]), 15.0), name_px,
 		float(place["home_w"]))
-	var away_w: float = InterestNames.width(bold, away.text, NAME_SIZE)
-	ResultLabels.place(away, Vector2(float(place["away_r"]) - away_w, 15.0), NAME_SIZE,
-		away_w + 2.0)
+	ResultLabels.place_right(away, Vector2(float(place["away_r"]), 15.0), name_px)
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0))]
-	var score_w: float = InterestNames.width(bold, _score.text, SCORE_SIZE)
+	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		name_px).x
 	ResultLabels.place(_score, Vector2(float(place["score_x"]) - score_w * 0.5, 16.0),
-		SCORE_SIZE, score_w + 4.0)
+		name_px, score_w + 4.0)
 	_layout_events(events, rooms)
 	settle()
 
@@ -112,24 +113,26 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
 		InterestNames.width(med, kick, 10) + 2.0)
-	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	_home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), med,
 		ResultLabels.SMALL_SIZE, float(place["home_w"]))
 	ResultLabels.place(_home, Vector2(float(place["home_x"]), 15.0), ResultLabels.SMALL_SIZE,
 		float(place["home_w"]))
-	var versus: float = InterestNames.width(med, "v", 10)
+	var versus: float = med.get_string_size("v", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	ResultLabels.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, 15.0), 10,
 		versus + 2.0)
 	_away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), med,
 		ResultLabels.SMALL_SIZE, float(place["away_w"]))
-	var away_w: float = InterestNames.width(med, _away.text, ResultLabels.SMALL_SIZE)
-	ResultLabels.place(_away, Vector2(float(place["away_r"]) - away_w, 15.0),
-		ResultLabels.SMALL_SIZE, away_w + 2.0)
+	ResultLabels.place_right(_away, Vector2(float(place["away_r"]), 15.0), ResultLabels.SMALL_SIZE)
 	settle()
 
 
 func set_lead(lead: float) -> void:
 	_lead = lead
+
+
+func set_trail(trail: float) -> void:
+	_trail = trail
 
 
 func set_commentary(text: String, baseline: Vector2) -> void:
@@ -181,7 +184,7 @@ func _shown(side: String, pool: Array) -> Array:
 func _layout_events(events: Array, _rooms: Array) -> void:
 	var used := {"home": 0, "away": 0}
 	var shown := 0
-	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, 0.0)
+	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	var columns := {
 		"home": {"x": float(place["home_x"]), "w": float(place["home_w"])},
 		"away": {"x": float(place["away_r"]) - float(place["away_w"]),

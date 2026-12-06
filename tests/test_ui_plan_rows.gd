@@ -59,6 +59,12 @@ func _open(vp: Vector2, plan: Array, touch: bool = false) -> Array:
 	return items
 
 
+func _glyph_right(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	var px: int = label.get_theme_font_size("font_size")
+	return label.position.x + font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
 func test_a_fixture_row_shows_a_card_per_pending_game() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, [_fixture(1), _fixture(2)])
@@ -315,7 +321,7 @@ func test_a_played_hub_row_is_a_compact_score_line() -> void:
 	var cells := _cells(items)
 	assert_eq(cells.size(), 1, "the played fixture lost its hub row")
 	assert_true(bool(cells[0].get("compact", false)), "a played hub row still asks for event columns")
-	assert_eq((cells[0]["rect"] as Rect2).size.y, LeagueReportCompact.COMPACT_H,
+	assert_eq((cells[0]["rect"] as Rect2).size.y, LeagueReportCompact.row_h(false),
 		"a played hub row is taller than one score line")
 	strip.position = Vector2.ZERO
 	strip.size = DESKTOP
@@ -383,15 +389,33 @@ func test_a_competition_head_restarts_the_hub_grid() -> void:
 func test_pending_rows_share_one_home_and_away_edge() -> void:
 	var long_home := _fixture(1)
 	long_home["home_name"] = "Wolverhampton Wanderers"
-	var plan: Array = [long_home, _fixture(2)]
+	long_home["away_name"] = "Žilina"
+	var long_away := _fixture(2)
+	long_away["away_name"] = "Universitatea Cluj"
+	var plan: Array = [long_home, long_away]
 	_open(DESKTOP, plan)
 	var first := strip._rows[0] as PlanRow
 	var second := strip._rows[1] as PlanRow
 	assert_almost_eq(first._home.position.x, second._home.position.x, 0.01,
 		"the pending home names do not share an edge")
-	assert_almost_eq(first._away.position.x + first._away.size.x,
-		second._away.position.x + second._away.size.x, 0.01,
-		"the pending away names do not share a right edge")
+	var first_r := _glyph_right(first._away)
+	var second_r := _glyph_right(second._away)
+	assert_almost_eq(first_r, second_r, 0.01,
+		"the pending away names do not share a painted right edge")
+	assert_almost_eq(first_r, float(first.bands()["away_r"]), 0.01,
+		"the away glyphs do not end on the shared away band")
+
+
+func test_fixture_and_result_cards_share_frame_bands() -> void:
+	var cell := Rect2(24.0, 100.0, 700.0, LeagueReportCompact.COMPACT_H)
+	var plan_bands := LeaguePlanRows.band(cell)
+	var result_bands := LeagueReportSheet.compact_bands(cell)
+	assert_almost_eq(float(plan_bands["home_x"]), float(result_bands["home_x"]), 0.01,
+		"fixtures and results home bands drifted apart")
+	assert_almost_eq(float(plan_bands["away_r"]), float(result_bands["away_r"]), 0.01,
+		"fixtures and results away bands drifted apart")
+	assert_almost_eq(float(plan_bands["score_x"]), float(result_bands["score_x"]), 0.01,
+		"fixtures and results midlines drifted apart")
 
 
 func test_a_pending_row_puts_the_v_on_the_row_midline() -> void:
@@ -458,7 +482,7 @@ func test_the_away_band_reserves_the_toggle_chip() -> void:
 		if str(item.get("kind", "")) == "chip":
 			chip = item["rect"]
 	assert_gt(chip.size.x, 0.0, "the pending row lost its toggle chip")
-	assert_lte(row._away.position.x + row._away.size.x - 2.0, row.position.x + chip.position.x,
+	assert_lte(_glyph_right(row._away), row.position.x + chip.position.x,
 		"the away name runs under the AUTO/WATCH chip")
 
 
@@ -596,7 +620,7 @@ func test_the_europe_tonight_gutter_matches_the_hub() -> void:
 	sheet.layout(DESKTOP, view)
 	var strip_eu: PlanRowStrip = sheet.body.strip
 	strip_eu.settle(sheet.layout(DESKTOP, view))
-	assert_almost_eq(strip_eu._lead, LeaguePlanRows.gutter(plan), 0.01,
+	assert_almost_eq(strip_eu._lead, LeaguePlanRows.list_lead(plan), 0.01,
 		"Europe Tonight sized its gutter apart from the shared helper")
 
 

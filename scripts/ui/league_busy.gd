@@ -5,10 +5,11 @@ extends RefCounted
 const CREATE := "create"
 const CONTINUE := "continue"
 const BACK := "back"
+const ADVANCE := "advance_date"
 
 
 static func gated(id: String) -> bool:
-	return id == CREATE or id == CONTINUE or id == BACK
+	return id == CREATE or id == CONTINUE or id == BACK or id == ADVANCE
 
 
 static func busy(screen: Object) -> bool:
@@ -57,6 +58,8 @@ static func loading(id: String, count: int = -1) -> String:
 			text = "%s CREATING" % mark
 		CONTINUE:
 			text = "%s CONTINUING" % mark
+		ADVANCE:
+			text = "%s ADVANCING" % mark
 		BACK:
 			text = "%s WAITING" % mark
 	if count >= 0:
@@ -71,6 +74,8 @@ static func mark(screen: Object, items: Array) -> void:
 	if door == "":
 		return
 	var count := int(screen.get("busy_done")) if screen.get("busy_job") != null else -1
+	if door == ADVANCE:
+		count = int(screen.get("advance_days"))
 	var text := loading(door, count)
 	for item in items:
 		if str(item.get("id", "")) != door:

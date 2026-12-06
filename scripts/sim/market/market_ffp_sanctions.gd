@@ -83,7 +83,7 @@ static func apply_all(save: LeagueSave) -> int:
 			"SELECT DISTINCT club_id FROM season_penalty WHERE season_index = ? "
 			+ "AND applied = 0 AND voided = 0 ORDER BY club_id;", [index]):
 		var club_id := str(row.get("club_id", ""))
-		var league := league_of(club_id)
+		var league := PLRepository.competition_of(club_id)
 		if league == "" or not MarketEligibility.is_domestic(league):
 			continue
 		applied += _apply_club(club_id, league, index)
@@ -130,7 +130,7 @@ static func settle(save: LeagueSave, date: String) -> Dictionary:
 				"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
 				[str(competition_id)]):
 			var club_id := str(row["id"])
-			var league := league_of(club_id)
+			var league := PLRepository.competition_of(club_id)
 			if MarketFFPMeasure.sanctioned(club_id, played) and league != "":
 				if book(club_id, league, points, MarketFFP.BREACH, date, target):
 					booked += 1
@@ -229,16 +229,13 @@ static func derived_state(club_id: String, season: int = -1) -> String:
 		else MarketFFP.COMPLIANT
 
 
+static func league_of(club_id: String) -> String:
+	return PLRepository.competition_of(club_id)
+
+
 static func stored_state(club_id: String) -> String:
 	return str(PLDatabase.row("SELECT ffp_state FROM club_finance WHERE club_id = ?;",
 		[club_id]).get("ffp_state", ""))
-
-
-static func league_of(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-		[club_id]).get("competition_id", ""))
 
 
 static func _token(state: String) -> String:

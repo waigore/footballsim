@@ -22,6 +22,11 @@ var _tab_label: Label = null
 var _icons := {}
 
 
+static func footer_hint(touch: bool) -> String:
+	return "LONG-PRESS A TEAM NAME TO MARK IT" if touch \
+		else "HOLD A TEAM NAME TO MARK IT"
+
+
 func _init() -> void:
 	name = "Drawer"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,7 +177,7 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 	_footer.visible = true
 	_footer.position = Vector2(rect.position.x + 22.0, vp.y - 30.0)
 	_footer.size = Vector2(rect.size.x - 44.0, 16.0)
-	_footer.text = "LONG-PRESS A TEAM NAME TO MARK IT"
+	_footer.text = footer_hint(panel.touch)
 
 	var list: Array = panel.items()
 	for i in range(list.size()):

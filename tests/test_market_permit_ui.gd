@@ -36,8 +36,7 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := MarketSandbox.open_cached(name, SEED, ["PL"], false, [], false,
-		"fixture_days", true)
+	var season := MarketSandbox.open_cached(name, SEED, ["PL"], false, [], false, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
 	opened.append(season)
 	return season
@@ -154,7 +153,7 @@ func test_the_deal_inspector_previews_the_permit() -> void:
 
 func test_the_zero_cap_block_names_its_words() -> void:
 	var season := MarketSandbox.open_cached("Permit UI Cap", SEED, ["PL", "BL"], false, [], false,
-		"fixture_days", true)
+		true)
 	assert_not_null(season, "the cap season was not created")
 	opened.append(season)
 	var bundesliga := str(PLDatabase.row(

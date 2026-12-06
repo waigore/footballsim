@@ -130,10 +130,10 @@ func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: Str
 	var col := UiChrome.C_DIM
 	if model.paused:
 		col = UiChrome.C_GOLD
+	elif is_over(phase):
+		col = UiChrome.C_DIM
 	elif model.skip_armed:
 		col = UiChrome.C_LIVE
-	elif model.over(phase):
-		col = UiChrome.C_DIM
 	elif model.mode != "full" and model.fast:
 		col = Color(0.55, 0.82, 0.86)
 	elif model.mode != "full":
@@ -154,10 +154,10 @@ static func is_over(phase: String) -> bool:
 static func state_label(model: HudMatchContext, speed_label: String, phase: String = "") -> String:
 	if model.paused:
 		return "PAUSED"
-	if model.skip_armed:
-		return skip_label(model.engine)
 	if is_over(phase):
 		return "FULL TIME  ·  MATCH OVER"
+	if model.skip_armed:
+		return skip_label(model.engine)
 	if model.mode != "full" and model.fast:
 		return "%s  ·  SIMMING 24x" % Prefs.mode_label(model.mode)
 	if model.mode != "full":

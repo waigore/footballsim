@@ -52,7 +52,7 @@ func test_the_amortisation_module_stays_on_its_own_suite() -> void:
 
 func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
-	assert_true(suites.has("tests/test_cup_settle.gd"),
+	assert_true(suites.has("tests/test_cup_season.gd"),
 		"a cup-settle edit lost its own suite: %s" % JSON.stringify(suites))
 	assert_true(suites.size() <= 10,
 		"a cup-settle edit expanded to %d suites; the cup path must stay off the league "
@@ -108,7 +108,7 @@ func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_wiki_model.gd"),
 		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_attr_view.gd"),
+	assert_true(suites.has("tests/test_attributes.gd"),
 		"a player-log edit lost the attribute-sheet suite: %s" % JSON.stringify(suites))
 	assert_true(suites.size() <= 6,
 		"a player-log edit expanded to %d suites; the log must stay on the player "
@@ -125,7 +125,7 @@ func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
 		"a settle edit lost the rules suite: %s" % JSON.stringify(settle))
 	assert_true(settle.has("tests/test_league_season.gd"),
 		"a settle edit lost the season suite: %s" % JSON.stringify(settle))
-	assert_true(settle.has("tests/test_cup_settle.gd"),
+	assert_true(settle.has("tests/test_cup_season.gd"),
 		"a settle edit lost the settle-harness suite: %s" % JSON.stringify(settle))
 	assert_true(settle.has("tests/test_goal_highlights.gd"),
 		"a settle edit lost the clip suite: %s" % JSON.stringify(settle))
@@ -137,7 +137,7 @@ func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
 	assert_false(settle.has("tests/test_ui_result_lines.gd"),
 		"a settle edit rode the floor reads: %s" % JSON.stringify(settle))
 	var sim := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
-	assert_true(sim.has("tests/test_cup_settle.gd"),
+	assert_true(sim.has("tests/test_cup_season.gd"),
 		"a season-sim settle edit lost the harness suite: %s" % JSON.stringify(sim))
 	assert_true(sim.size() <= 6,
 		"a season-sim settle edit expanded to %d suites; the sim must stay on the "

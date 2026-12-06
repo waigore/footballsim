@@ -46,8 +46,10 @@ func _header(p) -> void:
 		var ty: float = goal.y + side * minf(GOAL_W * 0.5 - 0.15, rng.randf_range(1.9, 3.2))
 		var wing: float = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.20))
 		var speed: float = rng.randf_range(14.0, 18.0)
-		var split := _shot_split(hxg, line_save_chance(gkk, 1 - p.team, ty, speed))
+		var priced_save := clampf(line_save_chance(gkk, 1 - p.team, ty, speed), 0.0, 1.0)
+		var split := _shot_split(hxg, priced_save)
 		var roll: float = rng.randf()
+		ball.shot_branch = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
 			ball.vel = (Vector2(goal.x, ty) - p.pos).normalized() * speed
 			ball.planned_goal = true
@@ -61,6 +63,9 @@ func _header(p) -> void:
 			ball.vel = (Vector2(goal.x, wing) - p.pos).normalized() * speed * 0.94
 		ball.vz = 0.4
 		ball.z = maxf(ball.z, 1.1)
+		ball.shot_time = clock
+		ball.shot_saved = false
+		ball.shot_save_p = priced_save
 		_emit("header", _narrate("header", {"player": p.name, "dist": to_goal.length(), "xg": hxg, "pressure": pressure_on(p)}), p.team, p)
 		_stats_shot(p, hxg, "header")
 		stats[p.team]["xg"] += hxg

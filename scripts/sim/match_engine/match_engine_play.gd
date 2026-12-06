@@ -1,6 +1,9 @@
 extends "res://scripts/sim/match_engine/match_engine_ball.gd"
 
 
+const EDGE_INSET := 0.32
+const GOAL_LINE_INSET := 1.2
+
 func _move_players(dt: float) -> void:
 	_rebuild_separation_grid()
 	for p: Player in players:
@@ -9,10 +12,17 @@ func _move_players(dt: float) -> void:
 		_tick_animation(p, dt)
 		_steer_player(p, dt)
 		_drain_stamina(p, dt)
-		p.pos.x = clampf(p.pos.x, -3.0, L + 3.0)
-		p.pos.y = clampf(p.pos.y, -3.0, W + 3.0)
+		_keep_on_the_pitch(p)
 		if p.has_ball and ball.owner_id != p.id:
 			p.has_ball = false
+
+func _keep_on_the_pitch(p: Player) -> void:
+	var side_inset: float = 1.4 if p.is_gk else EDGE_INSET
+	if out_of_play and not p.is_gk:
+		side_inset = -OUT_PLAYER_STEP
+	var end_inset: float = 1.4 if p.is_gk else -GOAL_LINE_INSET
+	p.pos.x = clampf(p.pos.x, end_inset, L - end_inset)
+	p.pos.y = clampf(p.pos.y, side_inset, W - side_inset)
 
 func _tick_animation(p: Player, dt: float) -> void:
 	_tick_timers(p, dt)
@@ -45,6 +55,9 @@ func _tick_celebration(p: Player, dt: float) -> void:
 		p.vel *= 0.82
 
 func _steer_player(p: Player, dt: float) -> void:
+	if out_of_play:
+		p.target = Vector2(clampf(p.target.x, 1.0, L - 1.0),
+			clampf(p.target.y, 0.5, W - 0.5))
 	var fat := 0.70 + 0.30 * p.stamina
 	var spd_cap := _run_speed_cap(p, fat)
 	var acc := _run_accel(p, fat)

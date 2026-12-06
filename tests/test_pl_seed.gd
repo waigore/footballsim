@@ -39,6 +39,17 @@ func test_a_seed_version_bump_flushes_the_cache() -> void:
 	assert_false(FileAccess.file_exists(stale), "an older cache copy survived")
 	assert_true(FileAccess.file_exists(path), "the current cache copy is missing")
 
+func test_competition_of_reads_the_seed() -> void:
+	var ids := PLRepository.shared().club_ids("PL")
+	assert_false(ids.is_empty(), "the Premier League ships no clubs")
+	for id in ids:
+		assert_eq(PLRepository.competition_of(str(id)), "PL",
+			"%s did not resolve to its league" % id)
+	assert_eq(PLRepository.competition_of(""), "", "an empty club id has no competition")
+	assert_eq(PLRepository.competition_of("NO_SUCH_CLUB"), "",
+		"an unknown club id has no competition")
+
+
 func test_repository_serves_the_engine_shape() -> void:
 	var ids := TeamData.team_ids("PL")
 	assert_eq(ids.size(), 20, "the Premier League should ship twenty clubs")

@@ -29,6 +29,7 @@ func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
 	screen.delete.clear()
 	LeagueReportActions.reset(screen)
+	LeagueHubFilters.reset(screen.state)
 
 
 	screen.nav.clear()

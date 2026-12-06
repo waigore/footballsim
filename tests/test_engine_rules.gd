@@ -43,6 +43,13 @@ func _park_keepers_off_the_line(eng) -> void:
 			p.cooldown = 0.0
 
 
+func _coast(eng) -> void:
+	var guard := 0
+	while eng.out_of_play and guard < 600:
+		eng._update_out(1.0 / 60.0)
+		guard += 1
+
+
 func test_ball_over_the_line_between_the_posts_is_a_goal() -> void:
 	var eng := _eng(41)
 	_park_keepers_off_the_line(eng)
@@ -72,6 +79,9 @@ func test_ball_over_the_line_outside_the_posts_earns_a_restart() -> void:
 	var before: int = eng.score[0] + eng.score[1]
 	eng._check_rules()
 	assert_eq(eng.score[0] + eng.score[1], before, "a ball wide of the posts was given as a goal")
+	assert_true(eng.out_of_play, "a ball out of play was not marked out")
+	assert_eq(eng.phase, "play", "the out did not coast before the restart")
+	_coast(eng)
 	assert_eq(eng.phase, "restart", "a ball out of play did not stop play")
 	assert_eq(str(eng.restart["type"]), "goal_kick", "a shot wide of the posts did not earn a goal kick")
 	assert_eq(int(eng.restart["team"]), 1, "the goal kick went to the wrong side")
@@ -85,6 +95,7 @@ func test_last_touch_by_the_defender_earns_a_corner() -> void:
 	eng.ball.last_touch_team = 1
 	eng.ball.last_touch_id = defender.id
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "corner", "a defender's last touch over his own line is not a corner")
 	assert_eq(int(eng.restart["team"]), 0, "the corner went to the wrong side")
 	assert_gte(int(eng.stats[0]["corners"]), 1, "the corner was not counted")
@@ -235,17 +246,20 @@ func test_ball_over_the_touchline_is_a_throw_in_for_the_other_side() -> void:
 	eng.ball.z = 0.1
 	eng.ball.last_touch_team = 0
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "throw_in", "a ball over the touchline is not a throw-in")
 	assert_eq(int(eng.restart["team"]), 1, "the throw-in went to the wrong side")
 	assert_eq((eng.restart["pos"] as Vector2).y, 0.0, "the throw was not taken from the touchline")
 
-func test_ball_straight_into_touch_from_nobody_is_a_throw_for_the_home_side() -> void:
+func test_ball_straight_into_touch_from_nobody_is_a_throw_for_the_away_side() -> void:
 	var eng := _eng(47)
+	eng.possession_loose = true
 	eng.ball.pos = Vector2(30.0, eng.W + 0.5)
 	eng.ball.last_touch_team = -1
 	eng._check_rules()
+	_coast(eng)
 	assert_eq(str(eng.restart["type"]), "throw_in", "an untouched ball out of play is not a throw-in")
-	assert_eq(int(eng.restart["team"]), 0, "the throw-in went to the wrong side")
+	assert_eq(int(eng.restart["team"]), 1, "the throw-in did not fall to the away side")
 
 
 func test_runner_beyond_the_last_defender_is_flagged_at_the_pass() -> void:
@@ -810,6 +824,33 @@ func test_a_direct_penalty_goal_is_the_takers_and_marked() -> void:
 	assert_eq(str(eng.last_goal.get("scorer", "")), taker.name, "the taker was not named")
 	var rows := LeagueHighlights.engine_events(eng, "fx")
 	assert_true(bool(rows[0].get("penalty", false)), "the report row lost the penalty mark")
+
+
+func test_the_outfield_roster_owns_the_team_and_keeper_filter() -> void:
+	var eng := _eng(97)
+	var gk = eng._gk_of(0)
+	var before: Array = eng.outfield_of(0)
+	assert_eq(before.size(), 10, "the outfield list did not hold the ten home outfielders")
+	for p in before:
+		assert_eq(p.team, 0, "the outfield list leaked an away player")
+		assert_false(p.is_gk, "the outfield list leaked a keeper")
+	assert_false(before.has(gk), "the home keeper was listed as an outfielder")
+	var dropped = before[0]
+	dropped.sent_off = true
+	eng._touch_squad()
+	var after: Array = eng.outfield_of(0)
+	assert_eq(after.size(), 9, "a sent-off outfielder survived the squad revision")
+	assert_false(after.has(dropped), "the roster served the stale list after a revision")
+
+
+func test_marking_leaves_the_shared_roster_order_alone() -> void:
+	var eng := _eng(98)
+	var before: Array = eng.outfield_of(0).duplicate()
+	eng.brain.shapes.assign_marks()
+	var after: Array = eng.outfield_of(0)
+	assert_eq(after.size(), before.size(), "the marking pass changed the roster size")
+	for i in before.size():
+		assert_eq(after[i], before[i], "the marking pass reordered the shared roster")
 
 
 func test_a_penalty_held_and_carried_in_is_an_own_goal() -> void:

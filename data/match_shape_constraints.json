@@ -10,14 +10,14 @@
     },
     {
       "id": "C-SHAPE-02",
-      "text": "Against an owned ball outside the defending penalty area, at most one defending outfielder targets a point within 2 m of the carrier.",
+      "text": "Against an owned ball outside the defending penalty area the number of outfielders sent to press the carrier stays within the side's press budget for its live press style, trigger and zone (one low, two on a trigger or a high press away from the own third), and never exceeds two, so no third body swarms the carrier.",
       "tiers": ["A", "B"],
       "scope": "shape",
       "owner": "match-shape"
     },
     {
       "id": "C-SHAPE-03",
-      "text": "A defending outfielder other than the presser who is sent goal-side of the ball outside the box targets the ball-to-own-goal line, 2-12 m goal-side of the ball and at least 2 m from the carrier.",
+      "text": "A defending outfielder other than a presser sent goal-side of the ball outside the box targets the ball-to-own-goal line, 2-12 m goal-side of the ball and at least 2 m from the carrier, except that in a high press or the opponent's build-up third the cover may shade the nearest open lateral outlet instead while still keeping 2 m off the carrier.",
       "tiers": ["A", "B"],
       "scope": "shape",
       "owner": "match-shape"

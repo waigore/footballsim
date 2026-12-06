@@ -1,6 +1,14 @@
 extends "res://scripts/sim/match_engine/match_engine_duels.gd"
 
 
+const PARRY_WIDE := 0.85
+
+
+static func parry_away(attack_dir: int, ball_y: float, field_width: float) -> Vector2:
+	var wide: float = -1.0 if ball_y < field_width * 0.5 else 1.0
+	return Vector2(float(attack_dir), PARRY_WIDE * wide).normalized()
+
+
 func _try_control(p, d: float) -> void:
 	var speed = ball.vel.length()
 	var q = Attrs.first_touch_quality(p)
@@ -16,6 +24,8 @@ func _try_control(p, d: float) -> void:
 			_vlog("MISCONTROL %s (speed %.1f chance %.2f)" % [p.name, speed, chance])
 		var ang = rng.randf_range(-1.2, 1.2)
 		ball.vel = (p.facing.rotated(ang) * rng.randf_range(2.0, 5.0))
+		ball.shot_team = -1
+		ball.planned_goal = false
 		_note_touch(p)
 		p.cooldown = 0.25
 		return
@@ -38,7 +48,7 @@ func _claim_ball(p) -> void:
 			stats[p.team]["passes_ok"] += 1
 	if p.team != ball.last_touch_team:
 		ball.assist_id = -1
-		ball.shot_team = -1
+	ball.shot_team = -1
 	if intercepted:
 		p.stats["interceptions"] += 1
 		stats[p.team]["interceptions"] += 1
@@ -99,13 +109,15 @@ func _gk_claim(gk, d: float) -> void:
 		gk.action_t = 0.8
 		gk.state = "gk_hold"
 	else:
-		var away = Vector2(attacking_dir(gk.team), 0.85 * (1.0 if ball.pos.y < W * 0.5 else -1.0)).normalized()
+		var away = parry_away(attacking_dir(gk.team), ball.pos.y, W)
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
 		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
 		ball.vz = 1.6
 		ball.z = 0.2
 		ball.owner_id = -1
 		ball.shot_team = -1
+		ball.shot_save_p = -1.0
+		ball.shot_branch = ""
 		if was_shot:
 			ball.shot_saved = true
 			gk.stats["saves"] += 1

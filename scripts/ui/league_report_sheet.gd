@@ -46,11 +46,12 @@ static func columns(vp: Vector2) -> Dictionary:
 
 
 static func compact_bands(rect: Rect2) -> Dictionary:
-	return LeagueReportCompact.bands(rect)
+	return LeaguePlanRows.band(rect)
 
 
 static func compact_cells(rect: Rect2, fixture: Dictionary, bold: Font) -> Dictionary:
-	return LeagueReportCompact.cells(rect, fixture, bold)
+	return LeagueReportCompact.cells(rect, fixture, bold, LeaguePlanRows.frame_lead(),
+		LeaguePlanRows.chip_trail())
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:

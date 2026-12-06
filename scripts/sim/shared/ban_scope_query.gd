@@ -24,9 +24,7 @@ static func country_of(competition_id: String) -> String:
 static func club_league(club_id: String) -> String:
 	if club_id == "" or PLDatabase.get_db() == null:
 		return ""
-	var row := PLDatabase.row(
-		"SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	var competition_id := str(row.get("competition_id", ""))
+	var competition_id := PLRepository.competition_of(club_id)
 	if competition_id == "" or kind_of(competition_id) != BanScope.KIND_LEAGUE:
 		return ""
 	return competition_id

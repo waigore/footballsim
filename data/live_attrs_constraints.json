@@ -1,0 +1,33 @@
+{
+ "version": 1,
+ "predicates": [
+  {
+   "id": "C-ATTR-01",
+   "text": "A watched player's face bar is the locked blend of his sub-stat sheet (each face is the pinned weighted mean of its sub-stats, half-up, 1-99), and a player with no sheet falls back to the stored face bar.",
+   "tiers": ["A", "B"],
+   "scope": "blend",
+   "owner": "live-attrs"
+  },
+  {
+   "id": "C-ATTR-02",
+   "text": "Every live face bar stays inside the min..max envelope of the sub-stats it blends and inside the 1-99 card range, so the blend never invents ability its sheet does not carry.",
+   "tiers": ["A", "B"],
+   "scope": "bounds",
+   "owner": "live-attrs"
+  },
+  {
+   "id": "C-ATTR-03",
+   "text": "The team-centred specialist multiplier applied inside expected_goals lies in 0.88..1.12, reads only the shooter's shooting blend against his team mean, and prices a team-average shooter at exactly par.",
+   "tiers": ["A", "B"],
+   "scope": "specialist",
+   "owner": "live-attrs"
+  },
+  {
+   "id": "C-ATTR-04",
+   "text": "The AI shot gate splits at 16 m: a chance under 16 m reads the finishing blend and a chance at or over 16 m reads the long-shot blend.",
+   "tiers": ["A", "B"],
+   "scope": "gate",
+   "owner": "live-attrs"
+  }
+ ]
+}

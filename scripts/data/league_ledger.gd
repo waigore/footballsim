@@ -28,8 +28,7 @@ static func bound() -> bool:
 
 
 static func competition_of(club_id: String) -> String:
-	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	return str(row.get("competition_id", ""))
+	return PLRepository.competition_of(club_id)
 
 
 static func competition_ids() -> Array:
@@ -94,6 +93,35 @@ static func upcoming(club_id: String = "", limit: int = 6, competition_id: Strin
 	sql += " ORDER BY f.kickoff ASC, f.kickoff_time ASC, f.id ASC LIMIT ?;"
 	bindings.append(limit)
 	return PLDatabase.rows(sql, bindings)
+
+
+static func competition_results(competition_id: String, limit: int) -> Array:
+	if competition_id == "":
+		return []
+	return PLDatabase.rows(
+		FIXTURE_SELECT + "WHERE f.competition_id = ? AND f.status = 'played' "
+		+ "ORDER BY f.kickoff DESC, f.id DESC LIMIT ?;",
+		[competition_id, maxi(limit, 1)])
+
+
+static func competition_upcoming(competition_id: String, limit: int) -> Array:
+	if competition_id == "":
+		return []
+	return PLDatabase.rows(
+		UPCOMING_SELECT + "WHERE f.competition_id = ? AND f.status <> 'played' "
+		+ "ORDER BY f.kickoff, f.kickoff_time LIMIT ?;",
+		[competition_id, maxi(limit, 1)])
+
+
+static func next_kickoff(competition_id: String) -> String:
+	if competition_id == "":
+		return ""
+	var row := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = ? "
+		+ "AND status <> 'played';", [competition_id])
+	if row.get("d", null) == null:
+		return ""
+	return str(row["d"])
 
 
 static func player_line(player_id: String) -> Dictionary:

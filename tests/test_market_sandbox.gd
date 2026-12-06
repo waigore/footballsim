@@ -61,6 +61,19 @@ func test_no_verb_loads_a_scene_a_view_or_the_match_engine() -> void:
 				"the %s verb reaches for %s" % [verb, forbidden])
 
 
+func test_no_verb_can_select_the_retired_advance_mode() -> void:
+	var retired := ["fixture_days", "every_day", "ADVANCE_MODES"]
+	for verb in VERBS:
+		var source := FileAccess.get_file_as_string(MarketSandbox.path_of(verb))
+		for token in retired:
+			assert_false(source.contains(token),
+				"the %s verb still selects the retired advance mode via %s" % [verb, token])
+	var sandbox := FileAccess.get_file_as_string("res://tools/market_sim/sandbox.gd")
+	for token in retired:
+		assert_false(sandbox.contains(token),
+			"the sandbox still carries the retired advance mode via %s" % token)
+
+
 func test_the_deal_verb_is_deterministic() -> void:
 	var first := MarketSandbox.transcript("deal", {"seed": "7043"})
 	var second := MarketSandbox.transcript("deal", {"seed": "7043"})

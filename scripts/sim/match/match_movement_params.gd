@@ -1,0 +1,135 @@
+class_name MatchMovementParams
+extends RefCounted
+
+
+const FIELD_LENGTH := 105.0
+const FIELD_WIDTH := 68.0
+const HALF_WAY := 52.5
+
+const OUT_GOAL_DEV := 4.6
+const OUT_GOAL_SPREAD := 8.5
+const OUT_BOX_SPREAD_BACK := 8.0
+const OUT_BOX_SPREAD_OTHER := 11.0
+const OUT_BOX_DEPTH_BACK := 4.5
+const OUT_BOX_DEPTH_OTHER := 7.5
+const OUT_BOX_DEPTH_MIN := 1.6
+const OUT_BOX_DEPTH_MAX := 30.0
+const OUT_BOX_PULL_MARGIN := 3.5
+const OUT_MARK_BEHIND_MARGIN := 2.5
+
+const LINE_BASE := 8.0
+const LINE_PER := 34.0
+const LINE_MIN := 2.0
+const LINE_MAX := 45.0
+const FOLLOW_PER := 0.15
+const FOLLOW_PIVOT := 52.5
+const FOLLOW_CAP := 6.0
+const FLOOR_BEHIND := 4.0
+const BACK_SPREAD_PER := 0.30
+const BACK_SPREAD_CAP := 2.4
+const BACK_BAND := 3.0
+const MARK_BAND := 3.0
+const MARK_GOAL_SIDE := 1.15
+const MARK_REACH := 16.0
+const MARK_HALF_CONST := 0.45
+const MARK_HALF_AXIS := 0.12
+const PRESS_TRAVEL_BASE := 5.0
+const PRESS_TRAVEL_PER := 13.0
+const PRESS_TRIGGER_BONUS := 4.0
+const PRESS_TRAVEL_SLACK := 2.0
+const PRESS_REACH_TIME := 9.0
+const PRESS_THIRD := 35.0
+const COVER_BEHIND := 8.0
+const COVER_MIN_BEHIND := 2.0
+const COVER_MAX_BEHIND := 12.0
+const COVER_LINE_SLACK := 2.0
+const COVER_MIN_CLEARANCE := 2.0
+
+const BACK_Y_SPREAD := 0.78
+const BLOCK_LATERAL_COUPLE := 0.10
+const BLOCK_LINE_COUPLE := 0.10
+const BACK_X_BASE := 0.88
+const BACK_X_CONST := 0.055
+const BACK_X_BALL := 0.30
+const BACK_X_PIVOT := 0.12
+
+const REST_X_BASE := 0.90
+const REST_X_CONST := 0.115
+const REST_X_BALL := 0.16
+const REST_X_PUSH := 0.055
+const REST_X_POSSESSION := 0.03
+const REST_Y_SPREAD_BASE := 0.82
+const REST_Y_SPREAD_WIDTH := 0.42
+
+const RUN_PUSH := 0.7
+const RUN_HALF := 0.48
+const RUN_LINE_BEHIND_MIN := 0.4
+const RUN_LINE_BEHIND_MAX := 2.4
+const RUN_WIDE_BAND := 12.0
+const RUN_ST_Y_BLEND := 0.35
+const SUPPORT_DIST := 16.0
+const SUPPORT_PUSH := 0.2
+const SUPPORT_LEAD := 2.0
+const SUPPORT_BLEND := 0.25
+const WIDE_OUT_BLEND := 0.35
+const WIDE_OUT_Y := 8.0
+const WIDE_OUT_Y_FAR := 60.0
+const OFFSIDE_CAP_PUSH := 0.6
+const OFFSIDE_CAP_MARGIN := 0.35
+
+const RUN_BEHIND_SPACE_MIN := 6.0
+const RUN_CHECK_DROP_MIN := 5.0
+const RUN_CHECK_DROP_MAX := 8.0
+const RUN_LIFE_MIN := 1.8
+const RUN_LIFE_MAX := 3.2
+const RUN_ARRIVE := 1.5
+const RUN_COOLDOWN := 3.5
+const RUN_OFFSIDE_MARGIN := 0.6
+const RUN_BUDGET := 3
+const RUN_THROUGH_MIN := 4.0
+const RUN_THROUGH_MAX := 9.0
+const RUN_THROUGH_SCALE := 0.5
+const RUN_BEHIND_BIAS := 0.6
+const RUN_PASS_BONUS := 0.58
+const RUN_PASS_LEAD := 0.35
+const RUN_PASS_REACH := 3.2
+
+const REST_DEFENCE_ATTACK_DEPTH := 0.66
+const REST_DEFENCE_SHELF_MIN := 10.0
+const REST_DEFENCE_SHELF_MAX := 18.0
+const REST_DEFENCE_FLOOR := 2
+const REST_DEFENCE_MAJORITY := 3
+const OPEN_SUPPORT_MIN := 8.0
+const OPEN_SUPPORT_MAX := 18.0
+const OPEN_SUPPORT_AHEAD := 4.0
+const OPEN_CLEARANCE := 2.5
+const OPEN_AHEAD_MIN := 6.0
+const OPEN_AHEAD_MAX := 36.0
+
+const CROWD_RADIUS := 2.5
+const CROWD_NEAR := 12.0
+const CROWD_HARD_CAP := 0.15
+
+const MID_GAP_MID := 11.5
+const MID_GAP_LOW := 13.0
+const MID_GAP_HIGH := 16.5
+const MID_GAP_ROLE_SLACK := 2.5
+const FRONT_GAP_MID := 12.0
+const FRONT_GAP_LOW := 14.0
+const FRONT_GAP_HIGH := 18.0
+const FRONT_GAP_ROLE_SLACK := 3.0
+const LOW_BLOCK_DEPTH := 35.0
+const HIGH_BLOCK_DEPTH := 70.0
+const BLOCK_LATERAL_SHIFT := 0.50
+const BLOCK_OOP_WIDTH := 0.82
+const BLOCK_WEAK_TUCK := 0.18
+const WEAK_OFFSET_DROP := 2.0
+const BALL_SIDE_LIFT := 1.5
+const BACK_CURVE := 2.2
+
+const PRESS_HYSTERESIS_HOLD := 0.6
+const PRESS_HYSTERESIS_EDGE := 1.5
+const PRESS_SWITCH_MIN := 1.2
+
+const LINE_CLUSTER_GAP := 0.11
+const WINGBACK_FORMATIONS := ["3-5-2", "3-4-3", "3-4-2-1", "3-4-1-2"]

@@ -335,7 +335,7 @@ jobs:
   ai-bench-report:
     name: ai-bench-report
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
@@ -351,6 +351,11 @@ jobs:
             ai:
               - 'scripts/ai/**'
               - 'scripts/sim/**/*ai*.gd'
+              - 'scripts/sim/match/**'
+              - 'scripts/sim/match_engine/match_movement*.gd'
+              - 'data/match_movement_*'
+              - 'tools/movement_window.gd'
+              - 'tools/match_movement_eval.py'
 
       - name: Skip (no AI-surface changes)
         if: steps.filter.outputs.ai != 'true'
@@ -362,7 +367,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Check committed ai-bench report ≥ baseline
+      - name: Setup Godot
+        if: steps.filter.outputs.ai == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.filter.outputs.ai == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Check movement stays inside its frozen bands
         if: steps.filter.outputs.ai == 'true'
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"

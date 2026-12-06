@@ -53,7 +53,7 @@ counterexample for `C_AVAIL_05`.
 
 ## Tier B
 
-`tests/test_availability_fuzz.gd` is the seeded corpus behind the Tier B claim
+`tests/test_availability_constraints.gd` is the seeded corpus behind the Tier B claim
 for C-AVAIL-01…03, C-AVAIL-05 and C-AVAIL-07: it draws injury and ban masks from
 a fixed seed and asserts a ban stays in its competition, an injury applies in
 every competition, the OUT list is the rows that apply, every shipped league

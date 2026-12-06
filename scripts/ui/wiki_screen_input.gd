@@ -130,8 +130,7 @@ static func _unlist(screen: Object, tail: String) -> void:
 	var player := MarketRegistration.player_of(player_id)
 	var club_id := str(player.get("club_id", ""))
 	if competition_id == "":
-		competition_id = str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-			[club_id]).get("competition_id", ""))
+		competition_id = PLRepository.competition_of(club_id)
 	var out := MarketRepair.shed(club_id, player_id, competition_id, _today())
 	if bool(out.get("ok", false)):
 		screen.state.changed.emit("page")
@@ -148,8 +147,7 @@ static func _relist(screen: Object, tail: String) -> void:
 	if club_id == "":
 		return
 	if competition_id == "":
-		competition_id = str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-			[club_id]).get("competition_id", ""))
+		competition_id = PLRepository.competition_of(club_id)
 	if MarketRepair.relist(club_id, competition_id, _today()) > 0:
 		screen.state.changed.emit("page")
 
@@ -161,8 +159,7 @@ static func _release(screen: Object, player_id: String) -> void:
 	var club_id := str(player.get("club_id", ""))
 	if club_id == "":
 		return
-	var competition_id := str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-		[club_id]).get("competition_id", ""))
+	var competition_id := PLRepository.competition_of(club_id)
 	var out := MarketRepairRelease.release(club_id, player_id, competition_id, _today())
 	if bool(out.get("ok", false)):
 		screen.state.changed.emit("page")

@@ -561,6 +561,189 @@ func _offside_engine(seed_in: int = 61) -> MatchEngine:
 	return eng
 
 
+func test_an_outfielder_never_stands_past_the_touchline() -> void:
+	var eng := MatchEngine.new(66)
+	eng.phase = "play"
+	var p = _outfield(eng, 0)
+	for target in [Vector2(-40.0, -30.0), Vector2(eng.L + 45.0, eng.W + 40.0)]:
+		p.pos = target
+		p.vel = Vector2.ZERO
+		p.target = target
+		eng.ball.owner_id = -1
+		eng._move_players(1.0 / 60.0)
+		assert_between(p.pos.x, -2.0, eng.L + 2.0,
+			"a body spawned off the pitch was left at x=%.2f" % p.pos.x)
+		assert_between(p.pos.y, 0.0, eng.W,
+			"a body spawned off the pitch was left at y=%.2f" % p.pos.y)
+		p.pos = Vector2(eng.L * 0.5, eng.W * 0.5)
+		p.target = target
+		for _i in range(90):
+			eng._move_players(1.0 / 60.0)
+		assert_between(p.pos.y, 0.0, eng.W,
+			"a body chasing an off-pitch target stood off the pitch at y=%.2f" % p.pos.y)
+
+
+func test_a_carried_ball_may_cross_the_touchline() -> void:
+	var eng := MatchEngine.new(67)
+	eng.phase = "play"
+	var carrier = _outfield(eng, 0)
+	carrier.pos = Vector2(eng.L * 0.5, eng.W + 0.4)
+	carrier.facing = Vector2(0.0, 1.0)
+	carrier.vel = Vector2.ZERO
+	eng.ball.owner_id = carrier.id
+	eng.ball.pos = carrier.pos
+	eng._lock_ball_out()
+	assert_true(eng.out_of_play, "a carried ball over the touchline was not out")
+	assert_eq(eng.ball.owner_id, -1, "the carrier kept the ball after it went out")
+	assert_eq(str(eng.out_state.get("line", "")), "touchline", "the carried ball left by the wrong line")
+
+
+func test_the_out_ball_coasts_before_the_restart_snaps() -> void:
+	var eng := MatchEngine.new(68)
+	eng.phase = "play"
+	var watcher = _outfield(eng, 1)
+	eng.ball.pos = Vector2(30.0, -0.05)
+	eng.ball.vel = Vector2(0.0, -8.0)
+	eng.ball.last_touch_team = 0
+	eng.ball.last_touch_id = watcher.id
+	eng._lock_ball_out()
+	assert_true(eng.out_of_play, "a ball past the touchline was not out")
+	watcher.pos = eng.ball.pos
+	var lowest: float = eng.ball.pos.y
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._ball_interactions(1.0 / 60.0)
+		if eng.out_of_play:
+			lowest = minf(lowest, eng.ball.pos.y)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(eng.phase, "restart", "the out ball never reached its restart")
+	assert_lt(lowest, -0.2, "the ball did not coast into the run-off")
+	assert_eq(eng.ball.owner_id, -1, "a player claimed the ball while it was out")
+	assert_eq(str(eng.restart["type"]), "throw_in", "the touchline exit did not give a throw-in")
+	assert_eq(int(eng.restart["team"]), 1, "the throw-in went to the wrong side")
+	var out: Dictionary = eng.restart.get("out", {})
+	assert_true(float(out.get("distance", 0.0)) >= eng.OUT_RUNOFF_M - 0.01
+		or float(out.get("speed", 9.0)) <= eng.OUT_STOP_SPEED + 0.01,
+		"the restart snapped before the run-off ended")
+	assert_eq((eng.restart["pos"] as Vector2).y, 0.0, "the throw-in was not on the touchline")
+	assert_between((eng.restart["pos"] as Vector2).x, 0.5, eng.L - 0.5,
+		"the throw-in spot was not clamped off the flag")
+
+
+func test_a_ball_that_nearly_stops_ends_the_coast_early() -> void:
+	var eng := MatchEngine.new(69)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(40.0, -0.2)
+	eng.ball.vel = Vector2(0.0, -0.06)
+	eng.ball.last_touch_team = 1
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	var out: Dictionary = eng.restart.get("out", {})
+	assert_true(float(out.get("distance", 9.0)) < 1.0,
+		"a near stop did not end the coast inside the run-off")
+	assert_eq(str(eng.restart["type"]), "throw_in", "the early coast lost its restart")
+
+
+func test_a_corner_is_placed_on_the_crossed_goal_line() -> void:
+	var eng := MatchEngine.new(70)
+	eng.phase = "play"
+	var defender = _outfield(eng, 1)
+	eng.ball.pos = Vector2(eng.L, 10.0)
+	eng.ball.last_touch_team = 1
+	eng.ball.last_touch_id = defender.id
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(str(eng.restart["type"]), "corner", "the defender's last touch was not a corner")
+	assert_eq(int(eng.restart["team"]), 0, "the corner went to the wrong side")
+	assert_eq(eng.restart["pos"], Vector2(eng.L, 0.0), "the corner was not at the crossed flag")
+
+
+func test_a_goal_kick_is_placed_on_the_defending_six_yard_line() -> void:
+	var eng := MatchEngine.new(71)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(0.0, 20.0)
+	eng.ball.last_touch_team = 1
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(str(eng.restart["type"]), "goal_kick", "an attacker's last touch was not a goal kick")
+	assert_eq(int(eng.restart["team"]), 0, "the goal kick went to the wrong side")
+	assert_eq(eng.restart["pos"], eng.goal_kick_pos(0), "the goal kick was off the six-yard line")
+
+
+func test_a_snapshot_keeps_the_ball_mid_coast() -> void:
+	var eng := MatchEngine.new(72)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.2)
+	eng.ball.vel = Vector2(0.0, -6.0)
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	eng._ball_physics(1.0 / 60.0)
+	var saved: Dictionary = eng.to_dict()
+	var other := MatchEngine.new(72)
+	other.from_dict(saved)
+	assert_true(other.out_of_play, "the snapshot dropped the out of play state")
+	assert_eq(str(other.out_state.get("line", "")), "touchline", "the snapshot moved the exit line")
+	var ticks := 0
+	while other.out_of_play and ticks < 600:
+		other._ball_physics(1.0 / 60.0)
+		other._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(other.phase, "restart", "the restored coast never reached its restart")
+	assert_eq(str(other.restart["type"]), "throw_in", "the restored coast lost its restart")
+
+
+func test_a_goal_mouth_crossing_is_not_locked_early() -> void:
+	var eng := MatchEngine.new(73)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(eng.L, 34.0)
+	eng.ball.z = 0.5
+	eng.ball.planned_goal = true
+	assert_false(eng._lock_ball_out(), "a goal-mouth crossing was locked out early")
+	assert_false(eng.out_of_play, "a goal-mouth crossing stopped in the out")
+
+
+func test_an_out_lock_is_idempotent() -> void:
+	var eng := MatchEngine.new(74)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.4)
+	eng.ball.last_touch_team = 0
+	assert_true(eng._lock_ball_out(), "the first crossing was not locked")
+	assert_false(eng._lock_ball_out(), "a second crossing re-locked the out")
+	eng.phase = "restart"
+	assert_false(eng._lock_ball_out(), "a restart phase locked a new out")
+
+
+func test_an_untouched_throw_in_goes_to_the_side_without_the_ball() -> void:
+	var eng := MatchEngine.new(75)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.1)
+	eng.ball.last_touch_team = -1
+	eng.ball.last_touch_id = -1
+	eng.possession_team = 1
+	eng.possession_loose = false
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(int(eng.restart["team"]), 0, "the untouched throw-in went to the side in possession")
+
+
 func _eng(seed_in: int = 61) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in)
 	eng.phase = "restart"
@@ -686,3 +869,150 @@ func test_a_restart_with_no_side_near_it_is_taken() -> void:
 	var pic := MatchRestarts.picture(eng, 0, taker, Vector2(100.0, 66.0))
 	assert_almost_eq(pic.x, 1.0, 0.001, "a restart nobody is near was still judged unsettled")
 	assert_eq(MatchRestarts.read(eng, null), 0.5, "a restart without a taker had no reading")
+
+
+const HOME := "ENG-MUN1"
+const AWAY := "ENG-MCI1"
+const SIDES := ["home", "away"]
+
+
+func _outfield_xi(club_id: String) -> Array:
+	var team := TeamData.get_team(club_id)
+	var pool: Array = []
+	pool.append_array(team.get("starters", []))
+	pool.append_array(team.get("bench", []))
+	var out: Array = []
+	for p in pool:
+		if str(p.get("role", "")) != "GK":
+			out.append(p)
+	return out.slice(0, 11)
+
+
+func _keeperless_sides() -> Dictionary:
+	return {"home": _outfield_xi(HOME), "away": _outfield_xi(AWAY)}
+
+
+func test_a_keeperless_kickoff_puts_a_named_stand_in_in_goal() -> void:
+	var eng := MatchEngine.new(77, HOME, AWAY, Callable(), {}, _keeperless_sides())
+	var keeper = eng._gk_of(0)
+	assert_not_null(keeper, "the goal was left unguarded at kick-off")
+	assert_ne(str(keeper.role), "GK", "a card keeper appeared with no keeper in the squad")
+	assert_eq(str(keeper.pos_label), "GK", "the match card did not read the stand-in as a keeper")
+	var markers := 0
+	for p in eng.players:
+		if p.team == 0 and p.is_gk:
+			markers += 1
+	assert_eq(markers, 1, "the engine marked %d keepers" % markers)
+
+
+func test_the_stand_in_is_the_highest_defender_in_the_xi() -> void:
+	var eng := MatchEngine.new(78, HOME, AWAY, Callable(), {}, _keeperless_sides())
+	var keeper = eng._gk_of(0)
+	var best_def := 0
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			assert_gte(int(keeper.attr["def"]), int(p.attr["def"]),
+				"%s has more def than the stand-in" % p.name)
+			best_def = maxi(best_def, int(p.attr["def"]))
+	assert_gte(int(keeper.attr["def"]), best_def, "the stand-in is not the best defender")
+
+
+func test_the_stand_in_order_is_def_then_phy_then_overall_then_shirt() -> void:
+	var pool: Array = [
+		{"id": "a", "role": "ST", "def": 40, "phy": 90, "ovr": 80, "number": 9},
+		{"id": "b", "role": "CB", "def": 70, "phy": 60, "ovr": 70, "number": 5},
+		{"id": "c", "role": "RCB", "def": 70, "phy": 80, "ovr": 60, "number": 4},
+		{"id": "d", "role": "LCB", "def": 70, "phy": 80, "ovr": 75, "number": 6},
+		{"id": "e", "role": "CB", "def": 70, "phy": 80, "ovr": 75, "number": 3},
+		{"id": "f", "role": "GK", "def": 90, "phy": 90, "ovr": 90, "number": 1},
+	]
+	var named: Variant = KeeperNomination.stand_in(pool)
+	assert_not_null(named, "the nomination named nobody")
+	assert_eq(str((named as Dictionary)["id"]), "e",
+		"the nomination order did not break the tie by shirt number")
+	var first_three := pool.slice(0, 3)
+	assert_eq(str((KeeperNomination.stand_in(first_three) as Dictionary)["id"]), "c",
+		"the nomination order did not break the tie by overall")
+
+
+func test_a_no_change_injury_is_covered_by_a_stand_in() -> void:
+	var eng := MatchEngine.new(79, HOME, AWAY, Callable(), {})
+	var before = eng._gk_of(0)
+	assert_not_null(before, "the match started with no keeper")
+	eng._send_off_injured(before)
+	eng.teams[0]["subs_left"] = 0
+	assert_null(eng._gk_of(0), "the injured keeper stayed in goal")
+	var subs_before := int(eng.teams[0]["subs_made"])
+	var windows_before := int(eng.teams[0]["windows_used"])
+	assert_true(eng._cover_goal(0), "the goal was left unguarded with no change left")
+	var after = eng._gk_of(0)
+	assert_not_null(after, "no body reached the keeper slot")
+	assert_ne(str(after.key), str(before.key), "the injured keeper kept the gloves")
+	assert_eq(int(eng.teams[0]["subs_made"]), subs_before, "the promotion spent a change")
+	assert_eq(int(eng.teams[0]["windows_used"]), windows_before, "the promotion spent a window")
+	var found := false
+	for e in eng.events:
+		if str(e.get("type", "")) == "stand_in_keeper" \
+				and str(e.get("text", "")).find("ON THE GLOVES") >= 0:
+			found = true
+	assert_true(found, "the promotion wrote no typed event")
+
+
+func test_a_no_bench_keeper_injury_is_covered_by_a_stand_in() -> void:
+	var eng := MatchEngine.new(80, HOME, AWAY, Callable(), {})
+	var data: Dictionary = eng.teams[0]["data"].duplicate(true)
+	var bench: Array = []
+	for b in data["bench"]:
+		if str(b.get("role", "")) != "GK":
+			bench.append(b)
+	data["bench"] = bench
+	eng.teams[0]["data"] = data
+	var before = eng._gk_of(0)
+	eng._send_off_injured(before)
+	assert_true(eng._cover_goal(0), "the bench-less side left the goal open")
+	var after = eng._gk_of(0)
+	assert_not_null(after, "no stand-in reached the keeper slot")
+	assert_ne(str(after.role), "GK", "a card keeper was fielded from nowhere")
+	assert_eq(int(eng.teams[0]["subs_made"]), 0, "the promotion spent a change")
+
+
+func test_a_bench_keeper_costs_one_change_and_no_window() -> void:
+	var eng := MatchEngine.new(81, HOME, AWAY, Callable(), {})
+	var before = eng._gk_of(0)
+	eng._send_off_injured(before)
+	assert_true(eng._cover_goal(0), "the bench keeper was never brought on")
+	var after = eng._gk_of(0)
+	assert_not_null(after, "the goal stayed open")
+	assert_eq(str(after.role), "GK", "the bench keeper did not take the gloves")
+	assert_ne(str(after.key), str(before.key), "the sent-off keeper kept the gloves")
+	assert_eq(int(eng.teams[0]["subs_made"]), 1, "the bench keeper did not spend one change")
+	assert_eq(int(eng.teams[0]["windows_used"]), 0, "the bench keeper spent a window")
+
+
+func test_the_briefing_names_a_stand_in_only_when_no_card_keeper_starts() -> void:
+	assert_ne(PreMatchModel._stand_in(_outfield_xi(HOME)), "",
+		"the briefing did not name a stand-in")
+	var normal: Array = TeamData.get_team(HOME)["starters"]
+	assert_eq(PreMatchModel._stand_in(normal), "",
+		"the briefing named a stand-in while the club's own keeper started")
+
+
+func test_the_auto_path_prices_a_stand_in_as_the_outfielder_he_is() -> void:
+	var team := TeamData.get_team(HOME)
+	var xi: Array = []
+	for p in team.get("starters", []):
+		if str(p.get("role", "")) != "GK":
+			xi.append(p)
+	xi = xi.slice(0, 11)
+	var plain := PoissonModel.team_strength({"starters": xi})
+	var masked: Array = []
+	for p in xi:
+		var copy: Dictionary = (p as Dictionary).duplicate(true)
+		copy["gk"] = {}
+		masked.append(copy)
+	var masked_strength := PoissonModel.team_strength({"starters": masked})
+	assert_almost_eq(float(plain["defence"]), float(masked_strength["defence"]), 0.0001,
+		"the Poisson path read a stand-in's keeper bars")
+	var with_keeper := PoissonModel.team_strength(team)
+	assert_ne(float(with_keeper["defence"]), float(plain["defence"]),
+		"losing the keeper did not change the defensive weight")

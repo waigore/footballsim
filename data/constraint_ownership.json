@@ -22,7 +22,10 @@
     "league-setup",
     "uefa-access",
     "conmebol-access",
-    "match-shape"
+    "match-shape",
+    "match-movement",
+    "season-advance",
+    "live-attrs"
   ],
   "facts": [
     {
@@ -1212,7 +1215,9 @@
     {
       "id": "C-SHAPE-04",
       "owner": "match-shape",
-      "cited_by": []
+      "cited_by": [
+        "match-movement"
+      ]
     },
     {
       "id": "C-SHAPE-05",
@@ -1230,8 +1235,143 @@
       "cited_by": []
     },
     {
+      "id": "C-PHASE-16",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
       "id": "C-MATCH-28",
       "owner": "match-report",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-01",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-02",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-03",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-04",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-05",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-06",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-07",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-08",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-09",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-MOVE-10",
+      "owner": "match-movement",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-01",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-02",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-03",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-04",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-05",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-06",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADV-07",
+      "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-17",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-18",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-19",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-20",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-21",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-01",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-02",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-03",
+      "owner": "live-attrs",
+      "cited_by": []
+    },
+    {
+      "id": "C-ATTR-04",
+      "owner": "live-attrs",
       "cited_by": []
     }
   ]

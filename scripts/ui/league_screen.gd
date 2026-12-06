@@ -54,6 +54,8 @@ var ui_scale := 1.0
 var touch := false
 var mouse := Vector2(-1000, -1000)
 
+var drag_from := Vector2(-10000, -10000)
+
 var holding := false
 
 var clip_loading := false
@@ -69,6 +71,7 @@ var busy_total := 0
 var busy_painted := 0
 var busy_clock := 0.0
 var busy_error := ""
+var advance_days := 0
 
 var state := LeagueUiState.new()
 var bus: UiBus = null

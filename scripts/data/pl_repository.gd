@@ -10,6 +10,8 @@ var _teams := {}
 var _players := {}
 var _clubs := {}
 var _competitions := []
+var _player_names := {}
+var _club_names := {}
 
 static func shared() -> PLRepository:
 	if _shared == null:
@@ -22,6 +24,8 @@ func invalidate() -> void:
 	_players.clear()
 	_clubs.clear()
 	_competitions.clear()
+	_player_names.clear()
+	_club_names.clear()
 	PLDatabase.forget_tables()
 
 func meta() -> Dictionary:
@@ -89,6 +93,45 @@ func competition_name(competition_id: String) -> String:
 	return str(row.get("short_name", row.get("name", competition_id)))
 
 
+func player_name(player_id: String) -> String:
+	if player_id == "":
+		return ""
+	if _player_names.has(player_id):
+		return str(_player_names[player_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
+	if found != "":
+		_player_names[player_id] = found
+	return found
+
+
+func club_name(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	if _club_names.has(club_id):
+		return str(_club_names[club_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+	if found != "":
+		_club_names[club_id] = found
+	return found
+
+
+func manager_name(manager_id: String) -> String:
+	if manager_id == "":
+		return ""
+	return str(PLDatabase.row(
+		"SELECT name FROM manager WHERE manager_id = ?;",
+		[manager_id]).get("name", ""))
+
+
+static func competition_of(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	return str(row.get("competition_id", ""))
+
+
 func club_ids(competition_id: String = "") -> Array:
 	var ids: Array = []
 	if competition_id == "":
@@ -123,11 +166,11 @@ func club(club_id: String) -> Dictionary:
 	var manager_id := str(seat.get("manager_id", ""))
 	if manager_id == "" and str(seat.get("state", "")) == "vacant":
 		manager_id = str(seat.get("caretaker_id", ""))
-	var manager_name := str(row["manager"])
+	var seat_manager := str(row["manager"])
 	if manager_id != "":
-		manager_name = str(PLDatabase.row(
-			"SELECT name FROM manager WHERE manager_id = ?;", [manager_id]).get(
-			"name", manager_name))
+		var found_manager := manager_name(manager_id)
+		if found_manager != "":
+			seat_manager = found_manager
 	var out := {
 		"id": str(row["id"]),
 		"competition_id": str(row.get("competition_id", "")),
@@ -139,7 +182,7 @@ func club(club_id: String) -> Dictionary:
 		"competition": competition_id,
 		"competition_short": str(competition.get("short_name", competition_id)),
 		"competition_name": str(competition.get("name", competition_id)),
-		"manager": manager_name,
+		"manager": seat_manager,
 		"manager_id": manager_id,
 		"seat_state": str(seat.get("state", "seated")),
 		"caretaker_id": str(seat.get("caretaker_id", "")),
@@ -180,6 +223,7 @@ func team(club_id: String) -> Dictionary:
 			"pos": p["pos"], "ovr": p["ovr"], "pac": p["pac"], "sho": p["sho"],
 			"pas": p["pas"], "dri": p["dri"], "def": p["def"], "phy": p["phy"],
 			"sta": p["sta"], "height": p["height"], "gk": p.get("gk", {}),
+			"subs": p.get("subs", {}),
 		}
 		if str(p["squad"]) == "bench":
 			bench.append(item)
