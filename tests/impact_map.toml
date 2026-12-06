@@ -53,7 +53,6 @@ suites = [
   "test_french_pyramid.gd",
   "test_french_cups.gd",
   "test_season_geometry_constraints.gd",
-  "test_league_table_chrome.gd",
   "test_league_season.gd",
   "test_league_setup.gd",
   "test_pl_seed.gd",
@@ -1526,6 +1525,74 @@ suites = [
   "test_market_wars.gd",
   "test_wiki_screen.gd",
 ]
+
+# Babysit #1242 / #1232: France Ligue 1/2 + cups touch shared ladder, cup,
+# Europe, wiki and seed paths. First-match peel them onto french ahead of
+# dutch / south_america / wiki / hub_filter / market_permit / season_clock /
+# save catch-alls so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/french_ligue2_ladder.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "french"
+
+[[rules]]
+match = "data/nationalities.json"
+domain = "french"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "french"
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
