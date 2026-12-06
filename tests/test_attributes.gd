@@ -740,7 +740,7 @@ func test_the_match_card_keeps_its_box_in_both_modes() -> void:
 		card.mode = "FULL"
 		var full := card.rect_for(vp)
 		assert_eq(simple, full, "the card changed size when the reading changed at %s" % vp)
-		assert_false(full.intersects(HudStatsLayout.stats_rect(vp)), "the card covers the stats at %s" % vp)
+		assert_false(full.intersects(HudStatsPage.rect(vp)), "the card covers the stats at %s" % vp)
 		assert_false(full.intersects(HudLayout.commentary_rect(vp)), "the card covers the ticker at %s" % vp)
 
 

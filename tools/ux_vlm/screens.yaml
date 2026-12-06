@@ -106,10 +106,13 @@ screens:
   - scripts/ui/hud_chrome.gd
   - scripts/ui/hud_layout.gd
   - scripts/ui/hud_break_layout.gd
+  - scripts/ui/hud_break_page.gd
   - scripts/ui/hud_stats_layout.gd
+  - scripts/ui/hud_stats_page.gd
   - scripts/ui/hud_paint.gd
   - scripts/ui/hud_top_band.gd
   - scripts/ui/hud_controls_band.gd
+  - scripts/ui/hud_controls_page.gd
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_commentary.gd
@@ -128,11 +131,14 @@ screens:
   - scripts/ui/hud_chrome.gd
   - scripts/ui/hud_layout.gd
   - scripts/ui/hud_break_layout.gd
+  - scripts/ui/hud_break_page.gd
   - scripts/ui/hud_stats_layout.gd
+  - scripts/ui/hud_stats_page.gd
   - scripts/ui/hud_paint.gd
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_top_band.gd
   - scripts/ui/hud_controls_band.gd
+  - scripts/ui/hud_controls_page.gd
   - scripts/ui/hud_banners_band.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
 - id: league-hub
