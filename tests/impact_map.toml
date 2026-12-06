@@ -59,6 +59,20 @@ suites = [
   "test_uefa_live_access.gd",
 ]
 
+# Spain's four-tier chain (#1227): the Segunda Federación ladder and pyramid
+# swap share the tier graph, the group sim and the seed the spanish suites own.
+[domains.spain]
+suites = [
+  "test_spanish_pyramid.gd",
+  "test_spanish_lower.gd",
+  "test_english_pyramid.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_pl_seed.gd",
+  "test_multi_league.gd",
+  "test_season_geometry_constraints.gd",
+]
+
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
 # edit touches — every country's pyramid suite, the rollover, the rules and the
 # seed — without the pre-match, market and single-match suites in the group.
@@ -1594,6 +1608,17 @@ domain = "french"
 [[rules]]
 match = "tools/pl_snapshot.py"
 domain = "french"
+
+# Babysit #1256 / #1227: Spain's new ladder and pyramid modules are first-match
+# peeled onto spain ahead of the league_*.gd* catch-all so tier 1 stays inside
+# the five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_spain_ladder.gd*"
+domain = "spain"
+
+[[rules]]
+match = "scripts/sim/league/league_spain_pyramid.gd*"
+domain = "spain"
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
