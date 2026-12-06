@@ -242,9 +242,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 			caption = "%s · %d LEFT" % [str(adv.get("current", "")),
 				int(adv.get("remaining", 0))]
 	var touch := bool(view.get("touch", false))
-	var right := 0.0
-	if primary_shown(view):
-		right = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
+	var right: float = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
 	LeagueExtra.header(c, vp, fonts, "CALENDAR", caption, right, true, touch)
 	UiChrome.text(c, Vector2(24.0, HEADER + 25.0), LeagueMonth.label(str(view.get("month", ""))),
 		13, UiChrome.C_TEXT, fonts["bold"])
