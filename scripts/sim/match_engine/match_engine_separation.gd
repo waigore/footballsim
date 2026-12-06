@@ -10,7 +10,7 @@ func _rebuild_separation_grid() -> void:
 	_sep_x.resize(players.size())
 	_sep_y.resize(players.size())
 	var idx := 0
-	for q: Player in players:
+	for q: MatchPlayer in players:
 		if q.sent_off:
 			continue
 		_sep_x[idx] = q.pos.x
@@ -20,7 +20,7 @@ func _rebuild_separation_grid() -> void:
 	_sep_count = idx
 
 
-func _separation(p: Player, self_idx: int) -> Vector2:
+func _separation(p: MatchPlayer, self_idx: int) -> Vector2:
 	var push := Vector2.ZERO
 	var px: float = p.pos.x
 	var py: float = p.pos.y

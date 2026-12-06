@@ -173,7 +173,7 @@ func _restore_players(d: Dictionary) -> void:
 	players.clear()
 	by_id.clear()
 	for pd in d["players"]:
-		var p = Player.new()
+		var p = MatchPlayer.new()
 		p.id = pd["id"]
 		p.key = str(pd.get("key", ""))
 		p.team = pd["team"]
