@@ -93,6 +93,12 @@ func _build() -> void:
 	_door.add_child(_door_stem)
 
 
+static func hint_text(touch_in: bool) -> String:
+	if touch_in:
+		return "Search the world"
+	return "Search the world   /   %s" % DisplayCaps.primary_shortcut("K")
+
+
 func settle(state_in: EntitySearchState, viewport: Vector2, touch_in: bool,
 		field_rect: Rect2, fold_y: float, door: Rect2 = Rect2()) -> void:
 	state = state_in
@@ -190,7 +196,7 @@ func _settle_field() -> void:
 	_hint.visible = state.query == ""
 	_hint.position = Vector2(text_x, mid - 8.0)
 	_hint.size = Vector2(room, 16.0)
-	_hint.text = "Search the world" if touch else "Search the world   /   ⌘K"
+	_hint.text = hint_text(touch)
 	_text.visible = state.query != ""
 	_text.position = Vector2(text_x, mid - 9.0)
 	_text.size = Vector2(room, 18.0)

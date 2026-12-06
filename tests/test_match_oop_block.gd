@@ -26,7 +26,7 @@ func _outfield(eng: MatchEngine, t: int) -> Array:
 
 
 func _line_mean_depth(eng: MatchEngine, t: int, line: int) -> float:
-	var plan: Dictionary = MatchAIDefence.plan(eng, t)
+	var plan: Dictionary = MatchAIBlock.plan(eng, t)
 	var line_of: Dictionary = plan.get("line_of", {})
 	var total := 0.0
 	var count := 0
@@ -208,7 +208,7 @@ func test_wingbacks_join_the_midfield_line_outside_the_defensive_third() -> void
 		_park(eng, 0, 60.0)
 		eng.ball.pos = eng.to_world(0, Vector2(0.60, 0.5))
 		eng.brain._update_shapes()
-		var plan: Dictionary = MatchAIDefence.plan(eng, 1)
+		var plan: Dictionary = MatchAIBlock.plan(eng, 1)
 		var line_of: Dictionary = plan.get("line_of", {})
 		var wing_line := -1
 		for p in _outfield(eng, 1):

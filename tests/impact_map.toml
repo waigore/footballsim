@@ -3345,13 +3345,21 @@ match = "scripts/sim/match/match_ai_runs.gd*"
 domain = "match_ai_runs"
 
 # The held-line block, its press and cover (#1033): the shape domain's own
-# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
+# oracle and fuzz ride these four modules, ahead of the match_engine wildcard.
+[[rules]]
+match = "scripts/sim/match/match_ai_block.gd*"
+domain = "match_shape_constraints"
+
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_press_positions.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]

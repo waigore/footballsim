@@ -6,6 +6,7 @@ const CACHE_DIR := "cache_sa_conmebol"
 const SNAP := "_conmebol.sqlite"
 const BOTH_SNAP := "_conmebol_both.sqlite"
 const OFF_SNAP := "_conmebol_off.sqlite"
+const EUROPE_ONLY_SNAP := "_conmebol_europe_only.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
@@ -52,6 +53,11 @@ func before_all() -> void:
 	assert_not_null(off, "the CONMEBOL-off pristine was not created")
 	TestSeasonMint.snapshot(off, LeagueSave.dir, OFF_SNAP)
 	off.close()
+	var stray := LeagueSeasonBoot.create("_sa_conmebol_europe_only", "generated", "fixture_days",
+		617, ["PL"], false, [], true, true)
+	assert_not_null(stray, "the Europe-only pristine was not created")
+	TestSeasonMint.snapshot(stray, LeagueSave.dir, EUROPE_ONLY_SNAP)
+	stray.close()
 	pristine_ready = true
 
 
@@ -175,6 +181,24 @@ func test_conmebol_entries_regenerate_from_the_archive() -> void:
 	assert_gte(honours.size(), 1, "finished finals should surface as honours")
 	var recopa := LeagueConmebolEntries.regenerate(season, 0)
 	assert_gte(int(recopa.get("written", 0)), 1, "Recopa entries should rewrite after finals")
+
+
+func test_a_europe_only_save_boots_with_conmebol_off() -> void:
+	var season := _fresh("conmebol_europe_only", EUROPE_ONLY_SNAP)
+	assert_eq(LeagueSaveMeta.conmebol_on(season.save), false,
+		"a Europe-only save still ships CONMEBOL")
+	assert_eq(LeagueConmebol.active_ids(season.save), [], "CONMEBOL is live without a South American nation")
+	var rows := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id IN ('LIB', 'REC', 'SUD');")
+	assert_eq(int(rows.get("n", -1)), 0, "a Europe-only save seeded CONMEBOL fixtures")
+	assert_eq(str(season.save.current_date()), "2026-07-07",
+		"a Europe-only save opened on the CONMEBOL clock")
+	var panel := LeaguePanel.new()
+	panel.conmebol_on = LeagueConmebol.runs(season.save)
+	var ids: Array = []
+	for item in panel.items():
+		ids.append(str(item.get("id", "")))
+	assert_false(ids.has("nav:conmebol"), "the drawer offered CONMEBOL on an off save")
 
 
 func test_a_save_without_conmebol_writes_no_entries() -> void:
