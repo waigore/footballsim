@@ -296,7 +296,7 @@ func test_the_scope_collector_fails_closed_on_an_unknown_name() -> void:
 func test_the_scope_reads_leagues_when_no_competition_is_active() -> void:
 	var season := _fresh("inactive")
 	PLDatabase.execute("UPDATE save_competition SET active = 0;")
-	var leagues := SeasonGeometryConstraintScopes.active_leagues()
+	var leagues := LeagueGeometryScopes.active_leagues()
 	assert_true(leagues.has("PL"), "the inactive save lost its league tiers")
 
 
