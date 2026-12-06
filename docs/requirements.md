@@ -61,4 +61,4 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 
 ## Non-goals
 
-Club-manager career; licensed data beyond the English, Spanish, German, Italian, Dutch, Brazilian and Argentine pairs ([DR-20261203-08](https://github.com/waigore/footballsim/wiki/dr-20261203-08), [DR-20261204-01](https://github.com/waigore/footballsim/wiki/dr-20261204-01)) — cup, UEFA and CONMEBOL stubs are identity plus a rating band ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only mobile.
+Club-manager career; licensed data beyond the English, Spanish, German, Italian, Dutch, Brazilian and Argentine pyramids ([DR-20261203-08](https://github.com/waigore/footballsim/wiki/dr-20261203-08), [DR-20261204-01](https://github.com/waigore/footballsim/wiki/dr-20261204-01), [DR-20261206-02](https://github.com/waigore/footballsim/wiki/dr-20261206-02)) — Spanish tiers 3–4 ship real club identities from Wikipedia with synthesised squads, and cup, UEFA and CONMEBOL stubs are identity plus a rating band ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only mobile.

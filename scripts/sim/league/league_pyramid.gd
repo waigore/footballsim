@@ -11,6 +11,8 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 	for pair in LeagueTiers.pairs(season.save.actives):
 		var top := str(pair[0])
 		var bottom := str(pair[1])
+		if LeagueGroups.grouped(season.save.rules_for(bottom)):
+			continue
 		var lower_rules := season.save.rules_for(bottom)
 		if str(lower_rules.get("playoff_format", "")) == "":
 			continue

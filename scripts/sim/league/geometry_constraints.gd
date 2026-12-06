@@ -14,6 +14,8 @@ const ID_CUP := "C-GEOM-05"
 const ID_HOST := "C-GEOM-06"
 const ID_PERIODS := "C-GEOM-07"
 const ID_ACCESS := "C-GEOM-08"
+const ID_SPAIN := "C-GEOM-09"
+const ID_FILIAL := "C-GEOM-10"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -47,7 +49,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
-		ID_ACCESS]
+		ID_ACCESS, ID_SPAIN, ID_FILIAL]
 
 
 static func breaches() -> Array:

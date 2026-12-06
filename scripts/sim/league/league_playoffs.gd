@@ -18,6 +18,8 @@ static func bracket_for(format: String) -> String:
 		return "serie_b"
 	if format == DutchNacompetitie.FORMAT:
 		return "dutch_nacompetitie"
+	if format == LeagueSpainLadder.PRIMERA or format == LeagueSpainLadder.SEGUNDA:
+		return "spain_ladder"
 	return ""
 
 
@@ -30,6 +32,8 @@ static func build_for(bracket: String, season: LeagueSeason, competition_id: Str
 			return LeagueSerieB.build(season, competition_id, rules)
 		"dutch_nacompetitie":
 			return DutchNacompetitie.build(season, competition_id, rules)
+		"spain_ladder":
+			return LeagueSpainLadder.build(season, competition_id, rules)
 	return build(season, competition_id)
 
 

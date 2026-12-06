@@ -93,7 +93,7 @@ func test_the_seed_ships_the_multi_competition_set() -> void:
 	assert_eq(TeamData.team_ids("ER").size(), 18, "the Eredivisie should ship eighteen clubs")
 	assert_eq(TeamData.team_ids("ED").size(), 20, "the Eerste Divisie should ship twenty clubs")
 	var all_ids := TeamData.team_ids()
-	assert_eq(all_ids.size(), 378, "the seed should ship the whole pyramid")
+	assert_eq(all_ids.size(), 508, "the seed should ship the whole pyramid")
 	var unique := {}
 	for id in all_ids:
 		unique[str(id)] = true
@@ -272,8 +272,8 @@ func test_the_seed_ships_the_domestic_cups() -> void:
 	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS",
 			"CDB", "SCB", "CAR", "SCA"]:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 17, "a cup leaked into the league list")
-	assert_eq(TeamData.team_ids().size(), 378, "the friendly picker should still read the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 19, "a cup leaked into the league list")
+	assert_eq(TeamData.team_ids().size(), 508, "the friendly picker should still read the leagues")
 	assert_eq(PLRepository.shared().competition_kind("FAC"), "cup", "the FA Cup is not a cup")
 	assert_eq(PLRepository.shared().competition_kind("CS"), "supercup", "the Shield is not a supercup")
 
@@ -302,10 +302,10 @@ func test_cup_entry_pools_match_the_regulations() -> void:
 	var stubs := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM club WHERE stub = 1 "
 		+ "AND competition_id IN ('FAC','CDR','DFBP','CI');")
-	assert_eq(int(stubs["n"]), 146, "the cup entry pools need 146 stubs")
+	assert_eq(int(stubs["n"]), 60, "the cup entry pools need 60 stubs")
 	var spanish := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM club WHERE stub = 1 AND competition_id = 'CDR';")
-	assert_eq(int(spanish["n"]), 106, "the Copa del Rey entry pool is short")
+	assert_eq(int(spanish["n"]), 20, "the Copa del Rey entry pool is short")
 	var italian := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM club WHERE stub = 1 AND competition_id = 'CI';")
 	assert_eq(int(italian["n"]), 4, "the Coppa Italia entry pool is short")
@@ -373,7 +373,7 @@ func test_the_seed_ships_the_three_continental_competitions() -> void:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
 		assert_eq(PLRepository.shared().competition_kind(cid), "continental",
 			"%s is not continental" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 17, "a continental leaked into the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 19, "a continental leaked into the leagues")
 	var cups: int = PLRepository.shared().cups().size()
 	assert_eq(cups, 15, "a continental leaked into the cups")
 

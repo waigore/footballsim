@@ -11,7 +11,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Live tactics + IFAB subs; shape-pass; woodwork; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06 |
 | Poisson / Dixon–Coles | `poisson_model.gd`; DR-20261122-04..28-21 |
-| PL + ENG/ESP/GER/ITA/NED pyramids | `data/`; `dutch_*.gd`; DR-20261123-01..28-33 |
+| PL + ENG/ESP/GER/ITA/NED pyramids (Spain to Segunda Federación) | `data/`; `dutch_*.gd`; DR-20261123-01..28-33, 20261206-02 |
 | Season saves; play-offs; relegation | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
 | Chrome: system, Resume, hubs, `SKIP` | DR-20261124-07..28-05; DR-20261201-01..03-01 |
 | Whistle; roundup; encyclopedia | DR-20261125-04..30-10 |

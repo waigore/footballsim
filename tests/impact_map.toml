@@ -52,6 +52,7 @@ suites = [
 suites = [
   "test_english_pyramid.gd",
   "test_spanish_pyramid.gd",
+  "test_spanish_lower.gd",
   "test_italian_pyramid.gd",
   "test_dutch_pyramid.gd",
   "test_german_relegation.gd",
@@ -6039,6 +6040,12 @@ domain = "league"
 # filial block and swap, pinned against the shipped seed.
 [[rules]]
 match = "tests/test_spanish_pyramid.gd*"
+domain = "league"
+
+# Spain's tiers 3-4 (#1227/#1229/#1230): the four-tier chain, group tables,
+# cross-group ladders, permanence play-out and filial law.
+[[rules]]
+match = "tests/test_spanish_lower.gd*"
 domain = "league"
 
 # ------------------------------------------------------------- project ---
