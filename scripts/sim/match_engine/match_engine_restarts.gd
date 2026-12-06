@@ -102,7 +102,7 @@ func _hold_ring(kind: String) -> void:
 			q.target = aims
 
 
-func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
+func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:
 	var dir: int = attacking_dir(team)
 	for q in players:
 		if q.sent_off:
@@ -120,7 +120,7 @@ func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
 		q.pos = Vector2(behind_x, yy)
 		q.target = q.pos
 
-func _restart_text(kind: String, team: int, taker: Player) -> String:
+func _restart_text(kind: String, team: int, taker: MatchPlayer) -> String:
 	var who: String = taker.name if taker != null else ""
 	var steps := 0 if (kind == "goal_kick" and who == "") else 1
 	return _narrate("restart", {"restart": kind, "team_short": teams[team]["data"]["short"],
@@ -295,7 +295,7 @@ func _execute_restart() -> void:
 	MatchPhaseConstraints.audit("kick", self)
 	MatchPhaseOffside.audit(self, "exempt", {"kind": kind, "phases": phases_before})
 
-func _take_penalty(taker: Player, team: int) -> void:
+func _take_penalty(taker: MatchPlayer, team: int) -> void:
 	var side = 1.0 if rng.randf() < 0.5 else -1.0
 	var aim_y = side * rng.randf_range(1.6, 3.3)
 	var aim_z = rng.randf_range(0.3, 1.5)
@@ -305,7 +305,7 @@ func _take_penalty(taker: Player, team: int) -> void:
 	_emit("penalty_taken", _narrate("penalty_taken", {"player": taker.name}), team, taker)
 	_note_penalty_taken(taker, team)
 
-func _best_throw_target(team: int, taker: Player):
+func _best_throw_target(team: int, taker: MatchPlayer):
 	var best = null
 	var bs = -1e9
 	for p in players:
@@ -320,7 +320,7 @@ func _best_throw_target(team: int, taker: Player):
 			best = p
 	return best
 
-func _best_short_outlet(team: int, taker: Player):
+func _best_short_outlet(team: int, taker: MatchPlayer):
 	var best = null
 	var bs = -1e9
 	for p in players:
@@ -338,7 +338,7 @@ func _best_short_outlet(team: int, taker: Player):
 	return best
 
 
-func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
+func keeper_clear(p: MatchPlayer, aim: Vector2, mark_offside: bool = true) -> void:
 	var s: float = MatchKicking.scatter(p.gk)
 	var landing: Vector2 = aim
 	if s > 0.0:
@@ -347,7 +347,7 @@ func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
 		landing = MatchKicking.aim_point(p.gk, p.pos, aim)
 	clear_ball(p, landing, mark_offside)
 
-func _clear_long(taker: Player, team: int) -> void:
+func _clear_long(taker: MatchPlayer, team: int) -> void:
 	var aim = Vector2(L * 0.5 + attacking_dir(team) * 12.0, W * 0.5 + rng.randf_range(-16.0, 16.0))
 	keeper_clear(taker, aim, false)
 

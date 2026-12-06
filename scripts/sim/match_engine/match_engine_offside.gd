@@ -29,7 +29,7 @@ func _check_offside_involvement() -> void:
 			return
 
 
-func _offside_challenges(p: Player, carrier: Player) -> bool:
+func _offside_challenges(p: MatchPlayer, carrier: MatchPlayer) -> bool:
 	if carrier == null or carrier.team == p.team or carrier.sent_off:
 		return false
 	if p.pos.distance_to(carrier.pos) > 1.9:
@@ -37,7 +37,7 @@ func _offside_challenges(p: Player, carrier: Player) -> bool:
 	return _closing_speed(p, carrier) >= 0.5
 
 
-func _offside_blocks_sight(p: Player, keeper: Player, sight_live: bool) -> bool:
+func _offside_blocks_sight(p: MatchPlayer, keeper: MatchPlayer, sight_live: bool) -> bool:
 	if not sight_live:
 		return false
 	if ball.pos.distance_to(keeper.pos) < 0.5:
@@ -47,7 +47,7 @@ func _offside_blocks_sight(p: Player, keeper: Player, sight_live: bool) -> bool:
 	return _segment_distance(p.pos, ball.pos, keeper.pos) <= 1.0
 
 
-func _offside_blocks_run(p: Player, t: int) -> bool:
+func _offside_blocks_run(p: MatchPlayer, t: int) -> bool:
 	for q in players:
 		if q.team == t or q.sent_off:
 			continue
