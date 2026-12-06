@@ -4,23 +4,18 @@ extends RefCounted
 
 const STAMINA_FATIGUE := 0.45
 const FATIGUE_PENALTY := 8.0
-const OUTLET_MIN := 2.0
-const OUTLET_MAX := 22.0
-const OUTLET_GAP_MIN := 2.0
-const OUTLET_GAP_MAX := 5.0
-const SHADE_DEPTH := 60.0
-const SHADE_LATERAL_MIN := 4.0
-const SHADE_BLEND := 0.45
 const ANTI_SWARM := 2
 
 
 var e = null
 var pq = null
+var positions: MatchAIPressPositions = null
 
 
 func _init(owner: MatchAIShapes) -> void:
 	e = owner.e
 	pq = owner.pq
+	positions = MatchAIPressPositions.new(self)
 
 
 static func press_triggered(engine: Variant, t: int) -> bool:
@@ -54,7 +49,7 @@ func apply(plans: Dictionary = {}) -> void:
 			continue
 		var plan: Dictionary = plans.get(t, {})
 		if plan.is_empty():
-			plan = MatchAIDefence.plan(e, t)
+			plan = MatchAIBlock.plan(e, t)
 		var in_box: bool = bool(plan.get("in_box", false))
 		var ranked: Array = _rank(t, plan, path, owner)
 		if ranked.is_empty() and owner == null and e.ball.loose_t > 2.0:
@@ -70,7 +65,7 @@ func apply(plans: Dictionary = {}) -> void:
 
 
 func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
-	var travel: float = float(plan.get("travel", 0.0)) + MatchAIDefence.PRESS_TRAVEL_SLACK
+	var travel: float = float(plan.get("travel", 0.0)) + MatchAIBlock.PRESS_TRAVEL_SLACK
 	var ball_depth: float = float(plan.get("ball_depth", 0.0))
 	var in_box: bool = bool(plan.get("in_box", false))
 	var out: Array = []
@@ -78,12 +73,12 @@ func _rank(t: int, plan: Dictionary, path: Dictionary, owner: Variant) -> Array:
 		if not _in_reach(p, travel):
 			continue
 		var rt: float = _reach(p, owner, path)
-		if rt >= MatchAIDefence.PRESS_REACH_TIME:
+		if rt >= MatchAIBlock.PRESS_REACH_TIME:
 			continue
 		if p.stamina < STAMINA_FATIGUE:
 			rt += (STAMINA_FATIGUE - p.stamina) * FATIGUE_PENALTY
 		if MatchAIDefence.is_centre_back(p) and not in_box \
-				and ball_depth > MatchAIDefence.PRESS_THIRD:
+				and ball_depth > MatchAIBlock.PRESS_THIRD:
 			continue
 		out.append({"p": p, "t": rt})
 	out.sort_custom(func(a, b): return a["t"] < b["t"])
@@ -117,19 +112,20 @@ func _owned(t: int, plan: Dictionary, ranked: Array, owner: Variant, _in_box: bo
 	var presser: Variant = _committed(t, ranked, owner)
 	if presser == null:
 		return
-	_press(presser, owner)
+	positions.press(presser, owner)
 	_record_presser(t, presser)
 	var taken: Array = [presser]
 	if budget >= 2:
-		var cutter = _outlet_cutter(ranked, owner, taken)
+		var outlet = positions.primary_outlet(owner)
+		var cutter = _outlet_cutter(ranked, owner, taken, outlet)
 		if cutter != null:
-			_cut_outlet(cutter, owner, t)
+			positions.cut_outlet(cutter, owner, outlet)
 			_record_presser(t, cutter)
 			taken.append(cutter)
 	var cover = _cover_candidate(t, taken)
 	if cover == null:
 		return
-	var spot: Vector2 = _cover(cover, t, plan)
+	var spot: Vector2 = positions.cover(cover, t, plan)
 	_record_cover(t, cover, spot)
 
 
@@ -175,8 +171,7 @@ func _resticky(t: int, best: Variant, owner: Variant) -> Variant:
 	return best
 
 
-func _outlet_cutter(ranked: Array, owner: Variant, taken: Array) -> Variant:
-	var outlet = _primary_outlet(owner)
+func _outlet_cutter(ranked: Array, owner: Variant, taken: Array, outlet: Variant) -> Variant:
 	var best = null
 	var bd := 1e9
 	for item in ranked:
@@ -191,41 +186,8 @@ func _outlet_cutter(ranked: Array, owner: Variant, taken: Array) -> Variant:
 	return best
 
 
-func _primary_outlet(owner: Variant) -> Variant:
-	if owner == null:
-		return null
-	var best = null
-	var bd := 1e9
-	for q in e.outfield_of(owner.team):
-		if q.id == owner.id:
-			continue
-		var d: float = q.pos.distance_to(owner.pos)
-		if d < OUTLET_MIN or d > OUTLET_MAX:
-			continue
-		if d < bd:
-			bd = d
-			best = q
-	return best
-
-
-func _cut_outlet(cutter: Variant, owner: Variant, t: int) -> void:
-	var target: Vector2
-	var outlet = _primary_outlet(owner)
-	if outlet != null:
-		var gap: float = clampf(owner.pos.distance_to(outlet.pos) * 0.5,
-			OUTLET_GAP_MIN, OUTLET_GAP_MAX)
-		target = owner.pos + (outlet.pos - owner.pos).normalized() * gap
-	else:
-		target = owner.pos + (e.own_goal_pos(t) - owner.pos).normalized() * OUTLET_GAP_MIN
-	target.x = clampf(target.x, 0.5, e.L - 0.5)
-	target.y = clampf(target.y, 0.5, e.W - 0.5)
-	cutter.target = target
-	cutter.speed_scale = 1.0
-	cutter.state = "press"
-
-
 func _cover_candidate(t: int, taken: Array) -> Variant:
-	var target: Vector2 = _cover_point(t)
+	var target: Vector2 = positions.cover_point(t)
 	var best = null
 	var bd := 1e9
 	for p in e.outfield_of(t):
@@ -255,108 +217,13 @@ func _loose(t: int, ranked: Array, path: Dictionary, in_box: bool) -> void:
 
 
 func _record_presser(t: int, p: Variant) -> void:
-	var row: Dictionary = _row(t)
+	var row: Dictionary = positions.row(t)
 	row["pressers"].append(int(p.id))
 	e.shape_pass["teams"][t] = row
 
 
 func _record_cover(t: int, p: Variant, spot: Vector2) -> void:
-	var row: Dictionary = _row(t)
+	var row: Dictionary = positions.row(t)
 	row["cover"] = int(p.id)
 	row["cover_pos"] = spot
 	e.shape_pass["teams"][t] = row
-
-
-func _row(t: int) -> Dictionary:
-	if not e.shape_pass is Dictionary:
-		e.shape_pass = {"teams": {}}
-	var teams: Dictionary = e.shape_pass.get("teams", {})
-	if not teams.has(t):
-		teams[t] = {"pressers": [], "cover": -1, "cover_pos": Vector2.ZERO, "shading": false}
-	e.shape_pass["teams"] = teams
-	return teams[t]
-
-
-func _press(presser: Variant, owner: Variant) -> void:
-	var target: Vector2 = owner.pos + owner.vel * 0.20
-	target += (e.own_goal_pos(presser.team) - owner.pos).normalized() * 0.5
-	target.x = clampf(target.x, 0.5, e.L - 0.5)
-	target.y = clampf(target.y, 0.5, e.W - 0.5)
-	presser.target = target
-	presser.speed_scale = 1.0
-	presser.state = "press"
-
-
-func _cover(second: Variant, t: int, plan: Dictionary) -> Vector2:
-	var carrier = e.ball_owner()
-	var row: Dictionary = _row(t)
-	if _cover_shading(t, plan) and carrier != null:
-		var outlet = _lateral_outlet(t, carrier)
-		if outlet != null:
-			var spot: Vector2 = e.ball.pos.lerp(outlet.pos, SHADE_BLEND)
-			if spot.distance_to(carrier.pos) < MatchAIDefence.COVER_MIN_CLEARANCE:
-				var dir: Vector2 = spot - carrier.pos
-				if dir.length() < 0.1:
-					dir = e.own_goal_pos(carrier.team) - carrier.pos
-				spot = carrier.pos + dir.normalized() * MatchAIDefence.COVER_MIN_CLEARANCE
-			second.target = spot
-			second.speed_scale = 0.95
-			second.state = "cover"
-			row["shading"] = true
-			e.shape_pass["teams"][t] = row
-			return spot
-	row["shading"] = false
-	e.shape_pass["teams"][t] = row
-	var axis: Vector2 = e.own_goal_pos(t) - e.ball.pos
-	if axis.length() < 0.1:
-		axis = Vector2(float(e.attacking_dir(t)), 0.0)
-	axis = axis.normalized()
-	var ball_depth: float = float(plan.get("ball_depth",
-		e.attacking_x(t, e.ball.pos)))
-	var held: float = float(plan.get("held", 0.0))
-	var depth: float = maxf(ball_depth - MatchAIDefence.COVER_BEHIND,
-		held - MatchAIDefence.COVER_LINE_SLACK)
-	depth = clampf(depth, ball_depth - MatchAIDefence.COVER_MAX_BEHIND,
-		ball_depth - MatchAIDefence.COVER_MIN_BEHIND)
-	var cover: Vector2 = e.ball.pos + axis * (ball_depth - depth)
-	if carrier != null and cover.distance_to(carrier.pos) < MatchAIDefence.COVER_MIN_CLEARANCE:
-		cover = carrier.pos + axis * MatchAIDefence.COVER_MIN_CLEARANCE
-	second.target = cover
-	second.speed_scale = 0.95
-	second.state = "cover"
-	return cover
-
-
-func _cover_shading(t: int, plan: Dictionary) -> bool:
-	var style: Dictionary = e.style_of(t)
-	var press := float(style.get("press", 0.5))
-	var trig := str(style.get("press_trigger", "standard"))
-	var depth: float = float(plan.get("ball_depth", 0.0))
-	return (press > 0.65 or trig == "high") and depth > SHADE_DEPTH
-
-
-func _lateral_outlet(t: int, carrier: Variant) -> Variant:
-	var best = null
-	var best_score := 0.0
-	for q in e.outfield_of(carrier.team):
-		if q.id == carrier.id:
-			continue
-		var lateral: float = absf(q.pos.y - carrier.pos.y)
-		if lateral < SHADE_LATERAL_MIN:
-			continue
-		var ahead: float = e.attacking_x(carrier.team, q.pos) \
-			- e.attacking_x(carrier.team, carrier.pos)
-		if ahead < -4.0:
-			continue
-		var score: float = lateral + ahead * 0.5
-		if score > best_score:
-			best_score = score
-			best = q
-	return best
-
-
-func _cover_point(t: int) -> Vector2:
-	var axis: Vector2 = e.own_goal_pos(t) - e.ball.pos
-	if axis.length() < 0.1:
-		axis = Vector2(float(e.attacking_dir(t)), 0.0)
-	return e.ball.pos + axis.normalized() * MatchAIDefence.COVER_BEHIND

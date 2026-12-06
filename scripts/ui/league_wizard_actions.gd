@@ -114,11 +114,7 @@ static func conmebol_live(screen: Object) -> bool:
 static func continental_live(screen: Object, region_id: String) -> bool:
 	if region_id == "europe" and not LeagueEurope.available():
 		return false
-	var floors := floors_of(screen)
-	for country in LeagueRegions.countries_in(region_id):
-		if str(floors.get(country, LeagueFloors.OFF)) != LeagueFloors.OFF:
-			return true
-	return false
+	return LeagueFloors.region_live(floors_of(screen), region_id)
 
 
 static func cup_country(screen: Object, country: String) -> bool:

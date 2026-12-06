@@ -181,7 +181,7 @@ static func league_head_text(competition_id: String, matchday: int,
 	var parts := PackedStringArray()
 	var round := MatchBilling.matchday_label(matchday)
 	if LeagueUefa.is_continental(competition_id):
-		parts.append("UEFA NIGHT")
+		parts.append(LeagueContinental.night_label(competition_id))
 		round = LeagueEurope.badge(stage)
 	elif LeagueCup.is_cup(competition_id):
 		round = LeagueCupView.stage_name(competition_id, stage)
