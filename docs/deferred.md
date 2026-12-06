@@ -43,7 +43,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 2 | Painted cup bracket tree | `league_cup_bracket.gd` |
 | 3 | Per-tie WATCH on the cup page | ties inherit interest only |
 | 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
-| 5 | C-LINEUP-09 absolute targets | 50%/10% + whole-family-out; unfiled |
+| 5 | C-LINEUP-09 50% bottom rate, whole-family-out | 10% cap + 10-pt margin live; unfiled |
 
 Footnotes: `ux/cups` still marks draw reveal `Ahead`
 (`league_cup_draw_sheet.gd`). France keeps house tiebreak and yellow table.
