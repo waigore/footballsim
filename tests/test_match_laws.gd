@@ -1152,6 +1152,76 @@ func test_a_short_corner_with_nobody_there_crosses_to_the_far_post() -> void:
 		"the short-corner fallback did not use the far post")
 
 
+func test_a_corner_sends_the_four_nearest_box_roles_to_the_six_yard_box() -> void:
+	var eng := MatchEngine.new(311)
+	eng.phase = "play"
+	var flag := Vector2(eng.L, 0.0)
+	var mouth := Vector2(eng.L, eng.W * 0.5)
+	var spots: Array = [Vector2(eng.L - 4.2, eng.W * 0.5 - 5.4),
+		Vector2(eng.L - 4.2, eng.W * 0.5 + 5.4),
+		Vector2(eng.L - 2.6, eng.W * 0.5 - 1.7),
+		Vector2(eng.L - 2.6, eng.W * 0.5 + 1.7)]
+	var lined := _line_up_for_a_corner(eng, 0, flag, mouth.x)
+	var runners: Array = lined["runners"]
+	var others: Array = lined["others"]
+	eng._start_restart("corner", 0, flag)
+	eng._update_restart(0.05)
+	assert_gte(runners.size(), 4, "the squad has fewer than four box roles")
+	for i in range(4):
+		assert_eq(runners[i].target, spots[i],
+			"the corner box did not send its %d-closest runner to spot %d" % [i + 1, i])
+		assert_false(runners[i].pos in spots, "corner-box runner %d was placed, not sent" % i)
+		assert_lte(eng.L - spots[i].x, 5.5, "a corner-box spot stood deeper than the six-yard line")
+		assert_lte(absf(spots[i].y - eng.W * 0.5), 9.16, "a corner-box spot stood outside the six-yard box")
+	for q in others:
+		assert_false(spots.has(q.target), "%s was sent into the corner box" % q.name)
+	for i in range(4, runners.size()):
+		assert_false(spots.has(runners[i].target),
+			"a fifth runner %s was sent into the corner box" % runners[i].name)
+
+
+func test_the_corner_box_mirrors_to_the_left_goal() -> void:
+	var eng := MatchEngine.new(312)
+	eng.phase = "play"
+	var flag := Vector2(0.0, 0.0)
+	var spots: Array = [Vector2(4.2, eng.W * 0.5 - 5.4), Vector2(4.2, eng.W * 0.5 + 5.4),
+		Vector2(2.6, eng.W * 0.5 - 1.7), Vector2(2.6, eng.W * 0.5 + 1.7)]
+	var mouth := Vector2(0.0, eng.W * 0.5)
+	var lined := _line_up_for_a_corner(eng, 1, flag, mouth.x)
+	var runners: Array = lined["runners"]
+	eng._start_restart("corner", 1, flag)
+	eng._update_restart(0.05)
+	for i in range(4):
+		assert_eq(runners[i].target, spots[i],
+			"the corner box did not mirror to the left goal at spot %d" % i)
+
+
+func _line_up_for_a_corner(eng, team: int, flag: Vector2, mouth_x: float) -> Dictionary:
+	var dir := 1.0 if flag.x > eng.L * 0.5 else -1.0
+	var mouth := Vector2(mouth_x, eng.W * 0.5)
+	var box_roles: Array = ["ST", "RCB", "LCB", "CAM", "RW", "LW", "RDM", "LDM"]
+	var runners: Array = []
+	var others: Array = []
+	for q in eng.players:
+		if q.team != team or q.sent_off:
+			continue
+		q.pos = Vector2(20.0, q.pos.y)
+		q.target = q.pos
+		if q.is_gk or not box_roles.has(str(q.role)):
+			others.append(q)
+		else:
+			runners.append(q)
+	runners.sort_custom(func(a, b): return int(a.number) < int(b.number))
+	assert_gte(runners.size(), 4, "the side has fewer than four box roles")
+	for i in range(runners.size()):
+		runners[i].pos = mouth - Vector2(dir * (5.0 + float(i)), 0.0)
+		runners[i].target = runners[i].pos
+	for i in range(others.size()):
+		others[i].pos = mouth - Vector2(dir * (1.0 + float(i) * 0.1), 0.0)
+		others[i].target = others[i].pos
+	return {"runners": runners, "others": others}
+
+
 func test_every_restart_kind_keeps_its_own_wait() -> void:
 	assert_almost_eq(MatchRestarts.wait_for("kickoff"), 1.6, 0.001, "kickoff wait drifted")
 	assert_almost_eq(MatchRestarts.wait_for("throw_in"), 1.5, 0.001, "throw-in wait drifted")
