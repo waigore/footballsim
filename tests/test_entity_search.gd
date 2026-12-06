@@ -52,14 +52,14 @@ func test_every_page_bearing_entity_is_offered_and_carries_its_row() -> void:
 func test_every_league_and_domestic_cup_is_typed_by_its_page() -> void:
 	var leagues := 0
 	var cups := 0
-	for cid in ["PL", "CH", "L1", "L2", "NL", "LL", "BL2", "SA", "SB", "LL2", "ER", "ED"]:
+	for cid in ["PL", "CH", "L1", "L2", "NL", "LL", "BL2", "SA", "SB", "LL2", "ER", "ED", "FL", "FL2"]:
 		if not EntitySearch.row_for(EntitySearch.LEAGUE, cid).is_empty():
 			leagues += 1
-	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS"]:
+	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS", "CDF", "TDC"]:
 		if not EntitySearch.row_for(EntitySearch.CUP, cid).is_empty():
 			cups += 1
-	assert_eq(leagues, 12, "a league is missing from the League rows")
-	assert_eq(cups, 11, "a domestic cup is missing from the Cup rows")
+	assert_eq(leagues, 14, "a league is missing from the League rows")
+	assert_eq(cups, 13, "a domestic cup is missing from the Cup rows")
 
 
 func test_a_prefix_picks_one_type_and_strips_itself() -> void:

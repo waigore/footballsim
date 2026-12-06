@@ -115,6 +115,24 @@ func test_slot_kind_keys_still_fill_and_read_bound() -> void:
 		"PL", "UEL", {"FAC": "ENG-C"})
 	assert_eq(str(eng_cup.get("kind", "")), "cup", "the FA Cup slot did not draw")
 	assert_eq(str(eng_cup.get("club", "")), "ENG-C", "the FA Cup winner was not kept")
+	assert_eq(LeagueEuropePicks.cup_of("ENG", "UEL", "LP"), "FAC",
+		"England does not read its own FA Cup")
+	assert_eq(LeagueEuropePicks.cup_of("FRA", "UEL", "LP"), "CDF",
+		"France does not read its own Coupe de France")
+	assert_eq(LeagueEuropePicks.cup_of("ESP", "UEL", "LP"), "CDR",
+		"Spain does not read its own Copa del Rey")
+	var french_cup := LeagueEuropePicks.draw("FRA", "LP", "base", "cup", places, {},
+		"FL", "UEL", {"CDF": "FRA-T11"})
+	assert_eq(str(french_cup.get("kind", "")), "cup", "the Coupe de France slot did not draw")
+	assert_eq(str(french_cup.get("club", "")), "FRA-T11", "the Coupe de France winner was not kept")
+	var french_end := places.duplicate()
+	french_end.append("ENG-X")
+	var foreign_playoff := LeagueEuropePicks.draw("FRA", "Q2MP", "base", "playoff",
+		french_end, {}, "FL", "UECL", {"_europe_playoff_winner": "ENG-X"})
+	assert_ne(str(foreign_playoff.get("club", "")), "ENG-X",
+		"France consumed another association's play-off winner")
+	assert_eq(str(foreign_playoff.get("kind", "")), "place",
+		"a non-Netherlands play-off slot did not cascade to a league place")
 	var ctx := UefaAccessConstraints.context(season.save, 0)
 	assert_false(ctx.is_empty(), "live access lost its constraint context")
 	assert_false((ctx.get("bound", {}) as Dictionary).is_empty(),

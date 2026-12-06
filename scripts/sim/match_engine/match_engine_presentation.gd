@@ -1,7 +1,7 @@
 extends "res://scripts/sim/match_engine/match_engine_separation.gd"
 
 
-func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
+func _start_restart(kind: String, team: int, pos: Vector2,
 		indirect: bool = false, _out_facts: Dictionary = {}) -> void:
 	pass
 

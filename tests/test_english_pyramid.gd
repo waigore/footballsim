@@ -186,7 +186,7 @@ func test_the_bands_read_each_tier() -> void:
 
 func test_the_tier_graph_is_one_chain_per_country() -> void:
 	assert_eq(LeagueTiers.order(), ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "BL", "BL2",
-		"SA", "SB", "ER", "ED", "BSA", "BSB", "APD", "APN"],
+		"SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"],
 		"the published competition order moved")
 	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")
