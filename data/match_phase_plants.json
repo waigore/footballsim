@@ -161,6 +161,35 @@
       "alloy": {"broken": "out_spot_line"}
     },
     {
+      "name": "nearest_outfielder_took_the_corner",
+      "expected": ["C-PHASE-22"],
+      "scope": "restart",
+      "alloy": {"broken": "nearest_outfielder_took_the_corner"}
+    },
+    {
+      "name": "ring_opponent_inside_the_corner",
+      "expected": ["C-PHASE-23"],
+      "scope": "restart",
+      "alloy": {"broken": "ring_opponent_inside_the_corner"}
+    },
+    {
+      "name": "near_post_aimed_the_other_way",
+      "expected": ["C-PHASE-24"],
+      "scope": "restart",
+      "alloy": {"broken": "near_post_aimed_the_other_way"}
+    },
+    {
+      "name": "foul_free_kick_waited_1s",
+      "expected": ["C-PHASE-25"],
+      "scope": "restart",
+      "alloy": {"broken": "foul_free_kick_waited_1s"}
+    },
+    {
+      "name": "leading_side_ignored_time_wasting",
+      "expected": ["C-PHASE-26"],
+      "scope": "restart"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

@@ -1016,3 +1016,180 @@ func test_the_auto_path_prices_a_stand_in_as_the_outfielder_he_is() -> void:
 	var with_keeper := PoissonModel.team_strength(team)
 	assert_ne(float(with_keeper["defence"]), float(plain["defence"]),
 		"losing the keeper did not change the defensive weight")
+
+func test_the_nearest_outfielder_takes_a_corner() -> void:
+	var eng := MatchEngine.new(301)
+	eng.phase = "play"
+	var spot := Vector2(60.0, 34.0)
+	var near = null
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			q.pos = Vector2(90.0, 5.0)
+			if near == null:
+				near = q
+	near.pos = spot + Vector2(1.0, 0.0)
+	eng._start_restart("corner", 0, spot)
+	assert_eq(int(eng.restart["taker"]), int(near.id),
+		"the nearest outfielder did not take the corner")
+
+
+func test_the_lower_shirt_number_breaks_a_taker_tie() -> void:
+	var eng := MatchEngine.new(302)
+	eng.phase = "play"
+	var spot := Vector2(60.0, 34.0)
+	var a = null
+	var b = null
+	for q in eng.players:
+		if q.team != 0 or q.is_gk:
+			continue
+		q.pos = Vector2(20.0, 60.0)
+		if a == null:
+			a = q
+		elif b == null:
+			b = q
+	var low = a if int(a.number) < int(b.number) else b
+	var high = b if low == a else a
+	low.pos = spot + Vector2(2.0, 0.0)
+	high.pos = spot + Vector2(0.0, 2.0)
+	eng._start_restart("free_kick", 0, spot)
+	assert_eq(int(eng.restart["taker"]), int(low.id),
+		"the higher shirt number took a tied restart")
+
+
+func test_the_keeper_never_takes_a_corner_free_kick_or_throw_in() -> void:
+	var eng := MatchEngine.new(303)
+	eng.phase = "play"
+	var gk = eng._gk_of(0)
+	gk.pos = Vector2(60.5, 34.0)
+	for kind in ["corner", "free_kick", "throw_in"]:
+		eng._start_restart(kind, 0, Vector2(60.0, 34.0))
+		assert_ne(int(eng.restart["taker"]), int(gk.id), "the keeper took a %s" % kind)
+
+
+func test_the_corner_ring_is_held_on_every_restart_tick() -> void:
+	var eng := MatchEngine.new(304)
+	eng.phase = "play"
+	var spot := Vector2(eng.L, 0.0)
+	eng._start_restart("corner", 0, spot)
+	var opponent = null
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			q.pos = Vector2(60.0, 60.0)
+			if opponent == null:
+				opponent = q
+	opponent.pos = spot + Vector2(-1.0, 1.0)
+	opponent.target = spot
+	eng._update_restart(0.05)
+	assert_gte(opponent.pos.distance_to(spot), 9.15 - 0.001,
+		"an opponent crowded the corner on a restart tick")
+	assert_gte(opponent.target.distance_to(spot), 9.15 - 0.001,
+		"a target inside the corner ring was not clamped")
+
+
+func test_a_free_kick_walks_a_defender_onto_his_own_goal_line() -> void:
+	var eng := MatchEngine.new(305)
+	eng.phase = "play"
+	var spot := Vector2(4.0, 34.0)
+	var side: int = eng.defending_team(spot)
+	var own: Vector2 = eng.own_goal_pos(side)
+	var defender = null
+	for q in eng.players:
+		if q.team == side and not q.sent_off and not q.is_gk:
+			q.pos = Vector2(60.0, 60.0)
+			if defender == null:
+				defender = q
+	defender.pos = spot + Vector2(0.5 if own.x > spot.x else -0.5, 0.0)
+	eng._start_restart("free_kick", 1 - side, spot)
+	assert_almost_eq(defender.pos.x, own.x, 0.01,
+		"a walked-out defender did not stand on his own goal line")
+	assert_lte(absf(defender.pos.y - eng.W * 0.5), 3.66 + 0.01,
+		"the goal-line stand was outside the posts")
+
+
+func test_a_corner_has_no_goal_line_exception() -> void:
+	var eng := MatchEngine.new(306)
+	eng.phase = "play"
+	var spot := Vector2(eng.L, 0.0)
+	var side: int = eng.defending_team(spot)
+	var own: Vector2 = eng.own_goal_pos(side)
+	var defender = null
+	for q in eng.players:
+		if q.team == side and not q.sent_off and not q.is_gk:
+			q.pos = Vector2(60.0, 60.0)
+			if defender == null:
+				defender = q
+	defender.pos = spot + Vector2(0.5 if own.x < spot.x else -0.5, 0.5)
+	eng._start_restart("corner", 1 - side, spot)
+	assert_gte(defender.pos.distance_to(spot), 9.15 - 0.001,
+		"a corner kept the free-kick goal-line exception")
+
+
+func test_a_near_post_corner_aims_at_the_flag_it_was_taken_from() -> void:
+	var eng := MatchEngine.new(307)
+	MatchManagerTactics.apply(eng.manager, 0, {"corner": "near_post"}, "test")
+	assert_lt(eng._corner_aim(0, Vector2(eng.L, 0.0)), eng.W * 0.5,
+		"a near-post corner at the top flag aimed at the far post")
+	assert_gt(eng._corner_aim(0, Vector2(eng.L, eng.W)), eng.W * 0.5,
+		"a near-post corner at the bottom flag aimed at the far post")
+	MatchManagerTactics.apply(eng.manager, 0, {"corner": "far_post"}, "test")
+	assert_gt(eng._corner_aim(0, Vector2(eng.L, 0.0)), eng.W * 0.5,
+		"a far-post corner at the top flag aimed at the near post")
+	assert_lt(eng._corner_aim(0, Vector2(eng.L, eng.W)), eng.W * 0.5,
+		"a far-post corner at the bottom flag aimed at the near post")
+
+
+func test_a_short_corner_with_nobody_there_crosses_to_the_far_post() -> void:
+	var eng := MatchEngine.new(308)
+	MatchManagerTactics.apply(eng.manager, 0, {"corner": "short"}, "test")
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			q.pos = Vector2(40.0, 50.0)
+	eng._start_restart("corner", 0, Vector2(eng.L, 0.0))
+	eng._execute_restart()
+	assert_eq(str(eng.restart["kick"]["kind"]), "cross",
+		"a short corner with nobody near the flag did not cross")
+	assert_eq(str(eng.restart["kick"]["routine"]), "far_post",
+		"the short-corner fallback did not use the far post")
+
+
+func test_every_restart_kind_keeps_its_own_wait() -> void:
+	assert_almost_eq(MatchRestarts.wait_for("kickoff"), 1.6, 0.001, "kickoff wait drifted")
+	assert_almost_eq(MatchRestarts.wait_for("throw_in"), 1.5, 0.001, "throw-in wait drifted")
+	assert_almost_eq(MatchRestarts.wait_for("goal_kick"), 2.4, 0.001, "goal-kick wait drifted")
+	assert_almost_eq(MatchRestarts.wait_for("corner"), 3.2, 0.001, "corner wait drifted")
+	assert_almost_eq(MatchRestarts.wait_for("free_kick"), 2.8, 0.001, "free-kick wait drifted")
+	assert_almost_eq(MatchRestarts.wait_for("penalty"), 3.6, 0.001, "penalty wait drifted")
+	var eng := MatchEngine.new(309)
+	eng.phase = "play"
+	eng._start_restart("free_kick", 0, Vector2(60.0, 34.0))
+	assert_almost_eq(float(eng.restart["base_delay"]), 2.8, 0.001,
+		"a foul free kick did not wait its own 2.8 s")
+	assert_almost_eq(eng.restart_timer, 2.8, 0.001, "the free-kick timer was shortened")
+
+
+func test_an_indirect_free_kick_is_never_shot_by_the_taker() -> void:
+	for seed in range(1, 30):
+		var eng := MatchEngine.new(seed)
+		eng.phase = "play"
+		eng._start_restart("free_kick", 0, Vector2(eng.L - 20.0, 34.0), true)
+		eng._execute_restart()
+		assert_ne(str(eng.restart["kick"]["kind"]), "shoot",
+			"seed %d shot an indirect free kick" % seed)
+
+
+func test_a_lead_lengthens_the_hold_with_time_wasting_from_the_70th() -> void:
+	var eng := _eng()
+	eng.half = 2
+	eng.clock = 4199.0
+	var taker = _taker(eng)
+	eng.score[0] = 1
+	MatchManagerTactics.apply(eng.manager, 0, {"time_wasting": 0.0}, "test")
+	var early: float = MatchRestarts.patience(eng, taker, "throw_in", 0)
+	eng.clock = 4201.0
+	var plain: float = MatchRestarts.patience(eng, taker, "throw_in", 0)
+	MatchManagerTactics.apply(eng.manager, 0, {"time_wasting": 0.9}, "test")
+	var managed: float = MatchRestarts.patience(eng, taker, "throw_in", 0)
+	assert_gt(managed, plain, "a leading side's time-wasting did not lengthen the hold")
+	assert_gt(plain, early, "the 70th-minute window did not change a level-margin hold")
+	assert_eq(MatchRestarts.patience(eng, taker, "kickoff", 0), 0.0,
+		"a kickoff carried a hold")

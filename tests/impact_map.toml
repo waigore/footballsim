@@ -3281,6 +3281,10 @@ match = "scripts/sim/match_engine/match_engine.gd*"
 domain = "goal_clips"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_restart_checks.gd*"
+domain = "match_engine"
+
+[[rules]]
 match = "scripts/sim/shared/match_restarts.gd*"
 domain = "match_engine"
 

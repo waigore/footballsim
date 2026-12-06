@@ -226,7 +226,7 @@ func _offside(p, reason: String = "play") -> void:
 	_add_involvement(p, "offside", "Caught offside", p.pos)
 	_clear_offside()
 	var spot: Vector2 = p.pos
-	_start_restart("free_kick", 1 - p.team, spot, 1.0, true)
+	_start_restart("free_kick", 1 - p.team, spot, true)
 	MatchPhaseOffside.audit(self, "whistle", {"player": p.id, "reason": reason})
 
 func _update_possession(dt: float) -> void:
