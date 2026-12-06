@@ -29,7 +29,7 @@ func defending_team(at_ball: Vector2) -> int:
 	return -1
 
 
-func line_save_chance(gk: Player, side: int, cross_y: float, speed: float) -> float:
+func line_save_chance(gk: MatchPlayer, side: int, cross_y: float, speed: float) -> float:
 	if gk == null or gk.sent_off:
 		return 0.0
 	var gpos := Vector2(own_goal_pos(side).x, cross_y)
@@ -96,7 +96,7 @@ func offside_xs(t: int) -> Array:
 	return _offside_xs[t]
 
 
-func _mark_offside_at_kick(p: Player, stop_runs: bool = true) -> void:
+func _mark_offside_at_kick(p: MatchPlayer, stop_runs: bool = true) -> void:
 	if phase != "play":
 		return
 	var t := p.team
@@ -143,7 +143,7 @@ func offside_keep_snapshot() -> Dictionary:
 	return offside_snapshot()
 
 
-func _closing_speed(a: Player, b: Player) -> float:
+func _closing_speed(a: MatchPlayer, b: MatchPlayer) -> float:
 	var gap: Vector2 = b.pos - a.pos
 	if gap.length() < 0.001:
 		return 0.0
