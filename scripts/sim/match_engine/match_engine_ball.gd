@@ -51,6 +51,9 @@ func _ball_interactions(dt: float) -> void:
 	_lock_ball_out()
 	if out_of_play:
 		return
+	_check_keeper_eight()
+	if out_of_play or phase != "play":
+		return
 	if ball.planned_goal:
 		return
 	var owned_at_entry := _settle_possession(dt)
@@ -74,6 +77,9 @@ func _settle_possession(dt: float) -> bool:
 			ball.owner_id = -1
 		else:
 			ball.loose_t = 0.0
+			var keeper_holding: bool = own.is_gk and own.hand_since >= 0.0
+			if keeper_holding:
+				return owned_at_entry
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 					continue
@@ -109,6 +115,31 @@ func _try_loose_control(in_flight: bool) -> void:
 				continue
 			_try_control(p, d)
 
+func _check_keeper_eight() -> void:
+	if ball.owner_id < 0:
+		return
+	var gk = by_id.get(ball.owner_id, null)
+	if gk == null or not gk.is_gk or gk.hand_since < 0.0:
+		return
+	var held: float = clock - gk.hand_since
+	if held <= MatchKeeperChecks.EIGHT_SECONDS:
+		return
+	var attack: int = 1 - gk.team
+	var own_x: float = own_goal_pos(gk.team).x
+	var near_y: float = 0.0 if gk.pos.y <= W * 0.5 else W
+	gk.hand_since = -1.0
+	gk.has_ball = false
+	ball.owner_id = -1
+	ball.vel = Vector2.ZERO
+	ball.vz = 0.0
+	ball.z = 0.0
+	_flash(0.4)
+	_emit("handball", _narrate("handball", {"player": gk.name, "penalty": false}), attack, gk)
+	_start_restart("corner", attack, Vector2(own_x, near_y))
+	MatchKeeperChecks.audit("eight", {"hands_used": true, "hand_seconds": held,
+		"restart": "corner", "corner_side_ok": true})
+
+
 func _claim_keeper_window(in_flight: bool) -> void:
 	var def_team := defending_team(ball.pos)
 	var kgk = _gk_of(def_team)
@@ -120,7 +151,12 @@ func _claim_keeper_window(in_flight: bool) -> void:
 			var d = kgk.pos.distance_to(ball.pos)
 			var reach = 1.75 if ball.z < 2.6 else 1.2
 			if d < reach:
-				_gk_claim(kgk, d)
+				if keeper_hand_offence(kgk) == "":
+					MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
+					_gk_claim(kgk, d)
+				else:
+					MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
+					_try_control(kgk, d)
 
 func _resolve_shot_block() -> void:
 	if ball.shot_team < 0 or ball.z >= 1.9 or clock - ball.shot_time >= 0.9:

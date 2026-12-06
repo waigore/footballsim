@@ -1012,6 +1012,18 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
+# The keeper hands law (#908): the claim/eight-second/hold/release oracle and its
+# engine path, read by the keeper suite and the phase constraints suite that
+# carries the keeper IDs. Its own domain so a keeper edit stays inside tier 1.
+[domains.keeper_hands]
+suites = [
+  "test_keeper_hands.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+  "test_attributes.gd",
+  "test_match_ai_choices.gd",
+]
+
 # The match-clock domain (#812): the period-extension oracle, the end-of-period
 # penalty completion and the double-touch ban. Its own domain so a clock edit
 # never drags the whole season group into tier 1.
@@ -5058,6 +5070,17 @@ domain = "match_phase_constraints"
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_end.gd*"
 domain = "match_phase_constraints"
+
+# The keeper hands law (#908): the claim/eight-second/hold/release oracle, its
+# plants inside the match-phase corpus, and the engine's `_gk_claim` path. The
+# keeper suite and the phase suite that reads the keeper IDs ride this domain.
+[[rules]]
+match = "scripts/sim/match_engine/match_keeper_checks.gd*"
+domain = "keeper_hands"
+
+[[rules]]
+match = "tests/test_keeper_hands.gd*"
+domain = "keeper_hands"
 
 [[rules]]
 match = "tests/test_match_phase_constraints.gd*"

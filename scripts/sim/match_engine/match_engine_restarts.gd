@@ -25,6 +25,13 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	ball.planned_goal = false
 	ball.pos = pos
 	_forget_touches()
+	ball.last_play_id = -1
+	ball.last_play_team = -1
+	ball.last_play_kind = ""
+	ball.last_play_time = -10.0
+	for q in players:
+		if q.is_gk:
+			q.hand_since = -1.0
 	offside_phase_team = -1
 	offside_active = false
 	for q in players:
@@ -225,6 +232,7 @@ func _execute_restart() -> void:
 				pass_ball(taker, mate.pos, true, mate, "pass", false)
 			else:
 				_claim_ball(taker)
+			ball.last_play_kind = "throw_in"
 		"goal_kick":
 			var style: float = float(style_of(team)["possession"])
 			if style > 0.58:
