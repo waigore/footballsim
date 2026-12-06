@@ -1800,6 +1800,17 @@ domain = "hub_filter"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "hub_filter"
 
+# Babysit #1282: SearchFocus keys/press peel — league/wiki input call sites onto
+# search ahead of hub_filter / save / market_ffp / squad_quota catch-alls so the
+# tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "search"
+
 [[rules]]
 match = "scripts/ui/league_screen_input.gd*"
 domain = "hub_filter"

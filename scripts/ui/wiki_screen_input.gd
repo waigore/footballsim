@@ -70,8 +70,8 @@ func click(id: String) -> void:
 		input_clear(id)
 		return
 	var own := field()
-	if own != null and own.handles(id):
-		own.press(id)
+	if own != null and SearchPress.handles(id):
+		SearchPress.press(own, id)
 		screen.queue_redraw()
 		return
 	if screen.interest.click(id):
@@ -226,7 +226,7 @@ func shortcut(event: InputEventKey) -> bool:
 	var own := field()
 	if own == null or not own.available():
 		return false
-	if not SearchFocus.wants_focus(event.keycode, modifiers(event), false):
+	if not SearchKeys.wants_focus(event.keycode, modifiers(event), false):
 		return false
 	own.focus()
 	screen.queue_redraw()
@@ -249,11 +249,11 @@ func text_key(code: int, unicode: int) -> bool:
 	if own == null or not own.focused or not own.field_shown():
 		return false
 	if unicode > 0:
-		var typed: bool = own.unicode(unicode)
+		var typed: bool = SearchKeys.unicode(own, unicode)
 		screen.queue_redraw()
 		return typed
 	if code == KEY_BACKSPACE:
-		var cut: bool = own.code(KEY_BACKSPACE)
+		var cut: bool = SearchKeys.code(own, KEY_BACKSPACE)
 		screen.queue_redraw()
 		return cut
 	return false
@@ -264,16 +264,16 @@ func edge(code: int) -> bool:
 	if own == null:
 		return false
 	if own.focused and own.field_shown():
-		if own.ladder(code):
+		if SearchKeys.ladder(own, code):
 			screen.queue_redraw()
 			return true
-		if own.key(code):
+		if SearchKeys.key(own, code):
 			screen.queue_redraw()
 			return true
-		if code in own.field_keys():
+		if code in SearchKeys.field_keys():
 			return true
 		return false
-	if own.ladder(code):
+	if SearchKeys.ladder(own, code):
 		screen.queue_redraw()
 		return true
 	return false
