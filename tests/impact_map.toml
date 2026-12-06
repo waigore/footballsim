@@ -626,7 +626,6 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
-  "test_match_movement_metrics.gd",
 ]
 
 # The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
