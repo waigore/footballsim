@@ -72,8 +72,13 @@ static func can_advance(state: Dictionary, chosen: String, season: LeagueSeason)
 	return chosen != "" and current != "" and chosen > current
 
 
+static func primary_shown(view: Dictionary) -> bool:
+	return bool(view.get("can_advance", false)) \
+		or bool((view.get("advance", {}) as Dictionary).get("running", false))
+
+
 static func primary_shift(vp: Vector2, view: Dictionary) -> float:
-	if not bool(view.get("can_advance", false)):
+	if not primary_shown(view):
 		return 0.0
 	return LeagueExtra.primary_width(vp, 140.0, bool(view.get("touch", false))) + 8.0
 
@@ -193,9 +198,13 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var doors := month_door_rects(vp, touch, primary_shift(vp, view))
 	items.append({"id": "month:-1", "kind": "chip", "label": "<", "pinned": true, "rect": doors[0]})
 	items.append({"id": "month:1", "kind": "chip", "label": ">", "pinned": true, "rect": doors[1]})
-	if bool(view.get("can_advance", false)):
-		items.append({"id": LeagueBusy.ADVANCE, "kind": "button", "label": "ADVANCE TO DATE",
+	if primary_shown(view):
+		var adv: Dictionary = view.get("advance", {})
+		var running := bool(adv.get("running", false))
+		items.append({"id": LeagueBusy.ADVANCE, "kind": "button",
+			"label": LeagueBusy.advance_label(adv) if running else "ADVANCE TO DATE",
 			"primary": true, "pinned": true,
+			"disabled": bool(adv.get("stopping", false)),
 			"rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	items.append(LeagueExtra.back_item(touch))
 	settle(items)
@@ -224,14 +233,16 @@ func calendar_layer() -> Control:
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
-	var target := str(view.get("advance_target", ""))
 	var caption := str(view.get("advance_notice", ""))
-	if target != "":
-		caption = "ADVANCING TO %s" % FixtureCalendar.day_label(target)
+	var adv: Dictionary = view.get("advance", {})
+	if bool(adv.get("running", false)):
+		if bool(adv.get("stopping", false)):
+			caption = "STOPPING AFTER %s" % str(adv.get("current", ""))
+		else:
+			caption = "%s · %d LEFT" % [str(adv.get("current", "")),
+				int(adv.get("remaining", 0))]
 	var touch := bool(view.get("touch", false))
-	var right := 0.0
-	if bool(view.get("can_advance", false)) or target != "":
-		right = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
+	var right: float = LeagueExtra.primary_width(vp, 140.0, touch) + 12.0
 	LeagueExtra.header(c, vp, fonts, "CALENDAR", caption, right, true, touch)
 	UiChrome.text(c, Vector2(24.0, HEADER + 25.0), LeagueMonth.label(str(view.get("month", ""))),
 		13, UiChrome.C_TEXT, fonts["bold"])
