@@ -97,8 +97,8 @@ static func plan(engine: RefCounted, t: int) -> Dictionary:
 	if count > 0:
 		mean_x /= float(count)
 	var held := held_depth(style, ball_depth)
-	var budget: int = MatchAIPressing.press_budget(style, ball_depth,
-		MatchAIPressing.press_triggered(engine, t))
+	var budget: int = MatchPressBudget.of(style, ball_depth,
+		MatchPressBudget.triggered(engine, t))
 	return {"held": held, "mean_base_x": mean_x,
 		"travel": press_travel(style), "ball_depth": ball_depth,
 		"in_box": in_box(engine, t, engine.ball.pos),
