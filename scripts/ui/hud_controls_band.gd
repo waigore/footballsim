@@ -3,10 +3,10 @@ extends RefCounted
 
 
 func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_bold: Font, f_med: Font, phase: String = "") -> void:
-	var bar := HudLayout.controls_rect(p.vp, touch)
-	var bw: float = HudLayout.control_width(p.vp, touch)
-	var gap: float = HudLayout.CONTROL_GAP
-	var per: int = HudLayout.controls_per_row(p.vp, touch)
+	var bar := HudControlsPage.rect(p.vp, touch)
+	var bw: float = HudControlsPage.width(p.vp, touch)
+	var gap: float = HudControlsPage.GAP
+	var per: int = HudControlsPage.per_row(p.vp, touch)
 	var over: bool = phase == "full_time"
 
 
@@ -20,7 +20,7 @@ func controls(p: HudPaint, c: CanvasItem, game, touch: bool, mouse: Vector2, f_b
 		var dead: bool = not bool(spec[3])
 		var row := i / per
 		var r := Rect2(bar.position.x + float(i % per) * (bw + gap),
-			bar.position.y + float(row) * (HudLayout.CONTROL_H + gap), bw, HudLayout.CONTROL_H)
+			bar.position.y + float(row) * (HudControlsPage.H + gap), bw, HudControlsPage.H)
 		var hovered := not dead and r.has_point(mouse)
 
 

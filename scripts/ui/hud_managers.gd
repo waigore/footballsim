@@ -114,7 +114,7 @@ func wrapped_rows(engine: MatchEngine, font: Font, vp: Vector2) -> Array:
 	return fit(rows, vp)
 
 func fit(rows: Array, vp: Vector2) -> Array:
-	var room: float = HudLayout.controls_rect(vp).position.y - FOOT_GAP - TOP - HEAD_H
+	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - HEAD_H
 	var most: int = maxi(1, int(room / LINE_H))
 	if rows.size() <= most:
 		return rows

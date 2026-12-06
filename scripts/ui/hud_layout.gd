@@ -6,26 +6,13 @@ const PANEL_MARGIN := 24.0
 
 const DESIGN_H := 900.0
 const COMPACT_H := 620.0
-const COMPACT_STATS_W := 240.0
-
-const CONTROL_W := 108.0
-const CONTROL_GAP := 6.0
-const CONTROL_H := 46.0
-
-
-const CONTROL_COUNT := 8
-
-
-const CONTROL_COUNT_TOUCH := 9
 
 
 const HUD_SLIDE_SECONDS := 0.22
 const HUD_SLIDE_TOP := 168.0
 const HUD_SLIDE_BOTTOM := 148.0
 const HUD_TOGGLE_W := 132.0
-
 const HUD_TOGGLE_H := 30.0
-
 const HUD_TOGGLE_TAP := 44.0
 
 
@@ -47,44 +34,6 @@ static func overlay_scale() -> float:
 	return scale_for(float(mini(px.x, px.y)) / density)
 
 
-static func control_count(vp: Vector2, touch := false) -> int:
-	return CONTROL_COUNT_TOUCH if (touch or is_compact(vp)) else CONTROL_COUNT
-
-
-static func controls_per_row(vp: Vector2, touch := false) -> int:
-	var n := control_count(vp, touch)
-	var k := n
-	while k > 1:
-		var avail: float = vp.x - 2.0 * PANEL_MARGIN - CONTROL_GAP * float(k - 1)
-		if avail / float(k) >= 44.0:
-			break
-		k -= 1
-	return k
-
-static func control_rows(vp: Vector2, touch := false) -> int:
-	var per := controls_per_row(vp, touch)
-	return int(ceil(float(control_count(vp, touch)) / float(per)))
-
-static func control_width(vp: Vector2, touch := false) -> float:
-	var per := controls_per_row(vp, touch)
-	var avail: float = vp.x - 2.0 * PANEL_MARGIN - CONTROL_GAP * float(per - 1)
-	return minf(CONTROL_W, avail / float(per))
-
-static func marker_block(vp: Vector2, touch: bool, lift: float) -> Rect2:
-	if lift >= 1.0:
-		return Rect2()
-	var r := controls_rect(vp, touch)
-	r.position.y += HUD_SLIDE_BOTTOM * lift
-	return r
-
-static func controls_rect(vp: Vector2, touch := false) -> Rect2:
-	var per := controls_per_row(vp, touch)
-	var w := control_width(vp, touch)
-	var rows := control_rows(vp, touch)
-	var total: float = w * float(mini(per, control_count(vp, touch))) + CONTROL_GAP * float(mini(per, control_count(vp, touch)) - 1)
-	var h: float = CONTROL_H * float(rows) + CONTROL_GAP * float(rows - 1)
-	return Rect2(vp.x * 0.5 - total * 0.5, vp.y - 20.0 - h, total, h)
-
 static func commentary_rect(vp: Vector2) -> Rect2:
 	return Rect2(PANEL_MARGIN, vp.y - 126.0, minf(620.0, vp.x - 2.0 * PANEL_MARGIN), 52.0)
 
@@ -97,14 +46,14 @@ static func hud_toggle_rect(vp: Vector2, touch := false) -> Rect2:
 
 static func scoreboard_rect(vp: Vector2) -> Rect2:
 	if is_compact(vp):
-		var w: float = maxf(vp.x - (2.0 * PANEL_MARGIN + COMPACT_STATS_W + 10.0), 320.0)
+		var w: float = maxf(vp.x - (2.0 * PANEL_MARGIN + HudStatsPage.COMPACT_W + 10.0), 320.0)
 		return Rect2(PANEL_MARGIN, 12.0, w, 86.0)
 	return Rect2(vp.x * 0.5 - 320.0, 14.0, 640.0, 86.0)
 
 
 static func pitch_band(vp: Vector2, touch := false) -> Rect2:
 	var top: float = scoreboard_rect(vp).end.y + 27.0
-	var bottom: float = controls_rect(vp, touch).position.y
+	var bottom: float = HudControlsPage.rect(vp, touch).position.y
 	return Rect2(PANEL_MARGIN, top, vp.x - 2.0 * PANEL_MARGIN, maxf(bottom - top, 80.0))
 
 

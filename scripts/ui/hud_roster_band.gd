@@ -55,7 +55,7 @@ func world_labels(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMat
 				p.text(c, Vector2(sp.x - sw * 0.5, ny), pl.surname_text(), fs, Color(0.97, 0.99, 0.99, 0.92), f_bold, 4, Color(0.00, 0.02, 0.02, 0.85))
 
 func stats(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font, scroll: int = 0) -> void:
-	var box := HudStatsLayout.stats_rect(p.vp)
+	var box := HudStatsPage.rect(p.vp)
 	var w := box.size.x
 	var x := box.position.x
 	var y := box.position.y
@@ -68,9 +68,9 @@ func stats(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font, scroll
 	p.text_c(c, col_away, y + 21, engine.teams[1]["data"]["abbr"], 12, engine.teams[1]["data"]["color"].lightened(0.35), f_bold)
 	c.draw_line(Vector2(x + 14, y + 28), Vector2(x + w - 14, y + 28), Color(1, 1, 1, 0.07), 1)
 	var rows := stat_rows(engine)
-	var window := HudStatsLayout.stats_window(p.vp, scroll)
+	var window := HudStatsPage.window(p.vp, scroll)
 	var shown: Array = rows.slice(window.x, window.y)
-	var step := HudStatsLayout.stats_step(p.vp)
+	var step := HudStatsPage.step(p.vp)
 	var yy := y + 45.0
 	for row in shown:
 		p.text(c, Vector2(x + 14, yy), str(row[0]), 10, UiChrome.C_DIM, f_med)
@@ -78,7 +78,7 @@ func stats(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font, scroll
 		p.text_c(c, col_away, yy, str(row[2]), 15, UiChrome.C_TEXT, f_bold)
 		c.draw_line(Vector2(x + 14, yy + 5), Vector2(x + w - 14, yy + 5), Color(1, 1, 1, 0.05), 1)
 		yy += step
-	if HudStatsLayout.stats_scroll_max(p.vp) > 0:
+	if HudStatsPage.scroll_max(p.vp) > 0:
 		stepper(p, c, window, f_bold)
 	momentum(p, c, engine, f_bold, f_med)
 
@@ -97,13 +97,13 @@ static func stat_rows(engine: MatchEngine) -> Array:
 
 
 func stepper(p: HudPaint, c: CanvasItem, window: Vector2i, f_bold: Font) -> void:
-	var rail := HudStatsLayout.stats_rail_rect(p.vp)
-	var halves: Array = HudStatsLayout.stats_stepper_rects(p.vp)
+	var rail := HudStatsPage.rail_rect(p.vp)
+	var halves: Array = HudStatsPage.stepper_rects(p.vp)
 	p.panel(c, Color(0.02, 0.04, 0.05, 0.88), rail, 6, Color(1, 1, 1, 0.12))
 	var mid: float = rail.position.y + rail.size.y * 0.5
 	c.draw_line(Vector2(rail.position.x + 4.0, mid), Vector2(rail.end.x - 4.0, mid), Color(1, 1, 1, 0.08), 1)
 	var up_ready: bool = window.x > 0
-	var down_ready: bool = window.y < HudStatsLayout.STATS_ROWS
+	var down_ready: bool = window.y < HudStatsPage.ROWS
 	_chevron(p, c, halves[0], -1, up_ready)
 	_chevron(p, c, halves[1], 1, down_ready)
 	p.add_button("stats:up", halves[0], "STATS UP", "")
@@ -127,11 +127,11 @@ func _chevron(p: HudPaint, c: CanvasItem, r: Rect2, dir: int, ready: bool) -> vo
 
 
 func momentum(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> void:
-	var box := HudStatsLayout.stats_rect(p.vp)
-	var track := HudStatsLayout.momentum_rect(p.vp)
-	var rule_y := HudStatsLayout.momentum_rule_y(p.vp)
+	var box := HudStatsPage.rect(p.vp)
+	var track := HudStatsPage.momentum_rect(p.vp)
+	var rule_y := HudStatsPage.momentum_rule_y(p.vp)
 	c.draw_line(Vector2(box.position.x + 14, rule_y), Vector2(box.end.x - 14, rule_y), Color(1, 1, 1, 0.07), 1)
-	var label_y: float = rule_y + HudStatsLayout.MOMENTUM_LABEL_Y
+	var label_y: float = rule_y + HudStatsPage.MOMENTUM_LABEL_Y
 	p.text(c, Vector2(box.position.x + 14, label_y), "MOMENTUM", 9, UiChrome.C_DIM, f_bold)
 	var lvl: Vector2 = engine.momentum_level()
 	var mid: float = track.position.x + track.size.x * 0.5
