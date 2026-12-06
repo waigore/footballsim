@@ -104,8 +104,8 @@ func test_the_roundup_formatter_stays_off_the_league_catch_all() -> void:
 
 func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
-	assert_true(suites.has("tests/test_wiki_player_log.gd"),
-		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_wiki_season.gd"),
+		"a player-log edit lost the page suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_wiki_model.gd"),
 		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_attributes.gd"),
@@ -168,7 +168,7 @@ func test_a_report_row_edit_stays_on_the_report_readers() -> void:
 
 func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
-	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+	assert_true(suites.has("tests/test_wiki_season.gd"),
 		"a ledger edit lost the player log suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_position_race.gd"),
 		"a ledger edit lost the position race suite: %s" % JSON.stringify(suites))
