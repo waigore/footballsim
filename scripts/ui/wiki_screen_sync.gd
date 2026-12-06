@@ -43,13 +43,14 @@ func refresh() -> void:
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	screen.strip.rebuild(screen.state.page_data, screen.f_bold, band.size.x, band.size.y)
 	if screen.body != null:
-		var box: Rect2 = screen.body_rect(screen.design_vp())
+		var box: Rect2 = WikiHeader.body_for(screen)
 		screen.body.touch = screen.touch
 		screen.body.position = box.position
 		screen.body.size = box.size
-		screen.body.set_page(screen.state.page_data, screen.is_compact())
+		screen.body.set_page(screen.state.page_data, WikiHeader.compact(screen))
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
-	screen.refresh_chrome()
+	if screen.chrome != null and screen.is_open():
+		WikiHeader.paint(screen)
 	screen.queue_redraw()
 
 
@@ -74,7 +75,7 @@ func tick(d: float) -> void:
 	if screen.interest.tick(d):
 		screen.queue_redraw()
 	if screen.body != null:
-		var box: Rect2 = screen.body_rect(screen.design_vp())
+		var box: Rect2 = WikiHeader.body_for(screen)
 		screen.body.mouse = screen.mouse
 		screen.body.position = box.position
 		screen.body.size = box.size

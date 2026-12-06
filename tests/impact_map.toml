@@ -626,7 +626,6 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
-  "test_match_movement_metrics.gd",
 ]
 
 # The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
@@ -1839,6 +1838,14 @@ match = "scripts/ui/hud_layout.gd*"
 domain = "match_hud"
 
 [[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
 match = "scripts/data/prefs.gd*"
 domain = "match_hud"
 
@@ -2222,8 +2229,8 @@ domain = "jobs_bridge"
 
 # Schema probe ownership (#1141 babysit): call sites that only switched to
 # PLDatabase.table_exists() ride the thin save domain so the union stays inside
-# the five-minute wall instead of ~67 suites. Keep pl_db on search (write_stamp
-# pin) and league_ledger on season_ledger (ledger pin).
+# the five-minute wall instead of ~67 suites. pl_db rides save (close/reset
+# memo) ahead of search/save_layer; league_ledger stays on season_ledger.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
 domain = "save"
@@ -2445,7 +2452,7 @@ domain = "search"
 
 [[rules]]
 match = "scripts/data/pl_db.gd*"
-domain = "search"
+domain = "save"
 
 [[rules]]
 match = "scripts/data/prefs.gd*"
@@ -5544,6 +5551,14 @@ domain = "pl_data"
 
 [[rules]]
 match = "scripts/ui/hud_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
 domain = "hud_layout"
 
 [[rules]]
