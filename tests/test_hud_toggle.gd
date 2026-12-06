@@ -215,7 +215,7 @@ func test_a_hidden_hud_plays_again_from_the_full_time_card() -> void:
 	game.result_hold = false
 	game.hud.set_hud_visible(false, true)
 	await _draw()
-	var card: Rect2 = HudLayout.break_metrics(vp, 0, 0)["rect"]
+	var card: Rect2 = HudBreakLayout.break_metrics(vp, 0, 0)["rect"]
 	assert_eq(_door("restart"), card, "a hidden chrome left the full-time card undoorable")
 	var before = game.engine
 	_tap(card.get_center())

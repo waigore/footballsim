@@ -105,6 +105,8 @@ screens:
   - scripts/ui/hud.gd
   - scripts/ui/hud_chrome.gd
   - scripts/ui/hud_layout.gd
+  - scripts/ui/hud_break_layout.gd
+  - scripts/ui/hud_stats_layout.gd
   - scripts/ui/hud_paint.gd
   - scripts/ui/hud_top_band.gd
   - scripts/ui/hud_controls_band.gd
@@ -125,6 +127,8 @@ screens:
   - scripts/ui/hud.gd
   - scripts/ui/hud_chrome.gd
   - scripts/ui/hud_layout.gd
+  - scripts/ui/hud_break_layout.gd
+  - scripts/ui/hud_stats_layout.gd
   - scripts/ui/hud_paint.gd
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_top_band.gd
