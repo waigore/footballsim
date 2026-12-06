@@ -66,6 +66,13 @@ static func competition_label(competition_id: String) -> String:
 	return str(row.get("short_name", competition_id)).to_upper()
 
 
+static func region_live(floors: Dictionary, region_id: String) -> bool:
+	for country in LeagueRegions.countries_in(region_id):
+		if str(floors.get(country, OFF)) != OFF:
+			return true
+	return false
+
+
 static func cups_eligible(country: String, floors: Dictionary) -> bool:
 	return str(floors.get(country, OFF)) != OFF and LeagueCup.countries().has(country)
 

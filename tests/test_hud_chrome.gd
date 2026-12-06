@@ -562,6 +562,15 @@ func test_a_continental_head_drops_an_empty_stage_badge() -> void:
 	assert_false(no_stage.contains("  ·  ·"), "the head kept an empty part: %s" % no_stage)
 
 
+func test_a_conmebol_head_reads_its_own_night() -> void:
+	var lib := LeagueExtra.league_head_text("LIB", 3, "F1")
+	assert_true(lib.begins_with("CONMEBOL NIGHT"),
+		"a Libertadores card shipped under UEFA billing: %s" % lib)
+	assert_false(lib.contains("UEFA NIGHT"), "a CONMEBOL card kept the UEFA night: %s" % lib)
+	assert_eq(LeagueExtra.league_head_text("UCL", 3), "UEFA NIGHT  ·  CHAMPIONS LEAGUE",
+		"a UEFA card lost its night")
+
+
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
 	var game := FakeGame.new()
 	game.billing = CupRoundBilling.new()

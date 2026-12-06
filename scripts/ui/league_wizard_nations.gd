@@ -92,10 +92,7 @@ static func uefa_ready(floors: Dictionary) -> bool:
 static func region_continental_ready(floors: Dictionary, region_id: String) -> bool:
 	if region_id == "europe" and not LeagueEurope.available():
 		return false
-	for country in LeagueRegions.countries_in(region_id):
-		if str(floors.get(country, LeagueFloors.OFF)) != LeagueFloors.OFF:
-			return true
-	return false
+	return LeagueFloors.region_live(floors, region_id)
 
 
 static func layout(view: Dictionary, x: float, y: float, room: float, touch: bool) -> Dictionary:

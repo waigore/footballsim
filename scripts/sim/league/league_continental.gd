@@ -22,6 +22,11 @@ static func is_continental(competition_id: String) -> bool:
 	return LeagueCup.kind(competition_id) == "continental"
 
 
+static func night_label(competition_id: String) -> String:
+	return CONMEBOL + " NIGHT" if confederation_of(competition_id) == CONMEBOL \
+		else UEFA + " NIGHT"
+
+
 static func ids_of(confederation: String) -> Array:
 	if confederation == CONMEBOL:
 		return CONMEBOL_IDS.duplicate()

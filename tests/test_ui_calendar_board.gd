@@ -318,6 +318,19 @@ func test_a_continental_head_reads_the_uefa_night() -> void:
 		"the continental head lost its billing: %s" % (shown[1] as Label).text)
 
 
+func test_a_continental_head_names_a_conmebol_night() -> void:
+	var league := _fixture(false)
+	league["competition_id"] = "PL"
+	var lib := _fixture(false)
+	lib["id"] = "gw01-FLA-CABJ"
+	lib["competition_id"] = "LIB"
+	_open(DESKTOP, _view({"day_fixtures": [league, lib]}))
+	var shown := _shown(board._heads)
+	assert_eq(shown.size(), 2, "the continental head left the board")
+	assert_true((shown[1] as Label).text.begins_with("CONMEBOL NIGHT"),
+		"a CONMEBOL head kept UEFA billing: %s" % (shown[1] as Label).text)
+
+
 func test_a_cup_head_names_its_stage() -> void:
 	var league := _fixture(false)
 	league["competition_id"] = "PL"
