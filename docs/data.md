@@ -18,17 +18,18 @@ A `db_version` bump replaces the cache and clears in-sim stats.
 
 ## Competitions
 
-Thirteen leagues: England's five tiers (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's
-`LL`/`LL2`, Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the Netherlands' `ER`/`ED` —
-272 league clubs, 444 with cup stubs. Club ids country-stable (`ENG-MUN1`),
-player ids UUIDs. Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
+Nineteen leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's
+`LL`/`LL2`, Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the Netherlands' `ER`/`ED`,
+France's `FL`/`FL2`, Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` — 416
+league clubs. Club ids country-stable (`ENG-MUN1`), player ids UUIDs. Wiki:
+[DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261128-33](https://github.com/waigore/footballsim/wiki/dr-20261128-33) /
 [DR-20261203-08](https://github.com/waigore/footballsim/wiki/dr-20261203-08).
 
-Eleven cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
-`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`; wiki
-[Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Their pools need 172 **stub** clubs (colours, tier band, synthetic squad).
+Seventeen cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
+`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `CDB`, `SCB`, `CAR`,
+`SCA`; wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
+Their pools need **stub** clubs (identity + band).
 
 ## Tool
 
@@ -46,10 +47,10 @@ python tools/pl_snapshot.py verify
 - **One source per run.** `seed` builds clubs and squads from ESPN; ratings
   survive a refresh.
 - `fetch` rewrites table, fixtures, identity and season figures; `systems` infers
-  each manager's shape; `cups` adds the catalogue, stubs and pools.
+  each manager's shape; `cups` adds the catalogue, stubs, pools.
 - `ratings` remaps `data/fc_sheet.csv`, synthesizes the rest, derives every card.
 - `build` writes the seed; `verify` checks counts, ids, eleven starters per club,
-  cup pools, every card, the catalogue and the versions.
+  cup pools, cards, the catalogue, versions.
 
 ## Manager systems
 
