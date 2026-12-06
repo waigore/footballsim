@@ -339,7 +339,7 @@ func _fill_attr_cache(p: Player) -> void:
 	p.acc = Attrs.accel(p)
 	p.dri_speed = Attrs.dribble_speed(p)
 	p.ctrl_radius = Attrs.control_radius(p)
-	p.drain_phy = Attrs.stamina_factor(p)
+	p.drain_phy = AttrStamina.factor(p)
 	p.aerial = Attrs.aerial(p)
 
 

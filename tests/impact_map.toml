@@ -2551,6 +2551,10 @@ match = "scripts/sim/league/season_condition.gd*"
 domain = "south_america"
 
 [[rules]]
+match = "scripts/sim/attrs/attr_stamina.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
 domain = "stamina_constraints"
 
