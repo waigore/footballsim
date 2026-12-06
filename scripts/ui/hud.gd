@@ -182,7 +182,7 @@ func _draw() -> void:
 		if hud_visible and card != null:
 			card.touch = touch
 			card.mode = Prefs.load_attrs()
-			card.stats_open = Prefs.load_player_stats(HudLayout.is_compact(vp))
+			card.stats_open = Prefs.load_player_stats(touch or HudLayout.is_compact(vp))
 			card.draw(self, vp, f_bold, f_med, engine, game)
 			if card.player(engine, game) != null:
 				chrome.add_button("profile", card.profile_rect(vp), "PROFILE", "")
