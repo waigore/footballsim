@@ -187,6 +187,13 @@
    "home": false
   },
   {
+   "code": "CAF",
+   "name": "Central African Republic",
+   "association": "CAF",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "CHA",
    "name": "Chad",
    "association": "CHA",
@@ -208,6 +215,13 @@
    "home": false
   },
   {
+   "code": "COM",
+   "name": "Comoros",
+   "association": "COM",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "CGO",
    "name": "Congo",
    "association": "CGO",
@@ -218,6 +232,13 @@
    "code": "COD",
    "name": "Congo DR",
    "association": "COD",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CRC",
+   "name": "Costa Rica",
+   "association": "CRC",
    "eu": false,
    "home": false
   },
@@ -810,9 +831,23 @@
    "home": false
   },
   {
+   "code": "RUS",
+   "name": "Russia",
+   "association": "RUS",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "SMR",
    "name": "San Marino",
    "association": "SMR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KSA",
+   "name": "Saudi Arabia",
+   "association": "KSA",
    "eu": false,
    "home": false
   },

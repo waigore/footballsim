@@ -18,6 +18,7 @@ const NARROW_LABELS := {
 	"CS": "CS", "CDR": "CDR", "SCE": "SCE", "DFBP": "DFBP", "DFLS": "DFLS",
 	"SA": "SA", "SB": "SB", "UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
 	"CI": "CI", "SCI": "SCI", "LL2": "LL2", "ER": "ER", "ED": "ED",
+	"FL": "FRA", "FL2": "FRA2", "CDF": "CDF", "TDC": "TDC",
 	"KNVB": "KNVB", "JCS": "JCS", "BSA": "BSA", "BSB": "BSB",
 	"APD": "APD", "APN": "APN", "LIB": "LIB", "SUD": "SUD", "REC": "REC",
 	"CDB": "CDB", "SCB": "SCB", "CAR": "CAR", "SCA": "SCA",

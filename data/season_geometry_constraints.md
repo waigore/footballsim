@@ -17,11 +17,11 @@ are the writers, and this domain only proves their result.
 | C-GEOM-01 | Every active league competition holds exactly the club count its rules declare. | A, B, C |
 | C-GEOM-02 | A club holds at most one live continental entry per confederation; a drop-down row is the named exception. | A, C |
 | C-GEOM-03 | A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. | A, B, C |
-| C-GEOM-04 | A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation. | A, C |
-| C-GEOM-05 | Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs. | A, C |
-| C-GEOM-06 | Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, and the FA Cup's first five proper rounds are marked draw. | A, B |
+| C-GEOM-04 | A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie and the French Ligue 2 stepladder plus Ligue 1 barrage are the conditional cases). | A, C |
+| C-GEOM-05 | Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18 is one such pool, and the Trophée des Champions is a two-club field). | A, C |
+| C-GEOM-06 | Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, a `lower_two` round moves it only when the second club drawn is two divisions lower, and the FA Cup's first five proper rounds are marked draw. | A, B |
 | C-GEOM-07 | The six nacompetitie entrants are exactly four period places plus two by place, with no ineligible, duplicate or Jong club, and every period place is substituted inside its own period. | A, B |
-| C-GEOM-08 | Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry). | A |
+| C-GEOM-08 | Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands, each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry). | A |
 
 Tiers name the proof that owns the predicate:
 

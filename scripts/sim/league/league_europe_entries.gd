@@ -3,7 +3,8 @@ extends RefCounted
 
 
 const META := "uefa_entries"
-const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
+	"FRA": "FL"}
 const EXCLUDED := ["RUS"]
 const REBUILT_CAPTION := "TITLE HOLDER ALREADY QUALIFIED · PATH REBUILT"
 

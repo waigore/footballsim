@@ -28,18 +28,20 @@ PRIOR_SEASONS = 5
 LP_CLUBS = 36
 ASSOCIATION_FLOOR = 0.20
 
-SHIPPED = ("ENG", "ESP", "GER", "ITA")
+SHIPPED = ("ENG", "ESP", "GER", "ITA", "FRA")
 SHIPPED_CUPS = {
     "ENG": {"UEL": "FAC", "UECL": "EFLC"},
     "ESP": {"UEL": "CDR"},
     "GER": {"UEL": "DFBP"},
     "ITA": {"UEL": "CI"},
+    "FRA": {"UEL": "CDF"},
 }
 SHIPPED_CUP_ROUND = {
     "ENG": {"UEL": "LP", "UECL": "POMP"},
     "ESP": {"UEL": "LP"},
     "GER": {"UEL": "LP"},
     "ITA": {"UEL": "LP"},
+    "FRA": {"UEL": "LP"},
 }
 CUP_ONLY = {"LIE"}
 EXCLUDED = {"RUS"}
