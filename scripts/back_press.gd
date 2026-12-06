@@ -26,7 +26,19 @@ static func sheet_open(game: Variant) -> bool:
 	return game.menus != null and game.menus.active()
 
 
+static func advancing(game: Variant) -> bool:
+	if game.menus == null:
+		return false
+	var league = game.menus.get("league")
+	if league == null:
+		return false
+	var screen = league.get("screen")
+	return LeagueBusy.busy(screen) and str(screen.get("busy_door")) == LeagueBusy.ADVANCE
+
+
 static func press(game: Variant) -> String:
+	if advancing(game):
+		return "advance"
 	if sheet_open(game):
 		game.input.handle(escape())
 		return "sheet"
