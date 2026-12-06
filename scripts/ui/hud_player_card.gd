@@ -41,13 +41,13 @@ func player(engine, game):
 func rect_for(vp: Vector2) -> Rect2:
 	if HudLayout.is_compact(vp):
 		var w: float = minf(W_TOUCH, vp.x - 48.0)
-		var top: float = HudLayout.stats_rect(vp).end.y + 4.0
+		var top: float = HudStatsPage.rect(vp).end.y + 4.0
 		var bottom: float = HudLayout.commentary_rect(vp).position.y - 8.0
 		var h: float = clampf(bottom - top, 96.0, 132.0)
 		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
 
 
-	return Rect2(vp.x - 12.0 - W, HudLayout.stats_rect(vp).end.y + 20.0, W, H)
+	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
 
 
 func stats_door(vp: Vector2) -> Rect2:

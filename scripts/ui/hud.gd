@@ -116,7 +116,7 @@ func toggle_hud() -> void:
 
 
 func scroll_stats(delta: int) -> void:
-	stats_scroll = clampi(stats_scroll + delta, 0, HudLayout.stats_scroll_max(design_vp()))
+	stats_scroll = clampi(stats_scroll + delta, 0, HudStatsPage.scroll_max(design_vp()))
 	queue_redraw()
 
 
@@ -163,7 +163,7 @@ func _draw() -> void:
 
 	banners_band.chrome_hidden = not hud_visible and slide <= 0.0
 	var lift: float = 1.0 - slide
-	roster_band.world_labels(p, self, engine, model, f_bold, HudLayout.marker_block(vp, touch, lift))
+	roster_band.world_labels(p, self, engine, model, f_bold, HudControlsPage.marker_block(vp, touch, lift))
 	if lift < 1.0:
 
 

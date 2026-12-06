@@ -85,7 +85,7 @@ func _card(id: int, ev: Dictionary) -> void:
 func _print_card(label: String) -> void:
 	var card = scene.hud.manager_card
 	var vp: Vector2 = scene.hud.design_vp()
-	var bar: Rect2 = HudLayout.controls_rect(vp)
+	var bar: Rect2 = HudControlsPage.rect(vp)
 	print("%s: design vp=%s card=%s bar=%s" % [label, vp, card.box, bar])
 	print("  clears bar=%s clears fixture=%s" % [
 		not card.box.intersects(bar), not card.box.intersects(Rect2(0, 0, 300, 120))])

@@ -118,14 +118,14 @@ func _print_door(label: String) -> void:
 	var door := ""
 	var hint := ""
 	var door_rect := Rect2()
-	var bar := HudLayout.controls_rect(p.vp, scene.touch)
-	var bw: float = HudLayout.control_width(p.vp, scene.touch)
-	var gap: float = HudLayout.CONTROL_GAP
-	var per: int = HudLayout.controls_per_row(p.vp, scene.touch)
+	var bar := HudControlsPage.rect(p.vp, scene.touch)
+	var bw: float = HudControlsPage.width(p.vp, scene.touch)
+	var gap: float = HudControlsPage.GAP
+	var per: int = HudControlsPage.per_row(p.vp, scene.touch)
 	var specs: Array = scene.hud.controls_band.control_specs(p, scene, scene.touch)
 	for i in range(specs.size()):
 		var r := Rect2(bar.position.x + float(i % per) * (bw + gap),
-			bar.position.y + float(i / per) * (HudLayout.CONTROL_H + gap), bw, HudLayout.CONTROL_H)
+			bar.position.y + float(i / per) * (HudControlsPage.H + gap), bw, HudControlsPage.H)
 		if str(specs[i][0]) == "speed":
 			door = str(specs[i][1])
 			hint = str(specs[i][2])
