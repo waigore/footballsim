@@ -112,3 +112,28 @@ func test_the_season_one_pool_matches_the_field() -> void:
 		seen[str(club_id)] = true
 	var final := LeagueCup.entrants("TDC", "F")
 	assert_eq(final.size(), 2, "the supercup field is not two clubs")
+
+
+func test_the_france_pool_rows_rebuild_for_a_second_season() -> void:
+	var played := 0
+	var winners := {"FAC": "", "KNVB": "", "CDF": ""}
+	var runners := {"CDR": ""}
+	var rows := LeagueCupPoolRows.for_country("France", played, winners, runners)
+	assert_false(rows.is_empty(), "France seeded no second-season cup rows")
+	var cups := {}
+	var roles := {}
+	for row in rows:
+		cups[str(row["comp"])] = true
+		roles[str(row["role"])] = roles.get(str(row["role"]), 0) + 1
+	assert_true(cups.has("CDF"), "the second-season pool carries no Coupe de France")
+	assert_eq(int(roles.get("R8", 0)) + int(roles.get("R64", 0)) + int(roles.get("F", 0)),
+		rows.size(), "a second-season row names an unknown round")
+	assert_true(int(roles.get("R8", 0)) > 0, "the Round 8 pool is empty")
+	assert_true(int(roles.get("R64", 0)) > 0, "the Round of 64 pool is empty")
+
+
+func test_the_cup_lookup_falls_back_to_the_rank_table() -> void:
+	assert_eq(LeagueEuropePicks.cup_of("FRA", "UEL", "LP"), "CDF",
+		"France lost its own cup")
+	var unknown := LeagueEuropePicks.cup_of("XYZ", "UEL", "LP")
+	assert_true(unknown is String, "an unknown association returned no string")

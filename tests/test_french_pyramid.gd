@@ -218,3 +218,93 @@ func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
 	assert_eq(LeagueCup.host_order("CDF", "R8", stub, fl)[0], stub,
 		"a two-division gap did not keep the first club drawn home")
 	assert_true(cdf != "", "the seed carries no cups")
+
+
+func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
+	var current := _fresh()
+	assert_false(FrenchLigue2Ladder.runs(null, "FL2"), "a null season ran the ladder")
+	assert_false(FrenchLigue2Ladder.runs(current, "FL"), "the ladder ran off Ligue 1")
+	assert_false(FrenchLigue2Ladder.format({"playoff_format": "dutch_nacompetitie"}),
+		"the format guard read another ladder")
+	assert_true(FrenchLigue2Ladder.format({"playoff_format": "french_ligue2_ladder"}),
+		"the format guard dropped its own ladder")
+	assert_true(FrenchLigue2Ladder.build(current, "FL2",
+		{"playoff_format": "dutch_nacompetitie"}).is_empty(),
+		"the build ran on another format")
+	current.close()
+
+
+func test_a_single_playoff_tie_goes_straight_to_penalties() -> void:
+	var current := _fresh()
+	var table: Array = current.record.standings.table("FL2")
+	var high := FrenchLigue2Ladder._seed(table, 3)
+	var low := FrenchLigue2Ladder._seed(table, 4)
+	var tie := FrenchLigue2Ladder._single(current, "PLAY-OFF 1", high, low)
+	assert_eq((tie["legs"] as Array).size(), 1, "the play-off is not a single leg")
+	var decided := str(tie["decided_by"])
+	assert_true(decided == "ninety" or decided == "penalties",
+		"a one-leg play-off played extra time")
+	assert_eq(int(tie["home_position"]), int(high["position"]),
+		"the tie lost its higher seed")
+	current.close()
+
+
+func test_the_barrage_reads_both_legs_and_can_reach_extra_time() -> void:
+	var current := _fresh()
+	var top_table: Array = current.record.standings.table("FL")
+	var second_table: Array = current.record.standings.table("FL2")
+	var top := FrenchLigue2Ladder._seed(top_table, top_table.size() - 3)
+	var second := FrenchLigue2Ladder._seed(second_table, 3)
+	var tie := FrenchLigue2Ladder._barrage(current, second, top)
+	assert_eq((tie["legs"] as Array).size(), 2, "the barrage is not two legs")
+	assert_eq(str((tie["legs"] as Array)[0]["home"]), str(second["club_id"]),
+		"the first leg is not at the Ligue 2 club")
+	assert_eq(str((tie["legs"] as Array)[1]["home"]), str(top["club_id"]),
+		"the second leg is not at the Ligue 1 club")
+	assert_true(str(tie["decided_by"]) in ["aggregate", "extra time", "penalties"],
+		"the barrage settled on an unknown law")
+	current.close()
+
+
+func test_a_missing_side_falls_back_to_the_last_seed() -> void:
+	var seeds: Array = [
+		{"club_id": "A", "name": "A", "position": 1, "points": 3},
+		{"club_id": "B", "name": "B", "position": 2, "points": 1},
+	]
+	var fallback := FrenchLigue2Ladder._side(seeds,
+		{"winner_club_id": "ZZ"})
+	assert_eq(str(fallback["club_id"]), "B", "the fallback did not take the last seed")
+	var found := FrenchLigue2Ladder._side(seeds, {"winner_club_id": "A"})
+	assert_eq(str(found["club_id"]), "A", "the side did not find the winner")
+
+
+func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance() -> void:
+	var current := _fresh()
+	var fl := str(TeamData.team_ids("FL")[0])
+	var fl2 := str(TeamData.team_ids("FL2")[0])
+	var stub := ""
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):
+		stub = str(row["id"])
+	assert_eq(SeasonGeometryConstraintScopes._host_home("lower_two", fl, stub), stub,
+		"the oracle did not hand a two-division tie to the lower club")
+	assert_eq(SeasonGeometryConstraintScopes._host_home("lower_two", fl, fl2), fl,
+		"the oracle moved a one-division tie off the first club drawn")
+	var rules := current.save.rules_for("FL2")
+	var top_rules := current.save.rules_for("FL")
+	var balanced := SeasonGeometryConstraintScopes._conditional_balance("FL", "FL2", rules,
+		int(top_rules.get("relegation_places", 0)))
+	assert_true(balanced.is_empty(), "the balanced French pair was reported")
+	rules["promotion_places"] = 5
+	var broken := SeasonGeometryConstraintScopes._conditional_balance("FL", "FL2", rules,
+		int(top_rules.get("relegation_places", 0)))
+	assert_true(broken.size() > 0, "an unbalanced French pair was not reported")
+	current.close()
+
+
+func test_the_cup_draw_note_names_the_two_division_rule() -> void:
+	var note := WikiCup.draw_note("CDF", "R8")
+	assert_true(note.contains("TWO DIVISIONS LOWER"),
+		"the Coupe de France draw note lost its hosting rule")
+	assert_eq(WikiCup.draw_note("CDF", "F"), "STADE DE FRANCE  ·  NO HOME ADVANTAGE",
+		"the final does not read as neutral at the Stade de France")
