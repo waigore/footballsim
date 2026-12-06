@@ -30,7 +30,7 @@ func _shot_split(xg: float, save_chance: float) -> Array:
 	return [planned, maxf(0.0, on_target - planned)]
 
 
-func penalty_conversion(p: Player) -> float:
+func penalty_conversion(p: MatchPlayer) -> float:
 	return clampf(PENALTY_BASE + float(p.attr["sho"]) * PENALTY_PER_SHOOTING, 0.05, 0.95)
 
 
@@ -184,8 +184,8 @@ func sides_dict() -> Dictionary:
 	return out
 
 func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
-		formation: String = "") -> Player:
-	var p = Player.new()
+		formation: String = "") -> MatchPlayer:
+	var p = MatchPlayer.new()
 	p.id = id_in
 	p.key = str(pd.get("id", ""))
 	p.team = t

@@ -223,7 +223,7 @@ func _award_handball(q) -> void:
 		"card": card, "already_booked": already, "sent_off": bool(q.sent_off)})
 
 
-func _book_handball(q: Player) -> String:
+func _book_handball(q: MatchPlayer) -> String:
 	q.yellow += 1
 	stats[q.team]["yellow"] += 1
 	var card := "yellow"
@@ -233,14 +233,14 @@ func _book_handball(q: Player) -> String:
 	return card
 
 
-func _audit_handball(q: Player, record: Dictionary) -> void:
+func _audit_handball(q: MatchPlayer, record: Dictionary) -> void:
 	if not HandballConstraints.enabled:
 		return
 	record["defending_dir"] = attacking_dir(q.team)
 	HandballConstraints.audit("handball", record)
 
 
-func _audit_foul(fouler: Player, record: Dictionary) -> void:
+func _audit_foul(fouler: MatchPlayer, record: Dictionary) -> void:
 	if not FoulConstraints.enabled:
 		return
 	record["defending_dir"] = attacking_dir(fouler.team)
