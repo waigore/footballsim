@@ -123,7 +123,7 @@ func _finish_out(distance: float, speed: float) -> void:
 	facts["spot"] = spot
 	out_of_play = false
 	out_state = {}
-	_start_restart(str(facts["kind"]), int(facts["team"]), spot, -1.0, false, facts)
+	_start_restart(str(facts["kind"]), int(facts["team"]), spot, false, facts)
 
 
 func _out_restart_spot(facts: Dictionary) -> Vector2:

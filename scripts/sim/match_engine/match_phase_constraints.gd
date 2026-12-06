@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
-	"shootout", "play", "tick", "abandoned", "out"]
+	"shootout", "play", "kick", "tick", "abandoned", "out"]
 
 const DOMAIN := "match-phase"
 const FIELD_L := 105.0
@@ -26,6 +26,11 @@ const ID_AWARD := "C-PHASE-13"
 const ID_GOAL_CREDIT := MatchPhaseGoalChecks.ID_GOAL_CREDIT
 const ID_PENALTY_GOAL := MatchPhaseGoalChecks.ID_PENALTY_GOAL
 const ID_STANDOFF := "C-PHASE-16"
+const ID_TAKER := MatchRestartChecks.ID_TAKER
+const ID_RING := MatchRestartChecks.ID_RING
+const ID_KICK := MatchRestartChecks.ID_KICK
+const ID_WAIT := MatchRestartChecks.ID_WAIT
+const ID_HOLD := MatchRestartChecks.ID_HOLD
 const THROW_IN_STANDOFF := 2.0
 const ID_OUT := MatchPhaseOutConstraints.ID_OUT
 const ID_COAST := MatchPhaseOutConstraints.ID_COAST
@@ -63,6 +68,9 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 	var restart_team := int(engine.restart.get("team", -1)) if scope == "restart" else -1
 	found.append_array(_possession_after(restart_team, int(engine.possession_team)))
 	found.append_array(_restart(scope, engine))
+	if scope == "kick":
+		found.append_array(MatchRestartChecks.kick_checks(str(engine.restart.get("type", "")),
+			engine.restart))
 	if scope == "out":
 		found.append_array(MatchPhaseOutConstraints.live(engine))
 	found.append_array(_score(engine))
@@ -167,6 +175,14 @@ static func _restart(scope: String, engine: MatchEngine) -> Array:
 	var team := int(restart.get("team", -1))
 	var found := _restart_checks(str(restart.get("type", "")), team, pos,
 		int(engine.ball.last_touch_team), _opponent_distances(engine, pos, team))
+	var kind := str(restart.get("type", ""))
+	found.append_array(MatchRestartChecks.taker_checks(kind, team,
+		MatchRestartChecks.taker_facts(engine, restart)))
+	found.append_array(MatchRestartChecks.ring_checks(kind,
+		MatchRestartChecks.ring_gaps(engine, pos, team)))
+	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
+	found.append_array(MatchRestartChecks.hold_checks(kind,
+		MatchRestartChecks.hold_facts(engine, restart)))
 	var out: Variant = restart.get("out", {})
 	if out is Dictionary and not (out as Dictionary).is_empty():
 		found.append_array(MatchPhaseOutConstraints.restart_checks(
@@ -279,9 +295,17 @@ static func replay(steps: Array) -> Dictionary:
 			int(step.get("kickoff_team", -1))))
 		if phase == "restart":
 			var restart: Dictionary = step.get("restart", {})
-			found.append_array(_restart_checks(str(restart.get("type", "")),
-				int(restart.get("team", -1)), restart.get("pos", FIELD_CENTER),
+			var rk := str(restart.get("type", ""))
+			var rt := int(restart.get("team", -1))
+			var rp: Vector2 = restart.get("pos", FIELD_CENTER)
+			found.append_array(_restart_checks(rk, rt, rp,
 				int(restart.get("last_touch", -1)), restart.get("opponents", [])))
+			found.append_array(MatchRestartChecks.taker_checks(rk, rt, restart))
+			found.append_array(MatchRestartChecks.ring_checks(rk, restart.get("gaps", [])))
+			found.append_array(MatchRestartChecks.wait_checks(rk, restart))
+			found.append_array(MatchRestartChecks.kick_checks(rk, restart))
+			if restart.has("hold"):
+				found.append_array(MatchRestartChecks.hold_checks(rk, restart["hold"]))
 			var out: Variant = restart.get("out", {})
 			if out is Dictionary and not (out as Dictionary).is_empty():
 				found.append_array(MatchPhaseOutConstraints.restart_checks(
@@ -339,7 +363,8 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 
 static func checked_ids() -> Array:
 	return [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF, ID_FLOOR,
-		ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL, ID_STANDOFF,
+		ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL, ID_STANDOFF, ID_TAKER, ID_RING,
+		ID_KICK, ID_WAIT, ID_HOLD,
 		MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,
 		MatchPhaseOutConstraints.ID_OUT_SPOT,

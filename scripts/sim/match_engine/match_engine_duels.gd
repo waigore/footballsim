@@ -173,10 +173,10 @@ func _award_foul(fouler, victim) -> void:
 	if box:
 		spot = penalty_spot_pos(victim.team)
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": true}), victim.team, victim)
-		_start_restart("penalty", victim.team, spot, 3.6)
+		_start_restart("penalty", victim.team, spot)
 	else:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
-		_start_restart("free_kick", victim.team, spot, 2.6)
+		_start_restart("free_kick", victim.team, spot)
 	var at: Vector2 = restart.get("pos", Vector2.ZERO)
 	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
 		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,
@@ -212,9 +212,9 @@ func _award_handball(q) -> void:
 	_add_involvement(q, "handball", "Handball", q.pos)
 	if box:
 		var spot := penalty_spot_pos(attack)
-		_start_restart("penalty", attack, spot, 3.6)
+		_start_restart("penalty", attack, spot)
 	else:
-		_start_restart("free_kick", attack, q.pos, 2.6)
+		_start_restart("free_kick", attack, q.pos)
 	var at: Vector2 = restart.get("pos", Vector2.ZERO)
 	_audit_handball(q, {"keeper": keeper, "in_box": box, "awarded": true,
 		"restart": str(restart.get("type", "")), "pos_x": at.x, "pos_y": at.y,
