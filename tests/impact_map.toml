@@ -1596,6 +1596,13 @@ domain = "spain_lower"
 match = "scripts/sim/league/league_spain_pyramid.gd*"
 domain = "spain_lower"
 
+# The group-aware season settle rides spain_lower too (#1229), ahead of the
+# season_settle south_america wildcard, so the three SA suites stay out of
+# the tier-1 selection and the five-minute wall holds.
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
 [[rules]]
 match = "scripts/sim/league/league_season.gd*"
 domain = "french"
