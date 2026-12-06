@@ -76,6 +76,7 @@ class Player:
 	var run_to := Vector2.ZERO
 	var run_kind := ""
 	var run_cooldown := 0.0
+	var hand_since := -1.0
 
 
 	var spd_max := 0.0
@@ -129,6 +130,10 @@ class Ball:
 	var shot_saved := false
 	var planned_goal := false
 	var loose_t := 0.0
+	var last_play_id := -1
+	var last_play_team := -1
+	var last_play_kind := ""
+	var last_play_time := -10.0
 
 
 class Official:
@@ -289,6 +294,17 @@ func _note_touch(p: Player) -> void:
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
+
+
+func _note_play(p: Player, kind: String) -> void:
+	if p == null:
+		return
+	ball.last_play_id = p.id
+	ball.last_play_team = p.team
+	ball.last_play_kind = kind
+	ball.last_play_time = clock
+	if p.is_gk:
+		p.hand_since = -1.0
 
 
 func _forget_touches() -> void:
