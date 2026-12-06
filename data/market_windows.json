@@ -5,6 +5,7 @@
     "GER": {"code": "DFB", "name": "Germany"},
     "ITA": {"code": "FIGC", "name": "Italy"},
     "NED": {"code": "KNVB", "name": "Netherlands"},
+    "FRA": {"code": "FFF", "name": "France"},
     "BRA": {"code": "CBF", "name": "Brazil"},
     "ARG": {"code": "AFA", "name": "Argentina"}
   },
@@ -47,6 +48,12 @@
       "2026-27": [
         {"id": "summer", "open": "2026-07-01", "close": "2026-09-01"},
         {"id": "winter", "open": "2027-01-02", "close": "2027-02-02"}
+      ]
+    },
+    "FRA": {
+      "2026-27": [
+        {"id": "summer", "open": "2026-06-10", "close": "2026-09-01"},
+        {"id": "winter", "open": "2027-01-01", "close": "2027-02-02"}
       ]
     }
   }

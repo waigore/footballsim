@@ -7,6 +7,7 @@ const PAIR := {
 	"DFLS": {"league": "BL", "cup": "DFBP", "role": "F"},
 	"SCI": {"league": "SA", "cup": "CI", "role": "F"},
 	"JCS": {"league": "ER", "cup": "KNVB", "role": "F"},
+	"TDC": {"league": "FL", "cup": "CDF", "role": "F"},
 }
 const UEFA := ["UCL", "UEL", "UECL"]
 
@@ -24,6 +25,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return _italy(played_index, winners, runners)
 		"Netherlands":
 			return _netherlands(played_index, winners, runners)
+		"France":
+			return _france(played_index, winners, runners)
 	return []
 
 
@@ -110,6 +113,18 @@ static func _netherlands(played_index: int, winners: Dictionary, runners: Dictio
 	for club_id in _stubs("KNVB"):
 		rows.append(_row("KNVB", club_id, "R1", "STUB SLOT"))
 	rows.append_array(_pair("JCS", played_index, winners, runners))
+	return rows
+
+
+static func _france(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
+	var rows: Array = []
+	for club_id in _tier("FL2", played_index):
+		rows.append(_row("CDF", club_id, "R8", "LIGUE 2"))
+	for club_id in _stubs("CDF"):
+		rows.append(_row("CDF", club_id, "R8", "STUB SLOT"))
+	for club_id in _tier("FL", played_index):
+		rows.append(_row("CDF", club_id, "R64", "LIGUE 1"))
+	rows.append_array(_pair("TDC", played_index, winners, runners))
 	return rows
 
 
