@@ -1839,6 +1839,14 @@ match = "scripts/ui/hud_layout.gd*"
 domain = "match_hud"
 
 [[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
 match = "scripts/data/prefs.gd*"
 domain = "match_hud"
 
@@ -5544,6 +5552,14 @@ domain = "pl_data"
 
 [[rules]]
 match = "scripts/ui/hud_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
 domain = "hud_layout"
 
 [[rules]]
