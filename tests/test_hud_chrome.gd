@@ -128,6 +128,73 @@ func test_manager_card_draws_a_tactics_change() -> void:
 	assert_gt(hud.manager_card.box.size.x, 0.0, "the tactics card never drew")
 	hud.queue_free()
 
+func test_the_manager_card_wraps_a_long_change_and_grows() -> void:
+	var eng := MatchEngine.new(29)
+	var hud := _hud(eng)
+	var line := "Ole Gunnar Solskjaer makes his move — Mason Greenwood replaces Anthony Elanga."
+	hud.manager_card.card = {
+		"type": "substitution", "team": 0, "minute": 61, "manager": "Solskjaer",
+		"text": line, "window": 1,
+	}
+	hud.manager_card.hold = 6.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_false(joined.contains("…"), "the card still cut the announcement short: %s" % joined)
+	assert_true(joined.contains(line), "the card lost part of the announcement: %s" % joined)
+	assert_gt(rows.size(), 2, "the long announcement never wrapped")
+	assert_eq(hud.manager_card.box.size.y, 70.0 + float(rows.size()) * 16.0,
+		"the card did not grow to its wrapped rows")
+	assert_false(HudLayout.controls_rect(vp).intersects(hud.manager_card.box),
+		"the taller card covers the control bar")
+	assert_false(Rect2(0, 0, 300, 120).intersects(hud.manager_card.box),
+		"the taller card covers the fixture panel")
+	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
+	hud.queue_free()
+
+func test_the_manager_card_wraps_each_tactics_change() -> void:
+	var eng := MatchEngine.new(30)
+	var hud := _hud(eng)
+	var first := "Mentality switched from balanced to very attacking"
+	var second := "Defensive line pushed up by six metres"
+	hud.manager_card.card = {
+		"type": "tactics", "team": 0, "minute": 58, "manager": "Guardiola",
+		"changes": [first, second], "formation": "4-3-3", "mentality": "very_attacking",
+	}
+	hud.manager_card.hold = 6.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains(first), "the tactics card lost its first change: %s" % joined)
+	assert_true(joined.contains(second), "the tactics card lost its second change: %s" % joined)
+	assert_false(joined.contains("…"), "the tactics card cut a change short: %s" % joined)
+	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
+	hud.queue_free()
+
+func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> void:
+	var hud := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
+	var vp := Vector2(600.0, 411.0)
+	var rows: Array = []
+	for i in range(12):
+		rows.append("row %d" % i)
+	var room: float = HudLayout.controls_rect(vp).position.y - 8.0 - 140.0 - 70.0
+	var most: int = maxi(1, int(room / 16.0))
+	var fitted: Array = hud.fit(rows, vp)
+	assert_eq(fitted.size(), most, "the card did not cap itself to the room above the bar")
+	assert_eq(str(fitted[most - 1]), "…", "the capped card lost its trailing ellipsis")
+	assert_lte(140.0 + 70.0 + float(fitted.size()) * 16.0, HudLayout.controls_rect(vp).position.y,
+		"the capped card still runs into the control bar")
+	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
+
+func _assert_rows_fit(rows: Array, font: Font, width: float) -> void:
+	for row in rows:
+		var w: float = font.get_string_size(str(row), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		assert_lte(w, width + 0.5, "row %s runs past the card's content width" % str(row))
+
 func test_referee_is_drawn_on_the_pitch() -> void:
 	var eng := MatchEngine.new(25)
 	for i in range(30):
