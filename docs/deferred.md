@@ -11,7 +11,8 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Live tactics + IFAB subs; shape-pass; woodwork; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in | `keeper_nomination.gd`; DR-20261201-06 |
 | Poisson / Dixon–Coles | `poisson_model.gd`; DR-20261122-04..28-21 |
-| PL + ENG/ESP/GER/ITA/NED/FRA pyramids | `data/`; `dutch_*`, `french_*`; DR-20261123-01..28-33 |
+| Eight nations + Spain `LL..LL4` | `data/`; `dutch_*`, `french_*`, `league_spain_*`; DR-20261123-01..28-33, 20261206-03/05 |
+| Treaty nationality; French barrage + cups in the hubs | `french_ligue2_ladder.gd`; #1258, #1261 |
 | Season saves; play-offs; relegation | `league_season.gd`; DR-20261124-01..26-17, 28-30 |
 | Chrome: system, Resume, hubs, `SKIP` | DR-20261124-07..28-05; 20261201-01..03-01 |
 | Whistle, roundup, encyclopedia; club ids, UUIDs, FC cards | DR-20261125-04..30-10, 28-16..20 |
@@ -37,19 +38,17 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Spain LL3/LL4: sim, data, UX; wiki rules live | DR-20261206-03; #1229–#1231 |
-| 2 | France wiki SoT + UX; data + sim live | #1233, #1236; #1242 |
-| 3 | Painted cup bracket tree | bracket draws columns |
-| 4 | Native match hot loop | DR-20261123-02; GDScript |
-| 5 | Per-tie WATCH on the cup page | via Tonight/calendar |
-| 6 | C-LINEUP-09 calibration targets | issue unfiled |
+| 1 | Painted cup bracket tree | bracket draws columns only; `league_cup_bracket.gd` |
+| 2 | Native match hot loop | DR-20261123-02; GDScript |
+| 3 | Per-tie WATCH on the cup page | via Tonight/calendar |
+| 4 | C-LINEUP-09 calibration targets | issue unfiled |
 
 Footnotes: jobs Tier C waits on an Alloy model; `ux/cups` still marks the
 draw reveal `Ahead`, painted by `league_cup_draw_sheet.gd`.
 
 ## Next pick
 
-**Spain LL3/LL4 sim** (#1229); data and UX follow.
+**Painted cup bracket tree**; the Spain and France halves shipped (#1256, #1258, #1261).
 
 ## Out of scope
 
