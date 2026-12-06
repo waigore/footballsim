@@ -32,8 +32,10 @@ func test_pl_db_close_reset_rides_save_not_the_whole_tree() -> void:
 
 
 func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
-	assert_eq(_selection("tests/support/scratch.gd"), "ALL",
+	assert_eq(_selection("tests/support/squad.gd"), "ALL",
 		"a shared fixture edit no longer asks for the full suite")
+	assert_eq(_selection("tests/support/scratch.gd"), "tests/test_scratch_hygiene.gd",
+		"a scratch edit lost its own hygiene peel")
 
 
 func test_a_suite_edit_runs_only_that_suite() -> void:
