@@ -3090,6 +3090,12 @@ domain = "cup_hosting"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "cup_hosting"
 
+# The tie registry split out of the cup-tie maths: keep a tie-store edit on the
+# same two domains as its writer so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "cup_hosting"
+
 [[rules]]
 match = "scripts/sim/league/match_bench_rules.gd*"
 domain = "cup_hosting"
@@ -4087,6 +4093,10 @@ domain = "south_america"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "knockout_constraints"
 
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "knockout_constraints"
+
 # The shared cup helpers (host order, neutrality, venues) read by the draw, the
 # installer and the oracle: keep a helper edit on the knockout domain (seven
 # suites) instead of the whole league group.
@@ -4110,7 +4120,7 @@ match = "scripts/sim/league/league_playoffs.gd*"
 domain = "dutch"
 
 [[rules]]
-match = "scripts/sim/league/league_tie.gd*"
+match = "scripts/sim/league/league_tie_store.gd*"
 domain = "match_report_constraints"
 
 [[rules]]

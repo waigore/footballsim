@@ -28,7 +28,7 @@ static func _resume(season: LeagueSeason, competition_id: String) -> void:
 		var next := str((rounds[i + 1] as Dictionary).get("id", ""))
 		if not LeagueCup.has_round(competition_id, next):
 			draw_round(season, competition_id, next,
-				LeagueCupTie.winners(competition_id, rid)
+				LeagueTieStore.winners(competition_id, rid)
 				+ LeagueCup.entrants(competition_id, next))
 
 
@@ -41,7 +41,7 @@ static func draw_round(season: LeagueSeason, competition_id: String, round_id: S
 	if pairs.is_empty():
 		return false
 	var position := LeagueCup.round_index(competition_id, round_id) + 1
-	LeagueCupTie.install_round(competition_id, round_id, position, pairs, rule, "cup",
+	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, "cup",
 		season.save.season_index())
 	season.save.set_status("in_progress")
 	return true
@@ -62,7 +62,7 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	if next == "" or LeagueCup.has_round(competition_id, next):
 		return
 	draw_round(season, competition_id, next,
-		LeagueCupTie.winners(competition_id, round_id)
+		LeagueTieStore.winners(competition_id, round_id)
 		+ LeagueCup.entrants(competition_id, next))
 
 
@@ -105,7 +105,7 @@ static func winner(competition_id: String) -> String:
 	if rounds.is_empty():
 		return ""
 	var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
-	return LeagueCupTie.winner_of(competition_id, last)
+	return LeagueTieStore.winner_of(competition_id, last)
 
 
 static func tie_count(competition_id: String, round_id: String) -> int:
@@ -130,7 +130,7 @@ static func runner_up(competition_id: String) -> String:
 	if rounds.is_empty():
 		return ""
 	var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
-	return LeagueCupTie.runner_up_of(competition_id, last)
+	return LeagueTieStore.runner_up_of(competition_id, last)
 
 
 static func final(competition_id: String) -> Dictionary:
@@ -148,7 +148,7 @@ static func honours(competition_id: String) -> Dictionary:
 	if tie.is_empty() or str(tie.get("winner_club_id", "")) == "":
 		return {}
 	var winner := str(tie["winner_club_id"])
-	var runner := LeagueCupTie.runner_up_of(competition_id,
+	var runner := LeagueTieStore.runner_up_of(competition_id,
 		str(tie.get("round_id", "")))
 	return {
 		"id": competition_id,
@@ -200,7 +200,7 @@ static func fixture_slots(competition_id: String, round_id: String) -> Dictionar
 	for row in PLDatabase.rows(
 			"SELECT id, status FROM league_fixture WHERE competition_id = ? AND stage = ? "
 			+ "ORDER BY id, leg;", [competition_id, round_id]):
-		var index := LeagueCupTie.tie_index_of(str(row["id"]))
+		var index := LeagueTieStore.tie_index_of(str(row["id"]))
 		if index < 0:
 			continue
 		if not out.has(index):

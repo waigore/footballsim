@@ -37,7 +37,7 @@ queue.
 
 Hosting reads the round's fresh rule row, not the cached repository, so a plant
 can mutate `competition.rules` and trip `C-KO-05`. `LeagueCup.host_order` owns
-the draw-order pairing, `LeagueCupTie.install_round` stamps the venue on the tie
+the draw-order pairing, `LeagueTieStore.install_round` stamps the venue on the tie
 and its fixtures, and `LeagueCupTie.neutral_modifiers` flattens the Poisson
 home edge for a neutral round.
 

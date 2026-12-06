@@ -33,7 +33,7 @@ Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 `ConstraintOracles.after("rollover", …)`; the takers law is
 `KnockoutConstraints.scan("shootout", state)`, run when a watched tie goes to
 kicks. Hosting reads the fresh round rule (`LeagueCup.host_order`,
-`LeagueCupTie.install_round`, `neutral_modifiers`). Tier B is
+`LeagueTieStore.install_round`, `LeagueCupTie.neutral_modifiers`). Tier B is
 `tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`; the broken
 variants re-draw a decided result and let the keeper jump the queue.
 

@@ -135,7 +135,7 @@ static func _finish_bonus(competition_id: String, rows: Dictionary) -> void:
 static func _knockout_bonus(competition_id: String, rows: Dictionary) -> void:
 	var bonus := float(KO_BONUS.get(competition_id, 0.5))
 	for round_id in KO_BONUS_ROUNDS:
-		for club_id in LeagueCupTie.winners(competition_id, str(round_id)):
+		for club_id in LeagueTieStore.winners(competition_id, str(round_id)):
 			_add(rows, str(club_id), 0.0, bonus)
 
 
