@@ -280,6 +280,44 @@ func test_the_search_hint_names_the_modifier_this_host_can_press() -> void:
 	assert_eq(s.search.overlay._field.hint.text, want, "the painted field hint named another key")
 
 
+func test_the_search_caret_tracks_the_painted_query_width() -> void:
+	hub()
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var lifted: int = ChromeDensity.read_size(12)
+	assert_gt(lifted, 12, "the retina fixture never lifted the query")
+	var s := screen()
+	s.search.focus()
+	type_text("manchester")
+	s.refresh()
+	var field: SearchOverlayField = s.search.overlay._field
+	assert_true(field.caret.visible, "a focused query drew no caret")
+	assert_eq(field.text.get_theme_font_size("font_size"), lifted,
+		"the query painted at the design size on a dense display")
+	var typed_w: float = UiTheme.medium().get_string_size(field.text.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, lifted).x
+	assert_almost_eq(field.caret.position.x, field.text.position.x + typed_w + 1.0, 0.5,
+		"the caret left a gap after the painted query")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func test_the_clear_door_beats_the_field_and_empties_the_query() -> void:
+	hub()
+	var s := screen()
+	s.search.focus()
+	type_text("man")
+	s.refresh()
+	var field: SearchOverlayField = s.search.overlay._field
+	assert_true(field.clear.visible, "a typed query hid its clear door")
+	var clear := Rect2(field.clear.position, field.clear.size)
+	assert_true(s.search.field_rect().has_point(clear.get_center()),
+		"the clear door sits outside the field")
+	assert_eq(s.button_at(clear.get_center()), "search:clear",
+		"a press on the clear glyph focused the field instead")
+	assert_true(s.search.press("search:clear"), "the clear door was ignored")
+	assert_eq(s.search.state.query, "", "clear left the typed query in place")
+	assert_false(field.clear.visible, "clear stayed painted after emptying")
+
+
 func test_a_phone_hides_the_field_behind_a_door_and_opens_it_on_tap() -> void:
 	hub()
 	if FileAccess.file_exists(PREFS):
