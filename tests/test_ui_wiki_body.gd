@@ -266,7 +266,7 @@ func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
 	wiki.touch = false
 	wiki.open(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
-	wiki.refresh_chrome()
+	WikiHeader.paint(wiki)
 	var view: WikiChromeView = wiki.chrome
 	assert_gt(view._panels.size(), 0, "the chrome drew no door panels")
 	var saw_back := false
@@ -276,7 +276,7 @@ func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
 	assert_true(saw_back, "the chrome registered no back door")
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	wiki.refresh_chrome()
+	WikiHeader.paint(wiki)
 	assert_gt(view._labels.size(), 0, "the club header drew no labels")
 	wiki.queue_free()
 

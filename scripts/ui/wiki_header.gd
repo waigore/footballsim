@@ -58,14 +58,27 @@ static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := f
 	return Rect2((vp.x - w) * 0.5, head, w, maxf(vp.y - head - 34.0, 40.0))
 
 
+static func compact(screen: WikiScreen) -> bool:
+	return HudLayout.is_compact(screen.design_vp())
+
+
+static func body_for(screen: WikiScreen) -> Rect2:
+	return body_rect(screen.design_vp(), compact(screen), screen.touch,
+		not screen.strip.chips.is_empty())
+
+
+static func _door(screen: WikiScreen, id: String, r: Rect2) -> void:
+	screen.buttons.append({"id": id, "rect": r})
+
+
 static func paint(screen: WikiScreen) -> void:
 	var vp: Vector2 = screen.design_vp()
-	var compact: bool = screen.is_compact()
+	var is_phone: bool = compact(screen)
 	var strip: WikiPageStrip = screen.strip
 	var chips: Array = strip.chips
 	var trail: Array = screen.crumb_pages()
 	var followed: Dictionary = screen.body.followed if screen.body != null else {}
-	var m := metrics(vp, compact, screen.touch, not chips.is_empty())
+	var m := metrics(vp, is_phone, screen.touch, not chips.is_empty())
 	screen.buttons.clear()
 	screen.hints.clear()
 	screen.names.clear()
@@ -80,33 +93,33 @@ static func paint(screen: WikiScreen) -> void:
 	var back_rect := Rect2(24.0, float(m["door_y"]), DOOR_W, float(m["door_h"]))
 	var close_rect := Rect2(vp.x - 68.0, back_rect.position.y, CLOSE_W, back_rect.size.y)
 	var band := Rect2()
-	if compact and not chips.is_empty():
+	if is_phone and not chips.is_empty():
 		band = strip_band(vp, screen.touch)
 		view.strip(band.position, strip.rects, chips, strip.short, strip.scroll, band.size.x,
 			followed, screen.mouse)
 		_cover_band(view, vp, band)
 	view.button(back_rect, "‹  BACK", 13, back_rect.has_point(screen.mouse), false)
-	screen._add("back", back_rect)
+	_door(screen, "back", back_rect)
 	view.button(close_rect, "✕", 13, close_rect.has_point(screen.mouse), false)
-	screen._add("close", close_rect)
+	_door(screen, "close", close_rect)
 	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect, close_rect)
 	if not follow.is_empty():
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
 			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse))
-		screen._add(str(follow["id"]), follow["rect"])
+		_door(screen, str(follow["id"]), follow["rect"])
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
-	if not compact:
+	if not is_phone:
 		_title_block(screen, view, 24.0, m, accent)
 		_crumbs(screen, view, trail, float(m["title_y"]) + 16.0)
 	elif not chips.is_empty():
 		for door in WikiPageStrip.doors(band.position, strip.rects, chips, strip.scroll,
 				band.size.x):
-			screen._add(str(door["id"]), door["rect"])
+			_door(screen, str(door["id"]), door["rect"])
 	else:
 		_reading(screen, view, back_rect.end.x + 12.0, reading_right,
 			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
-	var br := body_rect(vp, compact, screen.touch, not chips.is_empty())
+	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
 	view.line(Vector2(br.position.x, br.position.y - 6.0),
 		Vector2(br.position.x + br.size.x, br.position.y - 6.0), Color(1, 1, 1, 0.07), 1)
 	_furniture(screen, view, vp, br)
@@ -138,7 +151,7 @@ static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, righ
 			Color(1, 1, 1, 0.12 if hovered else 0.06), 1)
 		view.label(Vector2(x + 11.0, baseline - 1.0), label, 11, true,
 			WikiChrome.TEXT if hovered else WikiChrome.DIM)
-		screen._add("crumb:%d" % i, r)
+		_door(screen, "crumb:%d" % i, r)
 		x += w + 6.0
 	var room: float = right - x - 2.0
 	if room <= 40.0:
@@ -188,7 +201,7 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, y: f
 			Color(1, 1, 1, 0.12 if hovered else 0.06), 1)
 		view.label(Vector2(x + 11.0, y - 1.0), label, 11, true,
 			WikiChrome.TEXT if hovered else WikiChrome.DIM)
-		screen._add("crumb:%d" % i, r)
+		_door(screen, "crumb:%d" % i, r)
 		x += w + 6.0
 	if not trail.is_empty():
 		view.label(Vector2(x + 2.0, y - 1.0), str(screen.page_data.get("title", "")), 10, true,
@@ -207,7 +220,7 @@ static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br
 		view.fill(Rect2(track.position.x, track.position.y + (track.size.y - h) * offset, 3.0, h),
 			Color(1, 1, 1, 0.22))
 	var can_open := body != null and body.has_open_row_in_view()
-	var strip_more: bool = screen.is_compact() and screen.strip.overflows()
+	var strip_more: bool = compact(screen) and screen.strip.overflows()
 	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
 	if hint != "":
 		view.label(Vector2(br.position.x, vp.y - 14.0), hint, 10, false, WikiChrome.DIM)
