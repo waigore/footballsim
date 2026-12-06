@@ -96,10 +96,22 @@ static func _to_date(ctx: Dictionary) -> Array:
 	if season == null:
 		return found
 	var target := str(ctx.get("target", ""))
+	var start := str(ctx.get("start", ""))
 	var date := str(season.save.current_date())
 	var complete := season.save.status() == "complete"
+	var stopped := bool(ctx.get("stopped", false))
 	if not complete and target != "" and date != target:
-		found.append(breach(ID_TARGET, "the clock landed on %s, not %s" % [date, target]))
+		var landed := date
+		if stopped and start != "" and target != "":
+			var within := landed >= start and landed <= target
+			if not within:
+				found.append(breach(ID_TARGET,
+					"a stopped run landed on %s, outside %s..%s" % [landed, start, target]))
+		else:
+			found.append(breach(ID_TARGET, "the clock landed on %s, not %s" % [date, target]))
+	if target != "" and date > target:
+		found.append(breach(ID_EXCLUSIVE, "the clock landed on %s, past the target %s"
+			% [date, target]))
 	var before: Dictionary = ctx.get("before", {})
 	var was_played: Dictionary = before.get("played", {})
 	if target != "":
