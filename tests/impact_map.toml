@@ -108,7 +108,7 @@ suites = [
 
 [domains.finishing]
 suites = [
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
 ]
 
@@ -117,7 +117,7 @@ suites = [
   "test_match_laws.gd",
   "test_engine_rules.gd",
   "test_match_stats.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -142,7 +142,7 @@ suites = [
 suites = [
   "test_match_stats.gd",
   "test_engine_rules.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
 ]
 
 [domains.restart]
@@ -178,7 +178,7 @@ suites = [
   "test_ui_theme.gd",
   "test_match_mode.gd",
   "test_ui_menu_screen.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_pitch_geometry.gd",
 ]
 
@@ -196,7 +196,7 @@ suites = [
 suites = [
   "test_live_attrs.gd",
   "test_attributes.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_conditions_constraints.gd",
   "test_youth_intake.gd",
@@ -425,7 +425,7 @@ suites = [
 [domains.cup_hosting]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
   "test_league_cup_ui.gd",
@@ -591,17 +591,15 @@ suites = [
 [domains.match_engine]
 suites = [
   "test_match_laws.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_tactics.gd",
   "test_match_ai_choices.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
   "test_match_contact.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
-  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
   "test_match_shape_constraints.gd",
   "test_match_movement_fuzz.gd",
@@ -913,7 +911,7 @@ suites = [
 suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_laws.gd",
 ]
 
@@ -989,7 +987,7 @@ suites = [
 [domains.knockout_constraints]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
@@ -1020,7 +1018,7 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -1051,7 +1049,7 @@ suites = [
 suites = [
   "test_match_clock_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
 ]
 
