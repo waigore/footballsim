@@ -1611,13 +1611,24 @@ domain = "french"
 
 # Babysit #1256 / #1227: Spain's new ladder and pyramid modules are first-match
 # peeled onto spain ahead of the league_*.gd* catch-all so tier 1 stays inside
-# the five-minute wall.
+# the five-minute wall. The shared group engine and the group-aware season
+# settle land with Spain's groups (#1229), so they ride spain too — ahead of
+# the league_group* / season_settle south_america wildcards, which predate the
+# engine and would pull the three SA suites.
 [[rules]]
 match = "scripts/sim/league/league_spain_ladder.gd*"
 domain = "spain"
 
 [[rules]]
 match = "scripts/sim/league/league_spain_pyramid.gd*"
+domain = "spain"
+
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
 domain = "spain"
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
