@@ -33,8 +33,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	pristine = ""
-	TestScratch.release(SAVE_DIR)
-	TestScratch.release(CACHE_DIR)
+	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
