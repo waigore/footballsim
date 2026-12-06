@@ -1359,6 +1359,14 @@ suites = [
   "test_match_floor.gd",
 ]
 
+
+# TestScratch hygiene: reap stale user:// fixtures. Mapped narrowly so editing
+# scratch.gd does not trip tests/support/** full=true past the tier-1 5 min budget.
+[domains.scratch_hygiene]
+suites = [
+  "test_scratch_hygiene.gd",
+]
+
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
 # narrowly so editing it does not trip tests/support/** full=true past the
 # tier-1 5 min budget.
@@ -6391,6 +6399,16 @@ domain = "knockout_constraints"
 [[rules]]
 match = "tests/support/plants.gd*"
 domain = "constraint_plants"
+
+# TestScratch: before the support/** catch-all so a scratch edit stays on
+# the hygiene suite inside the tier-1 5 min budget.
+[[rules]]
+match = "tests/support/scratch.gd*"
+domain = "scratch_hygiene"
+
+[[rules]]
+match = "tests/test_scratch_hygiene.gd*"
+domain = "scratch_hygiene"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
