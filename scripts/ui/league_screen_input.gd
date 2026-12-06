@@ -18,7 +18,7 @@ func modal() -> bool:
 
 func button_at(p: Vector2) -> String:
 	if LeagueBusy.busy(screen):
-		return ""
+		return LeagueBusy.stop_hit(screen, p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
 	if screen.interest.is_open():
@@ -78,6 +78,8 @@ func has_clip(index: int) -> bool:
 
 func click(id: String) -> void:
 	if LeagueBusy.busy(screen):
+		if id == LeagueBusy.ADVANCE:
+			LeagueBusy.stop(screen)
 		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
@@ -110,8 +112,14 @@ static func modifiers(event: InputEventKey) -> int:
 	return mods
 
 
+func _busy_key(code: int) -> void:
+	if code == KEY_ESCAPE and not screen.touch:
+		LeagueBusy.stop(screen)
+
+
 func key(code: int) -> bool:
 	if LeagueBusy.busy(screen):
+		_busy_key(code)
 		return true
 
 
@@ -145,6 +153,7 @@ func key(code: int) -> bool:
 
 func text_key(code: int, unicode: int) -> bool:
 	if LeagueBusy.busy(screen):
+		_busy_key(code)
 		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false

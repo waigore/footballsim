@@ -30,6 +30,7 @@ static func claim(screen: Object, id: String) -> bool:
 	screen.set("busy_total", 0)
 	screen.set("busy_painted", -1)
 	screen.set("busy_clock", 0.0)
+	screen.set("busy_stop", false)
 	return true
 
 
@@ -45,9 +46,67 @@ static func release(screen: Object) -> void:
 	screen.set("busy_done", 0)
 	screen.set("busy_total", 0)
 	screen.set("busy_painted", 0)
+	screen.set("busy_stop", false)
 	clear_wizard(screen)
 	if was != "":
 		screen.refresh()
+
+
+static func can_stop(screen: Object) -> bool:
+	return busy(screen) and str(screen.get("busy_door")) == ADVANCE \
+		and not bool(screen.get("busy_stop"))
+
+
+static func stop(screen: Object) -> bool:
+	if not can_stop(screen):
+		return false
+	screen.set("busy_stop", true)
+	var job = screen.get("busy_job")
+	if job is LeagueBusyJob:
+		(job as LeagueBusyJob).request_stop()
+	screen.refresh()
+	return true
+
+
+static func advance_state(screen: Object) -> Dictionary:
+	var target := ""
+	var state = screen.get("state") if screen != null else null
+	if state is LeagueUiState:
+		target = str((state as LeagueUiState).advance_target)
+	elif state is Dictionary:
+		target = str((state as Dictionary).get("advance_target", ""))
+	var current := ""
+	var season = screen.get("season") if screen != null else null
+	if season != null:
+		var save = season.get("save")
+		if save != null:
+			current = str(save.current_date())
+	var running := busy(screen) and str(screen.get("busy_door")) == ADVANCE
+	var stopping := running and bool(screen.get("busy_stop"))
+	var remaining := 0
+	if target != "" and current != "":
+		remaining = maxi(FixtureCalendar.days_from(target) - FixtureCalendar.days_from(current), 0)
+	return {"running": running, "stopping": stopping,
+		"current": FixtureCalendar.day_label(current), "remaining": remaining}
+
+
+static func advance_label(adv: Dictionary) -> String:
+	if bool(adv.get("stopping", false)):
+		return "%s STOPPING" % ChromeRhythm.PENDING
+	return "STOP · %d" % int(adv.get("remaining", 0))
+
+
+static func stop_hit(screen: Object, p: Vector2) -> String:
+	if not can_stop(screen):
+		return ""
+	var doors = screen.get("buttons")
+	if not (doors is Array):
+		return ""
+	for item in doors:
+		if str((item as Dictionary).get("id", "")) == ADVANCE \
+				and (item.get("rect") as Rect2).has_point(p):
+			return ADVANCE
+	return ""
 
 
 static func loading(id: String, count: int = -1) -> String:
@@ -75,7 +134,14 @@ static func mark(screen: Object, items: Array) -> void:
 		return
 	var count := int(screen.get("busy_done")) if screen.get("busy_job") != null else -1
 	if door == ADVANCE:
-		count = int(screen.get("advance_days"))
+		var adv := advance_state(screen)
+		for item in items:
+			if str(item.get("id", "")) == door:
+				item["label"] = advance_label(adv)
+				item["disabled"] = bool(adv.get("stopping", false))
+			elif str(item.get("id", "")) == BACK:
+				item["disabled"] = true
+		return
 	var text := loading(door, count)
 	for item in items:
 		if str(item.get("id", "")) != door:
@@ -126,6 +192,8 @@ static func tick(screen: Object, delta: float = 0.0) -> void:
 	screen.set("busy_work", Callable())
 	var started: Variant = (work as Callable).call()
 	if started is LeagueBusyJob:
+		if bool(screen.get("busy_stop")):
+			(started as LeagueBusyJob).request_stop()
 		screen.set("busy_job", started)
 		_pump(screen, started as LeagueBusyJob, delta)
 		return
@@ -146,6 +214,8 @@ static func run_to_end(screen: Object) -> void:
 	screen.set("busy_work", Callable())
 	var started: Variant = (work as Callable).call()
 	if started is LeagueBusyJob:
+		if bool(screen.get("busy_stop")):
+			(started as LeagueBusyJob).request_stop()
 		(started as LeagueBusyJob).run_to_end()
 		_finish(screen, started as LeagueBusyJob)
 		return

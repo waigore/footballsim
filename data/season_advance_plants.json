@@ -14,6 +14,12 @@
       "alloy": {"broken": "target_missed"}
     },
     {
+      "name": "stop_settles_past_target",
+      "expected": ["C-ADV-02"],
+      "scope": "to_date",
+      "alloy": {"broken": "stop_outside"}
+    },
+    {
       "name": "target_day_is_played",
       "expected": ["C-ADV-03"],
       "scope": "to_date",

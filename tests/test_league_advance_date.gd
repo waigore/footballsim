@@ -169,10 +169,9 @@ func test_pressing_the_door_runs_chunked_and_stays_on_the_calendar() -> void:
 	assert_true(screen.busy, "the press did not take the busy door")
 	assert_eq(str(screen.busy_door), LeagueBusy.ADVANCE, "another door took the run")
 	var label := str(_item(screen.buttons, LeagueBusy.ADVANCE).get("label", ""))
-	assert_true(label.begins_with("%s ADVANCING" % ChromeRhythm.PENDING),
-		"the busy door did not read ADVANCING: %s" % label)
-	assert_true(label.ends_with(str(screen.advance_days)),
-		"the busy door did not name the day count: %s" % label)
+	assert_eq(label, "STOP · 6", "the busy door did not name the days remaining: %s" % label)
+	assert_false(bool(_item(screen.buttons, LeagueBusy.ADVANCE).get("disabled", true)),
+		"the busy door was dimmed while a stop could be pressed")
 	LeagueBusy.run_to_end(screen)
 	assert_false(screen.busy, "the run never released the busy door")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the run left the calendar")
@@ -201,6 +200,137 @@ func test_a_run_that_ends_the_season_opens_the_podium() -> void:
 	screen.queue_free()
 
 
+func test_stopping_before_any_day_begins_lands_on_the_clock_date() -> void:
+	var season := _fresh("stop_early")
+	var current := str(season.save.current_date())
+	var target := FixtureCalendar.add_days(current, 9)
+	var job := LeagueSeasonAdvance.to_date(season, target)
+	job.request_stop()
+	var result: Dictionary = job.run_to_end()
+	assert_true(bool(result.get("stopped", false)), "an early stop did not report stopped")
+	assert_eq(str(season.save.current_date()), current, "an early stop moved the clock")
+	assert_eq(str(result.get("date", "")), current, "an early stop landed on another day")
+	assert_eq(int((result.get("played", []) as Array).size()), 0,
+		"an early stop played a fixture")
+
+
+func test_stopping_during_a_day_settles_it_and_lands_on_the_next_date() -> void:
+	var season := _fresh("stop_midday")
+	var current := str(season.save.current_date())
+	var target := FixtureCalendar.add_days(current, 10)
+	var job := LeagueSeasonAdvance.to_date(season, target)
+	var before := SeasonAdvanceConstraints.snapshot(season)
+	var guard := 0
+	while not job.finished() and guard < 4:
+		job.step(LeagueBusyJob.BUDGET_USEC)
+		guard += 1
+	job.request_stop()
+	var result: Dictionary = job.run_to_end()
+	var landed := str(season.save.current_date())
+	assert_true(bool(result.get("stopped", false)), "a mid-run stop did not report stopped")
+	assert_true(landed > current, "a mid-run stop did not move past the start day")
+	assert_true(landed <= target, "a mid-run stop landed past the target")
+	assert_eq(int(season.record.fixtures.pending_upto(FixtureCalendar.add_days(landed, -1)).size()),
+		0, "a stopped run left an unplayed fixture before the clock")
+	var report := SeasonAdvanceConstraints.scan("to_date",
+		{"season": season, "target": target, "start": current, "stopped": true, "before": before})
+	assert_true(bool(report.get("ok", false)),
+		"a stopped run reported %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_the_stop_door_reads_the_days_remaining_and_flips_to_stopping() -> void:
+	var season := _fresh("ui_stop")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	screen.touch = false
+	var current := str(season.save.current_date())
+	var target := FixtureCalendar.add_days(current, 5)
+	screen.state.month = target.substr(0, 7)
+	LeagueCalendar.open(screen)
+	screen.state.day = target
+	screen.refresh()
+	screen.click(LeagueBusy.ADVANCE)
+	assert_eq(str(_item(screen.buttons, LeagueBusy.ADVANCE).get("label", "")), "STOP · 5",
+		"the stop door did not count the days remaining at the start")
+	assert_true(bool(_item(screen.buttons, "back").get("disabled", false)),
+		"the BACK door stayed live during an advance")
+	var view := screen.current_view()
+	var adv: Dictionary = view.get("advance", {})
+	assert_eq(str(adv.get("current", "")),
+		FixtureCalendar.day_label(str(season.save.current_date())),
+		"the caption did not name the current date")
+	assert_eq(int(adv.get("remaining", -1)), 5, "the caption did not count the days left")
+	LeagueBusy.tick(screen, 0.0)
+	screen.click(LeagueBusy.ADVANCE)
+	assert_true(bool(screen.busy_stop), "the stop press did not flip the door")
+	var label := str(_item(screen.buttons, LeagueBusy.ADVANCE).get("label", ""))
+	assert_eq(label, "%s STOPPING" % ChromeRhythm.PENDING,
+		"the door did not read STOPPING: %s" % label)
+	assert_true(bool(_item(screen.buttons, LeagueBusy.ADVANCE).get("disabled", false)),
+		"a stopping door stayed live")
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.busy, "the stopped run never released the busy door")
+	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "a stopped run left the calendar")
+	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),
+		"a stopped run lost its landing line: %s" % str(screen.state.advance_notice))
+	assert_true(str(screen.state.advance_notice).contains(
+		FixtureCalendar.day_label(str(season.save.current_date()))),
+		"the landing line named another day")
+	screen.queue_free()
+
+
+func test_escape_stops_on_desktop_and_is_ignored_on_touch() -> void:
+	var season := _fresh("ui_escape")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	var current := str(season.save.current_date())
+	var target := FixtureCalendar.add_days(current, 6)
+	screen.state.month = target.substr(0, 7)
+	LeagueCalendar.open(screen)
+	screen.state.day = target
+	screen.touch = true
+	screen.refresh()
+	screen.click(LeagueBusy.ADVANCE)
+	screen.text_key(KEY_ESCAPE, 0)
+	assert_false(bool(screen.busy_stop), "a touch Esc stopped the advance")
+	screen.text_key(KEY_BACKSPACE, 0)
+	assert_false(bool(screen.busy_stop), "Backspace stopped the advance")
+	screen.touch = false
+	screen.text_key(KEY_ESCAPE, 0)
+	assert_true(bool(screen.busy_stop), "a desktop Esc did not stop the advance")
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.busy, "the Esc stop never released the busy door")
+	screen.queue_free()
+
+
+func test_an_android_back_press_stays_quiet_during_an_advance() -> void:
+	var season := _fresh("back_quiet")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_CALENDAR
+	var current := str(season.save.current_date())
+	var target := FixtureCalendar.add_days(current, 4)
+	screen.state.month = target.substr(0, 7)
+	LeagueCalendar.open(screen)
+	screen.state.day = target
+	screen.refresh()
+	screen.click(LeagueBusy.ADVANCE)
+	var game := FakeBackGame.new()
+	game.screen = screen
+	assert_eq(BackPress.press(game), "advance", "the phone back press walked another step")
+	assert_false(bool(screen.busy_stop), "the phone back press stopped the advance")
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.busy, "the quiet back press left the door busy")
+	game.screen = null
+	assert_eq(BackPress.press(game), "menu", "a quiet league screen ate the back press")
+	screen.queue_free()
+
+
 func _drain_except_today(season: LeagueSeason) -> String:
 	var current := str(season.save.current_date())
 	PLDatabase.execute(
@@ -220,6 +350,36 @@ class FakeCalendarScreen:
 	var state := LeagueUiState.new()
 	var season: LeagueSeason = null
 	var touch := false
+
+
+class FakeBackMenus:
+	var league = null
+	var opened := 0
+
+	func active() -> bool:
+		return false
+
+	func open_menu() -> void:
+		opened += 1
+
+
+class FakeBackLeague:
+	var screen = null
+
+
+class FakeBackGame:
+	var prematch = null
+	var wiki_host = null
+	var select_open := false
+	var input = null
+	var replay = null
+	var menus := FakeBackMenus.new()
+	var screen = null:
+		set(value):
+			screen = value
+			menus.league = null if value == null else FakeBackLeague.new()
+			if value != null:
+				(menus.league as FakeBackLeague).screen = value
 
 func _ids(report: Dictionary) -> Array:
 	var out: Array = []
@@ -344,3 +504,30 @@ func test_seeded_targets_keep_the_bounds() -> void:
 				"target %d landed on another day" % index)
 		assert_true(bool(SeasonAdvanceConstraints.scan("state").get("ok", false)),
 			"fuzz save %d failed the state gate" % index)
+
+
+func test_seeded_stops_land_on_a_settled_day_within_bounds() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED + 1
+	for index in range(FUZZ_TARGETS):
+		var season := _fresh("fuzz_stop_%d" % index)
+		var start := str(season.save.current_date())
+		var span := rng.randi_range(2, 12)
+		var target := FixtureCalendar.add_days(start, span)
+		var cross := rng.randi_range(1, 4)
+		var before := SeasonAdvanceConstraints.snapshot(season)
+		var job := LeagueSeasonAdvance.to_date(season, target)
+		var guard := 0
+		while not job.finished() and guard < cross:
+			job.step(LeagueBusyJob.BUDGET_USEC)
+			guard += 1
+		job.request_stop()
+		var result: Dictionary = job.run_to_end()
+		var landed := str(season.save.current_date())
+		assert_true(landed >= start and landed <= target,
+			"stopped run %d landed on %s outside %s..%s" % [index, landed, start, target])
+		var report := SeasonAdvanceConstraints.scan("to_date",
+			{"season": season, "target": target, "start": start,
+				"stopped": bool(result.get("stopped", false)), "before": before})
+		assert_true(bool(report.get("ok", false)),
+			"stopped run %d reported %s" % [index, JSON.stringify(report.get("breaches"))])
