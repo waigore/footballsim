@@ -1,0 +1,114 @@
+class_name GeometryCupScopes
+extends RefCounted
+
+
+static func cup_breaches() -> Array:
+	var found: Array = []
+	for row in PLRepository.shared().cups():
+		var cid := str(row.get("id", ""))
+		var rules: Variant = (row as Dictionary).get("rules", {})
+		if not (rules is Dictionary):
+			continue
+		var entrants: Dictionary = (rules as Dictionary).get("entrants", {})
+		var rounds := _cup_rounds(cid)
+		if rounds.is_empty():
+			continue
+		var seen := {}
+		for rnd in rounds.keys():
+			for club in (rounds[rnd] as Array):
+				var key := str(club)
+				if seen.has(key):
+					found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+						"%s enters %s twice (%s and %s)" % [key, cid, str(seen[key]), str(rnd)]))
+					continue
+				seen[key] = str(rnd)
+		for rnd in entrants.keys():
+			var want := int((entrants as Dictionary)[rnd])
+			if want <= 0:
+				continue
+			var have := (rounds.get(str(rnd), []) as Array).size()
+			if have != want:
+				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+					"%s %s holds %d clubs but the rules say %d" % [cid, str(rnd), have, want]))
+		for club in seen.keys():
+			if PLDatabase.row("SELECT 1 AS n FROM club WHERE id = ?;", [str(club)]).is_empty():
+				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+					"%s enters %s but is not a club" % [str(club), cid]))
+	found.append_array(_host_breaches())
+	return found
+
+
+static func _host_breaches() -> Array:
+	var found: Array = []
+	for rid in SeasonGeometryConstraints.FAC_EARLY:
+		var rule := LeagueCup.round_rule("FAC", rid)
+		if rule.is_empty():
+			continue
+		var host := str(rule.get("host", "draw"))
+		if host != "draw":
+			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_HOST,
+				"FA Cup %s is marked %s, but its early rounds keep the first club drawn at home"
+				% [rid, host]))
+	for row in PLRepository.shared().cups():
+		var cid := str(row.get("id", ""))
+		var pair := _tier_pair(cid)
+		if pair.is_empty():
+			continue
+		for entry in LeagueCup.rounds(cid):
+			var rnd: Dictionary = entry
+			var rid := str(rnd.get("id", ""))
+			var host := str(rnd.get("host", "draw"))
+			for probe in [[pair[0], pair[1]], [pair[1], pair[0]]]:
+				var first := str((probe as Array)[0])
+				var second := str((probe as Array)[1])
+				var order := LeagueCup.host_order(cid, rid, first, second)
+				var want := host_home(host, first, second)
+				if str(order[0]) != want:
+					found.append(SeasonGeometryConstraints.breach(
+						SeasonGeometryConstraints.ID_HOST,
+						"%s %s hosts %s under its %s rule" % [cid, rid, str(order[0]), host]))
+	return found
+
+
+static func host_home(host: String, first: String, second: String) -> String:
+	if host == "lower_two":
+		return second if LeagueCup.tier_of(second) - LeagueCup.tier_of(first) >= 2 else first
+	if host != "lower":
+		return first
+	var tier_first := LeagueCup.tier_of(first)
+	var tier_second := LeagueCup.tier_of(second)
+	if tier_first == tier_second:
+		return first
+	return first if tier_first > tier_second else second
+
+
+static func _tier_pair(competition_id: String) -> Array:
+	var picks: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY member_id;", [competition_id]):
+		var club := str(row.get("member_id", ""))
+		if club == "" or picks.has(club):
+			continue
+		if picks.is_empty():
+			picks.append(club)
+			continue
+		if LeagueCup.tier_of(club) != LeagueCup.tier_of(str(picks[0])):
+			return [str(picks[0]), club]
+	return []
+
+
+static func _cup_rounds(competition_id: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT role, member_id FROM competition_member "
+			+ "WHERE competition_id = ? AND member_kind = 'club' ORDER BY role, member_id;",
+			[competition_id]):
+		var role := str(row.get("role", ""))
+		if role == "" or role.begins_with("drop:"):
+			continue
+		var cell: Variant = out.get(role, [])
+		var list: Array = cell if cell is Array else []
+		list.append(str(row.get("member_id", "")))
+		out[role] = list
+	return out
