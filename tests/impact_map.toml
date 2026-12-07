@@ -646,6 +646,7 @@ suites = [
 [domains.match_shape_constraints]
 suites = [
   "test_match_shape_constraints.gd",
+  "test_match_movement_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_engine_rules.gd",
   "test_match_oop_block.gd",
