@@ -6104,6 +6104,10 @@ match = "scripts/ui/state/menu_port.gd*"
 domain = "host_ports"
 
 [[rules]]
+match = "scripts/ui/state/match_port.gd*"
+domain = "host_ports"
+
+[[rules]]
 match = "tests/test_host_ports.gd*"
 domain = "host_ports"
 
@@ -6304,6 +6308,10 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/hud.gd*"
 domain = "hud_chrome"
+
+[[rules]]
+match = "scripts/ui/hud_port.gd*"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/hud*.gd*"
