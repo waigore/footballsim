@@ -15,7 +15,8 @@ defensive line and live-attrs the watched sub-stat blends.
 | `data/<domain>_plants.json` | Known-defect corpus |
 | `data/constraint_ownership.json` | One owner and its citing domains per fact |
 | `tools/constraints_registry.py` | The validation rules |
-| `tools/check_<domain>_constraints.py` | Thin CLIs |
+| `tools/check_<domain>_constraints.py` | Thin CLIs (generated) |
+| `tools/constraints/make_shims.py` | Generates the thin CLIs from the registry |
 | `tools/check_constraints_all.py` | Cross-domain pass |
 | `tools/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
@@ -63,11 +64,20 @@ order.
 
 ```bash
 python tools/run_constraints_lint.py
+python tools/constraints/make_shims.py --check
+python tools/constraints/make_shims.py
 python tools/check_constraints_all.py --check
 python tools/check_constraints_all.py --check --strict
 python tools/check_constraints_all.py --self-test
 python tools/check_constraints_all.py --bench
 ```
+
+The 21 plain `check_<domain>_constraints.py` CLIs are emitted by
+`make_shims.py`; adding a registry domain regenerates its stub instead of
+hand-copying one. Four domains keep bespoke logic and stay hand-written:
+`market` (consumer check), `availability` (citation pass), `season-geometry`
+(standalone oracle) and `league-setup` (`--prove` data proof). `--check` fails
+when any generated shim drifts from the generator.
 
 CI tier 1: one `constraints-lint` job runs every landed domain CLI in parallel,
 then the cross-domain pass. Alloy model *proving* stays tier 2; `--alloy` drift
