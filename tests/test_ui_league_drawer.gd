@@ -132,6 +132,38 @@ func test_the_active_row_is_gold_and_the_others_are_not() -> void:
 	assert_true(quiet, "the other rows carried the active fill")
 
 
+func test_every_page_reads_a_row_the_drawer_paints() -> void:
+	var poses := {}
+	for item in LeaguePanel.ITEMS:
+		poses[str(item["pose"])] = true
+	for mode in LeagueView.pose_names():
+		var reading := LeagueView.panel_reading(mode)
+		if reading == "":
+			continue
+		assert_true(poses.has(reading),
+			"%s reads %s but the drawer paints no such row" % [mode, reading])
+	assert_eq(LeagueView.panel_reading(LeagueScreen.MODE_HUB), "hub",
+		"Today's Fixtures names a row the drawer does not paint")
+	assert_eq(LeagueView.panel_reading(LeagueScreen.MODE_REPORT), "hub",
+		"a match report does not mark its parent page")
+
+
+func test_todays_fixtures_marks_the_fixtures_row() -> void:
+	_open(DESKTOP)
+	panel.active = LeagueView.panel_reading(LeagueScreen.MODE_HUB)
+	view.sync(DESKTOP, panel, panel.active)
+	var marked := ""
+	var list: Array = panel.items()
+	for i in range(list.size()):
+		var row: Dictionary = view._rows[i]
+		if not (row["accent"] as ColorRect).visible:
+			continue
+		var box := (row["panel"] as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+		if box != null and box.bg_color.a > 0.0:
+			marked = str(list[i]["id"])
+	assert_eq(marked, "nav:fixtures", "Today's Fixtures left its drawer row flat")
+
+
 func test_the_footer_speaks_the_verb_its_pointer_owns() -> void:
 	assert_eq(LeaguePanelView.footer_hint(false), "HOLD A TEAM NAME TO MARK IT",
 		"a desktop footer told a mouse user to long-press")
