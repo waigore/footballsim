@@ -201,6 +201,23 @@ func test_the_body_answers_doors_from_node_geometry() -> void:
 	body.free()
 
 
+func test_the_door_pool_answers_its_own_geometry() -> void:
+	var pool := LeagueDoorPool.new()
+	add_child(pool)
+	var origin := Vector2(0.0, LeagueChrome.HEADER)
+	pool.settle([{"id": "row", "rect": Rect2(10.0, 70.0, 120.0, 30.0)}],
+		[{"id": "back", "rect": Rect2(10.0, 8.0, 60.0, 30.0)}], origin)
+	pool.sync(20.0, 0.0, LeagueChrome.HEADER)
+	assert_eq(pool.entries(origin).size(), 2, "the pool lost a door")
+	var window := Rect2(Vector2.ZERO, Vector2(913.0, 353.0))
+	assert_eq(pool.hit(Vector2(20.0, -45.0), window), "back",
+		"the pinned door moved with the scroll")
+	assert_eq(pool.hit(Vector2(20.0, 0.0), window), "row",
+		"the scrolling door left its layer")
+	assert_eq(pool.hit(Vector2(20.0, 200.0), window), "", "a blank spot answered a door")
+	pool.free()
+
+
 func test_a_frozen_body_answers_no_door() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
