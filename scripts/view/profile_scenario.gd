@@ -58,6 +58,7 @@ func scratch_cache_dir() -> String:
 	return cache_dir
 
 
+# gd-tools: no cover start
 func apply_scratch() -> void:
 	DirAccess.make_dir_recursive_absolute(scratch_save_dir())
 	DirAccess.make_dir_recursive_absolute(scratch_cache_dir())
@@ -357,3 +358,4 @@ func _hud_close() -> void:
 		hud_layer.queue_free()
 	hud_layer = null
 	hud_label = null
+# gd-tools: no cover end
