@@ -71,13 +71,11 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; suite boots re-instrument every measured
-  file, so fold leaf suites into one file.
+- Cache shared state in `before_all`; boots re-instrument measured files, so fold leaf suites.
 - Reuse models: one `PoissonModel` per fixture, not per season.
-- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
-  season inside a test.
-- Point save/cache dirs at `TestScratch`: it reaps a suite's own scratch older than an hour at
-  first use, and heavy suites `release()` theirs in `after_all`.
+- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a season inside a test.
+- Point save/cache dirs at `TestScratch`; heavy suites `release()` theirs in `after_all`.
+- Mint through `TestPristineSeasons`: it caches each minted save per process so later suites copy it.
 - Keep PR suites under 5 minutes; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path

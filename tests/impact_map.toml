@@ -1396,6 +1396,18 @@ suites = [
   "test_scratch_hygiene.gd",
 ]
 
+# Pristine-season cache helper (tests/support/pristine_seasons.gd): the pyramid,
+# relegation, scheduler and availability suites that mint through it. Ahead of
+# the support/** full=true catch-all so a helper edit stays inside tier 1.
+[domains.pristine_seasons]
+suites = [
+  "test_dutch_pyramid.gd",
+  "test_english_pyramid.gd",
+  "test_german_relegation.gd",
+  "test_fixture_scheduler.gd",
+  "test_availability_constraints.gd",
+]
+
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
 # narrowly so editing it does not trip tests/support/** full=true past the
 # tier-1 5 min budget.
@@ -6677,6 +6689,12 @@ domain = "constraint_plants"
 [[rules]]
 match = "tests/support/scratch.gd*"
 domain = "scratch_hygiene"
+
+# Pristine-season cache helper: before the support/** catch-all so a helper edit
+# stays on the suites that mint through it inside the tier-1 5 min budget.
+[[rules]]
+match = "tests/support/pristine_seasons.gd*"
+domain = "pristine_seasons"
 
 [[rules]]
 match = "tests/test_scratch_hygiene.gd*"
