@@ -1698,7 +1698,7 @@ domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover*.gd*"
-domain = "lineup_constraints"
+domain = "rollover_constraints"
 
 # Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
 # boot, standings, table and rules paths. First-match peel them onto spain_lower
