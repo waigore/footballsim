@@ -272,6 +272,17 @@ func test_the_stop_door_reads_the_days_remaining_and_flips_to_stopping() -> void
 		"the caption did not name the current date")
 	assert_eq(int(adv.get("remaining", -1)), 5, "the caption did not count the days left")
 	LeagueBusy.tick(screen, 0.0)
+	var job: LeagueBusyJob = screen.get("busy_job")
+	var guard := 0
+	while job != null and not job.finished() \
+			and int(season.record.fixtures.played()) == 0 and guard < 40:
+		job.step(LeagueBusyJob.BUDGET_USEC)
+		guard += 1
+	assert_gt(int(season.record.fixtures.played()), 0,
+		"the run settled no fixture before the stop")
+	assert_not_null(job, "the advance door kept no job to stop")
+	assert_false(job != null and job.finished(),
+		"the run finished before a stop could be pressed")
 	screen.click(LeagueBusy.ADVANCE)
 	assert_true(bool(screen.busy_stop), "the stop press did not flip the door")
 	var label := str(_item(screen.buttons, LeagueBusy.ADVANCE).get("label", ""))
