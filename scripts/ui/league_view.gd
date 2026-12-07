@@ -4,10 +4,10 @@ extends RefCounted
 
 static func pose_names() -> Dictionary:
 	return {
-		LeagueScreen.MODE_HUB: "fixtures", LeagueScreen.MODE_TABLE: "table",
+		LeagueScreen.MODE_HUB: "hub", LeagueScreen.MODE_TABLE: "table",
 		LeagueScreen.MODE_CALENDAR: "calendar", LeagueScreen.MODE_INTEREST: "interest",
 		LeagueScreen.MODE_STATS: "stats", LeagueScreen.MODE_SYSTEM: "system",
-		LeagueScreen.MODE_REPORT: "fixtures", LeagueScreen.MODE_PODIUM: "stats",
+		LeagueScreen.MODE_REPORT: "hub", LeagueScreen.MODE_PODIUM: "stats",
 		LeagueScreen.MODE_EUROPE: "europe", LeagueScreen.MODE_EUROPE_STAGE: "europe",
 		LeagueScreen.MODE_EUROPE_DRAW: "europe",
 		LeagueScreen.MODE_CONMEBOL: "conmebol", LeagueScreen.MODE_CONMEBOL_STAGE: "conmebol",

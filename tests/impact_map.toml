@@ -3873,6 +3873,12 @@ domain = "match_clock_constraints"
 match = "scripts/sim/match_engine/match_engine_restarts.gd*"
 domain = "match_engine"
 
+# The restart kick catalogue peeled from the restart stepper: the kind-specific
+# routines keep the same match_engine lane as the stepper that calls them.
+[[rules]]
+match = "scripts/sim/match_engine/restart_sheet/match_restart_kicks_sheet.gd*"
+domain = "match_engine"
+
 # Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode
 # edit stays on goal_clips inside five minutes.
 [[rules]]
