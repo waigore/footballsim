@@ -82,7 +82,7 @@ Minimum path:
 4. Note UX bugs, visual inconsistencies, confusing copy/layout, dead controls, contrast/overlap, and enhancement ideas
 
 **Judge by looking at the screen** (Read captured PNGs). Do not treat headless
-`tools/sim_round.gd` as the playtest.
+`tools/sim/sim_round.gd` as the playtest.
 
 ### 2b. Legibility pass (non-match chrome)
 
