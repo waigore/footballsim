@@ -1626,6 +1626,16 @@ suites = [
 # The transfer board view and its market readers: the view assembles rows from
 # MarketWarRecords/MarketDealRecords, so its edits ride the market suites that
 # mount it instead of the season-rollover path in market_ffp (#1199).
+
+# #1309/#1310: the confirm flow is one RefCounted shared by the market boards and
+# the wiki's FFP clear. Its suites prove both callers, so it must not inherit the
+# whole wiki domain (which drags lineup/rollover/multi-league into tier 1).
+[domains.confirm_flow]
+suites = [
+  "test_market_ffp.gd",
+  "test_wiki_screen.gd",
+]
+
 [domains.market_board]
 suites = [
   "test_market_ui.gd",
@@ -1652,6 +1662,14 @@ domain = "market_board"
 [[rules]]
 match = "scripts/ui/market_god_confirm.gd*"
 domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/confirm_flow.gd*"
+domain = "confirm_flow"
+
+[[rules]]
+match = "scripts/ui/wiki_ffp_clear.gd*"
+domain = "confirm_flow"
 
 [[rules]]
 match = "scripts/ui/league_war_sheet.gd*"

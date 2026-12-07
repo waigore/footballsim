@@ -42,7 +42,7 @@ func hit(p: Vector2) -> String:
 	return _flow.hit(p, "market_yes", "market_no")
 
 
-func answer(screen) -> void:
+func answer(screen: Object) -> void:
 	var target := verb
 	var tail := rest
 	clear()
@@ -52,7 +52,7 @@ func answer(screen) -> void:
 		screen.refresh()
 
 
-func cancel(screen) -> void:
+func cancel(screen: Object) -> void:
 	clear()
 	if screen != null:
 		screen.refresh()

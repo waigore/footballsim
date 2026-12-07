@@ -7,7 +7,7 @@ extends "res://tools/shots/harness.gd"
 ## Writes `res://shots/negotiation_*.png` and prints each pose's door ids plus the
 ## bubble and menu rects, so the evidence page carries numbers as well as pixels.
 ##
-##   godot --path . --resolution 1600x900 --script res://tools/negotiation_shots.gd
+##   godot --path . --resolution 1600x900 --script res://tools/shots/negotiation_shots.gd
 
 const SEED := 1309
 const FEE := 24_000_000
