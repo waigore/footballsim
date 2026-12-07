@@ -985,3 +985,64 @@ func test_the_entity_door_routes_players_and_managers() -> void:
 	assert_true(LeagueDoors.press(target, "player:p-1"), "the player door was not taken")
 	assert_true(LeagueDoors.press(target, "manager:m-1"), "the manager door was not taken")
 	assert_eq(seen, ["player:p-1", "manager:m-1"], "the entity doors lost their page or id")
+
+
+func test_the_peeled_board_rows_and_chrome_cover_every_kind() -> void:
+	var board := MarketBoard.new()
+	add_child(board)
+	var rect := Rect2(8.0, 8.0, 420.0, 36.0)
+	var items: Array = [
+		{"kind": "caption", "rect": rect, "label": "WINDOWS"},
+		{"kind": "title", "rect": rect, "label": "MARKET"},
+		{"kind": "note", "rect": rect, "label": "quiet"},
+		{"kind": "button", "rect": rect, "label": "BID", "primary": true},
+		{"kind": "button", "rect": rect, "label": "WAIT", "disabled": true},
+		{"kind": "button", "rect": rect, "label": "LOOK"},
+		{"kind": "field", "rect": rect, "value": "12.0M", "hint": "fee"},
+		{"kind": "field", "rect": rect, "value": "", "hint": "fee"},
+		{"kind": "seller", "rect": Rect2(8.0, 8.0, 280.0, 72.0), "name": "Buyer",
+			"value": "8.0M", "note": "lead", "lead": true, "selected": true, "live": true},
+		{"kind": "bubble", "rect": Rect2(8.0, 8.0, 280.0, 72.0), "name": "Quiet",
+			"value": "", "note": "", "lead": false, "selected": false, "live": false},
+		{"kind": "window", "rect": rect, "window": {"name": "ENGLAND", "open": true,
+			"closes_on": "2026-09-01"}},
+		{"kind": "window", "rect": rect, "window": {"country": "ESP", "open": false,
+			"opens_on": "2027-01-01"}},
+		{"kind": "market_row", "rect": rect, "row": {"headline": "A move"}, "right": "TODAY",
+			"right_inset": 40.0},
+		{"kind": "war", "rect": rect, "row": {"player_name": "A", "seller_name": "B",
+			"bidders": 3, "lead": 1_000_000}},
+		{"kind": "war_closed", "rect": rect, "row": {"player_name": "A", "seller_name": "B",
+			"state": "settled"}},
+		{"kind": "free_agent", "rect": rect, "row": {"name": "Free", "pos": "ST", "ovr": "72",
+			"last_club": "X"}},
+		{"kind": "loan", "rect": rect, "row": {"player_name": "P", "loanee_name": "C",
+			"end_date": "2027-06-30"}},
+		{"kind": "mover", "rect": rect, "row": {"from_name": "A", "to_name": "B",
+			"player_name": "P", "fee": 2_000_000}},
+		{"kind": "bid", "rect": rect, "row": {"buyer_name": "A", "fee": 3_000_000,
+			"state": MarketWars.ACTIVE}, "lead": true, "selected": true},
+		{"kind": "bid", "rect": rect, "row": {"buyer_name": "B", "fee": 1_000_000,
+			"state": "out"}, "lead": false, "selected": false},
+		{"kind": "term", "rect": rect, "label": "FEE", "value": "5.0M"},
+		{"kind": "check", "rect": rect, "row": {"name": "list", "ok": true}},
+		{"kind": "check", "rect": rect, "row": {"name": "permit", "ok": true,
+			"detail": "50 / 72"}},
+		{"kind": "check", "rect": rect, "row": {"name": "cash", "ok": false, "code": "BROKE"}},
+		{"kind": "step", "rect": rect, "row": {"date": "2026-08-20", "kind": "offer",
+			"reason": "sent"}},
+		{"kind": "step", "rect": rect, "row": {"date": "2026-08-21", "state": "accepted",
+			"detail": "done"}},
+	]
+	board.settle(items, Vector2(900, 1200))
+	var visible := 0
+	for child in board.get_children():
+		if child is Control and (child as Control).visible:
+			visible += 1
+	assert_gte(visible, 10, "the peeled board painted too little chrome")
+	var row := SheetRow.new()
+	add_child(row)
+	MarketBoardRows.paint(row, rect, "market_row", {"row": {"headline": "plain"}, "right": "NOW"})
+	assert_eq((row.get_node("Left") as Label).text, "plain", "a plain market row lost its left")
+	row.queue_free()
+	board.queue_free()

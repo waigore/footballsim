@@ -54,8 +54,7 @@ Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the
 engine's commit points and enabled only in tests. Its `enabled` switch also arms
 the offside sub-state and `MatchKeeperChecks`, which audit the mark, whistle,
 claim, save, keeper hand offence and release. Tier B is
-`tests/test_match_phase_fuzz.gd`. Tier C is `tools/formal/match_phase/`.
-
+`tests/test_match_phase_constraints.gd`. Tier C is `tools/formal/match_phase/`.
 The domain cites `C-MATCH-09` for the send-off log and moves the substitution
 windows with `C-SUB-*`; it never restates them.
 

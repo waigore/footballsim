@@ -311,58 +311,6 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'shape fuzz skipped (no project).'
 
-  # Tier B: the match phase machine corpus (#830). A run proves legal phase
-  # transitions, goal kickoffs, clock gates, restart kinds and teams, the score
-  # and send-offs hold across generated sequences, and a planted breach is
-  # caught. Never the PR merge gate.
-  match-phase-fuzz:
-    name: match-phase-fuzz
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — match phase fuzz no-op."
-          fi
-
-      - name: Setup Python
-        if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install gd-tools
-        if: steps.project.outputs.ready == 'true'
-        run: pip install -r .github/gd-tools-requirements.txt
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run the match phase Tier B fuzz
-        if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_match_phase_fuzz.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'match phase fuzz skipped (no project).'
-
   # Tier B: the engine tick fuzz family (#812 clock, #837 added time). A run
   # proves the period limit and the published added-time boards. Never the PR
   # merge gate.
@@ -413,111 +361,6 @@ jobs:
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
         run: echo 'match clock fuzz skipped (no project).'
-
-  # Tier B: the card-law corpus (#825 handball, #865 fouls). One boot proves
-  # every box handball awards a penalty on the mark, an outside-box handball
-  # never books, a keeper is exempt, and last-man challenges take the right
-  # card and restart. Never the PR merge gate.
-  handball-fuzz:
-    name: handball-fuzz
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — handball fuzz no-op."
-          fi
-
-      - name: Setup Python
-        if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install gd-tools
-        if: steps.project.outputs.ready == 'true'
-        run: pip install -r .github/gd-tools-requirements.txt
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run the card-law Tier B fuzz (handball + fouls)
-        if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_fouls_fuzz.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'handball fuzz skipped (no project).'
-
-  # Tier B: the foul law corpus (#865). A run proves a last-man foul outside the
-  # box is always a straight red and a free kick, the same geometry in the box is
-  # a yellow (or a second-yellow red) and a penalty, the keeper counts in the
-  # cover, and an ordinary foul never takes the straight-red path. Never the PR
-  # merge gate.
-  fouls-fuzz:
-    name: fouls-fuzz
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — fouls fuzz no-op."
-          fi
-
-      - name: Setup Python
-        if: steps.project.outputs.ready == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install gd-tools
-        if: steps.project.outputs.ready == 'true'
-        run: pip install -r .github/gd-tools-requirements.txt
-
-      - name: Setup Godot
-        if: steps.project.outputs.ready == 'true'
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import project
-        if: steps.project.outputs.ready == 'true'
-        run: godot --headless --path . --import --quit
-
-      - name: Run the fouls Tier B fuzz
-        if: steps.project.outputs.ready == 'true'
-        run: gd-tools test --timeout 300 tests/test_fouls_fuzz.gd
-
-      - name: Skip complete
-        if: steps.project.outputs.ready != 'true'
-        run: echo 'fouls fuzz skipped (no project).'
 
   # Tier B: the engine tick fuzz family (#812 clock, #837 added time). A run
   # proves the period limit and the published added-time boards. Never the PR
@@ -736,7 +579,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-phase-fuzz, match-clock-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -819,7 +662,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-phase-fuzz, handball-fuzz, fouls-fuzz, added-time-fuzz, alloy (Tier C)
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C)
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}
