@@ -27,7 +27,6 @@ const SAMPLE_SUBS := {
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func audit(scope: String, record: Dictionary) -> Dictionary:
@@ -43,7 +42,7 @@ static func audit(scope: String, record: Dictionary) -> Dictionary:
 			found.append_array(_specialist(record))
 		"gate":
 			found.append_array(_gate(record))
-	return _finish(scope, found)
+	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
 static func audit_record(rec: Dictionary) -> Dictionary:
@@ -160,20 +159,11 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_log = ConstraintRegistry.merge(_log, unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "live attrs constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
+	clear_log(DOMAIN)
 
 
 static func _subs(rec: Dictionary) -> Dictionary:

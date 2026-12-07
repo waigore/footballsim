@@ -16,7 +16,6 @@ const YELLOW_P := 0.11
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func audit(scope: String, record: Dictionary) -> Dictionary:
@@ -27,7 +26,7 @@ static func audit(scope: String, record: Dictionary) -> Dictionary:
 	found.append_array(_box(record))
 	found.append_array(_cover(record))
 	found.append_array(_ordinary(record))
-	return _finish(scope, found)
+	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
 static func dogso(r: Dictionary) -> bool:
@@ -113,17 +112,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_log = ConstraintRegistry.merge(_log, unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "foul constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
+	clear_log(DOMAIN)

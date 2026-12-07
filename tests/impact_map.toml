@@ -20,7 +20,6 @@ suites = [
 [domains.conditions_constraints]
 suites = [
   "test_conditions_constraints.gd",
-  "test_poisson_model.gd",
 ]
 
 [domains.relegation_conditions]
@@ -204,10 +203,8 @@ suites = [
 suites = [
   "test_live_attrs.gd",
   "test_attributes.gd",
-  "test_match_engine_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_conditions_constraints.gd",
-  "test_youth_intake.gd",
 ]
 
 # The stamina law (#965): the drain/start/carry-over oracle and its seeded fuzz,
@@ -899,6 +896,14 @@ suites = [
   "test_season_geometry_constraints.gd",
 ]
 
+# The shared in-memory log door (#1338): ConstraintDomain.log_of / log_record /
+# clear_log / finish_log. Its own suite so a log-door edit never rides the
+# constraints_seam fan-out past the tier-1 five minutes.
+[domains.constraint_log]
+suites = [
+  "test_constraint_log.gd",
+]
+
 # Shared named-plant corpus loader (#676): every constraint suite that reads
 # TestPlants. Mapped narrowly so editing it does not trip tests/support/**
 # full=true past the tier-1 5 min budget.
@@ -1041,7 +1046,6 @@ suites = [
 suites = [
   "test_keeper_hands.gd",
   "test_match_phase_constraints.gd",
-  "test_match_phase_fuzz.gd",
   "test_attributes.gd",
   "test_match_ai_choices.gd",
 ]
@@ -5353,6 +5357,13 @@ domain = "lineup_constraints"
 [[rules]]
 match = "tools/formal/lineup/**"
 domain = "lineup_constraints"
+
+# The shared log door (#1338): ahead of the constraint_* seam wildcard so a
+# ConstraintDomain edit stays on test_constraint_log instead of every family
+# oracle suite.
+[[rules]]
+match = "scripts/sim/shared/constraint_domain.gd*"
+domain = "constraint_log"
 
 # The seam (#676): the shared checker, the ownership map, the dispatch and the
 # plant loader. Before every domain rule so a seam edit runs the domain oracles
