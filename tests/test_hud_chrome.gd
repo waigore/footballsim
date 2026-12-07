@@ -253,6 +253,89 @@ func test_desktop_bar_keeps_the_fixture_panel_door() -> void:
 	hud.queue_free()
 
 
+func _card_player(eng):
+	return eng.players[4]
+
+
+func _card_tick(hud, design_h: float) -> void:
+	hud.ui_scale = get_viewport().get_visible_rect().size.y / design_h
+	hud.queue_redraw()
+	await get_tree().process_frame
+
+
+func _assert_card_doors(hud) -> void:
+	var design: Vector2 = hud.design_vp()
+	var box: Rect2 = hud.card.rect_for(design)
+	var profile: Rect2 = hud.card.profile_rect(design)
+	var attrs: Rect2 = hud.card.attrs_rect(design)
+	assert_true(box.has_point(profile.get_center()), "the profile door left the card")
+	assert_true(box.has_point(attrs.get_center()), "the attrs door left the card")
+
+
+func test_the_tracked_card_paints_every_pose() -> void:
+	var eng := MatchEngine.new(33)
+	var hud := _hud(eng)
+	var focus = _card_player(eng)
+	hud.game.focus_id = focus.id
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(false)
+	assert_eq(hud.card.player(eng, hud.game), focus, "the card did not take the tracked player")
+	await _card_tick(hud, 900.0)
+	assert_false(HudLayout.is_compact(hud.design_vp()), "desktop pose read as compact")
+	_assert_card_doors(hud)
+	var folded: int = hud.card.chevrons_drawn
+	Prefs.save_player_stats(true)
+	await _card_tick(hud, 900.0)
+	_assert_card_doors(hud)
+	assert_gt(hud.card.chevrons_drawn, folded, "the open sheet lost its chevron")
+	Prefs.save_attrs("FULL")
+	await _card_tick(hud, 900.0)
+	_assert_card_doors(hud)
+	hud.touch = true
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(false)
+	hud.card.label_weight = 12
+	var before_strip: int = hud.card.chevrons_drawn
+	await _card_tick(hud, 411.0)
+	assert_true(HudLayout.is_compact(hud.design_vp()), "phone pose did not read as compact")
+	assert_gte(hud.card.rect_for(hud.design_vp()).size.y, 108.0, "the phone strip was too short to paint match stats")
+	_assert_card_doors(hud)
+	assert_gt(hud.card.chevrons_drawn, before_strip, "the folded phone strip lost its chevron")
+	hud.card.label_weight = 8
+	Prefs.save_attrs("FULL")
+	await _card_tick(hud, 411.0)
+	_assert_card_doors(hud)
+	var gk = null
+	for p in eng.players:
+		if p.is_gk:
+			gk = p
+			break
+	if gk != null:
+		hud.game.focus_id = gk.id
+		assert_eq(hud.card._attrs(gk).size(), 5, "the keeper card did not take the keeper lines")
+	hud.game.focus_id = -1
+	assert_true(hud.card.player(eng, hud.game) == null, "the card did not let go of a cleared focus")
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(true)
+	hud.queue_free()
+
+
+func test_the_tracked_card_answers_a_stats_tap() -> void:
+	var eng := MatchEngine.new(34)
+	var hud := _hud(eng)
+	hud.game.focus_id = _card_player(eng).id
+	var door: Rect2 = hud.card.stats_door(hud.design_vp())
+	assert_gt(door.size.x, 0.0, "the card has no stats door")
+	var tall: Rect2 = hud.card.stats_door(Vector2(800.0, 411.0))
+	assert_gt(tall.size.y, 0.0, "the phone card has no stats door")
+	var open: bool = hud.card.stats_open
+	hud.toggle_player_stats()
+	assert_ne(hud.card.stats_open, open, "the stats tap did not fold the match line")
+	hud.toggle_player_stats()
+	assert_eq(hud.card.stats_open, open, "the second tap did not unfold the match line")
+	Prefs.save_player_stats(true)
+	hud.queue_free()
+
 class LabelSurface extends HudChrome:
 	var texts: Array = []
 
