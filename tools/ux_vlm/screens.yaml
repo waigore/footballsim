@@ -118,6 +118,7 @@ screens:
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_player_card.gd
+  - scripts/ui/hud_player_card_geometry.gd
   - scripts/ui/hud_match_context.gd
   - scripts/ui/hud_port.gd
   - scripts/ui/hud_primitives.gd
@@ -255,6 +256,8 @@ screens:
   scripts:
   - scripts/ui/league_podium_sheet.gd
   - scripts/ui/league_podium_body.gd
+  - scripts/ui/league_podium_section.gd
+  - scripts/ui/league_podium_honours.gd
   - scripts/ui/league_podium_view.gd
   - scripts/ui/league_podium_model.gd
   - scripts/ui/chrome_density.gd
