@@ -11,16 +11,18 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 	for pair in LeagueTiers.pairs(season.save.actives):
 		var top := str(pair[0])
 		var bottom := str(pair[1])
+		if LeagueGroups.grouped(season.save.rules_for(bottom)):
+			continue
 		var lower_rules := season.save.rules_for(bottom)
 		if str(lower_rules.get("playoff_format", "")) == "":
 			continue
 		var bracket: Dictionary = brackets.get(bottom, {})
 		if bracket.is_empty():
 			continue
-		if DutchNacompetitie.format(lower_rules):
-			var dutch := _dutch_link(season, top, bottom, bracket, lower_rules)
-			if not dutch.is_empty():
-				links.append(dutch)
+		if DutchNacompetitie.format(lower_rules) or FrenchLigue2Ladder.format(lower_rules):
+			var linked := _conditional_link(season, top, bottom, bracket, lower_rules)
+			if not linked.is_empty():
+				links.append(linked)
 			continue
 		var up := int(lower_rules.get("promotion_places", 0))
 		var down := int(season.save.rules_for(top).get("relegation_places", 0))
@@ -50,14 +52,14 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 	return {"links": links, "applied": false}
 
 
-static func _dutch_link(season: LeagueSeason, top: String, bottom: String,
+static func _conditional_link(season: LeagueSeason, top: String, bottom: String,
 		bracket: Dictionary, lower_rules: Dictionary) -> Dictionary:
 	var top_table: Array = season.record.standings.table(top)
 	var auto := int(lower_rules.get("promotion_places", 0))
 	var down := int(season.save.rules_for(top).get("relegation_places", 0))
 	var promoted := str(bracket.get("promoted_club_id", ""))
 	var relegated := str(bracket.get("relegated_club_id", ""))
-	var to_top: Array = _dutch_automatic(season, bottom, auto)
+	var to_top: Array = _conditional_automatic(season, bottom, auto)
 	if promoted != "" and not to_top.has(promoted):
 		to_top.append(promoted)
 	var to_bottom: Array = []
@@ -74,7 +76,8 @@ static func _dutch_link(season: LeagueSeason, top: String, bottom: String,
 	}
 
 
-static func _dutch_automatic(season: LeagueSeason, competition_id: String, up: int) -> Array:
+static func _conditional_automatic(season: LeagueSeason, competition_id: String,
+		up: int) -> Array:
 	var table: Array = season.record.standings.table(competition_id)
 	var out: Array = []
 	for row in table:

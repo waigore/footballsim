@@ -1,0 +1,3 @@
+# Huge regenerated seed artefacts — skip text diffs so GitHub PR files API can finish
+data/pl_snapshot.json -diff linguist-generated
+data/pl_seed.sqlite binary linguist-generated

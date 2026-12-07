@@ -22,20 +22,20 @@ func _lines(text: String) -> Array:
 	return out
 
 
-func test_pl_db_write_stamp_rides_search_not_the_whole_tree() -> void:
+func test_pl_db_close_reset_rides_save_not_the_whole_tree() -> void:
 	var suites := _lines(_selection("scripts/data/pl_db.gd"))
-	assert_true(suites.has("tests/test_entity_search.gd"),
-		"a PLDatabase write-stamp edit lost the search suite: %s" % JSON.stringify(suites))
-	assert_true(suites.has("tests/test_league_search.gd"),
-		"a PLDatabase write-stamp edit lost the league search suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 10,
-		"a PLDatabase edit expanded to %d suites; write_stamp invalidates search, "
-		% suites.size() + "so it rides search instead of the whole data tree")
+	assert_true(suites.has("tests/test_league_save.gd"),
+		"a PLDatabase close/reset edit lost the save suite: %s" % JSON.stringify(suites))
+	assert_true(suites.size() <= 4,
+		"a PLDatabase edit expanded to %d suites; close/reset memo rides save "
+		% suites.size() + "instead of search or the whole data tree")
 
 
 func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
-	assert_eq(_selection("tests/support/scratch.gd"), "ALL",
+	assert_eq(_selection("tests/support/squad.gd"), "ALL",
 		"a shared fixture edit no longer asks for the full suite")
+	assert_eq(_selection("tests/support/scratch.gd"), "tests/test_scratch_hygiene.gd",
+		"a scratch edit lost its own hygiene peel")
 
 
 func test_a_suite_edit_runs_only_that_suite() -> void:
@@ -104,8 +104,8 @@ func test_the_roundup_formatter_stays_off_the_league_catch_all() -> void:
 
 func test_the_player_log_stays_off_the_encyclopedia_group() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_player_log.gd"))
-	assert_true(suites.has("tests/test_wiki_player_log.gd"),
-		"a player-log edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_wiki_season.gd"),
+		"a player-log edit lost the page suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_wiki_model.gd"),
 		"a player-log edit lost the page-data suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_attributes.gd"),
@@ -168,7 +168,7 @@ func test_a_report_row_edit_stays_on_the_report_readers() -> void:
 
 func test_the_season_ledger_stays_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/data/league_ledger.gd"))
-	assert_true(suites.has("tests/test_wiki_player_log.gd"),
+	assert_true(suites.has("tests/test_wiki_season.gd"),
 		"a ledger edit lost the player log suite: %s" % JSON.stringify(suites))
 	assert_true(suites.has("tests/test_position_race.gd"),
 		"a ledger edit lost the position race suite: %s" % JSON.stringify(suites))

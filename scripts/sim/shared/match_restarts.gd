@@ -5,6 +5,111 @@ extends RefCounted
 const READY_RADIUS := 8.5
 const SETTLED_SPEED := 3.0
 const WAIT_STEP := 0.3
+const L := 105.0
+const W := 68.0
+const GOAL_W := 7.32
+const RING := 9.15
+const RING_MARGIN := 0.4
+const THROW_STANDOFF := 2.0
+const THROW_MARGIN := 0.35
+const HOLD_MAX := 4.5
+const LATE_CLOCK := 4200.0
+const WAITS := {
+	"kickoff": 1.6, "throw_in": 1.5, "goal_kick": 2.4,
+	"corner": 3.2, "free_kick": 2.8, "penalty": 3.6,
+}
+const HOLD_KIND := {
+	"kickoff": 0.0, "throw_in": 0.35, "goal_kick": 0.7,
+	"corner": 1.2, "free_kick": 1.0, "penalty": 0.0,
+}
+
+
+static func wait_for(kind: String) -> float:
+	return float(WAITS.get(kind, 2.2))
+
+
+static func hold_kind(kind: String) -> float:
+	return float(HOLD_KIND.get(kind, 1.0))
+
+
+static func hold_scale(margin: int, wasting: float) -> float:
+	if margin < 0:
+		return 0.5
+	if margin > 0:
+		return 1.6 + clampf(wasting, 0.0, 1.0) * 0.9
+	return 1.0
+
+
+static func hold_value(read_value: float, kind: String, clock: float, margin: int,
+		wasting: float, limit: float) -> float:
+	var want: float = (0.8 + read_value * 2.8) * hold_kind(kind)
+	if clock > LATE_CLOCK:
+		want *= hold_scale(margin, wasting)
+	return clampf(minf(want, limit - clock - 1.5), 0.0, HOLD_MAX)
+
+
+static func ring_radius(kind: String) -> float:
+	if kind == "throw_in":
+		return THROW_STANDOFF
+	if kind == "corner" or kind == "free_kick":
+		return RING
+	return 0.0
+
+
+static func ring_margin(kind: String) -> float:
+	return THROW_MARGIN if kind == "throw_in" else RING_MARGIN
+
+
+static func past_goal_line(x: float, own_x: float) -> bool:
+	return x < own_x if own_x <= 0.0 else x > own_x
+
+
+static func goal_line_stand(own_x: float, y: float) -> Vector2:
+	return Vector2(own_x, clampf(y, W * 0.5 - GOAL_W * 0.5, W * 0.5 + GOAL_W * 0.5))
+
+
+static func ring_aim(spot: Vector2, current: Vector2, kind: String, own_x: float) -> Vector2:
+	var radius := ring_radius(kind)
+	if radius <= 0.0:
+		return current
+	var off: Vector2 = current - spot
+	var gap: float = off.length()
+	if gap >= radius - 0.001:
+		return current
+	if gap < 0.1:
+		off = Vector2(0.0, -1.0 if spot.y < W * 0.5 else 1.0)
+	var aim: Vector2 = spot + off.normalized() * (radius + ring_margin(kind))
+	if kind == "free_kick" and past_goal_line(aim.x, own_x):
+		return goal_line_stand(own_x, aim.y)
+	return aim
+
+
+static func ring_target(spot: Vector2, current: Vector2, target: Vector2, kind: String,
+		own_x: float) -> Vector2:
+	var radius := ring_radius(kind)
+	if radius <= 0.0:
+		return target
+	var floor_r: float = maxf(current.distance_to(spot), radius + ring_margin(kind))
+	var aim: Vector2 = target - spot
+	if aim.length() >= floor_r:
+		return target
+	if aim.length() < 0.1:
+		aim = current - spot
+		if aim.length() < 0.1:
+			aim = Vector2(0.0, -1.0 if spot.y < W * 0.5 else 1.0)
+	var point: Vector2 = spot + aim.normalized() * floor_r
+	if kind == "free_kick" and past_goal_line(point.x, own_x):
+		return goal_line_stand(own_x, point.y)
+	return point
+
+
+static func corner_target(routine: String, corner: Vector2) -> Vector2:
+	var toward := -1.0 if corner.y <= W * 0.5 else 1.0
+	var post_y: float = W * 0.5 + toward * 5.5
+	if routine != "near_post":
+		post_y = W * 0.5 - toward * 5.5
+	var x: float = 5.5 if corner.x <= L * 0.5 else L - 5.5
+	return Vector2(x, post_y)
 
 
 static func _board(value: Variant, clock: float, end: float) -> float:
@@ -50,31 +155,21 @@ static func ready_needed(eng, taker) -> float:
 static func patience(eng, taker, kind: String, team: int) -> float:
 	if taker == null:
 		return 0.0
-	var want: float = 0.8 + read(eng, taker) * 2.8
-	match kind:
-		"throw_in":
-			want *= 0.35
-		"goal_kick":
-			want *= 0.7
-		"corner":
-			want *= 1.2
-	if eng.clock > 4200.0:
-		var margin: int = eng.score[team] - eng.score[1 - team]
-		if margin < 0:
-			want *= 0.5
-		elif margin > 0:
-			want *= 1.6 + float(eng.style_of(team)["time_wasting"]) * 0.9
-	var limit := 0.0
-	match eng.half:
+	var margin: int = eng.score[team] - eng.score[1 - team]
+	var wasting := float(eng.style_of(team)["time_wasting"])
+	return hold_value(read(eng, taker), kind, eng.clock, margin, wasting,
+		period_limit(eng.half, eng.added, eng.clock))
+
+
+static func period_limit(half: int, added: Array, clock: float) -> float:
+	match half:
 		1:
-			limit = 2700.0 + _board(eng.added[0], eng.clock, 2700.0)
+			return 2700.0 + _board(added[0], clock, 2700.0)
 		2:
-			limit = 5400.0 + _board(eng.added[1], eng.clock, 5400.0)
+			return 5400.0 + _board(added[1], clock, 5400.0)
 		3:
-			limit = 6300.0 + float(eng.added[2])
-		_:
-			limit = 7200.0 + float(eng.added[3])
-	return clampf(minf(want, limit - eng.clock - 1.5), 0.0, 4.5)
+			return 6300.0 + float(added[2])
+	return 7200.0 + float(added[3])
 
 
 static func should_wait(eng, restart: Dictionary, ready: float, taker) -> bool:

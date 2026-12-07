@@ -231,7 +231,7 @@ func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 	if LeagueCup.is_cup(competition):
 		line = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition, stage)]
 	if LeagueUefa.is_continental(competition):
-		line = "UEFA NIGHT  ·  " + name
+		line = LeagueContinental.night_label(competition) + "  ·  " + name
 	WikiText.fill(label, line, Vector2(rect.position.x, rect.position.y + 12.0), rect.size.x)
 
 

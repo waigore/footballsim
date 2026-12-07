@@ -4,10 +4,11 @@ extends RefCounted
 
 const TIERS := {
 	"England": ["PL", "CH", "L1", "L2", "NL"],
-	"Spain": ["LL", "LL2"],
+	"Spain": ["LL", "LL2", "LL3", "LL4"],
 	"Germany": ["BL", "BL2"],
 	"Italy": ["SA", "SB"],
 	"Netherlands": ["ER", "ED"],
+	"France": ["FL", "FL2"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 }

@@ -50,11 +50,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cup_seed_data import (  # noqa: E402
     CUPS, NAME_POOLS, NORTH_CITIES, PL_EUROPE, PRIORS, SPANISH_NORTH,
     CI_PRELIMINARY, CI_SEEDS, ENGLISH_STUBS, GERMAN_STUBS, SPANISH_STUBS,
-    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES,
+    ITALIAN_STUBS, DUTCH_STUBS, DUTCH_NORTH_CITIES, FRENCH_STUBS, FRENCH_NORTH_CITIES,
 )
 from uefa_seed_data import (  # noqa: E402
     ACCESS as UEFA_ACCESS,
-    ASSOCIATIONS, CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
+    ASSOCIATIONS, ASSOCIATION_LEAGUE as UEFA_ASSOCIATION_LEAGUE,
+    CLUB_ALIASES as UEFA_ALIASES, COMPETITIONS as UEFA_COMPETITIONS,
     ENTRANTS as UEFA_ENTRANTS, STUB_NAMES, STUBS as UEFA_STUBS, TIER as UEFA_TIER,
 )
 from conmebol_seed_data import (  # noqa: E402
@@ -66,6 +67,9 @@ from conmebol_seed_data import (  # noqa: E402
     BRA_CUP_STUBS, ARG_CUP_STUBS,
     STUB_NAMES as CONMEBOL_STUB_NAMES,
     entrants as conmebol_entrants, stubs as conmebol_stubs,
+)
+from spain_lower_seed import (  # noqa: E402
+    PRIMERA_FEDERACION, SEGUNDA_FEDERACION, RESERVE_OF as SPAIN_LOWER_RESERVE_OF,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,6 +85,13 @@ SCHEMA_VERSION = 3
 NATIONALITIES = ROOT / "data" / "nationalities.json"
 CACHE_START_FORMATIONS = "data/pl_start_formations.json"
 STATELESS = "Stateless"
+## ESPN's nationality label against the published table's name, where the two
+## disagree but the FIFA code is the same (a birth territory for the parent
+## nation). Both sides must resolve to one code or the seed refuses to build.
+NATIONALITY_ALIASES = {
+    "French Guiana": "Guyana",
+    "Comoros Islands": "Comoros",
+}
 SOURCE_ESPN = "espn"
 SOURCE_SOFIFA = "sofifa"
 RATINGS_SHEET = ROOT / "data" / "fc_sheet.csv"
@@ -90,7 +101,7 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 ## FIFA alpha-3 codes for the associations the seed ships.
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
-                "Brazil": "BRA", "Argentina": "ARG"}
+                "France": "FRA", "Brazil": "BRA", "Argentina": "ARG"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -105,6 +116,8 @@ COUNTRY_BY_CLUB = {
 RESERVE_OF = {
     "LL2": {"CEL": "CEL", "RSO2": "RSO"},
     "ED": {"JAJ": "AJA", "JAZ": "AZ", "JPS": "PSV", "JUT": "UTR"},
+    "LL3": dict(SPAIN_LOWER_RESERVE_OF.get("LL3", {})),
+    "LL4": dict(SPAIN_LOWER_RESERVE_OF.get("LL4", {})),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -396,6 +409,53 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
+    "LL3": {
+        "espn": "",
+        "source": "wikipedia",
+        "name": "Primera Federación",
+        "short_name": "PRIMERA FEDERACIÓN",
+        "country": "Spain",
+        "strength": (68.0, 58.0),
+        "capacity": (15000, 1500),
+        "rules": {
+            # Primera Federación (DR-20261206-02): two 20-club groups over 38
+            # matchdays. Each group champion goes up, the 2nd-5th of each group
+            # enter a cross-group two-leg ladder for two more places, and the
+            # bottom five per group drop to Segunda Federación. No European
+            # places. `groups` is the group count; filiales are barred by the
+            # seed's `reserve_of`.
+            "win_points": 3, "draw_points": 1, "clubs": 20, "groups": 2,
+            "promotion_places": 1, "promotion_playoff_places": 4,
+            "relegation_places": 5, "playoff_format": "primera_fed_eight",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0, "matchdays": 38,
+            "season_start": "2026-08-21", "season_end": "2027-05-30",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    "LL4": {
+        "espn": "",
+        "source": "wikipedia",
+        "name": "Segunda Federación",
+        "short_name": "SEGUNDA FEDERACIÓN",
+        "country": "Spain",
+        "strength": (62.0, 52.0),
+        "capacity": (12000, 1000),
+        "rules": {
+            # Segunda Federación (DR-20261206-02): five 18-club groups over 34
+            # matchdays. Each group champion goes up, the 2nd-5th of each group
+            # enter a cross-group ladder for five more places, the bottom five
+            # per group drop, and the four worst 13ths play a `permanence_places`
+            # play-out for two more. Tercera Federación is out of scope, so the
+            # floor reads RELEGATED.
+            "win_points": 3, "draw_points": 1, "clubs": 18, "groups": 5,
+            "promotion_places": 1, "promotion_playoff_places": 4,
+            "relegation_places": 5, "permanence_places": 2,
+            "playoff_format": "segunda_fed_twenty",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0, "matchdays": 34,
+            "season_start": "2026-08-21", "season_end": "2027-05-30",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
     "BL": {
         "espn": "ger.1",
         "name": "Bundesliga",
@@ -595,6 +655,46 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 6,
         },
     },
+    # The French pair (#1232): Ligue 1 and Ligue 2, 18 clubs and 34 matchdays
+    # each, no midweek rounds in the 2026/27 window. Ligue 1 paints 4 UCL, 1 UEL
+    # and 1 UECL band, drops 17th-18th and sends 16th to a two-leg barrage
+    # against the Ligue 2 play-off winner. Ligue 2 promotes two automatically,
+    # runs the 3rd-5th stepladder for the barrage place and its floor reads
+    # RELEGATED with nowhere to go (Ligue 3 is out of scope). AS Monaco plays in
+    # the French pyramid and keeps `FRA` as its association. French ids carry
+    # `FRA-`.
+    "FL": {
+        "espn": "fra.1",
+        "name": "Ligue 1",
+        "short_name": "LIGUE 1",
+        "country": "France",
+        "strength": (82.0, 68.0),
+        "capacity": (60000, 8000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "ucl_places": 4, "uel_places": 1, "uecl_places": 1,
+            "season_start": "2026-08-15", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 0,
+        },
+    },
+    "FL2": {
+        "espn": "fra.2",
+        "name": "Ligue 2",
+        "short_name": "LIGUE 2",
+        "country": "France",
+        "strength": (72.0, 62.0),
+        "capacity": (22000, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "promotion_places": 2, "promotion_playoff_places": 3,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "french_ligue2_ladder",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-08", "season_end": "2027-05-17",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -770,6 +870,37 @@ CLUB_ALIASES = {
     "VfL Bochum": "VfL Bochum 1848",
     "VfL Osnabruck": "VfL Osnabrück",
     "Energie Cottbus": "FC Energie Cottbus",
+    "Lille": "Lille OSC",
+    "Lyon": "Olympique Lyonnais",
+    "Marseille": "Olympique de Marseille",
+    "Lens": "RC Lens",
+    "Stade Rennais": "Stade Rennais FC",
+    "AS Monaco": "AS Monaco",
+    "Nice": "OGC Nice",
+    "Strasbourg": "RC Strasbourg Alsace",
+    "Brest": "Stade Brestois 29",
+    "Toulouse": "Toulouse FC",
+    "Nantes": "FC Nantes",
+    "Metz": "FC Metz",
+    "Saint-Étienne": "AS Saint-Étienne",
+    "Clermont Foot": "Clermont Foot 63",
+    "AJ Auxerre": "AJ Auxerre",
+    "Angers": "Angers SCO",
+    "Lorient": "FC Lorient",
+    "Le Havre AC": "Le Havre AC",
+    "Paris FC": "Paris FC",
+    "Guingamp": "En Avant Guingamp",
+    "Grenoble": "Grenoble Foot 38",
+    "Dunkerque": "USL Dunkerque",
+    "Annecy": "FC Annecy",
+    "Rodez Aveyron": "Rodez Aveyron Football",
+    "Pau": "Pau FC",
+    "Stade Laval": "Stade Lavallois Mayenne FC",
+    "Boulogne": "US Boulogne Cote d'Opale",
+    "Red Star FC 93": "Red Star FC",
+    "AS Nancy Lorraine": "AS Nancy Lorraine",
+    "Troyes": "ESTAC Troyes",
+    "Le Mans": "Le Mans FC",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -1825,6 +1956,166 @@ def reserve_senior(snapshot: dict, competition_id: str, abbr: str, club_id: str)
     return ""
 
 
+def _spain_lower_rows(competition_id: str) -> list[tuple[str, tuple]]:
+    """(group label, (display name, abbr, city, stadium, capacity)) rows."""
+    groups = PRIMERA_FEDERACION if competition_id == "LL3" else SEGUNDA_FEDERACION
+    return [(group, row) for group, rows in groups.items() for row in rows]
+
+
+def _spain_lower_squad(competition_id: str, name: str, rank: int, size: int) -> list[dict]:
+    """A synthesised squad for a tier-3/4 club, priced off the club's league place.
+
+    ESPN publishes no roster for these tiers and no alternate source ships one,
+    so — exactly as a cup stub does — the club is an identity and a rating band:
+    the top of the group is the strongest side in the competition's band and the
+    bottom is the weakest, and the eleven/twenty-six are drawn from the Spanish
+    name pool with the shared card deriver.
+    """
+    high, low = spec_for(competition_id).get("strength", (62.0, 52.0))
+    base = float(high) - float(rank - 1) * ((float(high) - float(low)) / float(max(size - 1, 1)))
+    band = int(round(base))
+    return _stub_squad("Spain", name, band)
+
+
+def seed_spanish_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed a tier-3/4 Spanish competition from the Wikipedia club identities.
+
+    No ESPN league exists for Primera or Segunda Federación, so the clubs are
+    the real 2026-27 identities `tools/spain_lower_seed.py` carries (name,
+    ground, group) and the squads are synthesised like a cup stub's. Table rows
+    start level and fixtures are a full double round robin inside each group, so
+    `verify` sees a complete field. A filial ships `reserve_of`, the senior
+    club's id.
+    """
+    spec = spec_for(competition_id)
+    rows = _spain_lower_rows(competition_id)
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    groups = spec["rules"].get("groups", 1)
+    size = max(len(rows) // groups, 1)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for group, (name, abbr, city, stadium, capacity) in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        players = _spain_lower_squad(competition_id, name, rank, len(rows))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Spain",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": group,
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
+def _seed_lower_table_and_fixtures(competition_id: str, snapshot: dict,
+                                   clubs: list[dict]) -> None:
+    others = [r for r in snapshot.get("table", [])
+              if str(r.get("competition_id", "PL")) != competition_id]
+    table_rows: list[dict] = []
+    for i, club in enumerate(clubs):
+        table_rows.append({
+            "club_id": str(club["id"]), "competition_id": competition_id,
+            "position": i + 1, "played": 0, "won": 0, "drawn": 0, "lost": 0,
+            "gf": 0, "ga": 0, "points": 0,
+        })
+    snapshot["table"] = others + table_rows
+    by_group: dict[str, list[str]] = {}
+    for club in clubs:
+        by_group.setdefault(str(club.get("zone", "")), []).append(str(club["id"]))
+    fixtures = build_fixtures_offline(competition_id, by_group,
+                                       spec_for(competition_id)["rules"])
+    kept_fx = [fx for fx in snapshot.get("fixtures", [])
+               if str(fx.get("competition_id", "PL")) != competition_id]
+    snapshot["fixtures"] = kept_fx + fixtures
+
+
+def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
+                           rules: dict) -> list[dict]:
+    """A full double round robin per group, unplayed, dated like the calendar.
+
+    The seed stores fixtures for a snapshot; these ship unplayed so a new save
+    can be generated from real membership. The game rebuilds its own calendar,
+    so this list only has to be complete and collision-free for `verify`.
+    """
+    start = str(rules.get("season_start", "2026-08-21"))
+    end = str(rules.get("season_end", "2027-05-30"))
+    fixtures: list[dict] = []
+    for group, clubs in by_group.items():
+        rounds = _round_robin(clubs)
+        rounds += [[(away, home) for home, away in rnd] for rnd in rounds]
+        dates = _round_dates(start, end, len(rounds))
+        letter = group.replace("Group ", "g").lower()
+        for r, rnd in enumerate(rounds):
+            date = dates[min(r, len(dates) - 1)]
+            for k, (home, away) in enumerate(rnd):
+                fixtures.append({
+                    "id": f"{competition_id.lower()}-{letter}-{r + 1:02d}-{k}",
+                    "competition_id": competition_id, "matchday": r + 1,
+                    "kickoff": date, "home": home, "away": away,
+                    "home_goals": 0, "away_goals": 0, "played": 0,
+                })
+    return fixtures
+
+
+def _round_robin(clubs: list[str]) -> list[list[tuple[str, str]]]:
+    pool = list(clubs)
+    if len(pool) % 2 == 1:
+        pool.append("BYE")
+    n = len(pool)
+    rotation = list(pool)
+    rounds: list[list[tuple[str, str]]] = []
+    for r in range(n - 1):
+        pairs: list[tuple[str, str]] = []
+        for i in range(n // 2):
+            a, b = rotation[i], rotation[n - 1 - i]
+            if a == "BYE" or b == "BYE":
+                continue
+            pairs.append((a, b) if (r + i) % 2 == 0 else (b, a))
+        rounds.append(pairs)
+        rotation = [rotation[0]] + rotation[-1:] + rotation[1:-1]
+    return rounds
+
+
+def _round_dates(start: str, end: str, count: int) -> list[str]:
+    from datetime import date, timedelta
+    first = date.fromisoformat(start)
+    last = date.fromisoformat(end)
+    span = max((last - first).days, 1)
+    return [str(first + timedelta(days=round(span * i / max(count - 1, 1)))) for i in range(count)]
+
+
 STUB_ROLES = [
     ("GK", "GK"), ("RB", "RB"), ("RCB", "CB"), ("LCB", "CB"), ("LB", "LB"),
     ("RDM", "CDM"), ("LDM", "CDM"), ("RW", "RW"), ("CAM", "CAM"), ("LW", "LW"),
@@ -1905,12 +2196,18 @@ def _stub_squad(country: str, club_name: str, band: int,
 
 
 def _stub_rows() -> list[tuple[str, str, list]]:
+    ## The Copa del Rey no longer needs its tier-3/4 stubs: real La Liga 2,
+    ## Primera Federación and Segunda Federación clubs fill round 1 (see
+    ## `_entry_members`). Only the fifth-tier preliminary stubs remain, so their
+    ## count drops from 106 to 20 (DR-20261206-02, #1230).
+    spanish = [row for row in SPANISH_STUBS if int(row[3]) >= 5]
     return [
         ("England", "FAC", ENGLISH_STUBS),
         ("Germany", "DFBP", GERMAN_STUBS),
-        ("Spain", "CDR", SPANISH_STUBS),
+        ("Spain", "CDR", spanish),
         ("Italy", "CI", ITALIAN_STUBS),
         ("Netherlands", "KNVB", DUTCH_STUBS),
+        ("France", "CDF", FRENCH_STUBS),
     ]
 
 
@@ -1967,6 +2264,19 @@ def _entry_members(snapshot: dict) -> list[dict]:
     supercopa = set(PRIORS["SCE"]["entrants"])
     for club_row in by_comp.get("LL", []):
         add("CDR", club_row, "R32" if str(club_row["name"]) in supercopa else "R1")
+    ## The Copa entry pool prefers real lower-tier clubs over stubs. Round 1
+    ## holds 102 entrants: 16 La Liga clubs (all but the Supercopa four) plus 86
+    ## lower-tier clubs. La Liga 2 and Primera Federación fill 62 of those 86,
+    ## and the best-placed Segunda Federación clubs fill the rest, so the tier-3/4
+    ## stubs drop out of the seed and only the fifth-tier preliminary stubs stay.
+    lower_target = 86
+    lower = list(by_comp.get("LL2", [])) + list(by_comp.get("LL3", []))
+    remaining = max(lower_target - len(lower), 0)
+    if remaining:
+        ll4 = sorted(by_comp.get("LL4", []), key=lambda c: str(c.get("name", "")))
+        lower.extend(ll4[:remaining])
+    for club_row in lower:
+        add("CDR", club_row, "R1")
     for club_row in by_comp.get("CDR", []):
         add("CDR", club_row, "PR" if int(club_row.get("tier", 4)) >= 5 else "R1")
 
@@ -2001,6 +2311,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("KNVB", club_row, "R1")
     for name in PRIORS["JCS"]["entrants"]:
         add("JCS", club_of("ER", name), "F")
+
+    for club_row in by_comp.get("FL2", []):
+        add("CDF", club_row, "R8")
+    for club_row in by_comp.get("CDF", []):
+        add("CDF", club_row, "R8")
+    for club_row in by_comp.get("FL", []):
+        add("CDF", club_row, "R64")
+    for name in PRIORS["TDC"]["entrants"]:
+        add("TDC", club_of("FL", name), "F")
     return members
 
 
@@ -2031,6 +2350,8 @@ def seed_cups(snapshot: dict) -> dict:
             club["region"] = "north" if city in SPANISH_NORTH else "south"
         elif cid in ("ER", "ED"):
             club["region"] = "north" if city in DUTCH_NORTH_CITIES else "south"
+        elif cid in ("FL", "FL2"):
+            club["region"] = "north" if city in FRENCH_NORTH_CITIES else "south"
 
     ## Drop only the cup catalogue's own stale stubs: a stub owned by another
     ## seed command (the UEFA entry lists) is not the cups' business.
@@ -2653,7 +2974,10 @@ def cmd_seed(args: argparse.Namespace) -> int:
                 "id": cid, "name": spec["name"], "short_name": spec["short_name"],
                 "country": spec["country"], "espn": spec["espn"], "rules": spec["rules"],
             })
-        seed_competition(cid, args.season, snapshot)
+        if spec.get("source") == "wikipedia":
+            seed_spanish_lower(cid, snapshot)
+        else:
+            seed_competition(cid, args.season, snapshot)
         print(f"seeded {cid}: {len(comp_clubs(snapshot, cid))} clubs")
     snapshot = remap_ids(snapshot)
     snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
@@ -3062,6 +3386,10 @@ def load_nationalities(path: Path = NATIONALITIES) -> dict:
         by_name[str(row.get("name", "")).lower()] = code
         if code:
             by_name[code.lower()] = code
+    for alias, name in NATIONALITY_ALIASES.items():
+        target = str(name).lower()
+        if target in by_name:
+            by_name[alias.lower()] = by_name[target]
     return {"by_name": by_name, "codes": codes}
 
 
@@ -3514,14 +3842,24 @@ def cmd_verify(args: argparse.Namespace) -> int:
             continue
         need = CLUB_COUNTS.get(cid, 20)
         clubs = comp_clubs(snapshot, cid)
-        if len(clubs) != need:
-            problems.append(f"{cid}: {len(clubs)} clubs, expected {need}")
+        comp_rules = spec_for(cid)["rules"]
+        groups = int(comp_rules.get("groups", 1))
+        expect_clubs = need * groups if groups > 1 else need
+        if len(clubs) != expect_clubs:
+            problems.append(f"{cid}: {len(clubs)} clubs, expected {expect_clubs}")
         table_rows = [r for r in snapshot.get("table", [])
                       if str(r.get("competition_id", "PL")) == cid]
-        if len(table_rows) != need:
-            problems.append(f"{cid}: {len(table_rows)} table rows, expected {need}")
+        if len(table_rows) != expect_clubs:
+            problems.append(f"{cid}: {len(table_rows)} table rows, expected {expect_clubs}")
         fixtures = [fx for fx in snapshot.get("fixtures", [])
                     if str(fx.get("competition_id", "PL")) == cid]
+        if groups > 1:
+            if not fixtures:
+                problems.append(f"{cid}: no fixtures")
+            for club in clubs:
+                if not any(str(club["id"]) in (fx["home"], fx["away"]) for fx in fixtures):
+                    problems.append(f"{cid}: {club['id']} has no fixture")
+            continue
         if _zoned(cid):
             ## A zoned league's fixtures are the two zones' double round robins
             ## plus the interzonal derby; the exact total is the competition's
@@ -3547,12 +3885,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
             problems.append(f"{club['id']}: reserve_of {senior} is not a club")
         for p in club["players"]:
             problems.extend(_audit_card(club["id"], p))
-    for abbr in RESERVE_OF.get("LL2", {}):
-        for club in snapshot["clubs"]:
-            if str(club.get("competition_id", "")) != "LL2" or str(club.get("abbr", "")) != abbr:
-                continue
-            if str(club.get("reserve_of", "")) == "":
-                problems.append(f"{club['id']}: a reserve side with no senior club")
+    for comp_id, mapping in RESERVE_OF.items():
+        for abbr in mapping:
+            for club in snapshot["clubs"]:
+                if str(club.get("competition_id", "")) != comp_id \
+                        or str(club.get("abbr", "")) != abbr:
+                    continue
+                if str(club.get("reserve_of", "")) == "":
+                    problems.append(f"{club['id']}: a reserve side with no senior club")
     problems.extend(_audit_ids(snapshot))
     if problems:
         print("\n".join(f"FAIL {p}" for p in problems), file=sys.stderr)

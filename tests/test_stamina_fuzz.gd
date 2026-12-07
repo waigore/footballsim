@@ -44,9 +44,9 @@ func test_the_drain_orders_by_stamina_and_venue() -> void:
 		rng.seed = STAMINA_SEED * 3 + i
 		var sta := float(rng.randi_range(10, 95))
 		var intensity := rng.randf_range(0.0, 1.0)
-		var factor := Attrs.stamina_factor_from(sta)
-		var neutral: float = (Attrs.STAMINA_BASE + intensity * intensity
-			* Attrs.STAMINA_EXERTION) * factor
+		var factor := AttrStamina.factor_from(sta)
+		var neutral: float = (AttrStamina.BASE + intensity * intensity
+			* AttrStamina.EXERTION) * factor
 		var home := neutral * 0.96
 		var away := neutral * 1.02
 		assert_lt(home, away, "the venue edge reversed for seed %d" % (STAMINA_SEED * 3 + i))

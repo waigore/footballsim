@@ -27,14 +27,14 @@ Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
   **0-0 included**; **≤130 s**.
 - [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — every seed competition (seed
-  **1200**), Auto fixtures, **≥21** calendar days; due matches in-window must be played. Out-of-window
-  calendars skipped (calendar-year vs August). Wall **≤120 s**.
+  **1200**), Auto fixtures, **≥21** calendar days; due in-window matches must be played
+  (out-of-window calendars skipped). Wall **≤120 s**.
 
 Each leg checks its budget while it works **and** on exit.
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** plus a two-sided **95% allowance** at n=32 (`CensusLib` tolerances; ≈±67%/±30%), **≤120 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤120 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
@@ -66,7 +66,7 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 | `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; suite is headless (`# gd-tools: no cover`) |
 
 Instrumentation notes (`coverage show --min 90` lists gaps): `match` arms with a
-body use block form (inline arms drop the file); a ternary in `:=` needs an explicit type.
+body need block form (inline arms drop the file); a ternary in `:=` needs a type.
 
 ## Speed rules
 
@@ -76,7 +76,8 @@ body use block form (inline arms drop the file); a ternary in `:=` needs an expl
 - Reuse models: one `PoissonModel` per fixture, not per season.
 - Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
   season inside a test.
-- Point save/cache dirs at `TestScratch`; shared dirs collide.
+- Point save/cache dirs at `TestScratch`: it reaps a suite's own scratch older than an hour at
+  first use, and heavy suites `release()` theirs in `after_all`.
 - Keep PR suites under 5 minutes; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path

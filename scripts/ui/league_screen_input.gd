@@ -18,7 +18,7 @@ func modal() -> bool:
 
 func button_at(p: Vector2) -> String:
 	if LeagueBusy.busy(screen):
-		return ""
+		return LeagueBusy.stop_hit(screen, p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
 	if screen.interest.is_open():
@@ -78,14 +78,16 @@ func has_clip(index: int) -> bool:
 
 func click(id: String) -> void:
 	if LeagueBusy.busy(screen):
+		if id == LeagueBusy.ADVANCE:
+			LeagueBusy.stop(screen)
 		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
 	if screen.interest.click(id):
 		return
-	if screen.search.handles(id):
-		screen.search.press(id)
+	if SearchPress.handles(id):
+		SearchPress.press(screen.search, id)
 		screen.refresh()
 		return
 	LeagueDoors.press(screen, id)
@@ -94,7 +96,7 @@ func click(id: String) -> void:
 func shortcut(event: InputEventKey) -> bool:
 	if modal() or not screen.search.available():
 		return false
-	if not SearchFocus.wants_focus(event.keycode, modifiers(event), screen.focus.kind != ""):
+	if not SearchKeys.wants_focus(event.keycode, modifiers(event), screen.focus.kind != ""):
 		return false
 	screen.search.focus()
 	screen.refresh()
@@ -110,8 +112,14 @@ static func modifiers(event: InputEventKey) -> int:
 	return mods
 
 
+func _busy_key(code: int) -> void:
+	if code == KEY_ESCAPE and not screen.touch:
+		LeagueBusy.stop(screen)
+
+
 func key(code: int) -> bool:
 	if LeagueBusy.busy(screen):
+		_busy_key(code)
 		return true
 
 
@@ -128,16 +136,16 @@ func key(code: int) -> bool:
 		screen.refresh()
 		return true
 	if screen.search.focused and screen.search.field_shown():
-		if screen.search.ladder(code):
+		if SearchKeys.ladder(screen.search, code):
 			screen.refresh()
 			return true
-		if screen.search.key(code):
+		if SearchKeys.key(screen.search, code):
 			screen.refresh()
 			return true
-		if code in screen.search.field_keys():
+		if code in SearchKeys.field_keys():
 			return true
 		return false
-	if screen.search.ladder(code):
+	if SearchKeys.ladder(screen.search, code):
 		screen.refresh()
 		return true
 	return LeagueDoors.key(screen, code)
@@ -145,6 +153,7 @@ func key(code: int) -> bool:
 
 func text_key(code: int, unicode: int) -> bool:
 	if LeagueBusy.busy(screen):
+		_busy_key(code)
 		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false
@@ -153,11 +162,11 @@ func text_key(code: int, unicode: int) -> bool:
 	if not screen.search.field_shown():
 		return false
 	if unicode > 0:
-		var typed: bool = screen.search.unicode(unicode)
+		var typed: bool = SearchKeys.unicode(screen.search, unicode)
 		screen.refresh()
 		return typed
 	if code == KEY_BACKSPACE:
-		var cut: bool = screen.search.code(KEY_BACKSPACE)
+		var cut: bool = SearchKeys.code(screen.search, KEY_BACKSPACE)
 		screen.refresh()
 		return cut
 	return false

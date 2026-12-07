@@ -215,7 +215,7 @@ func test_the_table_bands_mark_promotion_and_the_playoff() -> void:
 	var bl2 := LeagueRules.template("BL2")
 	assert_eq(LeagueRules.zone(1, bl), "ucl", "the Bundesliga champion is not in Europe")
 	assert_eq(LeagueRules.zone(6, bl), "uecl", "the Bundesliga's sixth is not in Europe")
-	assert_eq(LeagueRules.zone(16, bl), "playoff", "the sixteenth place is not the Relegation")
+	assert_eq(LeagueRules.zone(16, bl), "barrage", "the sixteenth place is not the Relegation")
 	assert_eq(LeagueRules.zone(17, bl), "relegation", "the seventeenth does not go down")
 	assert_eq(LeagueRules.zone(18, bl), "relegation", "the eighteenth does not go down")
 	assert_eq(LeagueRules.zone(1, bl2), "promotion", "the 2.BL winner does not go up")

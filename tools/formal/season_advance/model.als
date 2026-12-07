@@ -19,8 +19,10 @@ sig Step {
 }
 
 sig Run {
+  start: one Date,
   target: one Date,
   end: one Date,
+  stopped: one Bool,
   resolved: set Fixture
 }
 
@@ -28,12 +30,18 @@ fact day_by_day {
   all s: Step | s.to = s.from.next
 }
 
-fact lands_on_target {
-  all r: Run | r.end = r.target
+fact landed_bounds {
+  all r: Run | r.end = r.target or (
+    r.stopped = Yes and gte[r.end, r.start] and lte[r.end, r.target]
+  )
 }
 
-fact exclusive_target {
-  all r: Run, f: Fixture | f in r.resolved implies lt[f.date, r.target]
+fact lands_no_later {
+  all r: Run | lte[r.end, r.target]
+}
+
+fact exclusive_landed {
+  all r: Run, f: Fixture | f in r.resolved implies lt[f.date, r.end]
 }
 
 // C-ADV-01
@@ -43,12 +51,15 @@ assert C_ADV_01 {
 
 // C-ADV-02
 assert C_ADV_02 {
-  all r: Run | r.end = r.target
+  all r: Run | r.end = r.target or (
+    r.stopped = Yes and gte[r.end, r.start] and lte[r.end, r.target]
+  )
 }
 
 // C-ADV-03
 assert C_ADV_03 {
-  all r: Run, f: Fixture | f in r.resolved implies lt[f.date, r.target]
+  all r: Run | lte[r.end, r.target] and
+    (all f: Fixture | f in r.resolved implies lt[f.date, r.end])
 }
 
 check C_ADV_01 for 3 Step, 3 Date, 3 Fixture, 3 Run

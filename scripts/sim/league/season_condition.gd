@@ -41,7 +41,7 @@ static func map_all() -> Dictionary:
 
 static func auto_drain(sta: float, minutes: float) -> float:
 	var span := clampf(minutes / AUTO_MINUTES, 0.0, 2.0)
-	return AUTO_RATE * span * Attrs.stamina_factor_from(sta)
+	return AUTO_RATE * span * AttrStamina.factor_from(sta)
 
 
 static func band(condition: float) -> String:

@@ -45,6 +45,38 @@ suites = [
   "test_pl_seed.gd",
 ]
 
+# The French pair (#1232): the Ligue 2 stepladder and the Ligue 1 barrage, the
+# Coupe de France and Trophée des Champions pools and the UEFA access edits the
+# nation touches — without dragging the pre-match, market and single-match suites.
+[domains.french]
+suites = [
+  "test_french_pyramid.gd",
+  "test_french_cups.gd",
+  "test_season_geometry_constraints.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_pl_seed.gd",
+  "test_uefa_live_access.gd",
+]
+
+# Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
+# ladder and pyramid swap share the tier graph, the group sim and the seed the
+# spanish suites own. A narrow set like `french`, so an edit here does not ride
+# the 44-suite league group (which carries test_season_rollover, over four
+# minutes on its own).
+[domains.spain_lower]
+suites = [
+  "test_spanish_lower.gd",
+  "test_spanish_pyramid.gd",
+  "test_season_geometry_constraints.gd",
+  "test_season_geometry_fuzz.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_pl_seed.gd",
+  "test_multi_league.gd",
+  "test_league_table_chrome.gd",
+]
+
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
 # edit touches — every country's pyramid suite, the rollover, the rules and the
 # seed — without the pre-match, market and single-match suites in the group.
@@ -52,8 +84,10 @@ suites = [
 suites = [
   "test_english_pyramid.gd",
   "test_spanish_pyramid.gd",
+  "test_spanish_lower.gd",
   "test_italian_pyramid.gd",
   "test_dutch_pyramid.gd",
+  "test_french_pyramid.gd",
   "test_german_relegation.gd",
   "test_season_rollover.gd",
   "test_season_geometry_constraints.gd",
@@ -74,7 +108,7 @@ suites = [
 
 [domains.finishing]
 suites = [
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
 ]
 
@@ -83,7 +117,7 @@ suites = [
   "test_match_laws.gd",
   "test_engine_rules.gd",
   "test_match_stats.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -108,7 +142,16 @@ suites = [
 suites = [
   "test_match_stats.gd",
   "test_engine_rules.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
+]
+
+# MatchPlayer / MatchBall / MatchOfficial leave the engine core (#refactor):
+# their own leaf suite plus the stats fuzz that boots a live engine around them.
+[domains.match_entities]
+suites = [
+  "test_match_entities.gd",
+  "test_match_stats.gd",
+  "test_match_engine_fuzz.gd",
 ]
 
 [domains.restart]
@@ -121,6 +164,19 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
+# Match HUD fold / passes / dispossession (#1264): the chrome, toggle, stats and
+# input suites that pin the live line. Kept off hud_chrome / prefs / match_input
+# catch-alls so tier 1 stays inside five minutes.
+[domains.match_hud]
+suites = [
+  "test_hud_chrome.gd",
+  "test_hud_toggle.gd",
+  "test_match_stats.gd",
+  "test_match_input.gd",
+  "test_match_mode.gd",
+  "test_touch_flow.gd",
+]
+
 [domains.hud_chrome]
 suites = [
   "test_hud_chrome.gd",
@@ -131,7 +187,7 @@ suites = [
   "test_ui_theme.gd",
   "test_match_mode.gd",
   "test_ui_menu_screen.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_pitch_geometry.gd",
 ]
 
@@ -149,7 +205,7 @@ suites = [
 suites = [
   "test_live_attrs.gd",
   "test_attributes.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_conditions_constraints.gd",
   "test_youth_intake.gd",
@@ -184,6 +240,14 @@ suites = [
 [domains.stamina_fuzz]
 suites = [
   "test_stamina_fuzz.gd",
+]
+
+# Babysit #1280: AttrStamina peel — law + Attrs sheet only so call-site renames
+# do not drag match_engine / live_attrs / south_america past the five-minute wall.
+[domains.attr_stamina]
+suites = [
+  "test_stamina_law.gd",
+  "test_attributes.gd",
 ]
 
 # Menu shell: cold start, settings + BGM, quit confirm, HUD doors, and the
@@ -370,7 +434,7 @@ suites = [
 [domains.cup_hosting]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_league_cups.gd",
   "test_impact_map.gd",
   "test_league_cup_ui.gd",
@@ -536,17 +600,15 @@ suites = [
 [domains.match_engine]
 suites = [
   "test_match_laws.gd",
-  "test_finishing.gd",
+  "test_match_engine_fuzz.gd",
   "test_tactics.gd",
   "test_match_ai_choices.gd",
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
   "test_match_contact.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
-  "test_match_engine_fuzz.gd",
   "test_conditions_constraints.gd",
   "test_match_shape_constraints.gd",
   "test_match_movement_fuzz.gd",
@@ -579,7 +641,6 @@ suites = [
   "test_match_movement_fuzz.gd",
   "test_match_shape_constraints.gd",
   "test_match_ai_choices.gd",
-  "test_match_movement_metrics.gd",
 ]
 
 # The out-of-possession block (#1147): vertical anchoring, lateral pendulum,
@@ -635,7 +696,7 @@ suites = [
   # calendars start and advance, the tie, the bands and the membership swap.
   "test_german_relegation.gd",
   # The player log reads the save's own goal/card rows, a ledger query.
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   # The Italian pair (#420): the seed's Serie A and Serie B, their bands and the
   # season that promotes three and drops three.
   "test_italian_pyramid.gd",
@@ -859,7 +920,7 @@ suites = [
 suites = [
   "test_substitutions_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_laws.gd",
 ]
 
@@ -935,7 +996,7 @@ suites = [
 [domains.knockout_constraints]
 suites = [
   "test_knockout_constraints.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
   "test_league_cups.gd",
   "test_league_europe.gd",
@@ -966,7 +1027,7 @@ suites = [
 suites = [
   "test_match_phase_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_floor.gd",
 ]
 
@@ -978,6 +1039,18 @@ suites = [
   "test_match_phase_fuzz.gd",
 ]
 
+# The keeper hands law (#908): the claim/eight-second/hold/release oracle and its
+# engine path, read by the keeper suite and the phase constraints suite that
+# carries the keeper IDs. Its own domain so a keeper edit stays inside tier 1.
+[domains.keeper_hands]
+suites = [
+  "test_keeper_hands.gd",
+  "test_match_phase_constraints.gd",
+  "test_match_phase_fuzz.gd",
+  "test_attributes.gd",
+  "test_match_ai_choices.gd",
+]
+
 # The match-clock domain (#812): the period-extension oracle, the end-of-period
 # penalty completion and the double-touch ban. Its own domain so a clock edit
 # never drags the whole season group into tier 1.
@@ -985,7 +1058,7 @@ suites = [
 suites = [
   "test_match_clock_constraints.gd",
   "test_engine_rules.gd",
-  "test_extra_time.gd",
+  "test_match_engine_fuzz.gd",
   "test_match_phase_constraints.gd",
 ]
 
@@ -1115,7 +1188,7 @@ suites = [
 # full wiki domain so a player-page edit stays inside the tier-1 budget.
 [domains.wiki_player]
 suites = [
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   "test_wiki_entry.gd",
   "test_wiki_model.gd",
   "test_wiki_render.gd",
@@ -1286,6 +1359,14 @@ suites = [
   "test_match_floor.gd",
 ]
 
+
+# TestScratch hygiene: reap stale user:// fixtures. Mapped narrowly so editing
+# scratch.gd does not trip tests/support/** full=true past the tier-1 5 min budget.
+[domains.scratch_hygiene]
+suites = [
+  "test_scratch_hygiene.gd",
+]
+
 # Shared season mint/snapshot helper for market and calendar suites. Mapped
 # narrowly so editing it does not trip tests/support/** full=true past the
 # tier-1 5 min budget.
@@ -1310,16 +1391,13 @@ suites = [
 suites = [
   "test_wiki_model.gd",
   "test_wiki_screen.gd",
-  "test_wiki_interest.gd",
   "test_wiki_entry.gd",
   "test_wiki_render.gd",
   "test_wiki_season.gd",
   # The club page reads the season ahead: results and the fixtures still to come.
-  "test_wiki_upcoming.gd",
   # The league index and the per-competition hubs (#190).
   "test_pl_stats.gd",
   # The player page reads his season match by match (DR-20261127-10).
-  "test_wiki_player_log.gd",
   # The Simplified / Full attribute sheet and the shared view preference (#411).
   "test_attributes.gd",
   # The encyclopedia Control row, strip and chrome widgets (#514).
@@ -1334,7 +1412,7 @@ suites = [
 # encyclopedia group past the tier-1 five minutes.
 [domains.wiki_player_log]
 suites = [
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
   "test_wiki_model.gd",
   "test_wiki_render.gd",
   "test_ui_wiki_body.gd",
@@ -1410,7 +1488,7 @@ suites = [
   "test_german_relegation.gd",
   "test_league_season.gd",
   "test_position_race.gd",
-  "test_wiki_player_log.gd",
+  "test_wiki_season.gd",
 ]
 
 # The goal-clip writer (#1001): goal rows off an event list and the engine's
@@ -1514,13 +1592,160 @@ suites = [
   "test_wiki_screen.gd",
 ]
 
+# Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
+# boot, standings, table and rules paths. First-match peel them onto spain_lower
+# ahead of french / dutch / south_america / season_clock / table_ui / save
+# catch-alls so the 26-suite tip selection fits the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_spain_*.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_rules_store.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "tools/pl_snapshot.py"
+domain = "spain_lower"
+
+# Babysit #1242 / #1232: France Ligue 1/2 + cups touch shared ladder, cup,
+# Europe, wiki and seed paths. First-match peel them onto french ahead of
+# dutch / south_america / wiki / hub_filter / market_permit / season_clock /
+# save catch-alls so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/french_ligue2_ladder.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "french"
+
+# Spain's tiers 3-4 modules (#1227): group fixtures/tables, the cross-group
+# ladders and the filial pyramid. A narrow spain_lower domain keeps these off
+# the 44-suite league group so tier-1 holds its five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_groups.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_spain_ladder.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_spain_pyramid.gd*"
+domain = "spain_lower"
+
+# The group-aware season settle rides spain_lower too (#1229), ahead of the
+# season_settle south_america wildcard, so the three SA suites stay out of
+# the tier-1 selection and the five-minute wall holds. The group-aware
+# standings ride it as well (#1229) — the spanish suites read the group
+# tables — so the save-domain trio stays off the selection.
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "spain_lower"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
+domain = "french"
+
+[[rules]]
+match = "scripts/ui/wiki_cup.gd*"
+domain = "french"
+
+[[rules]]
+match = "data/nationalities.json"
+domain = "french"
+
+[[rules]]
+ match = "tools/pl_snapshot.py"
+ domain = "french"
+
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
 # Keep league_ledger on season_ledger (ledger pin in test_impact_map).
 [domains.wiki_data_doors]
 suites = [
   "test_wiki_season.gd",
-  "test_wiki_upcoming.gd",
   "test_wiki_model.gd",
   "test_wiki_entry.gd",
   "test_wiki_render.gd",
@@ -1592,6 +1817,17 @@ domain = "hub_filter"
 match = "scripts/ui/league_nav_stack.gd*"
 domain = "hub_filter"
 
+# Babysit #1282: SearchFocus keys/press peel — league/wiki input call sites onto
+# search ahead of hub_filter / save / market_ffp / squad_quota catch-alls so the
+# tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "search"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "search"
+
 [[rules]]
 match = "scripts/ui/league_screen_input.gd*"
 domain = "hub_filter"
@@ -1607,6 +1843,90 @@ domain = "hub_filter"
 [[rules]]
 match = "scripts/ui/league_chrome_picker.gd*"
 domain = "hub_filter"
+
+# Babysit #1280: AttrStamina call sites peel onto attr_stamina ahead of
+# match_engine / live_attrs / south_america / stamina_constraints catch-alls so
+# the tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/attrs/attr_stamina.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/attrs/attributes.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/league/stamina_constraints.gd*"
+domain = "attr_stamina"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_play.gd*"
+domain = "attr_stamina"
+
+# Match entities peel off match_engine_core ahead of match_stats / match_engine
+# catch-alls so the tip stays on the leaf suite and the stats fuzz.
+[[rules]]
+match = "scripts/sim/match_engine/match_player.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_ball.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_official.gd*"
+domain = "match_entities"
+
+[[rules]]
+match = "tests/test_match_entities.gd*"
+domain = "match_entities"
+
+# Babysit #1264: Player.stats dispossession and the match HUD fold peel onto
+# match_stats / match_hud / main ahead of live_attrs / foul_and_handball /
+# hud_chrome / prefs / match_input catch-alls so the tip stays inside five minutes.
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_core.gd*"
+domain = "match_stats"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_engine_duels.gd*"
+domain = "match_stats"
+
+[[rules]]
+match = "scripts/ui/hud.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_player_card.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_roster_band.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "match_hud"
+
+[[rules]]
+match = "scripts/view/match_input.gd*"
+domain = "main"
 
 # Babysit #1200: live-attrs call sites peel onto live_attrs ahead of
 # goal_credit / stamina_constraints / save / youth_intake catch-alls so the
@@ -1801,6 +2121,14 @@ match = "scripts/sim/match_engine/match_phase_out_constraints.gd*"
 domain = "out_of_play"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_core.gd*"
 domain = "goal_credit"
 
@@ -1976,8 +2304,8 @@ domain = "jobs_bridge"
 
 # Schema probe ownership (#1141 babysit): call sites that only switched to
 # PLDatabase.table_exists() ride the thin save domain so the union stays inside
-# the five-minute wall instead of ~67 suites. Keep pl_db on search (write_stamp
-# pin) and league_ledger on season_ledger (ledger pin).
+# the five-minute wall instead of ~67 suites. pl_db rides save (close/reset
+# memo) ahead of search/save_layer; league_ledger stays on season_ledger.
 [[rules]]
 match = "scripts/data/league_save_schema.gd*"
 domain = "save"
@@ -2199,7 +2527,7 @@ domain = "search"
 
 [[rules]]
 match = "scripts/data/pl_db.gd*"
-domain = "search"
+domain = "save"
 
 [[rules]]
 match = "scripts/data/prefs.gd*"
@@ -2296,6 +2624,10 @@ domain = "live_attrs"
 [[rules]]
 match = "scripts/sim/league/season_condition.gd*"
 domain = "south_america"
+
+[[rules]]
+match = "scripts/sim/attrs/attr_stamina.gd*"
+domain = "stamina_constraints"
 
 [[rules]]
 match = "scripts/sim/attrs/attributes.gd*"
@@ -2405,6 +2737,12 @@ domain = "substitutions_constraints"
 
 [[rules]]
 match = "scripts/data/pl_repository.gd*"
+domain = "team_data"
+
+# Catalogue peel (#refactor): leagues/cups/continentals sit ahead of the
+# wiki_data_doors and save rows so a competition-list edit rides test_pl_seed.
+[[rules]]
+match = "scripts/data/pl_repository_catalogue.gd*"
 domain = "team_data"
 
 [[rules]]
@@ -2573,6 +2911,14 @@ match = "scripts/sim/match_engine/match_phase_constraints.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_snapshot.gd*"
 domain = "match_laws"
 
@@ -2636,6 +2982,14 @@ domain = "constraints_seam"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_constraints.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_gates.gd*"
+domain = "match_phase_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_phase_restart_checks.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
@@ -3285,6 +3639,10 @@ match = "scripts/sim/match_engine/match_engine.gd*"
 domain = "goal_clips"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_restart_checks.gd*"
+domain = "match_engine"
+
+[[rules]]
 match = "scripts/sim/shared/match_restarts.gd*"
 domain = "match_engine"
 
@@ -3349,13 +3707,29 @@ match = "scripts/sim/match/match_ai_runs.gd*"
 domain = "match_ai_runs"
 
 # The held-line block, its press and cover (#1033): the shape domain's own
-# oracle and fuzz ride these three modules, ahead of the match_engine wildcard.
+# oracle and fuzz ride these four modules, ahead of the match_engine wildcard.
+[[rules]]
+match = "scripts/sim/match/match_ai_block.gd*"
+domain = "match_shape_constraints"
+
 [[rules]]
 match = "scripts/sim/match/match_ai_defence.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
 match = "scripts/sim/match/match_ai_pressing.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_press_positions.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match/match_ai_press_reactions.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match/match_press_budget.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
@@ -3792,6 +4166,18 @@ domain = "dutch"
 [[rules]]
 match = "scripts/sim/league/dutch_nacompetitie.gd*"
 domain = "dutch"
+
+[[rules]]
+match = "scripts/sim/league/french_ligue2_ladder.gd*"
+domain = "french"
+
+[[rules]]
+match = "tests/test_french_pyramid.gd*"
+domain = "french"
+
+[[rules]]
+match = "tests/test_french_cups.gd*"
+domain = "french"
 
 [[rules]]
 match = "scripts/sim/league/dutch_european_playoff.gd*"
@@ -4849,6 +5235,17 @@ domain = "match_phase_constraints"
 match = "scripts/sim/match_engine/match_phase_end.gd*"
 domain = "match_phase_constraints"
 
+# The keeper hands law (#908): the claim/eight-second/hold/release oracle, its
+# plants inside the match-phase corpus, and the engine's `_gk_claim` path. The
+# keeper suite and the phase suite that reads the keeper IDs ride this domain.
+[[rules]]
+match = "scripts/sim/match_engine/match_keeper_checks.gd*"
+domain = "keeper_hands"
+
+[[rules]]
+match = "tests/test_keeper_hands.gd*"
+domain = "keeper_hands"
+
 [[rules]]
 match = "tests/test_match_phase_constraints.gd*"
 domain = "match_phase_constraints"
@@ -5239,6 +5636,14 @@ domain = "pl_data"
 
 [[rules]]
 match = "scripts/ui/hud_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_break_layout.gd*"
+domain = "hud_layout"
+
+[[rules]]
+match = "scripts/ui/hud_stats_layout.gd*"
 domain = "hud_layout"
 
 [[rules]]
@@ -5995,6 +6400,16 @@ domain = "knockout_constraints"
 match = "tests/support/plants.gd*"
 domain = "constraint_plants"
 
+# TestScratch: before the support/** catch-all so a scratch edit stays on
+# the hygiene suite inside the tier-1 5 min budget.
+[[rules]]
+match = "tests/support/scratch.gd*"
+domain = "scratch_hygiene"
+
+[[rules]]
+match = "tests/test_scratch_hygiene.gd*"
+domain = "scratch_hygiene"
+
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
 [[rules]]
@@ -6035,7 +6450,13 @@ domain = "league"
 # filial block and swap, pinned against the shipped seed.
 [[rules]]
 match = "tests/test_spanish_pyramid.gd*"
-domain = "league"
+domain = "spain_lower"
+
+# Spain's tiers 3-4 (#1227/#1229/#1230): the four-tier chain, group tables,
+# cross-group ladders, permanence play-out and filial law.
+[[rules]]
+match = "tests/test_spanish_lower.gd*"
+domain = "spain_lower"
 
 # ------------------------------------------------------------- project ---
 

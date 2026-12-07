@@ -492,3 +492,42 @@ func test_a_single_row_rules_table_is_lifted_per_competition() -> void:
 	assert_eq(str(lifted["calendar_mode"]), "real", "the saved calendar mode was not copied")
 	assert_eq(PLDatabase.rows("SELECT * FROM league_rules;").size(), 1,
 		"the migration invented a second competition")
+
+func test_a_competition_keyed_table_gains_its_new_columns_on_migrate() -> void:
+	PLDatabase.execute("DROP TABLE IF EXISTS league_rules;")
+	PLDatabase.execute(
+		"CREATE TABLE league_rules (competition_id TEXT NOT NULL, win_points INTEGER NOT NULL, "
+		+ "draw_points INTEGER NOT NULL, relegation_places INTEGER NOT NULL, "
+		+ "ucl_places INTEGER NOT NULL, uel_places INTEGER NOT NULL, "
+		+ "uecl_places INTEGER NOT NULL, matchdays INTEGER NOT NULL, "
+		+ "season_start TEXT NOT NULL, season_end TEXT NOT NULL, weekend_bias REAL NOT NULL, "
+		+ "midweek_matchdays INTEGER NOT NULL, advance_mode TEXT NOT NULL, "
+		+ "calendar_mode TEXT NOT NULL, period_rounds TEXT NOT NULL DEFAULT '', "
+		+ "wins_before_gd INTEGER NOT NULL DEFAULT 0, playoff_format TEXT NOT NULL DEFAULT '', "
+		+ "europe_playoff_places INTEGER NOT NULL DEFAULT 0, floor_places INTEGER NOT NULL DEFAULT 0, "
+		+ "clubs INTEGER NOT NULL DEFAULT 20, promotion_places INTEGER NOT NULL DEFAULT 0, "
+		+ "promotion_playoff_places INTEGER NOT NULL DEFAULT 0, "
+		+ "relegation_playoff_places INTEGER NOT NULL DEFAULT 0, "
+		+ "promotion_skip_gap INTEGER NOT NULL DEFAULT 0, playout_places INTEGER NOT NULL DEFAULT 0);")
+	PLDatabase.execute(
+		"INSERT INTO league_rules (competition_id, win_points, draw_points, relegation_places, "
+		+ "ucl_places, uel_places, uecl_places, matchdays, season_start, season_end, "
+		+ "weekend_bias, midweek_matchdays, advance_mode, calendar_mode) "
+		+ "VALUES ('LL', 3, 1, 3, 4, 1, 1, 38, '2026-08-15', '2027-05-23', 0.9, 4, "
+		+ "'every_day', 'real');")
+	LeagueRules.migrate("LL")
+	var columns := {}
+	for row in PLDatabase.rows("PRAGMA table_info(league_rules);"):
+		columns[str(row["name"])] = true
+	assert_true(columns.has("groups"), "the migrated table has no groups column")
+	assert_true(columns.has("permanence_places"), "the migrated table has no permanence column")
+	var lifted := LeagueRules.read("LL")
+	assert_eq(int(lifted["groups"]), 1, "the added groups column did not default to one group")
+	assert_eq(int(lifted["permanence_places"]), 0,
+		"the added permanence column did not default to zero")
+
+func test_a_non_positive_groups_read_is_clamped_to_one() -> void:
+	var clamped := LeagueRules.normalize({"groups": 0})
+	assert_eq(int(clamped["groups"]), 1, "a zero groups read did not clamp to one")
+	var negative := LeagueRules.normalize({"groups": -3})
+	assert_eq(int(negative["groups"]), 1, "a negative groups read did not clamp to one")

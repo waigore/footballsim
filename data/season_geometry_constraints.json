@@ -35,7 +35,7 @@
     },
     {
       "id": "C-GEOM-04",
-      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation.",
+      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie and the French Ligue 2 stepladder plus Ligue 1 barrage are the conditional cases).",
       "tiers": [
         "A",
         "C"
@@ -45,7 +45,7 @@
     },
     {
       "id": "C-GEOM-05",
-      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs.",
+      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18 is one such pool, and the Trophée des Champions is a two-club field).",
       "tiers": [
         "A",
         "C"
@@ -55,7 +55,7 @@
     },
     {
       "id": "C-GEOM-06",
-      "text": "Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, and the FA Cup's first five proper rounds are marked draw.",
+      "text": "Cup hosting follows the round's rule: a draw round keeps the first club drawn at home whatever the tiers, only a lower round moves the lower-tier club home, a `lower_two` round moves it only when the second club drawn is two divisions lower, and the FA Cup's first five proper rounds are marked draw.",
       "tiers": [
         "A",
         "B"
@@ -75,11 +75,31 @@
     },
     {
       "id": "C-GEOM-08",
-      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands, each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
       "tiers": [
         "A"
       ],
       "scope": "europe",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-09",
+      "text": "Spain is a four-tier cascade. La Liga 2 sends four down to Primera Federación and Primera Federación promotes four up (two group champions plus two cross-group ladder winners); Primera Federación sends five per group (ten) down to Segunda Federación and Segunda Federación promotes ten up (five group champions plus five ladder winners). Each adjacent pair swaps equal sizes, and a save may run any contiguous run.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "pyramid",
+      "owner": "season-geometry"
+    },
+    {
+      "id": "C-GEOM-10",
+      "text": "A Spanish filial never shares its senior's tier, never holds a promotion or play-off place, never enters La Liga, and is auto-dropped one tier when its senior is relocated into the filial's tier.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "pyramid",
       "owner": "season-geometry"
     }
   ]

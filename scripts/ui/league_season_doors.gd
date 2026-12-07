@@ -59,7 +59,6 @@ static func advance_to_date(screen: Object) -> void:
 	if target == "" or current == "" or target <= current:
 		screen.refresh()
 		return
-	screen.advance_days = FixtureCalendar.days_from(target) - FixtureCalendar.days_from(current)
 	screen.state.advance_target = target
 	LeagueBusy.next(screen, LeagueBusy.ADVANCE, func() -> LeagueBusyJob:
 		screen.set("busy_finish",
@@ -70,15 +69,19 @@ static func advance_to_date(screen: Object) -> void:
 static func finish_advance(screen: Object, job: LeagueBusyJob) -> void:
 	var target := str(screen.state.advance_target)
 	screen.state.advance_target = ""
-	screen.advance_days = 0
 	var result: Dictionary = job.result if job.result is Dictionary else {}
 	if bool(result.get("complete", false)):
 		LeagueDoors.go(screen, screen.MODE_PODIUM)
 		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 		screen.refresh()
 		return
+	var end := str(result.get("date", target))
+	var stopped := bool(result.get("stopped", false))
 	LeagueCalendar.open(screen)
-	screen.state.advance_notice = "ADVANCED TO %s" % FixtureCalendar.day_label(target)
+	if stopped:
+		screen.state.advance_notice = "STOPPED AT %s" % FixtureCalendar.day_label(end)
+	else:
+		screen.state.advance_notice = "ADVANCED TO %s" % FixtureCalendar.day_label(target)
 	screen.refresh()
 
 

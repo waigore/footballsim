@@ -69,8 +69,12 @@ func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
 		uefa: bool = false) -> LeagueSeason:
 	var key := _shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
-		var built := LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
-			comps, cups, [], uefa)
+		var built: LeagueSeason = null
+		if not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
+			built = TestSeasonMint.restore(SAVE_DIR, "_build_%s" % key, SNAP_OPEN)
+		else:
+			built = LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
+				comps, cups, [], uefa)
 		assert_not_null(built, "the %s finished shape was not created" % key)
 		TestSeasonMint.mark_finished(built)
 		SeasonSettle.apply(built)
@@ -688,25 +692,23 @@ func test_spain_reuses_the_supercopa_four_in_the_copa() -> void:
 
 
 func test_germany_and_italy_pair_their_supercups() -> void:
-	var germany := _finished("DFLS Pair", true, ["BL", "BL2"], false)
+	var pair := _finished("DFLS SCI Pair", true, ["BL", "BL2", "SA", "SB"], false)
 	var bl: Array = []
-	for row in germany.record.standings.table("BL"):
+	for row in pair.record.standings.table("BL"):
 		bl.append(str(row["club_id"]))
 	_pin_cup_final("DFBP", str(bl[3]), str(bl[4]))
 	var stubs := _stub_ids("DFBP")
-	var result := SeasonRollover.apply(germany)
-	assert_true(bool(result.get("ok", false)), "the German cup rollover refused a finished season")
+	var sa: Array = []
+	for row in pair.record.standings.table("SA"):
+		sa.append(str(row["club_id"]))
+	_pin_cup_final("CI", str(sa[4]), str(sa[5]))
+	var result := SeasonRollover.apply(pair)
+	assert_true(bool(result.get("ok", false)),
+		"the two-country cup rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("DFLS", "F")), _sorted([str(bl[0]), str(bl[3])]),
 		"the DFL-Supercup is not last season's champion and cup winner")
 	for stub in stubs:
 		assert_true(_cup_members("DFBP", "R1").has(stub), "a DFB-Pokal stub left its slot")
-	var italy := _finished("SCI Pair", true, ["SA", "SB"], false)
-	var sa: Array = []
-	for row in italy.record.standings.table("SA"):
-		sa.append(str(row["club_id"]))
-	_pin_cup_final("CI", str(sa[4]), str(sa[5]))
-	result = SeasonRollover.apply(italy)
-	assert_true(bool(result.get("ok", false)), "the Italian cup rollover refused a finished season")
 	assert_eq(_sorted(_cup_members("SCI", "F")), _sorted([str(sa[0]), str(sa[4])]),
 		"the Supercoppa is not last season's champion and Coppa winner")
 	assert_eq(_cup_members("CI", "R16").size(), 8, "the Coppa lost its eight seeds")

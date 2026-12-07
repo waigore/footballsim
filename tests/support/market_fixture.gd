@@ -63,6 +63,8 @@ static func close(season: LeagueSeason = null) -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	TestScratch.release(_save_dir)
+	TestScratch.release(_cache_dir)
 	_ready = false
 
 

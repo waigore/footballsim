@@ -52,7 +52,9 @@ func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void
 	var floors := LeagueFloors.default_floors()
 	wizard = {"name": "", "calendar_mode": "generated",
 		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
-		"uefa": uefa_available, "conmebol": conmebol_available, "cups_off": [],
+		"uefa": uefa_available and LeagueFloors.region_live(floors, "europe"),
+		"conmebol": conmebol_available and LeagueFloors.region_live(floors, "south_america"),
+		"cups_off": [],
 		"season_start": LeagueWizardActions.default_start(floors),
 		"season_start_override": false, "error": ""}
 	mark("wizard")

@@ -144,20 +144,20 @@ func test_the_drain_law_matches_the_engine_and_the_attr_helper() -> void:
 	var fit := _stub({"sta": 95, "pac": 80, "phy": 90})
 	var weak := _stub({"sta": 12, "pac": 80, "phy": 40})
 	var speed := Attrs.max_speed(fit)
-	var strong_drain := Attrs.stamina_drain(fit, speed, 1.0)
-	var weak_drain := Attrs.stamina_drain(weak, speed, 1.0)
-	assert_almost_eq(Attrs.stamina_factor(fit), 1.30 - 0.95 * 0.50, 0.001,
+	var strong_drain := AttrStamina.drain(fit, speed, 1.0)
+	var weak_drain := AttrStamina.drain(weak, speed, 1.0)
+	assert_almost_eq(AttrStamina.factor(fit), 1.30 - 0.95 * 0.50, 0.001,
 		"a STA 95 body does not carry the fast factor")
-	assert_almost_eq(Attrs.stamina_factor(weak), 1.30 - 0.12 * 0.50, 0.001,
+	assert_almost_eq(AttrStamina.factor(weak), 1.30 - 0.12 * 0.50, 0.001,
 		"a STA 12 body does not carry the slow factor")
 	assert_lt(strong_drain, weak_drain, "a fitter body drained faster than a weak one")
-	assert_almost_eq(Attrs.stamina_drain(weak, speed, 1.0), weak_drain, 0.000001)
+	assert_almost_eq(AttrStamina.drain(weak, speed, 1.0), weak_drain, 0.000001)
 
 
 func test_the_move_scale_falls_with_stamina() -> void:
-	assert_almost_eq(Attrs.stamina_move_scale(1.0), 1.0, 0.0001, "a fresh body moved at a cap")
-	assert_almost_eq(Attrs.stamina_move_scale(0.0), 0.70, 0.0001, "an empty body kept its speed")
-	assert_gt(Attrs.stamina_move_scale(0.75), Attrs.stamina_move_scale(0.4),
+	assert_almost_eq(AttrStamina.move_scale(1.0), 1.0, 0.0001, "a fresh body moved at a cap")
+	assert_almost_eq(AttrStamina.move_scale(0.0), 0.70, 0.0001, "an empty body kept its speed")
+	assert_gt(AttrStamina.move_scale(0.75), AttrStamina.move_scale(0.4),
 		"a fresher body did not move faster")
 
 
@@ -185,7 +185,7 @@ func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
 		eng._move_players(1.0 / 60.0)
 	assert_gt(jogger.stamina - runner.stamina, 0.005,
 		"a running body drained no faster than a standing keeper")
-	assert_gte(runner.stamina, Attrs.STAMINA_FLOOR - 0.0001, "a body fell under the floor")
+	assert_gte(runner.stamina, AttrStamina.FLOOR - 0.0001, "a body fell under the floor")
 
 
 func prize_spot(eng, p, frac: float) -> Vector2:
@@ -379,8 +379,8 @@ func test_the_carried_condition_defaults_to_full_without_a_row() -> void:
 func test_the_drain_law_reads_each_venue() -> void:
 	var sta := 70.0
 	var intensity := 0.5
-	var base: float = (Attrs.STAMINA_BASE + intensity * intensity * Attrs.STAMINA_EXERTION) \
-		* Attrs.stamina_factor_from(sta)
+	var base: float = (AttrStamina.BASE + intensity * intensity * AttrStamina.EXERTION) \
+		* AttrStamina.factor_from(sta)
 	assert_true(bool(StaminaConstraints.audit("drain",
 		{"sta": sta, "intensity": intensity, "venue": "home", "drain": base * 0.96})
 		.get("ok", false)), "the home drain did not match the law")

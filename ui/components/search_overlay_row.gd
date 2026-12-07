@@ -8,6 +8,7 @@ var tag: Panel = null
 var tag_label: Label = null
 var name: Label = null
 var caption: Label = null
+var shown := false
 
 
 func build(parent: Node, node_name: String) -> void:
@@ -29,11 +30,13 @@ func build(parent: Node, node_name: String) -> void:
 
 
 func hide_all() -> void:
+	shown = false
 	skin.visible = false
 
 
 func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
 		accent: Color) -> void:
+	shown = true
 	skin.visible = true
 	skin.position = rect.position
 	skin.size = rect.size

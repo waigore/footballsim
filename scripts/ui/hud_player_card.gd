@@ -12,8 +12,10 @@ var ink := Color.WHITE
 var dim := Color.GRAY
 var touch := false
 var mode := "SIMPLIFIED"
+var stats_open := true
 var _bg := StyleBoxFlat.new()
 var _btn := StyleBoxFlat.new()
+var _chip := StyleBoxFlat.new()
 var _sheets := {}
 var _compact := false
 
@@ -30,6 +32,10 @@ func _init(panel: Color, accent: Color, text_col: Color, muted: Color) -> void:
 	_btn.set_corner_radius_all(5)
 	_btn.set_border_width_all(1)
 	_btn.border_color = Color(0.96, 0.78, 0.30, 0.45)
+	_chip.bg_color = Color(1, 1, 1, 0.05)
+	_chip.set_corner_radius_all(5)
+	_chip.set_border_width_all(1)
+	_chip.border_color = Color(1, 1, 1, 0.10)
 
 func player(engine, game):
 	if game.focus_id < 0 or engine == null:
@@ -40,13 +46,46 @@ func player(engine, game):
 func rect_for(vp: Vector2) -> Rect2:
 	if HudLayout.is_compact(vp):
 		var w: float = minf(W_TOUCH, vp.x - 48.0)
-		var top: float = HudLayout.stats_rect(vp).end.y + 4.0
+		var top: float = HudStatsPage.rect(vp).end.y + 4.0
 		var bottom: float = HudLayout.commentary_rect(vp).position.y - 8.0
 		var h: float = clampf(bottom - top, 96.0, 132.0)
 		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
 
 
-	return Rect2(vp.x - 12.0 - W, HudLayout.stats_rect(vp).end.y + 20.0, W, H)
+	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
+
+
+func stats_door(vp: Vector2) -> Rect2:
+	var box := rect_for(vp)
+	if HudLayout.is_compact(vp):
+		return Rect2(box.position.x + 10.0, box.position.y + 88.0, box.size.x - 20.0,
+			maxf(box.size.y - 92.0, 20.0))
+	var x := vp.x - 12.0 - W
+	return Rect2(x + W - 14.0 - 64.0, _column_stats_y() + 1.0, 64.0, 14.0)
+
+
+func _column_stats_y() -> float:
+	var ay := 176.0 + 78.0
+	if mode == "FULL":
+		ay += 9.0 * 11.0 + 6.0
+	else:
+		ay += 6.0 * 15.0 + 8.0
+	return ay
+
+
+func _stats_chevron(c: CanvasItem, at: Vector2, open: bool, col: Color) -> void:
+	var tri: PackedVector2Array
+	if open:
+		tri = PackedVector2Array([
+			Vector2(at.x - 4.5, at.y - 1.0), Vector2(at.x + 4.5, at.y - 1.0),
+			Vector2(at.x, at.y + 4.0),
+		])
+	else:
+		tri = PackedVector2Array([
+			Vector2(at.x - 1.0, at.y - 4.0), Vector2(at.x - 1.0, at.y + 4.5),
+			Vector2(at.x + 4.0, at.y),
+		])
+	c.draw_colored_polygon(tri, col)
 
 
 func profile_rect(vp: Vector2) -> Rect2:
@@ -98,6 +137,13 @@ func _draw_profile(c: CanvasItem, r: Rect2, font: Font) -> void:
 	var size_px := 8 if r.size.y < 18.0 else 10
 	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	c.draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5, r.position.y + r.size.y * 0.5 + float(size_px) * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, gold)
+
+func _draw_stats_toggle(c: CanvasItem, r: Rect2, font: Font) -> void:
+	c.draw_rect(r, Color(1, 1, 1, 0.04), true)
+	c.draw_rect(r, gold if stats_open else Color(1, 1, 1, 0.10), false, 1.0)
+	var label := "HIDE" if stats_open else "SHOW"
+	_label(c, Vector2(r.position.x + 6, r.position.y + r.size.y * 0.5 + 3.0), label, 8, gold, font)
+	_stats_chevron(c, Vector2(r.end.x - 10.0, r.position.y + r.size.y * 0.5), stats_open, gold)
 
 func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -> void:
 	var p = player(engine, game)
@@ -166,22 +212,30 @@ func _draw_compact(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, eng
 		c.draw_rect(Rect2(ax, y + 71, cw - 8.0, 4), Color(1, 1, 1, 0.08))
 		c.draw_rect(Rect2(ax, y + 71, (cw - 8.0) * val / 100.0, 4), team["color"].lerp(Color.WHITE, 0.10))
 		_label(c, Vector2(ax, y + 87), str(int(val)), 10, ink, f_bold)
-	if h < 126.0:
+	if h < 108.0:
 		return
+	if not stats_open:
+		var strip := Rect2(x + 22, y + h - 22, w - 44, 16)
+		c.draw_style_box(_chip, strip)
+		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", 8, dim, f_bold)
+		_stats_chevron(c, Vector2(x + w - 32, y + h - 14), false, gold)
+		return
+	c.draw_line(Vector2(x + 22, y + 90), Vector2(x + w - 22, y + 90), Color(1, 1, 1, 0.07), 1)
+	_stats_chevron(c, Vector2(x + w - 26, y + 98), true, gold)
 	var st: Dictionary = p.stats
 	var cells := [
 		["PASSES", "%d/%d" % [st["passes_ok"], st["passes"]]],
 		["SHOTS", str(st["shots"])],
 		["TACKLES", str(st["tackles"])],
 		["INTS", str(st["interceptions"])],
+		["DISP", str(st.get("dispossessions", 0))],
 		["RATING", "%.1f" % rating(p)],
 	]
 	var nw: float = (w - 34.0) / float(cells.size())
 	for i in range(cells.size()):
 		var nx: float = x + 22.0 + nw * float(i)
-		_label(c, Vector2(nx, y + 101), str(cells[i][0]), 8, dim, f_bold)
-		_label(c, Vector2(nx, y + 116), str(cells[i][1]), 14, ink, f_bold)
-	_label(c, Vector2(x + 22, y + h - 6), "TAP THE PITCH TO CLEAR", 8, dim, f_med)
+		_label(c, Vector2(nx, y + 97), str(cells[i][0]), 7, dim, f_bold)
+		_label(c, Vector2(nx, y + 109), str(cells[i][1]), 11, ink, f_bold)
 
 
 func _draw_column(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, engine) -> void:
@@ -214,23 +268,28 @@ func _draw_column(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, engi
 			ay += 15.0
 		ay += 8.0
 	_draw_attrs_door(c, attrs_rect(vp), f_bold)
-	c.draw_line(Vector2(x + 16, ay), Vector2(x + w - 16, ay), Color(1, 1, 1, 0.07), 1)
-	ay += 14.0
-	var st: Dictionary = p.stats
-	var cells := [
-		["PASSES", "%d/%d" % [st["passes_ok"], st["passes"]]], ["SHOTS", str(st["shots"])],
-		["TACKLES", str(st["tackles"])], ["INTS", str(st["interceptions"])],
-		["TOUCHES", str(st["touches"])],
-		["DIST", "%.1f km" % (st["distance"] / 1000.0)], ["RATING", "%.1f" % rating(p)],
-	]
-	var cw: float = (w - 28.0) / 3.0
-	var rows: int = int(ceil(float(cells.size()) / 3.0))
-	for i in range(cells.size()):
-		var cx: float = x + 14.0 + float(i % 3) * cw
-		var cy: float = ay + float(i / 3) * 34.0
-		_label(c, Vector2(cx, cy), str(cells[i][0]), 8, dim, f_bold)
-		_label(c, Vector2(cx, cy + 16), str(cells[i][1]), 15, ink, f_bold)
-	ay += 34.0 * float(rows) + 8.0
+	var sy := _column_stats_y()
+	c.draw_line(Vector2(x + 16, sy), Vector2(x + w - 16, sy), Color(1, 1, 1, 0.07), 1)
+	_label(c, Vector2(x + 14, sy + 12), "MATCH STATS", 9, dim, f_bold)
+	_draw_stats_toggle(c, stats_door(vp), f_bold)
+	ay = sy + 22.0
+	var rows := 0
+	if stats_open:
+		var st: Dictionary = p.stats
+		var cells := [
+			["PASSES", "%d/%d" % [st["passes_ok"], st["passes"]]], ["SHOTS", str(st["shots"])],
+			["TACKLES", str(st["tackles"])], ["INTS", str(st["interceptions"])],
+			["DISP", str(st.get("dispossessions", 0))], ["TOUCHES", str(st["touches"])],
+			["DIST", "%.1f km" % (st["distance"] / 1000.0)], ["RATING", "%.1f" % rating(p)],
+		]
+		var cw: float = (w - 28.0) / 3.0
+		rows = int(ceil(float(cells.size()) / 3.0))
+		for i in range(cells.size()):
+			var cx: float = x + 14.0 + float(i % 3) * cw
+			var cy: float = ay + float(i / 3) * 34.0
+			_label(c, Vector2(cx, cy), str(cells[i][0]), 8, dim, f_bold)
+			_label(c, Vector2(cx, cy + 16), str(cells[i][1]), 15, ink, f_bold)
+		ay += 34.0 * float(rows) + 8.0
 	_label(c, Vector2(x + 14, ay), "MATCH INVOLVEMENTS", 9, dim, f_bold)
 	ay += 8.0
 	var list: Array = p.involvements

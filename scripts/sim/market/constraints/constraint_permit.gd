@@ -42,6 +42,8 @@ static func _rows(ctx: Dictionary) -> Array:
 static func _verdicts(rows: Array) -> Array:
 	var out: Array = []
 	for row in rows:
+		if not MarketEligibility.is_domestic(str(row.get("competition_id", ""))):
+			continue
 		var association := MarketEligibility.association_of_club(
 			PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 				[str(row.get("club_id", ""))]))

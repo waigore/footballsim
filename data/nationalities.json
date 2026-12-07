@@ -1,7 +1,176 @@
 {
  "version": 1,
  "permit_min_ovr": {
-  "ENG": 72
+  "ENG": 72,
+  "NED": 68
+ },
+ "treaty": {
+  "eu_eea": [
+   "AUT",
+   "BEL",
+   "BUL",
+   "CRO",
+   "CYP",
+   "CZE",
+   "DEN",
+   "EST",
+   "FIN",
+   "FRA",
+   "GER",
+   "GRE",
+   "HUN",
+   "ISL",
+   "ITA",
+   "LVA",
+   "LIE",
+   "LTU",
+   "LUX",
+   "MLT",
+   "NED",
+   "NOR",
+   "POL",
+   "POR",
+   "IRL",
+   "ROU",
+   "SVK",
+   "SVN",
+   "ESP",
+   "SWE"
+  ],
+  "swiss": [
+   "SUI"
+  ],
+  "cta": [
+   "ENG",
+   "NIR",
+   "SCO",
+   "WAL",
+   "IRL"
+  ],
+  "samoa": [
+   "ALG",
+   "ANG",
+   "ATG",
+   "BEN",
+   "BFA",
+   "BDI",
+   "CMR",
+   "CPV",
+   "CAF",
+   "CHA",
+   "COM",
+   "CGO",
+   "COD",
+   "CRC",
+   "CIV",
+   "EGY",
+   "EQG",
+   "FIJ",
+   "GAB",
+   "GAM",
+   "GHA",
+   "GRN",
+   "GPE",
+   "GUI",
+   "GNB",
+   "GUY",
+   "HAI",
+   "JAM",
+   "KEN",
+   "LBR",
+   "MAD",
+   "MWI",
+   "MLI",
+   "MTQ",
+   "MTN",
+   "MSR",
+   "MAR",
+   "MOZ",
+   "NAM",
+   "NEP",
+   "NZL",
+   "NIG",
+   "NGA",
+   "PAN",
+   "PER",
+   "RSA",
+   "SEN",
+   "SLE",
+   "SXM",
+   "SKN",
+   "LCA",
+   "SDN",
+   "SUR",
+   "TAN",
+   "TOG",
+   "TRI",
+   "TUN",
+   "UGA",
+   "ZAM",
+   "ZIM",
+   "PHI",
+   "IDN",
+   "MAS",
+   "THA"
+  ],
+  "eu_assoc": [
+   "ALG",
+   "MAR",
+   "TUN",
+   "TUR",
+   "UKR",
+   "SRB",
+   "BIH",
+   "MKD",
+   "ALB",
+   "MNE",
+   "KOS",
+   "AND",
+   "SMR",
+   "ARM",
+   "GEO",
+   "AZE",
+   "KAZ",
+   "MDA",
+   "BLR"
+  ]
+ },
+ "exempt": {
+  "FRA": [
+   "FRA",
+   "eu_eea",
+   "swiss",
+   "samoa",
+   "eu_assoc"
+  ],
+  "ENG": [
+   "ENG",
+   "NIR",
+   "SCO",
+   "WAL",
+   "IRL"
+  ],
+  "NED": [
+   "NED",
+   "eu_eea",
+   "swiss"
+  ],
+  "ESP": [
+   "ESP",
+   "eu_eea",
+   "swiss",
+   "samoa"
+  ],
+  "ITA": [
+   "ITA",
+   "eu_eea",
+   "swiss"
+  ],
+  "GER": [
+   "GER",
+   "eu_eea",
+   "swiss"
+  ]
  },
  "rows": [
   {
@@ -187,6 +356,13 @@
    "home": false
   },
   {
+   "code": "CAF",
+   "name": "Central African Republic",
+   "association": "CAF",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "CHA",
    "name": "Chad",
    "association": "CHA",
@@ -208,6 +384,13 @@
    "home": false
   },
   {
+   "code": "COM",
+   "name": "Comoros",
+   "association": "COM",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "CGO",
    "name": "Congo",
    "association": "CGO",
@@ -218,6 +401,13 @@
    "code": "COD",
    "name": "Congo DR",
    "association": "COD",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CRC",
+   "name": "Costa Rica",
+   "association": "CRC",
    "eu": false,
    "home": false
   },
@@ -810,9 +1000,23 @@
    "home": false
   },
   {
+   "code": "RUS",
+   "name": "Russia",
+   "association": "RUS",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "SMR",
    "name": "San Marino",
    "association": "SMR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KSA",
+   "name": "Saudi Arabia",
+   "association": "KSA",
    "eu": false,
    "home": false
   },

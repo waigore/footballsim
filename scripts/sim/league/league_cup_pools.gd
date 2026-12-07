@@ -4,7 +4,7 @@ extends RefCounted
 
 const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
-	"Netherlands": "ER"}
+	"Netherlands": "ER", "France": "FL"}
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,

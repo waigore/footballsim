@@ -76,7 +76,7 @@ func test_the_phone_sheet_is_compact_and_scrolls() -> void:
 	game.wiki_host.open_page(WikiModel.LEAGUE, "")
 	await get_tree().process_frame
 	var screen := _screen()
-	assert_true(screen.is_compact(), "the sheet did not read as compact")
+	assert_true(WikiHeader.compact(screen), "the sheet did not read as compact")
 	assert_gt(screen.body.max_scroll(), 0.0, "the league table should scroll on a phone")
 	_motion(Vector2(120, 260))
 	_press(Vector2(120, 260), MOUSE_BUTTON_WHEEL_DOWN)

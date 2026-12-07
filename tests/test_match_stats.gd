@@ -178,6 +178,66 @@ func test_a_clearance_is_not_a_pass_waiting_to_be_intercepted() -> void:
 	assert_eq(int(rival.stats["interceptions"]), 0, "a clearance was read as an intercepted pass")
 
 
+func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
+	var eng := _eng(64)
+	var defender = _outfield(eng, 1)
+	var carrier = _outfield(eng, 0)
+	defender.pos = Vector2(52.0, 34.0)
+	defender.facing = Vector2.RIGHT
+	carrier.pos = Vector2(52.6, 34.0)
+	defender.attr["def"] = 100
+	carrier.attr["dri"] = 1
+	var won := 0
+	for i in range(40):
+		carrier.has_ball = true
+		eng.ball.owner_id = carrier.id
+		defender.cooldown = 0.0
+		var tackles_before: int = int(defender.stats["tackles"])
+		var stripped_before: int = int(carrier.stats["dispossessions"])
+		eng._attempt_tackle(defender, carrier)
+		var tackles_after: int = int(defender.stats["tackles"])
+		var stripped_after: int = int(carrier.stats["dispossessions"])
+		if tackles_after > tackles_before:
+			won += 1
+			assert_eq(tackles_after, tackles_before + 1, "a won tackle counted twice")
+			assert_eq(stripped_after, stripped_before + 1,
+				"a won tackle did not count one dispossession on the carrier (loop %d)" % i)
+			assert_false(bool(carrier.has_ball), "a won tackle left the carrier with the ball")
+		else:
+			assert_eq(stripped_after, stripped_before,
+				"a failed tackle or foul counted a dispossession (loop %d)" % i)
+	assert_gt(won, 0, "forty challenges never won the ball")
+	assert_eq(int(defender.stats["tackles"]), won, "the defender's tackles and the won count disagree")
+
+
+func test_an_interception_is_not_a_dispossession() -> void:
+	var eng := _eng(65)
+	var passer = _outfield(eng, 0)
+	var rival = _outfield(eng, 1)
+	passer.pos = Vector2(52.0, 34.0)
+	eng.ball.owner_id = passer.id
+	passer.has_ball = true
+	eng.pass_ball(passer, Vector2(60.0, 34.0))
+	eng._claim_ball(rival)
+	assert_eq(int(rival.stats["interceptions"]), 1, "the interceptor was not credited")
+	assert_eq(int(passer.stats["dispossessions"]), 0,
+		"an intercepted pass was counted as a dispossession")
+	assert_eq(int(rival.stats["dispossessions"]), 0,
+		"the interceptor's own counter moved")
+
+
+func test_the_dispossession_counter_survives_a_snapshot() -> void:
+	var eng := _eng(66)
+	var carrier = _outfield(eng, 0)
+	carrier.stats["dispossessions"] = 3
+	var copy := MatchEngine.new(66)
+	copy.from_dict(eng.to_dict())
+	var restored = copy.by_id.get(carrier.id, null)
+	assert_not_null(restored, "the carrier was lost in the snapshot")
+	assert_eq(int(restored.stats.get("dispossessions", -1)), 3,
+		"the snapshot dropped the carrier's dispossessions")
+
+
 func test_momentum_credits_the_side_applying_pressure() -> void:
 	var pressure: Array = [0.0, 0.0]
 	for i in range(4):

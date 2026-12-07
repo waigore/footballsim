@@ -6,7 +6,7 @@ const GOAL_LINE_INSET := 1.2
 
 func _move_players(dt: float) -> void:
 	_rebuild_separation_grid()
-	for p: Player in players:
+	for p: MatchPlayer in players:
 		if p.sent_off:
 			continue
 		_tick_animation(p, dt)
@@ -16,7 +16,7 @@ func _move_players(dt: float) -> void:
 		if p.has_ball and ball.owner_id != p.id:
 			p.has_ball = false
 
-func _keep_on_the_pitch(p: Player) -> void:
+func _keep_on_the_pitch(p: MatchPlayer) -> void:
 	var side_inset: float = 1.4 if p.is_gk else EDGE_INSET
 	if out_of_play and not p.is_gk:
 		side_inset = -OUT_PLAYER_STEP
@@ -24,11 +24,11 @@ func _keep_on_the_pitch(p: Player) -> void:
 	p.pos.x = clampf(p.pos.x, end_inset, L - end_inset)
 	p.pos.y = clampf(p.pos.y, side_inset, W - side_inset)
 
-func _tick_animation(p: Player, dt: float) -> void:
+func _tick_animation(p: MatchPlayer, dt: float) -> void:
 	_tick_timers(p, dt)
 	_tick_celebration(p, dt)
 
-func _tick_timers(p: Player, dt: float) -> void:
+func _tick_timers(p: MatchPlayer, dt: float) -> void:
 	if p.cooldown > 0.0:
 		p.cooldown = maxf(0.0, p.cooldown - dt)
 	if p.action_t > 0.0:
@@ -43,7 +43,7 @@ func _tick_timers(p: Player, dt: float) -> void:
 		if p.dive_t <= 0.0:
 			p.dive = Vector2.ZERO
 
-func _tick_celebration(p: Player, dt: float) -> void:
+func _tick_celebration(p: MatchPlayer, dt: float) -> void:
 	if p.celebrate > 0.0:
 		p.celebrate = maxf(0.0, p.celebrate - dt)
 		if p.celebrate <= 0.0:
@@ -54,7 +54,7 @@ func _tick_celebration(p: Player, dt: float) -> void:
 		p.target = p.pos
 		p.vel *= 0.82
 
-func _steer_player(p: Player, dt: float) -> void:
+func _steer_player(p: MatchPlayer, dt: float) -> void:
 	if out_of_play:
 		p.target = Vector2(clampf(p.target.x, 1.0, L - 1.0),
 			clampf(p.target.y, 0.5, W - 0.5))
@@ -79,7 +79,7 @@ func _clamped_accel(dv: Vector2, max_dv: float) -> Vector2:
 		return dv.normalized() * max_dv
 	return dv
 
-func _run_speed_cap(p: Player, fat: float) -> float:
+func _run_speed_cap(p: MatchPlayer, fat: float) -> float:
 	var cap := p.spd_max * fat * p.speed_scale * condition_speed
 	if p.celebrate > 0.0:
 		cap = minf(cap, 4.2)
@@ -89,7 +89,7 @@ func _run_speed_cap(p: Player, fat: float) -> float:
 		cap = minf(cap, 5.6 + float(p.gk["spd"]) * 0.022)
 	return cap
 
-func _run_accel(p: Player, fat: float) -> float:
+func _run_accel(p: MatchPlayer, fat: float) -> float:
 	var acc := p.acc * fat
 	if p.celebrate > 0.0:
 		acc *= 0.75
@@ -97,7 +97,7 @@ func _run_accel(p: Player, fat: float) -> float:
 		acc *= 0.86
 	return acc
 
-func _desired_velocity(p: Player, spd_cap: float) -> Vector2:
+func _desired_velocity(p: MatchPlayer, spd_cap: float) -> Vector2:
 	var to := p.target - p.pos
 	var d := to.length()
 	var desired_speed: float = spd_cap
@@ -108,11 +108,11 @@ func _desired_velocity(p: Player, spd_cap: float) -> Vector2:
 		desired_vel = to / d * desired_speed
 	return desired_vel + _separation(p, p._sep_idx) * 1.4
 
-func _drain_stamina(p: Player, dt: float) -> void:
+func _drain_stamina(p: MatchPlayer, dt: float) -> void:
 	var intensity := clampf(p.vel.length() / maxf(1.0, p.spd_max), 0.0, 1.0)
-	var per_sec := Attrs.STAMINA_BASE + intensity * intensity * Attrs.STAMINA_EXERTION
+	var per_sec := AttrStamina.BASE + intensity * intensity * AttrStamina.EXERTION
 	var venue_drain: float = 1.0
 	if not neutral_venue:
 		venue_drain = 0.96 if p.team == home_team else 1.02
 	var drain: float = per_sec * dt * p.drain_phy * venue_drain
-	p.stamina = maxf(Attrs.STAMINA_FLOOR, p.stamina - drain)
+	p.stamina = maxf(AttrStamina.FLOOR, p.stamina - drain)

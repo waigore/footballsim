@@ -10,11 +10,19 @@ settled by the Auto path rather than held. The run is exclusive: it settles and
 ticks every day before the target, lands on the target and leaves that day's
 fixtures unplayed.
 
+The player may stop the run. A stop is cooperative: it finishes the day that is
+already settling (its remaining fixtures, deferred clashes and clock move) and
+halts on the next date, so no day is ever half-played. A stop before any day
+begins lands on the clock date with no extra fixture played; a stop during a day
+lands on the next date. A stopped run therefore ends on a settled day between its
+start date and the target inclusive, and never plays a fixture on or after its
+landed clock.
+
 | ID | Meaning | Tiers |
 |----|---------|-------|
 | C-ADV-01 | An advance step moves the clock exactly one calendar day. | A, B, C |
-| C-ADV-02 | An advance-to-date run lands the clock on the chosen target unless the season completes first. | A, B, C |
-| C-ADV-03 | An advance-to-date run never plays a fixture dated on or after its target. | A, B, C |
+| C-ADV-02 | An uncancelled advance-to-date run lands on the chosen target unless the season completes first; a stopped run lands on a settled day between its start and the target inclusive. | A, B, C |
+| C-ADV-03 | An advance-to-date run lands no later than its target and never plays a fixture dated on or after its landed clock. | A, B, C |
 | C-ADV-04 | After an advance-to-date run, no unplayed fixture is dated before the clock. | A, B |
 | C-ADV-05 | The season is complete only when nothing is pending, and a drained run reports complete without a rollover. | A, B |
 | C-ADV-06 | No live advance mode remains in the rules row or the save meta. | A |

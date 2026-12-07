@@ -45,7 +45,7 @@ func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 			away_goals += 1
 
 
-	var m: Dictionary = HudLayout.break_metrics(p.vp, home_goals, away_goals)
+	var m: Dictionary = HudBreakPage.metrics(p.vp, home_goals, away_goals)
 	var r: Rect2 = m["rect"]
 	p.panel(c, Color(0.02, 0.03, 0.04, 0.94), r, 14, Color(1, 1, 1, 0.12))
 	var cx: float = r.position.x + r.size.x * 0.5
@@ -54,7 +54,7 @@ func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 	var shown: Array = engine.shootout_score if engine.phase == "shootout" else engine.score
 	p.text_c(c, cx, r.position.y + float(m["score_y"]), "%d  –  %d" % [shown[0], shown[1]], int(m["score_size"]), UiChrome.C_TEXT, f_bold)
 	var compact := bool(m["compact"])
-	if not compact and r.size.y >= HudLayout.BREAK_BASE_H:
+	if not compact and r.size.y >= HudBreakPage.BASE_H:
 		p.text_c(c, cx, r.position.y + float(m["abbr_y"]), "%s  ·  %s" % [engine.teams[0]["data"]["abbr"], engine.teams[1]["data"]["abbr"]], int(m["abbr_size"]), UiChrome.C_DIM, f_med)
 
 	if engine.phase != "shootout":

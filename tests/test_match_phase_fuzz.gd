@@ -58,10 +58,30 @@ func _sequence(seed: int) -> Array:
 				rng.randi_range(0, 4)]
 			var last_touch := rng.randi_range(0, 1)
 			var team := 1 - last_touch
-			var restart := {"type": kind, "team": team, "pos": _spot(kind, team),
-				"last_touch": last_touch}
+			var spot := _spot(kind, team)
+			var restart := {"type": kind, "team": team, "pos": spot,
+				"last_touch": last_touch, "fresh": true,
+				"base_delay": MatchRestarts.wait_for(kind),
+				"timer": MatchRestarts.wait_for(kind)}
+			restart["taker"] = {"id": 7, "team": team, "gk": kind == "goal_kick",
+				"sent_off": false, "number": 5, "dist": 1.0}
+			restart["outfield"] = [{"id": 7, "number": 5, "dist": 1.0},
+				{"id": 8, "number": 9, "dist": 3.0}]
 			if kind == "throw_in":
 				restart["opponents"] = [rng.randf_range(2.0, 12.0), rng.randf_range(2.0, 20.0)]
+			if kind == "corner" or kind == "free_kick":
+				restart["gaps"] = [{"gap": rng.randf_range(9.2, 20.0), "x": 50.0,
+					"y": 10.0, "own_x": 0.0}]
+			if kind == "corner":
+				var sign_y := -1.0 if spot.y <= 34.0 else 1.0
+				restart["kick"] = {"kind": "cross", "routine": "far_post",
+					"aim": Vector2(99.5, 34.0 - sign_y * 5.5)}
+			if kind == "free_kick":
+				restart["kick"] = {"kind": "pass", "routine": "worked",
+					"indirect": false, "distance": 40.0, "aim": spot}
+			if kind == "kickoff":
+				restart["hold"] = {"clock": 0.0, "margin": 0, "wasting": 0.0,
+					"read": 0.5, "limit": 2700.0, "taker": true, "value": 0.0}
 			steps.append({"phase": "restart", "half": half, "score": score.duplicate(),
 				"restart": restart})
 			steps.append({"phase": "play", "half": half, "score": score.duplicate()})
@@ -135,6 +155,28 @@ func _plant_cases() -> Array:
 	var throw_in_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
 			"last_touch": 1, "opponents": [1.2, 6.0]}}]
+	var wrong_taker := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "corner", "team": 0, "pos": Vector2(105.0, 0.0),
+			"last_touch": 1, "fresh": true,
+			"taker": {"id": 9, "team": 0, "gk": false, "sent_off": false, "number": 3,
+				"dist": 20.0},
+			"outfield": [{"id": 8, "number": 2, "dist": 1.0},
+				{"id": 9, "number": 3, "dist": 20.0}]}}]
+	var ring_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "corner", "team": 0, "pos": Vector2(105.0, 0.0),
+			"last_touch": 1,
+			"gaps": [{"gap": 5.0, "x": 100.0, "y": 3.0, "own_x": 0.0}]}}]
+	var near_post_wrong := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "corner", "team": 0, "pos": Vector2(105.0, 0.0),
+			"last_touch": 1, "kick": {"kind": "cross", "routine": "near_post",
+				"aim": Vector2(99.5, 39.5)}}}]
+	var short_foul_wait := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "free_kick", "team": 0, "pos": Vector2(60.0, 34.0),
+			"base_delay": 1.0, "timer": 1.0}}]
+	var lead_hold_short := [{"phase": "restart", "half": 2, "score": [1, 0],
+		"restart": {"type": "free_kick", "team": 0, "pos": Vector2(60.0, 34.0),
+			"hold": {"clock": 4400.0, "margin": 1, "wasting": 0.9, "read": 0.5,
+				"limit": 5400.0, "taker": true, "value": 0.5}}}]
 	return [
 		{"name": "illegal_phase_transition", "id": MatchPhaseConstraints.ID_TRANSITION,
 			"steps": illegal},
@@ -164,6 +206,32 @@ func _plant_cases() -> Array:
 			"steps": penalty_own},
 		{"name": "throw_in_crowd", "id": MatchPhaseConstraints.ID_STANDOFF,
 			"steps": throw_in_crowd},
+		{"name": "nearest_outfielder_took_the_corner", "id": MatchPhaseConstraints.ID_TAKER,
+			"steps": wrong_taker},
+		{"name": "ring_opponent_inside_the_corner", "id": MatchPhaseConstraints.ID_RING,
+			"steps": ring_crowd},
+		{"name": "near_post_aimed_the_other_way", "id": MatchPhaseConstraints.ID_KICK,
+			"steps": near_post_wrong},
+		{"name": "foul_free_kick_waited_1s", "id": MatchPhaseConstraints.ID_WAIT,
+			"steps": short_foul_wait},
+		{"name": "leading_side_ignored_time_wasting", "id": MatchPhaseConstraints.ID_HOLD,
+			"steps": lead_hold_short},
+		{"name": "keeper_caught_outside_his_box", "id": MatchKeeperChecks.ID_AREA,
+			"oracle": "keeper"},
+		{"name": "keeper_caught_a_back_pass", "id": MatchKeeperChecks.ID_BAN,
+			"oracle": "keeper"},
+		{"name": "keeper_caught_a_throw_in", "id": MatchKeeperChecks.ID_BAN,
+			"oracle": "keeper"},
+		{"name": "keeper_re_handled_his_release", "id": MatchKeeperChecks.ID_REHANDLE,
+			"oracle": "keeper"},
+		{"name": "keeper_held_past_eight_seconds", "id": MatchKeeperChecks.ID_EIGHT,
+			"oracle": "keeper"},
+		{"name": "keeper_ai_elected_a_banned_claim", "id": MatchKeeperChecks.ID_AVOID,
+			"oracle": "keeper"},
+		{"name": "keeper_held_ball_stripped", "id": MatchKeeperChecks.ID_HOLD,
+			"oracle": "keeper"},
+		{"name": "keeper_short_kick_without_gates", "id": MatchKeeperChecks.ID_SHORT,
+			"oracle": "keeper"},
 		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
 			"oracle": "out"},
 		{"name": "out_past_the_runoff", "id": MatchPhaseConstraints.ID_COAST,
@@ -280,7 +348,7 @@ func _out_plant_ids(name: String) -> Array:
 			found = MatchPhaseConstraints.audit("out", eng).get("breaches", [])
 		"out_snapped_mid_coast":
 			var facts := _throw_in_facts(0.5, 5.0)
-			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), -1.0, false, facts)
+			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false, facts)
 			found = MatchPhaseConstraints.breaches()
 		"out_goal_line_kind":
 			var wrong := _throw_in_facts(3.0, 0.0)
@@ -291,7 +359,7 @@ func _out_plant_ids(name: String) -> Array:
 			wrong["kind"] = "goal_kick"
 			wrong["defender"] = 1
 			eng.ball.last_touch_team = 0
-			eng._start_restart("corner", 0, Vector2(105.0, 0.0), -1.0, false, wrong)
+			eng._start_restart("corner", 0, Vector2(105.0, 0.0), false, wrong)
 			found = MatchPhaseConstraints.breaches()
 		"out_spot_line":
 			var moved := _throw_in_facts(3.0, 0.0)
@@ -304,13 +372,54 @@ func _out_plant_ids(name: String) -> Array:
 			moved["defender"] = 1
 			moved["last_touch"] = 1
 			eng.ball.last_touch_team = 1
-			eng._start_restart("corner", 0, Vector2(105.0, 60.0), -1.0, false, moved)
+			eng._start_restart("corner", 0, Vector2(105.0, 60.0), false, moved)
 			found = MatchPhaseConstraints.breaches()
 	MatchPhaseConstraints.enabled = false
 	return _out_ids(found)
 
 
-func test_every_planted_breach_is_caught() -> void:
+func _keeper_plant_ids(name: String) -> Array:
+	MatchKeeperChecks.enabled = true
+	MatchKeeperChecks.clear()
+	var found: Array = []
+	match name:
+		"keeper_caught_outside_his_box":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": false,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 1, "keeper_team": 0, "last_kind": "kick", "last_id": 7,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_caught_a_back_pass":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "kick", "last_id": 3,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_caught_a_throw_in":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "throw_in", "last_id": 3,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_re_handled_his_release":
+			found = MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
+				"saved": true, "restart": "", "indirect": false,
+				"last_team": 0, "keeper_team": 0, "last_kind": "parry", "last_id": 0,
+				"keeper_id": 0}).get("breaches", [])
+		"keeper_held_past_eight_seconds":
+			found = MatchKeeperChecks.audit("eight", {"hands_used": true,
+				"hand_seconds": 9.0, "restart": "throw_in", "corner_side_ok": false}).get("breaches", [])
+		"keeper_ai_elected_a_banned_claim":
+			found = MatchKeeperChecks.audit("decide", {"attempted_illegal": true}).get("breaches", [])
+		"keeper_held_ball_stripped":
+			found = MatchKeeperChecks.audit("hold", {"holding": true, "stripped": true}).get("breaches", [])
+		"keeper_short_kick_without_gates":
+			found = MatchKeeperChecks.audit("release", {"short": true, "possession": 0.5,
+				"pressure": 0.9, "roll": false, "mate_near": true}).get("breaches", [])
+	MatchKeeperChecks.enabled = false
+	var out: Array = []
+	for item in found:
+		var id := str(Dictionary(item).get("id", ""))
+		if not out.has(id):
+			out.append(id)
+	return out
 	var clean := _sequence(7)
 	assert_true(bool(MatchPhaseConstraints.replay(clean).get("ok", false)), "a clean sequence failed")
 	for item in _plant_cases():
@@ -320,6 +429,8 @@ func test_every_planted_breach_is_caught() -> void:
 			tripped = _offside_plant_ids(str(plant_case["name"]))
 		elif str(plant_case.get("oracle", "")) == "out":
 			tripped = _out_plant_ids(str(plant_case["name"]))
+		elif str(plant_case.get("oracle", "")) == "keeper":
+			tripped = _keeper_plant_ids(str(plant_case["name"]))
 		else:
 			tripped = _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
 		assert_true(tripped.has(plant_case["id"]),

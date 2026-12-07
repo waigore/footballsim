@@ -40,9 +40,7 @@ static func association_of_nationality(nationality: String) -> String:
 static func is_non_eu(nationality: String, association: String) -> bool:
 	if nationality.strip_edges() == "":
 		return false
-	if MarketNationalities.association_of(nationality) == association:
-		return false
-	return not MarketNationalities.is_eu(nationality)
+	return not MarketNationalities.exempt(nationality, association)
 
 
 static func is_association_trained(nationality: String, association: String) -> bool:
@@ -59,8 +57,13 @@ static func is_u21(player: Dictionary) -> bool:
 	return age > 0 and age < u21_age()
 
 
-static func non_eu_cap(association: String) -> int:
-	var caps: Variant = MarketRules.section("registration").get("non_eu_cap", {})
+static func non_eu_cap(association: String, competition_id: String = "") -> int:
+	var section := MarketRules.section("registration")
+	if competition_id != "":
+		var by_comp: Variant = section.get("non_eu_cap_by_competition", {})
+		if by_comp is Dictionary and (by_comp as Dictionary).has(competition_id):
+			return int((by_comp as Dictionary)[competition_id])
+	var caps: Variant = section.get("non_eu_cap", {})
 	if caps is Dictionary:
 		return int((caps as Dictionary).get(association, -1))
 	return -1
@@ -124,7 +127,7 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	if is_domestic(competition_id):
 		if int(counts.get("homegrown", 0)) < homegrown_min():
 			reasons.append("homegrown_min")
-		var cap := non_eu_cap(association)
+		var cap := non_eu_cap(association, competition_id)
 		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
 			reasons.append(non_eu_code(cap))
 	return reasons
@@ -168,7 +171,7 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 	if is_domestic(competition_id):
 		if size - int(counts.get("homegrown", 0)) > slots() - homegrown_min():
 			reasons.append("homegrown_min")
-		var cap := non_eu_cap(association)
+		var cap := non_eu_cap(association, competition_id)
 		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
 			reasons.append(non_eu_code(cap))
 	return reasons

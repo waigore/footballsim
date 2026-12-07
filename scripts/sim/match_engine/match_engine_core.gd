@@ -35,110 +35,6 @@ const HANDBALL_P := 0.055
 const SUB_WINDOWS := 3
 const SUB_LIMIT := 5
 
-class Player:
-	var id := 0
-
-
-	var key := ""
-	var team := 0
-	var name := ""
-	var number := 0
-	var role := ""
-	var pos_label := ""
-	var shirt := 0
-	var attr := {}
-	var subs := {}
-	var gk := {}
-	var base := Vector2.ZERO
-	var pos := Vector2.ZERO
-	var vel := Vector2.ZERO
-	var facing := Vector2.RIGHT
-	var target := Vector2.ZERO
-	var speed_scale := 1.0
-	var stamina := 1.0
-	var z := 0.0
-	var state := "idle"
-	var action_t := 0.0
-	var cooldown := 0.0
-	var has_ball := false
-	var yellow := 0
-	var red := false
-	var sent_off := false
-	var injured := false
-	var is_gk := false
-	var dive := Vector2.ZERO
-	var dive_t := 0.0
-	var jump_t := 0.0
-	var celebrate := 0.0
-	var offside_flag := false
-	var mark_id := -1
-	var run_until := 0.0
-	var run_to := Vector2.ZERO
-	var run_kind := ""
-	var run_cooldown := 0.0
-
-
-	var spd_max := 0.0
-	var acc := 0.0
-	var dri_speed := 0.0
-	var ctrl_radius := 0.0
-	var drain_phy := 0.0
-	var stamina_start := 1.0
-	var aerial := 0.0
-	var _sep_idx := 0
-
-	var stats := {
-		"passes": 0, "passes_ok": 0, "shots": 0, "on_target": 0, "goals": 0,
-		"assists": 0, "tackles": 0, "interceptions": 0, "fouls": 0, "saves": 0,
-		"touches": 0, "distance": 0.0, "rating": 6.0, "offsides": 0,
-	}
-	var involvements := []
-	var trail := []
-	var trail_t := 0.0
-	var last_action := ""
-	var active := true
-	var _surname := ""
-
-
-	func surname_text() -> String:
-		if _surname == "":
-			var bits: PackedStringArray = String(name).split(" ")
-			_surname = bits[bits.size() - 1].to_upper()
-		return _surname
-
-class Ball:
-	var pos := Vector2(52.5, 34.0)
-	var vel := Vector2.ZERO
-	var z := 0.0
-	var vz := 0.0
-	var spin := 0.0
-	var owner_id := -1
-	var last_touch_id := -1
-	var last_touch_team := -1
-	var last_touch_by_team := [-1, -1]
-	var last_touch_time_by_team := [-10.0, -10.0]
-	var last_kick_id := -1
-	var assist_id := -1
-	var assist_time := -10.0
-	var shot_team := -1
-	var shot_time := -10.0
-	var shot_xg := 0.0
-	var shot_save_p := -1.0
-	var shot_branch := ""
-	var last_touch_time := -10.0
-	var shot_saved := false
-	var planned_goal := false
-	var loose_t := 0.0
-
-
-class Official:
-	var pos = Vector2(52.5, 24.0)
-	var vel = Vector2.ZERO
-	var facing = Vector2.RIGHT
-	var whistle = 0.0
-	var focus = Vector2.ZERO
-	var focus_t = 0.0
-
 var rng = RandomNumberGenerator.new()
 var home_team := 0
 var home_advantage := 0.05
@@ -163,8 +59,8 @@ var teams: Array = []
 var players: Array = []
 var appeared: Array = []
 var by_id: Dictionary = {}
-var ball = Ball.new()
-var referee = Official.new()
+var ball = MatchBall.new()
+var referee = MatchOfficial.new()
 var referee_name: String = TeamData.REFEREE
 var brain = null
 var manager = null
@@ -255,11 +151,11 @@ func _period_limit() -> float:
 	return 7200.0 + float(added[3])
 
 
-func penalty_taker_score(p: Player) -> float:
+func penalty_taker_score(p: MatchPlayer) -> float:
 	return float(p.attr["sho"]) * 1.4 + float(p.attr["ovr"])
 
 
-func _penalty_touch_by(p: Player) -> bool:
+func _penalty_touch_by(p: MatchPlayer) -> bool:
 	if not penalty_live or p == null:
 		return false
 	if p.id != penalty_live_taker_id:
@@ -276,7 +172,7 @@ func _penalty_touch_by(p: Player) -> bool:
 	return true
 
 
-func _note_touch(p: Player) -> void:
+func _note_touch(p: MatchPlayer) -> void:
 	if p == null:
 		return
 	if penalty_live and p.id != penalty_live_taker_id:
@@ -289,6 +185,17 @@ func _note_touch(p: Player) -> void:
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
+
+
+func _note_play(p: MatchPlayer, kind: String) -> void:
+	if p == null:
+		return
+	ball.last_play_id = p.id
+	ball.last_play_team = p.team
+	ball.last_play_kind = kind
+	ball.last_play_time = clock
+	if p.is_gk:
+		p.hand_since = -1.0
 
 
 func _forget_touches() -> void:
@@ -317,12 +224,12 @@ func _live_faces(pd: Dictionary) -> Dictionary:
 	return LiveAttrs.face_blend(subs)
 
 
-func _fill_attr_cache(p: Player) -> void:
+func _fill_attr_cache(p: MatchPlayer) -> void:
 	p.spd_max = Attrs.max_speed(p)
 	p.acc = Attrs.accel(p)
 	p.dri_speed = Attrs.dribble_speed(p)
 	p.ctrl_radius = Attrs.control_radius(p)
-	p.drain_phy = Attrs.stamina_factor(p)
+	p.drain_phy = AttrStamina.factor(p)
 	p.aerial = Attrs.aerial(p)
 
 

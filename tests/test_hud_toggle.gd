@@ -101,14 +101,14 @@ func test_the_toggle_never_moves_and_stays_clear_of_every_band() -> void:
 		var r: Rect2 = HudLayout.hud_toggle_rect(vp, false)
 		assert_gte(r.size.y, HudLayout.HUD_TOGGLE_H, "the desktop pill is a hairline at %s" % vp)
 		assert_false(r.intersects(HudLayout.commentary_rect(vp)), "the pill covers the ticker at %s" % vp)
-		assert_false(r.intersects(HudLayout.controls_rect(vp)), "the pill covers the control bar at %s" % vp)
+		assert_false(r.intersects(HudControlsPage.rect(vp)), "the pill covers the control bar at %s" % vp)
 		assert_false(r.intersects(HudLayout.scoreboard_rect(vp)), "the pill covers the scoreboard at %s" % vp)
 		assert_true(Rect2(Vector2.ZERO, vp).encloses(r), "the pill left the viewport at %s" % vp)
 	for vp in COMPACT_SIZES:
 		var r: Rect2 = HudLayout.hud_toggle_rect(vp, true)
 		assert_gte(r.size.y, 44.0, "the phone pill is under the 44-unit tap floor at %s" % vp)
 		assert_false(r.intersects(HudLayout.commentary_rect(vp)), "the phone pill covers the ticker at %s" % vp)
-		assert_false(r.intersects(HudLayout.controls_rect(vp, true)), "the phone pill covers the bar at %s" % vp)
+		assert_false(r.intersects(HudControlsPage.rect(vp, true)), "the phone pill covers the bar at %s" % vp)
 		assert_true(Rect2(Vector2.ZERO, vp).encloses(r), "the phone pill left the viewport at %s" % vp)
 
 
@@ -122,13 +122,13 @@ func test_the_chrome_slides_away_and_leaves_the_score_and_the_toggle() -> void:
 	assert_almost_eq(game.hud.slide, 0.0, 0.001, "the bands never finished sliding away")
 	await _draw()
 	assert_eq(_door("league"), Rect2(), "a hidden band kept its league door")
-	assert_eq(game.hud.button_at(HudLayout.controls_rect(vp, game.hud.touch).get_center()), "",
+	assert_eq(game.hud.button_at(HudControlsPage.rect(vp, game.hud.touch).get_center()), "",
 		"a hidden control bar still answered a press")
 	assert_ne(_door("pause"), Rect2(),
 		"a paused match with the chrome hidden kept no RESUME door at all")
 	assert_eq(_door("hud"), HudLayout.hud_toggle_rect(vp, game.hud.touch), "the pill is not the one door left")
 	assert_ne(_door("team_0"), Rect2(), "the scoreboard stopped being a door")
-	assert_eq(game.hud.button_at(HudLayout.controls_rect(vp, game.hud.touch).get_center()), "",
+	assert_eq(game.hud.button_at(HudControlsPage.rect(vp, game.hud.touch).get_center()), "",
 		"a hidden control bar still answered a press")
 
 func test_the_sim_keeps_running_while_the_hud_is_hidden() -> void:
@@ -215,7 +215,7 @@ func test_a_hidden_hud_plays_again_from_the_full_time_card() -> void:
 	game.result_hold = false
 	game.hud.set_hud_visible(false, true)
 	await _draw()
-	var card: Rect2 = HudLayout.break_metrics(vp, 0, 0)["rect"]
+	var card: Rect2 = HudBreakPage.metrics(vp, 0, 0)["rect"]
 	assert_eq(_door("restart"), card, "a hidden chrome left the full-time card undoorable")
 	var before = game.engine
 	_tap(card.get_center())
