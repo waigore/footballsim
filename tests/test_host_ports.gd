@@ -131,25 +131,69 @@ func test_the_match_port_shares_the_host_door() -> void:
 	assert_false(dead.alive(), "a missing match host looked alive")
 	assert_eq(dead.home_id(), "", "a missing match host invented a home id")
 	assert_eq(dead.away_id(), "", "a missing match host invented an away id")
+	assert_null(dead.engine(), "a missing match host invented an engine")
+	assert_null(dead.prematch(), "a missing match host invented a briefing")
+	assert_false(dead.match_started(), "a missing match host claimed a started match")
+	assert_false(dead.fixture_arg_given(), "a missing match host claimed a fixture arg")
+	assert_false(dead.result_recorded(), "a missing match host claimed a recorded result")
 	var host := _Host.new()
 	host.home_id = "ENG-MUN1"
 	host.away_id = "ENG-MCI1"
 	host.seeded = 4
+	host.engine = RefCounted.new()
+	host.prematch = RefCounted.new()
+	host.match_started = true
+	host.fixture_arg_given = true
+	host.result_recorded = true
+	host.result_hold = true
+	host.fast_mode = true
+	host.in_highlight = true
+	host.highlight_until = 3.0
 	var door := MatchPort.new(host)
 	assert_true(door.alive(), "the match port lost its host")
 	assert_eq(door.home_id(), "ENG-MUN1", "the home id did not read through")
 	assert_eq(door.away_id(), "ENG-MCI1", "the away id did not read through")
-	assert_null(door.engine(), "a host without an engine invented one")
-	assert_null(door.prematch(), "a host without a briefing invented one")
+	assert_eq(door.engine(), host.engine, "the engine did not read through")
+	assert_eq(door.prematch(), host.prematch, "the briefing did not read through")
+	assert_true(door.match_started(), "a started match read as idle")
+	assert_true(door.fixture_arg_given(), "a fixture arg read as missing")
+	assert_true(door.result_recorded(), "a recorded result read as open")
 	door.set_teams("A", "B")
 	assert_eq(host.home_id, "A", "set teams did not write the home id")
 	assert_eq(host.away_id, "B", "set teams did not write the away id")
 	assert_gt(host.seeded, 4, "set teams did not bump the seed")
+	door.new_match()
+	assert_eq(host.seed_used, host.seeded, "new match did not pass the seed")
+	door.set_match_started(false)
+	assert_false(host.match_started, "set match started left the flag set")
+	door.open_select(true)
+	assert_true(host.select_from_menu, "open select dropped the menu flag")
+	door.set_result_recorded(false)
+	assert_false(host.result_recorded, "set result recorded left the flag set")
+	door.hold_result(false)
+	assert_false(host.result_hold, "hold result left the flag set")
+	door.quiet()
+	assert_false(host.fast_mode, "quiet left fast mode on")
+	assert_false(host.in_highlight, "quiet left the highlight flag set")
+	assert_eq(host.highlight_until, -1.0, "quiet left the highlight clock set")
+	assert_false(door.on_engine_event().is_null(), "the engine event door did not bind")
+	door.play_goal_clip({"g": 1}, Callable())
+	assert_eq(host.clip_pack.get("g", 0), 1, "play goal clip did not reach the host")
 	var bare := MatchPort.new(RefCounted.new())
 	assert_true(bare.alive(), "a bare match host looked dead")
 	assert_eq(bare.home_id(), "", "a bare match host invented a home id")
 	bare.set_teams("A", "B")
 	assert_false(bare.match_started(), "a bare match host claimed a started match")
+	assert_false(bare.fixture_arg_given(), "a bare match host claimed a fixture arg")
+	assert_false(bare.result_recorded(), "a bare match host claimed a recorded result")
+	bare.set_match_started(true)
+	bare.set_result_recorded(true)
+	bare.hold_result(true)
+	bare.quiet()
+	bare.new_match()
+	bare.open_select()
+	bare.play_goal_clip({}, Callable())
+	assert_true(bare.on_engine_event().is_null(), "a bare match host invented an engine door")
 
 
 class _Host extends RefCounted:
@@ -164,6 +208,30 @@ class _Host extends RefCounted:
 	var home_id := ""
 	var away_id := ""
 	var seeded := 0
+	var engine: Object = null
+	var prematch: Object = null
+	var match_started := false
+	var fixture_arg_given := false
+	var result_recorded := false
+	var result_hold := false
+	var fast_mode := false
+	var in_highlight := false
+	var highlight_until := 0.0
+	var seed_used := -1
+	var select_from_menu := false
+	var clip_pack: Dictionary = {}
+
+	func new_match(seed_value: int) -> void:
+		seed_used = seed_value
+
+	func open_select(from_menu: bool = false) -> void:
+		select_from_menu = from_menu
+
+	func on_engine_event() -> void:
+		pass
+
+	func play_goal_clip(pack: Dictionary, _on_done: Callable) -> void:
+		clip_pack = pack
 
 
 class _Menus extends RefCounted:

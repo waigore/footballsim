@@ -2817,7 +2817,7 @@ domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_host.gd*"
-domain = "search"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/league_screen.gd*"
@@ -6143,7 +6143,7 @@ domain = "shell"
 
 [[rules]]
 match = "scripts/ui/menu_host*.gd*"
-domain = "shell"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/menu_screen.gd*"
@@ -6484,7 +6484,7 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
-domain = "league_ui"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/league_market_view.gd*"
