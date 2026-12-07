@@ -148,6 +148,35 @@ def load_allowlist(path: Path) -> tuple[set[tuple[str, str]], set[str]]:
     return pairs, names
 
 
+def git_renames(base: str | None) -> dict[str, str]:
+    """Map old→new paths for renames between ``base`` and HEAD (allowlist moves)."""
+    if not base:
+        return {}
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "diff", "--name-status", "--diff-filter=R", base],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {}
+    renames: dict[str, str] = {}
+    for line in out.splitlines():
+        parts = line.strip().split("\t")
+        if len(parts) == 3 and parts[0].startswith("R"):
+            renames[parts[1]] = parts[2]
+    return renames
+
+
+def remap_pairs(pairs: set[tuple[str, str]], renames: dict[str, str]) -> set[tuple[str, str]]:
+    if not renames:
+        return pairs
+    remapped: set[tuple[str, str]] = set()
+    for a, b in pairs:
+        a2, b2 = renames.get(a, a), renames.get(b, b)
+        remapped.add((a2, b2) if a2 <= b2 else (b2, a2))
+    return remapped
+
+
 def base_allowlist(base: str | None) -> tuple[set[tuple[str, str]], set[str]] | None:
     if not base:
         return None
@@ -161,7 +190,8 @@ def base_allowlist(base: str | None) -> tuple[set[tuple[str, str]], set[str]] | 
     with tempfile.TemporaryDirectory() as scratch:
         path = Path(scratch) / "allow.txt"
         path.write_text(text, encoding="utf-8")
-        return load_allowlist(path)
+        pairs, names = load_allowlist(path)
+        return remap_pairs(pairs, git_renames(base)), names
 
 
 def function_defs() -> dict[str, set[str]]:
@@ -299,6 +329,13 @@ def self_test() -> int:
                 problems.append("self-test: allowlist growth was not caught")
             if growth_problems(base, base):
                 problems.append("self-test: an unchanged allowlist was flagged")
+            moved = remap_pairs({("tools/a.gd", "tools/b.gd")},
+                                {"tools/a.gd": "tools/shots/a.gd",
+                                 "tools/b.gd": "tools/shots/b.gd"})
+            if moved != {("tools/shots/a.gd", "tools/shots/b.gd")}:
+                problems.append("self-test: rename remap did not rewrite allowlist pairs")
+            if growth_problems((moved, {"helper"}), (moved, {"helper"})):
+                problems.append("self-test: remapped allowlist was flagged as growth")
         finally:
             globals()["ROOT"] = original_root
     if problems:

@@ -106,8 +106,8 @@ def self_test() -> int:
     problems: list[str] = []
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        tools = root / "tools"
-        tools.mkdir()
+        tools = root / "tools" / "constraints"
+        tools.mkdir(parents=True)
         (tools / "check_lineup_constraints.py").write_text("#!/usr/bin/env python3\n", encoding="utf-8")
         data = root / "data"
         data.mkdir()
