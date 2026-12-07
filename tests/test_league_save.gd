@@ -245,6 +245,28 @@ func test_the_ddl_module_owns_every_table_statement() -> void:
 		"an unknown table returned a statement")
 	assert_true(LeagueSaveDdl.player_stat_table().contains("league_player_stat"),
 		"the player stat table lost its statement")
+	assert_true(LeagueSaveDdl.create_sql("market_war").contains("CREATE TABLE"),
+		"the market tables left the DDL module")
+	assert_true(LeagueSaveDdl.create_sql("job_trophy").contains("CREATE TABLE"),
+		"the jobs tables left the DDL module")
+
+
+func test_each_ddl_family_keeps_its_statements() -> void:
+	for family in [LeagueSaveDdlMarket, LeagueSaveDdlJobs]:
+		assert_false(family.TABLES.is_empty(), "a DDL family lists no tables")
+		for sql in family.TABLES:
+			assert_true(str(sql).begins_with("CREATE TABLE IF NOT EXISTS "),
+				"a family entry is not a table statement: %s" % sql)
+		for sql in family.INDEXES:
+			assert_true(str(sql).begins_with("CREATE INDEX IF NOT EXISTS ")
+				or str(sql).begins_with("CREATE UNIQUE INDEX IF NOT EXISTS "),
+				"a family entry is not an index statement: %s" % sql)
+	assert_eq(LeagueSaveDdl.TABLES.size(),
+		LeagueSaveDdl.COMPETITION_TABLES.size() + LeagueSaveDdlMarket.TABLES.size()
+		+ LeagueSaveDdlJobs.TABLES.size(), "the DDL facade lost or repeated a table")
+	assert_eq(LeagueSaveDdl.INDEXES.size(),
+		LeagueSaveDdl.COMPETITION_INDEXES.size() + LeagueSaveDdlMarket.INDEXES.size()
+		+ LeagueSaveDdlJobs.INDEXES.size(), "the DDL facade lost or repeated an index")
 
 
 func test_the_league_table_keeps_home_and_away_aggregates() -> void:
