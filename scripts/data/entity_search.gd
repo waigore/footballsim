@@ -15,40 +15,22 @@ const TYPES := [CLUB, PLAYER, MANAGER, LEAGUE, CUP]
 const TYPE_LABELS := {
 	CLUB: "CLUB", PLAYER: "PLAYER", MANAGER: "MANAGER", LEAGUE: "LEAGUE", CUP: "CUP",
 }
-const PREFIXES := {
-	"club": CLUB, "team": CLUB, "player": PLAYER, "manager": MANAGER,
-	"league": LEAGUE, "cup": CUP,
-}
+const PREFIXES := EntitySearchText.PREFIXES
 
-const BAND_EXACT := 0
-const BAND_PREFIX := 1
-const BAND_SHORT := 2
-const BAND_ANY := 3
-const BAND_NONE := 9
+const BAND_EXACT := EntitySearchText.BAND_EXACT
+const BAND_PREFIX := EntitySearchText.BAND_PREFIX
+const BAND_SHORT := EntitySearchText.BAND_SHORT
+const BAND_ANY := EntitySearchText.BAND_ANY
+const BAND_NONE := EntitySearchText.BAND_NONE
 
 const FREE_AGENT := "FREE AGENT"
 const UNEMPLOYED := "UNEMPLOYED"
 const RETIRED := "RETIRED"
 
-const FOLD_CHARS := {
-	"à": "a", "á": "a", "â": "a", "ã": "a", "ä": "a", "å": "a", "ā": "a", "ă": "a",
-	"ą": "a", "æ": "ae", "ç": "c", "ć": "c", "č": "c", "ĉ": "c", "ċ": "c",
-	"ď": "d", "đ": "d", "ð": "d", "è": "e", "é": "e", "ê": "e", "ë": "e",
-	"ē": "e", "ė": "e", "ę": "e", "ě": "e", "ĝ": "g", "ğ": "g", "ġ": "g",
-	"ħ": "h", "ì": "i", "í": "i", "î": "i", "ï": "i", "ī": "i", "į": "i",
-	"ı": "i", "ĵ": "j", "ł": "l", "ľ": "l", "ñ": "n", "ń": "n", "ň": "n",
-	"ò": "o", "ó": "o", "ô": "o", "õ": "o", "ö": "o", "ø": "o", "ō": "o",
-	"ő": "o", "œ": "oe", "ř": "r", "ś": "s", "š": "s", "ş": "s", "ș": "s",
-	"ß": "ss", "ť": "t", "ţ": "t", "ț": "t", "þ": "th", "ù": "u", "ú": "u",
-	"û": "u", "ü": "u", "ū": "u", "ů": "u", "ű": "u", "ý": "y", "ÿ": "y",
-	"ź": "z", "ż": "z", "ž": "z", "’": "'",
-}
-
 static var _rows: Array = []
 static var _path := ""
 static var _stamp := -1
 static var _dirty := true
-static var _fold_cache := {}
 static var _types: Array = []
 static var _names: Array = []
 static var _shorts: Array = []
@@ -67,103 +49,53 @@ static func stale() -> bool:
 
 
 static func fold(text: String) -> String:
-	var key := text.to_lower()
-	if _fold_cache.has(key):
-		return str(_fold_cache[key])
-	var out := ""
-	for i in range(key.length()):
-		out += str(FOLD_CHARS.get(key.substr(i, 1), key.substr(i, 1)))
-	_fold_cache[key] = out
-	return out
+	return EntitySearchText.fold(text)
 
 
 static func collapse(text: String) -> String:
-	var out: Array = []
-	for part in text.strip_edges().split(" ", false):
-		if str(part) != "":
-			out.append(str(part))
-	return " ".join(PackedStringArray(out))
+	return EntitySearchText.collapse(text)
 
 
 static func parse(query: String) -> Dictionary:
-	var text := collapse(query)
-	var cut := text.find(":")
-	if cut > 0:
-		var head := fold(text.substr(0, cut))
-		if PREFIXES.has(head):
-			return {"type": str(PREFIXES[head]), "text": collapse(text.substr(cut + 1))}
-	return {"type": ALL, "text": text}
+	return EntitySearchText.parse(query)
 
 
 static func band_of(query: String, name: String, short: String, abbr: String) -> int:
-	var q := fold(collapse(query))
-	if q == "":
-		return BAND_NONE
-	var wide: Array = [fold(name), fold(short)]
-	if wide.has(q) or fold(abbr) == q:
-		return BAND_EXACT
-	if str(wide[0]).begins_with(q) or str(wide[1]).begins_with(q):
-		return BAND_PREFIX
-	if fold(abbr).begins_with(q):
-		return BAND_SHORT
-	for field in [wide[0], wide[1], fold(abbr)]:
-		if str(field).find(q) >= 0:
-			return BAND_ANY
-	return BAND_NONE
+	return EntitySearchText.band_of(query, name, short, abbr)
 
 
 static func band_prefold(q: String, name: String, short: String, abbr: String) -> int:
-	if q == "":
-		return BAND_NONE
-	if name == q or short == q or abbr == q:
-		return BAND_EXACT
-	if name.begins_with(q) or short.begins_with(q):
-		return BAND_PREFIX
-	if abbr.begins_with(q):
-		return BAND_SHORT
-	if name.find(q) >= 0 or short.find(q) >= 0 or abbr.find(q) >= 0:
-		return BAND_ANY
-	return BAND_NONE
+	return EntitySearchText.band_prefold(q, name, short, abbr)
 
 
 static func band_hay(q: String, hay: String, name: String, short: String,
 		abbr: String) -> int:
-	if q == "":
-		return BAND_NONE
-	if hay.find(q) < 0:
-		return BAND_NONE
-	return band_prefold(q, name, short, abbr)
+	return EntitySearchText.band_hay(q, hay, name, short, abbr)
 
 
 static func matches(haystacks: Array, query: String) -> bool:
-	var q := fold(collapse(query))
-	if q == "":
-		return false
-	for hay in haystacks:
-		if fold(str(hay)).find(q) >= 0:
-			return true
-	return false
+	return EntitySearchText.matches(haystacks, query)
 
 
 static func run(query: String, type_filter: String = ALL, cap: int = CAP) -> Array:
 	ensure()
 	if cap <= 0:
 		return []
-	if collapse(query) == "":
+	if EntitySearchText.collapse(query) == "":
 		return []
-	var read := parse(query)
+	var read := EntitySearchText.parse(query)
 	var text := str(read["text"])
 	var wanted: String = type_filter if type_filter != ALL else str(read["type"])
 	if text == "" and wanted == ALL:
 		return []
-	var q := fold(text)
+	var q := EntitySearchText.fold(text)
 	var any_mode := text == ""
 	var count_n := _rows.size()
 	var best: Array = []
 	for i in range(count_n):
 		if wanted != ALL and str(_types[i]) != wanted:
 			continue
-		var band: int = BAND_ANY if any_mode else band_hay(q, str(_hay[i]),
+		var band: int = BAND_ANY if any_mode else EntitySearchText.band_hay(q, str(_hay[i]),
 			str(_names[i]), str(_shorts[i]), str(_abbrs[i]))
 		if band == BAND_NONE:
 			continue
@@ -211,7 +143,7 @@ static func ensure() -> void:
 	_path = path
 	_stamp = PLDatabase.write_stamp
 	_dirty = false
-	_rows = _build()
+	_rows = EntitySearchIndex.build()
 	_types.clear()
 	_names.clear()
 	_shorts.clear()
@@ -254,83 +186,4 @@ static func clubs(query: String, exclude: Array = [], cap: int = CAP) -> Array:
 			"caption": str(hit["caption"])})
 		if out.size() >= cap:
 			break
-	return out
-
-
-static func _build() -> Array:
-	var out: Array = []
-	var cups := _cup_ids()
-	var names := {}
-	for row in PLDatabase.rows("SELECT id, name, short_name, country FROM competition ORDER BY id;"):
-		var cid := str(row.get("id", ""))
-		if cid == "":
-			continue
-		names[cid] = str(row.get("short_name", cid))
-		var comp_type: String = CUP if cups.has(cid) else LEAGUE
-		out.append(_row(comp_type, cid, str(row.get("name", cid)),
-			str(row.get("short_name", "")), "", "", str(row.get("country", ""))))
-	var abbrs := {}
-	for row in PLDatabase.rows(
-			"SELECT id, name, short, abbr, nickname, competition_id FROM club ORDER BY id;"):
-		var club_id := str(row.get("id", ""))
-		abbrs[club_id] = str(row.get("abbr", ""))
-		out.append(_row(CLUB, club_id, str(row.get("name", "")), str(row.get("short", "")),
-			str(row.get("abbr", "")), str(row.get("nickname", "")),
-			str(names.get(str(row.get("competition_id", "")), ""))))
-	_player_rows(out, abbrs)
-	_manager_rows(out, abbrs)
-	return out
-
-
-static func _player_rows(out: Array, abbrs: Dictionary) -> void:
-	for row in PLDatabase.rows("SELECT id, name, club_id, pos FROM player ORDER BY id;"):
-		var club_id := str(row.get("club_id", ""))
-		var abbr := str(abbrs.get(club_id, ""))
-		var caption: String = FREE_AGENT if club_id == "" else \
-			"%s · %s" % [abbr, str(row.get("pos", ""))]
-		out.append(_row(PLAYER, str(row.get("id", "")), str(row.get("name", "")), abbr,
-			str(row.get("pos", "")), "", caption))
-
-
-static func _manager_rows(out: Array, abbrs: Dictionary) -> void:
-	if not JobPeople.available():
-		return
-	var seats := {}
-	for row in PLDatabase.rows(
-			"SELECT club_id, state, manager_id, caretaker_id FROM club_seat;"):
-		var seated := str(row.get("manager_id", ""))
-		if seated == "" and str(row.get("state", "")) == "vacant":
-			seated = str(row.get("caretaker_id", ""))
-		if seated != "":
-			seats[seated] = str(row.get("club_id", ""))
-	for row in PLDatabase.rows(
-			"SELECT manager_id, name, status FROM manager ORDER BY manager_id;"):
-		var manager_id := str(row.get("manager_id", ""))
-		var status := str(row.get("status", ""))
-		var caption: String = RETIRED if status == "retired" else UNEMPLOYED
-		if seats.has(manager_id):
-			caption = str(abbrs.get(str(seats[manager_id]), ""))
-		out.append(_row(MANAGER, manager_id, str(row.get("name", "")), status, "", "",
-			caption))
-
-
-static func _row(type: String, id: String, name: String, short: String, abbr: String,
-		nickname: String, caption: String) -> Dictionary:
-	return {"type": type, "id": id, "name": name, "short": short, "abbr": abbr,
-		"nickname": nickname, "label": name, "caption": caption,
-		"f_name": fold(name), "f_short": fold(short), "f_abbr": fold(abbr),
-		"f_hay": fold("%s %s %s" % [name, short, abbr]),
-		"type_rank": TYPES.find(type)}
-
-
-static func _cup_ids() -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY id;"):
-		var rules: Variant = row.get("rules", "{}")
-		var parsed: Variant = rules if rules is Dictionary else JSON.parse_string(str(rules))
-		if not parsed is Dictionary:
-			continue
-		var kind := str((parsed as Dictionary).get("kind", "league"))
-		if kind == "cup" or kind == "supercup":
-			out[str(row.get("id", ""))] = true
 	return out
