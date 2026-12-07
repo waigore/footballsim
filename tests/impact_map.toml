@@ -4842,6 +4842,9 @@ domain = "cup_tied_core"
 suites = [
   "test_market_prize.gd",
   "test_market_finance.gd",
+  # The podium body's own Control tree: the section and honours pages execute
+  # here, so a page edit must run this suite or the patch coverage gate sees 0%.
+  "test_ui_podium_body.gd",
 ]
 
 # The labour permit (#713): the one nationality table, the non-EU test, the
