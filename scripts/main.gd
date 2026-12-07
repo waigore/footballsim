@@ -73,6 +73,8 @@ var match_started := false
 
 var wiki_host: WikiHost = null
 
+var profile: ProfileScenario = null
+
 
 var prematch: PreMatchHost = null
 
@@ -105,6 +107,11 @@ func _ready() -> void:
 	menus.attach(self)
 	_sync_overlay_scale()
 	menus.pose(dev)
+	profile = ProfileScenario.new()
+	profile.game = self
+	profile.parse()
+	if profile.is_enabled():
+		add_child(profile)
 
 func _sync_overlay_scale() -> void:
 	view.sync_overlays(hud_layer, dev)

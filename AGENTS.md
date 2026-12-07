@@ -37,8 +37,8 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 | `assets/` | Art, audio, fonts |
 | `autoload/` | Allowlisted cross-cutting only (`arch-lint`) |
 | `tests/` · `playtests/` | Suite / drives |
-| `tools/` | Dev tooling, grouped by concern folder |
-| `addons/gd-tools-*` | Vendored gd-tools addons (when added) |
+| `tools/` | Dev tooling, by concern folder |
+| `addons/gd-tools-*` | Vendored gd-tools addons |
 
 ## Conventions
 
@@ -47,15 +47,16 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 - **Input**: mouse/keyboard + touch via InputMap actions.
 - **UI**: containers + anchors + theme; no fixed pixel layouts; no hover-only critical UX.
 - **Exports**: platform diffs isolated; shared core. P3 + static P1 (2D/icons/hover) gated by `arch-lint`.
+- **Perf**: [`docs/profiling.md`](docs/profiling.md).
 
 ## Do / don’t
 
 - Do keep scenes focused; guard early; shallow nesting.
 - Do open/merge PRs with `gh`; wait for required checks — [`docs/pull-requests.md`](docs/pull-requests.md).
 - Don’t commit `.godot/`, export caches, or local overrides.
-- Don’t add plugins/addons without need; don’t hard-code resolutions or OS names in gameplay/sim.
-- Don’t bypass, force-merge, or skip required PR checks.
-- Don’t leave `tools/issueN_*` / `probe*` / `tools/test_*` (`tools-hygiene`).
+- Don’t add plugins/addons without need; don’t hard-code resolutions or OS names in gameplay.
+- Don’t bypass or force-merge required PR checks.
+- Don’t leave `tools/issueN_*` / `probe*` / `test_*` (`tools-hygiene`).
 - Don’t build “manage this club” mode or use licensed real-world data unless asked.
 
 ## Project skills

@@ -6652,6 +6652,12 @@ domain = "hud_chrome"
 match = "scripts/view/dev_capture.gd*"
 domain = "hud_chrome"
 
+# The profiling scenario runner boots with the real scene and drives the same
+# chrome the hud_chrome suites already cover.
+[[rules]]
+match = "scripts/view/profile_scenario.gd*"
+domain = "hud_chrome"
+
 [[rules]]
 match = "scripts/view/match_audio.gd*"
 domain = "hud_chrome"
