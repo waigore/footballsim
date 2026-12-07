@@ -22,10 +22,10 @@ began.
 ## Checker
 
 ```bash
-python tools/check_substitutions_constraints.py --check --print-summary
-python tools/check_substitutions_constraints.py --plants --print-summary
-python tools/check_substitutions_constraints.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
-python tools/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
+python tools/constraints/check_substitutions_constraints.py --check --print-summary
+python tools/constraints/check_substitutions_constraints.py --plants --print-summary
+python tools/constraints/check_substitutions_constraints.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
+python tools/constraints/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
 ```
 
 ## For agents

@@ -38,8 +38,8 @@ the same value. The engine's `_calibrate_finishing` multiplies each side's
 ## Checker
 
 ```bash
-python tools/check_conditions_constraints.py --check --print-summary
-python tools/check_conditions_constraints.py --oracle scripts/sim/shared/conditions_constraints.gd
+python tools/constraints/check_conditions_constraints.py --check --print-summary
+python tools/constraints/check_conditions_constraints.py --oracle scripts/sim/shared/conditions_constraints.gd
 ```
 
 ## For agents
@@ -48,6 +48,6 @@ python tools/check_conditions_constraints.py --oracle scripts/sim/shared/conditi
 - Runtime oracle: `scripts/sim/shared/conditions_constraints.gd`; enabled in
   tests, called from the resolver and the engine calibration.
 - Tier A/B: `tests/test_conditions_constraints.gd`.
-- Envelope: `tools/poisson_calibrate.gd` runs weather-weighted; the census mixes
+- Envelope: `tools/sim/poisson_calibrate.gd` runs weather-weighted; the census mixes
   the ladder and compares dispersion against the grid's λ mixture.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

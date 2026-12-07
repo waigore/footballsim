@@ -4,7 +4,7 @@ The season's membership and access invariants: which clubs belong to which
 league, which enter Europe and which cup pools they fill. This page is the prose
 view; the machine view is `data/season_geometry_constraints.json`, and this file
 is the wiki page's mirror, so both move in the same change. The checker
-`python tools/check_season_geometry_constraints.py --check --print-summary`
+`python tools/constraints/check_season_geometry_constraints.py --check --print-summary`
 fails when an ID is on one side and not the other, when an ID repeats, when an
 entry has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -56,7 +56,7 @@ a `drop:` row in the competition below, so only non-drop rows count (`C-GEOM-02`
 ## For agents
 
 - Registry: `data/season_geometry_constraints.json`; mirror: this page.
-- Checker: `python tools/check_season_geometry_constraints.py --check`,
+- Checker: `python tools/constraints/check_season_geometry_constraints.py --check`,
   `--plants`, `--alloy tools/formal/season_geometry/model.als`, `--oracle
   scripts/sim/league/geometry_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
