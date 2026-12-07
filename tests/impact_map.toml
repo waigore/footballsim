@@ -294,6 +294,13 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
+# Chrome, select and menu reads against the live scene node. Kept off ui_state
+# so a port edit does not boot the hub suites.
+[domains.host_ports]
+suites = [
+  "test_host_ports.gd",
+]
+
 # The league screen's one busy gate (#874): the door that claims it, the label
 # flip and the input lock. Kept off the league catch-all so a gate edit rides the
 # suites that press those doors inside the tier-1 5 min budget.
@@ -2810,7 +2817,7 @@ domain = "south_america"
 
 [[rules]]
 match = "scripts/ui/league_host.gd*"
-domain = "search"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/league_screen.gd*"
@@ -6089,6 +6096,22 @@ match = "scripts/ui/state/league_ui_state.gd*"
 domain = "south_america"
 
 [[rules]]
+match = "scripts/ui/state/host_port.gd*"
+domain = "host_ports"
+
+[[rules]]
+match = "scripts/ui/state/menu_port.gd*"
+domain = "host_ports"
+
+[[rules]]
+match = "scripts/ui/state/match_port.gd*"
+domain = "host_ports"
+
+[[rules]]
+match = "tests/test_host_ports.gd*"
+domain = "host_ports"
+
+[[rules]]
 match = "scripts/ui/state/**"
 domain = "ui_state"
 
@@ -6120,7 +6143,7 @@ domain = "shell"
 
 [[rules]]
 match = "scripts/ui/menu_host*.gd*"
-domain = "shell"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/menu_screen.gd*"
@@ -6285,6 +6308,10 @@ domain = "shell"
 [[rules]]
 match = "scripts/ui/hud.gd*"
 domain = "hud_chrome"
+
+[[rules]]
+match = "scripts/ui/hud_port.gd*"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/hud*.gd*"
@@ -6457,7 +6484,7 @@ domain = "goal_clips"
 
 [[rules]]
 match = "scripts/ui/league_result.gd*"
-domain = "league_ui"
+domain = "host_ports"
 
 [[rules]]
 match = "scripts/ui/league_market_view.gd*"

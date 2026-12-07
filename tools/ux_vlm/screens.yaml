@@ -33,6 +33,8 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/state/shell_ui_state.gd
+- scripts/ui/state/host_port.gd
+- scripts/ui/state/menu_port.gd
 screens:
 - id: main-menu
   title: Main menu
