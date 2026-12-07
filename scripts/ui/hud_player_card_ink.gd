@@ -46,10 +46,8 @@ func chevron(c: CanvasItem, at: Vector2, open: bool) -> void:
 func header(c: CanvasItem, x: float, y: float, w: float, compact: bool, p: Object,
 		team: Dictionary, f_bold: Font, f_med: Font) -> void:
 	c.draw_rect(Rect2(x + 1, y + 1, w - 2, 4), team["color"])
-	var strip_x: float = x + 22.0
-	if not compact:
-		strip_x = x + 12.0
-	c.draw_rect(Rect2(strip_x, y + 11, 3, 20), gold)
+	if compact:
+		c.draw_rect(Rect2(x + 22.0, y + 11, 3, 20), gold)
 	var lead: float = 22.0 if compact else 14.0
 	var shift: float = 30.0 if compact else 44.0
 	label(c, Vector2(x + shift, y + 26), p.name.to_upper(), 16, ink, f_bold)

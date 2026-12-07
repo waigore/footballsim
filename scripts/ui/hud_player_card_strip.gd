@@ -86,8 +86,7 @@ func stat_cells(c: CanvasItem, x: float, y: float, cell_w: float, per_row: int,
 
 func _draw_attrs_door(c: CanvasItem, r: Rect2, tokens: HudPlayerCardInk, font: Font) -> void:
 	var size_px := 8 if r.size.y < 18.0 else 9
-	c.draw_rect(r, Color(1, 1, 1, 0.04), true)
-	c.draw_rect(r, Color(1, 1, 1, 0.10), false, 1.0)
+	c.draw_style_box(_chip, r)
 	var text := "FULL SHEET  ›"
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	c.draw_string(font, Vector2(r.position.x + r.size.x - w - 4.0,
