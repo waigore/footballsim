@@ -1,0 +1,70 @@
+# Profiling
+
+Find which game functions burn CPU and cause hitches, on desktop and Android.
+Stock Godot 4.7 needs no custom build; the deeper tiers are optional.
+
+## Symptom → scenario → command
+
+`<scenario>` is one of `all-leagues-create`, `busy-continue`,
+`market-window`, `match-watch`, `goal-clip`, `live` (`--list-scenarios`).
+
+| Symptom | Scenario | Topic |
+|---|---|---|
+| Season create feels slow | `all-leagues-create` | build + install chunk |
+| Continue stalls on a busy day | `busy-continue` | sliced `LeagueBusyJob` |
+| Market window churns | `market-window` | AI ticks + deal churn |
+| Watched match hitches | `match-watch` | engine + highlights |
+| First auto clip is slow | `goal-clip` | 600-tick build chunk |
+| General lag on a phone | `live` | interactive boot |
+
+```bash
+tools/profile_desktop.sh busy-continue            # stock Godot, tier 0
+tools/profile_android.sh busy-continue            # Perfetto, tier 1 (PR 2)
+tools/profile_desktop.sh busy-continue --backend tracy   # deep tier (PR 2)
+```
+
+Every backend writes `<out>/run.json` and `<out>/summary.{json,md}`. The summary
+names GDScript functions by self and inclusive time, hitch frames, scenario
+phase walls and diagnostic hints — the same contract on desktop and Android.
+
+## The four-step loop
+
+1. **Baseline.** `tools/profile_desktop.sh <scenario> --out base/`. Keep
+   `base/summary.json`.
+2. **Attribute.** Read `summary.md`: top self-time functions, the worst frames
+   and the hints. `perf_hud` (`--windowed`) shows live fps and worst frame.
+3. **Verify cause.** Make the smallest change that moves a named function; do
+   not trust a wall-time number that has no hot function behind it.
+4. **Prove it.** `tools/profile_desktop.sh <scenario> --out after/ --compare
+   base/summary.json` prints the before/after wall, hitch and per-function
+   deltas.
+
+## Capture aids (debug builds)
+
+- `--profile-scenario=<name>` enters a repeatable workload using an isolated
+  throwaway save/cache (`user://profile_<pid>_*`); player saves are untouched.
+- `--perf-hud` overlays live fps, worst frame and memory (windowed builds only).
+- The game prints real `DEVICE` and `PERF` lines so `tools/android_playtest.sh`
+  greps and traces line up with phases.
+
+```bash
+godot --path . -- --profile-scenario=busy-continue --perf-hud
+```
+
+## Pitfalls
+
+- `godot_scripting` tracing (Android) adds heavy overhead — use it for short
+  attribution windows only; verify wall time with it off.
+- The remote collector auto-continues the engine's first script error; a clean
+  boot still profiles.
+- `tools/league_busy_time.gd` is the post-fix regression probe
+  (`DAY_MIN` matches the current peak busy day).
+
+## Related / For agents
+
+- Setup recipes (Perfetto templates, Tracy SCons build, `trace_processor_shell`
+  queries): wiki **Profiling** page.
+- Collection: `tools/profile/collect_remote.py` and `tools/profile/summarize.py`
+  (both `--self-test`). Android/Tracy is PR 2; the agent skill is PR 3.
+- Pillars: `REQ-P4-01`..`05` (performance), `REQ-P3-01`/`05` (isolation),
+  `REQ-P5-07` (parity).

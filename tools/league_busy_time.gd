@@ -9,9 +9,12 @@ extends SceneTree
 ## Prints one TIME line per path, the fixture/day parity verdict and the ratio.
 ## Exits 1 when the stepped and synchronous outcomes differ or the stepped wall
 ## exceeds the synchronous wall by more than the 10% acceptance bar.
+##
+## DAY_MIN=40: the all-competition schedule peaks at 52 due fixtures on a
+## Saturday, so the old 100 never matched and the probe failed on current data.
 
 const SEED := 1200
-const DAY_MIN := 100
+const DAY_MIN := 40
 const WALK_MAX := 80
 const RATIO_MAX := 1.10
 const SNAP := "_busy_time.sqlite"
