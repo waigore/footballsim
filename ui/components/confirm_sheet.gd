@@ -32,6 +32,7 @@ var _hint_label: Label = null
 var _ok: DoorButton = null
 var _no: DoorButton = null
 var _hover := ""
+var _focus := "confirm"
 
 
 func _init() -> void:
@@ -150,10 +151,13 @@ func open(next_title: String, next_body: String, ok_text: String, no_text: Strin
 	_body_label.text = body
 	_ok.setup(ok_text, DoorButton.DANGER)
 	_no.setup(no_text, DoorButton.PLAIN)
-	_hint_label.text = "TAP %s TO STAY" % no_text if touch else "ESC"
+	_hint_label.text = "TAP %s TO STAY" % no_text if touch \
+		else "ENTER %s · ESC %s" % [ok_text, no_text]
 	_hover = ""
+	_focus = "confirm"
 	_ok.set_hover(false)
 	_no.set_hover(false)
+	_sync_focus()
 	visible = true
 	settle(viewport)
 
@@ -163,6 +167,8 @@ func close() -> void:
 	_hover = ""
 	_ok.set_hover(false)
 	_no.set_hover(false)
+	_ok.set_focused(false)
+	_no.set_focused(false)
 
 
 func settle(viewport: Vector2 = Vector2.ZERO) -> void:
@@ -222,3 +228,25 @@ func press(id: String) -> void:
 		confirmed.emit()
 	elif id == "cancel":
 		cancelled.emit()
+
+
+func focused() -> String:
+	return _focus
+
+
+func set_focus(id: String) -> void:
+	if id != "confirm" and id != "cancel":
+		return
+	if _focus == id:
+		return
+	_focus = id
+	_sync_focus()
+
+
+func toggle_focus() -> void:
+	set_focus("cancel" if _focus == "confirm" else "confirm")
+
+
+func _sync_focus() -> void:
+	_ok.set_focused(_focus == "confirm")
+	_no.set_focused(_focus == "cancel")
