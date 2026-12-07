@@ -1666,7 +1666,7 @@ suites = [
 # the tier-1 tip past five minutes.
 [domains.market_doors]
 suites = [
-  "test_league_doors.gd",
+  "test_entity_doors.gd",
   "test_league_surface.gd",
   "test_market_ui.gd",
 ]
