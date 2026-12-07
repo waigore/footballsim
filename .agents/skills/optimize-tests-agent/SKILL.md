@@ -24,7 +24,7 @@ Budgets are hard ([`docs/testing.md`](../../../docs/testing.md)):
 | Suite | Budget |
 |-------|--------|
 | Tier 1 / PR: impacted `gd-tools test --coverage` (+ patch 80%) | **≤ 5 min** |
-| `godot --headless --path . --script res://tools/e2e_smoke.gd` | **≤ 2 min** |
+| `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd` | **≤ 2 min** |
 | Tier 2 trunk (CI): 4× `--shard K/4`, then merged `coverage show --min 80` | shard **≤ 20 min**; gate **≤ 10 min** |
 
 Do **not** drop coverage below 80%, delete meaningful cases, or raise CI
@@ -61,7 +61,7 @@ Sync to current `main`. Measure before changing:
 ```bash
 gd-tools test --coverage --min 80 --durations 20 --timeout 240
 gd-tools test --coverage --min 80 --parallel 4 --durations 15 --timeout 240
-/usr/bin/time -p godot --headless --path . --script res://tools/e2e_smoke.gd
+/usr/bin/time -p godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 ```
 
 Always profile **with** `--coverage`. Skim recent CI timings via `gh`
@@ -93,10 +93,10 @@ Apply the playbook ([`references/playbook.md`](references/playbook.md)). Prefer 
 ### 4. Prove budgets
 
 ```bash
-python tools/lint_docs_words.py
-python tools/lint_arch.py
+python tools/lint/lint_docs_words.py
+python tools/lint/lint_arch.py
 gd-tools test --coverage --min 80 --parallel 4 --timeout 240 --durations 15
-/usr/bin/time -p godot --headless --path . --script res://tools/e2e_smoke.gd
+/usr/bin/time -p godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 ```
 
 Coverage must stay ≥ 80% on the **full** local prove (not one shard).

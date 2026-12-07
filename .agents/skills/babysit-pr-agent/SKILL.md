@@ -30,7 +30,7 @@ Refresh `gh pr view` and `gh pr checks` at the start of every pass. Work in this
 
 1. **Conflicts.** Fetch the base branch and merge it into the PR branch. Keep both sides correct. Push the merge commit. Never force-push.
 2. **Behind.** `gh pr update-branch` when GitHub can fast-forward or merge cleanly. If that fails because of conflicts, return to step 1.
-3. **Failing checks.** Fix failures caused by this PR's changes. Read the failing log before deciding. Verify with the narrowest local check that covers the fix (`gd-tools test --coverage --min 80`, `python tools/lint_docs_words.py`, etc.), then push. Do not edit workflows or check config to force green. Do not make unrelated refactors. If the branch was behind, finish step 2 first; another PR may already have fixed an unrelated red check.
+3. **Failing checks.** Fix failures caused by this PR's changes. Read the failing log before deciding. Verify with the narrowest local check that covers the fix (`gd-tools test --coverage --min 80`, `python tools/lint/lint_docs_words.py`, etc.), then push. Do not edit workflows or check config to force green. Do not make unrelated refactors. If the branch was behind, finish step 2 first; another PR may already have fixed an unrelated red check.
 
 Batch fixes into one push when you can. Integrate the latest remote PR head before committing. Never force-push.
 
