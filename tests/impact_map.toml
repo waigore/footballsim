@@ -1633,7 +1633,56 @@ suites = [
   "test_market_deals.gd",
   "test_market_wars.gd",
   "test_wiki_screen.gd",
+  "test_entity_doors.gd",
+  "test_ui_body_board.gd",
 ]
+
+
+# #1310-#1313: the shared entity label, the overflow menu and the god confirm
+# are the market boards' own furniture, so they ride the market suites (ahead of
+# the league/ui catch-alls that would otherwise drag the whole league domain in).
+[[rules]]
+match = "scripts/ui/entity_label.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/market_menu.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/market_god_confirm.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/league_market_doors.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/market_board.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/sheet_row.gd*"
+domain = "market_board"
+
+[[rules]]
+match = "tests/test_entity_doors.gd*"
+domain = "market_board"
+
+# #1309: the overlay's confirm binding is market chrome — it rides the market
+# suites rather than the whole league_ui set. league_body keeps its hub_filter
+# domain: test_impact_map pins the plan-row suite to a body edit.
+[[rules]]
+match = "scripts/ui/league_overlay.gd*"
+domain = "market_board"
 
 
 # Babysit #1293: LineupSelection peel — factory leaves, rename call sites, and

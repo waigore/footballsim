@@ -14,8 +14,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		return
 	var deal: Dictionary = view.get("deal", {})
-	items.append({"id": "", "kind": "title", "label": str(ViewCopy.player(view)),
-		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
+	var pid := str(view.get("player_id", ""))
+	items.append({"id": "player:" + pid if pid != "" else "", "kind": "title",
+		"label": str(ViewCopy.player(view)), "rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 30.0
 	var reason := "NO REFUSAL"
 	if str(view.get("reason", "")) != "":
@@ -27,10 +28,25 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	items.append({"id": "", "kind": "caption", "label": "TERMS",
 		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 	y += 24.0
+	var doors := {"PLAYER": "player:" + str(view.get("player_id", "")),
+		"FROM": "club:" + str(view.get("from_id", "")),
+		"TO": "club:" + str(view.get("to_id", ""))}
+	var flags := {"FROM": EntityLabel.flag(str(view.get("from_country", ""))),
+		"TO": EntityLabel.flag(str(view.get("to_country", "")))}
 	for pair in view.get("terms", []):
 		var row: Array = pair
-		items.append({"id": "", "kind": "term", "label": str(row[0]), "value": str(row[1]),
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+		var key := str(row[0])
+		var term := {"id": "", "kind": "term", "label": key, "value": str(row[1]),
+			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)}
+		if flags.get(key) != null:
+			term["flag"] = flags[key]
+		items.append(term)
+		var door := str(doors.get(key, ""))
+		if door.ends_with(":"):
+			door = ""
+		if door != "":
+			items.append({"id": door, "kind": "",
+				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		y += row_h + 2.0
 	y += 8.0
 	items.append({"id": "", "kind": "caption", "label": "VALIDATION",
@@ -60,19 +76,20 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		items.append({"id": "", "kind": "note", "label": line,
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		y += 28.0
-	var doors := [
-		{"id": "god:force:" + str(view.get("deal_id", "")), "label": "FORCE", "primary": true},
-		{"id": "god:block:" + str(view.get("deal_id", "")), "label": "BLOCK", "primary": false},
-		{"id": "god:rewrite:" + str(view.get("deal_id", "")), "label": "REWRITE", "primary": false},
+	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
+
+
+func _verbs(view: Dictionary) -> Array:
+	var act := bool(view.get("can_act", false))
+	return [
+		{"verb": "force", "label": "FORCE THE DEAL", "disabled": not act},
+		{"verb": "block", "label": "BLOCK THE DEAL", "disabled": not act},
+		{"verb": "rewrite", "label": "REWRITE TERMS", "disabled": not act},
 	]
-	var door_h: float = UiChrome.tap_h(40.0, touch)
-	var door_w: float = minf(140.0, (vp.x - 48.0 - 16.0) / 3.0)
-	for i in range(doors.size()):
-		var door: Dictionary = doors[i]
-		door["kind"] = "button"
-		door["disabled"] = not can_act
-		door["rect"] = Rect2(24.0 + float(i) * (door_w + 8.0), y, door_w, door_h)
-		items.append(door)
+
+
+func _menu_open(view: Dictionary) -> bool:
+	return str(view.get("menu", "")) == "force"
 
 
 class ViewCopy:

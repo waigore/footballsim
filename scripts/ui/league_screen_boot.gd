@@ -23,6 +23,7 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.overlay.fonts = UiChrome.fonts()
 	screen.overlay.screen = screen
 	screen.overlay.delete = screen.delete
+	screen.overlay.market = screen.market_confirm
 	screen.add_child(screen.overlay)
 	screen.resized.connect(screen.refresh)
 	screen.interest.club_at = func(p: Vector2) -> String:

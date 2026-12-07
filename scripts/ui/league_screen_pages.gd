@@ -180,7 +180,8 @@ func refresh() -> void:
 	_sync_list(screen, items,
 		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
 	screen.body.scroll_locked = screen.pinned.list_open()
-	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
+	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen) \
+		or screen.market_confirm.is_open()
 	screen.panel.active = LeagueView.panel_reading(screen.mode)
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)

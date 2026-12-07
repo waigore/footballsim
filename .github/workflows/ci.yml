@@ -78,6 +78,12 @@ jobs:
       - name: Lint data-access indirection
         run: python tools/lint/lint_data_ids.py
 
+      - name: Prove the entity-door rules catch their samples
+        run: python tools/lint_entity_doors.py --self-test
+
+      - name: Lint entity doors on the listing surfaces
+        run: python tools/lint_entity_doors.py
+
       - name: Verify the shipped seed's id shapes
         run: python tools/seed/pl_snapshot.py verify
 

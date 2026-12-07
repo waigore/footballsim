@@ -12,8 +12,17 @@ func delete_confirm_open() -> bool:
 	return screen.mode == LeagueScreen.MODE_LOAD and screen.delete.is_open()
 
 
+func market_confirm_open() -> bool:
+	return screen.market_confirm.is_open()
+
+
+func menu_open() -> bool:
+	return str(screen.state.market_menu) != ""
+
+
 func modal() -> bool:
-	return LeagueBusy.busy(screen) or delete_confirm_open() or screen.interest.is_open()
+	return LeagueBusy.busy(screen) or delete_confirm_open() or market_confirm_open() \
+		or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -21,8 +30,13 @@ func button_at(p: Vector2) -> String:
 		return LeagueBusy.stop_hit(screen, p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
+	if market_confirm_open():
+		return screen.market_confirm.hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
+	if menu_open():
+		var menu_hit: String = screen.body.pinned_hit(p) if screen.body != null else ""
+		return menu_hit if menu_hit != "" else MarketMenu.CLOSE
 	if screen.search_owns(p):
 		var found: String = screen.search_layer.button_at(p)
 		return found if found != "" else "search:outside"
@@ -81,6 +95,15 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
+	if market_confirm_open():
+		match id:
+			"market_yes":
+				screen.market_confirm.answer(screen)
+			"market_no":
+				screen.market_confirm.cancel(screen)
+			_:
+				LeagueDoors.press(screen, id)
+		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
@@ -130,6 +153,22 @@ func key(code: int) -> bool:
 			KEY_ESCAPE, KEY_BACKSPACE:
 				screen.delete.cancel(screen)
 		return true
+
+	if market_confirm_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.market_confirm.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.market_confirm.cancel(screen)
+			KEY_TAB:
+				if screen.overlay != null and screen.overlay.market_confirm != null:
+					screen.overlay.market_confirm.toggle_focus()
+		return true
+	if menu_open():
+		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+			screen.state.market_menu = ""
+			screen.refresh()
+			return true
 
 	if screen.interest.is_open() and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		screen.interest.close()

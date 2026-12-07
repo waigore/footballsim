@@ -1,0 +1,115 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const PHONE := Vector2(391, 844)
+
+
+func test_every_seeded_country_ships_a_flag() -> void:
+	for country in EntityLabel.COUNTRY_FLAGS.keys():
+		var tex: Texture2D = EntityLabel.flag(str(country))
+		assert_not_null(tex, "the flag set has no icon for %s" % country)
+		assert_gt(tex.get_width(), tex.get_height(), "%s is not a 4:3 flag" % country)
+
+
+func test_the_flag_helper_is_case_insensitive_and_closed() -> void:
+	assert_not_null(EntityLabel.flag("eng"), "a lowercase country code lost its flag")
+	assert_ne(EntityLabel.flag("ENG"), null, "ENG lost its flag")
+	assert_eq(EntityLabel.flag("XXX"), null, "an unknown country invented a flag")
+	assert_eq(EntityLabel.flag(""), null, "an empty country invented a flag")
+	assert_eq(EntityLabel.slug("WAL"), "gb-wls", "Wales lost its own flag")
+	assert_eq(EntityLabel.slug("KOS"), "xk", "Kosovo lost its own flag")
+
+
+func test_a_flag_box_keeps_the_flag_proportions() -> void:
+	for h in [9.0, 12.0, 18.0]:
+		var box := EntityLabel.flag_box(h)
+		assert_almost_eq(box.y, h, 0.001, "the flag box lost its height")
+		assert_almost_eq(box.x / box.y, 4.0 / 3.0, 0.001, "the flag box is not 4:3")
+
+
+func test_the_entity_helpers_name_their_doors() -> void:
+	var club := EntityLabel.club("ENG-MUN1", "Manchester United")
+	assert_eq(str(club["id"]), "club:ENG-MUN1", "a club lost its door")
+	assert_eq(str(club["name"]), "Manchester United", "a club lost its name")
+	var player := EntityLabel.player("uuid-1", "A Player")
+	assert_eq(str(player["id"]), "player:uuid-1", "a player lost his door")
+	assert_eq(EntityLabel.door_of(player), "player:uuid-1", "the door reader disagreed")
+
+
+func test_a_row_paints_its_flag_and_makes_room_for_it() -> void:
+	var plain := SheetRow.new()
+	add_child(plain)
+	plain.show_row(Rect2(0.0, 0.0, 400.0, 34.0), "Arsenal", "", {"body": true})
+	var plain_x := (plain.get_node("Left") as Label).position.x
+	var with_flag := SheetRow.new()
+	add_child(with_flag)
+	with_flag.show_row(Rect2(0.0, 0.0, 400.0, 34.0), "Arsenal", "",
+		{"body": true, "icon": EntityLabel.flag("ENG")})
+	var flag := with_flag.get_node("Icon") as TextureRect
+	var flag_x := (with_flag.get_node("Left") as Label).position.x
+	assert_true(flag.visible, "the row hid its flag")
+	assert_not_null(flag.texture, "the row painted a flag without a texture")
+	assert_gt(flag.size.x, 0.0, "the row reserved no room for its flag")
+	assert_gt(flag_x, plain_x, "the row kept its ink under the flag")
+	assert_lte(flag.position.x + flag.size.x, (with_flag.get_node("Left") as Label).position.x,
+		"the flag overlaps the name")
+	plain.queue_free()
+	with_flag.queue_free()
+
+
+func test_the_overflow_menu_drops_from_the_header_corner() -> void:
+	var verbs := [
+		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": true},
+		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": false},
+	]
+	for vp in [DESKTOP, PHONE]:
+		var closed: Array = MarketMenu.items(vp, true, verbs, false)
+		assert_eq(closed.size(), 1, "a closed menu paints more than its door")
+		var door: Rect2 = closed[0]["rect"]
+		assert_eq(str(closed[0]["id"]), MarketMenu.TOGGLE, "the door lost its id")
+		assert_lte(door.end.x, vp.x, "the overflow door runs off the viewport")
+		assert_lte(door.end.y, LeagueExtra.HEADER, "the door left the header lane")
+		var open: Array = MarketMenu.items(vp, true, verbs, true)
+		assert_eq(open.size(), 4, "an open menu lost its plate, rows or door")
+		assert_true(str(open[0]["kind"]) == "band", "the menu lost its plate")
+		assert_eq(str(open[1]["id"]), MarketMenu.ACT + "forcewar", "the first verb lost its door")
+		assert_true(bool(open[1].get("disabled", false)), "a disabled verb reads as live")
+		assert_false(bool(open[2].get("disabled", true)), "a live verb reads as disabled")
+		for item in open:
+			var rect: Rect2 = item["rect"]
+			assert_gte(rect.position.x, 0.0, "the menu starts left of the viewport")
+			assert_lte(rect.end.x, vp.x, "the menu runs past the viewport")
+		assert_eq(str(open[3]["id"]), MarketMenu.TOGGLE, "the toggle is not on top")
+	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
+	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
+
+
+func test_a_god_confirm_names_its_doors_and_cancels_cleanly() -> void:
+	var confirm := MarketGodConfirm.new()
+	assert_false(confirm.is_open(), "a fresh confirm is open")
+	confirm.ask("forcewar", "war:1:bid:a", "FORCE THE TRANSFER?", "Arsenal signs him.", "FORCE")
+	assert_true(confirm.is_open(), "the confirm did not open")
+	assert_eq(confirm.verb, "forcewar", "the confirm lost its verb")
+	assert_eq(confirm.rest, "war:1:bid:a", "the confirm lost its target")
+	confirm.cancel(null)
+	assert_false(confirm.is_open(), "cancel left the confirm open")
+	assert_eq(confirm.verb, "", "cancel kept the verb")
+
+
+func test_every_registered_surface_uses_the_helper() -> void:
+	var text := FileAccess.get_file_as_string("res://data/entity_surfaces.json")
+	assert_ne(text, "", "the entity-door registry is missing")
+	var registry: Dictionary = JSON.parse_string(text)
+	assert_true(registry.get("surfaces", []).size() > 0, "the registry lists no surfaces")
+	for entry in registry.get("surfaces", []):
+		var path := "res://" + str((entry as Dictionary).get("path", ""))
+		var source := FileAccess.get_file_as_string(path)
+		assert_ne(source, "", "%s is missing" % path)
+		assert_true(source.contains("EntityLabel."), "%s ignores the shared helper" % path)
+	var pending: Array = registry.get("pending", [])
+	assert_lte(pending.size(), int(registry.get("pending_budget", 0)),
+		"the pending inventory grew past its budget")
+	for rel in pending:
+		assert_true(FileAccess.file_exists("res://" + str(rel)),
+			"the registry names a missing surface: %s" % rel)

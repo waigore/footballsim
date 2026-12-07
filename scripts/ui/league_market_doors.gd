@@ -6,6 +6,25 @@ static func press(screen: Object, id: String) -> bool:
 	if id == "transfer:news":
 		LeagueDoors.go(screen, screen.MODE_NEWS)
 		return true
+	if id == MarketMenu.TOGGLE:
+		toggle(screen)
+		return true
+	if id == MarketMenu.CLOSE:
+		clear(screen)
+		return true
+	if id.begins_with(MarketMenu.ACT):
+		ask(screen, MarketMenu.verb_of(id))
+		return true
+	if id.begins_with("war:pick:"):
+		pick(screen, id.substr(9))
+		return true
+	if id == "war:more":
+		screen.state.war_more = not bool(screen.state.war_more)
+		screen.refresh()
+		return true
+	if id.begins_with("loan:pick:"):
+		pick_loan(screen, id.substr(10))
+		return true
 	if id.begins_with("deal:"):
 		open_deal(screen, id.substr(5))
 		return true
@@ -18,10 +37,137 @@ static func press(screen: Object, id: String) -> bool:
 	return false
 
 
+static func surface(screen: Object) -> String:
+	match str(screen.mode):
+		"war":
+			return "forcewar"
+		"deal":
+			return "force"
+		"transfers":
+			return "recall"
+	return ""
+
+
+static func toggle(screen: Object) -> void:
+	if str(screen.state.market_menu) != "":
+		clear(screen)
+		return
+	if surface(screen) == "":
+		return
+	screen.state.market_menu = surface(screen)
+	screen.refresh()
+
+
+static func clear(screen: Object) -> void:
+	screen.state.market_menu = ""
+	screen.refresh()
+
+
+static func pick(screen: Object, bid_id: String) -> void:
+	if bid_id == "":
+		return
+	screen.state.war_pick = "" if str(screen.state.war_pick) == bid_id else bid_id
+	screen.state.market_menu = ""
+	screen.refresh()
+
+
+static func pick_loan(screen: Object, loan_id: String) -> void:
+	if loan_id == "":
+		return
+	screen.state.loan_pick = "" if str(screen.state.loan_pick) == loan_id else loan_id
+	screen.state.market_menu = ""
+	screen.refresh()
+
+
+static func ask(screen: Object, verb: String) -> void:
+	var script := ask_copy(screen, verb)
+	if script.is_empty():
+		return
+	screen.state.market_menu = ""
+	screen.market_confirm.ask(verb, str(script.get("rest", "")),
+		str(script.get("title", "")), str(script.get("body", "")), str(script.get("ok", "")))
+	screen.refresh()
+
+
+static func ask_copy(screen: Object, verb: String) -> Dictionary:
+	match verb:
+		"forcewar":
+			var bid := str(screen.state.war_pick)
+			if bid == "":
+				return {}
+			var war := LeagueMarketView.war(screen)
+			var row := bid_of(war, bid)
+			return {"rest": "%s:%s" % [str(screen.war_id), bid], "title": "FORCE THE TRANSFER?",
+				"body": "%s joins %s for %s. The seller accepts and the war closes." % [
+					str(war.get("player_name", "this player")), str(row.get("buyer_name", "the bidder")),
+					MarketCurrency.format(int(row.get("fee", 0)))],
+				"ok": "FORCE"}
+		"blockwar":
+			var war_view := LeagueMarketView.war(screen)
+			return {"rest": str(screen.war_id), "title": "BLOCK THE WINDOW?",
+				"body": "No club may sign %s this window. The war collapses and the player is vetoed for every buyer." \
+					% str(war_view.get("player_name", "the player")),
+				"ok": "BLOCK"}
+		"force":
+			var deal := LeagueMarketView.deal(screen)
+			return {"rest": str(screen.deal_id), "title": "FORCE THE DEAL?",
+				"body": "%s signs for %s." % [
+					LeagueMarketView.player_name(player_of(deal)),
+					LeagueMarketView.club_name(club_of(deal))], "ok": "FORCE"}
+		"block":
+			return {"rest": str(screen.deal_id), "title": "BLOCK THE DEAL?",
+				"body": "The deal is refused and the player stays where he is.", "ok": "BLOCK"}
+		"rewrite":
+			return {"rest": str(screen.deal_id), "title": "REWRITE THE TERMS?",
+				"body": "The deal re-opens on the book's own terms for a fresh answer.",
+				"ok": "REWRITE"}
+		"recall":
+			var loan := loan_of(screen)
+			if loan.is_empty():
+				return {}
+			return {"rest": str(loan.get("id", "")), "title": "RECALL THE LOAN?",
+				"body": "%s returns to %s now." % [str(loan.get("player_name", "the player")),
+					str(loan.get("parent_name", "his club"))], "ok": "RECALL"}
+		"exercise":
+			var loan := loan_of(screen)
+			if loan.is_empty():
+				return {}
+			return {"rest": str(loan.get("id", "")), "title": "EXERCISE THE OPTION?",
+				"body": "%s makes the transfer permanent." % str(loan.get("loanee_name", "The club")),
+				"ok": "EXERCISE"}
+	return {}
+
+
+static func bid_of(war: Dictionary, bid_id: String) -> Dictionary:
+	for row in war.get("bids", []):
+		if str((row as Dictionary).get("id", "")) == bid_id:
+			return row
+	return {}
+
+
+static func loan_of(screen: Object) -> Dictionary:
+	var target := str(screen.state.loan_pick)
+	if target == "":
+		return {}
+	for row in LeagueMarketView.hub(screen).get("loans", []):
+		if str((row as Dictionary).get("id", "")) == target:
+			return row
+	return {}
+
+
+static func player_of(deal: Dictionary) -> String:
+	return str((deal.get("deal", {}) as Dictionary).get("player_id", ""))
+
+
+static func club_of(deal: Dictionary) -> String:
+	return str((deal.get("deal", {}) as Dictionary).get("to_club_id", ""))
+
+
 static func open_war(screen: Object, war_id: String) -> void:
 	if war_id == "":
 		return
 	screen.war_id = war_id
+	screen.state.clear_market()
 	LeagueDoors.go(screen, screen.MODE_WAR)
 	screen.refresh()
 
@@ -30,6 +176,7 @@ static func open_deal(screen: Object, deal_id: String) -> void:
 	if deal_id == "":
 		return
 	screen.deal_id = deal_id
+	screen.state.clear_market()
 	LeagueDoors.go(screen, screen.MODE_DEAL)
 	screen.refresh()
 
