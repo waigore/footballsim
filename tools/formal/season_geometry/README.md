@@ -39,8 +39,9 @@ counterexample fails the job.
 
 ## Tier B
 
-`tests/test_season_geometry_fuzz.gd` is the seeded corpus behind the Tier B
-claim for C-GEOM-01 and C-GEOM-03: it draws balanced membership swaps from a
+`tests/test_season_geometry_constraints.gd` carries the seeded corpus behind the
+Tier B claim for C-GEOM-01 and C-GEOM-03 as its fuzz tail: it draws balanced
+membership swaps from a
 fixed seed and asserts the membership count and the known-tier membership hold,
 then proves an unbalanced move is caught. It runs on CI tier 2, never the merge
 gate.

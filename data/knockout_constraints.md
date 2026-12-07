@@ -31,7 +31,8 @@ python tools/constraints/check_knockout_constraints.py --alloy tools/formal/knoc
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 `ConstraintOracles.after("rollover", …)`. The shared shootout law is
 `LeagueShootout`; the engine reads `chance`, `decided` and `limit_for` from it.
-Tier B is `tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`;
+Tier B is the seeded fuzz tail of `tests/test_knockout_constraints.gd`. Tier C
+is `tools/formal/knockout/`;
 the broken variants re-draw a decided result and let a repeat taker jump the
 queue.
 

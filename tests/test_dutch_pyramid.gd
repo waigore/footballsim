@@ -345,7 +345,7 @@ func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 		"the European play-off never settled")
 	assert_true((summary.get("pyramid", {}) as Dictionary).has("links"),
 		"the Dutch swap never settled")
-	var winners := SeasonRollover._cup_winners()
+	var winners := SeasonRolloverRun.cup_winners()
 	assert_true(winners.has("_europe_playoff_winner"),
 		"the rollover did not read the European play-off winner")
 	built.close()

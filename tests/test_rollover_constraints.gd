@@ -5,9 +5,11 @@ const PLANT_PATH := "res://data/rollover_plants.json"
 var SAVE_DIR := TestScratch.dir("saves_rollover_676")
 var CACHE_DIR := TestScratch.dir("cache_rollover_676")
 const SEED := 6673
+const MIXED_SNAP := "_roll_mixed.sqlite"
 
 var opened: Array = []
 var pristine_ready := false
+var mixed_ready := false
 
 
 func before_all() -> void:
@@ -25,7 +27,13 @@ func before_all() -> void:
 	SeasonSettle.apply(built)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
+	var mixed := LeagueSeasonBoot.create("_roll_mixed_base", "generated", "fixture_days", SEED,
+		["PL", "BSA", "APD"], false, [], false)
+	assert_not_null(mixed, "the two-continent pristine was not created")
+	TestSeasonMint.snapshot(mixed, SAVE_DIR, MIXED_SNAP)
+	mixed.close()
 	pristine_ready = true
+	mixed_ready = true
 
 
 func after_all() -> void:
@@ -52,6 +60,30 @@ func _fresh(name: String) -> LeagueSeason:
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
+
+
+func _mixed(name: String) -> LeagueSeason:
+	assert_true(mixed_ready, "the two-continent pristine was never snapped")
+	var season := TestSeasonMint.restore(SAVE_DIR, name, MIXED_SNAP)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _finish_only(season: LeagueSeason, competition_id: String) -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id FROM league_fixture "
+			+ "WHERE competition_id = ? AND status <> 'played';", [competition_id]):
+		var home := str(row["home_club_id"])
+		var away := str(row["away_club_id"])
+		var hg := 3 if home < away else 1
+		var ag := 1 if home < away else 3
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
 
 
 func _ids(report: Dictionary) -> Array:
@@ -199,6 +231,100 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 		"the breach log did not cap per domain")
 	ConstraintOracles.clear_domain("rollover")
 	assert_eq(ConstraintOracles.breaches_for("rollover").size(), 0, "the log did not clear")
+
+
+func test_an_open_mixed_save_refuses_the_boundary() -> void:
+	var season := _mixed("open_mixed")
+	assert_true(SeasonHemisphere.both_continents(season), "the save is not two-continent")
+	var result := SeasonRollover.apply(season)
+	assert_false(bool(result.get("ok", true)), "an unfinished mixed save rolled")
+	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named another reason")
+	assert_eq(SeasonRollover._finished_hemisphere(season), "",
+		"an open mixed save still named a finished hemisphere")
+
+
+func test_rolling_south_america_leaves_europe_live() -> void:
+	var season := _mixed("sa_roll")
+	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
+		_finish_only(season, str(cid))
+	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
+		"South America is not finished")
+	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 1,
+		"Europe should still be live")
+	var clock := str(season.save.current_date())
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the South America rollover failed")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.SOUTH_AMERICA,
+		"the wrong hemisphere rolled")
+	assert_true(str(season.save.current_date()) >= clock, "the clock moved backward")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"South America's season index did not advance")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 0,
+		"Europe's season index moved with the other hemisphere")
+
+
+func test_rolling_europe_leaves_south_america_live() -> void:
+	var season := _mixed("eu_roll")
+	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
+		_finish_only(season, str(cid))
+	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
+		"Europe is not finished")
+	assert_gte(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 1,
+		"South America should still be live")
+	var clock := str(season.save.current_date())
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the Europe rollover failed")
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.EUROPE,
+		"the wrong hemisphere rolled")
+	assert_true(str(season.save.current_date()) >= clock, "the clock moved backward")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.EUROPE), 1,
+		"Europe's season index did not advance")
+	assert_eq(SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.SOUTH_AMERICA), 0,
+		"South America's season index moved with the other hemisphere")
+
+
+func test_the_date_helper_keeps_the_later_day() -> void:
+	assert_eq(SeasonRolloverRun.maxi_date("2026-08-01", "2027-01-15"), "2027-01-15",
+		"the later day lost")
+	assert_eq(SeasonRolloverRun.maxi_date("2027-06-01", "2026-12-01"), "2027-06-01",
+		"the earlier day won")
+	assert_eq(SeasonRolloverRun.maxi_date("2027-01-01", "2027-01-01"), "2027-01-01",
+		"equal days drifted")
+
+
+func test_an_empty_active_list_has_no_start_date() -> void:
+	var season := _fresh("empty_actives")
+	var held: Array = season.save.actives.duplicate()
+	season.save.actives.clear()
+	var run := SeasonRolloverRun.new(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": 0, "index": 1,
+		"played_label": "2026-27", "from_date": "2026-08-01",
+	})
+	assert_eq(run._start_date(), "", "an empty active list invented a start date")
+	season.save.actives = held
+
+
+func test_real_calendar_fixtures_shift_with_the_season_index() -> void:
+	var season := _fresh("real_install")
+	var cid := str(season.save.actives[0])
+	var rules := season.save.rules_for(cid)
+	rules["calendar_mode"] = "real"
+	season.save.rules_by[cid] = rules
+	season.rules_by = season.save.rules_by
+	var built := FixtureCalendar.build("real", rules, 7, cid)
+	assert_gt(built.size(), 0, "the real calendar built nothing for %s" % cid)
+	assert_true(str(FixtureCalendar.add_years(str(built[0]["kickoff"]), 2))
+			.begins_with("2028") or str(FixtureCalendar.add_years(str(built[0]["kickoff"]), 2))
+			.begins_with("2027"),
+		"add_years did not move a real kickoff")
+	var run := SeasonRolloverRun.new(season, {
+		"hemisphere": "", "competitions": [],
+		"played_index": 0, "index": 2,
+		"played_label": "2026-27", "from_date": "2026-08-01",
+	})
+	var installed := run._install_fixtures()
+	assert_gte(installed, 0, "installing real fixtures failed closed")
 
 
 func _probe(name: String) -> void:

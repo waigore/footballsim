@@ -33,6 +33,6 @@ Continue.
 
 - Registry: `data/interest_constraints.json`; mirror: this page.
 - Tier A: `InterestConstraints.scan("interest")`.
-- Tier B: `tests/test_interest_fuzz.gd`.
+- Tier B: the fuzz tail of `tests/test_interest_constraints.gd`.
 - Tier C: `tools/formal/interest/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.
