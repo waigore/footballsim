@@ -105,7 +105,7 @@ static func _best_outfield(pool: Array, used: Dictionary) -> Dictionary:
 		var id := str(p.get("id", ""))
 		if id == "" or used.has(id) or str(p.get("role", "")) == "GK":
 			continue
-		var score := LineupSelection._condition_score(p)
+		var score := LineupCondition.score(p)
 		if _wins(score, p, best_score, best):
 			best_score = score
 			best = p
@@ -130,7 +130,7 @@ static func _best(pool: Array, used: Dictionary, slot: String) -> Dictionary:
 		if id == "" or used.has(id):
 			continue
 		var role := str(p.get("role", ""))
-		var score := LineupSelection._condition_score(p)
+		var score := LineupCondition.score(p)
 		if role == slot:
 			score += EXACT_BONUS
 		elif str(FAMILY.get(role, role)) == str(FAMILY.get(slot, slot)):

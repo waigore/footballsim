@@ -2375,6 +2375,10 @@ match = "scripts/sim/league/strongest_xi.gd*"
 domain = "jobs_bridge"
 
 [[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
 match = "scripts/sim/league/lineup_selection.gd*"
 domain = "jobs_bridge"
 
@@ -2728,6 +2732,10 @@ match = "scripts/sim/league/strongest_xi.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
 match = "scripts/sim/league/lineup_selection.gd*"
 domain = "stamina_constraints"
 
@@ -2868,6 +2876,10 @@ domain = "squad_list"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
@@ -4971,6 +4983,10 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
 domain = "squad_list"
 
 [[rules]]

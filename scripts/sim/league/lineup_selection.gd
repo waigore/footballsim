@@ -2,21 +2,13 @@ class_name LineupSelection
 extends RefCounted
 
 
-const CONDITION_PENALTY := 30.0
-const CONDITION_FLOOR := 0.40
-
-static var _conditions: Dictionary = {}
-static var _conditions_loaded := false
-
 static func pick(team: Dictionary, competition_id: String = "", stage: String = "") -> Array:
-	_conditions_loaded = false
+	LineupCondition.reset()
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	return pick_in(team, formation, competition_id, stage)
 
 static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
 		stage: String = "") -> Array:
-	if not _conditions_loaded:
-		_load_conditions()
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
@@ -65,7 +57,7 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 	return out
 
 static func choose(team: Dictionary, competition_id: String = "", stage: String = "") -> Dictionary:
-	_conditions_loaded = false
+	LineupCondition.reset()
 	var profile := JobPersona.profile(str(team.get("id", "")))
 	var chosen_now := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	var preferred := str(profile.get("preferred_formation", ""))
@@ -133,19 +125,3 @@ static func apply_all() -> int:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return count
-
-static func _load_conditions() -> void:
-	_conditions = SeasonCondition.map_all()
-	_conditions_loaded = true
-
-static func _condition_of(player_id: String) -> float:
-	if not _conditions_loaded:
-		_load_conditions()
-	return SeasonCondition.read_in(_conditions, player_id)
-
-static func _condition_score(player: Dictionary) -> float:
-	var condition := _condition_of(str(player.get("id", "")))
-	var score := float(player.get("ovr", 0)) - (1.0 - condition) * CONDITION_PENALTY
-	if condition < CONDITION_FLOOR:
-		score -= 1000.0
-	return score
