@@ -66,12 +66,14 @@ func _doors_line(parts: Array) -> String:
 
 func _phone() -> void:
 	var vp: Vector2 = scene.get_viewport().get_visible_rect().size
+	scene.touch = true
 	scene.dev.ui_scale = maxf(vp.y / 411.0, 1.0)
 	scene._sync_overlay_scale()
 	await _refresh()
 
 func _short() -> void:
 	var vp: Vector2 = scene.get_viewport().get_visible_rect().size
+	scene.touch = true
 	scene.dev.ui_scale = maxf(vp.y / 360.0, 1.0)
 	scene._sync_overlay_scale()
 	await _refresh()
@@ -88,6 +90,7 @@ func _refresh() -> void:
 	if league.screen != null and league.screen.is_open():
 		league.sync(Transform2D.IDENTITY.scaled(Vector2(scene.chrome_scale, scene.chrome_scale)),
 			scene.chrome_scale, scene.touch)
+		league.screen.search.load_prefs()
 		league.screen.refresh()
 	await _frames(2)
 

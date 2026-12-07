@@ -2053,7 +2053,7 @@ func test_create_season_holds_the_header_corner_on_every_sheet() -> void:
 		assert_almost_eq(rect.end.x, vp.x - 24.0, 0.01,
 			"CREATE SEASON does not end on the sheet's right margin at %s" % vp)
 		var band := LeagueExtra.header_band(vp, UiTheme.bold(), "NEW LEAGUE", "",
-			rect.size.x + LeagueStartSheet.CREATE_GAP, true, touch, false)
+			LeagueExtra.primary_right(vp, LeagueStartSheet.CREATE_W, touch), true, touch, false)
 		assert_eq(str(band["title"]), "NEW LEAGUE",
 			"the header lost its title to the door at %s" % vp)
 		assert_lte((band["title_rect"] as Rect2).end.x, rect.position.x - 10.0,

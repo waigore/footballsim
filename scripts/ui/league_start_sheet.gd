@@ -36,8 +36,7 @@ const ROW_GAP := 4.0
 const SECTION_TAIL := 4.0
 const BLOCK_GAP := 10.0
 
-const CREATE_W := 240.0
-const CREATE_GAP := 12.0
+const CREATE_W := 140.0
 const REASON_Y := 64.0
 
 const TAIL_LIP := 4.0
@@ -167,7 +166,7 @@ func start_layer() -> Control:
 func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
 	var touch := bool(view.get("touch", false))
-	var right: float = LeagueExtra.primary_rect(vp, CREATE_W, touch).size.x + CREATE_GAP
+	var right: float = LeagueExtra.primary_right(vp, CREATE_W, touch)
 	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", right, true,
 		touch, false)
 	var line := str(view.get("error", ""))
