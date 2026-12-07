@@ -31,7 +31,8 @@ bar (`C-LINEUP-09`), a pure pick (`C-LINEUP-10`), one shape everywhere
 
 ## Tiers
 
-Tier A is the runtime oracle below. Tier B is `tests/test_lineup_fuzz.gd`, a
+Tier A is the runtime oracle below. Tier B is the seeded fuzz tail of
+`tests/test_lineup_constraints.gd`, a
 seeded corpus that proves the pick never fields an ineligible or unavailable
 player, holds one keeper, compares the saved XI with the picked one
 (`C-LINEUP-04`), and reads the floor; CI tier 2 only. Tier C is the Alloy model.
