@@ -199,6 +199,16 @@ func test_the_new_league_key_asks_the_same_question() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "Esc did not cancel the new-season confirm")
 
 
+func test_enter_answers_the_new_season_confirm() -> void:
+	load_season()
+	assert_true(game.menus.shell.key(KEY_N), "N was not taken by the menu")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "N skipped the confirm over a live season")
+	assert_true(game.menus.shell.key(KEY_ENTER), "ENTER was ignored on the new-season confirm")
+	assert_true(game.menus.league.is_open(), "ENTER did not confirm the new season")
+	assert_eq(game.menus.league.screen.mode, LeagueScreen.MODE_WIZARD,
+		"ENTER did not land on the wizard")
+
+
 func test_start_sim_still_detaches_the_waiting_season() -> void:
 	load_season()
 	press("start")
