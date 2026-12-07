@@ -578,24 +578,27 @@ def commit_lint(root: Path = ROOT) -> list[str]:
     """The settle and rollover commits may hook constraints only through one call."""
     problems: list[str] = []
     targets = {
-        "season_settle": root / "scripts" / "sim" / "league" / "season_settle.gd",
-        "season_rollover": root / "scripts" / "sim" / "season_bridge" / "season_rollover.gd",
+        "season_settle": [root / "scripts" / "sim" / "league" / "season_settle.gd"],
+        "season_rollover": sorted(
+            (root / "scripts" / "sim" / "season_bridge").glob("season_rollover*.gd")
+        ),
     }
-    for label, path in targets.items():
-        if not path.is_file():
+    for label, paths in targets.items():
+        if not paths:
             problems.append(f"{label}: the commit file is missing")
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            stripped = line.strip()
-            if "ConstraintOracles.after" in stripped:
-                continue
-            if re.search(r"\b(MarketConstraints|LineupConstraints|RolloverConstraints|"
-                         r"SubstitutionsConstraints|FixturesConstraints|"
-                         r"AvailabilityConstraints|SeasonGeometryConstraints|"
-                         r"MatchReportConstraints|LeagueSetupConstraints)\b", stripped):
-                problems.append(
-                    f"{label}:{number}: a domain touches the commit site directly; "
-                    "register a check with ConstraintOracles.after")
+        for path in paths:
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                stripped = line.strip()
+                if "ConstraintOracles.after" in stripped:
+                    continue
+                if re.search(r"\b(MarketConstraints|LineupConstraints|RolloverConstraints|"
+                             r"SubstitutionsConstraints|FixturesConstraints|"
+                             r"AvailabilityConstraints|SeasonGeometryConstraints|"
+                             r"MatchReportConstraints|LeagueSetupConstraints)\b", stripped):
+                    problems.append(
+                        f"{path.name}:{number}: a domain touches the commit site directly; "
+                        "register a check with ConstraintOracles.after")
     return problems
 
 
