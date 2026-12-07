@@ -257,8 +257,8 @@ func _card_player(eng):
 	return eng.players[4]
 
 
-func _card_tick(hud, vp: Vector2) -> void:
-	hud.ui_scale = maxf(1.0, get_viewport().get_visible_rect().size.y / vp.y)
+func _card_tick(hud, design_h: float) -> void:
+	hud.ui_scale = get_viewport().get_visible_rect().size.y / design_h
 	hud.queue_redraw()
 	await get_tree().process_frame
 
@@ -277,26 +277,33 @@ func test_the_tracked_card_paints_every_pose() -> void:
 	var hud := _hud(eng)
 	var focus = _card_player(eng)
 	hud.game.focus_id = focus.id
-	hud.card.stats_open = false
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(false)
 	assert_eq(hud.card.player(eng, hud.game), focus, "the card did not take the tracked player")
-	await _card_tick(hud, Vector2(1280.0, 900.0))
+	await _card_tick(hud, 900.0)
+	assert_false(HudLayout.is_compact(hud.design_vp()), "desktop pose read as compact")
 	_assert_card_doors(hud)
 	var folded: int = hud.card.chevrons_drawn
-	hud.card.stats_open = true
-	await _card_tick(hud, Vector2(1280.0, 900.0))
+	Prefs.save_player_stats(true)
+	await _card_tick(hud, 900.0)
 	_assert_card_doors(hud)
 	assert_gt(hud.card.chevrons_drawn, folded, "the open sheet lost its chevron")
-	hud.card.mode = "FULL"
-	await _card_tick(hud, Vector2(1280.0, 900.0))
+	Prefs.save_attrs("FULL")
+	await _card_tick(hud, 900.0)
 	_assert_card_doors(hud)
-	hud.card.mode = "SIMPLIFIED"
-	hud.card.stats_open = false
+	hud.touch = true
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(false)
 	hud.card.label_weight = 12
-	await _card_tick(hud, Vector2(411.0, 800.0))
+	var before_strip: int = hud.card.chevrons_drawn
+	await _card_tick(hud, 411.0)
+	assert_true(HudLayout.is_compact(hud.design_vp()), "phone pose did not read as compact")
+	assert_gte(hud.card.rect_for(hud.design_vp()).size.y, 108.0, "the phone strip was too short to paint match stats")
 	_assert_card_doors(hud)
+	assert_gt(hud.card.chevrons_drawn, before_strip, "the folded phone strip lost its chevron")
 	hud.card.label_weight = 8
-	hud.card.mode = "FULL"
-	await _card_tick(hud, Vector2(411.0, 800.0))
+	Prefs.save_attrs("FULL")
+	await _card_tick(hud, 411.0)
 	_assert_card_doors(hud)
 	var gk = null
 	for p in eng.players:
@@ -308,6 +315,8 @@ func test_the_tracked_card_paints_every_pose() -> void:
 		assert_eq(hud.card._attrs(gk).size(), 5, "the keeper card did not take the keeper lines")
 	hud.game.focus_id = -1
 	assert_true(hud.card.player(eng, hud.game) == null, "the card did not let go of a cleared focus")
+	Prefs.save_attrs("SIMPLIFIED")
+	Prefs.save_player_stats(true)
 	hud.queue_free()
 
 
@@ -317,7 +326,7 @@ func test_the_tracked_card_answers_a_stats_tap() -> void:
 	hud.game.focus_id = _card_player(eng).id
 	var door: Rect2 = hud.card.stats_door(hud.design_vp())
 	assert_gt(door.size.x, 0.0, "the card has no stats door")
-	var tall: Rect2 = hud.card.stats_door(Vector2(411.0, 800.0))
+	var tall: Rect2 = hud.card.stats_door(Vector2(800.0, 411.0))
 	assert_gt(tall.size.y, 0.0, "the phone card has no stats door")
 	var open: bool = hud.card.stats_open
 	hud.toggle_player_stats()
