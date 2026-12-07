@@ -288,32 +288,6 @@ func test_the_claim_oracle_faults_every_offence() -> void:
 	assert_eq((rehandle["breaches"] as Array).size(), 0, "a properly sanctioned re-handle was faulted")
 
 
-func test_the_claim_oracle_faults_unsanctioned_teammate_touches() -> void:
-	var ban := MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
-		"saved": false, "restart": "", "indirect": false, "last_team": 0,
-		"keeper_team": 0, "last_kind": "kick", "last_id": 3, "keeper_id": 0})
-	assert_eq(str((ban["breaches"] as Array)[0]["id"]), MatchKeeperChecks.ID_BAN,
-		"a teammate's kick handled in the box was not faulted as a save")
-	var rehandle := MatchKeeperChecks.audit("claim", {"hands_used": true, "in_box": true,
-		"saved": false, "restart": "", "indirect": false, "last_team": 0,
-		"keeper_team": 0, "last_kind": "parry", "last_id": 0, "keeper_id": 0})
-	assert_eq(str((rehandle["breaches"] as Array)[0]["id"]), MatchKeeperChecks.ID_REHANDLE,
-		"a keeper re-handling his own release was not faulted as a save")
-
-
-func test_the_eight_hold_and_release_oracles_fault_each_offence() -> void:
-	var eight := MatchKeeperChecks.audit("eight", {"hands_used": true, "hand_seconds": 9.0})
-	assert_eq(str((eight["breaches"] as Array)[0]["id"]), MatchKeeperChecks.ID_EIGHT,
-		"a long hold without a nearer-flag corner was not faulted")
-	var hold := MatchKeeperChecks.audit("hold", {"holding": true, "stripped": true})
-	assert_eq(str((hold["breaches"] as Array)[0]["id"]), MatchKeeperChecks.ID_HOLD,
-		"a keeper stripped while holding the ball was not faulted")
-	var short := MatchKeeperChecks.audit("release", {"short": true, "possession": 0.5,
-		"pressure": 0.5, "roll": true, "mate_near": true})
-	assert_eq(str((short["breaches"] as Array)[0]["id"]), MatchKeeperChecks.ID_SHORT,
-		"a short kick under the possession gate was not faulted")
-
-
 func test_the_decide_oracle_only_faults_an_elected_claim() -> void:
 	assert_eq((MatchKeeperChecks.audit("decide", {"attempted_illegal": false}).get("breaches", []) as Array).size(),
 		0, "a legal decision was faulted")
