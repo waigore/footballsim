@@ -48,8 +48,9 @@ counterexample fails the job.
 
 ## Tier B
 
-`tests/test_lineup_fuzz.gd` is the seeded corpus behind the Tier B claim for
-C-LINEUP-01…05: it draws eligibility and availability masks from a fixed seed,
+`tests/test_lineup_constraints.gd` carries the seeded corpus behind the Tier B
+claim for C-LINEUP-01…05 as its fuzz tail: it draws eligibility and availability
+masks from a fixed seed,
 asserts the pick never fields an ineligible or unavailable player and holds
 exactly one keeper when one is fit, nominates the highest-`def` fit outfielder
 in the keeper slot when none is, compares the saved XI with the XI the pick

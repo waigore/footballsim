@@ -69,7 +69,6 @@ suites = [
   "test_spanish_lower.gd",
   "test_spanish_pyramid.gd",
   "test_season_geometry_constraints.gd",
-  "test_season_geometry_fuzz.gd",
   "test_league_season.gd",
   "test_league_setup.gd",
   "test_pl_seed.gd",
@@ -450,7 +449,6 @@ suites = [
 suites = [
   "test_league_cups.gd",
   "test_knockout_constraints.gd",
-  "test_knockout_fuzz.gd",
   "test_cup_season.gd",
   "test_market_prize.gd",
   "test_match_floor.gd",
@@ -858,19 +856,10 @@ suites = [
 [domains.lineup_constraints]
 suites = [
   "test_lineup_constraints.gd",
-  "test_lineup_fuzz.gd",
   "test_season_availability.gd",
   "test_match_laws.gd",
   "test_goal_highlights.gd",
   "test_match_floor.gd",
-]
-
-# The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
-# masks proves the pick never fields an ineligible or unavailable player. Its own
-# domain so a fuzz edit never enters the merge gate.
-[domains.lineup_fuzz]
-suites = [
-  "test_lineup_fuzz.gd",
 ]
 
 # The season-geometry constraint domain (#672): the membership, European access,
@@ -879,14 +868,6 @@ suites = [
 [domains.season_geometry_constraints]
 suites = [
   "test_season_geometry_constraints.gd",
-]
-
-# The season-geometry Tier B fuzz (#672): balanced membership swaps prove the
-# count and the known-tier membership hold. Its own domain so a fuzz edit never
-# enters the merge gate.
-[domains.season_geometry_fuzz]
-suites = [
-  "test_season_geometry_fuzz.gd",
 ]
 
 # The seam (#676): the shared registry checker, the ownership map, the oracle
@@ -1013,14 +994,6 @@ suites = [
   "test_league_interest.gd",
 ]
 
-# The interest Tier B fuzz (#638): a seeded corpus of follows proves the watch
-# flag covers every competition and no manual Auto escapes it. Its own domain so
-# a fuzz edit never enters the merge gate.
-[domains.interest_fuzz]
-suites = [
-  "test_interest_fuzz.gd",
-]
-
 # The knockout domain (#702): the watched decider's engine, its tie and fixture
 # rows, and the one shootout law shared with the auto path.
 [domains.knockout_constraints]
@@ -1031,14 +1004,6 @@ suites = [
   "test_league_cups.gd",
   "test_league_europe.gd",
   "test_impact_map.gd",
-]
-
-# The knockout Tier B fuzz (#702): watched-vs-auto parity on a level tie and a
-# level tie in a pens-only round. Its own domain so a fuzz edit never enters the
-# merge gate.
-[domains.knockout_fuzz]
-suites = [
-  "test_knockout_fuzz.gd",
 ]
 
 [domains.out_of_play]
@@ -5533,10 +5498,6 @@ match = "tests/test_season_geometry_constraints.gd*"
 domain = "season_geometry_constraints"
 
 [[rules]]
-match = "tests/test_season_geometry_fuzz.gd*"
-domain = "season_geometry_fuzz"
-
-[[rules]]
 match = "data/season_geometry_constraints.json"
 domain = "season_geometry_constraints"
 
@@ -5640,10 +5601,6 @@ match = "tests/test_interest_constraints.gd*"
 domain = "interest_constraints"
 
 [[rules]]
-match = "tests/test_interest_fuzz.gd*"
-domain = "interest_fuzz"
-
-[[rules]]
 match = "data/interest_constraints.json"
 domain = "interest_constraints"
 
@@ -5673,10 +5630,6 @@ domain = "knockout_constraints"
 [[rules]]
 match = "tests/test_knockout_constraints.gd*"
 domain = "knockout_constraints"
-
-[[rules]]
-match = "tests/test_knockout_fuzz.gd*"
-domain = "knockout_fuzz"
 
 [[rules]]
 match = "data/knockout_constraints.json"
