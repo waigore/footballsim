@@ -4155,6 +4155,10 @@ match = "scripts/sim/league/league_playoffs.gd*"
 domain = "dutch"
 
 [[rules]]
+match = "scripts/sim/league/league_tie.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
 match = "scripts/sim/league/league_tie_store.gd*"
 domain = "match_report_constraints"
 
