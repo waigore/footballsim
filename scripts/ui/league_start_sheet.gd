@@ -14,7 +14,6 @@ static func save_name(typed: String) -> String:
 
 const TOGGLE_H := 40.0
 const TOGGLE_PITCH := 46.0
-const ADVANCE_AFTER := 10.0
 const CAP_AFTER := 9.0
 const CAP_LIP := 4.0
 
