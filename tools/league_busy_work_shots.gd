@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the chunked create/Continue work (#875): the busy door
 ## with its live step count while the job is still stepping across frames.
@@ -8,11 +8,8 @@ extends SceneTree
 
 const SEED := 8731
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Busy Work Evidence", "generated", "fixture_days", SEED,
@@ -53,24 +50,3 @@ func _initialize() -> void:
 	print("BUSY back landed mode=%s busy=%s" % [league.screen.mode, league.screen.busy])
 	print("EXIT mode=%s busy=%s" % [league.screen.mode, league.screen.busy])
 	quit()
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String, settle: int = 3) -> void:
-	await _frames(settle)
-	_save(name)
-
-func _save(name: String) -> void:
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

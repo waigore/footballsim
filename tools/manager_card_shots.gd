@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #1252: the live-sim manager card shows a whole
 ## substitution or tactics announcement. Body lines word-wrap to the card's
@@ -26,11 +26,8 @@ const TACTICS := [
 	"Width widened to the touchline",
 ]
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	scene.hud_layer.visible = true
@@ -49,13 +46,13 @@ func _initialize() -> void:
 		"type": "substitution", "team": 0, "minute": 61, "manager": SUB_MANAGER,
 		"text": SUB_TEXT, "window": 1, "at_half_time": false,
 	})
-	await _shot("issue1252_desktop_substitution")
+	await _shot("issue1252_desktop_substitution", 4)
 	_print_card("desktop substitution")
 	await _card(9102, {
 		"type": "tactics", "team": 0, "minute": 67, "manager": SUB_MANAGER,
 		"changes": TACTICS, "formation": "4-3-3", "mentality": "very_attacking",
 	})
-	await _shot("issue1252_desktop_tactics")
+	await _shot("issue1252_desktop_tactics", 4)
 	_print_card("desktop tactics")
 	scene.dev.ui_scale = 2.2
 	scene._sync_overlay_scale()
@@ -64,7 +61,7 @@ func _initialize() -> void:
 		"type": "substitution", "team": 0, "minute": 61, "manager": SUB_MANAGER,
 		"text": SUB_TEXT, "window": 1, "at_half_time": false,
 	})
-	await _shot("issue1252_phone_substitution")
+	await _shot("issue1252_phone_substitution", 4)
 	_print_card("phone substitution")
 	scene.hud.manager_card.dismiss()
 	print("EXIT touch=", scene.hud.touch, " scale=", scene.hud_scale)
@@ -92,21 +89,3 @@ func _print_card(label: String) -> void:
 	var rows: Array = card.wrapped_rows(scene.engine, scene.hud.f_med, vp)
 	for i in range(rows.size()):
 		print("  row %d: %s" % [i, str(rows[i])])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

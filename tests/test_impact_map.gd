@@ -214,6 +214,18 @@ func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 		% suites.size() + "so tier 1 fits five minutes")
 
 
+func test_the_body_parts_ride_the_body_domain() -> void:
+	for path in ["scripts/ui/league_door_pool.gd", "scripts/ui/league_scroll_cue.gd"]:
+		var suites := _lines(_selection(path))
+		assert_true(suites.has("tests/test_ui_body_board.gd"),
+			"%s lost the body-board suite: %s" % [path, JSON.stringify(suites)])
+		assert_true(suites.has("tests/test_league_sheets.gd"),
+			"%s lost the hub sheet suite: %s" % [path, JSON.stringify(suites)])
+		assert_true(suites.size() <= 20,
+			"%s expanded to %d suites; the body parts must stay on hub_filter "
+			% [path, suites.size()] + "so tier 1 fits five minutes")
+
+
 func test_the_plan_strip_stays_on_its_own_thin_domain() -> void:
 	var suites := _lines(_selection("scripts/ui/plan_row_strip.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),

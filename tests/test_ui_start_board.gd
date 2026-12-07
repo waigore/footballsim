@@ -178,14 +178,15 @@ func test_the_scrolling_board_leaves_the_pinned_tail_to_the_strip() -> void:
 func test_the_pinned_tail_band_stays_out_of_the_scrolling_board() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": true}))
-	assert_gt(LeagueStartSheet.bar_of(items), 0.0,
-		"the phone wizard reserved no pinned bar")
 	assert_eq(_shown(sheet.wizard_board._buttons).size(), 0,
-		"the scrolling board painted CREATE SEASON beside the pinned bar")
+		"the scrolling board painted CREATE SEASON beside the header")
 	var pinned: Array = []
+	var ids: Array = []
 	for item in items:
 		if bool(item.get("pinned", false)):
 			pinned.append(item)
+			ids.append(str(item.get("id", "")))
+	assert_eq(ids, ["create", "back"], "the wizard pins more than its two header doors")
 	var strip := PinnedStrip.new()
 	add_child(strip)
 	strip.size = vp

@@ -11,8 +11,27 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 	var first: Dictionary = screen.state.roundup[0]
 	var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
+	var last := day
+	for report in screen.state.roundup:
+		var fx: Dictionary = (report as Dictionary).get("fixture", {})
+		var kick := str(fx.get("kickoff", ""))
+		if kick > last:
+			last = kick
 	return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
-		"filters": screen.state.report_filter, "day": day, "touch": bool(screen.touch)}
+		"filters": screen.state.report_filter, "day": day, "day_end": last,
+		"touch": bool(screen.touch)}
+
+
+static func day_caption(day: String, day_end: String) -> String:
+	var first := FixtureCalendar.day_label(day)
+	var last := FixtureCalendar.day_label(day_end)
+	if first == "" or last == "" or last == first:
+		return first
+	var a := first.split("/")
+	var b := last.split("/")
+	if a.size() == 3 and b.size() == 3 and a[1] == b[1] and a[2] == b[2]:
+		return "%s–%s %s %s" % [a[0], b[0], b[1], b[2]]
+	return "%s – %s" % [first, last]
 
 
 static func _card(screen: Object, state: Dictionary) -> Dictionary:

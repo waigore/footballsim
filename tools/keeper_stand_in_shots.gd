@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the stand-in keeper (#792): the club page's squad row
 ## and the pre-match briefing when a club has no fit keeper.
@@ -8,14 +8,10 @@ extends SceneTree
 const SEED := 7920
 const OUT := "res://shots"
 
-var scene = null
-
-
 func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1600, 900)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(4)
 	scene.menus.close()
 	var season := LeagueSeason.create("Stand-in Keeper Evidence", "generated", "fixture_days",
@@ -53,7 +49,6 @@ func _initialize() -> void:
 	print("EXIT done")
 	quit()
 
-
 func _pose_club(club: String) -> void:
 	if scene.wiki_host == null:
 		print("SHOT club skipped (no wiki host)")
@@ -78,10 +73,9 @@ func _pose_club(club: String) -> void:
 		screen.body.scroll_to(maxf(at - 24.0, 0.0))
 		await _frames(3)
 	print("CLUB squad_rows=%d at=%.1f scroll=%.1f" % [rows, at, screen.body.scroll])
-	await _shot("keeper_stand_in_club")
+	await _shot_to("keeper_stand_in_club", OUT, 6)
 	scene.wiki_host.close()
 	await _frames(2)
-
 
 func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
 	scene.dev.ui_scale = 0.0
@@ -106,24 +100,4 @@ func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
 		shown = str(scene.prematch.screen.view.get("home_stand_in", ""))
 	print("BRIEFING open=%s stand_in_home=%s kick=%s" % [scene.prematch.is_open(), shown,
 		str(scene.prematch.screen.view.get("kick", "")) if scene.prematch.screen != null else ""])
-	await _shot("keeper_stand_in_prematch")
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [OUT, name]))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])
+	await _shot_to("keeper_stand_in_prematch", OUT, 6)

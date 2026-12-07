@@ -1,13 +1,9 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 const SEED := 4810042
 
-var scene = null
-
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	var season := LeagueSeason.create("UEFA Season Two Evidence", "generated", "fixture_days", SEED,
@@ -30,28 +26,27 @@ func _initialize() -> void:
 	league.show_season(season)
 	var screen: LeagueScreen = league.screen
 	LeagueEuropeActions.open(screen)
-	await _shot("issue481_europe_hub")
+	await _shot("issue481_europe_hub", 6)
 	screen.state.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
 	screen.refresh()
-	await _shot("issue481_entrants")
+	await _shot("issue481_entrants", 6)
 	_phone()
 	await _frames(6)
 	league.show_season(season)
 	screen = league.screen
 	screen.touch = true
 	LeagueEuropeActions.open(screen)
-	await _shot("issue481_hub_phone")
+	await _shot("issue481_hub_phone", 6)
 	LeagueDoors.go(screen, LeagueScreen.MODE_EUROPE_STAGE)
 	screen.state.europe = {"comp": "UEL", "tab": "entrants", "round": ""}
 	screen.refresh()
-	await _shot("issue481_entrants_phone")
+	await _shot("issue481_entrants_phone", 6)
 	scene.get_window().size = Vector2i(1600, 900)
 	await _frames(6)
 	scene.touch = false
 	print("DONE")
 	quit()
-
 
 func _strings(values: Array) -> Array:
 	var out: Array = []
@@ -59,20 +54,17 @@ func _strings(values: Array) -> Array:
 		out.append(str(value))
 	return out
 
-
 func _places(season: LeagueSeason) -> Array:
 	var out: Array = []
 	for row in season.record.standings.table("PL"):
 		out.append(str(row["club_id"]))
 	return out
 
-
 func _pin_cup_final(competition_id: String, winner: String, loser: String) -> void:
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
 		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES (?, 'F', 0, ?, ?, ?, 2, 0);",
 		[competition_id, winner, loser, winner])
-
 
 func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> void:
 	PLDatabase.execute(
@@ -88,7 +80,6 @@ func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> 
 			LeagueUefaKnockout.after_round(season, competition_id, round_id)
 	LeagueUefaState.advance(season, competition_id, round_id)
 
-
 func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void:
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
@@ -98,7 +89,6 @@ func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void
 		if round_id == last:
 			return
 
-
 func _finish(season: LeagueSeason) -> void:
 	for cid in LeagueUefa.IDS:
 		_run_to(season, str(cid), "F")
@@ -107,26 +97,6 @@ func _finish(season: LeagueSeason) -> void:
 	season.record.standings.recompute()
 	season.save.set_status("complete")
 
-
 func _phone() -> void:
 	scene.touch = true
 	scene.get_window().size = Vector2i(913, 411)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(shot_name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % shot_name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % shot_name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % shot_name))
-	print("SHOT %s %dx%d" % [shot_name, img.get_width(), img.get_height()])

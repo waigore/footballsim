@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for #933/#934 follow-up: the preferred-versus-today strip on a
 ## wide and a narrow window, the manager page's PREFERRED/TODAY rows, and the
@@ -11,14 +11,10 @@ const OUT := "res://shots"
 const COMP := "CH"
 const CLUB := "ENG-BRC1"
 
-var scene = null
-
-
 func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1600, 900)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(4)
 	scene.menus.close()
 	var season := LeagueSeason.create("Formation Surfaces Evidence", "generated", "fixture_days",
@@ -47,13 +43,11 @@ func _initialize() -> void:
 	print("EXIT done")
 	quit()
 
-
 func _fixture_for(season: LeagueSeason, club_id: String) -> Dictionary:
 	for fx in season.record.fixtures.pending_upto("2027-06-01"):
 		if str(fx["home_club_id"]) == club_id or str(fx["away_club_id"]) == club_id:
 			return fx
 	return {}
-
 
 func _pose_briefing(season: LeagueSeason, fixture: Dictionary, vw: int, vh: int) -> void:
 	var narrow := vw < 800
@@ -83,7 +77,6 @@ func _pose_briefing(season: LeagueSeason, fixture: Dictionary, vw: int, vh: int)
 	scene.prematch.close()
 	await _frames(2)
 
-
 func _pose_club(club: String) -> void:
 	if scene.wiki_host == null:
 		print("SHOT club skipped (no wiki host)")
@@ -101,10 +94,9 @@ func _pose_club(club: String) -> void:
 	scene.wiki_host.screen.body.scroll_to(0.0)
 	await _frames(3)
 	print("CLUB kv=%s" % JSON.stringify(_kv(WikiModel.page(WikiModel.TEAM, club))))
-	await _shot("formations_club_page")
+	await _shot_to("formations_club_page", OUT, 6)
 	scene.wiki_host.close()
 	await _frames(2)
-
 
 func _pose_manager(club: String) -> void:
 	if scene.wiki_host == null:
@@ -119,10 +111,9 @@ func _pose_manager(club: String) -> void:
 	scene.wiki_host.screen.body.scroll_to(0.0)
 	await _frames(3)
 	print("MANAGER kv=%s" % JSON.stringify(_kv(WikiModel.page(WikiModel.MANAGER, club))))
-	await _shot("formations_manager_page")
+	await _shot_to("formations_manager_page", OUT, 6)
 	scene.wiki_host.close()
 	await _frames(2)
-
 
 func _kv(page: Dictionary) -> Array:
 	var out: Array = []
@@ -130,23 +121,3 @@ func _kv(page: Dictionary) -> Array:
 		if str(block.get("k", "")) == "kv":
 			out.append_array(block.get("items", []))
 	return out
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [OUT, name]))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])

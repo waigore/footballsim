@@ -2001,6 +2001,14 @@ match = "scripts/ui/league_body.gd*"
 domain = "hub_filter"
 
 [[rules]]
+match = "scripts/ui/league_door_pool.gd*"
+domain = "hub_filter"
+
+[[rules]]
+match = "scripts/ui/league_scroll_cue.gd*"
+domain = "hub_filter"
+
+[[rules]]
 match = "scripts/ui/pinned_strip.gd*"
 domain = "hub_filter"
 
@@ -2136,6 +2144,33 @@ domain = "live_attrs"
 [[rules]]
 match = "scripts/sim/match_engine/attr_live_constraints.gd*"
 domain = "live_attrs"
+
+# Babysit #1319: CREATE SEASON header door — peel wizard/start sheet hosts onto
+# start_ui ahead of season_clock / south_america / search expanders so tier-1
+# stays inside the five-minute wall.
+[[rules]]
+match = "scripts/ui/league_extra.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_wizard_nations.gd*"
+domain = "start_ui"
 
 # Babysit #1168: first-match peels so advance-to-date stays on the clock set
 # ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
@@ -3871,6 +3906,12 @@ domain = "match_clock_constraints"
 # call _start_restart / _execute_restart so patch coverage holds.
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_restarts.gd*"
+domain = "match_engine"
+
+# The restart kick catalogue peeled from the restart stepper: the kind-specific
+# routines keep the same match_engine lane as the stepper that calls them.
+[[rules]]
+match = "scripts/sim/match_engine/restart_sheet/match_restart_kicks_sheet.gd*"
 domain = "match_engine"
 
 # Directed clip stoppage gate (#780). Ahead of match_engine so a directed-mode

@@ -134,7 +134,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var right := 0.0
 	if not roundup.is_empty():
 		kicker = "RESULTS"
-		caption = FixtureCalendar.day_label(date) if date != "" else date
+		caption = LeagueReportView.day_caption(date, str(view.get("day_end", date)))
 
 		right = LeagueExtra.primary_rect(vp, 140.0,
 			bool(view.get("touch", false))).size.x + 12.0

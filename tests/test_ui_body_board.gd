@@ -174,7 +174,7 @@ func _wizard_body(items: Array, vp: Vector2) -> LeagueBody:
 	var body := LeagueBody.new()
 	body.position = Vector2(0.0, LeagueChrome.HEADER)
 	body.size = Vector2(vp.x, vp.y - LeagueChrome.HEADER)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, vp, true, 0.0)
 	return body
 
 
@@ -198,6 +198,70 @@ func test_the_body_answers_doors_from_node_geometry() -> void:
 		assert_eq(body.hit(at), id,
 			"%s%s cannot be reached at %s" % ["pinned " if bool(door.get("pinned", false)) else "",
 				id, at])
+	body.free()
+
+
+func test_the_door_pool_answers_its_own_geometry() -> void:
+	var pool := LeagueDoorPool.new()
+	add_child(pool)
+	var origin := Vector2(0.0, LeagueChrome.HEADER)
+	pool.settle([{"id": "row", "rect": Rect2(10.0, 70.0, 120.0, 30.0)}],
+		[{"id": "back", "rect": Rect2(10.0, 8.0, 60.0, 30.0)}], origin)
+	pool.sync(20.0, 0.0, LeagueChrome.HEADER)
+	assert_eq(pool.entries(origin).size(), 2, "the pool lost a door")
+	var window := Rect2(Vector2.ZERO, Vector2(913.0, 353.0))
+	assert_eq(pool.hit(Vector2(20.0, -45.0), window), "back",
+		"the pinned door moved with the scroll")
+	assert_eq(pool.hit(Vector2(20.0, 0.0), window), "row",
+		"the scrolling door left its layer")
+	assert_eq(pool.hit(Vector2(20.0, 200.0), window), "", "a blank spot answered a door")
+	pool.free()
+
+
+func test_the_door_pool_clips_and_hides_its_tail() -> void:
+	var pool := LeagueDoorPool.new()
+	add_child(pool)
+	var origin := Vector2(0.0, LeagueChrome.HEADER)
+	pool.settle(
+		[{"id": "a", "rect": Rect2(10.0, 70.0, 80.0, 24.0)},
+			{"id": "b", "rect": Rect2(10.0, 100.0, 80.0, 24.0)}],
+		[{"id": "pin", "rect": Rect2(10.0, 8.0, 60.0, 30.0)},
+			{"id": "miss", "rect": Rect2(10.0, 8.0, 60.0, 30.0),
+				"clip": Rect2(200.0, 200.0, 10.0, 10.0)},
+			{"id": "trim", "rect": Rect2(0.0, 0.0, 80.0, 40.0),
+				"clip": Rect2(10.0, 10.0, 40.0, 20.0)}],
+		origin)
+	assert_eq(pool.entries(origin).size(), 4, "clip miss or trim left the pool")
+	pool.settle([{"id": "a", "rect": Rect2(10.0, 70.0, 80.0, 24.0)}],
+		[{"id": "pin", "rect": Rect2(10.0, 8.0, 60.0, 30.0)}], origin)
+	assert_eq(pool.entries(origin).size(), 2, "the hidden tail still answered")
+	var window := Rect2(Vector2.ZERO, Vector2(913.0, 353.0))
+	assert_eq(pool.hit(Vector2(20.0, -45.0), window), "pin", "the kept pin was lost")
+	assert_eq(pool.hit(Vector2(40.0, 80.0), window), "a", "the kept row was lost")
+	assert_eq(pool.hit(Vector2(-5.0, 80.0), window), "", "a press outside the window answered")
+	pool.free()
+
+
+func test_the_body_builds_its_scroll_cue_in_the_tree() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := LeagueBody.new()
+	add_child(body)
+	body.set_sheet(items, vp, true, 0.0)
+	body.cue = true
+	assert_true(body.get_node_or_null("ScrollCue") is LeagueScrollCue,
+		"the body never built its scroll cue")
+	assert_true(body.can_scroll(), "the clipped wizard does not scroll")
+	assert_true(body.more_below(), "a clipped wizard drew no cue that it continues")
+	body.layout_cue()
+	var cue := body.get_node("ScrollCue") as LeagueScrollCue
+	assert_true(cue.visible, "the scroll cue stayed hidden while more sits below")
+	assert_gte(cue.get_child_count(), 6, "the cue never built its fade bands")
+	body.scroll_to(body.max_scroll())
+	body.layout_cue()
+	assert_false(cue.visible, "the cue outlived the last row")
 	body.free()
 
 

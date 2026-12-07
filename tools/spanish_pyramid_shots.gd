@@ -1,20 +1,17 @@
-extends SceneTree
-
-var scene = null
+extends "res://tools/shots/harness.gd"
 
 func _initialize() -> void:
 	PLDatabase.cache_dir = "user://shots_spain_cache_%d" % OS.get_process_id()
 	LeagueSave.dir = "user://shots_spain_saves_%d" % OS.get_process_id()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	league.open_wizard()
 	await _frames(2)
 	league.screen.click("wleague:LL2")
-	await _shot("issue499_wizard")
+	await _shot("issue499_wizard", 4)
 	print("WIZARD competitions=%s" % str(league.screen.state.wizard.get("competitions", [])))
 	var season := LeagueSeason.create("Spain Evidence", "generated", "fixture_days", 4960, ["LL", "LL2"])
 	if season == null:
@@ -26,12 +23,12 @@ func _initialize() -> void:
 		season.advance()
 		guard += 1
 	league.show_season(season)
-	await _shot("issue499_hub")
+	await _shot("issue499_hub", 4)
 	print("HUB competitions=%s" % str(season.save.competition_ids()))
 	league.screen.click("table")
 	await _frames(2)
 	league.screen.click("tbl:league:LL2")
-	await _shot("issue499_table_ll2")
+	await _shot("issue499_table_ll2", 4)
 	var rules := season.save.rules_for("LL2")
 	print("TABLE tab=%s bands=%s labels=%s" % [
 		str(league.screen.book.table.league_tab),
@@ -47,7 +44,7 @@ func _initialize() -> void:
 	scene.menus.close()
 	await _frames(2)
 	scene.wiki_host.open_page_over_league(WikiModel.LEAGUE, "LL2")
-	await _shot("issue499_encyclopedia")
+	await _shot("issue499_encyclopedia", 4)
 	var page := WikiModel.page(WikiModel.LEAGUE, "LL2")
 	print("ENCYCLOPEDIA title=%s subtitle=%s chips=%d" % [str(page.get("title", "")),
 		str(page.get("subtitle", "")), _chips(page)])
@@ -55,7 +52,7 @@ func _initialize() -> void:
 	await _frames(2)
 	_finish(season)
 	league.show_season(season, true)
-	await _shot("issue499_podium")
+	await _shot("issue499_podium", 4)
 	var summary := season.summary()
 	var sections: Array = summary.get("competitions", [])
 	var lower: Dictionary = (sections[1] as Dictionary) if sections.size() > 1 else {}
@@ -89,22 +86,3 @@ func _chips(page: Dictionary) -> int:
 		if str((block as Dictionary).get("k", "")) == "chips":
 			return (block["items"] as Array).size()
 	return 0
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	RenderingServer.force_draw(false)
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size(), " ", hash(img.get_data()))

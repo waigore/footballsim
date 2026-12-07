@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #158: the match HUD hides and shows its chrome with
 ## a short slide, keeps the score and the match cards, leaves one discreet door,
@@ -17,11 +17,8 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/hud_toggle_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	scene.hud_layer.visible = true
@@ -32,18 +29,18 @@ func _initialize() -> void:
 	scene.engine.score[1] = 1
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-	await _shot("issue158_desktop_shown")
+	await _shot("issue158_desktop_shown", 4)
 	_print_pill("desktop shown")
 	scene.hud.set_hud_visible(false)
 	scene.hud._process(1.0)
 	scene.hud.queue_redraw()
-	await _shot("issue158_desktop_hidden")
+	await _shot("issue158_desktop_hidden", 4)
 	_print_pill("desktop hidden")
 	# Half way through the glide, so the capture shows the bands travelling
 	# rather than a cut.
 	scene.hud.slide = 0.5
 	scene.hud.queue_redraw()
-	await _shot("issue158_desktop_midslide")
+	await _shot("issue158_desktop_midslide", 4)
 	scene.hud.slide = 0.0
 	scene.hud.queue_redraw()
 	# Half time: the whistle card is a match card, so it stays over the pitch
@@ -55,14 +52,14 @@ func _initialize() -> void:
 	]
 	scene.engine.phase = "half_time"
 	scene.hud.queue_redraw()
-	await _shot("issue158_desktop_hidden_halftime")
+	await _shot("issue158_desktop_hidden_halftime", 4)
 	# The settings sheet reads and writes the same pref as the pill and the key.
 	scene.engine.phase = "kickoff"
 	scene.hud.set_hud_visible(true)
 	scene.menus.open_settings()
-	await _shot("issue158_settings_on")
+	await _shot("issue158_settings_on", 4)
 	scene.menus.shell.click(scene.menus.shell.settings.rect_for("hud").get_center())
-	await _shot("issue158_settings_off")
+	await _shot("issue158_settings_off", 4)
 	scene.menus.shell.click(scene.menus.shell.settings.rect_for("hud").get_center())
 	scene.menus.close()
 	scene.hud_layer.visible = true
@@ -71,12 +68,12 @@ func _initialize() -> void:
 	scene._sync_overlay_scale()
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-	await _shot("issue158_phone_shown")
+	await _shot("issue158_phone_shown", 4)
 	_print_pill("phone shown")
 	scene.hud.set_hud_visible(false)
 	scene.hud._process(1.0)
 	scene.hud.queue_redraw()
-	await _shot("issue158_phone_hidden")
+	await _shot("issue158_phone_hidden", 4)
 	_print_pill("phone hidden")
 	# Leave the developer's own prefs as they were: the captures must not decide
 	# how the next launch opens.
@@ -88,21 +85,3 @@ func _print_pill(label: String) -> void:
 	var vp: Vector2 = scene.hud.design_vp()
 	var r: Rect2 = HudLayout.hud_toggle_rect(vp, scene.hud.touch)
 	print("%s: design vp=%s pill=%s shown=%s slide=%.2f" % [label, vp, r, scene.hud.hud_visible, scene.hud.slide])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

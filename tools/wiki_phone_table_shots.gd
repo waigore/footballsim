@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for #370: a phone's encyclopedia league page opens on the
 ## table instead of one club.
@@ -10,12 +10,9 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/wiki_phone_table_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -49,24 +46,6 @@ func _pose(vp: Vector2, name: String) -> void:
 	print("POSE %s design=%s header=%.1f body=%.1f club_rows=%d strip=%d" % [
 		name, str(screen.design_vp()), screen.body.position.y, screen.body.size.y, shown,
 		screen.strip.rects.size()])
-	await _capture(name)
+	await _shot(name)
 	scene.wiki_host.close()
 	await _frames(2)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _capture(name: String) -> void:
-	await _frames(3)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

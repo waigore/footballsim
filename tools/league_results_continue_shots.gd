@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #180: RESULTS carries the hub's CONTINUE in the
 ## hub's corner, and no header door ever covers the page title or its kicker.
@@ -14,12 +14,10 @@ extends SceneTree
 const SEED := 1800
 const NAME := "Manchester Derby League"
 
-var scene = null
 var league: LeagueHost = null
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	league = scene.menus.league
 	var season := LeagueSeason.create(NAME, "generated", "fixture_days", SEED)
@@ -28,20 +26,20 @@ func _initialize() -> void:
 		quit()
 		return
 	league.show_season(season)
-	await _shot("issue-180-hub-desktop")
+	await _shot_with("issue-180-hub-desktop", func() -> void: _report("issue-180-hub-desktop"), 6)
 	# CONTINUE settles the day's AUTO fixtures and lands on its results.
 	league.screen.click("continue")
 	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size(),
 		" day=", _roundup_day())
-	await _shot("issue-180-results-desktop")
+	await _shot_with("issue-180-results-desktop", func() -> void: _report("issue-180-results-desktop"), 6)
 
 	# Handheld design space: one density point per design unit, 730x411.
 	_scale_to(411.0)
 	league.screen.refresh()
-	await _shot("issue-180-results-phone")
+	await _shot_with("issue-180-results-phone", func() -> void: _report("issue-180-results-phone"), 6)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
-	await _shot("issue-180-hub-phone")
+	await _shot_with("issue-180-hub-phone", func() -> void: _report("issue-180-hub-phone"), 6)
 
 	# A design space narrower than a phone: the title has to fit the lane the
 	# doors leave, so this is the stress pose that would paint the name under
@@ -49,7 +47,7 @@ func _initialize() -> void:
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 240.0
 	scene._sync_overlay_scale()
 	league.screen.refresh()
-	await _shot("issue-180-hub-narrow")
+	await _shot_with("issue-180-hub-narrow", func() -> void: _report("issue-180-hub-narrow"), 6)
 	print("EXIT narrow_vp=", league.screen.design_vp())
 	quit()
 
@@ -61,26 +59,6 @@ func _roundup_day() -> String:
 	if league.screen.state.roundup.is_empty():
 		return ""
 	return str((league.screen.state.roundup[0].get("fixture", {}) as Dictionary).get("kickoff", ""))
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	RenderingServer.force_draw(false)
-	_report(name)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])
 
 ## The header band each pose actually laid out: the doors, and the fitted title
 ## and caption they leave room for.

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the New League name field opening blank (DR-20261128-11).
 ##
@@ -9,30 +9,27 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 1600x900 --script res://tools/wizard_name_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	league.open_wizard()
 	await _refresh()
 	_print_field("hint")
-	await _shot("wiz_name_hint_desktop")
+	await _shot("wiz_name_hint_desktop", 4)
 	var screen = league.screen
 	for ch in ["w", "i", "n", "t", "e", "r", " ", "l", "e", "a", "g", "u", "e"]:
 		screen.text_key(0, ch.unicode_at(0))
 	await _refresh()
 	_print_field("typed")
-	await _shot("wiz_name_typed_desktop")
+	await _shot("wiz_name_typed_desktop", 4)
 	screen.click("name")
 	await _refresh()
 	screen.state.wizard["name"] = ""
 	await _refresh()
 	await _phone()
 	_print_field("phone")
-	await _shot("wiz_name_hint_phone")
+	await _shot("wiz_name_hint_phone", 4)
 	await _desktop()
 	screen.state.wizard["name"] = ""
 	screen.focus.blur()
@@ -46,7 +43,7 @@ func _initialize() -> void:
 	print("WIZARD create name=[%s] slug=[%s]" % [
 		"" if season == null else str(season.save.name()),
 		"" if season == null else str(season.save.slug)])
-	await _shot("league_hub_desktop")
+	await _shot("league_hub_desktop", 4)
 	print("WIZARD done vp=%s" % scene.get_viewport().get_visible_rect().size)
 	quit()
 
@@ -79,21 +76,3 @@ func _refresh() -> void:
 			scene.chrome_scale, scene.touch)
 		league.screen.refresh()
 	await _frames(2)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, img.get_size()])

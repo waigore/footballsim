@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #203: the encyclopedia's footer names only gestures
 ## the surface in front of the player can take.
@@ -16,11 +16,8 @@ extends SceneTree
 ##
 ##   xvfb-run -a godot --path . --script res://tools/wiki_footer_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("Footer Evidence", "generated", "fixture_days", 203)
 	if season == null:
@@ -33,29 +30,29 @@ func _initialize() -> void:
 	scene.wiki_host.open_page_over_league(WikiModel.LEAGUE, "")
 	await _frames(4)
 	_report("phone league table", scene.wiki_host.screen)
-	await _capture("issue203_phone_league")
+	await _shot("issue203_phone_league")
 	# A club page: its first screen is the record and the tactical profile.
 	scene.wiki_host.screen.open(WikiModel.TEAM, "ENG-MUN1")
 	await _frames(4)
 	scene.wiki_host.screen.body.scroll_to(0.0)
 	await _frames(3)
 	_report("phone club page top", scene.wiki_host.screen)
-	await _capture("issue203_phone_club_top")
+	await _shot("issue203_phone_club_top")
 	# The squad below it carries the player links.
 	scene.wiki_host.screen.body.scroll_to(520.0)
 	await _frames(4)
 	_report("phone club page squad", scene.wiki_host.screen)
-	await _capture("issue203_phone_club_squad")
+	await _shot("issue203_phone_club_squad")
 	# The same pages on a desktop window, which has a keyboard to name.
 	await _design(Vector2(1600.0, 900.0), false)
 	scene.wiki_host.screen.open(WikiModel.LEAGUE, "")
 	await _frames(4)
 	_report("desktop league table", scene.wiki_host.screen)
-	await _capture("issue203_desktop_league")
+	await _shot("issue203_desktop_league")
 	scene.wiki_host.screen.open(WikiModel.TEAM, "ENG-MUN1")
 	await _frames(4)
 	_report("desktop club page top", scene.wiki_host.screen)
-	await _capture("issue203_desktop_club_top")
+	await _shot("issue203_desktop_club_top")
 	print("EXIT done")
 	quit()
 
@@ -79,21 +76,3 @@ func _report(label: String, screen) -> void:
 	print("FOOTER %s touch=%s open=%s scroll=%s text=%s" % [
 		label, str(screen.touch), str(can_open), str(can_scroll),
 		WikiChrome.footer_hint(bool(screen.touch), can_open, can_scroll)])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _capture(name: String) -> void:
-	await _frames(3)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

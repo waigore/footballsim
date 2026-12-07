@@ -157,12 +157,13 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
 
-func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
+func test_a_phone_new_league_presses_create_in_the_header() -> void:
 	var saved: float = screen().ui_scale if screen() != null else 1.0
 	game.menus.open_menu()
 	open_new_league()
 	assert_eq(screen().mode, LeagueScreen.MODE_WIZARD, "the wizard did not open on a phone")
 	_phone_scale()
+	var vp: Vector2 = screen().design_vp()
 	var create := Rect2()
 	for item in screen().buttons:
 		if str(item["id"]) == "create":
@@ -170,17 +171,17 @@ func test_a_phone_new_league_presses_create_on_its_pinned_bar() -> void:
 			assert_true(bool(item.get("pinned", false)),
 				"a phone's CREATE SEASON was left to scroll away")
 	assert_gt(create.size.y, 0.0, "the phone wizard laid out no CREATE SEASON")
-	assert_lte(create.end.y, screen().design_vp().y + 0.01,
-		"a phone's CREATE SEASON sits below the fold")
-	assert_gte(create.position.y, screen().body.position.y + screen().body.size.y,
-		"the scrolling list runs under CREATE SEASON")
-	assert_true(screen().body.more_below(), "the clipped sheet drew no cue that it continues")
+	assert_lte(create.end.y, screen().body.position.y + 0.01,
+		"a phone's CREATE SEASON sits below the header")
+	assert_almost_eq(create.end.x, vp.x - 24.0, 0.01,
+		"a phone's CREATE SEASON left the sheet's right margin")
 	assert_eq(screen().button_at(create.get_center()), "create",
-		"a press on the pinned door reached nothing")
+		"a press on the header door reached nothing")
+	assert_true(screen().body.more_below(), "the clipped sheet drew no cue that it continues")
 	press_id("wcups:England")
 	press_id("create")
-	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the pinned CREATE SEASON started no season")
-	assert_not_null(LeagueSeason.active, "the pinned door created no save")
+	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the header CREATE SEASON started no season")
+	assert_not_null(LeagueSeason.active, "the header door created no save")
 	screen().ui_scale = saved
 	screen().refresh()
 
