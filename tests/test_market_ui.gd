@@ -875,3 +875,113 @@ func test_an_option_loan_shows_an_exercise_door() -> void:
 		MarketLoanRecords.CONVERTED, "the exercise door did not convert the loan")
 	assert_eq(MarketFinance.cash(loanee), cash - 2_000_000,
 		"the exercise door did not pay the fee")
+
+
+class DoorTarget extends RefCounted:
+	signal entity_requested(page: String, id: String)
+	signal club_requested(club_id: String)
+	var mode := LeagueScreen.MODE_TRANSFERS
+	var state := LeagueUiState.new()
+	var focus := LeagueFieldFocus.new()
+	var delete := LeagueDelete.new()
+	var war_id := ""
+	var deal_id := ""
+	var market_view := ""
+	var refreshes := 0
+	func refresh() -> void:
+		refreshes += 1
+
+
+func test_every_god_verb_names_its_target_and_asks_first() -> void:
+	var season := _open()
+	MarketSandbox.fund_wage_room()
+	var clubs := _clubs()
+	var from := str(clubs[0])
+	var to := str(clubs[1])
+	var player := _player_at(from)
+	var fake := _fake(season)
+	fake.mode = LeagueScreen.MODE_DEAL
+	fake.deal_id = _propose(season, from, to, player, _terms(player))
+	var force := LeagueMarketDoors.ask_copy(fake, "force")
+	assert_eq(str(force.get("ok", "")), "FORCE", "the deal force lost its verb label")
+	assert_true(str(force.get("body", "")).contains("signs for"),
+		"the deal force does not state the move")
+	var block := LeagueMarketDoors.ask_copy(fake, "block")
+	assert_eq(str(block.get("ok", "")), "BLOCK", "the deal block lost its verb label")
+	var rewrite := LeagueMarketDoors.ask_copy(fake, "rewrite")
+	assert_eq(str(rewrite.get("ok", "")), "REWRITE", "the rewrite lost its verb label")
+	var war := MarketWars.open(season.save, str(clubs[2]), _player_at(str(clubs[3])),
+		_war_terms(_player_at(str(clubs[3]))), DATE)
+	fake.mode = LeagueScreen.MODE_WAR
+	fake.war_id = str(war.get("war", ""))
+	var blocked := LeagueMarketDoors.ask_copy(fake, "blockwar")
+	assert_eq(str(blocked.get("ok", "")), "BLOCK", "the window block lost its verb label")
+	var parent := str(clubs[4])
+	var loanee := str(clubs[5])
+	var loan_player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, loan_player,
+		_loan_terms(loan_player, {"option_kind": "option", "buy_fee": 2_000_000,
+			"trigger_kind": ""}), DATE)
+	MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	fake.mode = LeagueScreen.MODE_TRANSFERS
+	fake.state.loan_pick = str(proposed.get("loan", ""))
+	var recall := LeagueMarketDoors.ask_copy(fake, "recall")
+	assert_eq(str(recall.get("ok", "")), "RECALL", "the recall lost its verb label")
+	var exercise := LeagueMarketDoors.ask_copy(fake, "exercise")
+	assert_eq(str(exercise.get("ok", "")), "EXERCISE", "the exercise lost its verb label")
+	assert_true(LeagueMarketDoors.ask_copy(fake, "nonsense").is_empty(),
+		"an unknown verb invented a confirm")
+	assert_eq(LeagueMarketDoors.surface(fake), "recall", "the hub lost its menu surface")
+	fake.mode = LeagueScreen.MODE_WAR
+	assert_eq(LeagueMarketDoors.surface(fake), "forcewar", "the sheet lost its menu surface")
+	fake.mode = LeagueScreen.MODE_DEAL
+	assert_eq(LeagueMarketDoors.surface(fake), "force", "the inspector lost its menu surface")
+	fake.mode = LeagueScreen.MODE_HUB
+	assert_eq(LeagueMarketDoors.surface(fake), "", "a plain sheet offered god verbs")
+
+
+func test_the_menu_toggles_closes_and_picks() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	fake.mode = LeagueScreen.MODE_WAR
+	fake.war_id = "war:menu:1"
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	assert_eq(str(fake.state.market_menu), "forcewar", "the toggle did not open the menu")
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	assert_eq(str(fake.state.market_menu), "", "the toggle did not close the menu")
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	LeagueMarketDoors.press(fake, MarketMenu.CLOSE)
+	assert_eq(str(fake.state.market_menu), "", "an outside press did not close the menu")
+	LeagueMarketDoors.press(fake, "war:pick:bid:1")
+	assert_eq(str(fake.state.war_pick), "bid:1", "the bubble did not pick")
+	LeagueMarketDoors.press(fake, "war:pick:bid:1")
+	assert_eq(str(fake.state.war_pick), "", "a second press did not unpick")
+	LeagueMarketDoors.press(fake, "war:more")
+	assert_true(bool(fake.state.war_more), "MORE did not expand the table")
+	LeagueMarketDoors.press(fake, "war:more")
+	assert_false(bool(fake.state.war_more), "MORE did not fold the table")
+	LeagueMarketDoors.press(fake, "loan:pick:loan:1")
+	assert_eq(str(fake.state.loan_pick), "loan:1", "the loan row did not pick")
+	LeagueMarketDoors.press(fake, "loan:pick:loan:1")
+	assert_eq(str(fake.state.loan_pick), "", "a second loan press did not unpick")
+
+
+func test_the_body_answers_only_its_pinned_doors() -> void:
+	var body := LeagueBody.new()
+	add_child(body)
+	body.set_sheet([{"id": "back", "kind": "button", "pinned": true,
+		"rect": Rect2(10.0, 70.0, 40.0, 20.0)}], Vector2(400, 400), true, 0.0)
+	assert_eq(body.pinned_hit(Vector2(20.0, 20.0) + body.position), "back",
+		"the pinned door did not answer")
+	assert_eq(body.pinned_hit(Vector2(200.0, 200.0)), "", "an empty spot answered")
+	body.free()
+
+
+func test_the_entity_door_routes_players_and_managers() -> void:
+	var target := DoorTarget.new()
+	var seen: Array = []
+	target.entity_requested.connect(func(page: String, id: String) -> void:
+		seen.append("%s:%s" % [page, id]))
+	assert_true(LeagueDoors.press(target, "player:p-1"), "the player door was not taken")
+	assert_true(LeagueDoors.press(target, "manager:m-1"), "the manager door was not taken")
+	assert_eq(seen, ["player:p-1", "manager:m-1"], "the entity doors lost their page or id")
