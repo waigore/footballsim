@@ -6,6 +6,7 @@ const LAYER := 30
 
 var game = null
 var port: HudPort = null
+var menu_port: MenuPort = null
 var bus: UiBus = null
 var screen = null
 var layer: CanvasLayer = null
@@ -21,6 +22,7 @@ var was_paused := false
 func _init(host) -> void:
 	game = host
 	port = HudPort.new(host)
+	menu_port = MenuPort.new(host)
 	bus = UiBus.make()
 	bus.data_changed.connect(_on_data_changed)
 
@@ -90,7 +92,7 @@ func bind_season(target: LeagueSeason) -> void:
 
 
 func league_host():
-	var menus = port.menus()
+	var menus = menu_port.menus()
 	if menus == null or not ("league" in menus):
 		return null
 	return menus.league

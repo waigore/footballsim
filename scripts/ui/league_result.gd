@@ -4,6 +4,7 @@ extends RefCounted
 
 var host = null
 var port: HudPort = null
+var menu_port: MenuPort = null
 var match_port: MatchPort = null
 
 var holding := false
@@ -11,6 +12,7 @@ var holding := false
 func _init(owner) -> void:
 	host = owner
 	port = HudPort.new(owner.game)
+	menu_port = MenuPort.new(owner.game)
 	match_port = MatchPort.new(owner.game)
 
 
@@ -48,7 +50,7 @@ func reveal() -> void:
 		return
 	port.set_paused(true)
 	port.set_hud_visible(false)
-	if not port.shell_active():
+	if not menu_port.shell_active():
 		host.layer.visible = true
 	host.screen.pages.open_season(host.season)
 	host.screen.refresh()
@@ -67,7 +69,7 @@ func _viewer_on(report: Dictionary) -> bool:
 		return false
 	if not port.hud_visible():
 		return false
-	if port.shell_active():
+	if menu_port.shell_active():
 		return false
 	var fx: Dictionary = report.get("fixture", {})
 	return str(fx.get("home_club_id", "")) == match_port.home_id() \
