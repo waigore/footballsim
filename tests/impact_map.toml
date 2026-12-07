@@ -1697,7 +1697,7 @@ match = "scripts/ui/wiki_team_roster.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
-match = "scripts/sim/season_bridge/season_rollover.gd*"
+match = "scripts/sim/season_bridge/season_rollover*.gd*"
 domain = "lineup_constraints"
 
 # Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
