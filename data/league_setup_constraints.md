@@ -27,10 +27,10 @@ even while its old choice is remembered.
 ## Checker
 
 ```bash
-python tools/check_league_setup_constraints.py --check --print-summary
-python tools/check_league_setup_constraints.py --plants --print-summary
-python tools/check_league_setup_constraints.py --prove --print-summary
-python tools/check_league_setup_constraints.py --oracle scripts/sim/league/league_setup_constraints.gd
+python tools/constraints/check_league_setup_constraints.py --check --print-summary
+python tools/constraints/check_league_setup_constraints.py --plants --print-summary
+python tools/constraints/check_league_setup_constraints.py --prove --print-summary
+python tools/constraints/check_league_setup_constraints.py --oracle scripts/sim/league/league_setup_constraints.gd
 ```
 
 `--prove` runs the three predicates over the shipped `data/league_regions.json`

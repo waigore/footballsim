@@ -80,19 +80,19 @@ scripts/view/actor_layer.gd  players, ball, shadows, trails
 scripts/ui/hud.gd            broadcast overlay, tooltips, player card
 scripts/ui/app_shell.gd      main menu, settings, quit confirm, menu music
 scripts/main.gd              playback controller, highlight rewind, camera, audio
-tools/sim_test.gd            headless 90-minute match harness
-tools/sim_round.gd           full 20-club Premier League round simulator
+tools/sim/sim_test.gd            headless 90-minute match harness
+tools/sim/sim_round.gd           full 20-club Premier League round simulator
 ```
 
 ```bash
-godot --headless --path . --script tools/sim_test.gd -- 5 1000
-godot --headless --path . --script tools/sim_round.gd -- 1 5000
+godot --headless --path . --script tools/sim/sim_test.gd -- 5 1000
+godot --headless --path . --script tools/sim/sim_round.gd -- 1 5000
 ```
 
 ## Audio
 
 `audio/` ships procedural crowd ambience, whistle, kick, goal roar and a
-near-miss "ooh" (`tools/make_audio.py` regenerates them), plus a ~2:40 looping
+near-miss "ooh" (`tools/ui/make_audio.py` regenerates them), plus a ~2:40 looping
 techno menu theme (`audio/menu_theme.ogg`, ElevenLabs Music) that plays on the
 menu and settings only. Settings saves menu-music volume in
 `user://prefs.cfg`; `--clear-cache` wipes it.

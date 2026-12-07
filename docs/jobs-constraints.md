@@ -19,9 +19,9 @@ of the same name.
 ## Checker
 
 ```bash
-python tools/check_jobs_constraints.py --check --print-summary
-python tools/check_jobs_constraints.py --plants --print-summary
-python tools/check_jobs_constraints.py --oracle scripts/sim/jobs/jobs_constraints.gd
+python tools/constraints/check_jobs_constraints.py --check --print-summary
+python tools/constraints/check_jobs_constraints.py --plants --print-summary
+python tools/constraints/check_jobs_constraints.py --oracle scripts/sim/jobs/jobs_constraints.gd
 ```
 
 `ConstraintOracles` runs the oracle on `settle` and `rollover`. The seeded

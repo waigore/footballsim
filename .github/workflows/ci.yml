@@ -28,32 +28,32 @@ jobs:
           python-version: "3.11"
 
       - name: Prove the PR check budget linter
-        run: python tools/lint_pr_check_budget.py --self-test
+        run: python tools/lint/lint_pr_check_budget.py --self-test
 
       - name: Enforce ≤15 main-PR workflow jobs
-        run: python tools/lint_pr_check_budget.py
+        run: python tools/lint/lint_pr_check_budget.py
 
       - name: Lint docs word limit (≤500)
-        run: python tools/lint_docs_words.py
+        run: python tools/lint/lint_docs_words.py
 
       - name: Ban comments in scripts/tests/playtests .gd
-        run: python tools/lint_no_comments.py
+        run: python tools/lint/lint_no_comments.py
 
       - name: Ban leftover issue/probe/proto-test scripts under tools/
-        run: python tools/lint_tools_hygiene.py
+        run: python tools/lint/lint_tools_hygiene.py
 
       - name: Prove the duplicate-script gate
-        run: python tools/lint_dupes.py --self-test
+        run: python tools/lint/lint_dupes.py --self-test
 
       - name: Ban duplicate scripts and tripled tool helpers (PR)
         if: github.event_name == 'pull_request'
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/lint_dupes.py --base "origin/${{ github.base_ref }}"
+          python tools/lint/lint_dupes.py --base "origin/${{ github.base_ref }}"
 
       - name: Ban duplicate scripts and tripled tool helpers (tree)
         if: github.event_name != 'pull_request'
-        run: python tools/lint_dupes.py --all
+        run: python tools/lint/lint_dupes.py --all
 
       - name: Prove the shard coverage merge is path-aware
         run: python tools/merge_coverage_shards.py --self-test
@@ -61,25 +61,25 @@ jobs:
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
           ARCH_LINT_RULES_DIFF: "1"
-        run: python tools/lint_arch.py --require-rules-tests
+        run: python tools/lint/lint_arch.py --require-rules-tests
 
       - name: Check the Theme palette is current
-        run: python tools/make_ui_palette.py --check
+        run: python tools/ui/make_ui_palette.py --check
 
       - name: Prove the UI rules catch their samples
-        run: python tools/lint_ui.py --self-test
+        run: python tools/lint/lint_ui.py --self-test
 
       - name: Lint UI architecture (Controls, palette, hit-rects, reactive views)
-        run: python tools/lint_ui.py
+        run: python tools/lint/lint_ui.py
 
       - name: Prove the identity rules catch their samples
-        run: python tools/lint_data_ids.py --self-test
+        run: python tools/lint/lint_data_ids.py --self-test
 
       - name: Lint data-access indirection
-        run: python tools/lint_data_ids.py
+        run: python tools/lint/lint_data_ids.py
 
       - name: Verify the shipped seed's id shapes
-        run: python tools/pl_snapshot.py verify
+        run: python tools/seed/pl_snapshot.py verify
 
       - name: Detect code vs skills changes
         id: filter
@@ -119,7 +119,7 @@ jobs:
 
       - name: Prove the PR closing-keywords linter
         if: github.event_name == 'pull_request'
-        run: python tools/lint_pr_closing_keywords.py --self-test
+        run: python tools/lint/lint_pr_closing_keywords.py --self-test
 
       - name: Fetch PR title and body
         if: github.event_name == 'pull_request'
@@ -138,7 +138,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          python tools/lint_pr_closing_keywords.py \
+          python tools/lint/lint_pr_closing_keywords.py \
             --title @/tmp/pr_title.txt \
             --body @/tmp/pr_body.md
 
@@ -156,7 +156,7 @@ jobs:
           python-version: "3.11"
 
       - name: Prove the parallel constraints runner
-        run: python tools/run_constraints_lint.py --self-test
+        run: python tools/constraints/run_constraints_lint.py --self-test
 
       - name: Prove the constraint shim generator
         run: python tools/constraints/make_shims.py --self-test
@@ -165,7 +165,7 @@ jobs:
         run: python tools/constraints/make_shims.py --check
 
       - name: Run all domain constraint lints in parallel
-        run: python tools/run_constraints_lint.py
+        run: python tools/constraints/run_constraints_lint.py
 
   tests:
     name: tests
@@ -332,7 +332,7 @@ jobs:
               - 'addons/**'
               - 'project.godot'
               - 'icon.svg'
-              - 'tools/e2e_smoke.gd'
+              - 'tools/e2e/e2e_smoke.gd'
               - 'tools/smoke/**'
 
       - name: Skip suite (no project or no code/test changes)
@@ -381,8 +381,8 @@ jobs:
               - 'scripts/sim/match/**'
               - 'scripts/sim/match_engine/match_movement*.gd'
               - 'data/match_movement_*'
-              - 'tools/movement_window.gd'
-              - 'tools/match_movement_eval.py'
+              - 'tools/sim/movement_window.gd'
+              - 'tools/sim/match_movement_eval.py'
 
       - name: Skip (no AI-surface changes)
         if: steps.filter.outputs.ai != 'true'
@@ -424,7 +424,7 @@ jobs:
       - name: Detect project ready
         id: project
         run: |
-          if [ -f project.godot ] && [ -f tools/e2e_smoke.gd ]; then
+          if [ -f project.godot ] && [ -f tools/e2e/e2e_smoke.gd ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -448,7 +448,7 @@ jobs:
               - 'addons/**'
               - 'project.godot'
               - 'icon.svg'
-              - 'tools/e2e_smoke.gd'
+              - 'tools/e2e/e2e_smoke.gd'
               - 'tools/smoke/**'
 
       - name: Skip suite (no project or no code/test changes)
@@ -477,7 +477,7 @@ jobs:
         if: >-
           steps.project.outputs.ready == 'true' &&
           (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        run: godot --headless --path . --script res://tools/e2e_smoke.gd
+        run: godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 
       # Second leg: the all-league season, auto-simmed for 21+ calendar days.
       # Sequential, not a matrix, so the required `e2e-smoke` check keeps its
@@ -515,7 +515,7 @@ jobs:
               - 'fonts/**'
             tool:
               - 'tools/ux_vlm/**'
-              - 'tools/ux_catalogue_shots.gd'
+              - 'tools/shots/ux_catalogue_shots.gd'
 
       - name: Skip (no UI paths)
         if: steps.filter.outputs.ui != 'true' && steps.filter.outputs.tool != 'true'
@@ -576,7 +576,7 @@ jobs:
           echo "Capturing: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
-              --script res://tools/ux_catalogue_shots.gd \
+              --script res://tools/shots/ux_catalogue_shots.gd \
               -- --screens="${AFFECTED}"
 
       - name: Upload live captures

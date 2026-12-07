@@ -23,7 +23,7 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 
 Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
 
-- [`tools/e2e_smoke.gd`](../tools/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
+- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
   **0-0 included**; **≤130 s**.
 - [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — every seed competition (seed
@@ -52,7 +52,7 @@ gd-tools test --coverage --timeout 240 --parallel 4 $(
   python tools/select_impacted_tests.py --base origin/main | grep -v '^ALL$' | grep -v '^NONE$'
 )
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
-godot --headless --path . --script res://tools/e2e_smoke.gd
+godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/smoke/all_leagues.gd
 ```
 

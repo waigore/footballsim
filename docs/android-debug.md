@@ -34,7 +34,7 @@ Point events arrive in logical viewport units, so convert with `main.gd::_design
 
 ## Local playtest
 
-`tools/android_playtest.sh [seconds]` exports, installs, launches and prints the engine log. On a desktop build `-- --ui-scale=2.19` forces the phone overlay in a 2400x1080 window, so screenshots need no device.
+`tools/e2e/android_playtest.sh [seconds]` exports, installs, launches and prints the engine log. On a desktop build `-- --ui-scale=2.19` forces the phone overlay in a 2400x1080 window, so screenshots need no device.
 
 ## Out of scope
 

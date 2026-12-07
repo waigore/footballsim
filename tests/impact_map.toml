@@ -1749,7 +1749,7 @@ match = "scripts/data/league_standings.gd*"
 domain = "spain_lower"
 
 [[rules]]
-match = "tools/pl_snapshot.py"
+match = "tools/seed/pl_snapshot.py"
 domain = "spain_lower"
 
 # Babysit #1242 / #1232: France Ligue 1/2 + cups touch shared ladder, cup,
@@ -1845,7 +1845,7 @@ match = "data/nationalities.json"
 domain = "french"
 
 [[rules]]
- match = "tools/pl_snapshot.py"
+ match = "tools/seed/pl_snapshot.py"
  domain = "french"
 
 # Babysit #1288: LeagueTieStore + LeagueCupTie rename call sites peel onto
@@ -2235,7 +2235,7 @@ match = "scripts/ui/league_wizard_actions.gd*"
 domain = "season_clock"
 
 [[rules]]
-match = "tools/constraints_registry.py"
+match = "tools/constraints/constraints_registry.py"
 domain = "season_clock"
 
 # Babysit #1186: competition_of call sites peel onto save so the door refactor
@@ -2650,7 +2650,7 @@ match = "data/jobs_*"
 domain = "jobs"
 
 [[rules]]
-match = "tools/check_jobs_constraints.py"
+match = "tools/constraints/check_jobs_constraints.py"
 domain = "jobs"
 
 [[rules]]
@@ -4873,7 +4873,7 @@ match = "data/market_plants.json"
 domain = "market_constraints"
 
 [[rules]]
-match = "tools/check_market_constraints.py"
+match = "tools/constraints/check_market_constraints.py"
 domain = "market_constraints"
 
 # The runtime constraint oracle (#590): the orchestrator, the family files and
@@ -5065,7 +5065,7 @@ match = "tests/test_market_permit_ui.gd*"
 domain = "market_permit"
 
 [[rules]]
-match = "tools/pl_snapshot.py"
+match = "tools/seed/pl_snapshot.py"
 domain = "market_permit"
 
 [[rules]]
@@ -5207,7 +5207,7 @@ match = "data/lineup_plants.json"
 domain = "lineup_constraints"
 
 [[rules]]
-match = "tools/check_lineup_constraints.py"
+match = "tools/constraints/check_lineup_constraints.py"
 domain = "lineup_constraints"
 
 [[rules]]
@@ -5233,11 +5233,11 @@ match = "scripts/sim/league/constraint_*.gd*"
 domain = "constraints_seam"
 
 [[rules]]
-match = "tools/constraints_registry.py"
+match = "tools/constraints/constraints_registry.py"
 domain = "constraints_seam"
 
 [[rules]]
-match = "tools/check_constraints_all.py"
+match = "tools/constraints/check_constraints_all.py"
 domain = "constraints_seam"
 
 # An ownership-row edit (adding a predicate id to the cross-domain map) only
@@ -5269,7 +5269,7 @@ match = "data/rollover_plants.json"
 domain = "rollover_constraints"
 
 [[rules]]
-match = "tools/check_rollover_constraints.py"
+match = "tools/constraints/check_rollover_constraints.py"
 domain = "rollover_constraints"
 
 [[rules]]
@@ -5300,7 +5300,7 @@ match = "data/substitutions_plants.json"
 domain = "substitutions_constraints"
 
 [[rules]]
-match = "tools/check_substitutions_constraints.py"
+match = "tools/constraints/check_substitutions_constraints.py"
 domain = "substitutions_constraints"
 
 [[rules]]
@@ -5339,7 +5339,7 @@ match = "data/fixtures_plants.json"
 domain = "fixtures_constraints"
 
 [[rules]]
-match = "tools/check_fixtures_constraints.py"
+match = "tools/constraints/check_fixtures_constraints.py"
 domain = "fixtures_constraints"
 
 [[rules]]
@@ -5374,7 +5374,7 @@ match = "data/season_geometry_plants.json"
 domain = "season_geometry_constraints"
 
 [[rules]]
-match = "tools/check_season_geometry_constraints.py"
+match = "tools/constraints/check_season_geometry_constraints.py"
 domain = "season_geometry_constraints"
 
 [[rules]]
@@ -5409,7 +5409,7 @@ match = "data/availability_plants.json"
 domain = "availability_constraints"
 
 [[rules]]
-match = "tools/check_availability_constraints.py"
+match = "tools/constraints/check_availability_constraints.py"
 domain = "availability_constraints"
 
 [[rules]]
@@ -5446,7 +5446,7 @@ match = "data/match_report_plants.json"
 domain = "match_report_constraints"
 
 [[rules]]
-match = "tools/check_match_report_constraints.py"
+match = "tools/constraints/check_match_report_constraints.py"
 domain = "match_report_constraints"
 
 [[rules]]
@@ -5481,7 +5481,7 @@ match = "data/interest_plants.json"
 domain = "interest_constraints"
 
 [[rules]]
-match = "tools/check_interest_constraints.py"
+match = "tools/constraints/check_interest_constraints.py"
 domain = "interest_constraints"
 
 [[rules]]
@@ -5516,7 +5516,7 @@ match = "data/knockout_plants.json"
 domain = "knockout_constraints"
 
 [[rules]]
-match = "tools/check_knockout_constraints.py"
+match = "tools/constraints/check_knockout_constraints.py"
 domain = "knockout_constraints"
 
 [[rules]]
@@ -5582,7 +5582,7 @@ match = "docs/match-phase-constraints.md"
 domain = "match_phase_constraints"
 
 [[rules]]
-match = "tools/check_match_phase_constraints.py"
+match = "tools/constraints/check_match_phase_constraints.py"
 domain = "match_phase_constraints"
 
 [[rules]]
@@ -5621,7 +5621,7 @@ match = "docs/handball-constraints.md"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
-match = "tools/check_handball_constraints.py"
+match = "tools/constraints/check_handball_constraints.py"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
@@ -5660,7 +5660,7 @@ match = "docs/fouls-constraints.md"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
-match = "tools/check_fouls_constraints.py"
+match = "tools/constraints/check_fouls_constraints.py"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
@@ -6158,7 +6158,7 @@ match = "tests/test_ui_theme.gd*"
 domain = "ui_theme"
 
 [[rules]]
-match = "tools/theme_shots.gd*"
+match = "tools/shots/theme_shots.gd*"
 domain = "misc"
 
 [[rules]]
@@ -6542,7 +6542,7 @@ match = "tests/test_ui_system_board.gd*"
 domain = "system_ui"
 
 [[rules]]
-match = "tools/league_system_shots.gd*"
+match = "tools/shots/league_system_shots.gd*"
 domain = "system_ui"
 
 # The Teams of Interest sheet and the board it pools (#514), ahead of the broad
@@ -6560,7 +6560,7 @@ match = "tests/test_ui_interest_board.gd*"
 domain = "interest_ui"
 
 [[rules]]
-match = "tools/interest_board_shots.gd*"
+match = "tools/shots/interest_board_shots.gd*"
 domain = "interest_ui"
 
 # The report body as a Control tree (#817). Ahead of the report-sheet rule so a
@@ -6823,5 +6823,5 @@ match = "tools/select_impacted_tests.py"
 domain = "misc"
 
 [[rules]]
-match = "tools/lint_arch.py"
+match = "tools/lint/lint_arch.py"
 domain = "misc"

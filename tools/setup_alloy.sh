@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the pinned Alloy jar used by tools/check_alloy.py (matches CI tier2).
+# Fetch the pinned Alloy jar used by tools/constraints/check_alloy.py (matches CI tier2).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

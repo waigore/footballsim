@@ -35,7 +35,7 @@ IN_SCOPE_FILES = {
     "icon.png",
     "icon.svg",
     "gd-tools.toml",
-    "tools/lint_arch.py",
+    "tools/lint/lint_arch.py",
 }
 
 
