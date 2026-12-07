@@ -152,12 +152,13 @@ func test_the_door_sits_in_the_header_primary_slot_and_shifts_the_month_arrows()
 			"the month arrows sit on the Advance door at %s" % vp)
 
 
-func test_pressing_the_door_runs_chunked_and_stays_on_the_calendar() -> void:
+func test_pressing_the_door_runs_chunked_and_shows_the_results() -> void:
 	var season := _fresh("ui_press")
 	var screen := LeagueScreen.new()
 	add_child(screen)
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_CALENDAR
+	var settled := int(season.record.fixtures.played())
 	var target := FixtureCalendar.add_days(str(season.save.current_date()), 6)
 	screen.state.month = target.substr(0, 7)
 	LeagueCalendar.open(screen)
@@ -174,11 +175,19 @@ func test_pressing_the_door_runs_chunked_and_stays_on_the_calendar() -> void:
 		"the busy door was dimmed while a stop could be pressed")
 	LeagueBusy.run_to_end(screen)
 	assert_false(screen.busy, "the run never released the busy door")
-	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the run left the calendar")
-	assert_eq(str(screen.state.day), target, "the calendar dropped the target day")
-	assert_eq(str(season.save.current_date()), target, "the clock did not land on the target")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "the run hid the results it just played")
+	var played := int(season.record.fixtures.played()) - settled
+	assert_gt(played, 0, "the run settled no fixture to report")
+	assert_eq(screen.state.roundup.size(), played,
+		"the results sheet dropped a fixture the run settled")
 	assert_true(str(screen.state.advance_notice).contains(FixtureCalendar.day_label(target)),
 		"the calendar lost its result line")
+	screen.click("continue")
+	LeagueBusy.run_to_end(screen)
+	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR,
+		"CONTINUE on the results did not return to the calendar")
+	assert_eq(str(screen.state.day), target, "the calendar dropped the target day")
+	assert_eq(str(season.save.current_date()), target, "the clock did not land on the target")
 	screen.queue_free()
 
 
@@ -272,12 +281,20 @@ func test_the_stop_door_reads_the_days_remaining_and_flips_to_stopping() -> void
 		"a stopping door stayed live")
 	LeagueBusy.run_to_end(screen)
 	assert_false(screen.busy, "the stopped run never released the busy door")
-	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "a stopped run left the calendar")
+	assert_eq(screen.mode, LeagueScreen.MODE_REPORT,
+		"a stopped run that settled a day hid its results")
+	assert_false(screen.state.roundup.is_empty(), "the stopped run reported no fixture")
 	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),
 		"a stopped run lost its landing line: %s" % str(screen.state.advance_notice))
 	assert_true(str(screen.state.advance_notice).contains(
 		FixtureCalendar.day_label(str(season.save.current_date()))),
 		"the landing line named another day")
+	screen.click("continue")
+	LeagueBusy.run_to_end(screen)
+	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR,
+		"CONTINUE on the stopped run's results did not return to the calendar")
+	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),
+		"the calendar lost the stopped run's landing line")
 	screen.queue_free()
 
 
