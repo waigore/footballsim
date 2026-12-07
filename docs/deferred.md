@@ -9,7 +9,7 @@
 | Live tactics + IFAB subs; shape-pass; woodwork; momentum | DR-20261122-02..05, 25-11 |
 | Keeper nomination + stand-in; Law 12 hands | DR-20261201-06, 20261206-04 |
 | Poisson / Dixon–Coles | `poisson_model.gd`; DR-20261122-04..28-21 |
-| Pyramids: ENG, GER, ITA, NED; Spain to LL4; France to FL2 | DR-20261123-01..28-33, 20261206-03..05 |
+| Pyramids: ENG, GER, ITA, NED; Spain LL4; France FL2 | DR-20261123-01..28-33, 20261206-03..05 |
 | Treaty nationality; French barrage + hub cups | `french_ligue2_ladder.gd`; #1258, #1261 |
 | Season saves; play-offs; relegation; filial law | `league_spain_pyramid.gd`; DR-20261124-01..28-30, 20261206-03 |
 | Chrome: system, Resume, hubs, `SKIP` | DR-20261124-07..28-05; 20261201-01..03-01 |
@@ -27,7 +27,7 @@
 | Stamina law; nation floors; held line | DR-20261203-05, 03-10, 03-12 |
 | CONMEBOL cups; UEFA coefficients, qualifying, pots | DR-20261203-09, 20261204-01 |
 | Global search: five entity types | `entity_search.gd`; DR-20261204-02 |
-| One movement model; press budget, handoff, outlets | DR-20261205-01; #1183–#1184, #1196 |
+| One movement model; press budget, handoff, outlets; bands C-MOVE-05..10 | DR-20261205-01; #1183–#1184, #1196 |
 | Day-by-day clock; `ADVANCE TO DATE` | #1101–#1168; DR-20261206-01 |
 | Ball out coast; `FOLLOWED`; sub-stat blends | DR-20261205-02..04 |
 | Dead ball: taker, 9.15 m ring, one wait | DR-20261206-02 |
@@ -37,14 +37,14 @@
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Native match hot loop | DR-20261123-02; GDScript today |
+| 1 | Native match hot loop | DR-20261123-02; GDScript |
 | 2 | Painted cup bracket tree | `league_cup_bracket.gd` |
-| 3 | Per-tie WATCH on the cup page | ties inherit interest only |
+| 3 | Per-tie WATCH on the cup page | inherit interest only |
 | 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
 | 5 | C-LINEUP-09 50% bottom rate, whole-family-out | 10% cap + 10-pt margin live; unfiled |
 
-Blocked: `C-MOVE-05..10` bands wait on the hills evaluator.
-Footnotes: `ux/cups` marks the painted bracket tree `Ahead` (`league_cup_bracket.gd`);
+Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152, landed) until
+tier promotion; `ux/cups` marks the painted bracket tree `Ahead` (`league_cup_bracket.gd`);
 France keeps house tiebreak and yellow table.
 
 ## Next pick
@@ -58,5 +58,5 @@ France keeps house tiebreak and yellow table.
 - Licensed data past eight nations; Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
-- Concussion subs, injury stoppage, retakes; match HUD: Out.
+- Concussion subs, injury stoppage, retakes; HUD: Out.
 - Serious foul play, violent conduct: Fouls Out.
