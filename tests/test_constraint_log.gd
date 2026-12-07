@@ -88,6 +88,17 @@ func test_the_log_stays_under_the_cap() -> void:
 		"the shared log exceeded its cap")
 
 
+func test_the_log_door_serves_and_clears_every_oracle() -> void:
+	_clear_domains()
+	ConstraintDomain.log_record("test_log", [])
+	assert_true(ConstraintDomain.log_of("test_log").is_empty(),
+		"an empty batch was logged")
+	for oracle in [AddedTimeConstraints, AttrLiveConstraints, MatchMovementConstraints,
+			MatchShapeConstraints, MatchKeeperChecks]:
+		oracle.clear()
+		assert_true(oracle.breaches().is_empty(), "a stale log survived the clear")
+
+
 func test_unknown_scope_reports_without_logging() -> void:
 	_clear_domains()
 	var report := FoulConstraints.audit("not_a_scope", {})
