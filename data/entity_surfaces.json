@@ -6,7 +6,7 @@
     {"path": "scripts/ui/league_war_sheet.gd", "clubs": true, "players": true},
     {"path": "scripts/ui/league_deal_sheet.gd", "clubs": true, "players": true},
     {"path": "scripts/ui/league_transfer_sheet.gd", "clubs": true, "players": true},
-    {"path": "scripts/ui/market_board.gd", "clubs": true, "players": false},
+    {"path": "scripts/ui/market_board_chrome.gd", "clubs": true, "players": false},
     {"path": "scripts/ui/sheet_row.gd", "clubs": true, "players": false}
   ],
   "pending": [
@@ -35,7 +35,7 @@
   "pending_budget": 21,
   "exceptions": [
     {"path": "scripts/ui/hud_top_band.gd", "why": "match HUD abbreviations are not doors"},
-    {"path": "scripts/ui/market_board.gd", "why": "market news headlines are prose, not entity rows"}
+    {"path": "scripts/ui/market_board_rows.gd", "why": "market news headlines are prose, not entity rows"}
   ],
   "exceptions_budget": 2
 }

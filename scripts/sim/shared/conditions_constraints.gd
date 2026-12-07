@@ -16,14 +16,13 @@ const EPSILON := 0.0001
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func audit(scope: String, record: Dictionary) -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	var found: Array = _resolver(record) if scope == "resolver" else _price(record)
-	return _finish(scope, found)
+	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
 static func checked_ids() -> Array:
@@ -35,11 +34,11 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
+	clear_log(DOMAIN)
 
 
 static func _resolver(record: Dictionary) -> Array:
@@ -89,12 +88,3 @@ static func _price(record: Dictionary) -> Array:
 		if JSON.stringify(record["auto"]) != JSON.stringify(record["watch"]):
 			found.append(breach(ID_SAME, "the watched and auto prices differ"))
 	return found
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_log = ConstraintRegistry.merge(_log, unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "conditions constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())

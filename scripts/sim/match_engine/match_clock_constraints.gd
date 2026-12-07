@@ -4,6 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["award", "penalty", "period_end", "tick"]
+const DOMAIN := "match_clock"
 
 const ID_PENDING := "C-CLOCK-01"
 const ID_LIMIT := "C-CLOCK-02"
@@ -15,7 +16,6 @@ const END_PHASES := ["half_time", "full_time", "et_break", "shootout"]
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func state_of(engine: MatchEngine) -> Dictionary:
@@ -145,7 +145,7 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 			"checked": 0, "deferred": 0, "total": 0}
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
-	return _finish(scope, check(state_of(engine)))
+	return finish_log(DOMAIN, scope, check(state_of(engine)), assert_on_breach)
 
 
 static func replay(steps: Array) -> Dictionary:
@@ -153,7 +153,7 @@ static func replay(steps: Array) -> Dictionary:
 	for raw in steps:
 		if raw is Dictionary:
 			found.append_array(check(raw))
-	return _finish("tick", found)
+	return finish_log(DOMAIN, "tick", found, assert_on_breach)
 
 
 static func registry_counts() -> Dictionary:
@@ -165,21 +165,8 @@ static func checked_ids() -> Array:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "match clock constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
-
-
-static func _record(found: Array) -> void:
-	_log = ConstraintRegistry.merge(_log, found)
+	clear_log(DOMAIN)
