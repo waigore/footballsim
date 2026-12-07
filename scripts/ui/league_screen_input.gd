@@ -13,7 +13,8 @@ func delete_confirm_open() -> bool:
 
 
 func market_confirm_open() -> bool:
-	return screen.market_confirm.is_open()
+	var confirm = screen.get("market_confirm")
+	return confirm != null and confirm.is_open()
 
 
 func menu_open() -> bool:
@@ -54,6 +55,8 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if LeagueBusy.busy(screen):
 		return
 	if delete_confirm_open():
+		return
+	if market_confirm_open():
 		return
 	if screen.interest.is_open():
 		return

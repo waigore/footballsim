@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "data" / "entity_surfaces.json"
 HELPER = ROOT / "scripts" / "ui" / "entity_label.gd"
 FLAG_DIR = ROOT / "assets" / "icons" / "flags"

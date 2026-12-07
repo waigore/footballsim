@@ -11,7 +11,6 @@ var _players := {}
 var _clubs := {}
 var _player_names := {}
 var _club_names := {}
-var _club_countries := {}
 
 static func shared() -> PLRepository:
 	if _shared == null:
@@ -26,7 +25,6 @@ func invalidate() -> void:
 	_competitions.clear()
 	_player_names.clear()
 	_club_names.clear()
-	_club_countries.clear()
 	PLDatabase.forget_tables()
 
 
@@ -58,20 +56,6 @@ func club_name(club_id: String) -> String:
 		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
 	if found != "":
 		_club_names[club_id] = found
-	return found
-
-
-func club_country(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	if _club_countries.has(club_id):
-		return str(_club_countries[club_id])
-	if PLDatabase.get_db() == null:
-		return ""
-	var found := str(PLDatabase.row(
-		"SELECT country FROM club WHERE id = ?;", [club_id]).get("country", ""))
-	if found != "":
-		_club_countries[club_id] = found
 	return found
 
 

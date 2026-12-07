@@ -11,7 +11,6 @@ var active_pose := ""
 var screen = null
 
 var delete: LeagueDelete = null
-var market: MarketGodConfirm = null
 var confirm: ConfirmSheet = null
 var market_confirm: ConfirmSheet = null
 
@@ -30,8 +29,8 @@ func _ready() -> void:
 	add_child(market_confirm)
 	if delete != null:
 		delete.bind(confirm, screen)
-	if market != null:
-		market.bind(market_confirm, screen)
+	if screen != null and screen.market_confirm != null:
+		screen.market_confirm.bind(market_confirm, screen)
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)
@@ -43,7 +42,7 @@ func design_vp() -> Vector2:
 func _process(_delta: float) -> void:
 	if delete != null and delete.is_open():
 		delete.sync()
-	if market != null and market.is_open():
-		market.sync()
+	if screen != null and screen.market_confirm != null and screen.market_confirm.is_open():
+		screen.market_confirm.sync()
 	if drawer != null and panel != null:
 		drawer.sync(design_vp(), panel, active_pose)

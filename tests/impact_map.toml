@@ -1636,6 +1636,41 @@ suites = [
   "test_wiki_screen.gd",
 ]
 
+
+# #1309: the screen input's market-menu and god-confirm routing. Its own coverage
+# is the busy/confirm paths, the search keys and the market suites, so a change
+# there does not need the whole search + hub_filter sets (which drag
+# advance-to-date, multi-league and the cup/europe UI suites past five minutes).
+[domains.market_input]
+suites = [
+  "test_market_ui.gd",
+  "test_league_busy.gd",
+  "test_league_search.gd",
+]
+
+
+# #1309: the pinned strip's choice rows gained a disabled ink for the market
+# overflow menu. Keep the strip's own Control suite and the hub sheet that draws
+# its chips, without the whole hub_filter set.
+[domains.market_pinned]
+suites = [
+  "test_market_ui.gd",
+  "test_ui_floor_controls.gd",
+  "test_league_ui.gd",
+]
+
+
+# #1309: LeagueDoors gained the player:/manager: door routes beside club:. Its own
+# suite, the surface suite and the market suites prove that routing without the
+# season_clock set (advance-to-date / season / scheduler), which is what pushed
+# the tier-1 tip past five minutes.
+[domains.market_doors]
+suites = [
+  "test_league_doors.gd",
+  "test_league_surface.gd",
+  "test_market_ui.gd",
+]
+
 [domains.market_board]
 suites = [
   "test_market_ui.gd",
@@ -1662,6 +1697,18 @@ domain = "market_board"
 [[rules]]
 match = "scripts/ui/market_god_confirm.gd*"
 domain = "market_board"
+
+[[rules]]
+match = "scripts/ui/league_doors.gd*"
+domain = "market_doors"
+
+[[rules]]
+match = "scripts/ui/pinned_strip.gd*"
+domain = "market_pinned"
+
+[[rules]]
+match = "scripts/ui/league_screen_input.gd*"
+domain = "market_input"
 
 [[rules]]
 match = "scripts/ui/confirm_flow.gd*"

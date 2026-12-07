@@ -47,7 +47,7 @@ static func club_country(club_id: String) -> String:
 		return ""
 	if _countries.has(club_id):
 		return str(_countries[club_id])
-	var country := PLRepository.shared().club_country(club_id)
+	var country: String = str(PLRepository.shared().club(club_id).get("country", ""))
 	if country != "":
 		_countries[club_id] = country
 	return country
