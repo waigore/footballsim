@@ -13,6 +13,8 @@ var dim := Color.GRAY
 var touch := false
 var mode := "SIMPLIFIED"
 var stats_open := true
+var chevrons_drawn := 0
+var label_weight := 8
 var _bg := StyleBoxFlat.new()
 var _btn := StyleBoxFlat.new()
 var _chip := StyleBoxFlat.new()
@@ -85,6 +87,7 @@ func _stats_chevron(c: CanvasItem, at: Vector2, open: bool, col: Color) -> void:
 			Vector2(at.x - 1.0, at.y - 4.0), Vector2(at.x - 1.0, at.y + 4.5),
 			Vector2(at.x + 4.0, at.y),
 		])
+	chevrons_drawn += 1
 	c.draw_colored_polygon(tri, col)
 
 
@@ -217,7 +220,7 @@ func _draw_compact(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, eng
 	if not stats_open:
 		var strip := Rect2(x + 22, y + h - 22, w - 44, 16)
 		c.draw_style_box(_chip, strip)
-		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", 8, dim, f_bold)
+		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", label_weight, dim, f_bold)
 		_stats_chevron(c, Vector2(x + w - 32, y + h - 14), false, gold)
 		return
 	c.draw_line(Vector2(x + 22, y + 90), Vector2(x + w - 22, y + 90), Color(1, 1, 1, 0.07), 1)
