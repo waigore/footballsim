@@ -16,7 +16,6 @@ const LINE_SAMPLES := [0.25, 0.5, 0.75]
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func audit(engine: MatchEngine, scope: String) -> Dictionary:
@@ -31,7 +30,7 @@ static func audit(engine: MatchEngine, scope: String) -> Dictionary:
 	if pass_tick != int(engine.sim_tick):
 		return {"ok": true, "skipped": true, "scope": scope, "breaches": [], "count": 0,
 			"checked": 0, "deferred": 0, "total": 0}
-	return _finish(scope, check(record(engine)))
+	return finish_log(DOMAIN, scope, check(record(engine)), assert_on_breach)
 
 
 static func record(engine: MatchEngine) -> Dictionary:
@@ -108,7 +107,7 @@ static func check(rec: Dictionary) -> Array:
 
 
 static func audit_record(rec: Dictionary) -> Dictionary:
-	return _finish("shape", check(rec))
+	return finish_log(DOMAIN, "shape", check(rec), assert_on_breach)
 
 
 static func publish_held(line: float) -> float:
@@ -132,21 +131,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "match shape constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
-
-
-static func _record(found: Array) -> void:
-	_log = ConstraintRegistry.merge(_log, found)
+	clear_log(DOMAIN)
