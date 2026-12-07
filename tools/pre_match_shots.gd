@@ -66,7 +66,7 @@ func _initialize() -> void:
 
 ## One side of the briefing, ruled out three ways: a knock, a long term and a ban.
 func _rule_out(club: String, date: String, side: int) -> void:
-	var xi := StrongestXI.pick(TeamData.get_team(club))
+	var xi := LineupSelection.pick(TeamData.get_team(club))
 	if xi.size() < 3:
 		return
 	if side == 0:

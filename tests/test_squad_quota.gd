@@ -202,7 +202,7 @@ func test_leaving_a_player_off_the_list_makes_him_unlisted_not_released() -> voi
 	assert_false(MarketRegistration.selectable(player, competition),
 		"the unlisted player still reads selectable")
 	var xi: Array = []
-	for picked in StrongestXI.pick(PLRepository.shared().team(club), competition):
+	for picked in LineupSelection.pick(PLRepository.shared().team(club), competition):
 		xi.append(str((picked as Dictionary).get("id", "")))
 	assert_false(xi.has(player), "the XI picked an unlisted player")
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.REGISTERED,

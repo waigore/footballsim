@@ -57,8 +57,8 @@ static func _write_tie(season: LeagueSeason, competition_id: String, tie: Dictio
 		var date := FixtureCalendar.add_days(day, int(counter[0]) * DAY_GAP)
 		var matchday := MATCHDAY_BASE + int(counter[0])
 		counter[0] = int(counter[0]) + 1
-		var hxi := StrongestXI.pick(TeamData.get_team(home), competition_id)
-		var axi := StrongestXI.pick(TeamData.get_team(away), competition_id)
+		var hxi := LineupSelection.pick(TeamData.get_team(home), competition_id)
+		var axi := LineupSelection.pick(TeamData.get_team(away), competition_id)
 		_install_fixture(fixture_id, competition_id, home, away, home_goals, away_goals,
 			extra, date, matchday, winner)
 		var seed := LeagueSeasonSim.seed_for(season, fixture_id)

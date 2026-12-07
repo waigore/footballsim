@@ -33,7 +33,7 @@ func _initialize() -> void:
 		print("EXIT no pending fixture for %s" % CLUB)
 		quit()
 		return
-	StrongestXI.apply_all()
+	LineupSelection.apply_all()
 	PLRepository.shared().invalidate()
 	var team := TeamData.get_team(CLUB)
 	var preferred := str(team.get("preferred_formation", ""))

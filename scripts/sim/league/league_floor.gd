@@ -4,8 +4,8 @@ extends RefCounted
 
 static func sizes(home: String, away: String, competition_id: String, stage: String) -> Array:
 	return [
-		StrongestXI.pick(TeamData.get_team(home), competition_id, stage).size(),
-		StrongestXI.pick(TeamData.get_team(away), competition_id, stage).size(),
+		LineupSelection.pick(TeamData.get_team(home), competition_id, stage).size(),
+		LineupSelection.pick(TeamData.get_team(away), competition_id, stage).size(),
 	]
 
 

@@ -41,7 +41,7 @@ func _initialize() -> void:
 		SeasonAvailability.injure(str(row.get("id", "")), club, date, "knock", 21, 1.0)
 		ruled += 1
 	PLRepository.shared().invalidate()
-	StrongestXI.apply(club)
+	LineupSelection.apply(club)
 	PLRepository.shared().invalidate()
 	var team := TeamData.get_team(club)
 	var nominated: Variant = KeeperNomination.pick(team.get("starters", []))

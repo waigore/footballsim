@@ -63,7 +63,7 @@ func _keepers(club: String, count: int) -> Array:
 
 func _xi(club: String, count: int) -> Array:
 	if count >= 11:
-		return StrongestXI.pick(TeamData.get_team(club), COMP)
+		return LineupSelection.pick(TeamData.get_team(club), COMP)
 	return _outfield(club).slice(0, count - 1) + _keepers(club, 1)
 
 

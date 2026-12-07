@@ -63,7 +63,7 @@ func test_setup_choices_are_validated() -> void:
 
 
 func _xi() -> Array:
-	return StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
+	return LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
 
 func test_a_report_is_seeded_and_repeatable() -> void:
 	var xi := _xi()
@@ -329,8 +329,8 @@ func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 
 func _own_goal_sides() -> Dictionary:
 	return {
-		"home": StrongestXI.pick(TeamData.get_team("ENG-MCI1")),
-		"away": StrongestXI.pick(TeamData.get_team("ENG-BUR1")),
+		"home": LineupSelection.pick(TeamData.get_team("ENG-MCI1")),
+		"away": LineupSelection.pick(TeamData.get_team("ENG-BUR1")),
 	}
 
 

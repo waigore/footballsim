@@ -70,7 +70,7 @@ static func run(options: Dictionary) -> Dictionary:
 
 
 static func _starter(club_id: String) -> String:
-	var xi := StrongestXI.pick(TeamData.get_team(club_id), "PL")
+	var xi := LineupSelection.pick(TeamData.get_team(club_id), "PL")
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and not MarketDealRecords.active_contract(id).is_empty():

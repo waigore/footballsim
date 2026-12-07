@@ -113,7 +113,7 @@ static func stand_in_id(club_id: String) -> String:
 		return ""
 	var xi := LineupConstraints.saved_xi(team)
 	if xi.is_empty():
-		xi = StrongestXI.pick(team)
+		xi = LineupSelection.pick(team)
 	var picked: Variant = KeeperNomination.pick(xi)
 	if picked is Dictionary and not KeeperNomination.is_keeper(picked):
 		return str((picked as Dictionary).get("id", ""))
