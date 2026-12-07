@@ -290,7 +290,7 @@ func test_a_day_tick_recovers_a_tenth_a_day() -> void:
 
 func test_the_auto_path_drains_with_the_same_law() -> void:
 	var club := str(TeamData.team_ids("PL")[0])
-	var xi := StrongestXI.pick(TeamData.get_team(club))
+	var xi := LineupSelection.pick(TeamData.get_team(club))
 	var id := str(xi[0]["id"])
 	SeasonCondition.write(id, 1.0, "2026-08-15")
 	var sta := float(xi[0].get("sta", xi[0].get("phy", 50)))

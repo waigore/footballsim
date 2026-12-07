@@ -108,7 +108,7 @@ func _assert_invariants(club: String, team: Dictionary, drawn: Dictionary) -> vo
 		var id := str(p.get("id", ""))
 		if not ineligible.has(id) and not unavailable.has(id):
 			fit += 1
-	var xi := StrongestXI.pick(team, COMP)
+	var xi := LineupSelection.pick(team, COMP)
 	for p in xi:
 		var id := str(p.get("id", ""))
 		assert_false(ineligible.has(id),
@@ -161,11 +161,11 @@ func _other_club(club_id: String) -> String:
 
 
 func _assert_saved_parity(season: LeagueSeason, club: String) -> void:
-	assert_true(StrongestXI.apply(club, COMP), "the fuzz XI was not saved")
+	assert_true(LineupSelection.apply(club, COMP), "the fuzz XI was not saved")
 	PLRepository.shared().invalidate()
 	var team := TeamData.get_team(club)
 	var saved := LineupConstraints.saved_xi(team)
-	var picked := StrongestXI.pick(team, COMP)
+	var picked := LineupSelection.pick(team, COMP)
 	assert_eq(_ids(saved), _ids(picked), "the saved XI is not the XI the pick fields")
 	assert_true(LineupConstraints.saved_matches(club, COMP),
 		"the saved-XI parity check reported a drift")
@@ -191,7 +191,7 @@ func test_the_saved_xi_is_the_xi_both_paths_field() -> void:
 	PLRepository.shared().invalidate()
 	assert_false(LineupConstraints.saved_matches(club, COMP),
 		"a drifted saved XI passed the parity check")
-	assert_true(StrongestXI.apply(club, COMP), "the XI was not restored after the drift control")
+	assert_true(LineupSelection.apply(club, COMP), "the XI was not restored after the drift control")
 	PLRepository.shared().invalidate()
 	assert_true(LineupConstraints.saved_matches(club, COMP),
 		"the restored saved XI still drifts")

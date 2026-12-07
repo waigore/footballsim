@@ -269,11 +269,11 @@ func test_strongest_xi_skips_a_cup_tied_player() -> void:
 	_move_to(player, to)
 	PLRepository.shared().invalidate()
 	var picked := false
-	for p in StrongestXI.pick(TeamData.get_team(to), "FAC", "R3"):
+	for p in LineupSelection.pick(TeamData.get_team(to), "FAC", "R3"):
 		if str(p.get("id", "")) == player:
 			picked = true
 	assert_false(picked, "the strongest XI picked a cup-tied player")
-	for p in StrongestXI.pick(TeamData.get_team(to), "FAC", "R4"):
+	for p in LineupSelection.pick(TeamData.get_team(to), "FAC", "R4"):
 		if str(p.get("id", "")) == player:
 			picked = true
 	assert_true(picked, "the strongest XI dropped him outside the clashing round")
@@ -326,7 +326,7 @@ func test_the_oracle_keeps_a_forced_tie_and_flags_a_refusal() -> void:
 	assert_false(kept.has("C-ELIG-08"), "a forced cup-tie was reported as cleared: %s"
 		% str(kept))
 	var picked := false
-	for p in StrongestXI.pick(TeamData.get_team(third), "FAC"):
+	for p in LineupSelection.pick(TeamData.get_team(third), "FAC"):
 		if str(p.get("id", "")) == player:
 			picked = true
 	assert_false(picked, "the strongest XI fielded the forced cup-tied player")

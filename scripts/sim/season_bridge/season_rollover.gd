@@ -145,7 +145,7 @@ static func _roll(season: LeagueSeason, plan: Dictionary) -> Dictionary:
 	trace.append("lists")
 	season.record.standings.recompute()
 	trace.append("standings")
-	StrongestXI.apply_all()
+	LineupSelection.apply_all()
 	trace.append("xi")
 	MarketFinanceFlows.roll(season.save, start)
 	trace.append("finance_roll")

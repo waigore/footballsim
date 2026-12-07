@@ -847,8 +847,11 @@ suites = [
 [domains.lineup_constraints]
 suites = [
   "test_lineup_constraints.gd",
+  "test_lineup_fuzz.gd",
   "test_season_availability.gd",
   "test_match_laws.gd",
+  "test_goal_highlights.gd",
+  "test_match_floor.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -1607,6 +1610,71 @@ suites = [
   "test_market_wars.gd",
   "test_wiki_screen.gd",
 ]
+
+
+# Babysit #1293: LineupSelection peel — factory leaves, rename call sites, and
+# the clip-store / season-sim StrongestXI→LineupSelection renames stay on the
+# lineup domain so tier 1 drops cup_season / league_season / jobs / clip_wait
+# and fits the five-minute wall.
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_*.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/ui/pre_match_model.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_floor.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/tie_reports.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/data/league_clips.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover.gd*"
+domain = "lineup_constraints"
 
 # Babysit #1256 / #1227: Spain tiers 3–4 touch shared pyramid, groups, settle,
 # boot, standings, table and rules paths. First-match peel them onto spain_lower
@@ -2369,7 +2437,19 @@ match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "jobs_bridge"
 
 [[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "jobs_bridge"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
 domain = "jobs_bridge"
 
 [[rules]]
@@ -2722,6 +2802,14 @@ match = "scripts/sim/league/strongest_xi.gd*"
 domain = "stamina_constraints"
 
 [[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "stamina_constraints"
+
+[[rules]]
 match = "scripts/sim/match_engine/match_engine_bench.gd*"
 domain = "stamina_constraints"
 
@@ -2816,6 +2904,10 @@ match = "scripts/sim/league/lineup_constraints.gd*"
 domain = "floor_reads"
 
 [[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "floor_reads"
+
+[[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
 domain = "substitutions_constraints"
 
@@ -2854,6 +2946,14 @@ domain = "squad_list"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
@@ -3050,6 +3150,10 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
+domain = "constraints_seam"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
 domain = "constraints_seam"
 
 [[rules]]
@@ -4966,6 +5070,14 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/strongest_xi.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/lineup_condition.gd*"
+domain = "squad_list"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
 domain = "squad_list"
 
 # Named-plant loaders (#676): moved under tests/support/plants.gd. Match these

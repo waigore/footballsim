@@ -9,7 +9,7 @@ extends RefCounted
 const MODULES := [
 	"LeagueClock", "LeaguePrizeSettle", "LeagueRules", "LeagueSave", "LeagueSeason",
 	"LeagueSeasonSim",
-	"FixtureCalendar", "PLDatabase", "PLRepository", "StrongestXI", "TeamData",
+	"FixtureCalendar", "PLDatabase", "LineupSelection", "PLRepository", "TeamData",
 	"MarketAi", "MarketAmortisation", "MarketAttribution", "MarketCompleteness",
 	"MarketContractReview",
 	"MarketContracts", "MarketCurrency", "MarketConstraints", "MarketDealCommit", "MarketDealCopy",
@@ -78,7 +78,7 @@ const ALLOWLISTS := {
 	"loan": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketLoanRecords",
 		"MarketLoans", "PLDatabase"],
 	"move": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals",
-		"PLDatabase", "StrongestXI", "TeamData"],
+		"LineupSelection", "PLDatabase", "TeamData"],
 	"news": ["LeagueSave", "LeagueSeason", "MarketDealRecords", "MarketDeals", "MarketNews",
 		"PLDatabase"],
 	"prize": ["LeaguePrizeSettle", "LeagueSave", "LeagueSeason", "MarketCurrency",

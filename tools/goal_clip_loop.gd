@@ -18,8 +18,8 @@ func _initialize() -> void:
 	scene.paused = false
 	scene.fast_mode = false
 	scene.speed = 1.0
-	var home_xi: Array = StrongestXI.pick(TeamData.get_team("ENG-MUN1"))
-	var away_xi: Array = StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
+	var home_xi: Array = LineupSelection.pick(TeamData.get_team("ENG-MUN1"))
+	var away_xi: Array = LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
 	var sides := {"home": home_xi, "away": away_xi}
 	var goal := {
 		"fixture_id": "loop-clip",

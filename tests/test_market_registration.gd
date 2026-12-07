@@ -146,7 +146,7 @@ func test_a_failed_permit_signs_him_and_leaves_him_ineligible() -> void:
 	assert_eq(str(row.get("permit_state", "")), MarketRegistration.INELIGIBLE,
 		"the row carries no permit flag")
 	var team := TeamData.get_team(club_id)
-	var xi := StrongestXI.pick(team, competition_id)
+	var xi := LineupSelection.pick(team, competition_id)
 	for p in xi:
 		assert_ne(str(p["id"]), weak, "an ineligible player was picked for the XI")
 	assert_false(MarketRegistration.selectable(weak, competition_id),

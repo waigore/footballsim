@@ -13,8 +13,8 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	StrongestXI.apply(str(fx["home_club_id"]), cid, stage)
-	StrongestXI.apply(str(fx["away_club_id"]), cid, stage)
+	LineupSelection.apply(str(fx["home_club_id"]), cid, stage)
+	LineupSelection.apply(str(fx["away_club_id"]), cid, stage)
 	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]),
 		cid, stage)
 	if LeagueFloor.short_of(sizes):
