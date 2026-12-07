@@ -15,13 +15,7 @@ func _second_half_over() -> void:
 		return
 	if requires_winner and int(score[0]) == int(score[1]):
 		if extra_time_allowed:
-			phase = "et_break"
-			half_break_timer = 3.0
-			_emit("extra_time", _narrate("extra_time", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
-			if manager != null:
-				manager.on_extra_time_break()
-			blackout()
-			MatchPhaseConstraints.audit("et_break", self)
+			MatchExtraTimeSheet.enter_break(self)
 			return
 		_begin_shootout()
 		return
@@ -31,34 +25,15 @@ func resume_after_break() -> void:
 	if phase != "et_break" or abandoned:
 		return
 	if half == 2:
-		_begin_extra_time()
+		MatchExtraTimeSheet.enter_first_period(self)
 	elif half == 3:
-		_begin_extra_time_second()
+		MatchExtraTimeSheet.enter_second_period(self)
 
 func _begin_extra_time() -> void:
-	regulation_score = [int(score[0]), int(score[1])]
-	_grant_extra_time_bench()
-	added[2] = 20.0 + rng.randf_range(0.0, 40.0)
-	stoppage_events = 0
-	_reset_period_tracking()
-	for p in players:
-		p.stamina = minf(1.0, p.stamina + 0.03)
-	half = 3
-	phase = "restart"
-	setup_kickoff(1 - kickoff_team, true)
-	_emit("extra_time_start", _narrate("extra_time_start", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
+	MatchExtraTimeSheet.enter_first_period(self)
 
 func _begin_extra_time_second() -> void:
-	added[3] = 15.0 + rng.randf_range(0.0, 35.0)
-	stoppage_events = 0
-	injury_timer = 30.0
-	_reset_period_tracking()
-	for p in players:
-		p.stamina = minf(1.0, p.stamina + 0.03)
-	half = 4
-	phase = "restart"
-	setup_kickoff(1 - kickoff_team, true)
-	_emit("extra_time_second", _narrate("extra_time_second", {"a_short": _short(0), "b_short": _short(1)}), -1, null)
+	MatchExtraTimeSheet.enter_second_period(self)
 
 func _tick_extra_time_period() -> void:
 	if half == 3:
