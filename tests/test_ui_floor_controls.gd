@@ -222,6 +222,29 @@ func test_the_tick_keeps_its_label_tick_and_reason_when_disabled() -> void:
 	tick.queue_free()
 
 
+func test_a_tick_never_clips_the_reason_it_paints() -> void:
+	var tick := TickButton.new()
+	add_child(tick)
+	tick.setup("CUPS", false, true, "CUPS NEED A LEAGUE")
+	var text := tick.get_node("Text") as Label
+	var hint := tick.get_node("Reason") as Label
+	tick.settle(Rect2(24.0, 40.0, 240.0, TickButton.HEIGHT))
+	if TickButton.caption_height() <= tick.size.y:
+		assert_true(hint.visible, "a row with room hid its reason")
+	else:
+		assert_false(hint.visible, "a row too short for its reason clipped it anyway")
+		assert_eq(text.size.y, tick.size.y, "a single-line tick lost the row's height")
+	tick.settle(Rect2(24.0, 40.0, 240.0, TickButton.caption_height() + 4.0))
+	assert_true(hint.visible, "a caption-sized row hid its reason")
+	assert_eq(text.size.y, TickButton._line_height(TickButton.LABEL_SIZE),
+		"the label took more than its own line")
+	assert_lte(hint.position.y + hint.size.y, tick.size.y + 0.01,
+		"the reason runs past the row it was laid out in")
+	assert_gte(hint.size.y, TickButton._line_height(TickButton.REASON_SIZE),
+		"the reason line is shorter than the type it paints")
+	tick.queue_free()
+
+
 func test_the_tick_toggles_only_when_live() -> void:
 	var tick := TickButton.new()
 	add_child(tick)
