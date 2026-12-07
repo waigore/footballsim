@@ -1,15 +1,15 @@
 extends SceneTree
 
-## Evidence capture for the New League sheet on a short viewport (#372).
+## Evidence capture for the New League sheet on a short viewport (#372, #1307).
 ##
 ## Boots the real game scene, opens NEW LEAGUE, and shoots the sheet at the
 ## handset design space before and after a drag, then at a desktop window:
 ##
-##   * `n372_new_league_phone` — the door bar pinned at the foot, the league
-##     list scrolling between the header and CREATE SEASON,
-##   * `n372_new_league_phone_scrolled` — the last country groups and the bar,
+##   * `n372_new_league_phone` — CREATE SEASON in the header's top-right corner,
+##     the league list scrolling under it,
+##   * `n372_new_league_phone_scrolled` — the last country groups,
 ##   * `n372_new_league_short` — the same at a 360-unit sheet,
-##   * `n372_new_league_desktop` — the whole form in the flow, no bar.
+##   * `n372_new_league_desktop` — the whole form in the flow, same header door.
 ##
 ## Each pose prints the geometry it shot, so the numbers are checked as well as
 ## the pixels. Writes a PNG per pose into `res://shots/`.

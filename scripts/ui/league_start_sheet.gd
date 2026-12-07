@@ -37,8 +37,8 @@ const SECTION_TAIL := 4.0
 const BLOCK_GAP := 10.0
 
 const CREATE_W := 240.0
-const CREATE_H := 46.0
-const CREATE_EDGE := 8.0
+const CREATE_GAP := 12.0
+const REASON_Y := 64.0
 
 const TAIL_LIP := 4.0
 
@@ -47,10 +47,6 @@ var hints := DateHints.new()
 var wizard_board := StartBoard.new()
 
 var board: StartBoard = wizard_board
-
-var error_line := ""
-
-var reserved := 0.0
 
 static func capped_width(vp: Vector2, narrow: float, wide: float) -> float:
 	var cap: float = wide if vp.x >= WIDE_AT else narrow
@@ -93,8 +89,7 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var w := form_width(vp)
-	var toggle_h := LeagueWizardNations.nation_row_h(touch)
-	var pitch := toggle_h + LeagueWizardNations.ROW_GAP
+	var toggle_h: float = LeagueWizardNations.nation_row_h(touch)
 	var y := HEADER + 30.0
 	items.append({"id": "name", "kind": "field", "label": "NAME",
 		"rect": Rect2(24.0, y, w, 38.0), "value": str(view.get("name", ""))})
@@ -110,106 +105,47 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var start_y: float = start_cap_y + cap_h + CAP_LIP
 	var mode_cap_y: float = start_y + toggle_h + CAP_AFTER
 	var mode_y: float = mode_cap_y + cap_h + CAP_LIP
-	var door_y: float = mode_y + toggle_h + ADVANCE_AFTER
-	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
-	var bar: float = 0.0
-	if door_y + door_h > vp.y - CREATE_EDGE:
-		door_y = vp.y - TAIL_LIP - door_h
-		if start_cap_y < vp.y - bar_h(touch):
-			mode_y = door_y - ADVANCE_AFTER - toggle_h
-			mode_cap_y = mode_y - CAP_LIP - cap_h
-			start_y = mode_cap_y - CAP_AFTER - toggle_h
-			start_cap_y = start_y - CAP_LIP - cap_h
-			bar = vp.y - start_cap_y
-	var pinned := bar > 0.0
-	var inset := bar
-	if bar > bar_h(touch):
-		inset = vp.y - LeagueWizardNations.fold(items, vp.y - bar)
-	reserved = bar
-	var tail: Array = []
 	var half := (w - GUTTER) * 0.5
 	var start_choice := str(view.get("season_start", "europe"))
-	tail.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
+	items.append({"id": "start:europe", "kind": "choice", "label": "EUROPE · JUL 2026",
 		"rect": Rect2(24.0, start_y, half, toggle_h),
-		"selected": start_choice == "europe", "pinned": pinned})
-	tail.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
+		"selected": start_choice == "europe"})
+	items.append({"id": "start:south_america", "kind": "choice", "label": "SOUTH AMERICA · JAN 2026",
 		"rect": Rect2(24.0 + half + GUTTER, start_y, half, toggle_h),
-		"selected": start_choice == "south_america", "pinned": pinned})
-	tail.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
+		"selected": start_choice == "south_america"})
+	items.append({"id": "mode:real", "kind": "choice", "label": "REAL FIXTURES",
 		"rect": Rect2(24.0, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "real", "pinned": pinned})
-	tail.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
+		"selected": str(view.get("calendar_mode", "")) == "real"})
+	items.append({"id": "mode:generated", "kind": "choice", "label": "GENERATED",
 		"rect": Rect2(24.0 + half + GUTTER, mode_y, half, toggle_h),
-		"selected": str(view.get("calendar_mode", "")) == "generated", "pinned": pinned})
+		"selected": str(view.get("calendar_mode", "")) == "generated"})
 	var start_label := "SEASON START"
 	if bool(view.get("season_start_override", false)):
 		start_label = "SEASON START · CUSTOM OVERRIDE"
-	var door := create_item(view, vp, door_y, w, touch, bar, inset)
 	var caps: Array = [
 		head_item(start_label, 24.0, start_cap_y, half, "inline"),
 		head_item("FIXTURES", 24.0, mode_cap_y, half, "inline"),
 	]
-	for cap in caps:
-		cap["pinned"] = pinned
-	if pinned:
-		items.append_array(caps)
-		items.append(door)
-	items.append_array(tail)
-	if not pinned:
-		items.append(door)
+	items.append(create_item(view, vp, touch))
 	items.append(LeagueExtra.back_item(touch))
-	var list := LeagueWizardNations.open_list(items, view, touch, vp, inset)
+	var list := LeagueWizardNations.open_list(items, view, touch, vp)
 	if not list.is_empty():
 		items.append(list)
 	wizard_board.view = view
 	wizard_board.hints = hints
-	wizard_board.extras = [] if pinned else caps
+	wizard_board.extras = caps
 	wizard_board.settle(LeagueWizardNations.scrolling(items), _field_live(view))
 	return items
 
 
-static func create_item(view: Dictionary, vp: Vector2, y: float, w: float, touch: bool,
-		bar: float = 0.0, inset: float = -1.0) -> Dictionary:
-	var door_h: float = UiChrome.tap_h(CREATE_H, touch)
-	var door_w: float = minf(CREATE_W, w)
+static func create_item(view: Dictionary, vp: Vector2, touch: bool) -> Dictionary:
 	var busy := str(view.get("busy", "")) == "create"
 	var label := LeagueBusy.loading(LeagueBusy.CREATE, int(view.get("busy_count", 0))) if busy \
 		else "CREATE SEASON"
 	var empty: bool = (view.get("competitions", []) as Array).is_empty()
-	if empty and not busy:
-		label = "CREATE SEASON"
-	var item := {"id": "create", "kind": "button", "label": label, "disabled": busy or empty,
-		"emptied": empty, "primary": true}
-	if bar <= 0.0 and y + door_h <= vp.y - CREATE_EDGE:
-		item["rect"] = Rect2(24.0, y, door_w, door_h)
-		return item
-	var reserved: float = bar_h(touch) if bar <= 0.0 else bar
-	var top: float = vp.y - TAIL_LIP - door_h
-	if bar <= 0.0:
-		top = vp.y - reserved + (reserved - door_h) * 0.5
-	item["pinned"] = true
-	item["bar"] = reserved
-	item["inset"] = reserved if inset <= 0.0 else inset
-	item["rect"] = Rect2(24.0, top, door_w, door_h)
-	return item
-
-
-static func bar_h(touch: bool) -> float:
-	return UiChrome.tap_h(CREATE_H, touch) + 12.0
-
-
-static func bar_of(items: Array) -> float:
-	for item in items:
-		if str(item.get("id", "")) == "create":
-			return float(item.get("bar", 0.0))
-	return 0.0
-
-
-static func inset_of(items: Array) -> float:
-	for item in items:
-		if str(item.get("id", "")) == "create":
-			return float(item.get("inset", item.get("bar", 0.0)))
-	return 0.0
+	return {"id": "create", "kind": "button", "label": label, "disabled": busy or empty,
+		"emptied": empty, "primary": true, "pinned": true,
+		"rect": LeagueExtra.primary_rect(vp, CREATE_W, touch)}
 
 
 static func empty_reason(items: Array) -> String:
@@ -230,14 +166,15 @@ func start_layer() -> Control:
 
 func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
-	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", 0.0, true,
-		bool(view.get("touch", false)), false)
+	var touch := bool(view.get("touch", false))
+	var right: float = LeagueExtra.primary_rect(vp, CREATE_W, touch).size.x + CREATE_GAP
+	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", right, true,
+		touch, false)
 	var line := str(view.get("error", ""))
 	if line == "":
 		line = empty_reason(create_list)
 	if line != "":
-		var bar: float = reserved if reserved > 0.0 else bar_h(bool(view.get("touch", false)))
-		UiChrome.text(c, Vector2(24.0, vp.y - bar - 8.0), line, 12,
+		UiChrome.text_r(c, vp.x - 24.0, REASON_Y, line, 12,
 			UiChrome.C_DANGER, fonts["med"])
 
 var create_list: Array = []
