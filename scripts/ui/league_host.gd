@@ -6,6 +6,7 @@ const LAYER := 32
 
 var game = null
 var port: HudPort = null
+var menu_port: MenuPort = null
 var match_port: MatchPort = null
 var layer: CanvasLayer = null
 var screen: LeagueScreen = null
@@ -24,6 +25,7 @@ var was_paused := false
 func attach(host) -> void:
 	game = host
 	port = HudPort.new(host)
+	menu_port = MenuPort.new(host)
 	match_port = MatchPort.new(host)
 	bus = UiBus.make()
 	bus.data_changed.connect(_on_data_changed)
@@ -105,7 +107,7 @@ func _activate() -> void:
 	was_paused = port.paused()
 	port.set_paused(true)
 	port.clear_select()
-	port.close_menus(true)
+	menu_port.close_menus(true)
 	port.set_hud_visible(false)
 	port.set_select_visible(false)
 	layer.visible = true
@@ -125,25 +127,25 @@ func _on_closed() -> void:
 		season = null
 	port.set_paused(true)
 	port.set_hud_visible(false)
-	port.open_menu()
+	menu_port.open_menu()
 
 
 func _on_club_requested(club_id: String) -> void:
-	var wiki = port.wiki()
+	var wiki = menu_port.wiki()
 	if wiki == null:
 		return
 	wiki.open_page_over_league(WikiModel.TEAM, club_id)
 
 
 func _on_manager_requested(manager_id: String) -> void:
-	var wiki = port.wiki()
+	var wiki = menu_port.wiki()
 	if wiki == null:
 		return
 	wiki.open_page_over_league(WikiModel.MANAGER, manager_id)
 
 
 func _on_entity_requested(page: String, id: String) -> void:
-	var wiki = port.wiki()
+	var wiki = menu_port.wiki()
 	if wiki == null:
 		return
 	if wiki.is_open():
@@ -209,7 +211,7 @@ func _on_data_changed(scope: String) -> void:
 
 
 func _on_quit_requested() -> void:
-	port.ask_quit()
+	menu_port.ask_quit()
 
 
 func _on_recorded(report: Dictionary) -> void:
