@@ -3274,6 +3274,14 @@ match = "scripts/sim/match_engine/match_shape_constraints.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
+match = "scripts/sim/match_engine/match_shape_breaches.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_overrides.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
 match = "tests/test_match_shape_constraints.gd*"
 domain = "match_shape_constraints"
 
