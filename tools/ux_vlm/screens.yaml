@@ -118,7 +118,10 @@ screens:
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_player_card.gd
+  - scripts/ui/hud_player_card_column.gd
   - scripts/ui/hud_player_card_geometry.gd
+  - scripts/ui/hud_player_card_ink.gd
+  - scripts/ui/hud_player_card_strip.gd
   - scripts/ui/hud_match_context.gd
   - scripts/ui/hud_port.gd
   - scripts/ui/hud_primitives.gd
