@@ -248,6 +248,20 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 		"the remembered nation left the floor map")
 
 
+func test_a_dense_nation_row_holds_the_cups_reason() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var need := TickButton.caption_height()
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var spain := _body_item(items, "wcups:Spain")
+	assert_false(spain.is_empty(), "the cups tick left the form")
+	var rect: Rect2 = spain["rect"]
+	assert_gte(rect.size.y, need, "a dense cups row is shorter than the two lines it paints")
+	assert_gt(rect.size.y, LeagueStartSheet.TOGGLE_H,
+		"a dense cups row kept the single-line pitch")
+
+
 func test_uefa_is_europe_s_control_and_dies_with_europe() -> void:
 	var screen := FakeWizard.new()
 	screen.state.open_wizard(true)
@@ -1172,6 +1186,33 @@ func test_a_wide_roundup_splits_into_two_columns_filled_left_to_right() -> void:
 	assert_gt(left, LeagueReportSheet.GRID_EDGE - 0.01, "the left column left the sheet margin")
 	assert_lte(cards[1]["rect"].end.x, 1600.0 - LeagueReportSheet.GRID_EDGE + 0.01,
 		"the right column runs off the sheet")
+
+
+func test_a_roundup_over_several_days_heads_each_day_and_names_the_span() -> void:
+	var reports: Array = []
+	for pair in [["a", "2026-08-15"], ["b", "2026-08-16"]]:
+		var fx := _fixture(1)
+		fx["id"] = "span-" + str(pair[0])
+		fx["competition_id"] = "PL"
+		fx["kickoff"] = str(pair[1])
+		fx["matchday"] = 2
+		fx["status"] = "played"
+		reports.append({"fixture": fx, "events": []})
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": reports, "day": "2026-08-15", "day_end": "2026-08-16"})
+	var days: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "league_head":
+			days.append(str(item.get("day", "")))
+	assert_eq(days.size(), 2, "a two-day roundup drew %d heads" % days.size())
+	assert_eq(days[0], "2026-08-15", "the first head named another day")
+	assert_eq(days[1], "2026-08-16", "the second head did not start the next day")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-16"), "15–16 AUG 2026",
+		"the RESULTS header did not name the span")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-15"), "15/AUG/2026",
+		"a one-day roundup lost its day caption")
+	assert_eq(LeagueReportView.day_caption("2026-08-30", "2026-09-02"),
+		"30/AUG/2026 – 2/SEP/2026", "a cross-month span lost its two dates")
 
 
 func test_a_narrow_roundup_keeps_one_column_of_results() -> void:
