@@ -596,6 +596,15 @@ suites = [
   "test_menu_season.gd",
 ]
 
+# Lightweight chrome_host fixture (#1300 / #1297): scale + density only. Kept
+# off shell so a host edit does not pull menu/HUD suites under parallel seed
+# lock contention on the tier-1 tests job.
+[domains.chrome_host]
+suites = [
+  "test_chrome_scale.gd",
+  "test_chrome_density.gd",
+]
+
 # Shared engine spine: laws + finishing + restart + managers when a core file moves.
 # The on-ball half of the brain: possess, shoot, pass, cross, clear, dribble.
 [domains.match_ai_choices]
@@ -6651,10 +6660,10 @@ match = "tests/test_scratch_hygiene.gd*"
 domain = "scratch_hygiene"
 
 # Lightweight chrome host for sheet-scale checks (#1300 / #1297): before the
-# support/** catch-all so a host edit stays on shell instead of full=true.
+# support/** catch-all so a host edit stays on chrome_host instead of full=true.
 [[rules]]
 match = "tests/support/chrome_host.gd*"
-domain = "shell"
+domain = "chrome_host"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
