@@ -36,6 +36,13 @@ func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
 		"a shared fixture edit no longer asks for the full suite")
 	assert_eq(_selection("tests/support/scratch.gd"), "tests/test_scratch_hygiene.gd",
 		"a scratch edit lost its own hygiene peel")
+	assert_ne(_selection("tests/support/chrome_host.gd"), "ALL",
+		"a chrome_host edit rode the support catch-all")
+	var chrome_host := _lines(_selection("tests/support/chrome_host.gd"))
+	assert_true(chrome_host.has("tests/test_chrome_scale.gd"),
+		"a chrome_host edit lost the shell peel: %s" % JSON.stringify(chrome_host))
+	assert_true(chrome_host.has("tests/test_chrome_density.gd"),
+		"a chrome_host edit lost the shell peel: %s" % JSON.stringify(chrome_host))
 
 
 func test_a_suite_edit_runs_only_that_suite() -> void:
