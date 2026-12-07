@@ -94,11 +94,13 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		return
 	if kind == "choice":
 		var on := bool(item.get("selected", false))
+		var live := not bool(item.get("disabled", false))
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(
 			UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel_light"), 6,
 			UiTheme.color(&"gold") if on else UiTheme.color(&"border"), 1))
 		label.add_theme_color_override("font_color",
-			UiTheme.color(&"ink") if on else UiTheme.color(&"soft"))
+			UiTheme.color(&"ink") if on else (UiTheme.color(&"text") if live \
+				else Color(UiTheme.color(&"dim"), 0.55)))
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
 		WikiText.center(label, ChromeRhythm.chip(str(item.get("label", "")), UiTheme.bold(),
 			SWITCH_SIZE, rect), rect.size.x * 0.5,

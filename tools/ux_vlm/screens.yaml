@@ -371,6 +371,10 @@ screens:
   - scripts/ui/market_board.gd
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
+  - scripts/ui/entity_label.gd
+  - scripts/ui/market_menu.gd
+  - scripts/ui/market_god_confirm.gd
+  - scripts/ui/confirm_flow.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd

@@ -155,6 +155,10 @@ func hit(p: Vector2) -> String:
 		return ""
 	return _pool.hit(p - position, Rect2(Vector2.ZERO, size))
 
+
+func pinned_hit(p: Vector2) -> String:
+	return _pool.pinned_hit(p - position)
+
 func more_below() -> bool:
 	return cue and can_scroll() and scroll < max_scroll() - 0.5
 

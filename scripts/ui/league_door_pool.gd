@@ -67,6 +67,17 @@ static func _entry(node: Control, rect: Rect2) -> Dictionary:
 	return entry
 
 
+func pinned_hit(at: Vector2) -> String:
+	for i in range(_pinned_doors.size() - 1, -1, -1):
+		var door := _pinned_doors[i] as Control
+		if not door.visible or not Rect2(door.position, door.size).has_point(at):
+			continue
+		var found := str((door.get_meta(&"door") as Dictionary).get("id", ""))
+		if found != "":
+			return found
+	return ""
+
+
 func hit(at: Vector2, window: Rect2) -> String:
 	for i in range(_pinned_doors.size() - 1, -1, -1):
 		var door := _pinned_doors[i] as Control

@@ -51,7 +51,7 @@ self-owned fact is a failure.
 
 `ConstraintOracles.after(commit, ctx)` is the only hook in the settle and
 rollover commits. A domain registers a check in `ConstraintOracles.REGISTRY`
-instead of editing a commit site; the checker fails a commit file that names a
+instead of editing a commit site; the checker fails a commit module that names a
 domain oracle directly. The breaker records once per `<domain>:<C-ID>` under
 `save_meta['constraint_breaches']`, capped at 64 per domain, and never aborts a
 release match.

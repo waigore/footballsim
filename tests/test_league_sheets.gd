@@ -2190,7 +2190,7 @@ func test_the_board_sheets_share_one_back_door_and_meta() -> void:
 		[LeagueJobsSheet.new(), "JOBS"],
 		[LeagueNewsSheet.new(), "MARKET NEWS"],
 		[LeagueTransferSheet.new(), "TRANSFERS"],
-		[LeagueWarSheet.new(), "WAR"],
+		[LeagueWarSheet.new(), "TRANSFER NEGOTIATIONS"],
 	]
 	for pair in titles:
 		var sheet: LeagueBoardSheet = pair[0]

@@ -430,3 +430,116 @@ func test_a_clean_shape_reports_nothing() -> void:
 	assert_true(bool(report.get("ok", false)),
 		"a clean shape reported %s" % JSON.stringify(_ids(report)))
 	assert_eq(int(report["total"]), 5, "the report dropped the registry total")
+
+
+func _json_object(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+func test_every_tiered_shape_plant_is_driven_and_caught() -> void:
+	var clean: Dictionary = MatchShapeConstraints.from_overrides(
+		{"kind": "line", "pairs": [[0.25, 16.5], [0.5, 25.0], [0.75, 33.5]]})
+	assert_true(MatchShapeConstraints.line_breaches(clean["line_pairs"]).is_empty(),
+		"the published table flagged as a breach")
+	var driven: Array = []
+	for raw in _json_object("data/match_shape_plants.json").get("plants", []):
+		var plant: Dictionary = raw
+		driven.append(str(plant.get("name", "")))
+		var record: Dictionary = MatchShapeConstraints.from_overrides(
+			TestPlants.overrides(plant))
+		var tripped: Array = _ids(MatchShapeConstraints.audit_record(record))
+		if bool(plant.get("miss", false)):
+			assert_true(tripped.is_empty(),
+				"the control plant %s was caught: %s"
+				% [str(plant.get("name", "")), JSON.stringify(tripped)])
+			continue
+		for raw_id in TestPlants.expected(plant):
+			assert_true(tripped.has(str(raw_id)),
+				"plant %s slipped past %s: %s"
+				% [str(plant.get("name", "")), str(raw_id), JSON.stringify(tripped)])
+	assert_gte(driven.size(), 5, "the shape corpus lost its plants")
+
+
+func test_override_builders_cover_each_kind_and_unknown() -> void:
+	var line: Dictionary = MatchShapeOverrides.build(
+		{"kind": "line", "pairs": [[0.25, 16.5]]})
+	assert_eq((line.get("line_pairs", []) as Array).size(), 1,
+		"line overrides dropped their pairs")
+	var press: Dictionary = MatchShapeOverrides.build(
+		{"kind": "press", "near": 2, "budget": 1})
+	assert_eq(int((press["teams"][0] as Dictionary).get("presser", -1)), 100,
+		"press overrides lost the lead presser")
+	var cover: Dictionary = MatchShapeOverrides.build(
+		{"kind": "cover", "behind": 8.0, "lateral": 1.0})
+	assert_eq(int((cover["teams"][0] as Dictionary).get("cover", -1)), 101,
+		"cover overrides lost the cover body")
+	var flat: Dictionary = MatchShapeOverrides.build(
+		{"kind": "flat", "depths": [24.0, 25.0, 26.0]})
+	assert_eq(((flat["teams"][0] as Dictionary).get("bodies", []) as Array).size(), 3,
+		"flat overrides dropped the back line")
+	var goalside: Dictionary = MatchShapeOverrides.build(
+		{"kind": "goalside", "held": 20.0, "ball_depth": 30.0})
+	assert_true((goalside["teams"] as Dictionary).has(0),
+		"goalside overrides lost team 0")
+	var unknown: Dictionary = MatchShapeOverrides.build({"kind": "nope"})
+	assert_true((unknown.get("line_pairs", []) as Array).is_empty(),
+		"an unknown kind still planted pairs")
+	assert_true((unknown.get("teams", {}) as Dictionary).is_empty(),
+		"an unknown kind still planted teams")
+
+
+func test_breach_helpers_skip_and_trip_the_edges() -> void:
+	assert_true(MatchShapeBreaches.line_breaches(["bad", [0.5], 3]).is_empty(),
+		"malformed line pairs were treated as breaches")
+	assert_true(MatchShapeBreaches.press_breaches(false, false, 9).is_empty(),
+		"an unowned ball still drew a press breach")
+	assert_true(MatchShapeBreaches.press_breaches(true, true, 9).is_empty(),
+		"a box ball still drew a press breach")
+	assert_true(MatchShapeBreaches.cover_breaches({"cover": -1}).is_empty(),
+		"a missing cover still breached")
+	assert_true(MatchShapeBreaches.cover_breaches({"cover": 1, "in_box": true}).is_empty(),
+		"a box cover still breached")
+	var shaded: Array = MatchShapeBreaches.cover_breaches({
+		"cover": 1, "in_box": false, "shading": true,
+		"ball_pos": Vector2.ZERO, "axis": Vector2.LEFT,
+		"cover_pos": Vector2(8.0, 6.0), "carrier_pos": Vector2(20.0, 0.0),
+	})
+	assert_true(shaded.is_empty(),
+		"a shading cover still tripped axis rules: %s" % JSON.stringify(shaded))
+	var deep: Array = MatchShapeBreaches.cover_breaches({
+		"cover": 1, "in_box": false, "shading": false,
+		"ball_pos": Vector2.ZERO, "axis": Vector2.LEFT,
+		"cover_pos": Vector2(20.0, 0.0), "carrier_pos": Vector2(40.0, 0.0),
+	})
+	assert_false(deep.is_empty(), "a cover 20 m behind the ball slipped")
+	assert_true(MatchShapeBreaches.flat_breaches([], 25.0, false).is_empty(),
+		"an empty back line still breached")
+	assert_true(MatchShapeBreaches.flat_breaches([25.0], 25.0, true).is_empty(),
+		"a box collapse still tripped the flat line")
+	assert_true(MatchShapeBreaches.goalside_breaches(true, 20.0, 10.0).is_empty(),
+		"a box ball still tripped goalside")
+	assert_true(MatchShapeBreaches.goalside_breaches(false, 40.0, 10.0).is_empty(),
+		"a midfield ball still tripped goalside")
+	assert_true(MatchShapeBreaches.goalside_breaches(false, 10.0, 5.0).is_empty(),
+		"a ball inside the box depth still tripped goalside")
+	assert_true(MatchShapeBreaches.team({"attacking": true, "owned": true,
+		"in_box": false, "held": 10.0, "ball_depth": 20.0, "bodies": []}).is_empty(),
+		"an attacking side still ran the defensive shape checks")
+	assert_eq(MatchShapeBreaches.near_count({"carrier_pos": Vector2.ZERO,
+		"bodies": ["bad", {"state": "shape"}, {"state": "press",
+			"target": Vector2(9.0, 0.0)}]}), 0,
+		"far or non-press bodies still counted toward the swarm")
+	assert_eq(MatchShapeBreaches.near_count({"carrier_pos": Vector2.ZERO,
+		"bodies": [{"state": "press", "target": Vector2(1.0, 0.0)}]}), 1,
+		"a near presser was ignored")
+	var depths: Array = MatchShapeBreaches.back_depths({
+		"cover": 3, "pressers": [2],
+		"bodies": ["bad", {"id": 1, "role": "CM", "state": "shape", "depth": 20.0},
+			{"id": 2, "role": "CB", "state": "shape", "depth": 21.0},
+			{"id": 3, "role": "CB", "state": "shape", "depth": 22.0},
+			{"id": 4, "role": "CB", "state": "run", "depth": 23.0},
+			{"id": 5, "role": "CB", "state": "shape", "depth": 24.0}],
+	})
+	assert_eq(depths, [24.0],
+		"back_depths kept exempt or non-back bodies: %s" % str(depths))
