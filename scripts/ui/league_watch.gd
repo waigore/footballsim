@@ -101,8 +101,8 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	var fx: Dictionary = season.record.fixtures.one(fixture_id) if season != null else {}
 	var competition_id := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var tie_index := LeagueCupTie.tie_index_of(fixture_id)
-	var level := LeagueCupTie.aggregate_level(competition_id, stage, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(fixture_id)
+	var level := LeagueTieStore.aggregate_level(competition_id, stage, tie_index)
 	match_rules = MatchBenchRules.for_fixture(competition_id, stage,
 		int(fx.get("leg", 1)), level)
 	if port.game != null and "match_rules" in port.game:

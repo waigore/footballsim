@@ -443,6 +443,22 @@ suites = [
   "test_pre_match.gd",
 ]
 
+# Babysit #1288: LeagueTieStore peel — the registry and its LeagueCupTie→Store
+# call sites stay on the cup/knockout/prize suites instead of jobs_bridge /
+# wiki_data_doors / europe / uefa_access / goal_clips / south_america.
+[domains.tie_store]
+suites = [
+  "test_league_cups.gd",
+  "test_knockout_constraints.gd",
+  "test_knockout_fuzz.gd",
+  "test_cup_season.gd",
+  "test_market_prize.gd",
+  "test_match_floor.gd",
+  "test_fixture_scheduler.gd",
+  "test_match_engine_fuzz.gd",
+  "test_impact_map.gd",
+]
+
 # The League's stats screen as a Control tree (#514): the sheet, its board and
 # the suites that mount or click through it. Narrow so a stats edit does not
 # ride the whole 40-suite league domain and blow the tier-1 budget.
@@ -1739,6 +1755,62 @@ domain = "french"
 [[rules]]
  match = "tools/pl_snapshot.py"
  domain = "french"
+
+# Babysit #1288: LeagueTieStore + LeagueCupTie rename call sites peel onto
+# tie_store ahead of jobs_bridge / wiki_data_doors / europe / uefa_access /
+# goal_clips / south_america / market_prize / cup_hosting catch-alls so the
+# tip stays inside the tier-1 five-minute wall.
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_tie.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_floor.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_draws.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_league_phase.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_state.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_knockout.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol_state.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/league_prize_settle.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/sim/league/knockout_constraints.gd*"
+domain = "tie_store"
+
+[[rules]]
+match = "scripts/ui/league_watch.gd*"
+domain = "tie_store"
 
 # Babysit #1212: wiki/cup data-door peels so the tip stays inside the tier-1
 # five-minute wall instead of live_attrs / pl_data / market_ui / cup_hosting.
@@ -3135,6 +3207,12 @@ domain = "cup_hosting"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "cup_hosting"
 
+# The tie registry split out of the cup-tie maths: keep a tie-store edit on the
+# same two domains as its writer so tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "cup_hosting"
+
 [[rules]]
 match = "scripts/sim/league/match_bench_rules.gd*"
 domain = "cup_hosting"
@@ -4132,6 +4210,10 @@ domain = "south_america"
 match = "scripts/sim/league/league_cup_tie.gd*"
 domain = "knockout_constraints"
 
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "knockout_constraints"
+
 # The shared cup helpers (host order, neutrality, venues) read by the draw, the
 # installer and the oracle: keep a helper edit on the knockout domain (seven
 # suites) instead of the whole league group.
@@ -4156,6 +4238,10 @@ domain = "dutch"
 
 [[rules]]
 match = "scripts/sim/league/league_tie.gd*"
+domain = "match_report_constraints"
+
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
 domain = "match_report_constraints"
 
 [[rules]]

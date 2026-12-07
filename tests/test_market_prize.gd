@@ -135,7 +135,7 @@ func test_the_cup_final_pays_the_winner_the_champion_share() -> void:
 	var final := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
 	var date := season.save.current_date()
 	LeaguePrizeSettle.cup_round("FAC", final, date)
-	var winner := LeagueCupTie.winner_of("FAC", final)
+	var winner := LeagueTieStore.winner_of("FAC", final)
 	if winner == "":
 		var ties := PLDatabase.rows(
 			"SELECT home_club_id FROM cup_tie WHERE competition_id = 'FAC' AND round_id = ?;",

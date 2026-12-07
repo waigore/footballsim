@@ -159,7 +159,7 @@ func test_the_shared_helpers_dedupe_and_install_a_round() -> void:
 	assert_eq(LeagueCupDraw.unique(["a", "a", "", "b"]), ["a", "b"],
 		"the shared draw pool kept blanks or duplicates")
 	var rule := {"date": "2026-09-01", "second_leg": "2026-09-08", "legs": 2}
-	LeagueCupTie.install_round("TST", "R1", 1, [{"home": "a", "away": "b"}], rule, "cup")
+	LeagueTieStore.install_round("TST", "R1", 1, [{"home": "a", "away": "b"}], rule, "cup")
 	var legs := PLDatabase.rows(
 		"SELECT * FROM league_fixture WHERE competition_id = 'TST' ORDER BY leg;")
 	assert_eq(legs.size(), 2, "a two-leg round did not install both legs")
@@ -169,7 +169,7 @@ func test_the_shared_helpers_dedupe_and_install_a_round() -> void:
 	var tie := PLDatabase.row(
 		"SELECT * FROM cup_tie WHERE competition_id = 'TST' AND round_id = 'R1';")
 	assert_eq(str(tie["home_club_id"]), "a", "the round did not keep its first tie")
-	LeagueCupTie.install_round("TST", "R2", 2, [{"home": "a", "away": "b"}],
+	LeagueTieStore.install_round("TST", "R2", 2, [{"home": "a", "away": "b"}],
 		{"date": "2026-09-01", "legs": 2}, "cup")
 	var fallback := PLDatabase.row(
 		"SELECT kickoff FROM league_fixture WHERE competition_id = 'TST' AND stage = 'R2' "

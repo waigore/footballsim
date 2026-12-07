@@ -385,6 +385,30 @@ func test_a_snapshot_keeps_the_rounds_decider() -> void:
 
 
 func test_an_unknown_tie_reads_as_level() -> void:
-	assert_true(LeagueCupTie.aggregate_level("", "R16", 0), "a blank competition was not level")
-	assert_true(LeagueCupTie.aggregate_level("UCL", "", 0), "a blank round was not level")
-	assert_true(LeagueCupTie.aggregate_level("UCL", "R16", -1), "a missing tie index was not level")
+	assert_true(LeagueTieStore.aggregate_level("", "R16", 0), "a blank competition was not level")
+	assert_true(LeagueTieStore.aggregate_level("UCL", "", 0), "a blank round was not level")
+	assert_true(LeagueTieStore.aggregate_level("UCL", "R16", -1), "a missing tie index was not level")
+
+
+func test_the_tie_store_covers_its_peeled_edges() -> void:
+	var season := _fresh("tie_store_edges")
+	assert_eq(LeagueTieStore.runner_up_of("NOPE", "R1"), "", "a missing tie invented a runner-up")
+	assert_eq(LeagueTieStore.tie_index_of("x"), -1, "a short fixture id was not refused")
+	assert_true(LeagueTieStore.aggregate_level("UCL", "R16", 99), "a missing tie was not level")
+	LeagueTieStore.install_round("TST", "R1", 1, [{"home": "a", "away": "b"}],
+		{"date": "2024-01-01", "legs": 2}, "cup", season.save.season_index())
+	var tie := LeagueTieStore.one("TST", "R1", 0)
+	assert_false(tie.is_empty(), "install_round left the tie missing")
+	assert_eq(LeagueTieStore.runner_up_of("TST", "R1"), "b", "blank winner did not yield away")
+	LeagueTieStore.store("TST", "R1", 0, 1, 0, "a", Vector2i(-1, -1), false)
+	assert_eq(LeagueTieStore.runner_up_of("TST", "R1"), "b", "home winner did not yield away")
+	assert_false(LeagueTieStore.aggregate_level("TST", "R1", 0), "an uneven tie still read as level")
+	LeagueTieStore.store("TST", "R1", 0, 0, 1, "b", Vector2i(-1, -1), false)
+	assert_eq(LeagueTieStore.runner_up_of("TST", "R1"), "a", "away winner did not yield home")
+	LeagueTieStore.store("TST", "R1", 0, 2, 2, "", Vector2i(-1, -1), false)
+	assert_true(LeagueTieStore.aggregate_level("TST", "R1", 0), "a level tie did not read as level")
+	var legs := PLDatabase.rows(
+		"SELECT id, leg FROM league_fixture WHERE competition_id = 'TST' AND stage = 'R1' "
+		+ "ORDER BY leg;")
+	assert_eq(legs.size(), 2, "two-legged install did not stamp both fixtures")
+	assert_eq(str(legs[1].get("id", "")).substr(0, 3), "cup", "second leg lost its id prefix")

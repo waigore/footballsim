@@ -24,7 +24,7 @@ static func after_round(season: LeagueSeason, competition_id: String, round_id: 
 	if next == "" or LeagueUefa.has_stage(competition_id, next):
 		return
 	var table := LeagueUefaLeaguePhase.table(competition_id)
-	var winners := LeagueCupTie.winners(competition_id, round_id)
+	var winners := LeagueTieStore.winners(competition_id, round_id)
 	if next == "R16":
 		var seeded := _top(table, 8)
 		var pairs: Array = []
@@ -108,6 +108,6 @@ static func _install(competition_id: String, round_id: String, pairs: Array,
 	var legs := int(rule.get("legs", 2))
 	pairs = _orient(competition_id, pairs, legs)
 	var position := LeagueUefa.round_ids(competition_id).find(round_id) + 1
-	LeagueCupTie.install_round(competition_id, round_id, position, pairs, rule, "uefa",
+	LeagueTieStore.install_round(competition_id, round_id, position, pairs, rule, "uefa",
 		season_index)
 	return true
