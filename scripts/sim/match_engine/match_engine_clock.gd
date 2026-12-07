@@ -87,6 +87,25 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	possession_loose = false
 	out_of_play = false
 	out_state = {}
+	_centre_ball()
+	phase = "restart"
+	MatchKickoffSheet.open(self, kicking_team)
+	_place_kickoff_bodies(kicking_team)
+
+	var taker = _nearest_teammate_to(CENTER, kicking_team, true)
+	if taker != null:
+		taker.pos = CENTER + Vector2(-0.7 * attacking_dir(kicking_team), 0.0)
+		ball.owner_id = taker.id
+		ball.last_touch_id = taker.id
+		ball.last_touch_team = kicking_team
+		_note_touch(taker)
+		taker.has_ball = true
+	brain.on_kickoff()
+	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
+	_credit_stoppage("kickoff")
+	MatchPhaseConstraints.audit("kickoff", self)
+
+func _centre_ball() -> void:
 	ball.pos = CENTER
 	ball.vel = Vector2.ZERO
 	ball.z = 0.0
@@ -96,11 +115,8 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 	ball.last_touch_id = -1
 	ball.last_touch_team = -1
 	_forget_touches()
-	phase = "restart"
-	restart = {"type": "kickoff", "team": kicking_team, "pos": CENTER,
-		"timer": MatchRestarts.wait_for("kickoff"), "taker": -1,
-		"base_delay": MatchRestarts.wait_for("kickoff"), "patience": 0.0}
-	restart_timer = MatchRestarts.wait_for("kickoff")
+
+func _place_kickoff_bodies(kicking_team: int) -> void:
 	for p in players:
 		p.pos = to_world(p.team, p.base)
 		p.pos.x = pitch_x(p.team, minf(attacking_x(p.team, p.pos), L * 0.5 - 1.0))
@@ -121,19 +137,6 @@ func setup_kickoff(kicking_team: int, swap: bool) -> void:
 				if away.length() < 0.1:
 					away = Vector2(-attacking_dir(p.team), 0.0)
 				p.pos = CENTER + away * 9.6
-
-	var taker = _nearest_teammate_to(CENTER, kicking_team, true)
-	if taker != null:
-		taker.pos = CENTER + Vector2(-0.7 * attacking_dir(kicking_team), 0.0)
-		ball.owner_id = taker.id
-		ball.last_touch_id = taker.id
-		ball.last_touch_team = kicking_team
-		_note_touch(taker)
-		taker.has_ball = true
-	brain.on_kickoff()
-	_emit("kickoff", _narrate("kickoff", {"team_name": teams[kicking_team]["data"]["name"]}), kicking_team, taker)
-	_credit_stoppage("kickoff")
-	MatchPhaseConstraints.audit("kickoff", self)
 
 func start() -> void:
 	pass
@@ -212,74 +215,33 @@ func _tick_clock_end() -> void:
 		return
 	var half_added: float = float(added[half - 1])
 	if MatchClockWindows.board_due(half, clock, half_added):
-		if half == 1:
-			_add_first_half_board()
-		else:
-			_add_second_half_board()
+		_add_board(half)
 		half_added = float(added[half - 1])
 	if not MatchClockWindows.end_due(half, clock, half_added):
 		return
 	if _period_holds_open():
 		_arm_period_extension()
 		return
-	_close_period()
+	MatchPeriodSheet.close(self)
 
 
-func _close_period() -> void:
-	if half == 1:
-		_end_first_half()
-	elif half == 2:
-		_second_half_over()
-	else:
-		_tick_extra_time_period()
-
-
-func _add_first_half_board() -> void:
-	var jitter := rng.randf_range(0.0, AddedTimeConstraints.FIRST_RAND)
-	added[0] = AddedTimeConstraints.board_of(1, stoppage_events, jitter)
-	_audit_board(1, stoppage_events, jitter, added[0])
-
-
-func _add_second_half_board() -> void:
-	added[1] = AddedTimeConstraints.board_of(2, stoppage_events, second_half_jitter)
-	_audit_board(2, stoppage_events, second_half_jitter, added[1])
-
-
-func _audit_board(half_in: int, count: int, jitter: float, board: float) -> void:
-	if not AddedTimeConstraints.enabled:
-		return
-	AddedTimeConstraints.audit("board",
-		{"half": half_in, "count": count, "random": jitter, "added": board})
+func _add_board(for_half: int) -> void:
+	var jitter: float = second_half_jitter if for_half == 2 \
+		else MatchClockSheet.board_jitter(rng, for_half)
+	added[for_half - 1] = MatchClockSheet.board(for_half, stoppage_events, jitter)
+	MatchClockSheet.audit(for_half, stoppage_events, jitter, added[for_half - 1],
+		AddedTimeConstraints.enabled)
 
 func _end_first_half() -> void:
-	phase = "half_time"
-	half_break_timer = 4.0
-	_emit("half_time", _narrate("half_time", {"a_short": teams[0]["data"]["short"], "a_score": score[0], "b_short": teams[1]["data"]["short"], "b_score": score[1]}), -1, null)
-
-	manager.on_half_time()
-	blackout()
-	MatchPhaseConstraints.audit("half_time", self)
+	MatchHalfTimeSheet.enter_first_break(self)
 
 func blackout() -> void:
 	pass
 
 func begin_second_half() -> void:
-	if phase != "half_time":
+	if not MatchHalfTimeSheet.ready_for_second_half(self):
 		return
-	second_half_jitter = rng.randf_range(0.0, AddedTimeConstraints.SECOND_RAND)
-	added[1] = -1.0
-
-	stoppage_events = 0
-	injury_timer = 45.0
-	for t in range(2):
-		for p in players:
-			if p.team == t:
-				p.stamina = minf(1.0, p.stamina + 0.06)
-	half = 2
-	phase = "restart"
-	_reset_period_tracking()
-	setup_kickoff(1 - kickoff_team, true)
-	manager.on_second_half()
+	MatchHalfTimeSheet.enter_second_half(self)
 
 func _abandon_award() -> void:
 	_end_match()
