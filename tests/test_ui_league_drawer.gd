@@ -148,6 +148,37 @@ func test_every_page_reads_a_row_the_drawer_paints() -> void:
 		"a match report does not mark its parent page")
 
 
+func test_every_screen_mode_rides_one_pose_registry() -> void:
+	var screen := LeagueScreen.new()
+	var pages := LeagueScreenPages.new(screen)
+	var consts: Dictionary = screen.get_script().get_script_constant_map()
+	var modes := 0
+	for name in consts:
+		if not str(name).begins_with("MODE_"):
+			continue
+		modes += 1
+		var mode := str(consts[name])
+		var pose := LeagueView.pose(mode)
+		assert_false(pose.is_empty(), "%s has no pose" % name)
+		assert_true(LeagueView.sheets().has(mode), "%s is missing from sheets()" % name)
+		var owned: RefCounted = pages.sheet(pose)
+		assert_not_null(owned, "%s resolves no sheet" % name)
+		assert_true(owned.has_method(str(pose[1])), "%s names a missing layout" % name)
+		assert_true(owned.has_method(str(pose[3])), "%s names a missing chrome" % name)
+		if pose.size() > 4:
+			assert_true(owned.has_method(str(pose[4])), "%s names a missing layer" % name)
+		var reading := LeagueView.panel_reading(mode)
+		assert_eq(LeagueView.pose_names().has(mode), reading != "",
+			"%s reading drifted out of pose_names()" % name)
+	assert_eq(modes, LeagueView.MODES.size(), "a screen mode left the pose registry")
+	assert_true(LeagueView.pose("").is_empty(), "an unknown mode minted a pose")
+	assert_eq(LeagueView.panel_reading(""), "", "an unknown mode named a drawer row")
+	assert_true(LeagueView.header_primary(LeagueScreen.MODE_HUB), "the hub lost its primary door")
+	assert_false(LeagueView.header_primary(LeagueScreen.MODE_STATS),
+		"a stats page claimed a primary door")
+	screen.free()
+
+
 func test_todays_fixtures_marks_the_fixtures_row() -> void:
 	_open(DESKTOP)
 	panel.active = LeagueView.panel_reading(LeagueScreen.MODE_HUB)
