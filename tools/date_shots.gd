@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #99: one date form (`15/AUG/2026`) everywhere, with
 ## the weekday revealed on hover (or on a held press, on touch).
@@ -9,12 +9,10 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/date_shots.gd
 
-var scene = null
 var league = null
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(5)
 	league = scene.menus.league
 	var season := LeagueSeason.create("Date Evidence", "generated", "fixture_days", 99)
@@ -28,7 +26,7 @@ func _initialize() -> void:
 		guard += 1
 	league.show_season(season)
 	league.screen.mouse = Vector2(-1000.0, -1000.0)
-	await _capture("issue99_hub_plain")
+	await _capture_draw("issue99_hub_plain")
 	await _hover_shot("issue99_hub_hover", league.screen, true)
 	league.screen.click("table")
 	await _hover_shot("issue99_table_hover", league.screen, true)
@@ -68,7 +66,7 @@ func _initialize() -> void:
 	await _hover_shot("issue99_wiki_snapshot_hover", scene.wiki_host.screen, true)
 	scene.wiki_host.screen.body.scroll_to(2000.0)
 	await _frames(4)
-	await _capture("issue99_wiki_results")
+	await _capture_draw("issue99_wiki_results")
 	print("EXIT done")
 	quit()
 
@@ -96,7 +94,7 @@ func _hover_shot(name: String, screen, chrome_only: bool = false) -> void:
 			var zone_date := str(zone["date"])
 			print("HOVER %s date=%s weekday=%s at=%s" % [name, zone_date,
 				FixtureCalendar.weekday_label(zone_date), str(point)])
-			await _capture(name)
+			await _capture_draw(name)
 			return
 	print("SHOT %s has no date strip in view" % name)
 
@@ -114,24 +112,3 @@ func _screen_point(screen, rect: Rect2, chrome: bool) -> Vector2:
 	if bool(screen.tooltip.rows_local):
 		return c + screen.body.position - Vector2(0.0, screen.body.scroll)
 	return c - Vector2(screen.body.hscroll, screen.body.scroll)
-
-func _capture(name: String) -> void:
-	await _frames(3)
-	# The viewport texture only holds the last drawn frame: reading it without
-	# waiting for the draw hands back the previous pose (or the same image twice).
-	await RenderingServer.frame_post_draw
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

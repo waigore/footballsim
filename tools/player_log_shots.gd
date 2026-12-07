@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for DR-20261127-10: a player page lists his season match by
 ## match. Boots the real game, builds a generated season, plays three rounds, opens
@@ -9,11 +9,8 @@ extends SceneTree
 
 const SEED := 2031
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Player Log Evidence", "generated", "fixture_days", SEED)
@@ -31,7 +28,7 @@ func _initialize() -> void:
 	var body = scene.wiki_host.screen.body
 	body.scroll_to(100000.0)
 	var vp: Vector2 = scene.get_viewport_rect().size
-	await _shot("player_log")
+	await _shot_named("player_log", func(img: Image) -> String: return "%s_%s" % ["player_log", "desktop" if img.get_width() >= 1400 else "phone"], 6)
 	print("LOG player=", scorer["name"], " rows=", _log_rows(body).size(),
 		" window=", int(vp.x), "x", int(vp.y))
 	scene.dev.ui_scale = 0.0
@@ -50,22 +47,3 @@ func _log_rows(body) -> Array:
 		if inside and kind == "trow":
 			out.append(row)
 	return out
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	var pose := "desktop" if img.get_width() >= 1400 else "phone"
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s_%s.png" % [name, pose]))
-	print("SHOT %s_%s %dx%d" % [name, pose, img.get_width(), img.get_height()])

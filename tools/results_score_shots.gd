@@ -1,16 +1,12 @@
-extends SceneTree
-
+extends "res://tools/shots/harness.gd"
 
 const SEED := 4050
 const NAME := "Results Score Evidence"
 
-var scene = null
 var league: LeagueHost = null
 
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	league = scene.menus.league
 	var season := LeagueSeason.create(NAME, "generated", "fixture_days", SEED)
@@ -24,10 +20,10 @@ func _initialize() -> void:
 	await _frames(3)
 	print("RESULTS mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
 	await _scale(0.0)
-	await _shot("issue-405-results-desktop")
+	await _shot("issue-405-results-desktop", 5)
 	_report_cards("results-desktop", league.screen)
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
-	await _shot("issue-405-results-phone")
+	await _shot("issue-405-results-phone", 5)
 	_report_cards("results-phone", league.screen)
 
 	await _scale(0.0)
@@ -63,21 +59,20 @@ func _initialize() -> void:
 	print("HUB mode=", league.screen.mode, " holding=", league.is_holding(),
 		" date=", str(season.state()["date"]))
 	await _scale(0.0)
-	await _shot("issue-405-hub-played-desktop")
+	await _shot("issue-405-hub-played-desktop", 5)
 	_report_cards("hub-played-desktop", league.screen)
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
-	await _shot("issue-405-hub-played-phone")
+	await _shot("issue-405-hub-played-phone", 5)
 	await _scale(0.0)
 	LeagueDoors.open_calendar(league.screen)
 	await _frames(3)
-	await _shot("issue-405-calendar-desktop")
+	await _shot("issue-405-calendar-desktop", 5)
 	_report_cards("calendar-desktop", league.screen)
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
-	await _shot("issue-405-calendar-phone")
+	await _shot("issue-405-calendar-phone", 5)
 	await _mixed_day()
 	print("EXIT ok")
 	quit()
-
 
 func _mixed_day() -> void:
 	await _scale(0.0)
@@ -91,10 +86,10 @@ func _mixed_day() -> void:
 	league.screen.click("continue")
 	await _frames(3)
 	print("MIXED mode=", league.screen.mode, " rows=", league.screen.state.roundup.size())
-	await _shot("issue-680-results-mixed-desktop")
+	await _shot("issue-680-results-mixed-desktop", 5)
 	_report_cards("results-mixed-desktop", league.screen)
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
-	await _shot("issue-680-results-mixed-phone")
+	await _shot("issue-680-results-mixed-phone", 5)
 	_report_cards("results-mixed-phone", league.screen)
 	await _scale(0.0)
 	var first := str((league.screen.state.roundup[0]["fixture"] as Dictionary)["id"])
@@ -102,8 +97,7 @@ func _mixed_day() -> void:
 	await _frames(3)
 	print("REPORT mode=", league.screen.mode, " fixture=", first,
 		" shown=", str((league.screen.state.report.get("fixture", {}) as Dictionary).get("id", "")))
-	await _shot("issue-680-results-report-open")
-
+	await _shot("issue-680-results-report-open", 5)
 
 func _report_cards(pose: String, screen) -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
@@ -134,7 +128,6 @@ func _report_cards(pose: String, screen) -> void:
 	out.append("kinds=%s" % str(kinds))
 	print("CARDS ", pose, " ", " | ".join(PackedStringArray(out)))
 
-
 func _scale(ui_scale: float) -> void:
 	scene.dev.ui_scale = ui_scale
 	scene._sync_overlay_scale()
@@ -143,24 +136,3 @@ func _scale(ui_scale: float) -> void:
 	if screen != null and screen.is_open():
 		screen.refresh()
 		await _frames(3)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(5)
-	RenderingServer.force_draw(false)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s hash=%d" % [name, str(img.get_size()), hash(img.get_data())])

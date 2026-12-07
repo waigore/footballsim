@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for per-goal report highlights (#89).
 ##
@@ -14,12 +14,9 @@ extends SceneTree
 
 const OUT := "res://shots"
 
-var scene = null
-
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Clip Evidence", "generated", "fixture_days", 2026)
@@ -44,7 +41,7 @@ func _initialize() -> void:
 	for row in rows:
 		print("  goal ", row["goal_index"], " ", row["minute"], "' ", row["scorer_name"],
 			" · ", row["commentary"])
-	await _shot("report_goals")
+	await _capture_draw("report_goals", 1)
 	var door := ""
 	for item in league.screen.buttons:
 		if str(item["id"]).begins_with("goal:"):
@@ -58,7 +55,7 @@ func _initialize() -> void:
 	print("CLIP started door=", door, " replay=", scene.replay != null,
 		" home=", scene.home_id, " away=", scene.away_id)
 	await _frames(60)
-	await _shot("goal_clip_play")
+	await _capture_draw("goal_clip_play", 1)
 	# Wait on the state, not a frame count: the shot has to be in the net.
 	# Wait on the state, not a frame count: the clip has to reach its shot. A
 	# windowed run has no vsync cap, so pace it by the clock and a wall deadline.
@@ -67,20 +64,8 @@ func _initialize() -> void:
 			and Time.get_ticks_msec() < deadline:
 		await process_frame
 	print("CLIP clock=", scene.engine.display_clock(), " score=", scene.engine.score)
-	await _shot("goal_clip_goal")
+	await _capture_draw("goal_clip_goal", 1)
 	scene._skip()
 	await _frames(6)
 	print("DONE back to report mode=", league.screen.mode, " layer=", league.layer.visible)
 	quit()
-
-func _frames(n: int) -> void:
-	for i in range(n):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	var path := "%s/%s.png" % [OUT, name]
-	img.save_png(ProjectSettings.globalize_path(path))
-	print("SHOT ", path, " ", img.get_width(), "x", img.get_height())

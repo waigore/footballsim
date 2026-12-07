@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the calendar's weekday row over the filter chips (#901).
 ##
@@ -11,16 +11,12 @@ extends SceneTree
 
 const SEED := 9010
 
-var scene = null
-
 var league: LeagueHost = null
 
 var screen: LeagueScreen = null
 
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -37,12 +33,11 @@ func _initialize() -> void:
 	await _frames(4)
 	screen = league.screen
 	_report()
-	await _shot()
+	await _shot_named("calendar_chips", func(img: Image) -> String: return "%s_%dx%d" % ["calendar_chips", img.get_width(), img.get_height()], 4)
 	league.close()
 	await _frames(2)
 	print("EXIT")
 	quit()
-
 
 func _report() -> void:
 	var vp: Vector2 = screen.design_vp()
@@ -62,24 +57,3 @@ func _report() -> void:
 		var label := board._weekdays[i] as Label
 		print("WEEKDAY %s ink=%s baseline=%.1f" % [label.text,
 			str(Rect2(label.global_position, label.size)), label.position.y + label.size.y * 0.5])
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot() -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT skipped (no renderer)")
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT skipped (no image)")
-		return
-	img.save_png("res://shots/calendar_chips_%dx%d.png" % [img.get_width(), img.get_height()])
-	print("SHOT shots/calendar_chips_%dx%d.png %s" % [img.get_width(), img.get_height(),
-		str(img.get_size())])

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the New League sheet on a short viewport (#372).
 ##
@@ -16,31 +16,28 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 1600x900 --script res://tools/new_league_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.league.open_wizard()
 	await _frames(3)
 	await _phone()
 	_print_sheet("phone")
-	await _shot("n372_new_league_phone")
+	await _shot("n372_new_league_phone", 4)
 	var screen = scene.menus.league.screen
 	screen.body.scroll_to(screen.body.max_scroll())
 	await _frames(2)
-	await _shot("n372_new_league_phone_scrolled")
+	await _shot("n372_new_league_phone_scrolled", 4)
 	await _short()
 	screen.body.scroll_to(0.0)
 	await _frames(2)
 	_print_sheet("short")
-	await _shot("n372_new_league_short")
+	await _shot("n372_new_league_short", 4)
 	await _desktop()
 	screen.body.scroll_to(0.0)
 	await _frames(2)
 	_print_sheet("desktop")
-	await _shot("n372_new_league_desktop")
+	await _shot("n372_new_league_desktop", 4)
 	print("EXIT vp=%s" % scene.get_viewport().get_visible_rect().size)
 	quit()
 
@@ -90,21 +87,3 @@ func _refresh() -> void:
 			scene.chrome_scale, scene.touch)
 		league.screen.refresh()
 	await _frames(2)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, img.get_size()])

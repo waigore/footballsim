@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the Android touch fixes (#265, #266, #273, #274).
 ##
@@ -15,11 +15,8 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 1600x900 --script res://tools/android_fix_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	# ---- #265: the simming match bar.
 	scene.menus.close()
@@ -38,20 +35,20 @@ func _initialize() -> void:
 	scene.hud.set_hud_visible(true, true)
 	await _phone(1.0)
 	scene.hud.queue_redraw()
-	await _shot("android265_simming_door")
+	await _shot("android265_simming_door", 4)
 	_print_door("highlights simming")
 	scene.view.set_mode("full")
 	scene.fast_mode = false
 	scene.speed = 4.0
 	scene.hud.queue_redraw()
-	await _shot("android265_full_match_door")
+	await _shot("android265_full_match_door", 4)
 	_print_door("full match 4x")
 	# ---- #266: the picker's header band. The picker is its own sheet.
 	await _desktop()
 	scene.open_select(true)
 	await _frames(2)
 	await _phone(1.0)
-	await _shot("android266_picker_header")
+	await _shot("android266_picker_header", 4)
 	_print_picker()
 	await _desktop()
 	scene.fixture.close()
@@ -66,14 +63,14 @@ func _initialize() -> void:
 		league.screen.panel.settle()
 		league.screen.refresh()
 		await _frames(2)
-		await _shot("android273_hub_drawer_out")
+		await _shot("android273_hub_drawer_out", 4)
 		print("HUB pose=%s drawer_open=%s" % [str(league.screen.overlay.active_pose),
 			str(league.screen.panel.is_open())])
 		scene.menus.open_menu()
 		await _frames(2)
 		_press_menu("new_league")
 		await _frames(3)
-		await _shot("android273_new_league_form")
+		await _shot("android273_new_league_form", 4)
 		_print_plate()
 		league.detach_season()
 		league.close()
@@ -83,7 +80,7 @@ func _initialize() -> void:
 	await _frames(2)
 	scene.wiki_host.open_page(WikiModel.LEAGUE, "")
 	await _frames(3)
-	await _shot("android274_wiki_rows")
+	await _shot("android274_wiki_rows", 4)
 	_print_wiki()
 	scene.wiki_host.close()
 	await _frames(2)
@@ -174,21 +171,3 @@ func _print_wiki() -> void:
 	var r: Rect2 = rows[0]
 	var hit: Dictionary = body.hit(Vector2(60.0, r.position.y + r.size.y * 0.5))
 	print("WIKI first row answers=%s" % str(hit.get("id", "")))
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, img.get_size()])

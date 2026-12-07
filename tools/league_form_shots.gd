@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the table's form reading (DR-20261128-12).
 ##
@@ -11,12 +11,8 @@ extends SceneTree
 
 const SEED := 1112
 
-var scene = null
-
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -37,10 +33,10 @@ func _initialize() -> void:
 	league.screen.click("tbl:mode:form")
 	await _frames(3)
 	_report("desktop_1280", league)
-	await _shot("league_form_1600")
+	await _shot("league_form_1600", 4)
 	await _width(league, 730.7)
 	_report("compact_730", league)
-	await _shot("league_form_730")
+	await _shot("league_form_730", 4)
 	await _width(league, 411.0)
 	_report("phone_411", league)
 	league.close()
@@ -48,14 +44,12 @@ func _initialize() -> void:
 	print("EXIT")
 	quit()
 
-
 func _width(league: LeagueHost, design_width: float) -> void:
 	var scale := maxf(league.screen.size.x / design_width, 1.0)
 	scene.hud_scale = scale
 	league.sync(Transform2D.IDENTITY.scaled(Vector2(scale, scale)), scale, false)
 	league.screen.refresh()
 	await _frames(3)
-
 
 func _report(name: String, league: LeagueHost) -> void:
 	var screen: LeagueScreen = league.screen
@@ -81,24 +75,3 @@ func _report(name: String, league: LeagueHost) -> void:
 		name, str(vp), screen.book.table.mode, rows, str(heads), str(lanes),
 		screen.body.hscroll, screen.body.max_hscroll()])
 	print("FORM marks ", str(names))
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT shots/%s.png %s" % [name, str(img.get_size())])

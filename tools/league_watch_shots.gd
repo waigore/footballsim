@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #100: Continue opens the watched fixture, and a
 ## watched match the player walks out of is finished at speed and saved.
@@ -12,11 +12,8 @@ extends SceneTree
 ##
 ##   xvfb-run -a godot --path . --script res://tools/league_watch_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Watch Evidence", "generated", "fixture_days", 2026)
@@ -59,21 +56,3 @@ func _initialize() -> void:
 func _kick_briefing() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

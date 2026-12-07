@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the Europe hub as a Control tree (#514).
 ##
@@ -14,19 +14,16 @@ extends SceneTree
 
 const SEED := 5142
 
-var scene = null
 var design: Vector2i = Vector2i(1600, 900)
 var scale: int = 1
 var touch := false
-
 
 func _initialize() -> void:
 	_parse_args()
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	var season := LeagueSeason.create("Europe Evidence", "generated", "fixture_days", SEED,
@@ -49,10 +46,8 @@ func _initialize() -> void:
 	print("EXIT ok")
 	quit()
 
-
 func _tag() -> String:
 	return "phone" if touch else "desktop"
-
 
 func _report(screen) -> void:
 	var ids: Array = []
@@ -66,7 +61,6 @@ func _report(screen) -> void:
 		" rows=", body.strip._rows.size())
 	print("NAMES zones=", screen.rows_names.zones.size() if screen.rows_names != null else -1)
 
-
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--design="):
@@ -77,23 +71,3 @@ func _parse_args() -> void:
 			scale = int(arg.trim_prefix("--scale="))
 		elif arg.begins_with("--touch="):
 			touch = arg.trim_prefix("--touch=") == "1"
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

@@ -1,13 +1,9 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 const PREFIX := "issue-970"
 
-var scene = null
-
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("%s Evidence" % PREFIX, "generated", "fixture_days", 970)
@@ -17,7 +13,7 @@ func _initialize() -> void:
 		return
 	league.show_season(season)
 	_measure(league, "pending-open")
-	await _shot("hub-pending-1600")
+	await _shot_named("hub-pending-1600", func(img: Image) -> String: return "%s-%s-%d" % [PREFIX, "hub-pending-1600", img.get_width()], 3)
 	for i in range(8):
 		season.advance()
 	var played := _played_day(season)
@@ -31,20 +27,19 @@ func _initialize() -> void:
 	league.screen.refresh()
 	await _frames(3)
 	_measure(league, "played")
-	await _shot("hub-played-1600")
+	await _shot_named("hub-played-1600", func(img: Image) -> String: return "%s-%s-%d" % [PREFIX, "hub-played-1600", img.get_width()], 3)
 	league.screen.click("calendar")
 	await _frames(3)
-	await _shot("calendar-played-1600")
+	await _shot_named("calendar-played-1600", func(img: Image) -> String: return "%s-%s-%d" % [PREFIX, "calendar-played-1600", img.get_width()], 3)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	await _frames(3)
 	league.screen.click("europe")
 	await _frames(3)
-	await _shot("europe")
+	await _shot_named("europe", func(img: Image) -> String: return "%s-%s-%d" % [PREFIX, "europe", img.get_width()], 3)
 	_measure_europe(league)
 	print("EXIT")
 	quit()
-
 
 func _played_day(season: LeagueSeason) -> String:
 	var best := ""
@@ -56,7 +51,6 @@ func _played_day(season: LeagueSeason) -> String:
 		if played >= 8:
 			best = str(date)
 	return best
-
 
 func _measure(league: LeagueHost, tag: String) -> void:
 	var strip: PlanRowStrip = league.screen.hub.strip
@@ -79,7 +73,6 @@ func _measure(league: LeagueHost, tag: String) -> void:
 			" score_x=", card._score.position.x)
 		break
 
-
 func _measure_europe(league: LeagueHost) -> void:
 	var strip: PlanRowStrip = league.screen.sheet_europe.body.strip
 	print("EUROPE vp=", league.screen.design_vp(), " lead=", strip._lead)
@@ -97,25 +90,3 @@ func _measure_europe(league: LeagueHost) -> void:
 			continue
 		print("  euro card ", i, " home_x=", card._home.position.x)
 		break
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	var file := "%s-%s-%d" % [PREFIX, name, img.get_width()]
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % file))
-	print("SHOT ", file, " ", img.get_size(), " hash=", hash(img.get_data()))

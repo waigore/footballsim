@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the club page's finances block (#442): cash, the wage
 ## bill against its budget, FFP headroom and the ledger tail, at the desktop
@@ -11,14 +11,12 @@ extends SceneTree
 
 const SEED := 4421
 
-var scene = null
 var design := Vector2i(1600, 900)
 var scale := 1
 var touch := false
 var tag := "desktop"
 var currency := "GBP"
 var restored := ""
-
 
 func _initialize() -> void:
 	_parse_args()
@@ -31,8 +29,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("Finance Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -70,7 +67,6 @@ func _initialize() -> void:
 	Prefs.save_currency(restored if restored != "" else "GBP")
 	quit()
 
-
 func _parse_args() -> void:
 	for raw: String in OS.get_cmdline_user_args():
 		if raw.begins_with("--design="):
@@ -82,18 +78,3 @@ func _parse_args() -> void:
 			touch = true
 		elif raw.begins_with("--currency="):
 			currency = raw.substr(11).to_upper()
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var img := root.get_texture().get_image()
-	if img == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

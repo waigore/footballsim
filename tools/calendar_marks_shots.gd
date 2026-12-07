@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the calendar's mixed-competition day marks (#1049).
 ##
@@ -13,16 +13,12 @@ extends SceneTree
 
 const SEED := 1049
 
-var scene = null
-
 var league: LeagueHost = null
 
 var screen: LeagueScreen = null
 
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -41,12 +37,11 @@ func _initialize() -> void:
 	_open_mixed(screen)
 	await _frames(4)
 	_report()
-	await _shot()
+	await _shot_named("calendar_marks", func(img: Image) -> String: return "%s_%dx%d" % ["calendar_marks", img.get_width(), img.get_height()], 4)
 	league.close()
 	await _frames(2)
 	print("EXIT")
 	quit()
-
 
 func _open_mixed(s) -> void:
 	var keys: Array = s.state.days_cache.keys()
@@ -58,7 +53,6 @@ func _open_mixed(s) -> void:
 			LeagueCalendar.pick(s, str(date))
 			return
 	print("SKIP no mixed day")
-
 
 func _report() -> void:
 	var vp: Vector2 = screen.design_vp()
@@ -79,24 +73,3 @@ func _report() -> void:
 		var count := cell["count"] as Label
 		print("MARK day=%s count=%s marks=%s" % [(cell["day"] as Label).text,
 			count.text if count.visible else "-", text.strip_edges()])
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot() -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT skipped (no renderer)")
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT skipped (no image)")
-		return
-	img.save_png("res://shots/calendar_marks_%dx%d.png" % [img.get_width(), img.get_height()])
-	print("SHOT shots/calendar_marks_%dx%d.png %s" % [img.get_width(), img.get_height(),
-		str(img.get_size())])

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the English pyramid (#258/#259/#260/#261): the New
 ## League sheet's country groups on a desktop and on a phone, a Championship
@@ -11,15 +11,12 @@ extends SceneTree
 ## straight to the ledger (the clock would play 2 588 fixtures) and settles the
 ## play-offs through the real summary.
 
-var scene = null
-
 ## The handset the phone shot is taken in: the same 913x411 design space the
 ## touch suite uses, at 2 device pixels per unit.
 const PHONE := Vector2i(913, 411)
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	league.open_wizard()
@@ -67,10 +64,6 @@ func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
 		built.save.set_status("complete")
 	return built
 
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
 ## Put the window in the handset's own design space, the way the touch suite
 ## does, so the sheet is read at the density a phone actually gets.
 func _phone_window() -> void:
@@ -83,18 +76,3 @@ func _phone_window() -> void:
 func _desktop_window() -> void:
 	root.size = Vector2i(1600, 900)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %s %dx%d" % [name, str(hash(img.get_data())), img.get_width(), img.get_height()])

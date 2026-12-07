@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #902: a played fixture's match report draws one
 ## score line and two columns of line-only event rows, not one full result card
@@ -13,13 +13,11 @@ extends SceneTree
 const SEED := 2026
 const NAME := "Report Lines Evidence"
 
-var scene = null
 var league: LeagueHost = null
 var held := ""
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	league = scene.menus.league
 	var season := LeagueSeason.create(NAME, "generated", "fixture_days", SEED)
@@ -41,12 +39,12 @@ func _initialize() -> void:
 	print("REPORT mode=", league.screen.mode, " fixture=", held,
 		" score=", str(stored.get("score", [])), " events=", (stored.get("events", []) as Array).size(),
 		" vp=", league.screen.design_vp())
-	await _shot("issue-902-report-desktop")
+	await _shot_with("issue-902-report-desktop", func() -> void: _report("issue-902-report-desktop"), 6)
 	_scale_to(411.0)
 	league.screen.refresh()
 	await _frames(4)
 	print("PHONE vp=", league.screen.design_vp())
-	await _shot("issue-902-report-phone")
+	await _shot_with("issue-902-report-phone", func() -> void: _report("issue-902-report-phone"), 6)
 	print("EXIT ok")
 	quit()
 
@@ -86,26 +84,6 @@ func _buttons() -> String:
 func _scale_to(design_h: float) -> void:
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / design_h
 	scene._sync_overlay_scale()
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	RenderingServer.force_draw(false)
-	_report(name)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])
 
 func _report(name: String) -> void:
 	var board: Control = league.screen.book.report_layer()

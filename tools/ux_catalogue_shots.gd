@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## UX VLM catalogue captures: one 1600x900 PNG per catalogue screen id under
 ## `shots/ux_vlm/<id>.png`. Pass `--screens=id,id` to shoot a subset (PR gate);
@@ -11,15 +11,13 @@ extends SceneTree
 const SEED := 3370
 const OUT_DIR := "res://shots/ux_vlm"
 
-var scene = null
 var league: LeagueHost = null
 var want: Dictionary = {}
 
 func _initialize() -> void:
 	_parse_want()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.paused = true
 	if scene.actors != null:
@@ -66,30 +64,30 @@ func _maybe(screen_id: String, fn: Callable) -> void:
 func _menu() -> void:
 	scene.menus.close()
 	scene.menus.open_menu()
-	await _shot("main-menu")
+	await _catalogue_shot("main-menu")
 
 func _settings() -> void:
 	scene.menus.close()
 	scene.menus.open_settings()
-	await _shot("settings")
+	await _catalogue_shot("settings")
 
 func _quit_confirm() -> void:
 	scene.menus.close()
 	scene.menus.open_menu()
 	scene.menus.ask_quit()
-	await _shot("quit-confirm")
+	await _catalogue_shot("quit-confirm")
 
 func _picker() -> void:
 	scene.menus.close()
 	scene.open_select(true)
-	await _shot("fixture-picker")
+	await _catalogue_shot("fixture-picker")
 
 func _pre_match() -> void:
 	scene.fixture.close()
 	scene.menus.close()
 	scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
 	await _frames(4)
-	await _shot("pre-match")
+	await _catalogue_shot("pre-match")
 
 func _match_hud() -> void:
 	if scene.prematch == null or not scene.prematch.is_open():
@@ -128,16 +126,15 @@ func _match_hud() -> void:
 		t.last_clock = scene.engine.clock if scene.engine != null else 63.0 * 60.0
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-	await _shot("match-hud")
+	await _catalogue_shot("match-hud")
 
 func _match_hud_hidden() -> void:
 	_freeze_match_pose()
 	scene.hud.set_hud_visible(false, true)
 	scene.hud.queue_redraw()
-	await _shot("match-hud-hidden")
+	await _catalogue_shot("match-hud-hidden")
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-
 
 func _freeze_match_pose() -> void:
 	scene.paused = true
@@ -185,43 +182,43 @@ func _season_block() -> void:
 		scene.arena.visible = false
 	league.show_season(season)
 	await _frames(3)
-	await _maybe("league-hub", func() -> void: await _shot("league-hub"))
+	await _maybe("league-hub", func() -> void: await _catalogue_shot("league-hub"))
 	await _maybe("league-table", func() -> void:
 		LeagueDoors.open_table(league.screen)
-		await _shot("league-table"))
+		await _catalogue_shot("league-table"))
 	await _maybe("league-calendar", func() -> void:
 		LeagueDoors.open_calendar(league.screen)
-		await _shot("league-calendar"))
+		await _catalogue_shot("league-calendar"))
 	await _maybe("match-report", _match_report.bind(season))
 	await _maybe("league-podium", func() -> void:
 		LeagueDoors.read_podium(league.screen)
-		await _shot("league-podium"))
+		await _catalogue_shot("league-podium"))
 	await _maybe("league-system", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "system")
-		await _shot("league-system"))
+		await _catalogue_shot("league-system"))
 	await _maybe("league-stats", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "stats")
-		await _shot("league-stats"))
+		await _catalogue_shot("league-stats"))
 	await _maybe("league-interest", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "interest")
-		await _shot("league-interest"))
+		await _catalogue_shot("league-interest"))
 	await _maybe("league-europe", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "europe")
-		await _shot("league-europe"))
+		await _catalogue_shot("league-europe"))
 	await _maybe("league-conmebol", func() -> void:
 		if league.screen.season != null and league.screen.season.save != null:
 			league.screen.season.save.put_meta("conmebol", "on")
 			league.screen.panel.conmebol_on = true
 		LeagueConmebolActions.open(league.screen)
 		await _frames(3)
-		await _shot("league-conmebol"))
+		await _catalogue_shot("league-conmebol"))
 	await _maybe("league-cups", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
 		league.screen.refresh()
-		await _shot("league-cups"))
+		await _catalogue_shot("league-cups"))
 	await _maybe("league-transfers", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "transfers")
-		await _shot("league-transfers"))
+		await _catalogue_shot("league-transfers"))
 	await _maybe("league-jobs", func() -> void:
 		LeaguePanelDoors.nav(league.screen, "jobs")
 		var pick_club := ""
@@ -231,14 +228,14 @@ func _season_block() -> void:
 				league.screen.season.save.current_date(), "performance")
 			pick_club = club
 			league.screen.refresh()
-		await _shot("league-jobs")
+		await _catalogue_shot("league-jobs")
 		if pick_club != "":
 			LeagueJobDoors.press(league.screen, "jpick:%s" % pick_club)
-			await _shot("league-jobs-pick"))
+			await _catalogue_shot("league-jobs-pick"))
 	await _maybe("league-news", func() -> void:
 		LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 		league.screen.refresh()
-		await _shot("league-news"))
+		await _catalogue_shot("league-news"))
 	league.close()
 	await _frames(2)
 
@@ -251,7 +248,7 @@ func _new_league() -> void:
 	if league.screen != null and league.screen.panel != null:
 		league.screen.panel.settle()
 	await _frames(2)
-	await _shot("new-league")
+	await _catalogue_shot("new-league")
 	league.close()
 	await _frames(2)
 
@@ -259,7 +256,7 @@ func _load_league() -> void:
 	scene.menus.close()
 	league.open_load()
 	await _frames(4)
-	await _shot("load-league")
+	await _catalogue_shot("load-league")
 	league.close()
 	await _frames(2)
 
@@ -276,7 +273,7 @@ func _match_report(season: LeagueSeason) -> void:
 		return
 	league.screen.pages.show_report(fx)
 	await _frames(4)
-	await _shot("match-report")
+	await _catalogue_shot("match-report")
 
 func _wiki() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
@@ -285,11 +282,11 @@ func _wiki() -> void:
 	scene.menus.close()
 	scene.wiki_host.open_page(WikiModel.LEAGUE, "")
 	await _frames(4)
-	await _shot("encyclopedia")
+	await _catalogue_shot("encyclopedia")
 	scene.wiki_host.close()
 	await _frames(2)
 
-func _shot(screen_id: String) -> void:
+func _catalogue_shot(screen_id: String) -> void:
 	if not _needed(screen_id):
 		return
 	_freeze_match_pose()
@@ -321,7 +318,6 @@ func _await_pitch() -> void:
 	while noise.get_image().is_empty():
 		await process_frame
 
-
 func _freeze_backdrop() -> void:
 	var shell: AppShell = scene.menus.shell
 	if shell == null:
@@ -334,8 +330,3 @@ func _freeze_backdrop() -> void:
 	if shell.backdrop != null:
 		shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
 			shell.scrim, shell.design_vp())
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

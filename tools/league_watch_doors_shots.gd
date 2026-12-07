@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #418: a watched league fixture offers no Change
 ## teams and no Restart on any entry point, while a single match keeps both.
@@ -21,11 +21,8 @@ const CARD_DOOR := Rect2(36.0, 92.0, 262.0, 20.0)
 
 const DESKTOP := Vector2i(1600, 900)
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	scene.hud_layer.visible = true
@@ -37,12 +34,12 @@ func _initialize() -> void:
 	await _frames(2)
 	print("SINGLE viewer=", scene.home_id, " v ", scene.away_id, " friendly=", scene.billing.friendly)
 	await _probe("single match")
-	await _shot("issue-418-single-match-desktop")
+	await _shot("issue-418-single-match-desktop", 4)
 	scene.paused = true
 	scene.hud.set_hud_visible(false, true)
 	scene.hud.queue_redraw()
 	await _frames(3)
-	await _shot("issue-418-match-hud-hidden")
+	await _shot("issue-418-match-hud-hidden", 4)
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
 	await _frames(3)
@@ -65,7 +62,7 @@ func _initialize() -> void:
 	print("WATCH fixture=", held, " viewer=", scene.home_id, " v ", scene.away_id,
 		" watching=", season.watching_fixture, " friendly=", scene.billing.friendly)
 	await _probe("league watch")
-	await _shot("issue-418-league-watch-desktop")
+	await _shot("issue-418-league-watch-desktop", 4)
 
 	scene.dev.ui_scale = 2.2
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -75,7 +72,7 @@ func _initialize() -> void:
 	scene.hud.queue_redraw()
 	await _frames(3)
 	await _probe("league watch (phone)")
-	await _shot("issue-418-league-watch-phone")
+	await _shot("issue-418-league-watch-phone", 4)
 	scene.dev.ui_scale = 0.0
 	scene.touch = false
 	root.size = DESKTOP
@@ -134,21 +131,3 @@ func _key(code: int) -> void:
 	ev.keycode = code
 	ev.pressed = true
 	scene._input(ev)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

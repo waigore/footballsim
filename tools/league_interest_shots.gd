@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for Teams of Interest (#104).
 ##
@@ -13,11 +13,8 @@ extends SceneTree
 const SEED := 2030
 const CLUB := "ENG-MUN1"
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Interest Season", "generated", "fixture_days", SEED)
@@ -34,31 +31,13 @@ func _initialize() -> void:
 	season.save.set_date(season.record.fixtures.all(3)[0]["kickoff"])
 	season.save.set_matchday(3)
 	league.screen.refresh()
-	await _shot("interest_hub")
+	await _shot("interest_hub", 4)
 	league.screen.click("table")
-	await _shot("interest_table")
+	await _shot("interest_table", 4)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	league.screen.click("club:" + CLUB)
 	await _frames(4)
-	await _shot("interest_team_page")
+	await _shot("interest_team_page", 4)
 	print("EXIT season=", season.save.slug, " interests=", season.record.interest.interests())
 	quit()
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

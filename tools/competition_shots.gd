@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for #209 (one match names one competition) and #207 (a table
 ## place is a real ordinal).
@@ -18,11 +18,8 @@ extends SceneTree
 
 const SEED := 2031
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	var league: LeagueHost = scene.menus.league
@@ -46,7 +43,7 @@ func _initialize() -> void:
 	var away := str(fixture["away_club_id"])
 	# A league watch: the briefing names the competition and the round.
 	scene.prematch.ask(PreMatchModel.build(home, away, fixture, season), Callable(), Callable())
-	await _shot("issue209_briefing_league")
+	await _shot("issue209_briefing_league", 6)
 	_print_caption(scene.prematch.screen.view, "league briefing")
 	season.save.set_date(str(fixture["kickoff"]))
 	season.save.set_matchday(int(fixture["matchday"]))
@@ -65,13 +62,13 @@ func _initialize() -> void:
 	scene.paused = true
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-	await _shot("issue209_card_league")
+	await _shot("issue209_card_league", 6)
 	print("CARD    league=", HudTopBand.billing_name((scene.get("billing") if scene != null else null), scene.engine))
 
 	# The picker's match: a friendly on every surface.
 	scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
 	scene.prematch.screen.hold()
-	await _shot("issue209_briefing_friendly")
+	await _shot("issue209_briefing_friendly", 6)
 	_print_caption(scene.prematch.screen.view, "friendly briefing")
 	scene.prematch.close()
 	await _frames(2)
@@ -79,7 +76,7 @@ func _initialize() -> void:
 	scene.paused = true
 	scene.hud.set_hud_visible(true, true)
 	scene.hud.queue_redraw()
-	await _shot("issue209_card_friendly")
+	await _shot("issue209_card_friendly", 6)
 	print("CARD    friendly=", HudTopBand.billing_name((scene.get("billing") if scene != null else null), scene.engine))
 
 	# The place, as the strip prints it.
@@ -94,20 +91,3 @@ func _print_caption(view: Dictionary, label: String) -> void:
 		label, str(view.get("caption", "")), str(view.get("competition", "")),
 		int(view.get("matchday", 0)), str(view.get("friendly", false))])
 	print("BRIEF   %s news=%s" % [label, str((view.get("news", {}) as Dictionary).get("line", ""))])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])

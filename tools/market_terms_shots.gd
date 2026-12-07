@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the transfer inspector extras (#446) and clearance (#447):
 ## a player page's TRANSFER block after a second sale with agent, bonus, sell-on
@@ -12,12 +12,10 @@ extends SceneTree
 const SEED := 4461
 const DATE := "2026-08-20"
 
-var scene = null
 var design := Vector2i(1600, 900)
 var scale := 1
 var touch := false
 var tag := "desktop"
-
 
 func _initialize() -> void:
 	_parse_args()
@@ -25,8 +23,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("Terms Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -41,7 +38,6 @@ func _initialize() -> void:
 	season.close()
 	LeagueSaveCatalog.remove(slug)
 	quit()
-
 
 func _show_terms(season: LeagueSeason) -> void:
 	var first := _club_in("PL", 0)
@@ -67,7 +63,6 @@ func _show_terms(season: LeagueSeason) -> void:
 	_scroll_to_transfer()
 	await _shot("market_terms_%s" % tag)
 
-
 func _clearance(season: LeagueSeason) -> void:
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
@@ -79,7 +74,6 @@ func _clearance(season: LeagueSeason) -> void:
 	await _frames(5)
 	_scroll_to_transfer()
 	await _shot("market_clearance_%s" % tag)
-
 
 func _scroll_to_transfer() -> void:
 	var screen = scene.wiki_host.screen
@@ -93,7 +87,6 @@ func _scroll_to_transfer() -> void:
 		screen.body.scroll_to(maxf(rect.position.y - 120.0, 0.0))
 		break
 
-
 func _deal_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	var contract := MarketDealRecords.active_contract(player_id)
 	var terms := {
@@ -104,13 +97,11 @@ func _deal_terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 		terms[key] = overrides[key]
 	return terms
 
-
 func _seal(season: LeagueSeason, from: String, to: String, player: String,
 		terms: Dictionary) -> Dictionary:
 	var deal := MarketDeals.propose(season.save, from, to, player, terms, DATE)
 	MarketDeals.agree(str(deal.get("deal", "")), DATE)
 	return MarketDeals.seal(str(deal.get("deal", "")), DATE)
-
 
 func _club_in(competition_id: String, index: int) -> String:
 	var rows := PLDatabase.rows(
@@ -119,16 +110,13 @@ func _club_in(competition_id: String, index: int) -> String:
 		return ""
 	return str(rows[clampi(index, 0, rows.size() - 1)]["id"])
 
-
 func _player_at(club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
 		[club_id]).get("id", ""))
 
-
 func _aged(birth: String, years: int) -> String:
 	return FixtureCalendar.add_years(birth, years)
-
 
 func _parse_args() -> void:
 	for raw: String in OS.get_cmdline_user_args():
@@ -139,19 +127,3 @@ func _parse_args() -> void:
 			scale = maxi(int(raw.substr(8)), 1)
 		elif raw == "--touch=1":
 			touch = true
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var img := root.get_texture().get_image()
-	if img == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
