@@ -6001,7 +6001,7 @@ suites = [
 ]
 
 [[rules]]
-match = "scripts/data/entity_search.gd*"
+match = "scripts/data/entity_search*.gd*"
 domain = "search"
 
 [[rules]]
