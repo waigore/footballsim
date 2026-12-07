@@ -2490,9 +2490,19 @@ domain = "jobs_bridge"
 
 # While South America (#1121) lands, the group_member DDL rides the SA suites
 # instead of the twelve-suite jobs_bridge group.
+# The save DDL splits into a competition core plus market and jobs families
+# (#1288); a table or index edit rides the save suites.
 [[rules]]
-match = "scripts/data/league_save_ddl.gd*"
+match = "scripts/data/league_save_ddl*.gd*"
+domain = "save"
+
+[[rules]]
+match = "scripts/data/league_save_ddl*.gd*"
 domain = "south_america"
+
+[[rules]]
+match = "scripts/data/league_save_ddl*.gd*"
+domain = "floor_reads"
 
 [[rules]]
 match = "scripts/ui/league_job*.gd*"
