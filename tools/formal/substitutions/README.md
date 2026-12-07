@@ -33,10 +33,10 @@ extra time from its grant; `Cover` names which body filled the gloves.
 ## Run
 
 ```bash
-python tools/check_alloy.py --jar /path/to/alloy.jar \
+python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/substitutions/model.als \
   --broken-from data/substitutions_plants.json
 ```
 
 Drift gate:
-`python tools/check_substitutions_constraints.py --check --alloy tools/formal/substitutions/model.als`.
+`python tools/constraints/check_substitutions_constraints.py --check --alloy tools/formal/substitutions/model.als`.

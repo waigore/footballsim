@@ -19,9 +19,9 @@ restate the oracle.
 ## Checker
 
 ```bash
-python tools/check_match_shape_constraints.py --check --print-summary
-python tools/check_match_shape_constraints.py --plants --print-summary
-python tools/check_match_shape_constraints.py --oracle scripts/sim/match_engine/match_shape_constraints.gd
+python tools/constraints/check_match_shape_constraints.py --check --print-summary
+python tools/constraints/check_match_shape_constraints.py --plants --print-summary
+python tools/constraints/check_match_shape_constraints.py --oracle scripts/sim/match_engine/match_shape_constraints.gd
 ```
 
 Tier A is `MatchShapeConstraints.audit(engine, "shape")`, dispatched from the

@@ -20,10 +20,10 @@ club's new ties land on Watch before Continue can auto-sim them.
 ## Checker
 
 ```bash
-python tools/check_interest_constraints.py --check --print-summary
-python tools/check_interest_constraints.py --plants --print-summary
-python tools/check_interest_constraints.py --oracle scripts/sim/league/interest_constraints.gd
-python tools/check_interest_constraints.py --alloy tools/formal/interest/model.als
+python tools/constraints/check_interest_constraints.py --check --print-summary
+python tools/constraints/check_interest_constraints.py --plants --print-summary
+python tools/constraints/check_interest_constraints.py --oracle scripts/sim/league/interest_constraints.gd
+python tools/constraints/check_interest_constraints.py --alloy tools/formal/interest/model.als
 ```
 
 Tier A is `InterestConstraints.scan("interest")`, also registered on

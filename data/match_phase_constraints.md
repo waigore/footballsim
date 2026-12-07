@@ -5,7 +5,7 @@ goal returns to a kickoff, how restarts, the clock gates and the shootout move
 the match, and the offside sub-state. This page is the prose view; the machine
 view is `data/match_phase_constraints.json`, and this file mirrors the wiki
 page of the same name, so both move in the same change. The checker
-`python tools/check_match_phase_constraints.py --check --print-summary` fails
+`python tools/constraints/check_match_phase_constraints.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -120,7 +120,7 @@ phases, so it carries no offside call.
 ## For agents
 
 - Registry: `data/match_phase_constraints.json`; mirror: this page.
-- Checker: `python tools/check_match_phase_constraints.py --check`,
+- Checker: `python tools/constraints/check_match_phase_constraints.py --check`,
   `--plants`, `--alloy tools/formal/match_phase/model.als`, `--oracle
   scripts/sim/match_engine/match_phase_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

@@ -48,12 +48,12 @@ gate.
 ## Run
 
 ```bash
-python tools/check_alloy.py --jar /path/to/alloy.jar \
+python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/season_geometry/model.als \
   --broken-from data/season_geometry_plants.json
 ```
 
 The drift gate is
-`python tools/check_season_geometry_constraints.py --check --alloy tools/formal/season_geometry/model.als`.
+`python tools/constraints/check_season_geometry_constraints.py --check --alloy tools/formal/season_geometry/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

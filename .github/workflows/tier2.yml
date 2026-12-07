@@ -196,7 +196,7 @@ jobs:
 
       - name: Score movement against its frozen bands (final)
         if: steps.project.outputs.ready == 'true'
-        run: python tools/match_movement_eval.py --final
+        run: python tools/sim/match_movement_eval.py --final
 
   # Tier B: the seeded property fuzz over legal deals and month ticks (#591).
   # Never the PR merge gate; the fuzz domain there runs test_market_constraints
@@ -242,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .gd-tools
-          python tools/check_market_fuzz.py --fail-file .gd-tools/fuzz-ci.json \
+          python tools/constraints/check_market_fuzz.py --fail-file .gd-tools/fuzz-ci.json \
             2>&1 | tee .gd-tools/fuzz.log
 
       - name: Skip complete
@@ -789,43 +789,43 @@ jobs:
       matrix:
         include:
           - domain: market
-            checker: tools/check_market_constraints.py
+            checker: tools/constraints/check_market_constraints.py
           - domain: lineup
-            checker: tools/check_lineup_constraints.py
+            checker: tools/constraints/check_lineup_constraints.py
           - domain: season_geometry
-            checker: tools/check_season_geometry_constraints.py
+            checker: tools/constraints/check_season_geometry_constraints.py
           - domain: availability
-            checker: tools/check_availability_constraints.py
+            checker: tools/constraints/check_availability_constraints.py
           - domain: rollover
-            checker: tools/check_rollover_constraints.py
+            checker: tools/constraints/check_rollover_constraints.py
           - domain: substitutions
-            checker: tools/check_substitutions_constraints.py
+            checker: tools/constraints/check_substitutions_constraints.py
           - domain: fixtures
-            checker: tools/check_fixtures_constraints.py
+            checker: tools/constraints/check_fixtures_constraints.py
           - domain: match_report
-            checker: tools/check_match_report_constraints.py
+            checker: tools/constraints/check_match_report_constraints.py
           - domain: interest
-            checker: tools/check_interest_constraints.py
+            checker: tools/constraints/check_interest_constraints.py
           - domain: knockout
-            checker: tools/check_knockout_constraints.py
+            checker: tools/constraints/check_knockout_constraints.py
           - domain: match_phase
-            checker: tools/check_match_phase_constraints.py
+            checker: tools/constraints/check_match_phase_constraints.py
           - domain: match_clock
-            checker: tools/check_match_clock_constraints.py
+            checker: tools/constraints/check_match_clock_constraints.py
           - domain: handball
-            checker: tools/check_handball_constraints.py
+            checker: tools/constraints/check_handball_constraints.py
           - domain: fouls
-            checker: tools/check_fouls_constraints.py
+            checker: tools/constraints/check_fouls_constraints.py
           - domain: added_time
-            checker: tools/check_added_time_constraints.py
+            checker: tools/constraints/check_added_time_constraints.py
           - domain: stamina
-            checker: tools/check_stamina_constraints.py
+            checker: tools/constraints/check_stamina_constraints.py
           - domain: uefa_access
-            checker: tools/check_uefa_access_constraints.py
+            checker: tools/constraints/check_uefa_access_constraints.py
           - domain: conmebol_access
-            checker: tools/check_conmebol_access_constraints.py
+            checker: tools/constraints/check_conmebol_access_constraints.py
           - domain: season_advance
-            checker: tools/check_season_advance_constraints.py
+            checker: tools/constraints/check_season_advance_constraints.py
     env:
       ALLOY_VERSION: "6.2.0"
       ALLOY_URL: https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
@@ -858,7 +858,7 @@ jobs:
       - name: Prove the model and every broken variant
         run: |
           set -euo pipefail
-          python tools/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+          python tools/constraints/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
             --model tools/formal/${{ matrix.domain }}/model.als \
             --broken-from data/${{ matrix.domain }}_plants.json \
             --fail-file .gd-tools/alloy-${{ matrix.domain }}-ci.json 2>&1 | tee .gd-tools/alloy-${{ matrix.domain }}.log
@@ -913,7 +913,7 @@ jobs:
           mkdir -p shots/ux_vlm
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
-              --script res://tools/ux_catalogue_shots.gd
+              --script res://tools/shots/ux_catalogue_shots.gd
 
       - name: Full-catalogue UX VLM check (live)
         id: ux

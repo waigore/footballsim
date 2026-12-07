@@ -26,10 +26,10 @@ index and label moving together.
 ## Run
 
 ```bash
-python tools/check_alloy.py --jar /path/to/alloy.jar \
+python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/rollover/model.als \
   --broken-from data/rollover_plants.json
 ```
 
 Drift gate:
-`python tools/check_rollover_constraints.py --check --alloy tools/formal/rollover/model.als`.
+`python tools/constraints/check_rollover_constraints.py --check --alloy tools/formal/rollover/model.als`.

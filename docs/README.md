@@ -2,7 +2,7 @@
 
 Index for product and process docs. Agent entry: [`../AGENTS.md`](../AGENTS.md).
 
-Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words** (fenced code excluded). Lint: `python tools/lint_docs_words.py` (CI job `docs-lint`).
+Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words** (fenced code excluded). Lint: `python tools/lint/lint_docs_words.py` (CI job `docs-lint`).
 
 ## Product
 

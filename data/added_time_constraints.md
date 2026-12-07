@@ -19,10 +19,10 @@ once; routine restarts do not move the board.
 ## Checker
 
 ```bash
-python tools/check_added_time_constraints.py --check --print-summary
-python tools/check_added_time_constraints.py --plants --print-summary
-python tools/check_added_time_constraints.py --oracle scripts/sim/match_engine/added_time_constraints.gd
-python tools/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
+python tools/constraints/check_added_time_constraints.py --check --print-summary
+python tools/constraints/check_added_time_constraints.py --plants --print-summary
+python tools/constraints/check_added_time_constraints.py --oracle scripts/sim/match_engine/added_time_constraints.gd
+python tools/constraints/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
 ```
 
 ## For agents

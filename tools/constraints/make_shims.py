@@ -22,14 +22,14 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "constraints"))
 
 import constraints_registry as registry  # noqa: E402
 
 # Domains whose CLI does more than delegate to main_for.
 KEEP_CUSTOM = frozenset({"market", "availability", "season-geometry", "league-setup"})
 
-DEFAULT_OUT = ROOT / "tools"
+DEFAULT_OUT = ROOT / "tools" / "constraints"
 
 TEMPLATE = '''#!/usr/bin/env python3
 """Thin CLI over the shared constraint registry checker.

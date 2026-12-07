@@ -17,7 +17,7 @@ carriers that commit and use runs.
 **Free to vary:** the editable submission space is `MatchMovementParams` and the
 Match AI shape/attack/defence/runs modules in the game repo
 (`scripts/sim/match/`). **Fixed:** this evaluator, `data/match_movement_bands.json`,
-and `tools/movement_window.gd`. A climber may not edit them.
+and `tools/sim/movement_window.gd`. A climber may not edit them.
 
 **Band-pass rule.** A submission passes iff every hard gate passes **and** every
 banded metric falls inside its frozen band. A passing change is acceptable in CI
@@ -62,7 +62,7 @@ Hard gates: `hard_ok`, `coupling_ok ≥ 0.70`, `rest_defence_share ≥ 0.95`,
 
 ## Poisson scoring smoke
 
-After the windows, the evaluator runs `tools/scoring_smoke.gd`: full 90-minute
+After the windows, the evaluator runs `tools/sim/scoring_smoke.gd`: full 90-minute
 headless matches on the first census seeds of the census anchors
 (`mci_ips`, `mci_mci`), scored against the Poisson model's own λ for the same
 fixtures and against the matches' displayed xG. This is the fast-gate tripwire
