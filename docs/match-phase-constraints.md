@@ -19,6 +19,16 @@ one goal, an own goal exactly when the last touch is a defending player (keeper
 included), never a corner and never returned to play, with kick-off to the
 conceding side. `C-PHASE-15` makes a penalty goal the taker's, never an own
 goal, and an own goal from a held and carried penalty carries no penalty mark.
+`C-PHASE-22` names a dead ball's taker, `C-PHASE-23` holds the corner and
+free-kick ring of 9.15 m on every restart tick (with the free-kick goal-line
+exception), `C-PHASE-24` fixes the indirect free kick and the corner's aim,
+`C-PHASE-25` keeps one base wait per kind and `C-PHASE-26` scales the late-game
+hold. `C-PHASE-27..33` are the keeper's Law 12 handling set: hands only inside
+his own area, never a teammate's kick or throw-in, no re-handle after release,
+an eight-second corner, an AI that avoids the illegal claim, a held catch no
+opponent may strip, and the short-kick gates
+([DR-20261206-04](https://github.com/waigore/footballsim/wiki/dr-20261206-04),
+[Open play](https://github.com/waigore/footballsim/wiki/open-play#goalkeeping)).
 `C-PHASE-12` ends the match the tick a side drops below seven on the
 pitch; `C-PHASE-13` writes 3–0 to the side still at seven, or keeps a live lead
 already above 3–0, and never lets the short side keep a lead. A void, both sides
@@ -29,7 +39,7 @@ two) that each gate names, a `Possession` row whose owner follows the event that
 won or lost the ball, and one ordered event chain over goals, restarts, shootout
 kicks and sending-offs. So a goal's next event is its conceding side's kickoff, a
 restart hands possession to the side it is for, and a shootout kick sits in the
-second half or the second period of extra time.
+second half or extra time's second period.
 
 ## Checker
 
@@ -42,10 +52,9 @@ python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/m
 
 Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the
 engine's commit points and enabled only in tests. Its `enabled` switch also arms
-the offside sub-state (`MatchPhaseOffside`), which audits the mark, the whistle,
-a claim, a block or save that must keep the phase, and an exempt direct restart.
-Tier B is `tests/test_match_phase_fuzz.gd`. Tier C is
-`tools/formal/match_phase/`; the broken variants each break one fact.
+the offside sub-state and `MatchKeeperChecks`, which audit the mark, whistle,
+claim, save, keeper hand offence and release. Tier B is
+`tests/test_match_phase_fuzz.gd`. Tier C is `tools/formal/match_phase/`.
 
 The domain cites `C-MATCH-09` for the send-off log and moves the substitution
 windows with `C-SUB-*`; it never restates them.

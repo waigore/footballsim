@@ -62,6 +62,7 @@ func _claim_ball(p) -> void:
 	ball.vz = 0.0
 	ball.spin = 0.0
 	_note_touch(p)
+	_note_play(p, "control")
 	ball.planned_goal = false
 	p.has_ball = true
 	p.action_t = maxf(p.action_t, 0.14)
@@ -79,12 +80,61 @@ func _claim_ball(p) -> void:
 		p.mark_id = -1
 
 
+func keeper_hand_offence(gk: Variant) -> String:
+	if not in_penalty_box(ball.pos, gk.team):
+		return "outside_box"
+	var last_team: int = int(ball.last_play_team)
+	var last_kind: String = str(ball.last_play_kind)
+	var last_id: int = int(ball.last_play_id)
+	if last_team == gk.team and last_id != gk.id:
+		if last_kind == "kick":
+			return "back_pass"
+		if last_kind == "throw_in":
+			return "throw_in"
+	if last_team == gk.team and last_id == gk.id and last_kind in ["kick", "parry"]:
+		return "rehandle"
+	return ""
+
+
+func _award_keeper_hand_offence(gk: Variant, offence: String) -> void:
+	var attack: int = 1 - gk.team
+	ball.shot_team = -1
+	possession_team = attack
+	var spot: Vector2 = ball.pos
+	_flash(0.4)
+	_emit("handball", _narrate("handball", {"player": gk.name, "penalty": false}), attack, gk)
+	if offence == "outside_box":
+		_start_restart("free_kick", attack, spot)
+	else:
+		_start_restart("free_kick", attack, spot, true)
+	MatchKeeperChecks.audit("claim", {
+		"hands_used": true, "in_box": offence != "outside_box",
+		"saved": false, "restart": "free_kick", "indirect": offence != "outside_box",
+		"last_team": ball.last_play_team, "keeper_team": gk.team,
+		"last_kind": ball.last_play_kind, "last_id": ball.last_play_id,
+		"keeper_id": gk.id, "offence": offence})
+
+
+func _audit_keeper_release(short: bool, possession: float, pressure: float,
+		roll: bool, mate_near: bool) -> void:
+	MatchKeeperChecks.audit("release", {"short": short, "possession": possession,
+		"pressure": pressure, "roll": roll, "mate_near": mate_near})
+
+
 func _gk_claim(gk, d: float) -> void:
+	var offence := keeper_hand_offence(gk)
+	if offence != "":
+		_award_keeper_hand_offence(gk, offence)
+		return
 	var speed = ball.vel.length()
 	var handle = AttrKeeper.handling(gk)
-	var catch_chance = clampf(0.55 + handle * 0.5 - speed * 0.018 - condition_parry, 0.25, 0.98)
+	var catch_chance = clampf(0.55 + handle * 0.5 - speed * 0.018, 0.25, 0.98)
 	var was_shot: bool = ball.shot_team == 1 - gk.team and clock - ball.shot_time < 4.0 and not ball.shot_saved
 	var phase: Dictionary = offside_keep_snapshot()
+	var in_box: bool = in_penalty_box(gk.pos, gk.team)
+	var prev_team: int = int(ball.last_play_team)
+	var prev_kind: String = str(ball.last_play_kind)
+	var prev_id: int = int(ball.last_play_id)
 	gk.cooldown = 0.4
 	if rng.randf() < catch_chance:
 		ball.owner_id = gk.id
@@ -99,6 +149,8 @@ func _gk_claim(gk, d: float) -> void:
 		ball.assist_id = -1
 		gk.has_ball = true
 		_note_touch(gk)
+		_note_play(gk, "hand")
+		gk.hand_since = clock
 		ball.planned_goal = false
 		if was_shot:
 			ball.shot_saved = true
@@ -118,11 +170,19 @@ func _gk_claim(gk, d: float) -> void:
 		ball.shot_team = -1
 		ball.shot_save_p = -1.0
 		ball.shot_branch = ""
+		gk.hand_since = -1.0
+		_note_play(gk, "parry")
 		if was_shot:
 			ball.shot_saved = true
 			gk.stats["saves"] += 1
 			stats[gk.team]["saves"] += 1
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "parry", "xg": ball.shot_xg}), gk.team, gk)
 			_flash(0.8)
+	MatchKeeperChecks.audit("claim", {
+		"hands_used": true, "in_box": in_box, "saved": was_shot,
+		"restart": "", "indirect": false,
+		"last_team": prev_team, "keeper_team": gk.team,
+		"last_kind": prev_kind, "last_id": prev_id,
+		"keeper_id": gk.id})
 	if not phase.is_empty():
 		MatchPhaseOffside.audit(self, "keep", phase)

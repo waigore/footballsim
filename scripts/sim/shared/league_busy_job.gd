@@ -12,6 +12,7 @@ var total := 0
 var failed := false
 var error := ""
 var result: Variant = null
+var stop_requested := false
 
 
 func _init(list: Array = []) -> void:
@@ -26,6 +27,10 @@ func push(step_callable: Callable) -> void:
 
 func finished() -> bool:
 	return failed or done >= total
+
+
+func request_stop() -> void:
+	stop_requested = true
 
 
 func step(budget_usec: int = BUDGET_USEC) -> bool:

@@ -165,15 +165,26 @@ func test_a_reserve_side_names_its_senior_club() -> void:
 
 
 func test_the_tier_graph_chains_spain() -> void:
-	assert_eq(LeagueTiers.chain("Spain"), ["LL", "LL2"], "the Spanish chain is not the top flight first")
+	assert_eq(LeagueTiers.chain("Spain"), ["LL", "LL2", "LL3", "LL4"],
+		"the Spanish chain is not the top flight first")
 	assert_eq(LeagueTiers.country_of("LL2"), "Spain", "La Liga 2 is not Spanish")
+	assert_eq(LeagueTiers.country_of("LL4"), "Spain", "Segunda Federación is not Spanish")
 	assert_eq(LeagueTiers.above("LL2"), "LL", "La Liga 2's tier above is wrong")
+	assert_eq(LeagueTiers.above("LL3"), "LL2", "Primera Federación's tier above is wrong")
+	assert_eq(LeagueTiers.above("LL4"), "LL3", "Segunda Federación's tier above is wrong")
 	assert_eq(LeagueTiers.below("LL"), "LL2", "La Liga's tier below is wrong")
-	assert_eq(LeagueTiers.below("LL2"), "", "La Liga 2 has a tier below it")
+	assert_eq(LeagueTiers.below("LL2"), "LL3", "La Liga 2 has no tier below it")
+	assert_eq(LeagueTiers.below("LL3"), "LL4", "Primera Federación has no tier below it")
+	assert_eq(LeagueTiers.below("LL4"), "", "Segunda Federación has a tier below it")
 	assert_eq(LeagueTiers.close_up(["LL2"]), ["LL", "LL2"], "La Liga 2 did not close over its chain")
-	assert_eq(LeagueTiers.cascading_on([], "LL2"), ["LL", "LL2"], "La Liga 2 did not bring La Liga")
-	assert_eq(LeagueTiers.cascading_off(["LL", "LL2"], "LL"), [], "turning La Liga off kept La Liga 2")
-	assert_eq(LeagueTiers.pairs(["LL", "LL2"]), [["LL", "LL2"]], "the Spanish pair is not one link")
+	assert_eq(LeagueTiers.close_up(["LL4"]), ["LL", "LL2", "LL3", "LL4"],
+		"Segunda Federación did not close over the whole chain")
+	assert_eq(LeagueTiers.cascading_on([], "LL4"), ["LL", "LL2", "LL3", "LL4"],
+		"Segunda Federación did not bring the whole chain")
+	assert_eq(LeagueTiers.cascading_off(["LL", "LL2", "LL3", "LL4"], "LL2"), ["LL"],
+		"turning La Liga 2 off kept its tiers below")
+	assert_eq(LeagueTiers.pairs(["LL", "LL2", "LL3", "LL4"]),
+		[["LL", "LL2"], ["LL2", "LL3"], ["LL3", "LL4"]], "the Spanish chain is not three links")
 
 
 func test_every_spanish_tier_has_its_own_rules_row() -> void:

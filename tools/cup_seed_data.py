@@ -235,9 +235,136 @@ JOHAN_CRUIJFF_SCHAAL = {
     },
 }
 
+## The Coupe de France of the real 2026/27 calendar, staggered by division: the
+## Round 8 (late November) takes the 18 Ligue 2 clubs plus 74 lower-tier stubs
+## (92 clubs, 46 ties) and the Round of 64 (late December) adds the 18 Ligue 1
+## clubs to those 46 winners (64 clubs, 32 ties). Every tie up to the semi-finals
+## goes straight to penalties when level at 90'; only the Final plays extra time.
+## The first club drawn hosts unless the second drawn club is two divisions
+## lower (`lower_two`), and the Final is neutral at the Stade de France. The
+## winner takes the UEL league-phase place.
+COUPE_DE_FRANCE = {
+    "id": "CDF", "name": "Coupe de France", "short_name": "COUPE DE FRANCE",
+    "country": "France", "prefix": "CDF-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-11-21", "season_end": "2027-05-15",
+        "entrants": {"R8": 92, "R64": 18},
+        "rounds": [
+            {"id": "R8", "name": "Round 8", "date": "2026-11-21", "ties": 46, "legs": 1, "extra_time": False, "host": "lower_two", "regional": True},
+            {"id": "R64", "name": "Round of 64", "date": "2026-12-19", "ties": 32, "legs": 1, "extra_time": False, "host": "lower_two", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2027-01-23", "ties": 16, "legs": 1, "extra_time": False, "host": "lower_two", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2027-02-06", "ties": 8, "legs": 1, "extra_time": False, "host": "lower_two", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-02-27", "ties": 4, "legs": 1, "extra_time": False, "host": "lower_two", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-17", "ties": 2, "legs": 1, "extra_time": False, "host": "lower_two", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-15", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Stade de France", "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "LP"},
+    },
+}
+
+## The Trophée des Champions: the Ligue 1 champion against the Coupe de France
+## winner, a single mid-August match at the Stade de France, straight to
+## penalties when level at 90'.
+TROPHEE_DES_CHAMPIONS = {
+    "id": "TDC", "name": "Trophée des Champions", "short_name": "TROPHEE DES CHAMPIONS",
+    "country": "France", "prefix": "TDC-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
+        "season_start": "2026-08-16", "season_end": "2026-08-16",
+        "entrants": {"F": 2},
+        "rounds": [{"id": "F", "name": "Final", "date": "2026-08-16", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Stade de France", "regional": False}],
+        "europe": {},
+    },
+}
+
+## The 74 lower-tier clubs that fill the Coupe de France's Round 8 alongside the
+## 18 Ligue 2 sides. The seed ships no French third tier, so each is an identity
+## and a rating band only. Tiers: 3 (National) through 6 (regional), evenly split
+## north and south so the early rounds' regional pots stay balanced.
+FRENCH_STUBS = [
+    ('US Orléans', 'ORL', 'Orléans', 4, 'north', 66),
+    ('FC Rouen', 'ROU', 'Rouen', 4, 'north', 66),
+    ('AS Nancy', 'NAN', 'Nancy', 4, 'north', 66),
+    ('Le Mans FC', 'LEM', 'Le Mans', 4, 'north', 66),
+    ('US Boulogne', 'BOU', 'Boulogne', 4, 'north', 66),
+    ('FC Gueugnon', 'GUE', 'Gueugnon', 4, 'north', 66),
+    ('FC Sochaux', 'SOC', 'Sochaux', 4, 'north', 66),
+    ('Verdun', 'VER', 'Verdun', 4, 'north', 66),
+    ('Valenciennes', 'VAL', 'Valenciennes', 4, 'north', 66),
+    ('Amiens SC', 'AMI', 'Amiens', 4, 'north', 66),
+    ('AS Beauvais', 'BEA', 'Beauvais', 4, 'north', 66),
+    ('Stade Briochin', 'BRI', 'Briochin', 4, 'north', 66),
+    ('FC Chambly', 'CHA', 'Chambly', 4, 'north', 66),
+    ('Paris 13 Atletico', 'P13', 'Paris', 4, 'north', 66),
+    ('US Créteil', 'CRE', 'Créteil', 4, 'north', 66),
+    ('Red Star FC', 'RSF', 'Saint-Ouen', 4, 'north', 66),
+    ('FC Versailles', 'VSA', 'Versailles', 4, 'north', 66),
+    ('Le Puy Foot', 'LPY', 'Le Puy', 4, 'south', 66),
+    ('Aubagne FC', 'AUB', 'Aubagne', 4, 'south', 66),
+    ('FC Martigues', 'MRT', 'Martigues', 4, 'south', 66),
+    ('Nîmes Olympique', 'NIM', 'Nîmes', 4, 'south', 66),
+    ('AS Cannes', 'CAN', 'Cannes', 4, 'south', 66),
+    ('FC Sète', 'SET', 'Sète', 4, 'south', 66),
+    ('Girondins de Bordeaux', 'BOR', 'Bordeaux', 4, 'south', 66),
+    ('Pau FC', 'PAU', 'Pau', 4, 'south', 66),
+    ('US Concarneau', 'CON', 'Concarneau', 4, 'south', 66),
+    ('FC Villefranche', 'VIL', 'Villefranche', 4, 'south', 66),
+    ('Lyon La Duchère', 'LDU', 'Lyon', 4, 'south', 66),
+    ('SC Toulon', 'TOU', 'Toulon', 4, 'south', 66),
+    ('AS Béziers', 'BEZ', 'Béziers', 4, 'south', 66),
+    ('Hyères FC', 'HYE', 'Hyères', 4, 'south', 66),
+    ('Jura Sud', 'JUR', 'Jura', 4, 'south', 66),
+    ('Bergerac', 'BER', 'Bergerac', 5, 'south', 62),
+    ('Angoulême', 'ANG', 'Angoulême', 5, 'south', 62),
+    ('Les Herbiers', 'HER', 'Les Herbiers', 5, 'south', 62),
+    ('Granville', 'GRN', 'Granville', 5, 'north', 62),
+    ('Saint-Pryvé', 'SPY', 'Saint-Pryvé', 5, 'north', 62),
+    ('Blois', 'BLO', 'Blois', 5, 'north', 62),
+    ('Bourges', 'BGS', 'Bourges', 5, 'north', 62),
+    ('Vierzon', 'VIE', 'Vierzon', 5, 'north', 62),
+    ('Châteaubriant', 'CHT', 'Châteaubriant', 5, 'north', 62),
+    ('Vannes', 'VAN', 'Vannes', 5, 'north', 62),
+    ('Saint-Malo', 'SMA', 'Saint-Malo', 5, 'north', 62),
+    ('Fleury', 'FLE', 'Fleury', 5, 'north', 62),
+    ('Bobigny', 'BOB', 'Bobigny', 5, 'north', 62),
+    ('Épinal', 'EPI', 'Épinal', 5, 'north', 62),
+    ('Haguenau', 'HAG', 'Haguenau', 5, 'north', 62),
+    ('Colmar', 'COL', 'Colmar', 5, 'north', 62),
+    ('Thionville', 'THI', 'Thionville', 5, 'north', 62),
+    ('Raon', 'RAO', 'Raon', 5, 'north', 62),
+    ('Wasquehal', 'WAS', 'Wasquehal', 5, 'north', 62),
+    ('Chantilly', 'CTY', 'Chantilly', 6, 'north', 58),
+    ('Linars', 'LIN', 'Linars', 6, 'north', 58),
+    ('Montélimar', 'MTL', 'Montélimar', 6, 'south', 58),
+    ('Muret', 'MUR', 'Muret', 6, 'south', 58),
+    ('Alès', 'ALS', 'Alès', 6, 'south', 58),
+    ('Narbonne', 'NAR', 'Narbonne', 6, 'south', 58),
+    ('Sète 34', 'S34', 'Sète', 6, 'south', 58),
+    ('Canet', 'CNT', 'Canet', 6, 'south', 58),
+    ('Rodez B', 'RDZ', 'Rodez', 6, 'south', 58),
+    ('Albi', 'ALB', 'Albi', 6, 'south', 58),
+    ('Carcassonne', 'CAR', 'Carcassonne', 6, 'south', 58),
+    ('Castres', 'CST', 'Castres', 6, 'south', 58),
+    ('Tarbes', 'TAR', 'Tarbes', 6, 'south', 58),
+    ('Lourdes', 'LOU', 'Lourdes', 6, 'south', 58),
+    ('Auch', 'AUC', 'Auch', 6, 'south', 58),
+    ('Colomiers', 'CMI', 'Colomiers', 6, 'south', 58),
+    ('Blagnac', 'BLG', 'Blagnac', 6, 'south', 58),
+    ('Balma', 'BAL', 'Balma', 6, 'south', 58),
+    ('Toulouse Métropole', 'TMT', 'Toulouse', 6, 'south', 58),
+    ('Cognac', 'COG', 'Cognac', 6, 'south', 58),
+    ('Bassin d\'Arcachon', 'ARC', 'Arcachon', 6, 'south', 58),
+    ('Stade Bordelais', 'STB', 'Bordeaux', 6, 'south', 58),
+    ('US Lège-Cap-Ferret', 'LGF', 'Lège', 6, 'south', 58),
+]
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
-                             KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL)}
+                             KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
+                             TROPHEE_DES_CHAMPIONS)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -253,6 +380,7 @@ PRIORS = {
     },
     "SCI": {"entrants": ["Internazionale", "Napoli"], "host": "Napoli"},
     "JCS": {"entrants": ["PSV Eindhoven", "Go Ahead Eagles"], "host": "PSV Eindhoven"},
+    "TDC": {"entrants": ["Paris Saint-Germain", "Lens"], "host": "Paris Saint-Germain"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -485,6 +613,10 @@ NAME_POOLS = {
         "first": ["J.", "D.", "B.", "S.", "M.", "L.", "T.", "R.", "K.", "N.", "P.", "W.", "G.", "H.", "F.", "V."],
         "last": ["de Jong", "Jansen", "de Vries", "van den Berg", "van Dijk", "Bakker", "Janssen", "Visser", "Smit", "Meijer", "de Boer", "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit", "Dijkstra", "Smits", "de Graaf"],
     },
+    "France": {
+        "first": ["A.", "L.", "M.", "T.", "J.", "N.", "C.", "P.", "G.", "R.", "E.", "S.", "B.", "H.", "F.", "Y."],
+        "last": ["Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefèvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Mercier"],
+    },
 }
 
 
@@ -518,4 +650,17 @@ DUTCH_NORTH_CITIES = {
     "Nijmegen", "Utrecht", "Leeuwarden", "Assen", "Emmen", "Almelo", "Deventer",
     "Kerkrade", "Sittard", "Venlo", "Rotterdam", "Den Haag", "Breda", "Tilburg",
     "Eindhoven", "Helmond", "Waalwijk", "Dordrecht", "Barendrecht",
+}
+
+## The Coupe de France's early rounds split the draw north and south. The seed
+## knows cities, not coordinates, so a curated set is the band: the cities north
+## of the Loire read north, the rest south.
+FRENCH_NORTH_CITIES = {
+    "Paris", "Saint-Ouen", "Versailles", "Créteil", "Chambly", "Beauvais",
+    "Amiens", "Rouen", "Le Havre", "Caen", "Brest", "Rennes", "Saint-Malo",
+    "Vannes", "Briochin", "Concarneau", "Laval", "Le Mans", "Orléans", "Blois",
+    "Bourges", "Vierzon", "Châteaubriant", "Nantes", "Angers", "Reims",
+    "Nancy", "Metz", "Thionville", "Verdun", "Valenciennes", "Lens", "Lille",
+    "Boulogne", "Dunkerque", "Wasquehal", "Chantilly", "Bobigny", "Fleury",
+    "Épinal", "Haguenau", "Colmar", "Raon", "Dijon", "Sochaux", "Belfort",
 }

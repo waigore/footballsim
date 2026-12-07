@@ -7,10 +7,6 @@ const PITCH_W := 68.0
 const GOAL_W := 7.32
 const GOAL_H := 2.44
 
-const STAMINA_FLOOR := 0.25
-const STAMINA_BASE := 0.00001
-const STAMINA_EXERTION := 0.00033
-
 
 static func max_speed(p: Variant) -> float:
 	var pac: float = float(p.attr["pac"])
@@ -102,30 +98,6 @@ static func aerial(p: Variant) -> float:
 	var h: float = float(p.attr.get("height", 180))
 	var phy: float = float(p.attr["phy"])
 	return clampf((h - 160.0) / 45.0 * 0.55 + phy / 100.0 * 0.45, 0.0, 1.0)
-
-
-static func stamina_rating(p: Variant) -> float:
-	var raw: Variant = p.attr.get("sta", p.attr.get("phy", 50))
-	return clampf(float(raw) / 100.0, 0.0, 1.0)
-
-
-static func stamina_factor_from(sta: float) -> float:
-	return 1.30 - clampf(sta, 0.0, 100.0) / 100.0 * 0.50
-
-
-static func stamina_factor(p: Variant) -> float:
-	var raw: Variant = p.attr.get("sta", p.attr.get("phy", 50))
-	return stamina_factor_from(float(raw))
-
-
-static func stamina_move_scale(stamina: float) -> float:
-	return 0.70 + 0.30 * clampf(stamina, 0.0, 1.0)
-
-
-static func stamina_drain(p: Variant, speed: float, dt: float) -> float:
-	var intensity: float = clampf(speed / max(1.0, max_speed(p)), 0.0, 1.0)
-	var per_sec: float = STAMINA_BASE + intensity * intensity * STAMINA_EXERTION
-	return per_sec * dt * stamina_factor(p)
 
 
 static func dribble_decision(p: Variant) -> float:

@@ -161,6 +161,80 @@
       "alloy": {"broken": "out_spot_line"}
     },
     {
+      "name": "nearest_outfielder_took_the_corner",
+      "expected": ["C-PHASE-22"],
+      "scope": "restart",
+      "alloy": {"broken": "nearest_outfielder_took_the_corner"}
+    },
+    {
+      "name": "ring_opponent_inside_the_corner",
+      "expected": ["C-PHASE-23"],
+      "scope": "restart",
+      "alloy": {"broken": "ring_opponent_inside_the_corner"}
+    },
+    {
+      "name": "near_post_aimed_the_other_way",
+      "expected": ["C-PHASE-24"],
+      "scope": "restart",
+      "alloy": {"broken": "near_post_aimed_the_other_way"}
+    },
+    {
+      "name": "foul_free_kick_waited_1s",
+      "expected": ["C-PHASE-25"],
+      "scope": "restart",
+      "alloy": {"broken": "foul_free_kick_waited_1s"}
+    },
+    {
+      "name": "leading_side_ignored_time_wasting",
+      "expected": ["C-PHASE-26"],
+      "scope": "restart"
+    },
+    {
+      "name": "keeper_caught_outside_his_box",
+      "expected": ["C-PHASE-27"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_hands_outside_box"}
+    },
+    {
+      "name": "keeper_caught_a_back_pass",
+      "expected": ["C-PHASE-28"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_back_pass_save"}
+    },
+    {
+      "name": "keeper_caught_a_throw_in",
+      "expected": ["C-PHASE-28"],
+      "scope": "claim"
+    },
+    {
+      "name": "keeper_re_handled_his_release",
+      "expected": ["C-PHASE-29"],
+      "scope": "claim",
+      "alloy": {"broken": "keeper_rehandle_save"}
+    },
+    {
+      "name": "keeper_held_past_eight_seconds",
+      "expected": ["C-PHASE-30"],
+      "scope": "eight",
+      "alloy": {"broken": "keeper_eight_no_corner"}
+    },
+    {
+      "name": "keeper_ai_elected_a_banned_claim",
+      "expected": ["C-PHASE-31"],
+      "scope": "decide"
+    },
+    {
+      "name": "keeper_held_ball_stripped",
+      "expected": ["C-PHASE-32"],
+      "scope": "hold",
+      "alloy": {"broken": "keeper_hold_stripped"}
+    },
+    {
+      "name": "keeper_short_kick_without_gates",
+      "expected": ["C-PHASE-33"],
+      "scope": "release"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

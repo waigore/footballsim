@@ -5,8 +5,18 @@ extends RefCounted
 const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
 	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
+	"CDF": "COUPE DE FRANCE",
 }
-const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
+const CUP_BY_ASSOCIATION := {
+	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
+	"ESP": {"UEL": "CDR"},
+	"GER": {"UEL": "DFBP"},
+	"ITA": {"UEL": "CI"},
+	"NED": {"UEL": "KNVB"},
+	"FRA": {"UEL": "CDF"},
+}
+const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
+	"FRA": "FL"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
@@ -45,12 +55,13 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 		return {"comp": competition_id, "round": round_id, "club": champion,
 			"source": holder_label(champion, competition_id), "kind": "holder"}
 	if slot_kind == "playoff":
-		var playoff := str(cups.get("_europe_playoff_winner", ""))
-		if playoff != "" and not taken.has(playoff):
-			return {"comp": competition_id, "round": round_id, "club": playoff,
-				"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
+		if iso == "NED":
+			var playoff := str(cups.get("_europe_playoff_winner", ""))
+			if playoff != "" and not taken.has(playoff):
+				return {"comp": competition_id, "round": round_id, "club": playoff,
+					"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
 	if slot_kind == "cup":
-		var cup := cup_of(competition_id, round_id)
+		var cup := cup_of(iso, competition_id, round_id)
 		var winner := str(cups.get(cup, ""))
 		if iso == "NED":
 			var resolved := DutchEurope.cup_slot(places, winner)
@@ -84,7 +95,10 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 		"source": label, "kind": kind}
 
 
-static func cup_of(competition_id: String, round_id: String) -> String:
+static func cup_of(iso: String, competition_id: String, round_id: String) -> String:
+	var known: Variant = (CUP_BY_ASSOCIATION.get(iso, {}) as Dictionary).get(competition_id, "")
+	if known is String and str(known) != "":
+		return str(known)
 	for row in PLDatabase.rows(
 			"SELECT slot_detail FROM uefa_access_rank WHERE competition_id = ? "
 			+ "AND round_id = ? AND slot_kind = 'cup' LIMIT 1;", [competition_id, round_id]):

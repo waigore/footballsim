@@ -40,7 +40,7 @@ func test_overlay_draws_and_ticker_sits_above_the_controls() -> void:
 	hud.queue_redraw()
 	await get_tree().process_frame
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	assert_false(HudLayout.commentary_rect(vp).intersects(HudLayout.controls_rect(vp)),
+	assert_false(HudLayout.commentary_rect(vp).intersects(HudControlsPage.rect(vp)),
 		"the commentary panel covers the control bar at %s" % vp)
 	hud.queue_free()
 
@@ -94,7 +94,7 @@ func test_manager_card_shows_without_blocking_the_match() -> void:
 	hud.queue_redraw()
 	await get_tree().process_frame
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	assert_false(HudLayout.controls_rect(vp).intersects(hud.manager_card.box), "the manager card covers the control bar")
+	assert_false(HudControlsPage.rect(vp).intersects(hud.manager_card.box), "the manager card covers the control bar")
 	assert_false(Rect2(0, 0, 300, 120).intersects(hud.manager_card.box), "the manager card covers the fixture panel")
 	var mid: Vector2 = hud.manager_card.box.position + hud.manager_card.box.size * 0.5
 	assert_eq(hud.button_at(mid), "manager_card", "the card is not tappable")
@@ -128,6 +128,73 @@ func test_manager_card_draws_a_tactics_change() -> void:
 	assert_gt(hud.manager_card.box.size.x, 0.0, "the tactics card never drew")
 	hud.queue_free()
 
+func test_the_manager_card_wraps_a_long_change_and_grows() -> void:
+	var eng := MatchEngine.new(29)
+	var hud := _hud(eng)
+	var line := "Ole Gunnar Solskjaer makes his move — Mason Greenwood replaces Anthony Elanga."
+	hud.manager_card.card = {
+		"type": "substitution", "team": 0, "minute": 61, "manager": "Solskjaer",
+		"text": line, "window": 1,
+	}
+	hud.manager_card.hold = 6.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_false(joined.contains("…"), "the card still cut the announcement short: %s" % joined)
+	assert_true(joined.contains(line), "the card lost part of the announcement: %s" % joined)
+	assert_gt(rows.size(), 2, "the long announcement never wrapped")
+	assert_eq(hud.manager_card.box.size.y, 70.0 + float(rows.size()) * 16.0,
+		"the card did not grow to its wrapped rows")
+	assert_false(HudControlsPage.rect(vp).intersects(hud.manager_card.box),
+		"the taller card covers the control bar")
+	assert_false(Rect2(0, 0, 300, 120).intersects(hud.manager_card.box),
+		"the taller card covers the fixture panel")
+	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
+	hud.queue_free()
+
+func test_the_manager_card_wraps_each_tactics_change() -> void:
+	var eng := MatchEngine.new(30)
+	var hud := _hud(eng)
+	var first := "Mentality switched from balanced to very attacking"
+	var second := "Defensive line pushed up by six metres"
+	hud.manager_card.card = {
+		"type": "tactics", "team": 0, "minute": 58, "manager": "Guardiola",
+		"changes": [first, second], "formation": "4-3-3", "mentality": "very_attacking",
+	}
+	hud.manager_card.hold = 6.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains(first), "the tactics card lost its first change: %s" % joined)
+	assert_true(joined.contains(second), "the tactics card lost its second change: %s" % joined)
+	assert_false(joined.contains("…"), "the tactics card cut a change short: %s" % joined)
+	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
+	hud.queue_free()
+
+func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> void:
+	var hud := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
+	var vp := Vector2(600.0, 411.0)
+	var rows: Array = []
+	for i in range(12):
+		rows.append("row %d" % i)
+	var room: float = HudControlsPage.rect(vp).position.y - 8.0 - 140.0 - 70.0
+	var most: int = maxi(1, int(room / 16.0))
+	var fitted: Array = hud.fit(rows, vp)
+	assert_eq(fitted.size(), most, "the card did not cap itself to the room above the bar")
+	assert_eq(str(fitted[most - 1]), "…", "the capped card lost its trailing ellipsis")
+	assert_lte(140.0 + 70.0 + float(fitted.size()) * 16.0, HudControlsPage.rect(vp).position.y,
+		"the capped card still runs into the control bar")
+	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
+
+func _assert_rows_fit(rows: Array, font: Font, width: float) -> void:
+	for row in rows:
+		var w: float = font.get_string_size(str(row), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		assert_lte(w, width + 0.5, "row %s runs past the card's content width" % str(row))
+
 func test_referee_is_drawn_on_the_pitch() -> void:
 	var eng := MatchEngine.new(25)
 	for i in range(30):
@@ -158,7 +225,9 @@ func test_phone_bar_carries_one_tappable_teams_door() -> void:
 	assert_eq(ids.count("teams"), 1, "expected exactly one teams door, got %s" % str(ids))
 
 
-	assert_eq(ids.size(), HudLayout.CONTROL_COUNT_TOUCH + 2 + 1, "the phone should hold the bar, two club doors and the HUD pill: %s" % str(ids))
+	assert_eq(ids.count("stats:up"), 1, "the phone lost its stats-up door: %s" % str(ids))
+	assert_eq(ids.count("stats:down"), 1, "the phone lost its stats-down door: %s" % str(ids))
+	assert_eq(ids.size(), HudControlsPage.COUNT_TOUCH + 2 + 1 + 2, "the phone should hold the bar, two club doors, the HUD pill and the stats stepper: %s" % str(ids))
 	for b in hud.buttons:
 		var r: Rect2 = b["rect"]
 		var mid: Vector2 = r.position + r.size * 0.5
@@ -179,7 +248,8 @@ func test_desktop_bar_keeps_the_fixture_panel_door() -> void:
 	for b in hud.buttons:
 		ids.append(str(b["id"]))
 	assert_eq(ids.count("teams"), 1, "expected the fixture panel's teams door only, got %s" % str(ids))
-	assert_eq(ids.size(), HudLayout.CONTROL_COUNT + 1 + 2 + 1, "desktop should hold the bar, the fixture door, two club doors and the HUD pill")
+	assert_eq(ids.count("stats:down"), 1, "the desktop card lost its stats stepper: %s" % str(ids))
+	assert_eq(ids.size(), HudControlsPage.COUNT + 1 + 2 + 1 + 2, "desktop should hold the bar, the fixture door, two club doors, the HUD pill and the stats stepper")
 	hud.queue_free()
 
 
@@ -332,7 +402,7 @@ func test_phone_player_card_stays_clear_of_the_other_panels() -> void:
 	for vp in [Vector2(913, 411), Vector2(800, 360), Vector2(1000, 450)]:
 		var box: Rect2 = card.rect_for(vp)
 		var ticker: Rect2 = HudLayout.commentary_rect(vp)
-		var stats: Rect2 = HudLayout.stats_rect(vp)
+		var stats: Rect2 = HudStatsPage.rect(vp)
 		assert_false(box.intersects(ticker), "the card covers the ticker at %s" % vp)
 		assert_false(box.intersects(stats), "the card covers the stats card at %s" % vp)
 		assert_gte(box.position.x, 0.0, "the card starts off-screen at %s" % vp)
@@ -346,7 +416,7 @@ func test_desktop_player_card_hangs_under_the_stats_card() -> void:
 	var card := HudPlayerCard.new(Color.BLACK, Color.GOLD, Color.WHITE, Color.GRAY)
 	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(1920, 1080)]:
 		var box: Rect2 = card.rect_for(vp)
-		var stats: Rect2 = HudLayout.stats_rect(vp)
+		var stats: Rect2 = HudStatsPage.rect(vp)
 		assert_false(box.intersects(stats), "the dossier covers the stats card at %s" % vp)
 		assert_gte(box.position.y, stats.end.y, "the dossier starts inside the stats card at %s" % vp)
 		assert_false(box.intersects(HudLayout.commentary_rect(vp)), "the dossier covers the ticker at %s" % vp)
@@ -447,7 +517,7 @@ func test_the_whistle_card_lists_its_goals_on_both_metrics() -> void:
 			hud.queue_redraw()
 			await get_tree().process_frame
 			var vp: Vector2 = hud.design_vp()
-			var m: Dictionary = HudLayout.break_metrics(vp, eng.score[0], eng.score[1])
+			var m: Dictionary = HudBreakPage.metrics(vp, eng.score[0], eng.score[1])
 			assert_gte(int(m["rows"]), 1, "the card had no room for a goal row (phone=%s, %d goals)" % [phone, sheet.size()])
 			assert_lte(float(m["rect"].end.y), HudLayout.commentary_rect(vp).position.y, "the card covers the ticker (phone=%s, %d goals)" % [phone, sheet.size()])
 			hud.queue_free()
@@ -487,8 +557,8 @@ func test_the_momentum_meter_draws_inside_the_stats_card() -> void:
 		hud.queue_redraw()
 		await get_tree().process_frame
 		var vp: Vector2 = hud.design_vp()
-		var card: Rect2 = HudLayout.stats_rect(vp)
-		var meter: Rect2 = HudLayout.momentum_rect(vp)
+		var card: Rect2 = HudStatsPage.rect(vp)
+		var meter: Rect2 = HudStatsPage.momentum_rect(vp)
 		assert_true(card.encloses(meter), "the meter left the stats card (phone=%s)" % phone)
 		assert_eq(hud.button_at(meter.position + meter.size * 0.5), "", "the meter is a door (phone=%s)" % phone)
 		assert_gt(eng.momentum_level().x, 0.5, "the meter had nothing to read (phone=%s)" % phone)
@@ -562,6 +632,15 @@ func test_a_continental_head_drops_an_empty_stage_badge() -> void:
 	assert_false(no_stage.contains("  ·  ·"), "the head kept an empty part: %s" % no_stage)
 
 
+func test_a_conmebol_head_reads_its_own_night() -> void:
+	var lib := LeagueExtra.league_head_text("LIB", 3, "F1")
+	assert_true(lib.begins_with("CONMEBOL NIGHT"),
+		"a Libertadores card shipped under UEFA billing: %s" % lib)
+	assert_false(lib.contains("UEFA NIGHT"), "a CONMEBOL card kept the UEFA night: %s" % lib)
+	assert_eq(LeagueExtra.league_head_text("UCL", 3), "UEFA NIGHT  ·  CHAMPIONS LEAGUE",
+		"a UEFA card lost its night")
+
+
 func test_the_hud_names_a_cup_tie_s_round_like_the_briefing() -> void:
 	var game := FakeGame.new()
 	game.billing = CupRoundBilling.new()
@@ -609,7 +688,7 @@ func test_the_full_time_card_is_the_restart_door_only_with_the_chrome_hidden() -
 	hud.queue_redraw()
 	await get_tree().process_frame
 	var vp: Vector2 = hud.design_vp()
-	var card: Rect2 = HudLayout.break_metrics(vp, 0, 0)["rect"]
+	var card: Rect2 = HudBreakPage.metrics(vp, 0, 0)["rect"]
 	assert_eq(hud.button_at(card.get_center()), "", "the shown chrome's card answered a press")
 	hud.set_hud_visible(false, true)
 	hud.queue_redraw()
@@ -717,9 +796,9 @@ func test_a_finished_match_offers_no_play_doors() -> void:
 	var vp: Vector2 = hud.design_vp()
 	hud.queue_redraw()
 	await get_tree().process_frame
-	var bar: Rect2 = HudLayout.controls_rect(vp, hud.touch)
-	var bw: float = HudLayout.control_width(vp, hud.touch)
-	var gap: float = HudLayout.CONTROL_GAP
+	var bar: Rect2 = HudControlsPage.rect(vp, hud.touch)
+	var bw: float = HudControlsPage.width(vp, hud.touch)
+	var gap: float = HudControlsPage.GAP
 	var ids: Array = []
 	for b in hud.buttons:
 		ids.append(str(b["id"]))
@@ -738,9 +817,9 @@ func test_a_finished_match_offers_no_play_doors() -> void:
 
 
 	for i in [0, 3]:
-		var cell := Rect2(bar.position.x + float(i) * (bw + gap), bar.position.y, bw, HudLayout.CONTROL_H)
+		var cell := Rect2(bar.position.x + float(i) * (bw + gap), bar.position.y, bw, HudControlsPage.H)
 		assert_eq(hud.button_at(cell.get_center()), "", "dead door %d still answered a press" % i)
-	assert_eq(hud.button_at(Rect2(bar.position.x + 6.0 * (bw + gap), bar.position.y, bw, HudLayout.CONTROL_H).get_center()), "restart",
+	assert_eq(hud.button_at(Rect2(bar.position.x + 6.0 * (bw + gap), bar.position.y, bw, HudControlsPage.H).get_center()), "restart",
 		"a finished match lost its way to play again")
 	var paint := HudPaint.new(hud.chrome, hud.design_vp())
 	var restart_spec: Array = []
@@ -829,7 +908,7 @@ func test_a_world_marker_under_the_control_bar_is_clipped() -> void:
 
 func test_the_control_bar_clips_only_its_own_band() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
-		var bar: Rect2 = HudLayout.controls_rect(vp, false)
+		var bar: Rect2 = HudControlsPage.rect(vp, false)
 		var on_bar := Rect2(bar.get_center() - Vector2(30.0, 10.0), Vector2(60.0, 20.0))
 		assert_true(HudRosterBand.label_blocked(on_bar, bar), "a marker on the bar survived at %s" % vp)
 		var pitch := Rect2(bar.position.x + 2.0, HudLayout.pitch_band(vp, false).position.y + 10.0,
@@ -838,12 +917,12 @@ func test_the_control_bar_clips_only_its_own_band() -> void:
 
 func test_the_marker_block_follows_the_control_bar_and_clears_it_when_hidden() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
-		var bar: Rect2 = HudLayout.controls_rect(vp, false)
-		assert_eq(HudLayout.marker_block(vp, false, 0.0), bar,
+		var bar: Rect2 = HudControlsPage.rect(vp, false)
+		assert_eq(HudControlsPage.marker_block(vp, false, 0.0), bar,
 			"the shown chrome blocked another band at %s" % vp)
-		var half: Rect2 = HudLayout.marker_block(vp, false, 0.5)
+		var half: Rect2 = HudControlsPage.marker_block(vp, false, 0.5)
 		assert_gt(half.position.y, bar.position.y, "the sliding bar left its block at %s" % vp)
-		assert_false(HudLayout.marker_block(vp, false, 1.0).has_area(),
+		assert_false(HudControlsPage.marker_block(vp, false, 1.0).has_area(),
 			"a hidden bar kept blocking markers at %s" % vp)
 
 func test_an_abandoned_whistle_card_reads_abandoned() -> void:
@@ -885,14 +964,14 @@ const COMPACT_SIZES := [
 func test_ticker_never_covers_the_control_bar() -> void:
 	for vp in SIZES:
 		var panel: Rect2 = HudLayout.commentary_rect(vp)
-		var bar: Rect2 = HudLayout.controls_rect(vp)
+		var bar: Rect2 = HudControlsPage.rect(vp)
 		assert_false(panel.intersects(bar), "the commentary panel covers a control at %s" % vp)
 		assert_false(bar.intersects(panel), "a control covers the commentary panel at %s" % vp)
 
 func test_bottom_strip_stays_inside_the_viewport() -> void:
 	for vp in SIZES:
 		var panel: Rect2 = HudLayout.commentary_rect(vp)
-		var bar: Rect2 = HudLayout.controls_rect(vp)
+		var bar: Rect2 = HudControlsPage.rect(vp)
 		assert_gte(panel.position.x, 0.0, "panel starts off-screen at %s" % vp)
 		assert_lte(panel.position.x + panel.size.x, vp.x, "panel runs off the right edge at %s" % vp)
 		assert_lte(panel.position.y + panel.size.y, vp.y, "panel runs off the bottom at %s" % vp)
@@ -906,9 +985,9 @@ func test_desktop_metrics_are_the_shipped_ones() -> void:
 	assert_eq(HudLayout.scoreboard_rect(vp), Rect2(480.0, 14.0, 640.0, 86.0), "desktop scoreboard moved")
 
 
-	assert_eq(HudLayout.stats_rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudLayout.MOMENTUM_H), "desktop stats card moved")
+	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudStatsPage.MOMENTUM_H), "desktop stats card moved")
 
-	assert_eq(HudLayout.controls_rect(vp), Rect2(347.0, 834.0, 906.0, 46.0), "desktop control bar moved")
+	assert_eq(HudControlsPage.rect(vp), Rect2(347.0, 834.0, 906.0, 46.0), "desktop control bar moved")
 	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 774.0, 620.0, 52.0), "desktop ticker moved")
 	assert_false(HudLayout.is_compact(vp), "the desktop viewport must not switch to phone metrics")
 
@@ -916,11 +995,11 @@ func test_the_momentum_footer_sits_inside_the_stats_card() -> void:
 
 
 	for vp in SIZES + COMPACT_SIZES:
-		var card: Rect2 = HudLayout.stats_rect(vp)
-		var meter: Rect2 = HudLayout.momentum_rect(vp)
+		var card: Rect2 = HudStatsPage.rect(vp)
+		var meter: Rect2 = HudStatsPage.momentum_rect(vp)
 		assert_true(card.encloses(meter), "the momentum meter left the stats card at %s" % vp)
 		assert_gte(meter.size.x, 24.0, "the meter collapsed at %s" % vp)
-		var rule_y: float = HudLayout.momentum_rule_y(vp)
+		var rule_y: float = HudStatsPage.momentum_rule_y(vp)
 		assert_lt(rule_y, meter.position.y, "the footer rule is below its meter at %s" % vp)
 		assert_lte(card.end.y, vp.y, "the stats card runs off the bottom at %s" % vp)
 		assert_gte(card.position.x, 0.0, "the stats card runs off the left at %s" % vp)
@@ -929,8 +1008,8 @@ func test_compact_metrics_fit_the_design_viewport() -> void:
 	for vp in COMPACT_SIZES:
 		assert_true(HudLayout.is_compact(vp), "%s should use phone metrics" % vp)
 		var board: Rect2 = HudLayout.scoreboard_rect(vp)
-		var stats: Rect2 = HudLayout.stats_rect(vp)
-		var bar: Rect2 = HudLayout.controls_rect(vp)
+		var stats: Rect2 = HudStatsPage.rect(vp)
+		var bar: Rect2 = HudControlsPage.rect(vp)
 		var ticker: Rect2 = HudLayout.commentary_rect(vp)
 		assert_false(board.intersects(stats), "scoreboard and stats collide at %s" % vp)
 		assert_gte(stats.position.x, board.end.x, "stats card overlaps the scoreboard at %s" % vp)
@@ -941,19 +1020,19 @@ func test_compact_metrics_fit_the_design_viewport() -> void:
 		assert_false(ticker.intersects(bar), "ticker covers a control at %s" % vp)
 
 
-		assert_eq(HudLayout.control_count(vp), HudLayout.CONTROL_COUNT_TOUCH, "phone bar is missing the teams door")
-		var w: float = HudLayout.control_width(vp)
+		assert_eq(HudControlsPage.count(vp), HudControlsPage.COUNT_TOUCH, "phone bar is missing the teams door")
+		var w: float = HudControlsPage.width(vp)
 		assert_gte(w, 44.0, "control at %s is %.1f wide — too small to tap" % [vp, w])
 		assert_gte(bar.size.y, 44.0, "control bar at %s is too short to tap" % vp)
-		var per: int = HudLayout.controls_per_row(vp)
-		assert_gte(bar.size.x, float(per) * 44.0 + float(per - 1) * HudLayout.CONTROL_GAP, "the bar does not hold %d tappable doors at %s" % [per, vp])
-		assert_gte(bar.size.y, float(HudLayout.control_rows(vp)) * 44.0, "the bar rows are too short to tap at %s" % vp)
+		var per: int = HudControlsPage.per_row(vp)
+		assert_gte(bar.size.x, float(per) * 44.0 + float(per - 1) * HudControlsPage.GAP, "the bar does not hold %d tappable doors at %s" % [per, vp])
+		assert_gte(bar.size.y, float(HudControlsPage.rows(vp)) * 44.0, "the bar rows are too short to tap at %s" % vp)
 
 func test_pitch_band_stays_between_the_full_width_bars() -> void:
 	for vp in COMPACT_SIZES:
 		var band: Rect2 = HudLayout.pitch_band(vp)
 		assert_gte(band.position.y, HudLayout.scoreboard_rect(vp).end.y, "band starts under the scoreboard at %s" % vp)
-		assert_lte(band.end.y, HudLayout.controls_rect(vp).position.y, "band runs into the control bar at %s" % vp)
+		assert_lte(band.end.y, HudControlsPage.rect(vp).position.y, "band runs into the control bar at %s" % vp)
 		assert_gte(band.size.y, vp.y * 0.3, "band is only %.0f of %.0f tall at %s" % [band.size.y, vp.y, vp])
 
 func test_pitch_fit_leaves_desktop_framing_alone() -> void:
@@ -987,18 +1066,148 @@ func test_a_tablet_bar_counts_the_teams_door() -> void:
 
 
 	var vp := Vector2(1600, 900)
-	assert_eq(HudLayout.control_count(vp), HudLayout.CONTROL_COUNT, "desktop count changed")
-	assert_eq(HudLayout.control_count(vp, true), HudLayout.CONTROL_COUNT_TOUCH, "a touch bar is missing the teams door")
-	assert_eq(HudLayout.controls_rect(vp), HudLayout.controls_rect(vp, false), "touch moved the desktop bar")
-	assert_ne(HudLayout.controls_rect(vp, true), HudLayout.controls_rect(vp, false), "the touch bar did not grow")
+	assert_eq(HudControlsPage.count(vp), HudControlsPage.COUNT, "desktop count changed")
+	assert_eq(HudControlsPage.count(vp, true), HudControlsPage.COUNT_TOUCH, "a touch bar is missing the teams door")
+	assert_eq(HudControlsPage.rect(vp), HudControlsPage.rect(vp, false), "touch moved the desktop bar")
+	assert_ne(HudControlsPage.rect(vp, true), HudControlsPage.rect(vp, false), "the touch bar did not grow")
+
+func test_passes_is_the_lowest_priority_stats_row() -> void:
+	var eng := MatchEngine.new(700)
+	eng.stats[0]["passes"] = 40
+	eng.stats[0]["passes_ok"] = 31
+	eng.stats[1]["passes"] = 25
+	eng.stats[1]["passes_ok"] = 18
+	var rows: Array = HudRosterBand.stat_rows(eng)
+	assert_eq(rows.size(), HudStatsPage.ROWS, "the match stats card lost a row")
+	for i in range(rows.size() - 1):
+		assert_ne(str(rows[i][0]), "PASSES", "passes is not the bottom of the priority list")
+	var last: Array = rows[rows.size() - 1]
+	assert_eq(str(last[0]), "PASSES", "the lowest-priority row is not passes")
+	assert_eq(str(last[1]), "31/40", "the home pass count is not completed/attempts")
+	assert_eq(str(last[2]), "18/25", "the away pass count is not completed/attempts")
+
+
+func test_a_short_phone_can_reach_every_stats_row_with_the_stepper() -> void:
+	for vp in COMPACT_SIZES:
+		var seen := {}
+		for step in range(0, HudStatsPage.scroll_max(vp) + 1):
+			var window: Vector2i = HudStatsPage.window(vp, step)
+			for i in range(window.x, window.y):
+				seen[i] = true
+		assert_eq(seen.size(), HudStatsPage.ROWS,
+			"not every row is reachable at %s: %s" % [vp, str(seen.keys())])
+		assert_eq(HudStatsPage.window(vp, 0),
+			Vector2i(0, HudStatsPage.row_limit(vp)), "the window does not start at the top at %s" % vp)
+		var end: Vector2i = HudStatsPage.window(vp, HudStatsPage.scroll_max(vp))
+		assert_eq(end.y, HudStatsPage.ROWS, "the last step stopped short at %s" % vp)
+		var card: Rect2 = HudStatsPage.rect(vp)
+		var rail: Rect2 = HudStatsPage.rail_rect(vp)
+		assert_true(card.encloses(rail), "the stepper left the stats card at %s" % vp)
+		assert_lt(rail.end.y, HudStatsPage.momentum_rule_y(vp),
+			"the stepper covers the momentum footer at %s" % vp)
+		var halves: Array = HudStatsPage.stepper_rects(vp)
+		assert_true(rail.encloses(halves[0]) and rail.encloses(halves[1]),
+			"a stepper half left its rail at %s" % vp)
+		assert_gte((halves[0] as Rect2).size.y, 20.0, "the up step is too small at %s" % vp)
+
+
+func test_the_stats_card_paints_both_teams_passes_when_scrolled() -> void:
+	var eng := MatchEngine.new(701)
+	eng.stats[0]["passes"] = 40
+	eng.stats[0]["passes_ok"] = 31
+	eng.stats[1]["passes"] = 25
+	eng.stats[1]["passes_ok"] = 18
+	var hud := _hud(eng)
+	hud.ui_scale = 1.0
+	var surface := LabelSurface.new()
+	var shipped: HudChrome = hud.chrome
+	hud.chrome = surface
+	hud.stats_scroll = HudStatsPage.scroll_max(hud.design_vp())
+	hud.queue_redraw()
+	await get_tree().process_frame
+	hud.chrome = shipped
+	var box: Rect2 = HudStatsPage.rect(hud.design_vp())
+	var painted: Array = []
+	for t in surface.texts:
+		if box.grow(2.0).has_point(t["pos"]):
+			painted.append(str(t["s"]))
+	assert_true(painted.has("PASSES"), "the scrolled card drew no passes row: %s" % str(painted))
+	assert_true(painted.has("31/40"), "the home passes were not painted completed/attempts")
+	assert_true(painted.has("18/25"), "the away passes were not painted completed/attempts")
+	hud.queue_free()
+
+
+func test_the_player_stats_fold_is_remembered_with_its_device_default() -> void:
+	var path := TestScratch.file("test_hud_player_stats.cfg")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_true(Prefs.load_player_stats(false, path), "desktop did not start expanded")
+	assert_false(Prefs.load_player_stats(true, path), "a phone did not start collapsed")
+	assert_true(Prefs.save_player_stats(true, path), "the open fold was not stored")
+	assert_true(Prefs.load_player_stats(true, path), "a saved open fold was not remembered")
+	assert_true(Prefs.save_player_stats(false, path), "the closed fold was not stored")
+	assert_false(Prefs.load_player_stats(false, path), "a saved closed fold was not remembered")
+	var cfg := ConfigFile.new()
+	cfg.set_value(Prefs.SECTION_UI, Prefs.KEY_PLAYER_STATS, "nope")
+	cfg.save(path)
+	assert_true(Prefs.load_player_stats(false, path), "a corrupt pref broke the desktop default")
+	assert_false(Prefs.load_player_stats(true, path), "a corrupt pref broke the phone default")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_the_focused_card_offers_a_match_stats_fold_door() -> void:
+	var eng := MatchEngine.new(702)
+	var hud := _hud(eng)
+	hud.game.focus_id = eng.players[2].id
+	hud.ui_scale = 1.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var door := Rect2()
+	for b in hud.buttons:
+		if str(b["id"]) == "card:stats":
+			door = b["rect"]
+	assert_true(door.size.y > 0.0, "the desktop card has no match-stats fold door")
+	assert_eq(hud.button_at(door.get_center()), "card:stats", "the fold door does not answer a press")
+	assert_true(hud.card.rect_for(hud.design_vp()).encloses(door), "the desktop fold door left the card")
+	hud.touch = true
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	door = Rect2()
+	for b in hud.buttons:
+		if str(b["id"]) == "card:stats":
+			door = b["rect"]
+	assert_true(door.size.y > 0.0, "the phone card has no match-stats fold door")
+	var card: Rect2 = hud.card.rect_for(hud.design_vp())
+	assert_true(card.encloses(door), "the phone fold door left the card")
+	assert_gte(door.position.y, card.position.y + 80.0, "the phone fold door sits on the attribute bars")
+	assert_eq(hud.button_at(door.get_center()), "card:stats", "the phone fold door does not answer a press")
+	hud.queue_free()
+
+
+func test_toggling_the_match_stats_fold_saves_the_choice() -> void:
+	var eng := MatchEngine.new(703)
+	var hud := _hud(eng)
+	hud.game.focus_id = eng.players[2].id
+	hud.card.stats_open = true
+	hud.toggle_player_stats()
+	assert_false(hud.card.stats_open, "the fold did not close")
+	assert_false(Prefs.load_player_stats(false), "a closed fold was not saved")
+	hud.card.stats_open = false
+	hud.toggle_player_stats()
+	assert_true(hud.card.stats_open, "the fold did not open")
+	assert_true(Prefs.load_player_stats(true), "an open fold was not saved")
+	assert_true(Prefs.save_player_stats(true), "the desktop default was not restored")
+	hud.queue_free()
+
 
 func test_short_viewports_drop_stats_rows() -> void:
 	var tall := Vector2(1000, 450)
 	var short := Vector2(800, 360)
-	assert_eq(HudLayout.stats_row_limit(tall), 5, "a tall phone should keep five rows")
-	assert_eq(HudLayout.stats_row_limit(short), 3, "a short phone should drop to three rows")
-	assert_gt(HudLayout.stats_rect(tall).size.y, HudLayout.stats_rect(short).size.y, "the short card did not shrink")
-	assert_eq(HudLayout.stats_row_limit(Vector2(1600, 900)), 5, "desktop row count changed")
+	assert_eq(HudStatsPage.row_limit(tall), 5, "a tall phone should keep five rows")
+	assert_eq(HudStatsPage.row_limit(short), 3, "a short phone should drop to three rows")
+	assert_gt(HudStatsPage.rect(tall).size.y, HudStatsPage.rect(short).size.y, "the short card did not shrink")
+	assert_eq(HudStatsPage.row_limit(Vector2(1600, 900)), 5, "desktop row count changed")
 
 func test_pitch_fit_reads_the_touch_bar() -> void:
 
@@ -1022,12 +1231,12 @@ func test_the_whistle_card_keeps_its_shipped_desktop_numbers() -> void:
 
 
 	var vp := Vector2(1600, 900)
-	var m: Dictionary = HudLayout.break_metrics(vp, 0, 0)
+	var m: Dictionary = HudBreakPage.metrics(vp, 0, 0)
 	assert_eq(m["rect"], Rect2(570.0, 355.0, 460.0, 190.0), "the empty whistle card moved")
 	assert_eq(int(m["rows"]), 0, "an empty sheet still asked for a goal row")
 
 
-	var m3: Dictionary = HudLayout.break_metrics(vp, 3, 1)
+	var m3: Dictionary = HudBreakPage.metrics(vp, 3, 1)
 	assert_eq(int(m3["rows"]), 3, "the card did not grow a row per goal")
 	assert_almost_eq(float(m3["rect"].size.y), 190.0 + 3.0 * 15.0, 0.01, "the card did not grow by its rows")
 
@@ -1037,9 +1246,9 @@ func test_the_whistle_card_clears_the_band_at_every_size() -> void:
 	for vp in SIZES + COMPACT_SIZES:
 		var board: Rect2 = HudLayout.scoreboard_rect(vp)
 		var ticker: Rect2 = HudLayout.commentary_rect(vp)
-		var bar: Rect2 = HudLayout.controls_rect(vp)
+		var bar: Rect2 = HudControlsPage.rect(vp)
 		for goals in [0, 1, 3, 7]:
-			var m: Dictionary = HudLayout.break_metrics(vp, goals, goals)
+			var m: Dictionary = HudBreakPage.metrics(vp, goals, goals)
 			var card: Rect2 = m["rect"]
 			var tag := "%s with %d goals" % [vp, goals]
 			assert_gte(card.position.x, 0.0, "the whistle card runs off the left of %s" % tag)
@@ -1050,25 +1259,25 @@ func test_the_whistle_card_clears_the_band_at_every_size() -> void:
 			assert_gte(card.position.y, 0.0, "the whistle card runs off the top at %s" % tag)
 
 
-			if card.size.y >= HudLayout.BREAK_BASE_H and not bool(m["compact"]):
+			if card.size.y >= HudBreakPage.BASE_H and not bool(m["compact"]):
 				assert_gte(card.position.y, board.end.y, "the whistle card covers the scoreboard at %s" % tag)
 			if bool(m["compact"]):
 
 
-				assert_false(card.intersects(HudLayout.stats_rect(vp)), "the whistle card covers the stats card at %s" % tag)
+				assert_false(card.intersects(HudStatsPage.rect(vp)), "the whistle card covers the stats card at %s" % tag)
 
 func test_the_whistle_card_lists_what_fits_and_counts_the_rest() -> void:
 
 
 	var desktop := Vector2(1600, 900)
-	assert_gte(int(HudLayout.break_metrics(desktop, 6, 6)["rows"]), 6, "desktop dropped rows it had room for")
-	assert_eq(int(HudLayout.break_metrics(desktop, 6, 6)["per_row"]), 1, "desktop is not the two-column layout")
+	assert_gte(int(HudBreakPage.metrics(desktop, 6, 6)["rows"]), 6, "desktop dropped rows it had room for")
+	assert_eq(int(HudBreakPage.metrics(desktop, 6, 6)["per_row"]), 1, "desktop is not the two-column layout")
 	var phone := Vector2(913, 411)
-	var m: Dictionary = HudLayout.break_metrics(phone, 2, 2)
+	var m: Dictionary = HudBreakPage.metrics(phone, 2, 2)
 	assert_eq(int(m["per_row"]), 2, "a phone row is not two entries")
 	assert_gte(int(m["rows"]), 2, "a phone dropped the rows it had room for")
 	assert_lte(int(m["rows"]), int(m["capacity"]), "a phone drew more rows than fit")
-	var squeezed := HudLayout.break_metrics(Vector2(640, 300), 4, 2)
+	var squeezed := HudBreakPage.metrics(Vector2(640, 300), 4, 2)
 	assert_eq(int(squeezed["rows"]), 0, "the narrowest handset drew goal rows it cannot fit")
 	assert_lte(squeezed["rect"].end.y, HudLayout.commentary_rect(Vector2(640, 300)).position.y, "the squeezed card ran into the ticker")
 
@@ -1091,6 +1300,8 @@ func test_the_adapter_answers_density_and_touch_on_this_runner() -> void:
 	assert_eq(typeof(DisplayCaps.is_mobile()), TYPE_BOOL, "mobile is not a bool")
 	assert_eq(DisplayCaps.touch(), DisplayCaps.is_mobile() or DisplayCaps.touchscreen(),
 		"touch is not the union of mobile and touchscreen")
+	assert_eq(DisplayCaps.primary_shortcut("K"), "⌘K" if OS.get_name() == "macOS" else "CTRL K",
+		"the shortcut does not name this host's modifier")
 	assert_eq(DisplayCaps.window_size(), Vector2(DisplayServer.window_get_size()),
 		"the adapter changed the window size")
 	assert_eq(DisplayCaps.screen_size(), DisplayServer.screen_get_size(),

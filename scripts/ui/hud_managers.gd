@@ -6,6 +6,11 @@ const HOLD_TACTICS := 7.5
 const HOLD_SUB := 6.0
 const WIDTH := 332.0
 const TOP := 140.0
+const PAD := 16.0
+const HEAD_H := 70.0
+const LINE_H := 16.0
+const FOOT_GAP := 8.0
+const TEXT_PX := 12
 
 var card: Dictionary = {}
 var hold := 0.0
@@ -81,13 +86,49 @@ func _lines(engine) -> Array:
 			int(card.get("window", 0)), windows, where])
 	return out
 
+static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
+	var out: Array = []
+	if text == "":
+		return out
+	if font == null or width <= 0.0:
+		out.append(text)
+		return out
+	var line := ""
+	for word in text.split(" ", false):
+		var trial := word if line == "" else line + " " + word
+		if font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+			line = trial
+			continue
+		if line != "":
+			out.append(line)
+		line = word
+	if line != "":
+		out.append(line)
+	return out
+
+func wrapped_rows(engine: MatchEngine, font: Font, vp: Vector2) -> Array:
+	var w := minf(WIDTH, vp.x - 48.0)
+	var rows: Array = []
+	for raw in _lines(engine):
+		rows.append_array(wrap_text(str(raw), font, w - 40.0, TEXT_PX))
+	return fit(rows, vp)
+
+func fit(rows: Array, vp: Vector2) -> Array:
+	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - HEAD_H
+	var most: int = maxi(1, int(room / LINE_H))
+	if rows.size() <= most:
+		return rows
+	var cut: Array = rows.slice(0, maxi(0, most - 1))
+	cut.append("…")
+	return cut
+
 func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void:
 	if not visible() or engine == null:
 		box = Rect2()
 		return
-	var lines: Array = _lines(engine)
+	var rows: Array = wrapped_rows(engine, f_med, vp)
 	var w := minf(WIDTH, vp.x - 48.0)
-	var h := 70.0 + float(lines.size()) * 16.0
+	var h := HEAD_H + float(rows.size()) * LINE_H
 	box = Rect2(24.0, TOP, w, h)
 	var team: int = int(card.get("team", 0))
 	var team_col: Color = engine.teams[team]["data"]["color"]
@@ -96,16 +137,14 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	var short: String = str(engine.teams[team]["data"]["short"])
 	var minute: int = int(card.get("minute", 0))
 	var kind: String = "TACTICS" if str(card.get("type", "")) == "tactics" else "CHANGE"
-	_label(c, Vector2(box.position.x + 16, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
-	_label(c, Vector2(box.position.x + 16, box.position.y + 38), str(card.get("manager", "")).to_upper(), 15, ink, f_bold)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), str(card.get("manager", "")).to_upper(), 15, ink, f_bold)
 	var y := box.position.y + 56.0
-	for i in range(lines.size()):
-		var txt := str(lines[i])
-		if txt.length() > 44:
-			txt = txt.substr(0, 43) + "…"
-		_label(c, Vector2(box.position.x + 16, y), txt, 12, ink if i < lines.size() - 1 else dim, f_med)
-		y += 16.0
-	_label(c, Vector2(box.position.x + 16, box.position.y + h - 8), "TAP TO DISMISS", 9, dim, f_med)
+	for i in range(rows.size()):
+		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,
+			ink if i < rows.size() - 1 else dim, f_med)
+		y += LINE_H
+	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP TO DISMISS", 9, dim, f_med)
 
 func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
 	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

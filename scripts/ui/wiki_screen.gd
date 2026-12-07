@@ -91,8 +91,11 @@ func _ready() -> void:
 		if is_open() and search_layer != null:
 			search.settle()
 	search.on_pick = func(hit: Dictionary) -> bool:
-		return _search_pick(hit)
-	state.changed.connect(_on_state_changed)
+		return WikiSearch.pick(self, hit)
+	state.changed.connect(func(scope: String) -> void:
+		if sync != null:
+			sync.on_state_changed(scope)
+	)
 	sync.wire_interest()
 	menu_layer = InterestLayer.new()
 	menu_layer.hold = interest
@@ -142,10 +145,6 @@ func is_open() -> bool:
 func crumb_pages() -> Array:
 	return state.crumb_pages()
 
-func _on_state_changed(scope: String) -> void:
-	if sync != null:
-		sync.on_state_changed(scope)
-
 
 func has_search() -> bool:
 	return state.is_open()
@@ -154,9 +153,6 @@ func has_search() -> bool:
 func search_right() -> float:
 	return WikiSearch.right(self)
 
-
-func _search_pick(hit: Dictionary) -> bool:
-	return WikiSearch.pick(self, hit)
 
 func click(id: String) -> void:
 	if input != null:
@@ -183,25 +179,11 @@ func button_at(p: Vector2) -> String:
 func design_vp() -> Vector2:
 	return get_viewport().get_visible_rect().size / maxf(ui_scale, 0.001)
 
-func is_compact() -> bool:
-	return HudLayout.is_compact(design_vp())
-
-
-func body_rect(vp: Vector2) -> Rect2:
-	return WikiHeader.body_rect(vp, is_compact(), touch, not strip.chips.is_empty())
-
-
-func refresh_chrome() -> void:
-	if chrome != null and is_open():
-		WikiHeader.paint(self)
-
-
-func _add(id: String, r: Rect2) -> void:
-	buttons.append({"id": id, "rect": r})
 
 func _process(d: float) -> void:
 	if sync != null:
 		sync.tick(d)
 	if ffp_clear != null and ffp_clear.is_open():
 		ffp_clear.sync()
-	refresh_chrome()
+	if chrome != null and is_open():
+		WikiHeader.paint(self)

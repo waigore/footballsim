@@ -10,14 +10,14 @@
     },
     {
       "id": "C-ADV-02",
-      "text": "An advance-to-date run lands the clock on the chosen target unless the season completes first.",
+      "text": "An uncancelled advance-to-date run lands on the chosen target unless the season completes first; a stopped run lands on a settled day between its start and the target inclusive.",
       "tiers": ["A", "B", "C"],
       "scope": "to_date",
       "owner": "season-advance"
     },
     {
       "id": "C-ADV-03",
-      "text": "An advance-to-date run never plays a fixture dated on or after its target.",
+      "text": "An advance-to-date run lands no later than its target and never plays a fixture dated on or after its landed clock.",
       "tiers": ["A", "B", "C"],
       "scope": "to_date",
       "owner": "season-advance"

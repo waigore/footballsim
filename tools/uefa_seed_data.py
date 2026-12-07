@@ -110,11 +110,19 @@ ACCESS = {
         "UEL": {"LP": [("cup", "KNVB")], "Q2": [("place", 4)]},
         "UECL": {"Q2MP": [("playoff", "UECL")]},
     },
+    # France at frozen rank 5: 3 UCL LP places, the 4th to UCL Q3, the Coupe de
+    # France winner to the UEL LP alongside 5th, and 6th to UECL Q3.
+    "FRA": {
+        "UCL": {"LP": [("place", 1), ("place", 2), ("place", 3)], "Q3LP": [("place", 4)]},
+        "UEL": {"LP": [("cup", "CDF"), ("place", 5)]},
+        "UECL": {"POMP": [("place", 6)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
-ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER"}
+ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
+                      "FRA": "FL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -128,14 +136,14 @@ CLUB_ALIASES = {
     "NEC": "NEC Nijmegen",
     "AZ": "AZ Alkmaar",
     "Twente": "FC Twente",
+    "Marseille": "Marseille",
+    "Rennes": "Stade Rennais",
+    "Monaco": "AS Monaco",
 }
 
 ## One stub per entrant outside the four shipped associations:
 ## (name, abbr, city, rating band, association code).
 STUBS = [
-    ("Paris Saint-Germain", "PSG", "Paris Saint-Germain", 74, "FRA"),
-    ("Lens", "LEN", "Lens", 74, "FRA"),
-    ("Lille", "LIL", "Lille", 74, "FRA"),
     ("Porto", "POR", "Porto", 71, "POR"),
     ("Sporting CP", "SC", "Sporting CP", 71, "POR"),
     ("Club Brugge", "CB", "Club Brugge", 71, "BEL"),
@@ -146,7 +154,6 @@ STUBS = [
     ("AEK Athens", "AA", "AEK Athens", 69, "GRE"),
     ("LASK", "LAS", "LASK", 69, "AUT"),
     ("Celtic", "CEL", "Celtic", 69, "SCO"),
-    ("Lyon", "LYO", "Lyon", 74, "FRA"),
     ("Union Saint-Gilloise", "USG", "Union Saint-Gilloise", 71, "BEL"),
     ("Sparta Prague", "SP2", "Sparta Prague", 71, "CZE"),
     ("Bodø/Glimt", "BG", "Bodø/Glimt", 69, "NOR"),
@@ -193,8 +200,6 @@ STUBS = [
     ("Inter Club d'Escaldes", "ICD", "Inter Club d'Escaldes", 61, "AND"),
     ("Lincoln Red Imps", "LRI", "Lincoln Red Imps", 61, "GIB"),
     ("Tre Fiori", "TF", "Tre Fiori", 61, "SMR"),
-    ("Marseille", "MAR", "Marseille", 74, "FRA"),
-    ("Rennes", "REN", "Rennes", 74, "FRA"),
     ("Torreense", "TOR", "Torreense", 71, "POR"),
     ("Sint-Truiden", "ST", "Sint-Truiden", 71, "BEL"),
     ("Viktoria Plzeň", "VP", "Viktoria Plzeň", 71, "CZE"),
@@ -227,7 +232,6 @@ STUBS = [
     ("Derry City", "DC", "Derry City", 63, "IRL"),
     ("Sheriff Tiraspol", "ST", "Sheriff Tiraspol", 63, "MDA"),
     ("Vestri", "VES", "Vestri", 63, "ISL"),
-    ("Monaco", "MON", "Monaco", 74, "FRA"),
     ("Braga", "BRA", "Braga", 71, "POR"),
     ("Gent", "GEN", "Gent", 71, "BEL"),
     ("Jablonec", "JAB", "Jablonec", 71, "CZE"),

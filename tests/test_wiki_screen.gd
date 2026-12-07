@@ -71,7 +71,7 @@ func test_crumbs_walk_back_to_an_earlier_page() -> void:
 func test_rows_inside_a_page_stay_inside_the_viewport() -> void:
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	var vp: Vector2 = wiki.design_vp()
-	var box: Rect2 = wiki.body_rect(vp)
+	var box: Rect2 = WikiHeader.body_for(wiki)
 	assert_gte(box.position.y, 60.0, "the body starts inside the header")
 	assert_lte(box.end.y, vp.y, "the body runs off the bottom")
 	assert_lte(box.end.x, vp.x, "the body runs off the right edge")

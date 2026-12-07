@@ -68,10 +68,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 8,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 10,
 		"every tiered predicate needs a check")
 
 
@@ -81,7 +81,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 8, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 10, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -296,7 +296,7 @@ func test_the_scope_collector_fails_closed_on_an_unknown_name() -> void:
 func test_the_scope_reads_leagues_when_no_competition_is_active() -> void:
 	var season := _fresh("inactive")
 	PLDatabase.execute("UPDATE save_competition SET active = 0;")
-	var leagues := SeasonGeometryConstraintScopes.active_leagues()
+	var leagues := LeagueGeometryScopes.active_leagues()
 	assert_true(leagues.has("PL"), "the inactive save lost its league tiers")
 
 

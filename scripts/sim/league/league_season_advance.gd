@@ -48,6 +48,11 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": true, "result": ctx["result"]}
 	var date := season.save.current_date()
 	var target := str(ctx.get("target", ""))
+	if job.stop_requested:
+		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
+			"complete": false, "target": target, "stopped": true, "end": date}
+		season.last_advance = ctx["result"]
+		return {"ok": true, "result": ctx["result"]}
 	if target != "" and date >= target:
 		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
 			"complete": false, "target": target}
@@ -60,14 +65,19 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	ctx["pending"] = []
 	for i in range((ctx["queue"] as Array).size()):
 		var index := i
-		job.push(func() -> Dictionary: return _fixture(ctx, index))
+		job.push(func() -> Dictionary: return _fixture(ctx, index, job))
 	job.push(func() -> Dictionary: return _finish(ctx, job))
 	return {"ok": true}
 
 
-static func _fixture(ctx: Dictionary, index: int) -> Dictionary:
+static func _fixture(ctx: Dictionary, index: int, job: LeagueBusyJob) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var fx: Dictionary = (ctx["queue"] as Array)[index]
+	if bool(ctx.get("halt", false)):
+		return {"ok": true}
+	if job != null and job.stop_requested and (ctx["played"] as Array).is_empty():
+		ctx["halt"] = true
+		return {"ok": true}
 	if int(fx["watched"]) == 1 and not bool(ctx.get("force_auto", false)):
 		(ctx["pending"] as Array).append(fx)
 		return {"ok": true}
@@ -82,6 +92,12 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var date := str(ctx["date"])
 	var played: Array = ctx["played"]
 	var pending: Array = ctx["pending"]
+	var target := str(ctx.get("target", ""))
+	if job.stop_requested and played.is_empty() and pending.is_empty():
+		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
+			"complete": false, "target": target, "stopped": true, "end": date}
+		season.last_advance = ctx["result"]
+		return {"ok": true, "result": ctx["result"]}
 	var held := FixtureScheduler.deferred(season.save, ctx.get("due", []))
 	if not held.is_empty():
 		FixtureScheduler.reschedule(season.save, held, date)
@@ -90,7 +106,6 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 			"complete": false}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
-	var target := str(ctx.get("target", ""))
 	if target != "" and season.record.fixtures.unplayed() == 0:
 		season.save.set_status("complete")
 		SeasonSettle.apply(season)
@@ -111,6 +126,11 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		ctx["days"] = int(ctx.get("days", 0)) + 1
 		ctx["result"] = {"ok": true, "date": next, "next_date": next, "played": played,
 			"pending": [], "complete": false, "target": target}
+		if job.stop_requested:
+			ctx["result"]["stopped"] = true
+			ctx["result"]["end"] = next
+			season.last_advance = ctx["result"]
+			return {"ok": true, "result": ctx["result"]}
 		season.last_advance = ctx["result"]
 		if next >= target:
 			return {"ok": true, "result": ctx["result"]}

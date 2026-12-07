@@ -31,7 +31,7 @@ python tools/check_stamina_constraints.py --alloy tools/formal/stamina/model.als
 - Registry: `data/stamina_constraints.json`; mirror: this page.
 - Tier A: `StaminaConstraints.audit(scope, record)` called from `tests/test_stamina_law.gd`,
   behind the `StaminaConstraints.assert_on_breach` test switch. The engine's drain lives in
-  `Attrs.stamina_drain` and `match_engine_play.gd`; carry-over in `season_condition.gd`.
+  `AttrStamina.drain` and `match_engine_play.gd`; carry-over in `season_condition.gd`.
 - Tier B: `tests/test_stamina_fuzz.gd`.
 - Tier C: `tools/formal/stamina/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

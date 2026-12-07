@@ -1,11 +1,10 @@
 extends "res://scripts/sim/match_engine/match_engine_decider.gd"
 
 
-const THROW_IN_STANDOFF := 2.0
-const THROW_IN_MARGIN := 0.35
+const SHORT_CORNER_REACH := 8.0
 
 
-func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
+func _start_restart(kind: String, team: int, pos: Vector2,
 		indirect: bool = false, out_facts: Dictionary = {}) -> void:
 	if phase == "goal":
 		return
@@ -26,53 +25,32 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 	ball.planned_goal = false
 	ball.pos = pos
 	_forget_touches()
+	ball.last_play_id = -1
+	ball.last_play_team = -1
+	ball.last_play_kind = ""
+	ball.last_play_time = -10.0
+	for q in players:
+		if q.is_gk:
+			q.hand_since = -1.0
 	offside_phase_team = -1
 	offside_active = false
 	for q in players:
 		q.offside_flag = false
-	var taker = null
-	if kind == "goal_kick":
-		taker = _gk_of(team)
-	elif kind == "penalty":
-		taker = _best_penalty_taker(team)
-	else:
-		taker = _nearest_teammate_to(pos, team, kind == "goal_kick")
-	var d = 2.2
-	if delay > 0.0:
-		d = delay
+	var taker = _restart_taker(kind, team, pos)
+	var d := MatchRestarts.wait_for(kind)
 	match kind:
-		"throw_in":
-			d = 1.5
 		"corner":
 			stats[team]["corners"] += 1
 			MatchStats.bump(momentum, team, "corner")
-			d = 3.2
-		"goal_kick":
-			d = 2.4
-		"free_kick":
-			d = 2.8
-		"penalty":
-			d = 3.6
 	_credit_stoppage(kind)
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
-		"indirect": indirect}
+		"indirect": indirect, "fresh": true}
 	if not out_facts.is_empty():
 		restart["out"] = out_facts.duplicate(true)
 	restart_timer = d
-	if kind in ["free_kick", "corner"]:
-		var min_d = 9.15
-		for q in players:
-			if q.team == team or q.sent_off:
-				continue
-			var dq: float = q.pos.distance_to(pos)
-			if dq < min_d:
-				var away: Vector2 = (q.pos - pos).normalized()
-				if away.length() < 0.1:
-					away = Vector2(0, 1)
-				q.pos = pos + away * (min_d + 0.4)
-	elif kind == "throw_in":
-		_hold_throw_in(pos, team)
+	if kind in ["throw_in", "corner", "free_kick"]:
+		_hold_ring(kind)
 	elif kind == "penalty":
 		_arrange_penalty(team, taker, pos)
 	MatchPhaseConstraints.audit("restart", self)
@@ -90,28 +68,41 @@ func _start_restart(kind: String, team: int, pos: Vector2, delay: float = -1.0,
 		manager.on_stoppage(kind, team)
 
 
-func _hold_throw_in(pos: Vector2, team: int) -> void:
+func _restart_taker(kind: String, team: int, pos: Vector2):
+	if kind == "goal_kick":
+		return _gk_of(team)
+	if kind == "penalty":
+		return _best_penalty_taker(team)
+	var best = null
+	var bd := 1e9
+	for p in players:
+		if p.team != team or p.sent_off or p.is_gk:
+			continue
+		var d: float = p.pos.distance_to(pos)
+		if d < bd - 0.0001:
+			best = p
+			bd = d
+		elif absf(d - bd) <= 0.0001 and best != null and p.number < best.number:
+			best = p
+	return best
+
+
+func _hold_ring(kind: String) -> void:
+	var pos: Vector2 = restart["pos"]
+	var team: int = restart["team"]
 	for q in players:
 		if q.team == team or q.sent_off:
 			continue
-		var off: Vector2 = q.pos - pos
-		if off.length() < THROW_IN_STANDOFF:
-			if off.length() < 0.1:
-				off = Vector2(0.0, -1.0 if pos.y < W * 0.5 else 1.0)
-			off = off.normalized()
-			q.pos = pos + off * (THROW_IN_STANDOFF + THROW_IN_MARGIN)
-			q.target = q.pos
-			continue
-		var radius: float = maxf(off.length(), THROW_IN_STANDOFF + THROW_IN_MARGIN)
-		var aim: Vector2 = q.target - pos
-		if aim.length() >= radius:
-			continue
-		if aim.length() < 0.1:
-			aim = off
-		q.target = pos + aim.normalized() * radius
+		var own_x: float = own_goal_pos(q.team).x
+		var spot: Vector2 = MatchRestarts.ring_aim(pos, q.pos, kind, own_x)
+		if spot != q.pos:
+			q.pos = spot
+		var aims: Vector2 = MatchRestarts.ring_target(pos, q.pos, q.target, kind, own_x)
+		if aims != q.target:
+			q.target = aims
 
 
-func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
+func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:
 	var dir: int = attacking_dir(team)
 	for q in players:
 		if q.sent_off:
@@ -129,7 +120,7 @@ func _arrange_penalty(team: int, taker: Player, pos: Vector2) -> void:
 		q.pos = Vector2(behind_x, yy)
 		q.target = q.pos
 
-func _restart_text(kind: String, team: int, taker: Player) -> String:
+func _restart_text(kind: String, team: int, taker: MatchPlayer) -> String:
 	var who: String = taker.name if taker != null else ""
 	var steps := 0 if (kind == "goal_kick" and who == "") else 1
 	return _narrate("restart", {"restart": kind, "team_short": teams[team]["data"]["short"],
@@ -151,8 +142,9 @@ func _update_restart(dt: float) -> void:
 	restart_timer -= dt
 	brain.update_restart(dt, restart)
 	MatchShapeConstraints.audit(self, "shape")
-	if str(restart.get("type", "")) == "throw_in":
-		_hold_throw_in(restart["pos"], int(restart["team"]))
+	if str(restart.get("type", "")) in ["throw_in", "corner", "free_kick"]:
+		_hold_ring(str(restart["type"]))
+	restart["fresh"] = false
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker != null and not taker.sent_off:
 		var spot: Vector2 = restart["pos"]
@@ -165,6 +157,7 @@ func _update_restart(dt: float) -> void:
 
 	if restart["type"] == "corner":
 		_arrange_corner(restart["team"], restart["pos"])
+	MatchPhaseConstraints.audit("restart", self)
 	if restart_timer <= 0.0:
 		var ready := 1.0
 		if taker != null and not taker.sent_off:
@@ -189,15 +182,21 @@ func _update_restart(dt: float) -> void:
 			_execute_restart()
 
 func _arrange_corner(team: int, corner: Vector2) -> void:
-	var box_x = L - 8.0 if corner.x > L * 0.5 else 8.0
-	var spots = [Vector2(box_x, 30.0), Vector2(box_x, 38.0), Vector2(box_x + (6.0 if corner.x > L * 0.5 else -6.0), 34.0), Vector2(box_x - (3.0 if corner.x > L * 0.5 else -3.0), 27.0)]
-	var idx = 0
+	var dir: int = 1 if corner.x > L * 0.5 else -1
+	var mouth := Vector2(L if dir == 1 else 0.0, W * 0.5)
+	var spots: Array = [Vector2(mouth.x - dir * 4.2, W * 0.5 - 5.4),
+		Vector2(mouth.x - dir * 4.2, W * 0.5 + 5.4),
+		Vector2(mouth.x - dir * 2.6, W * 0.5 - 1.7),
+		Vector2(mouth.x - dir * 2.6, W * 0.5 + 1.7)]
+	var runners: Array = []
 	for p in players:
 		if p.team != team or p.sent_off or p.is_gk:
 			continue
-		if idx < spots.size() and (p.role in ["ST", "RCB", "LCB", "CAM", "RW", "LW", "RDM", "LDM"]):
-			p.target = spots[idx]
-			idx += 1
+		if p.role in ["ST", "RCB", "LCB", "CAM", "RW", "LW", "RDM", "LDM"]:
+			runners.append(p)
+	runners.sort_custom(func(a, b): return a.pos.distance_to(mouth) < b.pos.distance_to(mouth))
+	for i in range(mini(runners.size(), spots.size())):
+		runners[i].target = spots[i]
 
 func _execute_restart() -> void:
 	var kind: String = restart["type"]
@@ -205,7 +204,7 @@ func _execute_restart() -> void:
 	var phases_before: int = int(offside_phases)
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker == null or taker.sent_off:
-		taker = _nearest_teammate_to(restart["pos"], team, true)
+		taker = _restart_taker(kind, team, restart["pos"])
 	if taker == null:
 		phase = "play"
 		MatchPhaseConstraints.audit("play", self)
@@ -233,6 +232,7 @@ func _execute_restart() -> void:
 				pass_ball(taker, mate.pos, true, mate, "pass", false)
 			else:
 				_claim_ball(taker)
+			ball.last_play_kind = "throw_in"
 		"goal_kick":
 			var style: float = float(style_of(team)["possession"])
 			if style > 0.58:
@@ -244,13 +244,23 @@ func _execute_restart() -> void:
 			else:
 				_clear_long(taker, team)
 		"corner":
-			var target = Vector2(L - 7.5 if restart["pos"].x > L * 0.5 else 7.5, _corner_aim(team) + rng.randf_range(-1.5, 1.5))
-			var short: bool = manager != null and manager.tactics_for(team).corner_routine() == "short"
-			var near = _nearest_teammate_to(restart["pos"] + Vector2(-attacking_dir(team) * 6.0, 0.0), team, false, taker.id)
-			if short and near != null:
+			var corner_pos: Vector2 = restart["pos"]
+			var routine: String = "far_post"
+			if manager != null:
+				routine = manager.tactics_for(team).corner_routine()
+			var near = _nearest_teammate_to(corner_pos + Vector2(-attacking_dir(team) * 6.0, 0.0),
+				team, false, taker.id)
+			if routine == "short" and near != null and near.pos.distance_to(
+					corner_pos + Vector2(-attacking_dir(team) * 6.0, 0.0)) <= SHORT_CORNER_REACH:
+				restart["kick"] = {"kind": "pass", "routine": "short", "aim": near.pos}
 				pass_ball(taker, near.pos, false, near, "pass", false)
 			else:
-				pass_ball(taker, target, true, null, "cross", false)
+				var aim: Vector2 = MatchRestarts.corner_target(
+					routine if routine != "short" else "far_post", corner_pos)
+				aim.y += rng.randf_range(-1.5, 1.5)
+				restart["kick"] = {"kind": "cross", "routine": routine if routine != "short" else "far_post",
+					"aim": aim}
+				pass_ball(taker, aim, true, null, "cross", false)
 			stats[team]["crosses"] = stats[team].get("crosses", 0) + 1
 		"free_kick":
 			var goal: Vector2 = target_goal_pos(team)
@@ -261,23 +271,31 @@ func _execute_restart() -> void:
 			if indirect_fk:
 				shoot_p = 0.0
 			if d < 27.0 and opponent_goal_angle(taker) > 0.16 and rng.randf() < shoot_p:
+				restart["kick"] = {"kind": "shoot", "routine": "direct" if direct else "worked",
+					"indirect": indirect_fk, "distance": d, "aim": goal}
 				shoot_ball(taker, rng.randf_range(-2.6, 2.6), rng.randf_range(0.4, 1.9), 1.0, "freekick")
 			elif d < 45.0 and absf(taker.pos.y - W * 0.5) > 12.0:
 				var target = Vector2(goal.x - attacking_dir(team) * 8.0, W * 0.5 + rng.randf_range(-3.0, 3.0))
+				restart["kick"] = {"kind": "cross", "routine": "direct" if direct else "worked",
+					"indirect": indirect_fk, "distance": d, "aim": target}
 				pass_ball(taker, target, true, null, "cross")
 			else:
 				var mate = _best_short_outlet(team, taker)
+				restart["kick"] = {"kind": "pass", "routine": "direct" if direct else "worked",
+					"indirect": indirect_fk, "distance": d, "aim": mate.pos if mate != null else taker.pos}
 				if mate != null:
 					pass_ball(taker, mate.pos + Vector2(attacking_dir(team) * 3.0, 0.0), false, mate)
 				else:
 					_claim_ball(taker)
 		"penalty":
+			restart["kick"] = {"kind": "penalty"}
 			_take_penalty(taker, team)
 		_:
 			_claim_ball(taker)
+	MatchPhaseConstraints.audit("kick", self)
 	MatchPhaseOffside.audit(self, "exempt", {"kind": kind, "phases": phases_before})
 
-func _take_penalty(taker: Player, team: int) -> void:
+func _take_penalty(taker: MatchPlayer, team: int) -> void:
 	var side = 1.0 if rng.randf() < 0.5 else -1.0
 	var aim_y = side * rng.randf_range(1.6, 3.3)
 	var aim_z = rng.randf_range(0.3, 1.5)
@@ -287,7 +305,7 @@ func _take_penalty(taker: Player, team: int) -> void:
 	_emit("penalty_taken", _narrate("penalty_taken", {"player": taker.name}), team, taker)
 	_note_penalty_taken(taker, team)
 
-func _best_throw_target(team: int, taker: Player):
+func _best_throw_target(team: int, taker: MatchPlayer):
 	var best = null
 	var bs = -1e9
 	for p in players:
@@ -302,7 +320,7 @@ func _best_throw_target(team: int, taker: Player):
 			best = p
 	return best
 
-func _best_short_outlet(team: int, taker: Player):
+func _best_short_outlet(team: int, taker: MatchPlayer):
 	var best = null
 	var bs = -1e9
 	for p in players:
@@ -320,7 +338,7 @@ func _best_short_outlet(team: int, taker: Player):
 	return best
 
 
-func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
+func keeper_clear(p: MatchPlayer, aim: Vector2, mark_offside: bool = true) -> void:
 	var s: float = MatchKicking.scatter(p.gk)
 	var landing: Vector2 = aim
 	if s > 0.0:
@@ -329,18 +347,15 @@ func keeper_clear(p: Player, aim: Vector2, mark_offside: bool = true) -> void:
 		landing = MatchKicking.aim_point(p.gk, p.pos, aim)
 	clear_ball(p, landing, mark_offside)
 
-func _clear_long(taker: Player, team: int) -> void:
+func _clear_long(taker: MatchPlayer, team: int) -> void:
 	var aim = Vector2(L * 0.5 + attacking_dir(team) * 12.0, W * 0.5 + rng.randf_range(-16.0, 16.0))
 	keeper_clear(taker, aim, false)
 
 
-func _corner_aim(team: int) -> float:
+func _corner_aim(team: int, corner: Vector2 = Vector2(-1.0, -1.0)) -> float:
 	var routine := "far_post"
 	if manager != null:
 		routine = manager.tactics_for(team).corner_routine()
-	match routine:
-		"near_post":
-			return W * 0.5 - 5.5
-		"short":
-			return W * 0.5
-	return W * 0.5 + 5.5
+	if routine == "short":
+		return W * 0.5
+	return MatchRestarts.corner_target(routine, corner).y

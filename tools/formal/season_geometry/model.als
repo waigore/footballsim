@@ -33,6 +33,8 @@ sig Round {}
 
 sig Link { top: one League, bottom: one League, promotes: set Club, relegates: set Club }
 
+sig SpainLink extends Link { perGroup: lone Int }
+
 fact populated { some l: League | l.active = True }
 
 // C-GEOM-01
@@ -46,6 +48,11 @@ fact ge03 { all c: Club | #c.league <= 1 }
 
 // C-GEOM-04
 fact ge04 { all k: Link | #k.promotes = #k.relegates }
+
+// C-GEOM-09
+fact ge09 {
+  all k: SpainLink | #k.promotes = #k.relegates
+}
 
 // C-GEOM-05
 fact ge05 {
@@ -65,6 +72,9 @@ assert C_GEOM_03 { all c: Club | #c.league <= 1 }
 // C-GEOM-04
 assert C_GEOM_04 { all k: Link | #k.promotes = #k.relegates }
 
+// C-GEOM-09
+assert C_GEOM_09 { all k: SpainLink | #k.promotes = #k.relegates }
+
 // C-GEOM-05
 assert C_GEOM_05 {
   all cup: Cup |
@@ -76,5 +86,6 @@ check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link
 check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link
 check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link
 check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link
+check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link
 
 run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link

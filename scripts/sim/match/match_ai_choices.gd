@@ -39,12 +39,17 @@ func _gk_distribute(gk) -> void:
 	gk.action_t = 0.5
 	var style: Dictionary = e.style_of(gk.team)
 	var press: float = e.pressure_on(gk)
-	if style["possession"] > 0.58 and press < 0.9 and e.rng.randf() < 0.62:
-		var mate = e._best_short_outlet(gk.team, gk)
-		if mate != null:
-			e.pass_ball(gk, mate.pos + Vector2(e.attacking_dir(gk.team) * 2.0, 0.0), false, mate)
-			gk.state = "gk"
-			return
+	var possession: float = float(style["possession"])
+	var roll: bool = e.rng.randf() < 0.62
+	var mate = e._best_short_outlet(gk.team, gk) if possession > 0.58 and press < 0.9 \
+		and roll else null
+	if mate != null:
+		e.pass_ball(gk, mate.pos + Vector2(e.attacking_dir(gk.team) * 2.0, 0.0), false, mate)
+		gk.state = "gk"
+		e._audit_keeper_release(true, possession, press, roll, true)
+		return
+	e._audit_keeper_release(false, possession, press, roll, false)
+	gk.hand_since = -1.0
 	e.keeper_clear(gk, Vector2(e.L * 0.5 + e.attacking_dir(gk.team) * 10.0, 34.0 + e.rng.randf_range(-18.0, 18.0)))
 
 func decide(p) -> void:

@@ -1,9 +1,17 @@
 class_name TestScratch
 extends RefCounted
 
+const LIVE := "_live.txt"
+const STALE_SECONDS := 3600
+
+static var _claimed: Dictionary = {}
+
 
 static func dir(name: String) -> String:
-	return "user://%s_%d" % [name, OS.get_process_id()]
+	var folder := _claim(name)
+	DirAccess.make_dir_recursive_absolute(folder)
+	_touch(folder.path_join(LIVE))
+	return folder
 
 
 static func file(name: String) -> String:
@@ -16,4 +24,59 @@ static func file(name: String) -> String:
 static func clear(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	for name in DirAccess.get_files_at(folder):
+		if name == LIVE:
+			continue
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
+	_touch(folder.path_join(LIVE))
+
+
+static func release(folder: String) -> void:
+	_drop(folder)
+
+
+static func _claim(stem: String) -> String:
+	if not _claimed.has(stem):
+		_claimed[stem] = true
+		_sweep()
+	return "user://%s_%d" % [stem, OS.get_process_id()]
+
+
+static func _sweep() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	for name in DirAccess.get_directories_at("user://"):
+		_reap("user://" + name, now)
+
+
+static func _reap(path: String, now: int) -> void:
+	var entry := path.get_file()
+	var cut := entry.rfind("_")
+	if cut <= 0 or not entry.substr(cut + 1).is_valid_int():
+		return
+	if int(entry.substr(cut + 1)) == OS.get_process_id():
+		return
+	if not _stale(path, now):
+		return
+	_drop(path)
+
+
+static func _stale(path: String, now: int) -> bool:
+	var stamp := FileAccess.get_file_as_string(path.path_join(LIVE)).strip_edges()
+	if stamp.is_valid_int():
+		return now - int(stamp) >= STALE_SECONDS
+	var seen := FileAccess.get_modified_time(path)
+	return seen <= 0 or now - seen >= STALE_SECONDS
+
+
+static func _drop(path: String) -> void:
+	for name in DirAccess.get_directories_at(path):
+		_drop(path.path_join(name))
+	for name in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path.path_join(name)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func _touch(path: String) -> void:
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	if out != null:
+		out.store_string(str(int(Time.get_unix_time_from_system())))
+		out.close()

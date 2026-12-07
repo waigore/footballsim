@@ -12,6 +12,7 @@ const ITERATIONS := 30
 
 var opened: Array = []
 var pristine_ready := false
+var keeping := ""
 
 
 func before_all() -> void:
@@ -48,11 +49,22 @@ func _clean() -> void:
 
 
 func _fresh(name: String) -> LeagueSeason:
+	if name == keeping and LeagueSeason.active != null:
+		return LeagueSeason.active
 	assert_true(pristine_ready, "the availability pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
+
+
+func before_each() -> void:
+	keeping = ""
+
+
+func _keep(name: String) -> LeagueSeason:
+	keeping = name
+	return _fresh(name)
 
 
 func _club() -> String:
@@ -131,7 +143,7 @@ func test_a_suspension_is_scoped_to_its_competition() -> void:
 
 
 func test_an_injury_applies_in_every_competition() -> void:
-	var season := _fresh("injury_scope")
+	var season := _keep("injury_scope")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -223,7 +235,7 @@ func _other_club() -> String:
 
 
 func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
-	var season := _fresh("boundary")
+	var season := _keep("boundary")
 	var club := _club()
 	var banned := _bench_player(club)
 	var hurt := _bench_player(club, "ST")
@@ -277,7 +289,7 @@ func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -
 
 
 func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
-	var season := _fresh("boundary_carry")
+	var season := _keep("boundary_carry")
 	var club := _club()
 	var carried := _bench_player(club)
 	var stale := _bench_player(club, "ST")
@@ -321,7 +333,7 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 
 
 func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() -> void:
-	var season := _fresh("boundary_owner")
+	var season := _keep("boundary_owner")
 	LeagueSeason.active = null
 	assert_eq(AvailabilityBoundarySnapshot.carried_breaches(), [],
 		"a carried boundary read without a live season")
@@ -339,7 +351,7 @@ func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() ->
 
 func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot() -> void:
 	AvailabilityBoundarySnapshot.snapshot_boundary_prior(null)
-	var season := _fresh("boundary_guards")
+	var season := _keep("boundary_guards")
 	var club := _club()
 	var hurt := _bench_player(club)
 	assert_true(hurt != "", "the squad has no bench player")
@@ -513,7 +525,7 @@ func _uefa_entry() -> Array:
 
 
 func test_a_relegated_ban_rescopes_to_the_new_league() -> void:
-	var season := _fresh("rescope_relegated")
+	var season := _keep("rescope_relegated")
 	var club := _foreign_club("CH")
 	var player := _bench_player(club)
 	assert_true(club != "" and player != "", "the save has no Championship club or bench player")
@@ -543,6 +555,7 @@ func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
 	var player := _bench_player(club)
 	var abroad := _foreign_club("LL")
 	assert_true(player != "" and abroad != "", "the save needs a bench player and a La Liga club")
+	PLDatabase.execute("SAVEPOINT redo;")
 	SeasonAvailability.suspend(player, club, 2, "red", "2026-08-15", "PL")
 	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [abroad, player])
 	assert_gte(BanScope.rehome_player(player, abroad), 1, "the red ban was not re-homed")
@@ -553,10 +566,13 @@ func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
 	assert_eq(int(row.get("matches_left", 0)), 2, "the cross-association move reset the count")
 	assert_true(SeasonAvailability.unavailable(abroad, "LL").has(player),
 		"La Liga does not enforce the moved ban")
+	PLDatabase.execute("ROLLBACK TO redo;")
+	PLDatabase.execute("RELEASE redo;")
+	PLRepository.shared().invalidate()
 
 
 func test_an_accumulation_ban_sold_abroad_voids() -> void:
-	var season := _fresh("rescope_abroad_yellow")
+	var season := _keep("rescope_abroad_yellow")
 	var club := _club()
 	var player := _bench_player(club)
 	var abroad := _foreign_club("LL")
@@ -571,7 +587,7 @@ func test_an_accumulation_ban_sold_abroad_voids() -> void:
 
 
 func test_a_uefa_ban_lapses_when_the_club_does_not_qualify() -> void:
-	var season := _fresh("rescope_uefa_lapse")
+	var season := _keep("rescope_uefa_lapse")
 	var entry := _uefa_entry()
 	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
 	var club := str(entry[0])
@@ -592,7 +608,7 @@ func test_a_uefa_ban_lapses_when_the_club_does_not_qualify() -> void:
 
 
 func test_a_uefa_ban_follows_the_club_into_another_european_pool() -> void:
-	var season := _fresh("rescope_uefa_pool")
+	var season := _keep("rescope_uefa_pool")
 	var entry := _uefa_entry()
 	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
 	var club := str(entry[0])
@@ -872,7 +888,7 @@ func test_the_scope_classifies_each_kind_of_competition() -> void:
 
 
 func test_the_scope_names_a_clubs_league_and_country() -> void:
-	var season := _fresh("scope_club")
+	var season := _keep("scope_club")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	assert_eq(BanScope.club_league(""), "", "an empty club names a league")
@@ -883,7 +899,7 @@ func test_the_scope_names_a_clubs_league_and_country() -> void:
 
 
 func test_the_scope_reads_entry_fixtures_and_dates() -> void:
-	var season := _fresh("scope_entries")
+	var season := _keep("scope_entries")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	assert_false(BanScope.entered("", league), "an empty club entered a competition")
@@ -917,7 +933,7 @@ func test_the_scope_availability_guard_fails_closed() -> void:
 
 
 func test_a_ban_into_a_family_with_an_existing_row_keeps_the_longer_count() -> void:
-	var season := _fresh("merge_family")
+	var season := _keep("merge_family")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -935,7 +951,7 @@ func test_a_ban_into_a_family_with_an_existing_row_keeps_the_longer_count() -> v
 
 
 func test_a_cup_ban_rescopes_to_the_countrys_cup() -> void:
-	var season := _fresh("cup_rescope")
+	var season := _keep("cup_rescope")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -977,7 +993,7 @@ func test_a_league_ban_below_its_league_lapses_at_the_boundary() -> void:
 
 
 func test_rescoping_a_served_row_is_a_no_op() -> void:
-	var season := _fresh("noop")
+	var season := _keep("noop")
 	var club := _club()
 	var player := _bench_player(club)
 	BanScope._move("NOPE", "PL", "CH")
@@ -1219,7 +1235,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 
 
 func test_the_same_seed_draws_the_same_masks() -> void:
-	var season := _fresh("fuzz_seed")
+	var season := _keep("fuzz_seed")
 	var club := _club()
 	var roster := _roster(club)
 	var first := RandomNumberGenerator.new()
@@ -1237,7 +1253,7 @@ func test_the_same_seed_draws_the_same_masks() -> void:
 
 
 func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_constant() -> void:
-	var season := _fresh("fuzz_lengths")
+	var season := _keep("fuzz_lengths")
 	var leagues: Array = []
 	for row in PLDatabase.rows(
 			"SELECT competition_id FROM league_rules ORDER BY competition_id;"):
@@ -1272,6 +1288,7 @@ func test_a_seeded_move_rescopes_and_lapses_without_losing_a_match() -> void:
 		.get("id", ""))
 	assert_true(abroad != "", "the save carries no La Liga club")
 	var count := mini(roster.size(), 6)
+	PLDatabase.execute("SAVEPOINT rehome;")
 	for i in range(count):
 		_insert_absence(str(roster[i]), league, club, "suspension", "red", 0, 2)
 	var moved_player := str(roster[0])
@@ -1291,3 +1308,7 @@ func test_a_seeded_move_rescopes_and_lapses_without_losing_a_match() -> void:
 	var report := AvailabilityConstraints.scan("rehome")
 	assert_true(bool(report.get("ok", false)),
 		"the rehome scan reported %s" % JSON.stringify(report.get("breaches")))
+	PLDatabase.execute("ROLLBACK TO rehome;")
+	PLDatabase.execute("RELEASE rehome;")
+	PLRepository.shared().invalidate()
+	season.save.reload()

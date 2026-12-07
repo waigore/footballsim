@@ -18,17 +18,19 @@ A `db_version` bump replaces the cache and clears in-sim stats.
 
 ## Competitions
 
-Thirteen leagues: England's five tiers (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's
-`LL`/`LL2`, Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the Netherlands' `ER`/`ED` —
-272 league clubs, 444 with cup stubs. Club ids country-stable (`ENG-MUN1`),
-player ids UUIDs. Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
-[DR-20261128-33](https://github.com/waigore/footballsim/wiki/dr-20261128-33) /
-[DR-20261203-08](https://github.com/waigore/footballsim/wiki/dr-20261203-08).
+Twenty-one leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
+(`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
+Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Brazil's `BSA`/`BSB`, Argentina's
+`APD`/`APN` — 438 European league clubs and the Brazilian and Argentine pairs.
+Club ids country-stable (`ENG-MUN1`), player ids UUIDs. Wiki:
+[DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
+[DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Eleven cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
-`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`; wiki
-[Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Their pools need 172 **stub** clubs (colours, tier band, synthetic squad).
+Seventeen cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
+`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `CDB`, `SCB`, `CAR`,
+`SCA`; wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
+Their pools need **stub** clubs (identity + band); the Copa's tier-3/4 stubs
+gave way to real `LL2`/`LL3`/`LL4` clubs in round 1.
 
 ## Tool
 
@@ -47,9 +49,9 @@ python tools/pl_snapshot.py verify
   survive a refresh.
 - `fetch` rewrites table, fixtures, identity and season figures; `systems` infers
   each manager's shape; `cups` adds the catalogue, stubs and pools.
-- `ratings` remaps `data/fc_sheet.csv`, synthesizes the rest, derives every card.
-- `build` writes the seed; `verify` checks counts, ids, eleven starters per club,
-  cup pools, every card, the catalogue and the versions.
+- `ratings` remaps `data/fc_sheet.csv` and derives every card.
+- `build` writes the seed; `verify` checks counts, ids, starters, cup pools,
+  cards, the catalogue and versions.
 
 ## Manager systems
 
@@ -58,10 +60,10 @@ Top-flight (`PL`, `LL`, `BL`, `SA`) rows carry `preferred_formation` and
 `rosters[].formation` (cached), takes the mode as preferred and a ≥20% runner-up
 over ≥5 samples as second, else the league label and `4-2-3-1`.
 `FORMATION_OVERRIDES` keeps the authored identities, each with a reason. Lower
-leagues draw a stable system from the club id; a manager never churns.
+leagues draw a stable system from the club id.
 
-Refresh is an agent task:
-[`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md);
+Refresh is an agent task
+([`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md));
 source policy wiki
 [DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01).
 
@@ -90,6 +92,6 @@ The report audits λ for fixed pairings, then seasons.
 
 Reads go through `PLRepository`, keyed by stable ids; `TeamData` is the
 engine-facing facade, so the sim never talks SQL. Every card re-derives from its
-`subs` through `FCRatings`; the wiki
+`subs` through `FCRatings`; wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
-is the SoT. Watched match reads `subs` via locked blends; Poisson keeps faces.
+is the SoT.
