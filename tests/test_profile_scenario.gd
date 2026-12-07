@@ -40,3 +40,12 @@ func test_scratch_dirs_are_isolated_from_player_saves() -> void:
 func test_the_busy_threshold_fits_the_current_schedule() -> void:
 	assert_gte(ProfileScenario.BUSY_DUE, 40,
 		"the busy-continue day threshold is under the current 52-fixture peak")
+
+func test_hud_frame_seconds_sum_the_sample_ms() -> void:
+	var seconds := ProfileScenarioHud.frames_seconds([1000.0, 500.0, 500.0])
+	assert_almost_eq(seconds, 2.0, 0.001, "the hud helper did not sum frame ms into seconds")
+
+func test_runs_bind_the_host_for_dispatch() -> void:
+	var runner := ProfileScenario.new()
+	var bound := ProfileScenarioRuns.new(runner)
+	assert_eq(bound.host, runner, "the scenario runs helper lost its host")
