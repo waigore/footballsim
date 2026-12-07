@@ -1,7 +1,5 @@
 # Deferred
 
-Rules: [wiki](https://github.com/waigore/footballsim/wiki).
-
 ## Already live
 
 | Area | Locus |
@@ -21,7 +19,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Market AI; youth; god UX; sandbox; wars; arrears | DR-20261129-05..11; #450–#453, #473 |
 | Registration; permits; FFP sanctions | DR-20261128-41..30-04; 20261201-02 |
 | Constraint registry; amortisation; match-phase | DR-20261129-04 |
-| Watched knockout; shootout; added-time | 20261130-02, 20261201-07..10 |
+| Watched knockout; shootout | 20261130-02, 20261201-07..10 |
 | Offside; handball; seven-player floor; abandon; forfeit; last-man foul; own goals | 20261201-03..05, 11..12, 20261203-13 |
 | House yellow; per-league cut-offs | DR-20261129-12 |
 | Managerial jobs: market, exits, patience, dugout shapes | `scripts/sim/jobs/`; DR-20261203-06..07, 20261202-01 |
@@ -35,7 +33,7 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | Dead ball: taker, 9.15 m ring, one wait | DR-20261206-02 |
 | HUD passes row, foldable line | DR-20261206-06 |
 
-## Remaining gaps (impact order)
+## Gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
@@ -45,12 +43,13 @@ Rules: [wiki](https://github.com/waigore/footballsim/wiki).
 | 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
 | 5 | C-LINEUP-09 50% bottom rate, whole-family-out | 10% cap + 10-pt margin live; unfiled |
 
-Footnotes: `ux/cups` still marks draw reveal `Ahead`
-(`league_cup_draw_sheet.gd`). France keeps house tiebreak and yellow table.
+Blocked: `C-MOVE-05..10` bands wait on the hills evaluator.
+Footnotes: `ux/cups` marks draw reveal `Ahead` (`league_cup_draw_sheet.gd`);
+France keeps house tiebreak and yellow table.
 
 ## Next pick
 
-**Native match hot loop** (DR-20261123-02).
+**Native match hot loop**.
 
 ## Out of scope
 
@@ -58,6 +57,6 @@ Footnotes: `ux/cups` still marks draw reveal `Ahead`
 - Training, live data, seed refresh, development, amateur drops: Season Out.
 - Licensed data past eight nations; Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
-- Cup replays, deep qualifying, away goals, geography: Cups Out.
+- Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; match HUD: Out.
 - Serious foul play, violent conduct: Fouls Out.
