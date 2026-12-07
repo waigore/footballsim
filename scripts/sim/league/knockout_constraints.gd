@@ -60,7 +60,7 @@ static func _deciding(row: Dictionary, rule: Dictionary) -> bool:
 
 
 static func _aggregate(cid: String, stage: String, tie_index: int) -> Vector2i:
-	var tie := LeagueCupTie.one(cid, stage, tie_index)
+	var tie := LeagueTieStore.one(cid, stage, tie_index)
 	if tie.is_empty():
 		return Vector2i.ZERO
 	var home := str(tie.get("home_club_id", ""))
@@ -68,7 +68,7 @@ static func _aggregate(cid: String, stage: String, tie_index: int) -> Vector2i:
 	for row in PLDatabase.rows(
 			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
 			+ "AND status = 'played' ORDER BY id;", [cid, stage]):
-		if LeagueCupTie.tie_index_of(str(row.get("id", ""))) != tie_index:
+		if LeagueTieStore.tie_index_of(str(row.get("id", ""))) != tie_index:
 			continue
 		if str(row.get("home_club_id", "")) == home:
 			goals[0] = int(goals[0]) + int(row.get("home_goals", 0))
@@ -85,12 +85,12 @@ static func _aggregate_owned() -> Array:
 	for row in _knockout_rows():
 		var cid := str(row.get("competition_id", ""))
 		var stage := str(row.get("stage", ""))
-		var tie_index := LeagueCupTie.tie_index_of(str(row.get("id", "")))
+		var tie_index := LeagueTieStore.tie_index_of(str(row.get("id", "")))
 		var key := "%s|%s|%d" % [cid, stage, tie_index]
 		if seen.has(key):
 			continue
 		seen[key] = true
-		var tie := LeagueCupTie.one(cid, stage, tie_index)
+		var tie := LeagueTieStore.one(cid, stage, tie_index)
 		if tie.is_empty():
 			continue
 		var agg := _aggregate(cid, stage, tie_index)
@@ -134,8 +134,8 @@ static func _level_before(row: Dictionary, cid: String, stage: String,
 		rule: Dictionary) -> bool:
 	if not _deciding(row, rule):
 		return false
-	var tie_index := LeagueCupTie.tie_index_of(str(row.get("id", "")))
-	var tie := LeagueCupTie.one(cid, stage, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(row.get("id", "")))
+	var tie := LeagueTieStore.one(cid, stage, tie_index)
 	if tie.is_empty():
 		return true
 	var home := str(tie.get("home_club_id", ""))
@@ -143,7 +143,7 @@ static func _level_before(row: Dictionary, cid: String, stage: String,
 	for leg in PLDatabase.rows(
 			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? "
 			+ "AND status = 'played' ORDER BY id;", [cid, stage]):
-		if LeagueCupTie.tie_index_of(str(leg.get("id", ""))) != tie_index:
+		if LeagueTieStore.tie_index_of(str(leg.get("id", ""))) != tie_index:
 			continue
 		if str(leg.get("home_club_id", "")) == home:
 			before[0] = int(before[0]) + int(leg.get("home_goals", 0))
@@ -162,8 +162,8 @@ static func _readings_agree() -> Array:
 		var rule := _round(cid, stage)
 		if rule.is_empty() or not _deciding(row, rule):
 			continue
-		var tie_index := LeagueCupTie.tie_index_of(str(row.get("id", "")))
-		var tie := LeagueCupTie.one(cid, stage, tie_index)
+		var tie_index := LeagueTieStore.tie_index_of(str(row.get("id", "")))
+		var tie := LeagueTieStore.one(cid, stage, tie_index)
 		if tie.is_empty():
 			continue
 		var pens_home := int(row.get("pens_home", -1))

@@ -17,7 +17,7 @@ static func cup_round(competition_id: String, round_id: String, date: String) ->
 	var pot := MarketPrize.cup_round_pot(competition_id, shape, index, rounds.size())
 	var posted := _pay_each(clubs, pot, MarketPrize.tag(competition_id, round_id), date)
 	if index >= rounds.size() - 1:
-		var winner := LeagueCupTie.winner_of(competition_id, round_id)
+		var winner := LeagueTieStore.winner_of(competition_id, round_id)
 		if winner != "" and MarketPrize.pay(winner, date,
 				MarketPrize.cup_champion(competition_id, shape),
 				MarketPrize.tag(competition_id, "champion"), MarketPrize.season_index()):

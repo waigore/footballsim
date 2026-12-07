@@ -84,7 +84,7 @@ func test_a_watched_pens_only_final_records_the_engine_result() -> void:
 	engine.phase = "full_time"
 	season.record_engine(engine)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
-	var tie := LeagueCupTie.one("CS", "F", 0)
+	var tie := LeagueTieStore.one("CS", "F", 0)
 	assert_eq(int(fixture.get("pens_home", -1)), 4, "the fixture lost the watched kicks")
 	assert_eq(int(fixture.get("pens_away", -1)), 3, "the fixture lost the watched kicks")
 	assert_eq(int(fixture.get("extra_time", 1)), 0, "a pens-only round recorded extra time")
@@ -181,8 +181,8 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 		+ "AND leg = 2 AND status <> 'played' ORDER BY id LIMIT 1;")
 	assert_false(fx.is_empty(), "the Champions League first qualifying return leg is missing")
 	var stage := str(fx.get("stage", ""))
-	var tie_index := LeagueCupTie.tie_index_of(str(fx["id"]))
-	var tie_row := LeagueCupTie.one("UCL", stage, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(fx["id"]))
+	var tie_row := LeagueTieStore.one("UCL", stage, tie_index)
 	assert_false(tie_row.is_empty(), "the UEFA qualifying tie is missing")
 	var tie_home := str(tie_row.get("home_club_id", ""))
 	var tie_away := str(tie_row.get("away_club_id", ""))
@@ -208,7 +208,7 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 	engine.phase = "full_time"
 	season.record_engine(engine)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
-	var tie := LeagueCupTie.one("UCL", stage, tie_index)
+	var tie := LeagueTieStore.one("UCL", stage, tie_index)
 	assert_eq(int(fixture.get("pens_home", -1)), 5, "the UEFA fixture lost the watched kicks")
 	assert_eq(int(fixture.get("pens_away", -1)), 4, "the UEFA fixture lost the watched kicks")
 	assert_eq(int(fixture.get("extra_time", 0)), 1, "the UEFA fixture lost the watched extra time")

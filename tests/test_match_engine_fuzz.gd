@@ -665,9 +665,9 @@ func test_a_snapshot_keeps_the_rounds_decider() -> void:
 
 
 func test_an_unknown_tie_reads_as_level() -> void:
-	assert_true(LeagueCupTie.aggregate_level("", "R16", 0), "a blank competition was not level")
-	assert_true(LeagueCupTie.aggregate_level("UCL", "", 0), "a blank round was not level")
-	assert_true(LeagueCupTie.aggregate_level("UCL", "R16", -1), "a missing tie index was not level")
+	assert_true(LeagueTieStore.aggregate_level("", "R16", 0), "a blank competition was not level")
+	assert_true(LeagueTieStore.aggregate_level("UCL", "", 0), "a blank round was not level")
+	assert_true(LeagueTieStore.aggregate_level("UCL", "R16", -1), "a missing tie index was not level")
 
 func _eng(seed: int = 1) -> MatchEngine:
 	var e := MatchEngine.new(seed)

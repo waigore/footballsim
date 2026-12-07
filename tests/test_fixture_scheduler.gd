@@ -124,7 +124,7 @@ func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
 	var rule := LeagueCup.round_rule("EFLC", "R2")
 	assert_eq(str(rule.get("date", "")), original,
 		"the seed no longer dates the Carabao second round on the league game")
-	LeagueCupTie.install_round("EFLC", "R2", 2, [{"home": "ENG-FUL1", "away": "ENG-CHE1"}],
+	LeagueTieStore.install_round("EFLC", "R2", 2, [{"home": "ENG-FUL1", "away": "ENG-CHE1"}],
 		rule, "cup", season.save.season_index())
 	var tie := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'R2' LIMIT 1;")
