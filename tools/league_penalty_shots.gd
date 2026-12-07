@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #171: an AUTO report can show a penalty goal.
 ##
@@ -15,11 +15,8 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/league_penalty_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Penalty Evidence", "generated", "fixture_days", 2026)
@@ -57,15 +54,15 @@ func _initialize() -> void:
 			print("GOAL %s' %s penalty=%s" % [e["minute"], e.get("player_name", ""), e.get("penalty", 0)])
 	print("PENALTY fixture=%s goal_index=%d minute=%d scorer=%s" % [pen_fx, pen_index, pen_minute, pen_name])
 	league.screen.pages.show_report(pen_fx)
-	await _shot("issue-171-report-desktop")
+	await _shot("issue-171-report-desktop", 4)
 	league.screen.pages.show_roundup(reports)
-	await _shot("issue-171-roundup-desktop")
+	await _shot("issue-171-roundup-desktop", 4)
 	# Phone design space: scale the league layer so the compact sheet is chosen.
 	await _width(league, 913.0)
 	league.screen.pages.show_report(pen_fx)
-	await _shot("issue-171-report-phone")
+	await _shot("issue-171-report-phone", 4)
 	league.screen.pages.show_roundup(reports)
-	await _shot("issue-171-roundup-phone")
+	await _shot("issue-171-roundup-phone", 4)
 	# Play the generated clip of that penalty. The strike lands early in the
 	# vignette, so the shots bracket the spot kick.
 	await _width(league, 1280.0)
@@ -73,16 +70,16 @@ func _initialize() -> void:
 	league.screen.click("goal:%d" % pen_index)
 	await _frames(45)
 	_report_replay("setup")
-	await _shot("issue-171-clip-setup")
+	await _shot("issue-171-clip-setup", 4)
 	await _frames(150)
 	_report_replay("strike")
-	await _shot("issue-171-clip-strike")
+	await _shot("issue-171-clip-strike", 4)
 	await _frames(70)
 	_report_replay("net")
-	await _shot("issue-171-clip-net")
+	await _shot("issue-171-clip-net", 4)
 	await _frames(40)
 	_report_replay("goal")
-	await _shot("issue-171-clip-goal")
+	await _shot("issue-171-clip-goal", 4)
 	print("EXIT ok fixture=", pen_fx, " index=", pen_index)
 	quit()
 
@@ -99,21 +96,3 @@ func _report_replay(label: String) -> void:
 	print("REPLAY %s active=%s paused=%s menus=%s speed=%.2f t=%.2f len=%.2f" % [label,
 		str(rp != null), str(scene.paused), str(scene.menus.active()), float(scene.speed),
 		float(rp.t) if rp != null else -1.0, float(rp.length) if rp != null else -1.0])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

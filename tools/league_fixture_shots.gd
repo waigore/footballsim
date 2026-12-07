@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #167: fixture names, under-team events with icons,
 ## and the league BACK stack.
@@ -15,11 +15,8 @@ extends SceneTree
 
 const PREFIX := "issue-167"
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("%s Evidence" % PREFIX, "generated", "fixture_days", 167)
@@ -59,10 +56,10 @@ func _initialize() -> void:
 	season.record.report.save_result(str(extra["id"]), int(extra["home_goals"]),
 		int(extra["away_goals"]) + 1, home_id, away_id, null)
 	league.show_season(season)
-	await _shot("hub")
+	await _shot_named("hub", func(img: Image) -> String: return "%s-%s" % [PREFIX, "hub"] + ("-phone" if img.get_width() < 1100 else ""), 3)
 	screen_pose(league)
 	league.screen.click("calendar")
-	await _shot("calendar")
+	await _shot_named("calendar", func(img: Image) -> String: return "%s-%s" % [PREFIX, "calendar"] + ("-phone" if img.get_width() < 1100 else ""), 3)
 	screen_pose(league)
 	var first := ""
 	for item in league.screen.buttons:
@@ -72,16 +69,16 @@ func _initialize() -> void:
 	if first == "":
 		first = str(extra["id"])
 	league.screen.pages.show_report(first)
-	await _shot("report")
+	await _shot_named("report", func(img: Image) -> String: return "%s-%s" % [PREFIX, "report"] + ("-phone" if img.get_width() < 1100 else ""), 3)
 	screen_pose(league)
 	league.screen.pages.show_roundup(_reports(season, day))
-	await _shot("roundup")
+	await _shot_named("roundup", func(img: Image) -> String: return "%s-%s" % [PREFIX, "roundup"] + ("-phone" if img.get_width() < 1100 else ""), 3)
 	screen_pose(league)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	await _frames(2)
 	league.screen.click("table")
-	await _shot("table")
+	await _shot_named("table", func(img: Image) -> String: return "%s-%s" % [PREFIX, "table"] + ("-phone" if img.get_width() < 1100 else ""), 3)
 	screen_pose(league)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
@@ -122,24 +119,3 @@ func screen_pose(league: LeagueHost) -> void:
 			continue
 		back = "disabled" if bool(item.get("disabled", false)) else "enabled"
 	print("POSE mode=", league.screen.mode, " back=", back, " nav=", league.screen.nav.depth())
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	var file := "%s-%s" % [PREFIX, name]
-	if img.get_width() < 1100:
-		file += "-phone"
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % file))
-	print("SHOT ", file, " ", img.get_size())

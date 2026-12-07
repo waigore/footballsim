@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Measures the first-open cost of an AUTO report goal clip (#818).
 ##
@@ -31,7 +31,6 @@ var rows := 0
 var cold: Array = []
 var warm_rows: Array = []
 var cold_frames: Array = []
-
 
 func _initialize() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
@@ -66,7 +65,6 @@ func _initialize() -> void:
 	_verdict()
 	quit(0 if _mean(cold) <= BUDGET_MS else 1)
 
-
 func _phases() -> void:
 	var prepare: Array = []
 	var sim: Array = []
@@ -90,7 +88,6 @@ func _phases() -> void:
 	print("CLIP_COST phases n=%d prepare_ms=%.1f sim600_ms=%.1f store_ms=%.1f" % [
 		prepare.size(), _mean(prepare), _mean(sim), _mean(store)])
 
-
 func _stalls() -> void:
 	var parts: Array = []
 	for slice in SLICES:
@@ -112,7 +109,6 @@ func _stalls() -> void:
 			worst.append(top)
 		parts.append("tick=%d worst_ms=%.1f" % [int(slice), _mean(worst)])
 	print("CLIP_COST stalls %s" % " | ".join(parts))
-
 
 ## One pass over the report's door: `warm` is 0 for the cold rows and 1 for the
 ## cached ones. Every cold row is uncached first so each tap pays a real build.
@@ -166,7 +162,6 @@ func _tap(index: int) -> Dictionary:
 		return {}
 	return {"ms": float(Time.get_ticks_usec() - started) / 1000.0, "frames": frames, "worst": worst}
 
-
 func _close() -> void:
 	if game.replay != null:
 		game.replay.finish(false)
@@ -174,13 +169,11 @@ func _close() -> void:
 	game.menus.league.watch.on_goal_clip_done()
 	await _frames(4)
 
-
 func _uncache(index := -1) -> void:
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = NULL WHERE fixture_id = ?"
 		+ (" AND goal_index = ?;" if index >= 0 else ";"),
 		[fixture, index] if index >= 0 else [fixture])
-
 
 func _verdict() -> void:
 	print(("CLIP_COST SUMMARY cold_n=%d cold_mean_ms=%.1f cold_worst_ms=%.1f frames=%s "
@@ -188,7 +181,6 @@ func _verdict() -> void:
 			cold.size(), _mean(cold), _worst(cold), str(cold_frames), warm_rows.size(),
 			_mean(warm_rows), _worst(warm_rows), BUDGET_MS])
 	print("CLIP_COST VERDICT %s" % ("within budget" if _mean(cold) <= BUDGET_MS else "OVER budget"))
-
 
 func _mean(values: Array) -> float:
 	if values.is_empty():
@@ -198,18 +190,11 @@ func _mean(values: Array) -> float:
 		sum += float(v)
 	return sum / float(values.size())
 
-
 func _worst(values: Array) -> float:
 	var top := 0.0
 	for v in values:
 		top = maxf(top, float(v))
 	return top
-
-
-func _frames(n: int) -> void:
-	for i in range(n):
-		await process_frame
-
 
 func _fail(why: String) -> void:
 	print("CLIP_COST EXIT %s" % why)

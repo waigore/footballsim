@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #775: FFP sanctions spell-out. Boots the real game,
 ## builds a generated season, forces a club into breach and settles its points,
@@ -9,15 +9,11 @@ extends SceneTree
 
 const SEED := 7751
 
-var scene = null
-
-
 func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1600, 900)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("FFP Sanction Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -51,7 +47,6 @@ func _initialize() -> void:
 	LeagueSaveCatalog.remove(slug)
 	quit()
 
-
 func _scroll_to(section: String, offset: float) -> void:
 	var screen = scene.wiki_host.screen
 	if screen == null or screen.body == null:
@@ -63,23 +58,3 @@ func _scroll_to(section: String, offset: float) -> void:
 		var rect: Rect2 = row.get("rect", Rect2())
 		screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
 		break
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var tex := root.get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img := tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the club page's registration block (#448): the SQUAD
 ## list's LIST flag, the REGISTRATION slots/homegrown block and an ineligible
@@ -11,12 +11,10 @@ extends SceneTree
 
 const SEED := 4481
 
-var scene = null
 var design := Vector2i(1600, 900)
 var scale := 1
 var touch := false
 var tag := "desktop"
-
 
 func _initialize() -> void:
 	_parse_args()
@@ -24,8 +22,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("Registration Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -54,7 +51,6 @@ func _initialize() -> void:
 	LeagueSaveCatalog.remove(slug)
 	quit()
 
-
 func _inject_ineligible(club_id: String) -> void:
 	var weak := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' "
@@ -69,7 +65,6 @@ func _inject_ineligible(club_id: String) -> void:
 		LeagueSave.current.season_index(), "2026-08-20")
 	PLRepository.shared().invalidate()
 
-
 func _parse_args() -> void:
 	for raw: String in OS.get_cmdline_user_args():
 		if raw.begins_with("--design="):
@@ -79,17 +74,6 @@ func _parse_args() -> void:
 			scale = int(raw.substr(8))
 		elif raw == "--touch=1":
 			touch = true
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var img := root.get_texture().get_image()
-	if img == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
 
 func _scroll_to(section: String, offset: float) -> void:
 	var screen = scene.wiki_host.screen
@@ -101,8 +85,3 @@ func _scroll_to(section: String, offset: float) -> void:
 		var rect: Rect2 = row.get("rect", Rect2())
 		screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
 		break
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

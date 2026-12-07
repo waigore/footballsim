@@ -1,15 +1,9 @@
-extends SceneTree
-
+extends "res://tools/shots/harness.gd"
 
 const SEED := 4591
-const SHOTS := "res://shots"
-
-var scene = null
-
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Cup Evidence", "generated", "fixture_days", SEED, ["PL"],
@@ -20,37 +14,37 @@ func _initialize() -> void:
 		return
 	league.show_season(season)
 	var screen: LeagueScreen = league.screen
-	await _shot("cup_wizard", _wizard_pose.bind(league))
+	await _shot_pose("cup_wizard", _wizard_pose.bind(league), 5)
 	league.show_season(season)
 	screen.click("panel")
 	screen.panel.settle()
-	await _shot("cup_panel", _plain.bind(screen))
+	await _shot_pose("cup_panel", _plain.bind(screen), 5)
 	screen.click("nav:cups")
-	await _shot("cup_hub", _plain.bind(screen))
+	await _shot_pose("cup_hub", _plain.bind(screen), 5)
 	screen.click("cup:FAC")
-	await _shot("cup_rounds", _plain.bind(screen))
+	await _shot_pose("cup_rounds", _plain.bind(screen), 5)
 	screen.click("cupbracket:FAC:R1")
-	await _shot("cup_bracket", _plain.bind(screen))
+	await _shot_pose("cup_bracket", _plain.bind(screen), 5)
 	screen.click("cupround:FAC:QF")
-	await _shot("cup_bracket_qf", _plain.bind(screen))
+	await _shot_pose("cup_bracket_qf", _plain.bind(screen), 5)
 	screen.click("back")
 	LeagueBusy.tick(screen)
 	screen.click("cupdraw:FAC:R1")
 	await _frames(30)
-	await _shot("cup_draw", _plain.bind(screen))
+	await _shot_pose("cup_draw", _plain.bind(screen), 5)
 	screen.click("skiptodraw")
-	await _shot("cup_draw_settled", _plain.bind(screen))
+	await _shot_pose("cup_draw_settled", _plain.bind(screen), 5)
 	screen.click("back")
 	LeagueBusy.tick(screen)
-	await _shot("cup_revealed", _plain.bind(screen))
+	await _shot_pose("cup_revealed", _plain.bind(screen), 5)
 	_play_round(screen, "FAC", "R1")
 	screen.pages.open_season(season)
 	screen.click("panel")
 	screen.panel.settle()
 	screen.click("nav:cups")
-	await _shot("cup_hub_settled", _plain.bind(screen))
+	await _shot_pose("cup_hub_settled", _plain.bind(screen), 5)
 	screen.click("calendar")
-	await _shot("cup_calendar", _calendar.bind(screen))
+	await _shot_pose("cup_calendar", _calendar.bind(screen), 5)
 	screen.click("back")
 	LeagueBusy.tick(screen)
 	var guard := 0
@@ -58,12 +52,11 @@ func _initialize() -> void:
 		season.advance()
 		guard += 1
 	league.show_season(season)
-	await _shot("cup_podium", _plain.bind(screen))
+	await _shot_pose("cup_podium", _plain.bind(screen), 5)
 	_encyclopedia()
-	await _shot("cup_encyclopedia", _enc.bind())
+	await _shot_pose("cup_encyclopedia", _enc.bind(), 5)
 	print("EXIT done")
 	quit()
-
 
 func _play_round(screen: LeagueScreen, competition_id: String, round_id: String) -> void:
 	for row in PLDatabase.rows(
@@ -73,15 +66,12 @@ func _play_round(screen: LeagueScreen, competition_id: String, round_id: String)
 	LeagueSeason.active.record.standings.recompute()
 	screen.refresh()
 
-
 func _encyclopedia() -> void:
 	scene.wiki_host.open_page_over_league(WikiModel.CUP, "FAC")
-
 
 func _wizard_pose(league: LeagueHost) -> void:
 	scene.menus.open_menu()
 	league.open_wizard()
-
 
 func _calendar(screen: LeagueScreen) -> void:
 	var day := ""
@@ -95,31 +85,8 @@ func _calendar(screen: LeagueScreen) -> void:
 		LeagueCalendar.pick(screen, day)
 	screen.refresh()
 
-
 func _plain(_screen: LeagueScreen) -> void:
 	pass
 
-
 func _enc() -> void:
 	pass
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String, pose: Callable) -> void:
-	pose.call()
-	await _frames(5)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOTS))
-	img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [SHOTS, name]))
-	print("SHOT ", name, " ", img.get_size())

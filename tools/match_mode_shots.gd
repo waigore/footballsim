@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for issue #164 (sub-issues #165/#166): the third match view.
 ##
@@ -16,11 +16,8 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/match_mode_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	scene.hud_layer.visible = true
@@ -42,13 +39,13 @@ func _initialize() -> void:
 	scene.view.set_mode("highlights")
 	scene.fast_mode = true
 	scene.hud.queue_redraw()
-	await _shot("issue164_highlights_simming")
+	await _shot("issue164_highlights_simming", 6)
 	_print_state("highlights simming")
 	# Goals only simming: the chip waits on the next goal.
 	scene.view.set_mode("goals")
 	scene.fast_mode = true
 	scene.hud.queue_redraw()
-	await _shot("issue164_goals_simming")
+	await _shot("issue164_goals_simming", 6)
 	_print_state("goals only simming")
 	# Goals only live: a goal replay is open, so the status line reads LIVE.
 	scene.in_highlight = true
@@ -56,14 +53,14 @@ func _initialize() -> void:
 	scene.highlight_until = scene.engine.clock + 12.0
 	scene.replay_banner = 2.2
 	scene.hud.queue_redraw()
-	await _shot("issue164_goals_live")
+	await _shot("issue164_goals_live", 6)
 	_print_state("goals only live")
 	# Full match: the player's speed runs the match.
 	scene.view.set_mode("full")
 	scene.speed = 2.0
 	scene.replay_banner = 0.0
 	scene.hud.queue_redraw()
-	await _shot("issue164_full_match")
+	await _shot("issue164_full_match", 6)
 	_print_state("full match 2x")
 	# The Settings sheet: each segment chosen in turn.
 	scene.hud.set_hud_visible(true)
@@ -85,10 +82,10 @@ func _initialize() -> void:
 	scene.view.set_mode("goals")
 	scene.fast_mode = true
 	scene.hud.queue_redraw()
-	await _shot("issue164_phone_goals_simming")
+	await _shot("issue164_phone_goals_simming", 6)
 	_print_state("phone goals simming")
 	scene.menus.open_settings()
-	await _shot("issue164_phone_settings")
+	await _shot("issue164_phone_settings", 6)
 	_print_settings("phone goals")
 	scene.menus.close()
 	# A portrait design space: the card is narrower than the inline threshold, so
@@ -98,7 +95,7 @@ func _initialize() -> void:
 	scene.dev.ui_scale = 3.2
 	scene._sync_overlay_scale()
 	scene.menus.open_settings()
-	await _shot("issue164_portrait_settings")
+	await _shot("issue164_portrait_settings", 6)
 	_print_settings("portrait goals")
 	scene.menus.close()
 	# Leave the developer's own prefs as they were: the captures must not decide
@@ -127,24 +124,3 @@ func _print_settings(label: String) -> void:
 		segs.append(sheet.rect_for("mode:" + mode))
 	print("%s: settings card=%s mode=%s segs=%s" % [label, sheet.rect_for("card"),
 		scene.menus.shell.match_mode, segs])
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	# Force the draw stage before reading back: a queued redraw that has not
-	# reached it saves the previous pose, and an occluded window may not draw.
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

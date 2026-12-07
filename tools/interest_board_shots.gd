@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the Teams of Interest sheet as a Control tree (#514).
 ##
@@ -13,12 +13,10 @@ const SEED := 2030
 const CLUB := "ENG-MUN1"
 const QUERY := "man"
 
-var scene = null
 var league: LeagueHost = null
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	league = scene.menus.league
 	var season := LeagueSeason.create("Interest Board", "generated", "fixture_days", SEED)
@@ -31,21 +29,21 @@ func _initialize() -> void:
 	league.show_season(season)
 	season.set_interest(CLUB, true)
 	league.screen.refresh()
-	await _shot("ui514_interest_hub")
+	await _shot("ui514_interest_hub", 4)
 	LeaguePanelDoors.nav(league.screen, "interest")
 	league.screen.state.interest_query = QUERY
 	league.screen.refresh()
-	await _shot("ui514_interest_desk")
+	await _shot("ui514_interest_desk", 4)
 	_print_strip("desk")
 	league.screen.focus.take(LeagueFieldFocus.INTEREST,
 		LeagueFieldFocus.field_rect(league.screen, LeagueFieldFocus.INTEREST),
 		QUERY, float(league.screen.ui_scale))
 	league.screen.refresh()
-	await _shot("ui514_interest_desk_focus")
+	await _shot("ui514_interest_desk_focus", 4)
 	league.screen.focus.blur()
 	league.screen.refresh()
 	await _phone()
-	await _shot("ui514_interest_phone")
+	await _shot("ui514_interest_phone", 4)
 	_print_strip("phone")
 	await _desktop()
 	print("EXIT season=", season.save.slug, " interests=", season.record.interest.interests())
@@ -76,21 +74,3 @@ func _print_strip(label: String) -> void:
 		" size=", strip.size, " results=", shown,
 		" clubs=", strip._clubs.size(), " removes=", strip._removes.size(),
 		" field=", strip._field.get_rect(), " caret=", strip._caret.visible)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

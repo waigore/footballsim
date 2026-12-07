@@ -2145,6 +2145,33 @@ domain = "live_attrs"
 match = "scripts/sim/match_engine/attr_live_constraints.gd*"
 domain = "live_attrs"
 
+# Babysit #1319: CREATE SEASON header door — peel wizard/start sheet hosts onto
+# start_ui ahead of season_clock / south_america / search expanders so tier-1
+# stays inside the five-minute wall.
+[[rules]]
+match = "scripts/ui/league_extra.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_screen.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_screen_pages.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_start_sheet.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_view.gd*"
+domain = "start_ui"
+
+[[rules]]
+match = "scripts/ui/league_wizard_nations.gd*"
+domain = "start_ui"
+
 # Babysit #1168: first-match peels so advance-to-date stays on the clock set
 # ahead of south_america / league_surface / market_ui / jobs_bridge catch-alls.
 [[rules]]

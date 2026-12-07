@@ -42,6 +42,19 @@ jobs:
       - name: Ban leftover issue/probe/proto-test scripts under tools/
         run: python tools/lint_tools_hygiene.py
 
+      - name: Prove the duplicate-script gate
+        run: python tools/lint_dupes.py --self-test
+
+      - name: Ban duplicate scripts and tripled tool helpers (PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint_dupes.py --base "origin/${{ github.base_ref }}"
+
+      - name: Ban duplicate scripts and tripled tool helpers (tree)
+        if: github.event_name != 'pull_request'
+        run: python tools/lint_dupes.py --all
+
       - name: Prove the shard coverage merge is path-aware
         run: python tools/merge_coverage_shards.py --self-test
 
@@ -144,6 +157,12 @@ jobs:
 
       - name: Prove the parallel constraints runner
         run: python tools/run_constraints_lint.py --self-test
+
+      - name: Prove the constraint shim generator
+        run: python tools/constraints/make_shims.py --self-test
+
+      - name: Generated constraint shims are current
+        run: python tools/constraints/make_shims.py --check
 
       - name: Run all domain constraint lints in parallel
         run: python tools/run_constraints_lint.py

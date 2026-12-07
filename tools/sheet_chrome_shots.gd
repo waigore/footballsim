@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the product-wide sheet chrome (#163): BACK top-left on
 ## every sheet, CONTINUE / KICK OFF top-right, the table's two readings in its
@@ -13,29 +13,27 @@ extends SceneTree
 
 const SEED := 1630
 
-var scene = null
 var league: LeagueHost = null
 
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	league = scene.menus.league
 	# Settings and the fixture picker are menu-side sheets: shoot them cold, the
 	# way a player reaches them, before a season is open.
 	scene.menus.open_settings()
-	await _shot("issue163_settings")
+	await _shot_with("issue163_settings", func() -> void: _report("issue163_settings"), 6)
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 	scene._sync_overlay_scale()
-	await _shot("issue163_settings_phone")
+	await _shot_with("issue163_settings_phone", func() -> void: _report("issue163_settings_phone"), 6)
 	scene.dev.ui_scale = 0.0
 	scene._sync_overlay_scale()
 	scene.menus.open_menu()
 	scene.open_select(true)
-	await _shot("issue163_picker")
+	await _shot_with("issue163_picker", func() -> void: _report("issue163_picker"), 6)
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 	scene._sync_overlay_scale()
-	await _shot("issue163_picker_phone")
+	await _shot_with("issue163_picker_phone", func() -> void: _report("issue163_picker_phone"), 6)
 	scene.dev.ui_scale = 0.0
 	scene._sync_overlay_scale()
 	scene._close_select()
@@ -49,18 +47,18 @@ func _initialize() -> void:
 	season.advance()
 	var played: Array = season.advance().get("played", [])
 	league.show_season(season)
-	await _shot("issue163_hub")
+	await _shot_with("issue163_hub", func() -> void: _report("issue163_hub"), 6)
 
 	league.screen.click("table")
-	await _shot("issue163_table")
+	await _shot_with("issue163_table", func() -> void: _report("issue163_table"), 6)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	league.screen.click("calendar")
-	await _shot("issue163_calendar")
+	await _shot_with("issue163_calendar", func() -> void: _report("issue163_calendar"), 6)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	league.screen.click("system")
-	await _shot("issue163_system")
+	await _shot_with("issue163_system", func() -> void: _report("issue163_system"), 6)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 
@@ -68,12 +66,12 @@ func _initialize() -> void:
 	if not played.is_empty():
 		var first: Dictionary = played[0]
 		league.screen.pages.show_report(str((first.get("fixture", {}) as Dictionary).get("id", "")))
-		await _shot("issue163_report")
+		await _shot_with("issue163_report", func() -> void: _report("issue163_report"), 6)
 		var reports: Array = []
 		for entry in played:
 			reports.append(season.report(str((entry.get("fixture", {}) as Dictionary).get("id", ""))))
 		league.screen.pages.show_roundup(reports)
-		await _shot("issue163_roundup")
+		await _shot_with("issue163_roundup", func() -> void: _report("issue163_roundup"), 6)
 		league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 
@@ -89,10 +87,10 @@ func _initialize() -> void:
 		# SKIP holds the briefing: a ten-second auto-advance would start the match
 		# while the next pose is being captured.
 		scene.prematch.screen.hold()
-		await _shot("issue163_prematch")
+		await _shot_with("issue163_prematch", func() -> void: _report("issue163_prematch"), 6)
 		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 		scene._sync_overlay_scale()
-		await _shot("issue163_prematch_phone")
+		await _shot_with("issue163_prematch_phone", func() -> void: _report("issue163_prematch_phone"), 6)
 		scene.prematch.close()
 		scene.dev.ui_scale = 0.0
 		scene._sync_overlay_scale()
@@ -103,9 +101,9 @@ func _initialize() -> void:
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 	scene._sync_overlay_scale()
 	league.screen.refresh()
-	await _shot("issue163_hub_phone")
+	await _shot_with("issue163_hub_phone", func() -> void: _report("issue163_hub_phone"), 6)
 	league.screen.click("table")
-	await _shot("issue163_table_phone")
+	await _shot_with("issue163_table_phone", func() -> void: _report("issue163_table_phone"), 6)
 	league.screen.click("back")
 	LeagueBusy.tick(league.screen)
 	scene.dev.ui_scale = 0.0
@@ -115,32 +113,9 @@ func _initialize() -> void:
 	season.save.set_status("complete")
 	season.save.reload()
 	league.show_season(season)
-	await _shot("issue163_podium")
+	await _shot_with("issue163_podium", func() -> void: _report("issue163_podium"), 6)
 	print("EXIT season=", season.save.slug)
 	quit()
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	# Force the draw stage before reading back: a queued redraw that has not
-	# reached it saves the previous pose, and a window the OS has occluded may
-	# not draw on its own.
-	RenderingServer.force_draw(false)
-	_report(name)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d hash=%d" % [name, img.get_width(), img.get_height(), hash(img.get_data())])
 
 ## The corners each pose actually laid out, so the page can cite numbers.
 func _report(name: String) -> void:

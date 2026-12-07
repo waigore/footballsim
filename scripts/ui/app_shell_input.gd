@@ -93,10 +93,24 @@ func key(code: int) -> bool:
 		else:
 			shell.nav.open_quit_confirm()
 		return true
+	if shell.screen == AppShell.SCREEN_CONFIRM:
+		return confirm_key(code)
 	if shell.screen == AppShell.SCREEN_MENU:
 		return menu_key(code)
 	if shell.screen == AppShell.SCREEN_SETTINGS:
 		return settings_key(code)
+	return false
+
+
+func confirm_key(code: int) -> bool:
+	if shell.confirm == null:
+		return false
+	if code == KEY_ENTER or code == KEY_KP_ENTER:
+		shell.confirm.press(shell.confirm.focused())
+		return true
+	if code == KEY_LEFT or code == KEY_RIGHT or code == KEY_TAB:
+		shell.confirm.toggle_focus()
+		return true
 	return false
 
 

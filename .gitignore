@@ -26,7 +26,7 @@ Thumbs.db
 *.log
 
 # Debug captures
-shots/
+/shots/
 
 # Authoring-time ESPN summary cache (see docs/data.md)
 data/pl_start_formations.json

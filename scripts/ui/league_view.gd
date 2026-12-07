@@ -67,7 +67,8 @@ static func pose(mode: String) -> Array:
 
 static func header_primary(mode: String) -> bool:
 	return mode == LeagueScreen.MODE_HUB or mode == LeagueScreen.MODE_REPORT \
-		or mode == LeagueScreen.MODE_TABLE or mode == LeagueScreen.MODE_CALENDAR
+		or mode == LeagueScreen.MODE_TABLE or mode == LeagueScreen.MODE_CALENDAR \
+		or mode == LeagueScreen.MODE_WIZARD
 
 
 static func panel_reading(mode: String) -> String:

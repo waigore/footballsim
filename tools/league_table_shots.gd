@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the league table's full reading (#72/#73/#74).
 ##
@@ -16,11 +16,8 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/league_table_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Table Evidence", "generated", "fixture_days", 2026)
@@ -33,36 +30,36 @@ func _initialize() -> void:
 		season.advance()
 		guard += 1
 	league.show_season(season)
-	await _shot("issue72_hub")
+	await _shot("issue72_hub", 4)
 	# The desktop sheet opens on the full reading.
 	league.screen.click("table")
-	await _shot("issue72_full_desktop")
+	await _shot("issue72_full_desktop", 4)
 	_print_table(league, "desktop full")
 	var sorted_head := _head(league.screen, "tbl:sort:gf")
 	if sorted_head.size() > 0:
 		league.screen.click("tbl:sort:gf")
-		await _shot("issue72_full_sorted_by_gf")
+		await _shot("issue72_full_sorted_by_gf", 4)
 		_print_table(league, "desktop full sorted by GF")
 		league.screen.click("tbl:sort:gf")
 	# Compact reading on the same sheet.
 	league.screen.click("tbl:mode:compact")
-	await _shot("issue72_compact_desktop")
+	await _shot("issue72_compact_desktop", 4)
 	print("COMPACT heads=", _heads(league.screen))
 	league.screen.click("tbl:mode:full")
 	# Phone landscape: the overlay scale shrinks the design space, every column
 	# still has to sit inside the row.
 	await _width(league, 873.0)
-	await _shot("issue73_phone_landscape_full")
+	await _shot("issue73_phone_landscape_full", 4)
 	_print_geometry(league, "phone landscape")
 	# Phone portrait: the full table is wider than the window; one sideways drag
 	# reaches the home and away columns.
 	DisplayServer.window_set_size(Vector2i(900, 1600))
 	await _frames(6)
 	await _width(league, 450.0)
-	await _shot("issue73_phone_portrait_left")
+	await _shot("issue73_phone_portrait_left", 4)
 	_print_geometry(league, "phone portrait")
 	_drag(league, Vector2(400.0, 300.0), Vector2(120.0, 300.0))
-	await _shot("issue73_phone_portrait_panned")
+	await _shot("issue73_phone_portrait_panned", 4)
 	print("HSCROLL ", league.screen.body.hscroll, " of ", league.screen.body.max_hscroll())
 	print("EXIT season=", season.save.slug)
 	quit()
@@ -136,21 +133,3 @@ func _drag(league: LeagueHost, from: Vector2, to: Vector2, steps: int = 8) -> vo
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.pressed = false
 	league.handle_input(up, p)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

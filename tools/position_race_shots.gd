@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the club page's season position race (DR-20261128-10).
 ##
@@ -12,13 +12,10 @@ extends SceneTree
 
 const SEED := 1128
 
-var scene = null
 var season: LeagueSeason = null
 
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -44,7 +41,6 @@ func _initialize() -> void:
 	print("EXIT")
 	quit()
 
-
 func _pose(name: String, ui_scale: float) -> void:
 	scene.dev.ui_scale = ui_scale
 	scene._sync_overlay_scale()
@@ -66,23 +62,3 @@ func _pose(name: String, ui_scale: float) -> void:
 		name, str(screen.design_vp()), str(screen.is_compact()), str(spark["rect"]),
 		screen.body.scroll])
 	await _shot("position_race_" + name)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, str(img.get_size())])

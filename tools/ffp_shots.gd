@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the club page's FFP headroom after #449: the FINANCES
 ## block's rolling three-year headroom, at the desktop design space and a pose.
@@ -8,12 +8,10 @@ extends SceneTree
 
 const SEED := 4491
 
-var scene = null
 var design := Vector2i(1600, 900)
 var scale := 1
 var touch := false
 var tag := "desktop"
-
 
 func _initialize() -> void:
 	_parse_args()
@@ -21,8 +19,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("FFP Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -55,7 +52,6 @@ func _initialize() -> void:
 	LeagueSaveCatalog.remove(slug)
 	quit()
 
-
 func _scroll_to(section: String, offset: float) -> void:
 	var screen = scene.wiki_host.screen
 	if screen == null or screen.body == null:
@@ -67,7 +63,6 @@ func _scroll_to(section: String, offset: float) -> void:
 		screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
 		break
 
-
 func _parse_args() -> void:
 	for raw: String in OS.get_cmdline_user_args():
 		if raw.begins_with("--design="):
@@ -77,18 +72,3 @@ func _parse_args() -> void:
 			scale = int(raw.substr(8))
 		elif raw == "--touch=1":
 			touch = true
-
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var img := root.get_texture().get_image()
-	if img == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame

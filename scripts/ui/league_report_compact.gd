@@ -87,22 +87,29 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 		touch: bool, start_y: float) -> float:
 	var y := start_y
 	var last_comp := ""
+	var last_day := ""
 	var place := grid(vp, touch)
 	var cols := int(place["cols"])
 	var line_h := float(place["h"])
 	var step := line_h + float(place["gap"])
 	var col := 0
 	var head_h: float = ReportBoard.head_band_h()
+	var days := {}
+	for report in rows:
+		days[str((report.get("fixture", {}) as Dictionary).get("kickoff", ""))] = true
+	var span := days.size() > 1
 	for report in rows:
 		var fx := block_fixture(report)
 		var comp := str(fx.get("competition_id", ""))
-		if bool(flags["mixed"]) and comp != last_comp:
+		var day := str(fx.get("kickoff", ""))
+		if (bool(flags["mixed"]) and comp != last_comp) or (span and day != last_day):
 			if col > 0:
 				y += step
 				col = 0
 			last_comp = comp
+			last_day = day
 			items.append({"id": "", "kind": "league_head", "competition": comp,
-				"matchday": int(fx.get("matchday", 1)),
+				"matchday": int(fx.get("matchday", 1)), "day": day if span else "",
 				"rect": Rect2(24.0, y, vp.x - 48.0, head_h)})
 			y += head_h
 		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), line_h)
