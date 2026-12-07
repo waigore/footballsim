@@ -1,0 +1,39 @@
+# Intentional duplicate scripts for tools/lint_dupes.py (#1306, part of #1302).
+#
+# One entry per line, tab-separated:
+#   pair<TAB>path-a<TAB>path-b   a pair whose token similarity is allowed
+#   name<TAB>function-name       a helper name allowed in more than 2 tools scripts
+#
+# This list is SHRINK-ONLY: a pull request may remove entries but adding one
+# fails the lint, so the tree can only get less duplicated. To see the current
+# repeats, run:
+#
+#   python tools/lint_dupes.py --report
+#
+# The generated constraint shims and scripts under 100 tokens are exempt, so
+# only substantive near-clones appear here.
+name	_desktop
+name	_fail
+name	_finish
+name	_kick_briefing
+name	_parse_args
+name	_phone
+name	_pose
+name	_refresh
+name	_report
+name	_scale
+name	_scroll_to
+name	_short
+name	_width
+name	_wiki
+pair	scripts/ui/date_hints.gd	scripts/ui/interest_names.gd
+pair	tools/check_availability_constraints.py	tools/check_market_constraints.py
+pair	tools/check_availability_constraints.py	tools/check_season_geometry_constraints.py
+pair	tools/check_market_constraints.py	tools/check_season_geometry_constraints.py
+pair	tools/deal_shots.gd	tools/loan_shots.gd
+pair	tools/deal_shots.gd	tools/market_value_shots.gd
+pair	tools/europe_hub_shots.gd	tools/stats_board_shots.gd
+pair	tools/ffp_shots.gd	tools/market_value_shots.gd
+pair	tools/finance_shots.gd	tools/market_value_shots.gd
+pair	tools/loan_shots.gd	tools/market_value_shots.gd
+pair	tools/market_history_shots.gd	tools/market_terms_shots.gd
