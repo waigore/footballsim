@@ -586,6 +586,7 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
+  "test_chrome_scale.gd",
   # The menu Control tree and its door widget (#514), plus phone↔desktop
   # intent parity for the menu/settings/confirm/panel sheets (REQ-P5-07).
   "test_ui_menu_screen.gd",
@@ -593,6 +594,15 @@ suites = [
   "test_match_mode.gd",
   # The season-waiting menu: RESUME SEASON, its keys and the New League confirm (#805).
   "test_menu_season.gd",
+]
+
+# Lightweight chrome_host fixture (#1300 / #1297): scale + density only. Kept
+# off shell so a host edit does not pull menu/HUD suites under parallel seed
+# lock contention on the tier-1 tests job.
+[domains.chrome_host]
+suites = [
+  "test_chrome_scale.gd",
+  "test_chrome_density.gd",
 ]
 
 # Shared engine spine: laws + finishing + restart + managers when a core file moves.
@@ -1446,6 +1456,8 @@ suites = [
   "test_ui_wiki_body.gd",
   "test_wiki_entry.gd",
   "test_chrome_density.gd",
+  # Pure sheet-scale checks for the encyclopedia host (#1300 / #1297).
+  "test_chrome_scale.gd",
 ]
 
 # The pointer grammar the league and encyclopedia sheets share: a change moves
@@ -6646,6 +6658,12 @@ domain = "scratch_hygiene"
 [[rules]]
 match = "tests/test_scratch_hygiene.gd*"
 domain = "scratch_hygiene"
+
+# Lightweight chrome host for sheet-scale checks (#1300 / #1297): before the
+# support/** catch-all so a host edit stays on chrome_host instead of full=true.
+[[rules]]
+match = "tests/support/chrome_host.gd*"
+domain = "chrome_host"
 
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
