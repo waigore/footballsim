@@ -15,29 +15,19 @@ var mode := "SIMPLIFIED"
 var stats_open := true
 var chevrons_drawn := 0
 var label_weight := 8
-var _bg := StyleBoxFlat.new()
-var _btn := StyleBoxFlat.new()
-var _chip := StyleBoxFlat.new()
 var _sheets := {}
-var _compact := false
+var _tokens: HudPlayerCardInk = null
+var _strip: HudPlayerCardStrip = null
+var _column: HudPlayerCardColumn = null
 
 func _init(panel: Color, accent: Color, text_col: Color, muted: Color) -> void:
 	panel_col = panel
 	gold = accent
 	ink = text_col
 	dim = muted
-	_bg.bg_color = panel
-	_bg.set_corner_radius_all(12)
-	_bg.set_border_width_all(1)
-	_bg.border_color = Color(1, 1, 1, 0.10)
-	_btn.bg_color = Color(0.075, 0.105, 0.125, 0.98)
-	_btn.set_corner_radius_all(5)
-	_btn.set_border_width_all(1)
-	_btn.border_color = Color(0.96, 0.78, 0.30, 0.45)
-	_chip.bg_color = Color(1, 1, 1, 0.05)
-	_chip.set_corner_radius_all(5)
-	_chip.set_border_width_all(1)
-	_chip.border_color = Color(1, 1, 1, 0.10)
+	_tokens = HudPlayerCardInk.new(text_col, muted, accent)
+	_strip = HudPlayerCardStrip.new(panel, Color(0.075, 0.105, 0.125, 0.98))
+	_column = HudPlayerCardColumn.new(panel)
 
 func player(engine, game):
 	if game.focus_id < 0 or engine == null:
@@ -63,70 +53,26 @@ func attrs_rect(vp: Vector2) -> Rect2:
 	return HudPlayerCardGeometry.attrs_rect(vp)
 
 
-func _stats_chevron(c: CanvasItem, at: Vector2, open: bool, col: Color) -> void:
-	var tri: PackedVector2Array
-	if open:
-		tri = PackedVector2Array([
-			Vector2(at.x - 4.5, at.y - 1.0), Vector2(at.x + 4.5, at.y - 1.0),
-			Vector2(at.x, at.y + 4.0),
-		])
-	else:
-		tri = PackedVector2Array([
-			Vector2(at.x - 1.0, at.y - 4.0), Vector2(at.x - 1.0, at.y + 4.5),
-			Vector2(at.x + 4.0, at.y),
-		])
-	chevrons_drawn += 1
-	c.draw_colored_polygon(tri, col)
-
-
-func _draw_attrs_door(c: CanvasItem, r: Rect2, font: Font) -> void:
-	if _compact:
-		var size_px := 8 if r.size.y < 18.0 else 9
-		c.draw_rect(r, Color(1, 1, 1, 0.04), true)
-		c.draw_rect(r, Color(1, 1, 1, 0.10), false, 1.0)
-		var text := "FULL SHEET  ›"
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		c.draw_string(font, Vector2(r.position.x + r.size.x - w - 4.0,
-			r.position.y + r.size.y * 0.5 + float(size_px) * 0.36), text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, gold)
-		return
-	for half in range(2):
-		var cell := HudPlayerCardGeometry.half_rect(r, half)
-		var mine := (half == 1) == (mode == "FULL")
-		c.draw_rect(cell, Color(0.96, 0.78, 0.30, 0.16) if mine else Color(1, 1, 1, 0.04), true)
-		c.draw_rect(cell, gold if mine else Color(1, 1, 1, 0.10), false, 1.0)
-		var label := "FULL" if half == 1 else "SIMPLE"
-		var size_px := 8 if cell.size.y < 18.0 else 9
-		var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		c.draw_string(font, Vector2(cell.position.x + (cell.size.x - w) * 0.5,
-			cell.position.y + cell.size.y * 0.5 + float(size_px) * 0.36), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, gold if mine else dim)
-
-func _draw_profile(c: CanvasItem, r: Rect2, font: Font) -> void:
-	c.draw_style_box(_btn, r)
-	var label := "PROFILE  ›"
-	var size_px := 8 if r.size.y < 18.0 else 10
-	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-	c.draw_string(font, Vector2(r.position.x + (r.size.x - w) * 0.5,
-		r.position.y + r.size.y * 0.5 + float(size_px) * 0.36), label,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, gold)
-
-func _draw_stats_toggle(c: CanvasItem, r: Rect2, font: Font) -> void:
-	c.draw_rect(r, Color(1, 1, 1, 0.04), true)
-	c.draw_rect(r, gold if stats_open else Color(1, 1, 1, 0.10), false, 1.0)
-	var label := "HIDE" if stats_open else "SHOW"
-	_label(c, Vector2(r.position.x + 6, r.position.y + r.size.y * 0.5 + 3.0), label, 8, gold, font)
-	_stats_chevron(c, Vector2(r.end.x - 10.0, r.position.y + r.size.y * 0.5), stats_open, gold)
-
 func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -> void:
 	var p = player(engine, game)
 	if p == null:
 		return
-	_compact = HudLayout.is_compact(vp)
-	if _compact:
-		_draw_compact(c, vp, f_bold, f_med, p, engine)
-	else:
-		_draw_column(c, vp, f_bold, f_med, p, engine)
+	var attrs := _attrs(p)
+	var sheet_cells := _sheet_cells(p)
+	var stat_rows := _stat_rows(p)
+	var team: Dictionary = engine.teams[p.team]["data"]
+	if HudLayout.is_compact(vp):
+		_strip.stats_open = stats_open
+		_strip.label_weight = label_weight
+		chevrons_drawn += _strip.paint(c, vp, rect_for(vp), _tokens, p, team, attrs,
+			sheet_cells, stat_rows, f_bold, f_med)
+		return
+	_column.mode = mode
+	_column.stats_open = stats_open
+	_column.touch = touch
+	chevrons_drawn += _column.paint(c, vp, _tokens, p, team, attrs, sheet_cells, stat_rows,
+		f_bold, f_med)
+
 
 
 func _subs(p: Object) -> Dictionary:
@@ -139,77 +85,8 @@ func _subs(p: Object) -> Dictionary:
 	return row.get("subs", {})
 
 
-func _draw_sheet(c: CanvasItem, box: Rect2, f_bold: Font, p: Object, cols: int, row_h: float,
-		label_size: int, value_size: int) -> void:
-	var cells := AttrView.flat(str(p.role), _subs(p))
-	if cells.is_empty():
-		return
-	var cell_w: float = box.size.x / float(cols)
-	for i in range(cells.size()):
-		var col: int = i % cols
-		var row: int = i / cols
-		if float(row) >= ceil(float(box.size.y) / row_h):
-			return
-		var cell: Array = cells[i]
-		var x: float = box.position.x + cell_w * float(col)
-		var y: float = box.position.y + row_h * float(row) + row_h - 3.0
-		_label(c, Vector2(x, y), str(cell[0]), label_size, dim, f_bold)
-		_label_right(c, x + cell_w - 10.0, y, str(cell[1]), value_size, ink, f_bold)
-
-
-func _draw_compact(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, engine) -> void:
-	var box := rect_for(vp)
-	var w := box.size.x
-	var h := box.size.y
-	var x := box.position.x
-	var y := box.position.y
-	var team: Dictionary = engine.teams[p.team]["data"]
-	c.draw_style_box(_bg, Rect2(x, y, w, h))
-	c.draw_rect(Rect2(x + 1, y + 1, w - 2, 4), team["color"])
-	c.draw_rect(Rect2(x + 12, y + 11, 3, 20), gold)
-	_label(c, Vector2(x + 22, y + 25), "#%d" % p.number, 13, gold, f_bold)
-	_label(c, Vector2(x + 52, y + 26), p.name.to_upper(), 16, ink, f_bold)
-	_label(c, Vector2(x + 22, y + 41), "%s  ·  %s" % [team["name"].to_upper(), p.pos_label],
-		9, dim, f_med)
-	_label_right(c, x + w - 14, y + 27, str(p.attr["ovr"]), 20, ink, f_bold)
-	_label_right(c, x + w - 14, y + 41, "OVR", 8, dim, f_bold)
-	_label(c, Vector2(x + 22, y + 57), "ATTRIBUTES", 8, dim, f_bold)
-	_draw_attrs_door(c, attrs_rect(vp), f_bold)
-	_draw_profile(c, profile_rect(vp), f_bold)
-	var attrs := _attrs(p)
-	var cw: float = (w - 34.0) / float(attrs.size())
-	for i in range(attrs.size()):
-		var ax: float = x + 22.0 + cw * float(i)
-		var val: float = _value(p, str(attrs[i][1]))
-		_label(c, Vector2(ax, y + 68), str(attrs[i][0]), 8, dim, f_bold)
-		c.draw_rect(Rect2(ax, y + 71, cw - 8.0, 4), Color(1, 1, 1, 0.08))
-		c.draw_rect(Rect2(ax, y + 71, (cw - 8.0) * val / 100.0, 4), team["color"].lerp(Color.WHITE, 0.10))
-		_label(c, Vector2(ax, y + 87), str(int(val)), 10, ink, f_bold)
-	if h < HudPlayerCardGeometry.COMPACT_STATS_MIN_H:
-		return
-	if not stats_open:
-		var strip := Rect2(x + 22, y + h - 22, w - 44, 16)
-		c.draw_style_box(_chip, strip)
-		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", label_weight, dim, f_bold)
-		_stats_chevron(c, Vector2(x + w - 32, y + h - 14), false, gold)
-		return
-	c.draw_line(Vector2(x + 22, y + 90), Vector2(x + w - 22, y + 90), Color(1, 1, 1, 0.07), 1)
-	_stats_chevron(c, Vector2(x + w - 26, y + 98), true, gold)
-	_stat_cells(c, x + 22.0, y + 97.0, (w - 34.0) / 6.0, 6, p, f_bold)
-
-
-func _stat_cells(c: CanvasItem, x: float, y: float, cell_w: float, per_row: int,
-		p: Object, f_bold: Font) -> void:
-	var compact := per_row == 6
-	var cells := _stat_rows(p)
-	var row_h: float = HudPlayerCardGeometry.card_row_h(compact)
-	for i in range(cells.size()):
-		var cx: float = x + cell_w * float(i % per_row)
-		var cy: float = y + row_h * float(i / per_row)
-		_label(c, Vector2(cx, cy), str(cells[i][0]),
-			HudPlayerCardGeometry.card_label_px(compact), dim, f_bold)
-		_label(c, Vector2(cx, cy + HudPlayerCardGeometry.card_value_lead(compact)),
-			str(cells[i][1]), HudPlayerCardGeometry.card_value_px(compact), ink, f_bold)
+func _sheet_cells(p: Object) -> Array:
+	return AttrView.flat(str(p.role), _subs(p))
 
 
 func _stat_rows(p: Object) -> Array:
@@ -222,88 +99,11 @@ func _stat_rows(p: Object) -> Array:
 	]
 
 
-func _draw_column(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, engine) -> void:
-	var w := W
-	var h := H
-	var x: float = vp.x - 12.0 - w
-	var y := HudPlayerCardGeometry.TOP
-	var team: Dictionary = engine.teams[p.team]["data"]
-	c.draw_style_box(_bg, Rect2(x, y, w, h))
-	c.draw_rect(Rect2(x + 1, y + 1, w - 2, 4), team["color"])
-	_label(c, Vector2(x + 14, y + 27), "#%d" % p.number, 16, gold, f_bold)
-	_label(c, Vector2(x + 44, y + 28), p.name.to_upper(), 17, ink, f_bold)
-	_label(c, Vector2(x + 14, y + 47), "%s  ·  %s" % [team["name"].to_upper(), p.pos_label],
-		9, dim, f_med)
-	_label_right(c, x + w - 14, y + 29, str(p.attr["ovr"]), 24, ink, f_bold)
-	_label_right(c, x + w - 14, y + 45, "OVR", 8, dim, f_bold)
-	_label(c, Vector2(x + 14, y + 68.0), "ATTRIBUTES", 9, dim, f_bold)
-	var ay: float = y + 78.0
-	ay = _draw_column_attrs(c, x, w, ay, f_bold, p, team)
-	_draw_attrs_door(c, attrs_rect(vp), f_bold)
-	var sy := HudPlayerCardGeometry.stats_y(mode)
-	c.draw_line(Vector2(x + 16, sy), Vector2(x + w - 16, sy), Color(1, 1, 1, 0.07), 1)
-	_label(c, Vector2(x + 14, sy + 12), "MATCH STATS", 9, dim, f_bold)
-	_draw_stats_toggle(c, stats_door(vp), f_bold)
-	var rows := 0
-	if stats_open:
-		_stat_cells(c, x + 14.0, sy + 22.0, (w - 28.0) / 3.0, 3, p, f_bold)
-		rows = int(ceil(8.0 / 3.0))
-	ay = HudPlayerCardGeometry.column_involvement_top(sy, rows)
-	_draw_involvements(c, x, ay, y + h, rows, f_bold, f_med, p)
-	_draw_profile(c, profile_rect(vp), f_bold)
-
-
-func _draw_column_attrs(c: CanvasItem, x: float, w: float, ay: float, f_bold: Font,
-		p: Object, team: Dictionary) -> float:
-	if mode == "FULL":
-		_draw_sheet(c, Rect2(x + 14.0, ay, w - 28.0, 9.0 * 11.0), f_bold, p,
-			HudPlayerCardGeometry.SHEET_COLS, HudPlayerCardGeometry.SHEET_ROW_H, 8, 10)
-		return ay + 9.0 * 11.0 + 6.0
-	for a in _attrs(p):
-		var val: float = _value(p, str(a[1]))
-		_label(c, Vector2(x + 14, ay + 10), str(a[0]), 9, dim, f_bold)
-		c.draw_rect(Rect2(x + 46, ay + 2, 168, 6), Color(1, 1, 1, 0.07))
-		c.draw_rect(Rect2(x + 46, ay + 2, 168 * val / 100.0, 6), team["color"].lerp(Color.WHITE, 0.10))
-		_label_right(c, x + w - 14, ay + 10, str(int(val)), 10, ink, f_bold)
-		ay += 15.0
-	return ay + 8.0
-
-
-func _draw_involvements(c: CanvasItem, x: float, ay: float, bottom: float, rows: int,
-		f_bold: Font, f_med: Font, p: Object) -> void:
-	_label(c, Vector2(x + 14, ay), "MATCH INVOLVEMENTS", 9, dim, f_bold)
-	ay += 8.0
-	var list: Array = p.involvements
-	var start := maxi(0, list.size() - (9 - rows))
-	for i in range(start, list.size()):
-		var inv: Dictionary = list[i]
-		var ty: float = ay + 16.0 + float(i - start) * 17.0
-		_label(c, Vector2(x + 14, ty), "%d'" % int(inv["minute"]), 9, gold, f_bold)
-		var txt: String = str(inv["text"])
-		if txt.length() > 32:
-			txt = txt.substr(0, 31) + "…"
-		_label(c, Vector2(x + 40, ty), txt, 9, Color(0.84, 0.89, 0.91), f_med)
-	var hint := "TAP THE PITCH TO CLEAR" if touch else "CLICK PLAYER AGAIN TO CLEAR"
-	_label(c, Vector2(x + 14, bottom - 12), hint, 8, dim, f_med)
-
-
 func _attrs(p) -> Array:
 	if p.is_gk:
 		return [["DIV", "div"], ["HAN", "han"], ["KIC", "kic"], ["REF", "ref"], ["SPD", "spd"]]
 	return [["PAC", "pac"], ["SHO", "sho"], ["PAS", "pas"], ["DRI", "dri"], ["DEF", "def"],
 		["PHY", "phy"]]
 
-func _value(p, key: String) -> float:
-	return float(p.gk[key]) if p.is_gk else float(p.attr[key])
-
 func rating(p: Object) -> float:
 	return PLSimStats.rating(p.stats)
-
-func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
-		font: Font) -> void:
-	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-
-func _label_right(c: CanvasItem, right_x: float, y: float, s: String, size: int,
-		color: Color, font: Font) -> void:
-	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	c.draw_string(font, Vector2(right_x - w, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
