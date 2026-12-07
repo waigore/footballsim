@@ -18,10 +18,10 @@ Blocking IDs: (none)
 Notes: <behavior preserved; key splits/moves>
 
 ## Test plan
-- [ ] `python tools/lint/lint_arch.py`
+- [ ] `python tools/lint_arch.py`
 - [ ] `gd-tools test --coverage --min 80 --parallel 4` (≤5 min)
-- [ ] `python tools/lint/lint_docs_words.py` (if docs touched)
-- [ ] `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd` (if main-scene composition touched; aim ≤2 min)
+- [ ] `python tools/lint_docs_words.py` (if docs touched)
+- [ ] `godot --headless --path . --script res://tools/e2e_smoke.gd` (if main-scene composition touched; aim ≤2 min)
 - [ ] Manual: <desktop + touch path if UI/scene graph moved>
 ```
 

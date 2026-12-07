@@ -5,8 +5,8 @@
 Use [`launch-game`](../../launch-game/SKILL.md) — do not `godot &` from the agent shell.
 
 ```bash
-tools/e2e/launch_game.sh                  # or --restart / --clear-cache when needed
-tools/e2e/launch_game.sh -- --home=ARS --away=LIV   # optional direct fixture
+tools/launch_game.sh                  # or --restart / --clear-cache when needed
+tools/launch_game.sh -- --home=ARS --away=LIV   # optional direct fixture
 ```
 
 Cold start normally opens the main menu (Start Sim · Settings · Quit).
@@ -20,14 +20,14 @@ fine when the window is small is caught:
 # Default window, then a fullscreen-sized one. The game reads --resolution.
 godot --path . --resolution 1600x900 -- --menu --shots=2.5 --quit=4
 godot --path . --resolution 2560x1440 -- --menu --shots=2.5 --quit=4
-# League / encyclopedia poses: tools/shots/league_shots.gd, or --wiki=team:MUN
-godot --path . --resolution 2560x1440 --script res://tools/shots/league_shots.gd
+# League / encyclopedia poses: tools/league_shots.gd, or --wiki=team:MUN
+godot --path . --resolution 2560x1440 --script res://tools/league_shots.gd
 ```
 
 Run both sizes for the same surface and compare the PNGs side by side. On a
 Retina Mac a "large" window is the panel's pixel size (e.g. `3024x1964`), so the
 comparison stays honest. On a running window, `xdotool windowsize` (Linux) or
-`tools/e2e/launch_game.sh --restart` with the size you need.
+`tools/launch_game.sh --restart` with the size you need.
 
 What counts as a finding: caption/hint type under ~12 points at a normal
 distance, type that does not grow when the window does, or text that spills out
@@ -75,7 +75,7 @@ the defect.
 
 ## Do not
 
-- Rely only on headless `tools/sim/sim_round.gd` — that is not a UX playtest.
+- Rely only on headless `tools/sim_round.gd` — that is not a UX playtest.
 - Use `--shots=` / DevCapture as the primary path (poses are fine as a supplement,
   not a substitute for interactive play).
 - Kill the game unless restarting for a stuck state or finishing the session.

@@ -1,6 +1,6 @@
 # E2E smoke (implement-feature)
 
-`tools/e2e/e2e_smoke.gd` — headless main-scene mini-flow; CI job `e2e-smoke`.
+`tools/e2e_smoke.gd` — headless main-scene mini-flow; CI job `e2e-smoke`.
 
 ## Rule
 
@@ -9,7 +9,7 @@ When a feature adds a player-visible path the smoke can hit, **add or adjust** a
 ## Keep it fast
 
 - **Hard budget ≤ 2 minutes** wall time (CI `e2e-smoke` timeout). See [`docs/testing.md`](../../../../docs/testing.md).
-  `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd`
+  `godot --headless --path . --script res://tools/e2e_smoke.gd`
 - Prefer a few `await process_frame` steps; no sleeps, no full campaigns, no asset thrash.
 - Extend the existing mini-flow; don’t spawn a second suite.
 - If coverage needs long setup, put it in unit/integration tests instead (unit suite **≤5 min**).

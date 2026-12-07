@@ -30,7 +30,7 @@ network: this skill runs at authoring time in the repo.
 2. **Refresh from one source.**
 
    ```bash
-   python tools/seed/pl_snapshot.py fetch --source espn --season 2025 --bump-version
+   python tools/pl_snapshot.py fetch --source espn --season 2025 --bump-version
    ```
 
    This pulls the final table, all fixtures/results, player identity
@@ -42,10 +42,10 @@ network: this skill runs at authoring time in the repo.
    `data/pl_start_formations.json`, never committed):
 
    ```bash
-   python tools/seed/pl_snapshot.py systems --competition all --bump-version
+   python tools/pl_snapshot.py systems --competition all --bump-version
    ```
 
-   `FORMATION_OVERRIDES` in `tools/seed/pl_snapshot.py` is the only hand-written map;
+   `FORMATION_OVERRIDES` in `tools/pl_snapshot.py` is the only hand-written map;
    every other preferred comes from the source. Lower leagues draw a stable
    system from the club id.
 3. **Check the diff.** `data/pl_snapshot.json` should show the new table,
@@ -54,8 +54,8 @@ network: this skill runs at authoring time in the repo.
 4. **Rebuild and verify.**
 
    ```bash
-   python tools/seed/pl_snapshot.py build
-   python tools/seed/pl_snapshot.py verify
+   python tools/pl_snapshot.py build
+   python tools/pl_snapshot.py verify
    ```
 
    `verify` fails on a version mismatch, duplicate player ids, a club without

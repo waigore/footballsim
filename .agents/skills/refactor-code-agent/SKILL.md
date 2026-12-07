@@ -29,9 +29,9 @@ Aggressive is intentional: prefer decisive structural cleanup over tiny cosmetic
 | [`docs/requirements.md`](../../../docs/requirements.md) | Especially `REQ-P3-*` |
 | [`docs/rubric.md`](../../../docs/rubric.md) | Especially `RUB-P3-*` |
 | [`docs/pull-requests.md`](../../../docs/pull-requests.md) | PR / checks |
-| `python tools/lint/lint_arch.py` | Live P3 gates + allowlists |
-| `tools/arch/arch_size_allowlist.txt` | Size ratchet (≤5; shrink-only) |
-| `tools/arch/arch_autoload_allowlist.txt` | Autoload allowlist |
+| `python tools/lint_arch.py` | Live P3 gates + allowlists |
+| `tools/arch_size_allowlist.txt` | Size ratchet (≤5; shrink-only) |
+| `tools/arch_autoload_allowlist.txt` | Autoload allowlist |
 
 Also apply conventions from `AGENTS.md` and applicable `REQ-P3-*` / `RUB-P3-*` — read those docs; do not invent bars.
 
@@ -49,7 +49,7 @@ Also apply conventions from `AGENTS.md` and applicable `REQ-P3-*` / `RUB-P3-*` �
 
 ### 1. Orient
 
-Sync to current `main`. Run `python tools/lint/lint_arch.py`. Skim allowlists. Survey recent merged PRs and rank hot files that still violate conventions.
+Sync to current `main`. Run `python tools/lint_arch.py`. Skim allowlists. Survey recent merged PRs and rank hot files that still violate conventions.
 
 ### 2. Select theme
 
@@ -80,9 +80,9 @@ Keep going until the theme is satisfied — not one timid file touch. Stop expan
 ### 5. Test
 
 ```bash
-python tools/lint/lint_arch.py
+python tools/lint_arch.py
 gd-tools test --coverage --min 80 --parallel 4
-python tools/lint/lint_docs_words.py
+python tools/lint_docs_words.py
 ```
 
 Run or adjust e2e smoke only if main-scene / player path composition changed. Fix failures before scoring. Do not weaken CI gates.

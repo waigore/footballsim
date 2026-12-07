@@ -39,7 +39,7 @@ Prefer reuse over new harnesses. See [`docs/testing.md`](../../../../docs/testin
 
 ```bash
 gd-tools test --coverage --min 80 --parallel 4 --timeout 240 --durations 15
-/usr/bin/time -p godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
+/usr/bin/time -p godot --headless --path . --script res://tools/e2e_smoke.gd
 ```
 
 Cite before/after wall times in the PR. Full `--min 80`, not one shard.

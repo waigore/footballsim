@@ -20,7 +20,7 @@ Use with `gh pr create`. Docs-only; no game code.
 - <item> — <DR or reason> (or “none”)
 
 ## Test plan
-- [ ] `python tools/lint/lint_docs_words.py`
+- [ ] `python tools/lint_docs_words.py`
 - [ ] Spot-check domain Deferred sections vs `docs/deferred.md`
 - [ ] No `scenes/` / `scripts/` / `tests/` game changes in this PR
 ```

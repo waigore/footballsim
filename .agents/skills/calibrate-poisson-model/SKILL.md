@@ -29,8 +29,8 @@ physics engine, and the gate is a command — not an opinion.
   miss by moving engine constants here.
 - **Skills ship separately.** `skills-isolation` fails a PR that touches game/test
   code *and* skill trees. The constants/tests PR and this skill's PR are two PRs.
-- **No new abstraction for the loop.** Reuse `tools/sim/poisson_calibration.gd`
-  (sampler + gates) and `tools/sim/poisson_calibrate.gd` (the report).
+- **No new abstraction for the loop.** Reuse `tools/poisson_calibration.gd`
+  (sampler + gates) and `tools/poisson_calibrate.gd` (the report).
 
 ## Workflow
 
@@ -39,7 +39,7 @@ physics engine, and the gate is a command — not an opinion.
    tells you where the current model actually sits.
 
    ```bash
-   godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
+   godot --headless --path . --script res://tools/poisson_calibrate.gd
    ```
 
 2. **Read the failures.** The report has two halves: a λ audit for fixed pairings
@@ -56,7 +56,7 @@ physics engine, and the gate is a command — not an opinion.
    model uses; each run is ~0.6 s at the default 20 seasons.
 
    ```bash
-   godot --headless --path . --script res://tools/sim/poisson_calibrate.gd -- \
+   godot --headless --path . --script res://tools/poisson_calibrate.gd -- \
      20 7000 home_xg=1.35 away_xg=1.16 attack_elasticity=0.98 \
      defence_elasticity=0.98 rho=0.08
    ```
@@ -68,7 +68,7 @@ physics engine, and the gate is a command — not an opinion.
    that only passes at seed 7000 is a coincidence:
 
    ```bash
-   godot --headless --path . --script res://tools/sim/poisson_calibrate.gd -- 20 12345 <overrides>
+   godot --headless --path . --script res://tools/poisson_calibrate.gd -- 20 12345 <overrides>
    ```
 
 5. **Land the winner.** Only now edit `scripts/sim/poisson_model.gd` — the
@@ -80,8 +80,8 @@ physics engine, and the gate is a command — not an opinion.
 
    ```bash
    HOME=/tmp/gdhome gd-tools test tests/test_poisson_model.gd
-   python tools/lint/lint_docs_words.py
-   python tools/lint/lint_arch.py
+   python tools/lint_docs_words.py
+   python tools/lint_arch.py
    ```
 
    If the run touched an engine comment, run that engine's suites too

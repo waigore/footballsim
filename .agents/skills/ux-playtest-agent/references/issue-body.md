@@ -14,7 +14,7 @@ Skip the interview and human confirm steps — the playtest already observed the
 
 ## Platform
 - OS / build: desktop <Windows | macOS | Linux>
-- How run: editor / desktop launch via tools/e2e/launch_game.sh
+- How run: editor / desktop launch via tools/launch_game.sh
 - Version / commit: <git SHA>
 
 ## Steps to reproduce

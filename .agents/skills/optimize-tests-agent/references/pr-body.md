@@ -10,7 +10,7 @@ Use with `gh pr create`. Title = why (budget / speed), not a file list.
 
 ## Test plan
 - [ ] `gd-tools test --coverage --min 80 --parallel 4 --timeout 240` (≤5 min)
-- [ ] `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd` (≤2 min)
-- [ ] `python tools/lint/lint_docs_words.py` (if docs touched)
-- [ ] `python tools/lint/lint_arch.py` (if scripts/scenes touched)
+- [ ] `godot --headless --path . --script res://tools/e2e_smoke.gd` (≤2 min)
+- [ ] `python tools/lint_docs_words.py` (if docs touched)
+- [ ] `python tools/lint_arch.py` (if scripts/scenes touched)
 ```

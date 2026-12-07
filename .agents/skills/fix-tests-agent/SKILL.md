@@ -91,8 +91,8 @@ If the failure is an impact-map gap, update the impact map and keep
 ### 4. Prove
 
 ```bash
-python tools/lint/lint_docs_words.py
-python tools/lint/lint_arch.py
+python tools/lint_docs_words.py
+python tools/lint_arch.py
 python tools/select_impacted_tests.py --check-complete
 gd-tools test --coverage --min 80 --parallel 4 --timeout 600
 ```
