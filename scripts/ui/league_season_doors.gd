@@ -62,11 +62,11 @@ static func advance_to_date(screen: Object) -> void:
 	screen.state.advance_target = target
 	LeagueBusy.next(screen, LeagueBusy.ADVANCE, func() -> LeagueBusyJob:
 		screen.set("busy_finish",
-			func(finished: LeagueBusyJob) -> void: finish_advance(screen, finished))
+			func(finished: LeagueBusyJob) -> void: finish_advance(screen, finished, current))
 		return LeagueSeasonAdvance.to_date(screen.season, target))
 
 
-static func finish_advance(screen: Object, job: LeagueBusyJob) -> void:
+static func finish_advance(screen: Object, job: LeagueBusyJob, from: String = "") -> void:
 	var target := str(screen.state.advance_target)
 	screen.state.advance_target = ""
 	var result: Dictionary = job.result if job.result is Dictionary else {}
@@ -82,7 +82,26 @@ static func finish_advance(screen: Object, job: LeagueBusyJob) -> void:
 		screen.state.advance_notice = "STOPPED AT %s" % FixtureCalendar.day_label(end)
 	else:
 		screen.state.advance_notice = "ADVANCED TO %s" % FixtureCalendar.day_label(target)
+	var played: Array = settled_between(screen.season, from, end)
+	if not played.is_empty():
+		screen.pages.show_roundup(played)
+		return
 	screen.refresh()
+
+
+static func settled_between(season: LeagueSeason, from: String, end: String) -> Array:
+	var out: Array = []
+	if season == null or from == "" or end == "" or end <= from:
+		return out
+	var date := from
+	var guard := 0
+	while date < end and guard < 400:
+		for fx in season.record.fixtures.on(date):
+			if str(fx["status"]) == "played":
+				out.append(season.report(str(fx["id"])))
+		date = FixtureCalendar.add_days(date, 1)
+		guard += 1
+	return out
 
 
 static func continue_day(screen) -> LeagueBusyJob:
