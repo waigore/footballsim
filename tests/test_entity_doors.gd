@@ -113,3 +113,98 @@ func test_every_registered_surface_uses_the_helper() -> void:
 	for rel in pending:
 		assert_true(FileAccess.file_exists("res://" + str(rel)),
 			"the registry names a missing surface: %s" % rel)
+
+func test_the_overflow_door_reads_its_own_ids() -> void:
+	assert_true(MarketMenu.is_menu(MarketMenu.TOGGLE), "the toggle is not a menu door")
+	assert_true(MarketMenu.is_menu(MarketMenu.CLOSE), "the close door is not a menu door")
+	assert_true(MarketMenu.is_menu(MarketMenu.ACT + "force"), "a verb is not a menu door")
+	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
+	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
+	assert_eq(MarketMenu.verb_of("war:more"), "", "a plain door named a verb")
+
+
+func test_a_row_hides_its_flag_when_a_pose_has_none() -> void:
+	var row := SheetRow.new()
+	add_child(row)
+	row.show_row(Rect2(0.0, 0.0, 300.0, 30.0), "A", "", {"body": true, "icon": EntityLabel.flag("ENG")})
+	row.show_row(Rect2(0.0, 0.0, 300.0, 30.0), "A", "", {"body": true})
+	var flag := row.get_node("Icon") as TextureRect
+	assert_false(flag.visible, "a reused row kept a stale flag")
+	row.queue_free()
+
+
+class ConfirmHost extends Control:
+	var refreshes := 0
+	var touch := false
+	var season = null
+	var war_id := ""
+	var market_view := ""
+	func refresh() -> void:
+		refreshes += 1
+	func design_vp() -> Vector2:
+		return Vector2(1280, 800)
+
+
+func test_the_god_confirm_answers_and_cancels_over_the_sheet() -> void:
+	var host := ConfirmHost.new()
+	host.size = Vector2(1280, 800)
+	add_child(host)
+	var sheet := ConfirmSheet.new()
+	host.add_child(sheet)
+	var confirm := MarketGodConfirm.new()
+	confirm.bind(sheet, host)
+	assert_false(confirm.is_open(), "a fresh confirm is open")
+	confirm.ask("forcewar", "war:1:bid:a", "FORCE THE TRANSFER?", "Arsenal signs him.", "FORCE")
+	assert_true(confirm.is_open(), "the confirm did not open")
+	assert_eq(str(sheet.button_at(sheet.rect_for("confirm").get_center())), "confirm",
+		"the sheet lost its confirm door")
+	assert_eq(confirm.hit(sheet.rect_for("confirm").get_center()), "market_yes",
+		"confirm did not answer yes")
+	assert_eq(confirm.hit(sheet.rect_for("cancel").get_center()), "market_no",
+		"confirm did not answer no")
+	assert_eq(confirm.hit(Vector2(-50.0, -50.0)), "", "an outside press answered the confirm")
+	confirm.sync()
+	sheet.confirmed.emit()
+	assert_false(confirm.is_open(), "the confirm stayed open after its signal")
+	assert_eq(host.refreshes, 1, "the confirm did not refresh its host")
+	confirm.ask("force", "deal:1", "FORCE THE DEAL?", "Body.", "FORCE")
+	sheet.cancelled.emit()
+	assert_false(confirm.is_open(), "cancel left the confirm open")
+	confirm.answer(host)
+	assert_eq(host.refreshes, 3, "an empty confirm did not refresh its host")
+	confirm.cancel(host)
+	assert_eq(host.refreshes, 4, "cancel did not refresh its host")
+	host.queue_free()
+
+
+class FfpHost extends Control:
+	var refreshes := 0
+	var touch := false
+	var season = null
+	func refresh() -> void:
+		refreshes += 1
+	func design_vp() -> Vector2:
+		return Vector2(1280, 800)
+
+
+func test_the_ffp_clear_answers_its_own_sheet() -> void:
+	var host := FfpHost.new()
+	host.size = Vector2(1280, 800)
+	add_child(host)
+	var sheet := ConfirmSheet.new()
+	host.add_child(sheet)
+	var clear := WikiFfpClear.new()
+	clear.bind(sheet, host)
+	assert_false(clear.is_open(), "a fresh FFP clear is open")
+	clear.ask("ENG-ARS1", 2)
+	assert_true(clear.is_open(), "the FFP clear did not open")
+	assert_eq(clear.hit(sheet.rect_for("confirm").get_center()), "ffp_clear_yes",
+		"confirm did not answer the clear")
+	sheet.cancelled.emit()
+	assert_false(clear.is_open(), "cancelling left the FFP clear open")
+	assert_eq(host.refreshes, 1, "the clear did not refresh its host")
+	clear.ask("ENG-ARS1", 2)
+	sheet.confirmed.emit()
+	assert_false(clear.is_open(), "confirming left the FFP clear open")
+	assert_eq(host.refreshes, 2, "the clear did not refresh its host twice")
+	host.queue_free()
