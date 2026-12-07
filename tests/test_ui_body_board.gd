@@ -9,13 +9,26 @@ const PHONE := Vector2(913, 411)
 func _war_view() -> Dictionary:
 	return {
 		"empty": false, "war_id": "war:body:1", "date": DATE, "state": MarketWars.OPEN,
-		"player_name": "Body Player", "closes_on": "2026-08-31", "opens_on": DATE,
-		"can_act": true, "touch": false,
-		"bids": [
-			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 7_000_000},
+		"player_id": "body-player", "player_name": "Body Player", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": false, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"total": 2, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
 			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
-				"fee": 5_000_000},
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
 		],
+		"top": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
+		],
+		"rest": [],
 		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
 			{"date": DATE, "kind": "raise", "detail": "up"}],
 	}
@@ -42,21 +55,25 @@ func test_the_war_body_settles_its_rows_into_controls() -> void:
 	var sheet := LeagueWarSheet.new()
 	var items: Array = sheet.layout(vp, view)
 	var kinds := _market_row_kinds(items)
-	assert_true(kinds.has("bid"), "the war layout lost its bid rows")
+	assert_true(kinds.has("bubble"), "the war layout lost its bid bubbles")
+	assert_true(kinds.has("seller"), "the war layout lost its seller card")
 	assert_true(kinds.has("step"), "the war layout lost its timeline rows")
 	var board := sheet.body_board()
 	add_child(board)
 	sheet.settle(items, vp)
-	var rows := 0
+	var cards := 0
+	var steps := 0
 	var bidder := false
 	for child in board.get_children():
-		if not (child is SheetRow) or not (child as Control).visible:
-			continue
-		rows += 1
-		var left := (child as Control).get_node("Left") as Label
-		if left != null and left.visible and left.text == "Buyer A":
-			bidder = true
-	assert_gte(rows, 4, "the war body pooled no bid or timeline rows")
+		if child is Panel and (child as Control).visible and (child as Control).has_node("Name"):
+			cards += 1
+			var name := (child as Control).get_node("Name") as Label
+			if name != null and name.visible and name.text == "Buyer A":
+				bidder = true
+		if child is SheetRow and (child as Control).visible:
+			steps += 1
+	assert_eq(cards, 3, "the war body pooled the wrong number of cards")
+	assert_gte(steps, 2, "the war body pooled no timeline rows")
 	assert_true(bidder, "the war body lost the name of its first bidder")
 	board.queue_free()
 

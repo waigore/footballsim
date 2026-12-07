@@ -34,6 +34,17 @@ var saves: Array = []
 var load_from := "menu"
 var sys := {"status": "", "error": "", "naming": false, "name": ""}
 var report_back := "hub"
+var market_menu := ""
+var war_pick := ""
+var war_more := false
+var loan_pick := ""
+
+
+func clear_market() -> void:
+	market_menu = ""
+	war_pick = ""
+	war_more = false
+	loan_pick = ""
 
 
 func set_mode(next: String) -> void:

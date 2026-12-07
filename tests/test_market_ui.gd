@@ -193,6 +193,7 @@ class FakeScreen extends RefCounted:
 	var body = null
 	var focus := LeagueFieldFocus.new()
 	var delete := LeagueDelete.new()
+	var market_confirm := MarketGodConfirm.new()
 	var nav := LeagueNavStack.new()
 	var panel := LeaguePanel.new()
 	var pages = null
@@ -255,17 +256,28 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 	assert_eq(str(view.get("state", "")), MarketDealRecords.SIGNED, "the inspector lost the state")
 	assert_false(bool(view.get("can_act", true)), "a signed deal still offers god doors")
 	var vp := Vector2(1600, 900)
+	view["menu"] = "force"
 	var items: Array = LeagueDealSheet.new().layout(vp, view)
 	var doors := 0
 	var terms := 0
 	for item in items:
-		if str(item["id"]).begins_with("god:"):
+		if str(item["id"]).begins_with(MarketMenu.ACT):
 			doors += 1
-			assert_true(bool(item.get("disabled", false)), "a signed deal left a god door live")
+			assert_true(bool(item.get("disabled", false)), "a signed deal left a god verb live")
 		if str(item["kind"]) == "term":
 			terms += 1
 	assert_eq(doors, 3, "the inspector lost FORCE, BLOCK or REWRITE")
 	assert_gte(terms, 5, "the inspector itemised no terms")
+	var flagged := 0
+	for item in items:
+		if str(item["kind"]) == "term" and item.get("flag") != null:
+			flagged += 1
+	assert_eq(flagged, 2, "the FROM and TO terms lost their club flags")
+	var inline := 0
+	for item in items:
+		if str(item.get("id", "")).begins_with("god:"):
+			inline += 1
+	assert_eq(inline, 0, "the inspector still paints an inline god door")
 
 	var failed := PLDatabase.row(
 		"SELECT * FROM deal WHERE state = 'failed' ORDER BY id LIMIT 1;")
@@ -468,48 +480,83 @@ func _war_terms(player_id: String, fee: int = 6_000_000) -> Dictionary:
 
 
 func test_the_war_sheet_lays_out_empty_and_live() -> void:
-	var empty := LeagueWarSheet.new().layout(Vector2(1600, 900),
+	var sheet := LeagueWarSheet.new()
+	assert_eq(sheet._chrome_title({}), "TRANSFER NEGOTIATIONS", "the sheet lost its name")
+	var empty := sheet.layout(Vector2(1600, 900),
 		{"empty": true, "touch": false, "date": DATE})
 	var empty_kinds := {}
 	for item in empty:
 		empty_kinds[str(item["kind"])] = true
-	assert_true(empty_kinds.has("note"), "the empty war sheet lost its closed note")
+	assert_true(empty_kinds.has("note"), "the empty sheet lost its closed note")
 	var live := {
 		"empty": false, "war_id": "war:probe:1", "date": DATE, "state": MarketWars.OPEN,
-		"player_name": "Probe", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
-		"touch": true, "bids": [
-			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 6_000_000},
+		"player_id": "probe-player", "player_name": "Probe", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": true, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"total": 2, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 6_000_000,
+				"score": 0.8, "lead": true, "live": true, "weight": 1.0},
 			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
-				"fee": 5_000_000},
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.4, "live": false, "weight": 0.3},
 		],
+		"top": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 6_000_000,
+				"score": 0.8, "lead": true, "live": true, "weight": 1.0},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.4, "live": false, "weight": 0.3},
+		],
+		"rest": [],
 		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
 			{"date": DATE, "kind": "join", "detail": "joined"}],
 	}
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
 		var items: Array = LeagueWarSheet.new().layout(vp, live)
 		var kinds := {}
-		var force := ""
-		var block := ""
+		var seller: Dictionary = {}
+		var lead: Dictionary = {}
+		var menu: Dictionary = {}
+		var more := ""
 		for item in items:
 			kinds[str(item["kind"])] = true
 			var id := str(item.get("id", ""))
-			if id.begins_with("god:forcewar:"):
-				force = id
-			if id.begins_with("god:blockwar:"):
-				block = id
-				assert_false(bool(item.get("disabled", true)), "an open war left BLOCK disabled")
-		for want in ["title", "caption", "bid", "step", "button", "note"]:
-			assert_true(kinds.has(want), "the live war sheet lost its %s at %s" % [want, vp])
-		assert_eq(force, "god:forcewar:war:probe:1:bid:a", "FORCE did not bind the active bid")
-		assert_eq(block, "god:blockwar:war:probe:1", "BLOCK did not name the war")
+			assert_false(id.begins_with("god:"), "the sheet still paints an inline god door")
+			if str(item["kind"]) == "seller":
+				seller = item
+			if str(item["kind"]) == "bubble" and bool(item.get("lead", false)):
+				lead = item
+			if id == MarketMenu.TOGGLE:
+				menu = item
+			if id == "war:more":
+				more = id
+		for want in ["title", "seller", "bubble", "step", "note", "button", "caption"]:
+			assert_true(kinds.has(want), "the live sheet lost its %s at %s" % [want, vp])
+		assert_eq(str(seller.get("id", "")), "club:ENG-LIV1", "the seller is not a club door")
+		assert_ne(seller.get("flag"), null, "the seller card lost its flag")
+		assert_true(str(lead.get("note", "")).contains("HIGHEST"),
+			"the lead bid is not labelled HIGHEST")
+		assert_eq(str(lead.get("id", "")), "war:pick:bid:a", "a bubble does not select its bid")
+		assert_false(menu.is_empty(), "the sheet lost its overflow door")
+		assert_ne(leader_has_pick(items, "war:pick:bid:a"), false, "the picked bid is unpickable")
+		assert_eq(more, "", "two bids do not need a More control")
 	live["can_act"] = false
 	live["state"] = MarketWars.SETTLED
 	var closed: Array = LeagueWarSheet.new().layout(Vector2(1600, 900), live)
 	for item in closed:
-		if str(item.get("id", "")).begins_with("god:forcewar:"):
-			assert_true(false, "a closed war still offered FORCE")
-		if str(item.get("id", "")) == "god:blockwar:war:probe:1":
-			assert_true(bool(item.get("disabled", false)), "a closed war left BLOCK live")
+		if str(item.get("id", "")) == MarketMenu.ACT + "forcewar":
+			assert_true(bool(item.get("disabled", true)), "a closed war left FORCE live")
+		if str(item.get("id", "")) == MarketMenu.ACT + "blockwar":
+			assert_true(bool(item.get("disabled", true)), "a closed war left BLOCK live")
+
+
+static func leader_has_pick(items: Array, id: String) -> bool:
+	for item in items:
+		if str(item.get("id", "")) == id:
+			return true
+	return false
 
 
 func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
@@ -517,88 +564,142 @@ func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
 	for i in range(6):
 		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE if i % 2 == 0
 			else MarketWars.WITHDRAWN, "buyer_name": "Buyer %d" % i,
-			"fee": 9_000_000 - i * 500_000})
+			"buyer_id": "ENG-C%d" % i, "buyer_country": "ENG",
+			"fee": 9_000_000 - i * 500_000, "score": 0.9 - float(i) * 0.1,
+			"lead": i == 0, "live": i % 2 == 0, "weight": 1.0 - float(i) * 0.14})
 	var timeline: Array = []
 	for i in range(6):
 		timeline.append({"date": DATE, "kind": "raise", "detail": "step %d" % i})
 	var view := {
 		"empty": false, "war_id": "war:phone:1", "date": DATE, "state": MarketWars.OPEN,
-		"player_name": "Probe", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
-		"touch": true, "bids": bids, "timeline": timeline,
+		"player_id": "probe-player", "player_name": "Probe", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": true, "bids": bids,
+		"top": bids.slice(0, 3), "rest": bids.slice(3), "total": 6, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"timeline": timeline,
 	}
 	var vp := Vector2(360.0, 640.0)
 	assert_eq(MarketRules.count("war", "max_bidders", 6), 6, "a full war no longer holds six bids")
 	var items: Array = LeagueWarSheet.new().layout(vp, view)
-	var rows := 0
-	var block: Dictionary = {}
+	var bubbles := 0
+	var more: Dictionary = {}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		assert_gte(rect.position.x, 0.0, "a war row starts left of the phone")
 		assert_lte(rect.end.x, vp.x, "a war row runs past the phone's right edge")
-		if str(item["kind"]) == "bid":
-			rows += 1
-		if str(item.get("id", "")) == "god:blockwar:war:phone:1":
-			block = item
-	assert_eq(rows, 6, "the six-bid war lost a bid row")
-	assert_false(block.is_empty(), "the six-bid war lost its BLOCK door")
+		if str(item["kind"]) == "bubble":
+			bubbles += 1
+		if str(item.get("id", "")) == "war:more":
+			more = item
+	assert_eq(bubbles, 3, "the phone shows more than the top three bids")
+	assert_eq(str(more.get("label", "")), "ALL 6 BIDS", "the More control does not count the war")
 	var body := LeagueBody.new()
 	body.set_sheet(items, vp, true, 0.0)
 	assert_gt(body.max_scroll(), 0.0, "a six-bid war does not scroll on a 360 phone")
-	var door: Rect2 = block["rect"]
-	assert_gt(door.end.y, body.position.y + body.size.y,
-		"the BLOCK door fits on the first screen")
-	body.scroll_to(body.max_scroll())
-	var on_screen := Rect2(door.position - Vector2(0.0, body.scroll), door.size)
-	assert_gte(on_screen.position.y, body.position.y, "scrolling lost the top of the BLOCK door")
-	assert_lte(on_screen.end.y, body.position.y + body.size.y + 0.5,
-		"the BLOCK door never scrolls into view")
-	assert_eq(body.hit(on_screen.get_center()), "god:blockwar:war:phone:1",
-		"the scrolled BLOCK door is not pressable")
+	var door: Rect2 = more["rect"]
+	var at := door.get_center()
+	if not Rect2(body.position, body.size).has_point(at):
+		body.scroll_to(body.max_scroll())
+		at = door.get_center() - Vector2(0.0, body.scroll)
+	assert_eq(body.hit(at), "war:more", "the More door is not pressable")
 	body.free()
-	var desk_vp := Vector2(1600.0, 900.0)
-	var desk_view: Dictionary = view.duplicate()
-	desk_view["touch"] = false
+	var expanded: Dictionary = view.duplicate(true)
+	expanded["more"] = true
+	expanded["touch"] = false
+	var rows := 0
+	for item in LeagueWarSheet.new().layout(Vector2(1600, 900), expanded):
+		if str(item["kind"]) == "bid":
+			rows += 1
+	assert_eq(rows, 3, "the expanded table lost the bids below the top three")
 	var desk_body := LeagueBody.new()
-	desk_body.set_sheet(LeagueWarSheet.new().layout(desk_vp, desk_view), desk_vp, true, 0.0)
+	desk_body.set_sheet(LeagueWarSheet.new().layout(Vector2(1600, 900), view), Vector2(1600, 900),
+		true, 0.0)
 	assert_eq(desk_body.max_scroll(), 0.0, "a six-bid war needs a scroll on desktop")
 	desk_body.free()
+
+
+func test_the_deal_sheet_paints_club_flags_on_from_and_to() -> void:
+	var view := {
+		"empty": false, "deal_id": "deal:flag:1", "deal": {}, "player_id": "p1", "date": DATE,
+		"state": "proposed", "reason": "", "checks": [], "timeline": [],
+		"window": {"open": true}, "from_id": "ENG-ARS1", "to_id": "ENG-CHE1",
+		"from_country": "ENG", "to_country": "ENG", "can_act": true,
+		"terms": [["PLAYER", "A Player"], ["FROM", "Arsenal"], ["TO", "Chelsea"],
+			["FEE", "£1"], ["WAGE", "£1"]],
+	}
+	var sheet := LeagueDealSheet.new()
+	var board: Control = sheet.body_board()
+	add_child(board)
+	sheet.settle(sheet.layout(Vector2(1280, 800), view), Vector2(1280, 800))
+	await get_tree().process_frame
+	var flagged := 0
+	for child in board.get_children():
+		if not (child is SheetRow) or not (child as Control).visible:
+			continue
+		if not (child as Control).has_node("Icon"):
+			continue
+		if ((child as Control).get_node("Icon") as TextureRect).visible:
+			flagged += 1
+	assert_eq(flagged, 2, "the deal sheet paints no club flags on FROM and TO")
+	board.queue_free()
 
 
 func test_the_war_sheet_renders_its_body_as_controls() -> void:
 	var view := {
 		"empty": false, "war_id": "war:paint:1", "date": DATE, "state": MarketWars.OPEN,
-		"player_name": "Painter", "closes_on": "2026-08-31", "opens_on": DATE, "can_act": true,
-		"touch": false, "bids": [
-			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 7_000_000},
+		"player_id": "paint-player", "player_name": "Painter", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": false, "ask": 9_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"total": 2, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
 			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
-				"fee": 5_000_000},
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
 		],
+		"top": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
+		],
+		"rest": [],
 		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
 			{"date": DATE, "kind": "raise", "detail": "up"}],
 	}
 	var sheet := LeagueWarSheet.new()
-	assert_false(sheet.has_method("draw_body"), "the war sheet still paints a body")
+	assert_false(sheet.has_method("draw_body"), "the sheet still paints a body")
 	var vp := Vector2(1280, 800)
 	var items: Array = sheet.layout(vp, view)
 	var board: Control = sheet.body_board()
 	add_child(board)
 	sheet.settle(items, vp)
 	await get_tree().process_frame
-	var rows := 0
+	var cards := 0
 	var named := false
+	var flagged := false
 	for child in board.get_children():
-		if child is SheetRow and (child as Control).visible:
-			rows += 1
-			var left := (child as Control).get_node("Left") as Label
-			if left != null and left.visible and left.text == "Buyer A":
+		if child is Panel and (child as Control).visible and (child as Control).has_node("Name"):
+			cards += 1
+			var name := (child as Control).get_node("Name") as Label
+			var note := (child as Control).get_node("Note") as Label
+			var flag := (child as Control).get_node("Flag") as TextureRect
+			if name.visible and name.text == "Buyer A" and note.text.contains("HIGHEST"):
 				named = true
-	assert_gte(rows, 4, "the war body lost its bid and timeline rows")
-	assert_true(named, "the war body lost its first bidder")
+			if flag.visible and flag.texture != null:
+				flagged = true
+	assert_eq(cards, 3, "the sheet paints a seller card and two bid bubbles")
+	assert_true(named, "the lead bubble lost its bidder or its HIGHEST line")
+	assert_true(flagged, "the cards lost their country flags")
 	board.queue_free()
 
 
 func test_live_interest_opens_the_war_and_god_doors() -> void:
 	var season := _open()
+	MarketSandbox.fund_wage_room()
 	var clubs := _clubs()
 	var seller := str(clubs[0])
 	var buyer := str(clubs[1])
@@ -634,16 +735,32 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 	var war_view := LeagueView.build(fake)
 	assert_false(bool(war_view.get("empty", true)), "the war view is empty")
 	assert_true(bool(war_view.get("can_act", false)), "an open war cannot act")
-	var force := ""
-	for item in LeagueWarSheet.new().layout(Vector2(1600, 900), war_view):
-		if str(item.get("id", "")).begins_with("god:forcewar:"):
-			force = str(item["id"])
-	assert_true(force.begins_with("god:forcewar:" + war_id + ":bid:"),
-		"FORCE did not name the war and bid")
-	var bid_id := force.substr(("god:forcewar:" + war_id + ":").length())
-	LeagueMarketDoors.god(fake, "forcewar:%s:%s" % [war_id, bid_id])
+	assert_eq(str(war_view.get("player_id", "")), player, "the sheet lost the player's door")
+	assert_eq(str(war_view.get("seller_country", "")), "ENG",
+		"the sheet lost the seller's country")
+	var top: Array = war_view.get("top", [])
+	assert_eq(top.size(), mini(2, int(war_view.get("total", 0))),
+		"the war lost its ranked bubbles")
+	assert_true(bool((top[0] as Dictionary).get("lead", false)), "the lead bubble is not first")
+	assert_eq(int(war_view.get("total", 0)), 2, "the war counted the wrong number of bidders")
+	var lead_id := str((top[0] as Dictionary).get("id", ""))
+	assert_eq(str(war_view.get("pick", "")), "", "a fresh war starts with a bid picked")
+	LeagueMarketDoors.press(fake, "war:pick:" + lead_id)
+	assert_eq(str(fake.state.war_pick), lead_id, "the bubble did not pick its bid")
+	LeagueMarketDoors.press(fake, MarketMenu.ACT + "forcewar")
+	assert_true(fake.market_confirm.is_open(), "FORCE ran without a confirm")
+	assert_eq(fake.market_confirm.verb, "forcewar", "the confirm lost its verb")
+	var rest := String(fake.market_confirm.rest)
+	assert_eq(rest, "%s:%s" % [war_id, lead_id], "the confirm lost its target")
+	var affordable := str((top[top.size() - 1] as Dictionary).get("id", ""))
+	if affordable != lead_id:
+		LeagueMarketDoors.press(fake, "war:pick:" + affordable)
+		assert_eq(str(fake.state.war_pick), affordable, "the second bubble did not pick its bid")
+		LeagueMarketDoors.press(fake, MarketMenu.ACT + "forcewar")
+	fake.market_confirm.answer(fake)
 	var final := MarketWars.load_war(war_id)
-	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "FORCE left the war open")
+	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "FORCE left the war open (%s / %s / %s)" % [
+		str(final.get("state", "")), str(final.get("reason", "")), str(fake.market_view)])
 	var other_seller := str(clubs[3])
 	var other := _player_at(other_seller)
 	var blocked_open := MarketWars.open(season.save, str(clubs[4]), other,
@@ -681,16 +798,20 @@ func test_the_hub_carries_the_on_loan_band_and_the_recall_door() -> void:
 	var fake := _fake(season)
 	var hub := LeagueMarketView.hub(fake)
 	assert_gte((hub.get("loans", []) as Array).size(), 1, "the hub lost its ON LOAN band")
-	var recall_door := ""
+	var loan_id := str(sealed.get("loan", ""))
+	var pick_door := ""
 	var kinds := {}
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
 		kinds[str(item["kind"])] = true
-		if str(item.get("id", "")).begins_with("god:recall:"):
-			recall_door = str(item["id"])
+		if str(item.get("id", "")) == "loan:pick:" + loan_id:
+			pick_door = str(item["id"])
 	assert_true(kinds.has("loan"), "the hub layout lost its loan row")
-	assert_eq(recall_door, "god:recall:" + str(sealed.get("loan", "")),
-		"the recall door names no loan")
-	LeagueMarketDoors.god(fake, "recall:" + str(sealed.get("loan", "")))
+	assert_eq(pick_door, "loan:pick:" + loan_id, "the loan row does not select its loan")
+	LeagueMarketDoors.press(fake, pick_door)
+	assert_eq(str(fake.state.loan_pick), loan_id, "the loan row did not pick the loan")
+	LeagueMarketDoors.press(fake, MarketMenu.ACT + "recall")
+	assert_true(fake.market_confirm.is_open(), "RECALL ran without a confirm")
+	fake.market_confirm.answer(fake)
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
 		"club_id", "")), parent, "the hub recall did not bring him home")
 
@@ -708,9 +829,17 @@ func test_a_compulsory_loan_shows_no_recall_door() -> void:
 	assert_true(bool(sealed.get("ok", false)), "the compulsory loan did not seal")
 	var fake := _fake(season)
 	var hub := LeagueMarketView.hub(fake)
+	hub["loan_pick"] = str(sealed.get("loan", ""))
+	hub["menu"] = "recall"
+	var recall: Dictionary = {}
+	var exercise: Dictionary = {}
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
-		assert_false(str(item.get("id", "")).begins_with("god:recall:"),
-			"a compulsory loan still shows a recall door")
+		if str(item.get("id", "")) == MarketMenu.ACT + "recall":
+			recall = item
+		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
+			exercise = item
+	assert_true(bool(recall.get("disabled", false)), "a compulsory loan still offers a recall")
+	assert_true(bool(exercise.get("disabled", true)), "a compulsory loan offers no exercise")
 	assert_eq(str(MarketLoans.recall(str(sealed.get("loan", "")), DATE).get("reason", "")),
 		"recall_obligation", "the recall cut through a compulsory buy")
 
@@ -731,15 +860,128 @@ func test_an_option_loan_shows_an_exercise_door() -> void:
 		sealed.get("reason", "")))
 	var fake := _fake(season)
 	var hub := LeagueMarketView.hub(fake)
-	var exercise_door := ""
+	hub["loan_pick"] = str(sealed.get("loan", ""))
+	hub["menu"] = "recall"
+	var exercise: Dictionary = {}
 	for item in LeagueTransferSheet.new().layout(Vector2(1600, 900), hub):
-		if str(item.get("id", "")).begins_with("god:exercise:"):
-			exercise_door = str(item["id"])
-	assert_eq(exercise_door, "god:exercise:" + str(sealed.get("loan", "")),
-		"the exercise door names no loan")
+		if str(item.get("id", "")) == MarketMenu.ACT + "exercise":
+			exercise = item
+	assert_eq(str(exercise.get("id", "")), MarketMenu.ACT + "exercise",
+		"the exercise verb lost its door")
+	assert_false(bool(exercise.get("disabled", true)), "an option loan disabled EXERCISE")
 	var cash := MarketFinance.cash(loanee)
 	LeagueMarketDoors.god(fake, "exercise:" + str(sealed.get("loan", "")))
 	assert_eq(str(MarketLoanRecords.load(str(sealed.get("loan", ""))).get("status", "")),
 		MarketLoanRecords.CONVERTED, "the exercise door did not convert the loan")
 	assert_eq(MarketFinance.cash(loanee), cash - 2_000_000,
 		"the exercise door did not pay the fee")
+
+
+class DoorTarget extends RefCounted:
+	signal entity_requested(page: String, id: String)
+	signal club_requested(club_id: String)
+	var mode := LeagueScreen.MODE_TRANSFERS
+	var state := LeagueUiState.new()
+	var focus := LeagueFieldFocus.new()
+	var delete := LeagueDelete.new()
+	var war_id := ""
+	var deal_id := ""
+	var market_view := ""
+	var refreshes := 0
+	func refresh() -> void:
+		refreshes += 1
+
+
+func test_every_god_verb_names_its_target_and_asks_first() -> void:
+	var season := _open()
+	MarketSandbox.fund_wage_room()
+	var clubs := _clubs()
+	var from := str(clubs[0])
+	var to := str(clubs[1])
+	var player := _player_at(from)
+	var fake := _fake(season)
+	fake.mode = LeagueScreen.MODE_DEAL
+	fake.deal_id = _propose(season, from, to, player, _terms(player))
+	var force := LeagueMarketDoors.ask_copy(fake, "force")
+	assert_eq(str(force.get("ok", "")), "FORCE", "the deal force lost its verb label")
+	assert_true(str(force.get("body", "")).contains("signs for"),
+		"the deal force does not state the move")
+	var block := LeagueMarketDoors.ask_copy(fake, "block")
+	assert_eq(str(block.get("ok", "")), "BLOCK", "the deal block lost its verb label")
+	var rewrite := LeagueMarketDoors.ask_copy(fake, "rewrite")
+	assert_eq(str(rewrite.get("ok", "")), "REWRITE", "the rewrite lost its verb label")
+	var war := MarketWars.open(season.save, str(clubs[2]), _player_at(str(clubs[3])),
+		_war_terms(_player_at(str(clubs[3]))), DATE)
+	fake.mode = LeagueScreen.MODE_WAR
+	fake.war_id = str(war.get("war", ""))
+	var blocked := LeagueMarketDoors.ask_copy(fake, "blockwar")
+	assert_eq(str(blocked.get("ok", "")), "BLOCK", "the window block lost its verb label")
+	var parent := str(clubs[4])
+	var loanee := str(clubs[5])
+	var loan_player := _player_at(parent)
+	var proposed := MarketLoans.propose(season.save, parent, loanee, loan_player,
+		_loan_terms(loan_player, {"option_kind": "option", "buy_fee": 2_000_000,
+			"trigger_kind": ""}), DATE)
+	MarketLoans.seal(str(proposed.get("loan", "")), DATE)
+	fake.mode = LeagueScreen.MODE_TRANSFERS
+	fake.state.loan_pick = str(proposed.get("loan", ""))
+	var recall := LeagueMarketDoors.ask_copy(fake, "recall")
+	assert_eq(str(recall.get("ok", "")), "RECALL", "the recall lost its verb label")
+	var exercise := LeagueMarketDoors.ask_copy(fake, "exercise")
+	assert_eq(str(exercise.get("ok", "")), "EXERCISE", "the exercise lost its verb label")
+	assert_true(LeagueMarketDoors.ask_copy(fake, "nonsense").is_empty(),
+		"an unknown verb invented a confirm")
+	assert_eq(LeagueMarketDoors.surface(fake), "recall", "the hub lost its menu surface")
+	fake.mode = LeagueScreen.MODE_WAR
+	assert_eq(LeagueMarketDoors.surface(fake), "forcewar", "the sheet lost its menu surface")
+	fake.mode = LeagueScreen.MODE_DEAL
+	assert_eq(LeagueMarketDoors.surface(fake), "force", "the inspector lost its menu surface")
+	fake.mode = LeagueScreen.MODE_HUB
+	assert_eq(LeagueMarketDoors.surface(fake), "", "a plain sheet offered god verbs")
+
+
+func test_the_menu_toggles_closes_and_picks() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	fake.mode = LeagueScreen.MODE_WAR
+	fake.war_id = "war:menu:1"
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	assert_eq(str(fake.state.market_menu), "forcewar", "the toggle did not open the menu")
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	assert_eq(str(fake.state.market_menu), "", "the toggle did not close the menu")
+	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
+	LeagueMarketDoors.press(fake, MarketMenu.CLOSE)
+	assert_eq(str(fake.state.market_menu), "", "an outside press did not close the menu")
+	LeagueMarketDoors.press(fake, "war:pick:bid:1")
+	assert_eq(str(fake.state.war_pick), "bid:1", "the bubble did not pick")
+	LeagueMarketDoors.press(fake, "war:pick:bid:1")
+	assert_eq(str(fake.state.war_pick), "", "a second press did not unpick")
+	LeagueMarketDoors.press(fake, "war:more")
+	assert_true(bool(fake.state.war_more), "MORE did not expand the table")
+	LeagueMarketDoors.press(fake, "war:more")
+	assert_false(bool(fake.state.war_more), "MORE did not fold the table")
+	LeagueMarketDoors.press(fake, "loan:pick:loan:1")
+	assert_eq(str(fake.state.loan_pick), "loan:1", "the loan row did not pick")
+	LeagueMarketDoors.press(fake, "loan:pick:loan:1")
+	assert_eq(str(fake.state.loan_pick), "", "a second loan press did not unpick")
+
+
+func test_the_body_answers_only_its_pinned_doors() -> void:
+	var body := LeagueBody.new()
+	add_child(body)
+	body.set_sheet([{"id": "back", "kind": "button", "pinned": true,
+		"rect": Rect2(10.0, 70.0, 40.0, 20.0)}], Vector2(400, 400), true, 0.0)
+	assert_eq(body.pinned_hit(Vector2(20.0, 20.0) + body.position), "back",
+		"the pinned door did not answer")
+	assert_eq(body.pinned_hit(Vector2(200.0, 200.0)), "", "an empty spot answered")
+	body.free()
+
+
+func test_the_entity_door_routes_players_and_managers() -> void:
+	var target := DoorTarget.new()
+	var seen: Array = []
+	target.entity_requested.connect(func(page: String, id: String) -> void:
+		seen.append("%s:%s" % [page, id]))
+	assert_true(LeagueDoors.press(target, "player:p-1"), "the player door was not taken")
+	assert_true(LeagueDoors.press(target, "manager:m-1"), "the manager door was not taken")
+	assert_eq(seen, ["player:p-1", "manager:m-1"], "the entity doors lost their page or id")

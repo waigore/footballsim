@@ -7,6 +7,7 @@ var edge_width := 1
 
 var _left: Label = null
 var _right: Label = null
+var _icon: TextureRect = null
 
 
 func _init() -> void:
@@ -35,8 +36,9 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
 	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
 		int(style.get("left_size", 11)))
-	WikiText.fill(_left, left, Vector2(left_inset, base),
-		maxf(rect.size.x - left_inset - ChromeRhythm.INSET_X, 0.0))
+	var lead := _lead_in(style, rect, left_inset)
+	WikiText.fill(_left, left, Vector2(lead, base),
+		maxf(rect.size.x - lead - ChromeRhythm.INSET_X, 0.0))
 	_left.visible = left != ""
 	_right.add_theme_font_override("font", UiTheme.bold() if bool(style.get("right_bold", false))
 		else UiTheme.medium())
@@ -47,6 +49,27 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		ChromeRhythm.INSET_X if body else 0.0))
 	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
+
+
+func _lead_in(style: Dictionary, rect: Rect2, inset: float) -> float:
+	var icon: Texture2D = style.get("icon", null) as Texture2D
+	if icon == null:
+		if _icon != null:
+			_icon.visible = false
+		return inset
+	if _icon == null:
+		_icon = TextureRect.new()
+		_icon.name = "Icon"
+		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		add_child(_icon)
+	var box := EntityLabel.icon_size(rect.size.y)
+	_icon.texture = icon
+	_icon.position = Vector2(inset, (rect.size.y - box.y) * 0.5)
+	_icon.size = box
+	_icon.visible = true
+	return inset + box.x + 6.0
 
 
 func _paint_body(style: Dictionary) -> void:

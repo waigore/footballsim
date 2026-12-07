@@ -86,6 +86,7 @@ var mode: String:
 			bus.announce_screen("league" if value != "" else "")
 
 var delete := LeagueDelete.new()
+var market_confirm := MarketGodConfirm.new()
 
 var buttons: Array:
 	get:

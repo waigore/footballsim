@@ -178,6 +178,12 @@ static func _action(screen: Object, id: String) -> bool:
 	if id.begins_with("club:"):
 		screen.club_requested.emit(id.substr(5))
 		return true
+	if id.begins_with("player:"):
+		screen.entity_requested.emit(WikiModel.PLAYER, id.substr(7))
+		return true
+	if id.begins_with("manager:"):
+		screen.entity_requested.emit(WikiModel.MANAGER, id.substr(8))
+		return true
 	if id == "menu":
 		screen.pages.close()
 		return true
