@@ -15,6 +15,7 @@ var mode := "SIMPLIFIED"
 var stats_open := true
 var _bg := StyleBoxFlat.new()
 var _btn := StyleBoxFlat.new()
+var _strip := StyleBoxFlat.new()
 var _sheets := {}
 var _compact := false
 
@@ -31,6 +32,10 @@ func _init(panel: Color, accent: Color, text_col: Color, muted: Color) -> void:
 	_btn.set_corner_radius_all(5)
 	_btn.set_border_width_all(1)
 	_btn.border_color = Color(0.96, 0.78, 0.30, 0.45)
+	_strip.bg_color = Color(1, 1, 1, 0.05)
+	_strip.set_corner_radius_all(5)
+	_strip.set_border_width_all(1)
+	_strip.border_color = Color(1, 1, 1, 0.10)
 
 func player(engine, game):
 	if game.focus_id < 0 or engine == null:
@@ -211,7 +216,7 @@ func _draw_compact(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, p, eng
 		return
 	if not stats_open:
 		var strip := Rect2(x + 22, y + h - 22, w - 44, 16)
-		p.panel(c, Color(1, 1, 1, 0.05), strip, 5, Color(1, 1, 1, 0.10))
+		c.draw_style_box(_strip, strip)
 		_label(c, Vector2(x + 30, y + h - 11), "MATCH STATS", 8, dim, f_bold)
 		_stats_chevron(c, Vector2(x + w - 32, y + h - 14), false, gold)
 		return
