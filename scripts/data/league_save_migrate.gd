@@ -57,14 +57,6 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("season_penalty", "voided_on", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("season_penalty", "god", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("market_news", "points")
-	PLDatabase.execute(
-		"CREATE TABLE IF NOT EXISTS market_shed (player_id TEXT PRIMARY KEY, "
-		+ "club_id TEXT NOT NULL DEFAULT '', competition_id TEXT NOT NULL DEFAULT '', "
-		+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '');")
-	PLDatabase.execute(
-		"CREATE TABLE IF NOT EXISTS market_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-		+ "date TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
-		+ "player_id TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '');")
 	PLDatabase.transaction("COMMIT;")
 
 
