@@ -157,45 +157,51 @@ static func run(query: String, type_filter: String = ALL, cap: int = CAP) -> Arr
 	if text == "" and wanted == ALL:
 		return []
 	var q := fold(text)
-	var hits: Array = []
+	var any_mode := text == ""
 	var count_n := _rows.size()
+	var best: Array = []
 	for i in range(count_n):
 		if wanted != ALL and str(_types[i]) != wanted:
 			continue
-		var band: int = BAND_ANY if text == "" else band_hay(q, str(_hay[i]),
+		var band: int = BAND_ANY if any_mode else band_hay(q, str(_hay[i]),
 			str(_names[i]), str(_shorts[i]), str(_abbrs[i]))
 		if band == BAND_NONE:
 			continue
-		hits.append([band, _names[i], _ranks[i], _ids[i], i])
-	if text == "":
-		hits.sort_custom(_before_any)
-	else:
-		hits.sort_custom(_before)
+		if best.size() >= cap and not _ahead(band, _names[i], _ranks[i], _ids[i],
+				best[best.size() - 1], any_mode):
+			continue
+		_insert(best, [band, _names[i], _ranks[i], _ids[i], i], cap, any_mode)
 	var out: Array = []
-	for j in range(mini(cap, hits.size())):
-		var pick: Array = hits[j]
+	for pick in best:
 		var row: Dictionary = (_rows[int(pick[4])] as Dictionary).duplicate()
 		row["band"] = int(pick[0])
 		out.append(row)
 	return out
 
 
-static func _before(a: Array, b: Array) -> bool:
-	if int(a[0]) != int(b[0]):
-		return int(a[0]) < int(b[0])
-	if str(a[1]) != str(b[1]):
-		return str(a[1]) < str(b[1])
-	if int(a[2]) != int(b[2]):
-		return int(a[2]) < int(b[2])
-	return str(a[3]) < str(b[3])
+static func _ahead(band: int, name: Variant, rank: int, id: Variant, row: Array,
+		any_mode: bool) -> bool:
+	if not any_mode and band != int(row[0]):
+		return band < int(row[0])
+	if str(name) != str(row[1]):
+		return str(name) < str(row[1])
+	if rank != int(row[2]):
+		return rank < int(row[2])
+	return str(id) < str(row[3])
 
 
-static func _before_any(a: Array, b: Array) -> bool:
-	if str(a[1]) != str(b[1]):
-		return str(a[1]) < str(b[1])
-	if int(a[2]) != int(b[2]):
-		return int(a[2]) < int(b[2])
-	return str(a[3]) < str(b[3])
+static func _insert(best: Array, entry: Array, cap: int, any_mode: bool) -> void:
+	var low := 0
+	var high := best.size()
+	while low < high:
+		var mid := (low + high) >> 1
+		if _ahead(int(entry[0]), entry[1], int(entry[2]), entry[3], best[mid], any_mode):
+			high = mid
+		else:
+			low = mid + 1
+	best.insert(low, entry)
+	if best.size() > cap:
+		best.remove_at(best.size() - 1)
 
 
 static func ensure() -> void:
