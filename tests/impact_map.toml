@@ -646,6 +646,7 @@ suites = [
 [domains.match_shape_constraints]
 suites = [
   "test_match_shape_constraints.gd",
+  "test_match_movement_fuzz.gd",
   "test_match_ai_choices.gd",
   "test_engine_rules.gd",
   "test_match_oop_block.gd",
@@ -3271,6 +3272,14 @@ domain = "match_clock_constraints"
 # shape suites instead of the whole engine group.
 [[rules]]
 match = "scripts/sim/match_engine/match_shape_constraints.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_breaches.gd*"
+domain = "match_shape_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_shape_overrides.gd*"
 domain = "match_shape_constraints"
 
 [[rules]]
