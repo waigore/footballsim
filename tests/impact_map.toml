@@ -1972,8 +1972,10 @@ domain = "match_stats"
 match = "scripts/ui/hud.gd*"
 domain = "match_hud"
 
+# Player card geometry page: the broad hud_* rule would miss it, and the
+# narrower hud_chrome rule below would not reach the match-hud suites.
 [[rules]]
-match = "scripts/ui/hud_player_card.gd*"
+match = "scripts/ui/hud_player_card*.gd*"
 domain = "match_hud"
 
 [[rules]]
@@ -4135,6 +4137,20 @@ domain = "market_prize"
 match = "scripts/ui/league_podium_sheet.gd*"
 domain = "market_prize"
 
+# The podium body hands its league sections and honours blocks to their own
+# pages, so they ride the same domain as the sheet that composes them.
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/ui/league_podium_section.gd*"
+domain = "market_prize"
+
+[[rules]]
+match = "scripts/ui/league_podium_honours.gd*"
+domain = "market_prize"
+
 [[rules]]
 match = "tests/test_market_prize.gd*"
 domain = "market_prize"
@@ -5987,6 +6003,15 @@ domain = "picker"
 [[rules]]
 match = "scripts/ui/hud_player_card.gd*"
 domain = "hud_chrome"
+
+# The card's box, doors and stat grid live in their own geometry page (#refactor).
+[[rules]]
+match = "scripts/ui/hud_player_card_geometry.gd*"
+domain = "hud_chrome"
+
+[[rules]]
+match = "scripts/ui/hud_player_card*.gd*"
+domain = "match_hud"
 
 # Player page before the broad wiki_*.gd* rule so it does not pull every
 # encyclopedia suite past the tier-1 5 min budget.

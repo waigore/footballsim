@@ -1,0 +1,85 @@
+class_name HudPlayerCardGeometry
+extends RefCounted
+
+
+const W := 286.0
+const W_TOUCH := 340.0
+const H := 452.0
+const TOP := 176.0
+const ATTRIBUTES_TOP := 68.0
+const ATTRIBUTES_HEADER := 10.0
+const COMPACT_MIN_H := 96.0
+const COMPACT_MAX_H := 132.0
+const COMPACT_STATS_MIN_H := 108.0
+const SHEET_COLS := 4
+const SHEET_ROW_H := 11.0
+const SHEET_SLACK := 6.0
+const SIMPLE_ROW_H := 15.0
+const SIMPLE_SLACK := 8.0
+
+
+static func rect_for(vp: Vector2) -> Rect2:
+	if HudLayout.is_compact(vp):
+		var w: float = minf(W_TOUCH, vp.x - 48.0)
+		var top: float = HudStatsPage.rect(vp).end.y + 4.0
+		var bottom: float = HudLayout.commentary_rect(vp).position.y - 8.0
+		var h: float = clampf(bottom - top, COMPACT_MIN_H, COMPACT_MAX_H)
+		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
+	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
+
+
+static func stats_y(mode: String) -> float:
+	var ay := TOP + ATTRIBUTES_TOP + ATTRIBUTES_HEADER
+	if mode == "FULL":
+		ay += float(SHEET_COLS + 5) * SHEET_ROW_H + SHEET_SLACK
+	else:
+		ay += 6.0 * SIMPLE_ROW_H + SIMPLE_SLACK
+	return ay
+
+
+static func stats_door(vp: Vector2) -> Rect2:
+	var box := rect_for(vp)
+	if HudLayout.is_compact(vp):
+		return Rect2(box.position.x + 10.0, box.position.y + 88.0, box.size.x - 20.0,
+			maxf(box.size.y - 92.0, 20.0))
+	return Rect2(vp.x - 26.0 - 64.0, stats_y("FULL") + 1.0, 64.0, 14.0)
+
+
+static func profile_rect(vp: Vector2) -> Rect2:
+	var box := rect_for(vp)
+	if HudLayout.is_compact(vp):
+		return Rect2(box.position.x + box.size.x - 100.0, box.position.y + 47.0, 86.0, 16.0)
+	return Rect2(box.position.x + box.size.x - 118.0, box.position.y + box.size.y - 32.0, 104.0, 20.0)
+
+
+static func attrs_rect(vp: Vector2) -> Rect2:
+	var box := rect_for(vp)
+	if HudLayout.is_compact(vp):
+		return Rect2(box.position.x + 22.0, box.position.y + 47.0, box.size.x - 128.0, 16.0)
+	return Rect2(box.position.x + 14.0, box.position.y + box.size.y - 56.0, box.size.x - 28.0, 18.0)
+
+static func card_row_h(compact: bool) -> float:
+	if compact:
+		return 17.0
+	return 34.0
+
+
+static func card_label_px(compact: bool) -> int:
+	return 7 if compact else 8
+
+
+static func card_value_px(compact: bool) -> int:
+	return 11 if compact else 15
+
+
+static func card_value_lead(compact: bool) -> float:
+	return 12.0 if compact else 16.0
+
+
+static func column_involvement_top(stats_y: float, rows: int) -> float:
+	return stats_y + 22.0 + (34.0 * float(rows) + 8.0 if rows > 0 else 0.0)
+
+
+static func half_rect(box: Rect2, half: int) -> Rect2:
+	var w: float = (box.size.x - 6.0) * 0.5
+	return Rect2(box.position.x + (w + 6.0) * float(half), box.position.y, w, box.size.y)
