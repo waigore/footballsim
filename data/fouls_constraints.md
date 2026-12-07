@@ -28,6 +28,6 @@ python tools/constraints/check_fouls_constraints.py --alloy tools/formal/fouls/m
 - Registry: `data/fouls_constraints.json`; mirror: this page.
 - Tier A: `FoulConstraints.audit(scope, record)` called from the engine's
   `_award_foul`, behind the `FoulConstraints.enabled` test switch.
-- Tier B: `tests/test_fouls_fuzz.gd`.
+- Tier B: the seeded corpus in `tests/test_foul_and_handball_constraints.gd`.
 - Tier C: `tools/formal/fouls/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

@@ -1011,7 +1011,6 @@ suites = [
   "test_match_laws.gd",
   "test_engine_rules.gd",
   "test_match_phase_constraints.gd",
-  "test_match_phase_fuzz.gd",
   "test_match_stats.gd",
 ]
 
@@ -1026,14 +1025,6 @@ suites = [
   "test_match_floor.gd",
 ]
 
-# The match-phase Tier B fuzz (#830): seeded legal and near-legal sequences
-# prove the transitions, gates, restarts, score and send-offs. Its own domain so
-# a fuzz edit never enters the merge gate.
-[domains.match_phase_fuzz]
-suites = [
-  "test_match_phase_fuzz.gd",
-]
-
 # The keeper hands law (#908): the claim/eight-second/hold/release oracle and its
 # engine path, read by the keeper suite and the phase constraints suite that
 # carries the keeper IDs. Its own domain so a keeper edit stays inside tier 1.
@@ -1041,7 +1032,6 @@ suites = [
 suites = [
   "test_keeper_hands.gd",
   "test_match_phase_constraints.gd",
-  "test_match_phase_fuzz.gd",
   "test_attributes.gd",
   "test_match_ai_choices.gd",
 ]
@@ -1058,14 +1048,6 @@ suites = [
 ]
 
 # The match-clock Tier B fuzz (#812) now rides the engine fuzz family above.
-
-# The card-law Tier B fuzz (#825 handball, #865 fouls): a seeded corpus of
-# in/out-of-box handballs and last-man challenges proves the restart, mark and
-# card from one boot. Its own domain so a fuzz edit never enters the merge gate.
-[domains.fouls_fuzz]
-suites = [
-  "test_fouls_fuzz.gd",
-]
 
 # The added-time Tier B fuzz (#837) now rides the engine fuzz family above.
 
@@ -1568,7 +1550,6 @@ suites = [
   "test_engine_rules.gd",
   "test_match_laws.gd",
   "test_match_phase_constraints.gd",
-  "test_match_phase_fuzz.gd",
 ]
 
 # Today's Fixtures competition / FOLLOWED filter (#1127): the hub's own chip
@@ -5690,10 +5671,6 @@ match = "tests/test_match_offside.gd*"
 domain = "match_phase_constraints"
 
 [[rules]]
-match = "tests/test_match_phase_fuzz.gd*"
-domain = "match_phase_fuzz"
-
-[[rules]]
 match = "data/match_phase_constraints.json"
 domain = "match_phase_constraints"
 
@@ -5729,10 +5706,6 @@ match = "tests/test_handball_constraints.gd*"
 domain = "foul_and_handball_constraints"
 
 [[rules]]
-match = "tests/test_handball_fuzz.gd*"
-domain = "fouls_fuzz"
-
-[[rules]]
 match = "data/handball_constraints.json"
 domain = "foul_and_handball_constraints"
 
@@ -5766,10 +5739,6 @@ domain = "foul_and_handball_constraints"
 [[rules]]
 match = "tests/test_fouls_constraints.gd*"
 domain = "foul_and_handball_constraints"
-
-[[rules]]
-match = "tests/test_fouls_fuzz.gd*"
-domain = "fouls_fuzz"
 
 [[rules]]
 match = "data/fouls_constraints.json"
