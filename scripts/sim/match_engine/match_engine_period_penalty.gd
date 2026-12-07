@@ -192,8 +192,4 @@ func _complete_period_penalty(kind: String) -> void:
 func _close_period_after_penalty() -> void:
 	end_of_period_kick = false
 	penalty_live = false
-	_close_period()
-
-
-func _close_period() -> void:
-	pass
+	MatchPeriodSheet.close(self)
