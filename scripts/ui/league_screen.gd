@@ -256,7 +256,7 @@ func shortcut(event: InputEventKey) -> bool:
 
 
 func has_search() -> bool:
-	return mode != "" and mode != MODE_WIZARD and mode != MODE_LOAD
+	return LeagueView.panel_reading(mode) != ""
 
 
 func search_right() -> float:
