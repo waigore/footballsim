@@ -25,9 +25,9 @@ Alloy model would only restate the oracle; the domain carries A and B only.
 ## Checker
 
 ```bash
-python tools/check_live_attrs_constraints.py --check --print-summary
-python tools/check_live_attrs_constraints.py --plants --print-summary
-python tools/check_live_attrs_constraints.py --oracle scripts/sim/match_engine/attr_live_constraints.gd
+python tools/constraints/check_live_attrs_constraints.py --check --print-summary
+python tools/constraints/check_live_attrs_constraints.py --plants --print-summary
+python tools/constraints/check_live_attrs_constraints.py --oracle scripts/sim/match_engine/attr_live_constraints.gd
 ```
 
 Tier A is `AttrLiveConstraints.audit(scope, record)`, dispatched beside the

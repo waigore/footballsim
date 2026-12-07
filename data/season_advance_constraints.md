@@ -31,10 +31,10 @@ landed clock.
 ## Checker
 
 ```bash
-python tools/check_season_advance_constraints.py --check --print-summary
-python tools/check_season_advance_constraints.py --plants --print-summary
-python tools/check_season_advance_constraints.py --oracle scripts/sim/league/season_advance_constraints.gd
-python tools/check_season_advance_constraints.py --alloy tools/formal/season_advance/model.als
+python tools/constraints/check_season_advance_constraints.py --check --print-summary
+python tools/constraints/check_season_advance_constraints.py --plants --print-summary
+python tools/constraints/check_season_advance_constraints.py --oracle scripts/sim/league/season_advance_constraints.gd
+python tools/constraints/check_season_advance_constraints.py --alloy tools/formal/season_advance/model.als
 ```
 
 ## For agents

@@ -45,5 +45,5 @@ and the club page shows the seat or `VACANT · CARETAKER`.
 
 Registry `data/jobs_constraints.json`, oracle
 `scripts/sim/jobs/jobs_constraints.gd`, checker
-`tools/check_jobs_constraints.py`. Predicates are cited by `ConstraintOracles`
+`tools/constraints/check_jobs_constraints.py`. Predicates are cited by `ConstraintOracles`
 on settle and rollover. Alloy tier-C predicates are not declared yet.

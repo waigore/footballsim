@@ -42,11 +42,11 @@ play-out or relegation tie leg: the full report of a league or cup fixture
 ## Checker
 
 ```bash
-python tools/check_match_report_constraints.py --check --print-summary
-python tools/check_match_report_constraints.py --plants --print-summary
-python tools/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
-python tools/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
-python tools/check_match_report_constraints.py --self-test
+python tools/constraints/check_match_report_constraints.py --check --print-summary
+python tools/constraints/check_match_report_constraints.py --plants --print-summary
+python tools/constraints/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
+python tools/constraints/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
+python tools/constraints/check_match_report_constraints.py --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, repeats, has neither
@@ -55,7 +55,7 @@ tiers nor a deferral, a tier is not A/B/C, or the family token is wrong.
 registry. `--alloy` requires every tier-C predicate declared.
 
 CI runs `--self-test`, `--check`, `--plants`, `--oracle` and `--alloy` as
-`match-report-constraints-lint` (tier 1, ≤5 s). `tools/check_alloy.py
+`match-report-constraints-lint` (tier 1, ≤5 s). `tools/constraints/check_alloy.py
 --broken-from data/match_report_plants.json` proves the model and its broken
 variants on CI tier 2.
 

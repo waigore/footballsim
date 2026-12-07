@@ -23,11 +23,11 @@ The market's named invariants live in one machine-readable registry,
 ## Checker
 
 ```bash
-python tools/check_market_constraints.py --check --print-summary
-python tools/check_market_constraints.py --plants
-python tools/check_market_constraints.py --alloy tools/formal/market/model.als
-python tools/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
-python tools/check_market_constraints.py --self-test
+python tools/constraints/check_market_constraints.py --check --print-summary
+python tools/constraints/check_market_constraints.py --plants
+python tools/constraints/check_market_constraints.py --alloy tools/formal/market/model.als
+python tools/constraints/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
+python tools/constraints/check_market_constraints.py --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an
@@ -48,7 +48,7 @@ never report its id, which proves the other plants do not catch by accident.
 `--plant` runs the clean scan first; a save that already reports the expected
 id fails with `dirty_save` instead of counting the plant caught. Alloy linkage
 is map-only: `alloy.broken` names a `tools/formal/market/broken/<stem>.als`,
-and `tools/check_alloy.py --broken-from data/market_plants.json` expands the
+and `tools/constraints/check_alloy.py --broken-from data/market_plants.json` expands the
 list, so no workflow keeps a second variant list. `--check` and `--plants` fail
 on a plant id missing from the registry, an unknown scope, a missing broken
 file, an orphan variant, a corpus with no control plant, or a consumer that
@@ -60,7 +60,7 @@ CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
 
 `tools/formal/market/model.als` declares every tier-C ID and checks it at a
 finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/check_alloy.py` runs both proofs against
+counterexample or the job fails. `tools/constraints/check_alloy.py` runs both proofs against
 a pinned jar on tier 2.
 
 ## Wiki

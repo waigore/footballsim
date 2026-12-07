@@ -58,6 +58,6 @@ venv/
 # Command Code local state
 .commandcode/
 
-# Alloy run output (tools/check_alloy.py leaves a solution dir beside the model)
+# Alloy run output (tools/constraints/check_alloy.py leaves a solution dir beside the model)
 /tools/formal/*/uefa_access/
 /*/receipt.json

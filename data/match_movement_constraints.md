@@ -41,9 +41,9 @@ is accepted in CI; a climb is only needed when a result falls outside a band.
 ## Checker
 
 ```bash
-python tools/check_match_movement_constraints.py --check --print-summary
-python tools/check_match_movement_constraints.py --plants --print-summary
-python tools/check_match_movement_constraints.py --oracle scripts/sim/match_engine/match_movement_constraints.gd
+python tools/constraints/check_match_movement_constraints.py --check --print-summary
+python tools/constraints/check_match_movement_constraints.py --plants --print-summary
+python tools/constraints/check_match_movement_constraints.py --oracle scripts/sim/match_engine/match_movement_constraints.gd
 ```
 
 Tier A is `MatchMovementConstraints.audit(engine, "open")`, dispatched beside

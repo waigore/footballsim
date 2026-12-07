@@ -14,11 +14,11 @@ defensive line and live-attrs the watched sub-stat blends.
 | `data/<domain>_constraints.md` | Offline mirror of the wiki page |
 | `data/<domain>_plants.json` | Known-defect corpus |
 | `data/constraint_ownership.json` | One owner and its citing domains per fact |
-| `tools/constraints_registry.py` | The validation rules |
+| `tools/constraints/constraints_registry.py` | The validation rules |
 | `tools/check_<domain>_constraints.py` | Thin CLIs (generated) |
 | `tools/constraints/make_shims.py` | Generates the thin CLIs from the registry |
-| `tools/check_constraints_all.py` | Cross-domain pass |
-| `tools/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
+| `tools/constraints/check_constraints_all.py` | Cross-domain pass |
+| `tools/constraints/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
 | `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 
@@ -63,13 +63,13 @@ order.
 ## Commands
 
 ```bash
-python tools/run_constraints_lint.py
+python tools/constraints/run_constraints_lint.py
 python tools/constraints/make_shims.py --check
 python tools/constraints/make_shims.py
-python tools/check_constraints_all.py --check
-python tools/check_constraints_all.py --check --strict
-python tools/check_constraints_all.py --self-test
-python tools/check_constraints_all.py --bench
+python tools/constraints/check_constraints_all.py --check
+python tools/constraints/check_constraints_all.py --check --strict
+python tools/constraints/check_constraints_all.py --self-test
+python tools/constraints/check_constraints_all.py --bench
 ```
 
 The 21 plain `check_<domain>_constraints.py` CLIs are emitted by
