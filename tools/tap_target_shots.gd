@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the phone's tap targets (#369).
 ##
@@ -18,11 +18,8 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 1600x900 --script res://tools/tap_target_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -39,11 +36,11 @@ func _picker() -> void:
 	await _phone()
 	scene.open_select(true)
 	await _frames(2)
-	await _shot("tap369_picker_411")
+	await _shot("tap369_picker_411", 4)
 	_print_picker("411")
 	await _short()
 	await _frames(2)
-	await _shot("tap369_picker_360")
+	await _shot("tap369_picker_360", 4)
 	_print_picker("360")
 	await _desktop()
 	scene.selector.click("back")
@@ -60,12 +57,12 @@ func _hub() -> void:
 	await _frames(3)
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("tap369_hub_411")
+	await _shot("tap369_hub_411", 4)
 	_print_hub("411")
 	await _short()
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("tap369_hub_360")
+	await _shot("tap369_hub_360", 4)
 	_print_hub("360")
 	await _extra(league)
 	await _desktop()
@@ -79,7 +76,7 @@ func _briefing() -> void:
 	await _frames(2)
 	scene.selector.click("confirm")
 	await _frames(3)
-	await _shot("tap369_briefing_411")
+	await _shot("tap369_briefing_411", 4)
 	var screen = scene.prematch.screen
 	if screen != null and screen.is_open():
 		var lay: Dictionary = screen.layout(screen.design_vp())
@@ -99,7 +96,7 @@ func _wiki() -> void:
 	scene.wiki_host.open_page(WikiModel.LEAGUE, "")
 	await _frames(3)
 	await _phone()
-	await _shot("tap369_wiki_411")
+	await _shot("tap369_wiki_411", 4)
 	var f: float = 0.0
 	var c: float = 0.0
 	for b in scene.wiki_host.screen.buttons:
@@ -145,12 +142,12 @@ func _extra(league: LeagueHost) -> void:
 	screen.state.stats_filter = {"league": "", "month": "", "team": "", "stat": "goals"}
 	screen.refresh()
 	await _frames(2)
-	await _shot("tap369_stats_360")
+	await _shot("tap369_stats_360", 4)
 	_print_doors("stats", ["statsleague:", "statsmonth:", "statsstat:"])
 
 	LeagueDoors.open_calendar(screen)
 	await _frames(2)
-	await _shot("tap369_calendar_360")
+	await _shot("tap369_calendar_360", 4)
 	_print_doors("calendar", ["day:", "month:"])
 
 	screen.mode = LeagueScreen.MODE_INTEREST
@@ -158,13 +155,13 @@ func _extra(league: LeagueHost) -> void:
 	screen.state.interest_query = "man"
 	screen.refresh()
 	await _frames(2)
-	await _shot("tap369_interest_360")
+	await _shot("tap369_interest_360", 4)
 	_print_doors("interest", ["interest:add:", "club:", "interest:remove:"])
 
 	screen.mode = LeagueScreen.MODE_WIZARD
 	screen.refresh()
 	await _frames(2)
-	await _shot("tap369_wizard_360")
+	await _shot("tap369_wizard_360", 4)
 	_print_doors("wizard", ["wleague:", "mode:"])
 
 	screen.mode = LeagueScreen.MODE_HUB
@@ -205,21 +202,3 @@ func _desktop() -> void:
 	scene.dev.ui_scale = 1.0
 	scene._sync_overlay_scale()
 	await _frames(2)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, img.get_size()])

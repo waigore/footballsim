@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the pre-match briefing and season availability (#155–#157).
 ##
@@ -11,11 +11,8 @@ extends SceneTree
 
 const SEED := 2031
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Briefing Season", "generated", "fixture_days", SEED)
@@ -50,17 +47,17 @@ func _initialize() -> void:
 	await _frames(4)
 	print("BRIEFING open=", scene.prematch.is_open(), " fixture=", fixture["id"],
 		" date=", FixtureCalendar.day_label(date), " md=", int(fixture["matchday"]))
-	await _shot("prematch_desktop")
+	await _shot("prematch_desktop", 6)
 	# The same briefing at handheld scale: the phone layout, touch copy.
 	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 	scene._sync_overlay_scale()
-	await _shot("prematch_phone")
+	await _shot("prematch_phone", 6)
 	scene.prematch.close()
 	# A single-match kick-off: the friendly caption, KICK OFF and no absences.
 	scene.dev.ui_scale = 0.0
 	scene._sync_overlay_scale()
 	scene.prematch.ask(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null), Callable(), Callable())
-	await _shot("prematch_friendly")
+	await _shot("prematch_friendly", 6)
 	print("EXIT season=", season.save.slug, " date=", date)
 	quit()
 
@@ -76,20 +73,3 @@ func _rule_out(club: String, date: String, side: int) -> void:
 	else:
 		SeasonAvailability.injure(str(xi[0]["id"]), club, date, "knock", 6, 1.0)
 		SeasonAvailability.suspend(str(xi[1]["id"]), club, 1, "second_yellow", date)
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(6)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT %s %dx%d" % [name, img.get_width(), img.get_height()])

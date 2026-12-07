@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the long-press menu (#107).
 ##
@@ -11,11 +11,8 @@ extends SceneTree
 
 const SEED := 2032
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Long Press Season", "generated", "fixture_days", SEED)
@@ -41,11 +38,11 @@ func _initialize() -> void:
 	# What a held finger does: the press, then the clock, then the menu on top.
 	screen.interest.press_at(at)
 	screen.interest.tick(InterestPress.HOLD + 0.01)
-	await _shot("long_press_hub")
+	await _shot("long_press_hub", 4)
 	# The door follows the club, and the sheet repaints with its names gold.
 	var vp: Vector2 = screen.design_vp()
 	screen.click(screen.interest.menu.hit(screen.interest.menu.door_rect(vp).get_center(), vp))
-	await _shot("long_press_followed")
+	await _shot("long_press_followed", 4)
 	# The same hold over the broadcast overlay's scoreboard.
 	scene.menus.league.close()
 	scene._on_fixture_confirmed(club, _other(club))
@@ -58,7 +55,7 @@ func _initialize() -> void:
 		var hud_at: Vector2 = door.get_center()
 		scene.hud.interest.press_at(hud_at)
 		scene.hud.interest.tick(InterestPress.HOLD + 0.01)
-		await _shot("long_press_hud")
+		await _shot("long_press_hud", 4)
 	print("EXIT season=", season.save.slug, " interests=", season.record.interest.interests(),
 		" club=", club)
 	quit()
@@ -83,26 +80,8 @@ func _hud_door(game, id: String) -> Rect2:
 			return b["rect"]
 	return Rect2()
 
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
 ## Every watched match now opens the pre-match briefing first (#157): kick it off
 ## so the pose this tool captures is the match, not the briefing.
 func _kick_briefing() -> void:
 	if scene.prematch != null and scene.prematch.is_open():
 		scene.prematch.screen.click("kick")
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

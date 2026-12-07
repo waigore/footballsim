@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the compact league table (#102).
 ##
@@ -16,11 +16,8 @@ extends SceneTree
 ##
 ##   godot --path . --script res://tools/league_compact_shots.gd
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Compact Evidence", "generated", "fixture_days", 2026)
@@ -33,22 +30,22 @@ func _initialize() -> void:
 		season.advance()
 		guard += 1
 	league.show_season(season)
-	await _shot("issue102_hub_wide")
+	await _shot("issue102_hub_wide", 4)
 	_print_hub(league)
 	# The desktop sheet opens on the full reading; the compact door switches it.
 	league.screen.click("table")
 	league.screen.click("tbl:mode:compact")
-	await _shot("issue102_compact_desktop")
+	await _shot("issue102_compact_desktop", 4)
 	_print_geometry(league, "desktop compact")
 	# Phone landscape: the overlay scale shrinks the design space to 411 units
 	# tall, which is where the compact reading is the default.
 	await _width(league, 873.0)
-	await _shot("issue102_compact_phone_landscape")
+	await _shot("issue102_compact_phone_landscape", 4)
 	_print_geometry(league, "phone landscape compact")
 	# Back to a desktop sheet: a new Compact column is sortable like any other.
 	await _width(league, 1280.0)
 	league.screen.click("tbl:sort:gf")
-	await _shot("issue102_compact_sorted_by_gf")
+	await _shot("issue102_compact_sorted_by_gf", 4)
 	print("SORTED heads=", _heads(league.screen), " sort=", league.screen.book.table.order.key)
 	print("EXIT season=", season.save.slug)
 	quit()
@@ -95,21 +92,3 @@ func _heads(screen: LeagueScreen) -> int:
 		if str(item["kind"]) == "head":
 			out += 1
 	return out
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name, " ", img.get_size())

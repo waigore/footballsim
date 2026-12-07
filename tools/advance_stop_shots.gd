@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for ADVANCE TO DATE live progress and stop (#1217): the
 ## live STOP door and caption while the run works, the dimmed STOPPING door,
@@ -8,11 +8,8 @@ extends SceneTree
 
 const SEED := 1217
 
-var scene = null
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(4)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Advance Stop Evidence", "generated", "", SEED)
@@ -85,24 +82,3 @@ func _item(screen, id: String) -> String:
 func _caption(screen) -> String:
 	var adv: Dictionary = screen.current_view().get("advance", {})
 	return "%s · %d LEFT" % [str(adv.get("current", "")), int(adv.get("remaining", 0))]
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-func _shot(name: String, settle: int = 3) -> void:
-	await _frames(settle)
-	_save(name)
-
-func _save(name: String) -> void:
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)

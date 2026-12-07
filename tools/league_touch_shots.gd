@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the league's touch targets (#204).
 ##
@@ -37,7 +37,6 @@ const DESIGN := Vector2i(913, 411)
 ## Device pixels per design unit: 2x keeps the 48-unit rows' type readable.
 const SCALE := 2
 
-var scene = null
 var design: Vector2i = DESIGN
 var scale: int = SCALE
 var touch := true
@@ -47,8 +46,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Touch Evidence", "generated", "fixture_days", SEED)
@@ -75,24 +73,24 @@ func _initialize() -> void:
 	league.screen.click("tbl:mode:full")
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("league_touch_table_full")
+	await _shot("league_touch_table_full", 2)
 
 	league.screen.click("tbl:sort:points")
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("league_touch_table_sorted")
+	await _shot("league_touch_table_sorted", 2)
 
 	league.screen.panel.close()
 	league.screen.panel.settle()
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("league_touch_drawer")
+	await _shot("league_touch_drawer", 2)
 
 	league.screen.click("panel")
 	league.screen.panel.settle()
 	league.screen.refresh()
 	await _frames(2)
-	await _shot("league_touch_panel")
+	await _shot("league_touch_panel", 2)
 	print("EXIT ok")
 	quit()
 
@@ -137,14 +135,3 @@ func _report(screen, pose: String) -> void:
 			head_h = maxf(head_h, rect.size.y)
 	print("SHOT %s vp=%s touch=%s rows=%d row_h=%.1f head_h=%.1f door=%s" % [
 		pose, vp, str(screen.touch), rows, row_h, head_h, str(screen.panel.tab_rect(vp))])
-
-func _shot(name: String) -> void:
-	await _frames(2)
-	var img := root.get_texture().get_image()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png("res://shots/%s.png" % name)
-	print("WROTE res://shots/%s.png %dx%d" % [name, img.get_width(), img.get_height()])
-
-func _frames(n: int) -> void:
-	for i in range(n):
-		await process_frame

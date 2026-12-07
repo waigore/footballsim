@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the phone's drawer door (#371).
 ##
@@ -12,7 +12,6 @@ extends SceneTree
 
 const SEED := 3710
 
-var scene = null
 var design := Vector2i(913, 411)
 var scale := 2
 var touch := true
@@ -22,8 +21,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var league: LeagueHost = scene.menus.league
 	var season := LeagueSeason.create("Door Evidence", "generated", "fixture_days", SEED)
@@ -77,14 +75,3 @@ func _report(screen, pose: String) -> void:
 			crossing += 1
 	print("POSE %s vp=%s door=%s press=%s rows_under=%d title=%s" % [pose, str(vp), str(door),
 		screen.button_at(door.get_center()), crossing, str(band["title"])])
-
-func _shot(name: String) -> void:
-	await _frames(2)
-	var img := root.get_texture().get_image()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png("res://shots/%s.png" % name)
-	print("WROTE res://shots/%s.png" % name)
-
-func _frames(n: int) -> void:
-	for i in range(n):
-		await process_frame

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the calendar's day-counter legend (#382).
 ##
@@ -11,12 +11,8 @@ extends SceneTree
 
 const SEED := 3820
 
-var scene = null
-
-
 func _initialize() -> void:
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	scene.menus.close()
 	await _frames(2)
@@ -38,24 +34,20 @@ func _initialize() -> void:
 	print("EXIT")
 	quit()
 
-
 func _desktop(screen) -> void:
 	await _scale(0.0)
 	await _report("desktop_1600", screen)
-	await _shot("calendar_legend_1600")
-
+	await _shot("calendar_legend_1600", 4)
 
 func _phone(screen) -> void:
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
 	await _report("phone_411", screen)
-	await _shot("calendar_legend_411")
-
+	await _shot("calendar_legend_411", 4)
 
 func _short(screen) -> void:
 	await _scale(maxf(scene.get_viewport().get_visible_rect().size.y / 360.0, 1.0))
 	await _report("phone_360", screen)
-	await _shot("calendar_legend_360")
-
+	await _shot("calendar_legend_360", 4)
 
 func _scale(ui_scale: float) -> void:
 	scene.dev.ui_scale = ui_scale
@@ -65,7 +57,6 @@ func _scale(ui_scale: float) -> void:
 	if screen != null and screen.is_open():
 		screen.refresh()
 		await _frames(3)
-
 
 func _report(name: String, screen) -> void:
 	var vp: Vector2 = screen.design_vp()
@@ -79,23 +70,3 @@ func _report(name: String, screen) -> void:
 		name, str(vp), str(screen.touch), month, 24.0, 24.0 + month_w,
 		str(legend.get("text", "(none)")), str(legend.get("rect", Rect2())),
 		(doors[0] as Rect2).position.x, LeagueCalendarView.grid_top(screen.touch)])
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
-
-
-func _shot(name: String) -> void:
-	await _frames(4)
-	RenderingServer.force_draw(false)
-	var tex: ViewportTexture = scene.get_viewport().get_texture()
-	if tex == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		print("SHOT %s skipped (no image)" % name)
-		return
-	img.save_png("res://shots/%s.png" % name)
-	print("SHOT shots/%s.png %s" % [name, str(img.get_size())])

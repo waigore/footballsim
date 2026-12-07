@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
 ## Evidence capture for the squad-list quotas (#539): a club over its ceiling
 ## reads PROVISIONAL, the projection line names the lapsed exemptions, and the
@@ -13,12 +13,10 @@ const SEED := 5391
 const OPEN_DATE := "2026-11-01"
 const WINTER_DATE := "2027-01-15"
 
-var scene = null
 var design := Vector2i(1600, 900)
 var scale := 1
 var touch := false
 var tag := "desktop"
-
 
 func _initialize() -> void:
 	_parse_args()
@@ -26,8 +24,7 @@ func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = design * scale
 	DisplayServer.window_set_size(design * scale)
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(3)
 	var season := LeagueSeason.create("Quota Evidence", "generated", "fixture_days", SEED,
 		["PL"], false)
@@ -83,7 +80,6 @@ func _initialize() -> void:
 	print("EXIT done")
 	quit()
 
-
 func _fill(club_id: String, want: int) -> void:
 	var used := MarketLists.slots_used(club_id, "PL")
 	while used < want:
@@ -102,7 +98,6 @@ func _fill(club_id: String, want: int) -> void:
 			[rider, club_id])
 		used += 1
 
-
 func _exempt_boy(club_id: String) -> void:
 	var boy := str(PLDatabase.row(
 		"SELECT p.id FROM player p WHERE p.club_id <> ? AND p.club_id <> '' "
@@ -117,13 +112,11 @@ func _exempt_boy(club_id: String) -> void:
 		+ "kind, state, reason, deal_id, season_index, u21_exempt) "
 		+ "VALUES (?, 'PL', ?, 'youth', 'registered', '', '', 0, 1);", [boy, club_id])
 
-
 func _repair_target(club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT player_id FROM player_registration WHERE club_id = ? AND competition_id = 'PL' "
 		+ "AND state = 'registered' AND u21_exempt = 0 ORDER BY player_id LIMIT 1;",
 		[club_id]).get("player_id", ""))
-
 
 func _parse_args() -> void:
 	for raw: String in OS.get_cmdline_user_args():
@@ -135,17 +128,6 @@ func _parse_args() -> void:
 		elif raw == "--touch=1":
 			touch = true
 
-
-func _shot(name: String) -> void:
-	await _frames(3)
-	var img := root.get_texture().get_image()
-	if img == null:
-		print("SHOT %s skipped (no renderer)" % name)
-		return
-	img.save_png(ProjectSettings.globalize_path("res://shots/%s.png" % name))
-	print("SHOT ", name)
-
-
 func _scroll_to(section: String, offset: float) -> void:
 	var screen = scene.wiki_host.screen
 	if screen == null or screen.body == null:
@@ -156,8 +138,3 @@ func _scroll_to(section: String, offset: float) -> void:
 		var rect: Rect2 = row.get("rect", Rect2())
 		screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
 		break
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await process_frame
