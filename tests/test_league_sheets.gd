@@ -248,6 +248,20 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 		"the remembered nation left the floor map")
 
 
+func test_a_dense_nation_row_holds_the_cups_reason() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var need := TickButton.caption_height()
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var spain := _body_item(items, "wcups:Spain")
+	assert_false(spain.is_empty(), "the cups tick left the form")
+	var rect: Rect2 = spain["rect"]
+	assert_gte(rect.size.y, need, "a dense cups row is shorter than the two lines it paints")
+	assert_gt(rect.size.y, LeagueStartSheet.TOGGLE_H,
+		"a dense cups row kept the single-line pitch")
+
+
 func test_uefa_is_europe_s_control_and_dies_with_europe() -> void:
 	var screen := FakeWizard.new()
 	screen.state.open_wizard(true)

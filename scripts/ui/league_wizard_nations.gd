@@ -59,7 +59,7 @@ static func head_h() -> float:
 
 
 static func nation_row_h(touch: bool) -> float:
-	return UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch)
+	return maxf(UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch), TickButton.caption_height() + 4.0)
 
 
 static func nation_groups(view: Dictionary) -> Array:

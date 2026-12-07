@@ -121,19 +121,29 @@ func _layout() -> void:
 	var text_x: float = PAD + BOX + 8.0
 	var room: float = maxf(size.x - text_x - PAD, 0.0)
 	var caption := reason if reason != "" else sub
-	if caption == "":
+	var label_h: float = _line_height(LABEL_SIZE)
+	var hint_h: float = _line_height(REASON_SIZE)
+	if caption == "" or label_h + hint_h > size.y:
 		_text.position = Vector2(text_x, 0.0)
 		_text.size = Vector2(room, size.y)
 		_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint.visible = false
 		return
-	_text.position = Vector2(text_x, 1.0)
-	_text.size = Vector2(room, size.y * 0.55)
+	_text.position = Vector2(text_x, 0.0)
+	_text.size = Vector2(room, label_h)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.visible = true
-	_hint.position = Vector2(text_x, size.y * 0.55 + 1.0)
-	_hint.size = Vector2(room, maxf(size.y * 0.45 - 2.0, 0.0))
+	_hint.position = Vector2(text_x, label_h)
+	_hint.size = Vector2(room, maxf(size.y - label_h, 0.0))
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+
+static func _line_height(size: int) -> float:
+	return UiTheme.bold().get_height(ChromeDensity.read_size(size))
+
+
+static func caption_height() -> float:
+	return _line_height(LABEL_SIZE) + _line_height(REASON_SIZE)
 
 
 func _paint_sub() -> void:
