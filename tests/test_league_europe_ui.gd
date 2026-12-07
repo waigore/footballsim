@@ -160,8 +160,9 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 	var sheet := LeagueEuropeSheet.new()
 	for touch in [false, true]:
 		fake.touch = touch
+		view["touch"] = touch
 		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
-		var items: Array = sheet.layout(vp, LeagueEuropeView.hub(fake))
+		var items: Array = sheet.layout(vp, view)
 		var ids := _ids(items)
 		var kinds := _kinds(items)
 		assert_true(kinds.has("europe_card"), "the hub laid out no competition cards")
@@ -192,10 +193,12 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 	assert_false(_ids(settled).has("europe:draw:skip"), "a settled draw still offers SKIP")
 	var stage := LeagueEuropeStage.new()
 	fake.state.europe["tab"] = "entrants"
+	var stage_view: Dictionary = LeagueEuropeView.stage(fake)
 	for touch in [false, true]:
 		fake.touch = touch
+		stage_view["touch"] = touch
 		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
-		var stage_items: Array = stage.layout(vp, LeagueEuropeView.stage(fake))
+		var stage_items: Array = stage.layout(vp, stage_view)
 		assert_true(_ids(stage_items).has("europe:tab:entrants"), "the stage has no ENTRANTS tab")
 		var named := 0
 		for item in stage_items:
@@ -207,7 +210,7 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 			assert_lte(float((item["rect"] as Rect2).end.x), vp.x + 0.5,
 				"an entrant row runs off the screen at %s" % vp)
 		assert_gte(named, 36, "the entrants tab does not name the field")
-	assert_true(str(((LeagueEuropeView.hub(fake)["cards"] as Array)[0] as Dictionary).get("entry", "")) != "",
+	assert_true(str(((view["cards"] as Array)[0] as Dictionary).get("entry", "")) != "",
 		"the hub card does not say where its entrants came from")
 	fake.season.close()
 
@@ -234,8 +237,9 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 	var devices := {"europe:tab:rankings": "the stage has no RANKINGS tab"}
 	for touch in [false, true]:
 		fake.touch = touch
+		view["touch"] = touch
 		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
-		var items: Array = LeagueEuropeStage.new().layout(vp, LeagueEuropeView.stage(fake))
+		var items: Array = LeagueEuropeStage.new().layout(vp, view)
 		var ids := _ids(items)
 		for door in devices.keys():
 			assert_true(ids.has(str(door)), str(devices[door]))
@@ -263,10 +267,11 @@ func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
 		"INSERT OR REPLACE INTO uefa_honours (season_index, competition_id, winner_club_id, "
 		+ "runner_up_club_id) VALUES (?, 'UCL', ?, '');",
 		[save.season_index() - 1, entrant])
+	view = LeagueEuropeView.stage(fake)
 	for touch in [false, true]:
 		fake.touch = touch
+		view["touch"] = touch
 		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
-		view = LeagueEuropeView.stage(fake)
 		assert_eq(str(view["entrants_caption"]), LeagueEuropeEntries.REBUILT_CAPTION,
 			"a holder already qualified does not caption the rebuilt path")
 		var items: Array = LeagueEuropeStage.new().layout(vp, view)
@@ -368,7 +373,8 @@ func test_the_stage_reads_its_table_qualifying_and_bracket() -> void:
 	assert_true(_ids(stage.layout(Vector2(1600, 900), settled)).has("europe:draw:UCL:KOPO"),
 		"the stage has no door to the settled draw")
 	fake.state.europe["tab"] = "table"
-	var view: Dictionary = LeagueEuropeView.stage(fake)
+	var view: Dictionary = settled
+	view["tab"] = "table"
 	assert_eq((view["table"] as Array).size(), 36, "the league phase table lost a club")
 	var items: Array = stage.layout(Vector2(1600, 900), view)
 	var rows: Array = []
@@ -420,7 +426,9 @@ func test_the_stage_reads_its_table_qualifying_and_bracket() -> void:
 				"a drop badge is not a door")
 	assert_eq(phone_cols, 1, "the phone stacks every qualifying round at once")
 	fake.state.europe["tab"] = "table"
-	var touch_rows: Array = stage.layout(Vector2(913, 411), LeagueEuropeView.stage(fake))
+	view["touch"] = true
+	view["round"] = "Q1"
+	var touch_rows: Array = stage.layout(Vector2(913, 411), view)
 	var widest := 0.0
 	for item in touch_rows:
 		if str(item["kind"]) == "eu_row":
