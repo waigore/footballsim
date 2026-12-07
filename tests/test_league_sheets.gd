@@ -1174,6 +1174,33 @@ func test_a_wide_roundup_splits_into_two_columns_filled_left_to_right() -> void:
 		"the right column runs off the sheet")
 
 
+func test_a_roundup_over_several_days_heads_each_day_and_names_the_span() -> void:
+	var reports: Array = []
+	for pair in [["a", "2026-08-15"], ["b", "2026-08-16"]]:
+		var fx := _fixture(1)
+		fx["id"] = "span-" + str(pair[0])
+		fx["competition_id"] = "PL"
+		fx["kickoff"] = str(pair[1])
+		fx["matchday"] = 2
+		fx["status"] = "played"
+		reports.append({"fixture": fx, "events": []})
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": reports, "day": "2026-08-15", "day_end": "2026-08-16"})
+	var days: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "league_head":
+			days.append(str(item.get("day", "")))
+	assert_eq(days.size(), 2, "a two-day roundup drew %d heads" % days.size())
+	assert_eq(days[0], "2026-08-15", "the first head named another day")
+	assert_eq(days[1], "2026-08-16", "the second head did not start the next day")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-16"), "15–16 AUG 2026",
+		"the RESULTS header did not name the span")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-15"), "15/AUG/2026",
+		"a one-day roundup lost its day caption")
+	assert_eq(LeagueReportView.day_caption("2026-08-30", "2026-09-02"),
+		"30/AUG/2026 – 2/SEP/2026", "a cross-month span lost its two dates")
+
+
 func test_a_narrow_roundup_keeps_one_column_of_results() -> void:
 	var reports: Array = []
 	for i in range(3):
