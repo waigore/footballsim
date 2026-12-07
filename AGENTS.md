@@ -24,8 +24,8 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 ## Stack
 
 - Engine: Godot 4.7.x · GDScript (typed where practical)
-- Scenes: `.tscn` + scripts; logic in scripts / sim modules, composition in scenes
-- Tests: [`gd-tools`](https://github.com/mansyar/gd-tools) (`GdToolsTest`); PR **tier 1** impacted + **80%** patch (**≤5 min**); **tier 2** every 8h full + 90%; e2e smoke **≤4 min** — [`docs/testing.md`](docs/testing.md). Until `project.godot` exists, Godot CI no-ops.
+- Scenes: `.tscn` + scripts; logic in scripts, composition in scenes
+- Tests: [`gd-tools`](https://github.com/mansyar/gd-tools) (`GdToolsTest`); PR **tier 1** impacted + **80%** patch (**≤5 min**); **tier 2** every 8h full + 90%; e2e smoke **≤4 min** — [`docs/testing.md`](docs/testing.md).
 
 ## Layout
 
@@ -43,9 +43,10 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 
 - **Reuse first**; typed GDScript; signals over deep node reach-ins. Scripts ≤400 lines / ≤25 methods; size allowlist ≤5 and shrink-only (`arch-lint`).
 - **Sim vs UI**: engines deterministic/seedable and testable without UI; sim/data must not load ui/view; god-actions are explicit sim inputs.
-- **Input**: mouse/keyboard + touch via InputMap actions.
+- **Input**: mouse/keyboard + touch via InputMap.
 - **UI**: containers + anchors + theme; no fixed pixel layouts; no hover-only critical UX.
 - **Exports**: platform diffs isolated; shared core. P3 + static P1 (2D/icons/hover) gated by `arch-lint`.
+- **Perf**: lag, hitches or slow Continue? Profile first — [`docs/profiling.md`](docs/profiling.md).
 
 ## Do / don’t
 
@@ -53,7 +54,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 - Do open/merge PRs with `gh`; wait for required checks — [`docs/pull-requests.md`](docs/pull-requests.md).
 - Don’t commit `.godot/`, export caches, or local overrides.
 - Don’t add plugins/addons without need; don’t hard-code resolutions or OS names in gameplay/sim.
-- Don’t bypass, force-merge, or skip required PR checks.
+- Don’t bypass or force-merge required PR checks.
 - Don’t leave `tools/issueN_*` / `probe*` / `tools/test_*` (`tools-hygiene`).
 - Don’t build “manage this club” mode or use licensed real-world data unless explicitly asked.
 
