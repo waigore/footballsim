@@ -23,7 +23,6 @@ const PROACTIVE_KINDS := ["behind", "check", "overlap", "box_crash"]
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 static var _last: Dictionary = {}
 
 
@@ -32,7 +31,7 @@ static func audit(engine: MatchEngine, scope: String) -> Dictionary:
 		return _skip(scope)
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
-	var report := _finish(scope, check(record(engine)))
+	var report := finish_log(DOMAIN, scope, check(record(engine)), assert_on_breach)
 	_last = report
 	return report
 
@@ -192,7 +191,7 @@ static func from_overrides(overrides: Dictionary) -> Dictionary:
 	return {"teams": {t: team}}
 
 static func audit_record(rec: Dictionary) -> Dictionary:
-	return _finish("open", check(rec))
+	return finish_log(DOMAIN, "open", check(rec), assert_on_breach)
 
 
 static func checked_ids() -> Array:
@@ -204,26 +203,13 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
+	clear_log(DOMAIN)
 
 
 static func _skip(scope: String) -> Dictionary:
 	return {"ok": true, "skipped": true, "scope": scope, "breaches": [], "count": 0,
 		"checked": 0, "deferred": 0, "total": 0}
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "match movement constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
-
-
-static func _record(found: Array) -> void:
-	_log = ConstraintRegistry.merge(_log, found)

@@ -37,7 +37,6 @@ static var enabled := false:
 		MatchPhaseOffside.enabled = value
 		MatchKeeperChecks.enabled = value
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func audit(scope: String, engine: MatchEngine) -> Dictionary:
@@ -69,7 +68,7 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 	found.append_array(MatchPhaseGates.score(engine))
 	found.append_array(_end_checks(engine, prev))
 	_remember(scope, prev, engine)
-	return _finish(scope, found)
+	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
 static func replay(steps: Array) -> Dictionary:
@@ -103,11 +102,11 @@ static func registry_counts() -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
+	clear_log(DOMAIN)
 
 
 static func _goal_checks(engine: MatchEngine, prev: Dictionary) -> Array:
@@ -202,13 +201,3 @@ static func _remember(scope: String, prev: Dictionary, engine: MatchEngine) -> v
 				snap[key] = facts[key]
 	snap["sent_off"] = MatchPhaseEnd.sent_off_ids(engine)
 	engine.phase_audit = snap
-
-
-static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if not unique.is_empty():
-		_log = ConstraintRegistry.merge(_log, unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "match phase constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
