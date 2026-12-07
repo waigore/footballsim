@@ -31,7 +31,7 @@ func _initialize() -> void:
 	await _frames(3)
 	var clubs := _clubs()
 	var seller := str(clubs[0])
-	var player := _player_at(seller)
+	var player := _top_player(seller)
 	var day := season.save.current_date()
 	war_id = str(MarketWars.open(season.save, str(clubs[1]), player, _terms(player, 6_000_000),
 		day).get("war", ""))
@@ -78,7 +78,7 @@ func _clubs() -> Array:
 	return out
 
 
-func _player_at(club_id: String) -> String:
+func _top_player(club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
 		[club_id]).get("id", ""))
@@ -91,7 +91,7 @@ func _terms(player_id: String, fee: int) -> Dictionary:
 
 
 func _deal(from: String, to: String) -> String:
-	var player := _player_at(from)
+	var player := _top_player(from)
 	if player == "":
 		return ""
 	var terms := _terms(player, FEE)

@@ -8,16 +8,11 @@ var title := ""
 var body := ""
 var ok := ""
 
-var _sheet: ConfirmSheet = null
-var _screen = null
-var _vp := Vector2.ZERO
+var _flow := ConfirmFlow.new()
 
 
 func bind(sheet: ConfirmSheet, host: Control) -> void:
-	_sheet = sheet
-	_screen = host
-	_sheet.confirmed.connect(_answer)
-	_sheet.cancelled.connect(_cancel)
+	_flow.bind(sheet, host, _answer, _cancel)
 
 
 func is_open() -> bool:
@@ -31,7 +26,7 @@ func ask(next_verb: String, next_rest: String, next_title: String, next_body: St
 	title = next_title
 	body = next_body
 	ok = next_ok
-	_show()
+	_flow.paint(title, body, ok)
 
 
 func clear() -> void:
@@ -40,20 +35,11 @@ func clear() -> void:
 	title = ""
 	body = ""
 	ok = ""
-	_vp = Vector2.ZERO
-	if _sheet != null:
-		_sheet.close()
+	_flow.close()
 
 
 func hit(p: Vector2) -> String:
-	if _sheet == null:
-		return ""
-	match _sheet.button_at(p):
-		"confirm":
-			return "market_yes"
-		"cancel":
-			return "market_no"
-	return ""
+	return _flow.hit(p, "market_yes", "market_no")
 
 
 func answer(screen) -> void:
@@ -73,25 +59,12 @@ func cancel(screen) -> void:
 
 
 func sync() -> void:
-	if not is_open() or _sheet == null or _screen == null:
-		return
-	var vp: Vector2 = _screen.design_vp()
-	if vp == _vp:
-		return
-	_show()
-
-
-func _show() -> void:
-	if _sheet == null or _screen == null:
-		return
-	_vp = _screen.design_vp()
-	_sheet.open(title, body, ok, "CANCEL", _vp, bool(_screen.touch))
-	_sheet.move_to_front()
+	_flow.resync(is_open(), title, body, ok)
 
 
 func _answer() -> void:
-	answer(_screen)
+	answer(_flow.host())
 
 
 func _cancel() -> void:
-	cancel(_screen)
+	cancel(_flow.host())
