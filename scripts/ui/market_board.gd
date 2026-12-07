@@ -212,10 +212,14 @@ func _card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var lead := bool(item.get("lead", false))
 	var picked := bool(item.get("selected", false))
 	var live := bool(item.get("live", true))
-	var fill: Color = UiTheme.color(&"gold").darkened(0.74) if lead \
-		else UiTheme.color(&"panel_light")
-	var edge: Color = UiTheme.color(&"gold") if lead or picked else UiTheme.color(&"border")
-	var width := 1 if lead or picked else 0
+	var fill: Color = UiTheme.color(&"panel_light")
+	var edge: Color = UiTheme.color(&"border")
+	var width := 0
+	if lead:
+		fill = UiTheme.color(&"gold").darkened(0.74)
+	if lead or picked:
+		edge = UiTheme.color(&"gold")
+		width = 1
 	if not live:
 		fill = UiTheme.color(&"panel")
 	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 9, edge, width))
@@ -231,7 +235,10 @@ func _card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var value_ink: Color = UiTheme.color(&"gold") if live else UiTheme.color(&"dim")
 	var bold := UiTheme.bold()
 	var lines: Array = ChromeRhythm.stack_baselines(rect.size.y, PAD_Y, bold, NAME_SIZE, NOTE_SIZE)
-	var name_x := PAD_X + (box.x + 8.0 if tex != null else 0.0)
+	var gap := 0.0
+	if tex != null:
+		gap = box.x + 8.0
+	var name_x := PAD_X + gap
 	var value := str(item.get("value", ""))
 	var value_w: float = UiChrome.text_width(bold, value, VALUE_SIZE)
 	var name: Label = card["name"]
