@@ -174,11 +174,19 @@ func test_the_zero_cap_block_names_its_words() -> void:
 	assert_true(words, "the zero cap printed no words")
 
 
+class FakeDealState extends RefCounted:
+	var market_menu := ""
+	var war_pick := ""
+	var war_more := false
+	var loan_pick := ""
+
+
 class FakeDeal extends RefCounted:
 	var season: LeagueSeason = null
 	var deal_id := ""
 	var touch := false
 	var mode := LeagueScreen.MODE_DEAL
+	var state := FakeDealState.new()
 
 	func _init(owner: LeagueSeason, id: String) -> void:
 		season = owner

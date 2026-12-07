@@ -1745,7 +1745,7 @@ match = "scripts/ui/league_market_view.gd*"
 domain = "market_board"
 
 [[rules]]
-match = "scripts/ui/market_board.gd*"
+match = "scripts/ui/market_board*.gd*"
 domain = "market_board"
 
 [[rules]]
@@ -3571,7 +3571,7 @@ match = "scripts/ui/league_body.gd*"
 domain = "league_ui"
 
 [[rules]]
-match = "scripts/ui/market_board.gd*"
+match = "scripts/ui/market_board*.gd*"
 domain = "body_ui"
 
 [[rules]]
