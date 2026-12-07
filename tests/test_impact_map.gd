@@ -396,3 +396,17 @@ func _is_branch_header(line: String) -> bool:
 		or t.begins_with("for ")
 		or t.begins_with("while ")
 	)
+
+
+func test_a_chrome_density_edit_reaches_the_scale_suite() -> void:
+	var suites := _lines(_selection("scripts/ui/chrome_density.gd"))
+	assert_true(suites.has("tests/test_chrome_scale.gd"),
+		"a chrome-density edit lost the pure scale suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_chrome_density.gd"),
+		"a chrome-density edit lost the paint suite: %s" % JSON.stringify(suites))
+
+
+func test_an_encyclopedia_edit_reaches_the_scale_suite() -> void:
+	var suites := _lines(_selection("scripts/ui/wiki_host.gd"))
+	assert_true(suites.has("tests/test_chrome_scale.gd"),
+		"an encyclopedia edit lost the scale suite: %s" % JSON.stringify(suites))

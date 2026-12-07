@@ -586,6 +586,7 @@ suites = [
   "test_ui_confirm_sheet.gd",
   # The settings Control tree and its slider, switch and segment widgets (#514).
   "test_ui_settings_screen.gd",
+  "test_chrome_scale.gd",
   # The menu Control tree and its door widget (#514), plus phone↔desktop
   # intent parity for the menu/settings/confirm/panel sheets (REQ-P5-07).
   "test_ui_menu_screen.gd",
