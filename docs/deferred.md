@@ -38,14 +38,13 @@
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; GDScript |
-| 2 | Painted cup bracket tree | `league_cup_bracket.gd` |
-| 3 | Per-tie WATCH on the cup page | inherit interest only |
-| 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
-| 5 | C-LINEUP-09 50% bottom rate, whole-family-out | 10% cap + 10-pt margin live; unfiled |
+| 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties; reports when played |
+| 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + 10-pt margin live; unfiled |
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152, landed) until
-tier promotion; `ux/cups` bracket tree `Ahead`;
-France keeps house tiebreak and yellow table.
+tier promotion. Bracket tree live via `league_cup_bracket.gd`; cup gap is
+per-tie `WATCH`. France keeps house tiebreak and yellow table.
 
 ## Next pick
 
