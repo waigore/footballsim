@@ -52,11 +52,17 @@ func test_the_amortisation_module_stays_on_its_own_suite() -> void:
 
 func test_a_cup_settle_edit_stays_off_the_league_domain() -> void:
 	var suites := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
-	assert_true(suites.has("tests/test_cup_season.gd"),
-		"a cup-settle edit lost its own suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_lineup_constraints.gd"),
+		"a season-sim LineupSelection edit lost the lineup suite: %s" % JSON.stringify(suites))
+	assert_true(suites.has("tests/test_match_floor.gd"),
+		"a season-sim LineupSelection edit lost the floor harness: %s" % JSON.stringify(suites))
 	assert_true(suites.size() <= 10,
-		"a cup-settle edit expanded to %d suites; the cup path must stay off the league "
-		% suites.size() + "domain so tier 1 fits five minutes")
+		"a season-sim edit expanded to %d suites; the sim must stay on the lineup "
+		% suites.size() + "peel so tier 1 fits five minutes")
+	assert_false(suites.has("tests/test_league_season.gd"),
+		"a season-sim edit rode the season engine: %s" % JSON.stringify(suites))
+	assert_false(suites.has("tests/test_cup_season.gd"),
+		"a season-sim edit rode the cup season harness: %s" % JSON.stringify(suites))
 
 
 func test_goal_clip_edits_stay_off_the_league_domain() -> void:
@@ -71,8 +77,17 @@ func test_goal_clip_edits_stay_off_the_league_domain() -> void:
 	assert_false(pack.has("tests/test_league_season.gd"),
 		"a goal-pack edit rode the season engine: %s" % JSON.stringify(pack))
 	var store := _lines(_selection("scripts/data/league_clips.gd"))
-	assert_eq(store, pack,
-		"the clip store left goal_clips: %s" % JSON.stringify(store))
+	assert_true(store.has("tests/test_goal_highlights.gd"),
+		"a clip-store LineupSelection edit lost the highlights suite: %s" % JSON.stringify(store))
+	assert_true(store.has("tests/test_lineup_constraints.gd"),
+		"a clip-store LineupSelection edit lost the lineup suite: %s" % JSON.stringify(store))
+	assert_true(store.size() <= 6,
+		"a clip-store edit expanded to %d suites; the store must stay on the lineup "
+		% store.size() + "peel so tier 1 fits five minutes")
+	assert_false(store.has("tests/test_league_season.gd"),
+		"a clip-store edit rode the season engine: %s" % JSON.stringify(store))
+	assert_false(store.has("tests/test_clip_wait.gd"),
+		"a clip-store edit rode the clip-wait harness: %s" % JSON.stringify(store))
 
 
 func test_goal_clip_writer_stays_off_the_league_catch_all() -> void:
@@ -137,11 +152,15 @@ func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
 	assert_false(settle.has("tests/test_ui_result_lines.gd"),
 		"a settle edit rode the floor reads: %s" % JSON.stringify(settle))
 	var sim := _lines(_selection("scripts/sim/league/league_season_sim.gd"))
-	assert_true(sim.has("tests/test_cup_season.gd"),
-		"a season-sim settle edit lost the harness suite: %s" % JSON.stringify(sim))
+	assert_true(sim.has("tests/test_lineup_constraints.gd"),
+		"a season-sim LineupSelection edit lost the lineup suite: %s" % JSON.stringify(sim))
+	assert_true(sim.has("tests/test_match_floor.gd"),
+		"a season-sim LineupSelection edit lost the floor harness: %s" % JSON.stringify(sim))
 	assert_true(sim.size() <= 6,
-		"a season-sim settle edit expanded to %d suites; the sim must stay on the "
-		% sim.size() + "lean settle group so tier 1 fits five minutes")
+		"a season-sim edit expanded to %d suites; the sim must stay on the lineup "
+		% sim.size() + "peel so tier 1 fits five minutes")
+	assert_false(sim.has("tests/test_cup_season.gd"),
+		"a season-sim edit rode the cup season harness: %s" % JSON.stringify(sim))
 
 
 func test_a_save_column_edit_stays_on_the_save_suites() -> void:

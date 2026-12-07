@@ -850,6 +850,8 @@ suites = [
   "test_lineup_fuzz.gd",
   "test_season_availability.gd",
   "test_match_laws.gd",
+  "test_goal_highlights.gd",
+  "test_match_floor.gd",
 ]
 
 # The lineup Tier B fuzz (#671): a seeded corpus of eligibility and availability
@@ -1610,9 +1612,10 @@ suites = [
 ]
 
 
-# Babysit #1293: LineupSelection peel — factory leaves + rename call sites that
-# lack their own impact_map peels. league_clips and league_season_sim stay on
-# goal_clips / jobs_season_sim so those peels keep their asserts.
+# Babysit #1293: LineupSelection peel — factory leaves, rename call sites, and
+# the clip-store / season-sim StrongestXI→LineupSelection renames stay on the
+# lineup domain so tier 1 drops cup_season / league_season / jobs / clip_wait
+# and fits the five-minute wall.
 [[rules]]
 match = "scripts/sim/league/lineup_selection.gd*"
 domain = "lineup_constraints"
@@ -1650,11 +1653,19 @@ match = "scripts/sim/league/league_season_boot.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
+match = "scripts/sim/league/league_season_sim.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
 match = "scripts/sim/league/league_floor.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/league/tie_reports.gd*"
+domain = "lineup_constraints"
+
+[[rules]]
+match = "scripts/data/league_clips.gd*"
 domain = "lineup_constraints"
 
 [[rules]]
