@@ -129,9 +129,28 @@ func test_a_press_on_empty_space_emits_nothing() -> void:
 
 func test_the_touch_hint_replaces_the_escape_hint() -> void:
 	_open(DESKTOP, false)
-	assert_eq(sheet._hint_label.text, "ESC", "the desktop hint was not Esc")
+	assert_eq(sheet._hint_label.text, "ENTER QUIT · ESC CANCEL",
+		"the desktop hint did not name both keys")
 	_open(PHONE, true)
 	assert_eq(sheet._hint_label.text, "TAP CANCEL TO STAY", "the phone hint did not name the cancel door")
+
+
+func test_the_confirm_door_starts_focused_with_a_gold_ring() -> void:
+	_open(DESKTOP)
+	assert_eq(sheet.focused(), "confirm", "the danger door was not the default")
+	var ok := sheet._ok.get_theme_stylebox("normal") as StyleBoxFlat
+	var no := sheet._no.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_true(ok.border_width_top >= DoorButton.RING_W, "the focused door drew no ring")
+	assert_eq(ok.border_color, UiTheme.color(&"gold"), "the ring left the gold ink")
+	assert_lt(no.border_width_top, DoorButton.RING_W, "the plain door carried the ring too")
+	sheet.toggle_focus()
+	assert_eq(sheet.focused(), "cancel", "the focus did not move to cancel")
+	var moved := sheet._no.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_true(moved.border_width_top >= DoorButton.RING_W, "the moved focus drew no ring")
+	assert_lt((sheet._ok.get_theme_stylebox("normal") as StyleBoxFlat).border_width_top,
+		DoorButton.RING_W, "the danger door kept a stale ring")
+	sheet.close()
+	assert_false(sheet._ok.focused or sheet._no.focused, "a closed sheet kept a ring")
 
 
 func test_closing_puts_the_sheet_away() -> void:

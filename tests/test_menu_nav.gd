@@ -188,6 +188,19 @@ func test_escape_on_the_menu_asks_before_quitting() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU, "the second Esc did not cancel")
 
 
+func test_enter_presses_the_focused_door_and_the_arrows_move_the_ring() -> void:
+	game.menus.open_menu()
+	game.menus.shell.nav.open_quit_confirm()
+	var sheet: ConfirmSheet = game.menus.shell.confirm
+	assert_eq(sheet.focused(), "confirm", "the red door was not the focused door")
+	assert_true(game.menus.shell.key(KEY_RIGHT), "RIGHT was ignored on the confirm")
+	assert_eq(sheet.focused(), "cancel", "RIGHT did not move the focus to cancel")
+	assert_true(sheet._no.focused and not sheet._ok.focused, "the ring did not follow the focus")
+	assert_true(game.menus.shell.key(KEY_ENTER), "ENTER was ignored on the confirm")
+	assert_eq(game.menus.shell.screen, AppShell.SCREEN_MENU,
+		"ENTER on the focused cancel did not cancel the quit")
+
+
 func test_settings_volume_applies_immediately_and_persists() -> void:
 	game.menus.open_menu()
 	press(door("settings"))
