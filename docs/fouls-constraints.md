@@ -35,8 +35,8 @@ python tools/constraints/check_fouls_constraints.py --alloy tools/formal/fouls/m
 ```
 
 Tier A is `FoulConstraints.audit(scope, record)`, called from the engine's
-`_award_foul` behind the `FoulConstraints.enabled` test switch. Tier B is
-`tests/test_fouls_fuzz.gd`. Tier C is `tools/formal/fouls/`; each broken variant
-removes one fact.
+`_award_foul` behind the `FoulConstraints.enabled` test switch. Tier B is the
+seeded corpus in `tests/test_foul_and_handball_constraints.gd`. Tier C is
+`tools/formal/fouls/`; each broken variant removes one fact.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.
