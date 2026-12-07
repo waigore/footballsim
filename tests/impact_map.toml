@@ -6119,7 +6119,8 @@ domain = "picker"
 match = "scripts/ui/hud_player_card.gd*"
 domain = "hud_chrome"
 
-# The card's box, doors and stat grid live in their own geometry page (#refactor).
+# The card's box, doors and stat grid live in their own geometry page (#refactor);
+# the strip, the column and the shared ink are card pages behind the same glob.
 [[rules]]
 match = "scripts/ui/hud_player_card_geometry.gd*"
 domain = "hud_chrome"
