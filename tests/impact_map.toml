@@ -3826,6 +3826,29 @@ domain = "match_laws"
 match = "scripts/sim/match_engine/match_engine_play.gd*"
 domain = "match_engine"
 
+# The clock sheet peel: kickoff, break and period sheets leave the match clock.
+# Each sheet rides the lane its source file already mapped, so the extraction
+# itself does not change what a clock edit pays.
+[[rules]]
+match = "scripts/sim/match_engine/clock_sheet/match_clock_sheet.gd*"
+domain = "match_clock_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/clock_sheet/match_half_time_sheet.gd*"
+domain = "match_clock_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/clock_sheet/match_period_sheet.gd*"
+domain = "match_clock_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/clock_sheet/match_extra_time_sheet.gd*"
+domain = "knockout_constraints"
+
+[[rules]]
+match = "scripts/sim/match_engine/clock_sheet/match_kickoff_sheet.gd*"
+domain = "match_laws"
+
 # The period-penalty layer (#812): the end-of-period kick, its completion and
 # the double-touch ban. Its own domain so a clock edit stays on the clock suite.
 [[rules]]
