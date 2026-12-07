@@ -174,7 +174,7 @@ func _wizard_body(items: Array, vp: Vector2) -> LeagueBody:
 	var body := LeagueBody.new()
 	body.position = Vector2(0.0, LeagueChrome.HEADER)
 	body.size = Vector2(vp.x, vp.y - LeagueChrome.HEADER)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, vp, true, 0.0)
 	return body
 
 
