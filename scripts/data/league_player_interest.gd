@@ -10,6 +10,8 @@ func _init(owner: LeagueSave) -> void:
 
 func list() -> Array:
 	save.ensure_open()
+	if not PLDatabase.table_exists("player_interest"):
+		return []
 	var out: Array = []
 	for row in PLDatabase.rows(
 		"SELECT i.player_id FROM player_interest i JOIN player p ON p.id = i.player_id "
@@ -19,7 +21,12 @@ func list() -> Array:
 
 
 func is_starred(player_id: String) -> bool:
-	save.ensure_open()
+	if save == null or save.path == "" or not FileAccess.file_exists(save.path):
+		return false
+	if not save.ensure_open():
+		return false
+	if not PLDatabase.table_exists("player_interest"):
+		return false
 	return not PLDatabase.row(
 		"SELECT player_id FROM player_interest WHERE player_id = ?;", [player_id]).is_empty()
 
@@ -97,3 +104,23 @@ static func note_retired_static(player_id: String, player_name: String, last_clu
 		"INSERT INTO player_interest_update (player_id, player_name, last_club_name, age, "
 		+ "season_label, reason) VALUES (?, ?, ?, ?, ?, ?);",
 		[player_id, player_name, last_club_name, age, label, reason])
+
+
+func next_fixture(club_id: String, day: String) -> Dictionary:
+	save.ensure_open()
+	if club_id == "" or day == "":
+		return {}
+	return PLDatabase.row(
+		"SELECT id, kickoff, home_club_id, away_club_id FROM league_fixture "
+		+ "WHERE status <> 'played' AND kickoff >= ? "
+		+ "AND (home_club_id = ? OR away_club_id = ?) "
+		+ "ORDER BY kickoff, id LIMIT 1;", [day, club_id, club_id])
+
+
+func active_bids(war_id: String) -> int:
+	save.ensure_open()
+	if war_id == "":
+		return 0
+	return int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM market_bid WHERE war_id = ? AND state = 'active';",
+		[war_id]).get("n", 0))

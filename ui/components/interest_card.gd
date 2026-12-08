@@ -56,8 +56,8 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	_edge.position = Vector2(r.position.x + 1.0, r.position.y + 1.0)
 	_edge.size = Vector2(4.0, r.size.y - 2.0)
 	_edge.color = UiChrome.C_GOLD
-	_place(_eyebrow, Vector2(r.position.x + 18.0, r.position.y + 22.0),
-		"TEAMS OF INTEREST", UiChrome.C_GOLD)
+	_place(_eyebrow, Vector2(r.position.x + 18.0, r.position.y + 22.0), menu.eyebrow(),
+		UiChrome.C_GOLD)
 	_place(_name, Vector2(r.position.x + 18.0, r.position.y + 44.0), menu.name.to_upper(),
 		UiChrome.C_GOLD if menu.followed else UiChrome.C_TEXT)
 	_place(_state, Vector2(r.position.x + 18.0, r.position.y + 60.0), menu.state_line(),

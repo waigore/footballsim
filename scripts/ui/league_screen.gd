@@ -28,6 +28,8 @@ const MODE_SYSTEM := "system"
 
 const MODE_STATS := "stats"
 const MODE_INTEREST := "interest"
+const MODE_PLAYER_INTEREST := "player_interest"
+const MODE_PLAYER_BRIEF := "player_brief"
 const MODE_EUROPE := "europe"
 const MODE_EUROPE_STAGE := "europe_stage"
 const MODE_EUROPE_DRAW := "europe_draw"
@@ -111,6 +113,8 @@ var system := LeagueSystemSheet.new()
 
 var sheet_stats := LeagueStatsSheet.new()
 var sheet_interest := LeagueInterestSheet.new()
+var sheet_player_interest := LeaguePlayerInterestSheet.new()
+var sheet_player_brief := LeaguePlayerBrief.new()
 var sheet_europe := LeagueEuropeSheet.new()
 var sheet_europe_stage := LeagueEuropeStage.new()
 var sheet_europe_draw := LeagueEuropeDraw.new()

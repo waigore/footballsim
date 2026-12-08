@@ -527,3 +527,35 @@ func test_the_team_page_title_is_a_name_and_follows_gold() -> void:
 	await get_tree().process_frame
 	assert_true(bool(screen.body.followed.get("ENG-MUN1", false)), "the followed club was not gold on the page")
 	screen.queue_free()
+
+
+func test_a_player_menu_carries_the_star_copy() -> void:
+	var menu := InterestMenu.new()
+	menu.show_player("P-1", "Marcus Rashford", "ST · 82", false, Vector2(400, 300))
+	assert_eq(menu.eyebrow(), "PLAYERS OF INTEREST", "the player card lost its eyebrow")
+	assert_eq(menu.door_label(), "STAR PLAYER", "an unstarred player does not offer STAR PLAYER")
+	assert_eq(menu.state_line(), "NOT STARRED · STAR TO PIN IN TRANSFERS",
+		"the unstarred state line drifted")
+	menu.show_player("P-1", "Marcus Rashford", "ST · 82", true, Vector2(400, 300))
+	assert_eq(menu.door_label(), "REMOVE STAR", "a starred player does not offer REMOVE STAR")
+	assert_eq(menu.state_line(), "STARRED · PINNED AT THE TOP OF TRANSFERS",
+		"the starred state line drifted")
+
+
+func test_a_club_menu_still_reads_the_follow_copy() -> void:
+	var menu := InterestMenu.new()
+	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(400, 300))
+	assert_eq(menu.eyebrow(), "TEAMS OF INTEREST", "the club card lost its eyebrow")
+	assert_eq(menu.door_label(), "FOLLOW MUN", "the club door drifted")
+
+
+func test_a_player_zone_reads_back_with_its_kind() -> void:
+	var names := InterestNames.new()
+	names.add_entity(Rect2(10, 10, 60, 14), "P-1", InterestNames.PLAYER)
+	assert_eq(names.at(Vector2(20, 14)), "", "a player zone leaked into the club reader")
+	var found := names.entity_at(Vector2(20, 14))
+	assert_eq(str(found.get("kind", "")), InterestNames.PLAYER, "the zone lost its kind")
+	assert_eq(str(found.get("id", "")), "P-1", "the zone lost its id")
+	var club := InterestNames.new()
+	club.add(Rect2(10, 10, 60, 14), "ENG-MUN1")
+	assert_eq(club.at(Vector2(20, 14)), "ENG-MUN1", "a club zone stopped reading back")

@@ -231,3 +231,40 @@ func test_the_isolated_news_run_builds_every_kind_and_repeats() -> void:
 	assert_true(bool(second.get("ok", false)), "the repeated news run refused")
 	assert_eq(JSON.stringify(second.get("kinds", {})), JSON.stringify(kinds),
 		"a repeated run changed its feed")
+
+
+func test_a_starred_item_leads_the_digest_and_never_drops() -> void:
+	var season := _fresh("Star Digest")
+	var from := _club(0, true)
+	var to := _club(1, true)
+	var player := _player_at(from)
+	season.set_player_interest(player, true)
+	var deal := _propose(season, from, to, player, _terms(player, 100_000))
+	MarketDeals.agree(deal, DATE)
+	MarketDeals.seal(deal, DATE)
+	var starred := MarketPin.starred_set(season.record.player_interest.list())
+	var digest := MarketNews.digest(DATE, starred)
+	assert_false(digest.is_empty(), "the starred digest is empty")
+	assert_eq(str((digest[0] as Dictionary).get("player_id", "")), player,
+		"the starred item did not lead the digest")
+	season.set_player_interest(player, false)
+
+
+func test_the_paged_news_band_surfaces_a_starred_item_beyond_the_cap() -> void:
+	var season := _fresh("Star Band")
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM player ORDER BY id LIMIT 40;"):
+		ids.append(str(row["id"]))
+	assert_gt(ids.size(), 20, "the save holds too few players for the band")
+	var late := str(ids[ids.size() - 1])
+	var rows: Array = []
+	for i in range(ids.size()):
+		rows.append({"id": i + 1, "player_id": str(ids[i]), "date": DATE})
+	var starred := {late: true}
+	var pinned := MarketPin.partition(rows, starred, "player_id")
+	var page := MarketPin.page(pinned, 0, 8)
+	var found := false
+	for item in page["rows"]:
+		if str((item as Dictionary).get("player_id", "")) == late:
+			found = true
+	assert_true(found, "a starred item outside the top eight never surfaced on page one")

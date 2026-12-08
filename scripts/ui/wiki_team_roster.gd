@@ -55,6 +55,7 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 				cells.append(str(bar))
 		squad_rows.append({
 			"cells": cells,
+			"club_cell": 1,
 			"target": {"page": WikiModel.PLAYER, "id": str(p["id"])},
 		})
 	var squad_head := ["#", "PLAYER", "POS", "OVR"]
