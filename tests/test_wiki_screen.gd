@@ -555,6 +555,17 @@ func test_a_clear_door_opens_the_confirm_without_a_save() -> void:
 	fake.queue_free()
 
 
+func test_the_door_registry_ignores_empty_and_unknown_presses() -> void:
+	var fake := _ClearScreen.new()
+	add_child(fake)
+	assert_false(WikiDoors.press(fake, ""), "an empty press was claimed")
+	assert_false(WikiDoors.press(fake, "nothing"), "an unknown press was claimed")
+	assert_false(WikiDoors.press(fake, "page:league"), "a page door without an id was claimed")
+	assert_true(WikiDoors.press(fake, "page:league:PL"), "a page door was not claimed")
+	assert_true(WikiDoors.today() is String, "the door registry lost its date reader")
+	fake.queue_free()
+
+
 func test_ffp_news_doors_and_headlines() -> void:
 	assert_eq(LeagueMarketView.news_door({"war_id": "W1"}), "war:W1",
 		"a war row did not keep its war door")
