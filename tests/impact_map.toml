@@ -4674,6 +4674,30 @@ domain = "europe"
 match = "scripts/ui/europe_stage_table_view.gd*"
 domain = "europe"
 
+# The stage board's remaining painters, split into sibling views (#1418): the
+# pills, the text kinds, the entrant rows and the coefficient rows. Ahead of
+# league_* like their tie/table siblings so a view edit stays on the Europe
+# suites.
+[[rules]]
+match = "scripts/ui/europe_stage_pill_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_text_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_entrant_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_rank_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "tests/test_europe_stage_board.gd*"
+domain = "europe"
+
 [[rules]]
 match = "scripts/ui/league_europe_stage.gd*"
 domain = "europe"

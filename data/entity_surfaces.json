@@ -144,7 +144,7 @@
       "players": false
     },
     {
-      "path": "scripts/ui/europe_stage_board.gd",
+      "path": "scripts/ui/europe_stage_entrant_view.gd",
       "clubs": true,
       "players": false
     },

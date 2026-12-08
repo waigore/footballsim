@@ -4,6 +4,8 @@ extends RefCounted
 
 static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
 		names: InterestNames) -> void:
+	panel.position = rect.position
+	panel.size = rect.size
 	WikiText.style_panel(panel, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"), 1)
 	var tie: Dictionary = item["tie"]
 	var touch := bool(view.get("touch", false))
