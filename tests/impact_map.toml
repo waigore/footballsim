@@ -1990,6 +1990,14 @@ match = "scripts/sim/league/season_settle.gd*"
 domain = "portugal"
 
 [[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "portugal"
+
+[[rules]]
 match = "scripts/sim/league/dutch_european_playoff.gd*"
 domain = "portugal"
 
