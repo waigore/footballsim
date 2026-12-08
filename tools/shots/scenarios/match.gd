@@ -13,7 +13,7 @@ class attr_view_shots extends "res://tools/shots/scenario.gd":
 	## phone-landscape poses. Prints the grid geometry and the door rects beside the
 	## pixels so a reviewer can check the reading without counting pixels.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/attr_view_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=attr_view_shots
 
 
 	func _initialize() -> void:
@@ -137,7 +137,7 @@ class goal_clip_shots extends "res://tools/shots/scenario.gd":
 	## clip at the goal. Run it on a display — a headless run has no frame to read
 	## back.
 	##
-	##   godot --path . --script res://tools/shots/goal_clip_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=goal_clip_shots
 	##
 	## PNGs land in `res://shots/` (gitignored); copy the ones used as evidence into
 	## the wiki's `evidence/images/` tree.
@@ -219,7 +219,7 @@ class hud_toggle_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/hud_toggle_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=hud_toggle_shots
 
 
 	func _initialize() -> void:
@@ -296,7 +296,7 @@ class keeper_stand_in_shots extends "res://tools/shots/scenario.gd":
 	## Evidence capture for the stand-in keeper (#792): the club page's squad row
 	## and the pre-match briefing when a club has no fit keeper.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/keeper_stand_in_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=keeper_stand_in_shots
 
 
 	const SEED := 7920
@@ -413,7 +413,7 @@ class match_mode_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/match_mode_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=match_mode_shots
 
 
 	func _initialize() -> void:
@@ -535,7 +535,7 @@ class own_goal_shots extends "res://tools/shots/scenario.gd":
 	## match-report oracle over the settled save so the run proves the mark is
 	## lawful.
 	##
-	##   godot --headless --path . --script res://tools/shots/own_goal_shots.gd
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=own_goal_shots
 
 
 	const SEED := 9001
@@ -608,7 +608,7 @@ class player_log_shots extends "res://tools/shots/scenario.gd":
 	## the leading scorer's page over the season, and writes a desktop and a handheld
 	## pose into `res://shots/`. Run it on a display; a headless run has no frame.
 	##
-	##   godot --path . --script res://tools/shots/player_log_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=player_log_shots
 
 
 	const SEED := 2031
@@ -663,7 +663,7 @@ class position_race_shots extends "res://tools/shots/scenario.gd":
 	## chart's laid rect and the days it carries, so the pixels can be checked
 	## against the geometry. Writes `res://shots/position_race_<pose>.png`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/position_race_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=position_race_shots
 
 
 	const SEED := 1128
@@ -729,7 +729,7 @@ class pre_match_shots extends "res://tools/shots/scenario.gd":
 	## a desktop window, the same briefing at handheld scale, and a single-match
 	## briefing. Run it on a display — a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/pre_match_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=pre_match_shots
 
 
 	const SEED := 2031
@@ -808,7 +808,7 @@ class report_event_lines_shots extends "res://tools/shots/scenario.gd":
 	## commentary) beside the desktop and phone shots. Writes a PNG per pose into
 	## `res://shots/`; run it on a display (or under `xvfb-run`).
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/report_event_lines_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=report_event_lines_shots
 
 
 	const SEED := 2026
@@ -937,7 +937,7 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 	## a corner and a free kick, and the taker / wait / aim read out. Writes one PNG
 	## per pose into `res://shots/`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/restart_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=restart_shots
 
 
 	func _initialize() -> void:
@@ -1004,7 +1004,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	##
 	##   xvfb-run -a --server-args="-screen 0 1920x1080x24" \
 	##     godot --path . --resolution 1600x900 \
-	##       --script res://tools/shots/ux_catalogue_shots.gd -- --screens=new-league,league-hub
+	##       --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots --screens=new-league,league-hub
 
 
 	const SEED := 3370
@@ -1338,7 +1338,7 @@ class ux_desktop_shots extends "res://tools/shots/scenario.gd":
 	## picker (the chips and heading, #266), the league hub (the drawer plate, #273)
 	## and the encyclopedia's league page (the row pitch, #274).
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/ux_desktop_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=ux_desktop_shots
 
 
 	func _initialize() -> void:

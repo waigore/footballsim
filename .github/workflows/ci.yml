@@ -39,7 +39,10 @@ jobs:
       - name: Ban comments in scripts/tests/playtests .gd
         run: python tools/lint/lint_no_comments.py
 
-      - name: Ban leftover issue/probe/proto-test scripts under tools/
+      - name: Prove the tools-hygiene / retired-path guard
+        run: python tools/lint/lint_tools_hygiene.py --self-test
+
+      - name: Ban leftover scripts and retired tool paths
         run: python tools/lint/lint_tools_hygiene.py
 
       - name: Prove the duplicate-script gate

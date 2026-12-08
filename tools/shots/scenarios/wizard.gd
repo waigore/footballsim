@@ -20,7 +20,7 @@ class new_league_shots extends "res://tools/shots/scenario.gd":
 	## Each pose prints the geometry it shot, so the numbers are checked as well as
 	## the pixels. Writes a PNG per pose into `res://shots/`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/new_league_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=new_league_shots
 
 
 	func _initialize() -> void:
@@ -106,7 +106,7 @@ class new_league_bar_shots extends "res://tools/shots/scenario.gd":
 	## and scrolled at a desktop window, printing every visible row the scrolling
 	## board paints inside the pinned bar band.
 	##
-	##   xvfb-run -a godot --path . --resolution 1600x900 --script res://tools/shots/new_league_bar_shots.gd
+	##   xvfb-run -a godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=new_league_bar_shots
 
 
 	func _initialize() -> void:
@@ -271,7 +271,7 @@ class wizard_name_shots extends "res://tools/shots/scenario.gd":
 	## season from an untouched form and shoots the hub, which is the catalogue
 	## screen the diff maps to. Writes a PNG per pose into `res://shots/`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/wizard_name_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=wizard_name_shots
 
 
 	func _initialize() -> void:
@@ -349,7 +349,7 @@ class theme_shots extends "res://tools/shots/scenario.gd":
 	## picker, the pre-match briefing, the league hub and table, the encyclopedia
 	## and the broadcast HUD.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/theme_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=theme_shots
 
 
 	func _initialize() -> void:
@@ -444,8 +444,8 @@ class nav_door_shots extends "res://tools/shots/scenario.gd":
 	## each pose the home of the door, what answers a press on it, and how many body
 	## rows sit under it (must be none).
 	##
-	##   godot --path . --script res://tools/shots/nav_door_shots.gd -- --design=913x411 --scale=2 --touch=1
-	##   godot --path . --script res://tools/shots/nav_door_shots.gd -- --design=411x914 --scale=2 --touch=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=nav_door_shots --design=913x411 --scale=2 --touch=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=nav_door_shots --design=411x914 --scale=2 --touch=1
 
 
 	const SEED := 3710
@@ -533,7 +533,7 @@ class tap_target_shots extends "res://tools/shots/scenario.gd":
 	## Each pose prints the geometry it shot, so the numbers are checked as well as
 	## the pixels. Writes a PNG per pose into `res://shots/`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/tap_target_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=tap_target_shots
 
 
 	func _initialize() -> void:
@@ -732,7 +732,7 @@ class sheet_chrome_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints each pose's chrome
 	## geometry so the evidence page carries numbers as well as pixels.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/sheet_chrome_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=sheet_chrome_shots
 
 
 	const SEED := 1630
@@ -875,7 +875,7 @@ class manager_card_shots extends "res://tools/shots/scenario.gd":
 	## wrapped rows and the control-bar rect it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/manager_card_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=manager_card_shots
 
 
 	const SUB_TEXT := "Rúben Amorim makes his move — Mason Mount replaces Bruno Fernandes."
@@ -966,7 +966,7 @@ class android_fix_shots extends "res://tools/shots/scenario.gd":
 	## Each pose prints the geometry it shot, so the numbers are checked as well as
 	## the pixels. Writes a PNG per pose into `res://shots/`. Run it on a display.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/android_fix_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=android_fix_shots
 
 
 	func _initialize() -> void:

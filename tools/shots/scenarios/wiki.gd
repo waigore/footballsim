@@ -13,7 +13,7 @@ class date_shots extends "res://tools/shots/scenario.gd":
 	## show a date, rests the pointer on that date and writes a PNG into `res://shots/`.
 	## Run it with a display (not `--headless`: a headless run has no frame to read).
 	##
-	##   godot --path . --script res://tools/shots/date_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=date_shots
 
 
 	var league = null
@@ -130,7 +130,7 @@ class club_name_shots extends "res://tools/shots/scenario.gd":
 	## change touches: the league table (compact and full), the calendar, the hub
 	## and the encyclopedia's league page.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/club_name_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=club_name_shots
 
 
 	const SEED := 4070
@@ -217,7 +217,7 @@ class interest_board_shots extends "res://tools/shots/scenario.gd":
 	## holding focus with its caret, and the same sheet at handheld scale. Prints
 	## each pose's strip geometry so the evidence page carries numbers too.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/interest_board_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=interest_board_shots
 
 
 	const SEED := 2030
@@ -296,7 +296,7 @@ class interest_long_press_shots extends "res://tools/shots/scenario.gd":
 	## name gold once the door followed it, and the menu over the broadcast overlay.
 	## Run it on a display — a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/interest_long_press_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=interest_long_press_shots
 
 
 	const SEED := 2032
@@ -385,7 +385,7 @@ class wiki_control_shots extends "res://tools/shots/scenario.gd":
 	## club page at the desktop sheet (1600 x 900) and the phone design space
 	## (1096 x 493). Writes a PNG per pose into `res://shots/`.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/wiki_control_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=wiki_control_shots
 
 
 	func _initialize() -> void:
@@ -436,7 +436,7 @@ class wiki_footer_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/wiki_footer_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=wiki_footer_shots
 
 
 	func _initialize() -> void:
@@ -510,7 +510,7 @@ class wiki_phone_table_shots extends "res://tools/shots/scenario.gd":
 	## (1600 × 900), so the dense reading is checked as well as the phone one.
 	## Writes a PNG per pose into `res://shots/`.
 	##
-	##   godot --path . --script res://tools/shots/wiki_phone_table_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=wiki_phone_table_shots
 
 
 	func _initialize() -> void:
@@ -561,8 +561,8 @@ class calendar_chips_shots extends "res://tools/shots/scenario.gd":
 	## cups, opens the calendar and prints the chip row against every weekday
 	## letter before saving the frame. Run once per window size under review:
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/calendar_chips_shots.gd
-	##   godot --path . --resolution 2560x1440 --script res://tools/shots/calendar_chips_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=calendar_chips_shots
+	##   godot --path . --resolution 2560x1440 --script res://tools/shots/run.gd -- --theme=calendar_chips_shots
 
 
 	const SEED := 9010
@@ -624,7 +624,7 @@ class calendar_legend_shots extends "res://tools/shots/scenario.gd":
 	## the month label, the legend and the month doors so the geometry can be
 	## checked against the pixels. Writes `res://shots/calendar_legend_<pose>.png`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/calendar_legend_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=calendar_legend_shots
 
 
 	const SEED := 3820
@@ -701,7 +701,7 @@ class calendar_marks_shots extends "res://tools/shots/scenario.gd":
 	##
 	##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . \
 	##     --rendering-driver opengl3 --resolution 1600x900 \
-	##     --script res://tools/shots/calendar_marks_shots.gd
+	##     --script res://tools/shots/run.gd -- --theme=calendar_marks_shots
 
 
 	const SEED := 1049
@@ -874,9 +874,9 @@ class squad_quota_shots extends "res://tools/shots/scenario.gd":
 	## reads PROVISIONAL, the projection line names the lapsed exemptions, and the
 	## UNLIST repair door is on the provisional club's player page.
 	##
-	##   godot --path . --script res://tools/shots/squad_quota_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=squad_quota_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/squad_quota_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=squad_quota_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 

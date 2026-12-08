@@ -11,7 +11,7 @@ class aggression_sweep extends "res://tools/shots/scenario.gd":
 	## resolve a style at any sane n; a staged duel sweep can, the same way
 	## `cross_choice_sweep.gd` resolves the cross preference.
 	##
-	##   godot --headless --path . --script res://tools/shots/aggression_sweep.gd
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=aggression_sweep
 	##
 	## `MatchContact` leans both halves of the duel, so read both columns: a side
 	## higher on the bar must win more of the same challenge **and** give more of
@@ -85,7 +85,7 @@ class cross_choice_sweep extends "res://tools/shots/scenario.gd":
 	## its high end. A full match produces about five crosses, which cannot resolve a
 	## preference at any sane n; a geometry sweep can.
 	##
-	##   godot --headless --path . --script res://tools/shots/cross_choice_sweep.gd
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=cross_choice_sweep
 	##
 	## The shipped slope (`CROSS_PULL_SPAN` 2.0) changes ~91 of 375 cells; a flat pull
 	## changes 2, which is why the slope is fitted rather than assumed.
@@ -153,7 +153,7 @@ class kicking_sweep extends "res://tools/shots/scenario.gd":
 	## the same way `aggression_sweep.gd` resolves the challenge and
 	## `cross_choice_sweep.gd` resolves the cross.
 	##
-	##   godot --headless --path . --script res://tools/shots/kicking_sweep.gd
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=kicking_sweep
 	##
 	## Two columns, because `MatchKicking` reads both halves of the same ball:
 	##
@@ -210,7 +210,7 @@ class marking_sweep extends "res://tools/shots/scenario.gd":
 	## cell it records the mark handed out and the target the defender runs to, under
 	## `zonal` and under `man`.
 	##
-	##   godot --headless --path . --script res://tools/shots/marking_sweep.gd
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=marking_sweep
 	##
 	## Only the 26–30 m band can tell the two instructions apart: inside 26 m both
 	## reach, beyond 30 m neither does. A whole match cannot resolve it — one
@@ -294,7 +294,7 @@ class own_goal_sweep extends "res://tools/shots/scenario.gd":
 	## and that share has to be the rate the physics engine actually produces, not
 	## a number picked by hand.
 	##
-	##   godot --headless --path . --script res://tools/shots/own_goal_sweep.gd \
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=own_goal_sweep \
 	##       -- --seeds=1-12 [--budget=600]
 	##
 	## Fixed seed sample: the same seed range prints the same ratio. One full match

@@ -13,7 +13,7 @@ class league_shots extends "res://tools/shots/scenario.gd":
 	## PNG per pose into `res://shots/`. Run it on a display (or `xvfb-run`) — a
 	## headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_shots
 	##
 	## The season it creates lives in `user://saves` like any other save.
 
@@ -84,7 +84,7 @@ class league_table_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_table_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_table_shots
 
 
 	func _initialize() -> void:
@@ -214,8 +214,8 @@ class league_fixture_shots extends "res://tools/shots/scenario.gd":
 	## writes a PNG per pose into `res://shots/`. Run it on a display (a headless run
 	## has no frame to read back):
 	##
-	##   godot --path . --script res://tools/shots/league_fixture_shots.gd
-	##   godot --path . --resolution 913x411 --script res://tools/shots/league_fixture_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_fixture_shots
+	##   godot --path . --resolution 913x411 --script res://tools/shots/run.gd -- --theme=league_fixture_shots
 	##
 	## The second form is the phone-sized design space. The run prints the BACK door
 	## it found on each pose (enabled / disabled) beside the shot name.
@@ -340,7 +340,7 @@ class league_result_shots extends "res://tools/shots/scenario.gd":
 	## the result's report. Writes a PNG per pose into `res://shots/`. Run it on a
 	## display (or under `xvfb-run`); a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_result_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_result_shots
 
 
 	func _initialize() -> void:
@@ -437,7 +437,7 @@ class league_results_continue_shots extends "res://tools/shots/scenario.gd":
 	## at the handheld design scale and in a narrow window. Each pose prints the
 	## header geometry it laid out, so the page carries numbers as well as pixels.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/league_results_continue_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=league_results_continue_shots
 
 
 	const SEED := 1800
@@ -527,7 +527,7 @@ class league_club_shots extends "res://tools/shots/scenario.gd":
 	## `✕` to prove the season comes back where it was. Writes a PNG per pose into
 	## `res://shots/`. Run it on a display; a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_club_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_club_shots
 
 
 	func _initialize() -> void:
@@ -597,7 +597,7 @@ class league_compact_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_compact_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_compact_shots
 
 
 	func _initialize() -> void:
@@ -683,7 +683,7 @@ class league_control_shots extends "res://tools/shots/scenario.gd":
 	## four screens the table slice touches at the desktop sheet (1600 x 900): the
 	## hub, the table, the calendar and the encyclopedia's league page.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_control_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_control_shots
 
 
 	func _initialize() -> void:
@@ -732,7 +732,7 @@ class league_form_shots extends "res://tools/shots/scenario.gd":
 	## then shoots the desktop sheet and the phone-landscape pose. Prints the column
 	## geometry, the pip lane and the scroll the reading needs beside the pixels.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/league_form_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=league_form_shots
 
 
 	const SEED := 1112
@@ -813,7 +813,7 @@ class league_interest_shots extends "res://tools/shots/scenario.gd":
 	## club's team page carrying its FOLLOWING door. Run it on a display — a headless
 	## run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_interest_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_interest_shots
 
 
 	const SEED := 2030
@@ -859,7 +859,7 @@ class league_panel_shots extends "res://tools/shots/scenario.gd":
 	## display — a headless run has no frame to read back.
 	##
 	##   xvfb-run -a godot --path . --resolution 1600x900 \
-	##     --script res://tools/shots/league_panel_shots.gd
+	##     --script res://tools/shots/run.gd -- --theme=league_panel_shots
 
 
 	const SEED := 2033
@@ -972,7 +972,7 @@ class league_penalty_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/`. Run it on a display; a headless run
 	## has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_penalty_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_penalty_shots
 
 
 	func _initialize() -> void:
@@ -1066,7 +1066,7 @@ class league_scroll_shots extends "res://tools/shots/scenario.gd":
 	## their scroll and again after a finger drag. Run it on a display (or under
 	## `xvfb-run`); a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_scroll_shots.gd -- --ui-scale=2.2
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_scroll_shots --ui-scale=2.2
 
 
 	func _initialize() -> void:
@@ -1132,7 +1132,7 @@ class league_system_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints what it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_system_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_system_shots
 
 
 	func _initialize() -> void:
@@ -1217,9 +1217,9 @@ class league_touch_shots extends "res://tools/shots/scenario.gd":
 	## same factor, so one design unit is exactly `scale` device pixels — without it
 	## the window says 913x411 while the shell keeps drawing at its own 1.25 density.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_touch_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_touch_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_touch_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_touch_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
 
 
@@ -1341,7 +1341,7 @@ class league_watch_shots extends "res://tools/shots/scenario.gd":
 	## Run it on a display (or under `xvfb-run`); a headless run has no frame to
 	## read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/league_watch_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=league_watch_shots
 
 
 	func _initialize() -> void:
@@ -1404,7 +1404,7 @@ class league_watch_doors_shots extends "res://tools/shots/scenario.gd":
 	## reading, so the pictures and the numbers can be checked together. Run it on a
 	## display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/league_watch_doors_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_watch_doors_shots
 
 	## The fixture card's CHANGE TEAMS rect as `HudTopBand.meta` lays it: the panel
 	## sits at (24, 24) and the door 12 units in and 68 down, 262 x 20 units.
@@ -1531,7 +1531,7 @@ class league_busy_work_shots extends "res://tools/shots/scenario.gd":
 	## with its live step count while the job is still stepping across frames.
 	## Writes a PNG per pose into `res://shots/`.
 	##
-	##   godot --path . --script res://tools/shots/league_busy_work_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=league_busy_work_shots
 
 
 	const SEED := 8731
@@ -1586,7 +1586,7 @@ class advance_stop_shots extends "res://tools/shots/scenario.gd":
 	## live STOP door and caption while the run works, the dimmed STOPPING door,
 	## and the STOPPED AT landing. Writes a PNG per pose into `res://shots/`.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/advance_stop_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=advance_stop_shots
 
 
 	const SEED := 1217
@@ -1676,9 +1676,9 @@ class europe_hub_shots extends "res://tools/shots/scenario.gd":
 	## pending draw and a UEFA night, opens the hub and shoots the desktop and
 	## handset readings.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/europe_hub_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=europe_hub_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   xvfb-run -a godot --path . --script res://tools/shots/europe_hub_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=europe_hub_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -2128,7 +2128,7 @@ class knockout_shots extends "res://tools/shots/scenario.gd":
 	## writes the match report and the cup bracket that read it into `res://shots/`.
 	## Run it on a display (or `xvfb-run`); a headless run has no frame to read back.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/knockout_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=knockout_shots
 
 
 	func _initialize() -> void:
@@ -2163,7 +2163,7 @@ class english_pyramid_shots extends "res://tools/shots/scenario.gd":
 	## League sheet's country groups on a desktop and on a phone, a Championship
 	## table with its own legend, and a five-tier podium carrying the play-offs.
 	##
-	##   godot --path . --script res://tools/shots/english_pyramid_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=english_pyramid_shots
 	##
 	## The season it creates lives in `user://saves` like any other save; the PNGs
 	## land in `res://shots/`. It builds the finished season by writing results
@@ -2392,7 +2392,7 @@ class spain_lower_shots extends "res://tools/shots/scenario.gd":
 	## table with its filial markers, and the podium. Writes
 	## `res://shots/spain_lower_<pose>.png`.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/spain_lower_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=spain_lower_shots
 
 
 	const SEED := 12270
@@ -2468,7 +2468,7 @@ class formation_surfaces_shots extends "res://tools/shots/scenario.gd":
 	## wide and a narrow window, the manager page's PREFERRED/TODAY rows, and the
 	## club page's PREFERRED row after a matchday pick the side has adapted for.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/formation_surfaces_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=formation_surfaces_shots
 
 
 	const SEED := 20261203
@@ -2915,9 +2915,9 @@ class stats_board_shots extends "res://tools/shots/scenario.gd":
 	## so the board carries filters, day rows and leaders, opens the stats screen and
 	## shoots the desktop and handset readings.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/stats_board_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=stats_board_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   xvfb-run -a godot --path . --script res://tools/shots/stats_board_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=stats_board_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -3007,7 +3007,7 @@ class competition_shots extends "res://tools/shots/scenario.gd":
 	## Writes a PNG per pose into `res://shots/` and prints the copy it shot.
 	## Run it on a display; a headless run has no frame to read back.
 	##
-	##   godot --path . --script res://tools/shots/competition_shots.gd
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=competition_shots
 
 
 	const SEED := 2031

@@ -10,9 +10,9 @@ class deal_shots extends "res://tools/shots/scenario.gd":
 	## after one domestic move has been signed, at the desktop design space and at a
 	## handset pose.
 	##
-	##   godot --path . --script res://tools/shots/deal_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=deal_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/deal_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=deal_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -91,9 +91,9 @@ class finance_shots extends "res://tools/shots/scenario.gd":
 	## bill against its budget, FFP headroom and the ledger tail, at the desktop
 	## design space and at a handset pose.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/finance_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=finance_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   xvfb-run -a godot --path . --script res://tools/shots/finance_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=finance_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -173,8 +173,8 @@ class ffp_shots extends "res://tools/shots/scenario.gd":
 	## Evidence capture for the club page's FFP headroom after #449: the FINANCES
 	## block's rolling three-year headroom, at the desktop design space and a pose.
 	##
-	##   godot --path . --script res://tools/shots/ffp_shots.gd -- --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/ffp_shots.gd -- --design=913x411 --scale=2 --touch=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=ffp_shots --design=1600x900 --scale=1 --touch=0
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=ffp_shots --design=913x411 --scale=2 --touch=1
 
 
 	const SEED := 4491
@@ -252,7 +252,7 @@ class ffp_sanctions_shots extends "res://tools/shots/scenario.gd":
 	## then shoots the transfer hub (affected screen: league-hub) and the club page's
 	## FINANCES block with EMBARGO, PENDING and CLEAR PENDING (encyclopedia).
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/ffp_sanctions_shots.gd
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=ffp_sanctions_shots
 
 
 	const SEED := 7751
@@ -313,8 +313,8 @@ class loan_shots extends "res://tools/shots/scenario.gd":
 	## Evidence capture for the loan block (#445): the player page's LOAN section on
 	## a signed loan at the desktop design space and at a handset pose.
 	##
-	##   godot --path . --script res://tools/shots/loan_shots.gd -- --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/loan_shots.gd -- --design=913x411 --scale=2 --touch=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=loan_shots --design=1600x900 --scale=1 --touch=0
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=loan_shots --design=913x411 --scale=2 --touch=1
 
 
 	const SEED := 4451
@@ -395,9 +395,9 @@ class market_shots extends "res://tools/shots/scenario.gd":
 	## switched off before the scene boots — a plain `--resolution` is mapped onto the
 	## project's base viewport. Run on a display; a headless run has no frame.
 	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/market_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=market_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   xvfb-run -a godot --path . --script res://tools/shots/market_shots.gd -- \
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=market_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -479,9 +479,9 @@ class market_history_shots extends "res://tools/shots/scenario.gd":
 	## Evidence capture for #454: a moved player's CAREER BY CLUB and TRANSFER
 	## HISTORY blocks, and the former club's TRANSFERS spell.
 	##
-	##   godot --path . --script res://tools/shots/market_history_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_history_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/market_history_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_history_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -595,9 +595,9 @@ class market_terms_shots extends "res://tools/shots/scenario.gd":
 	## a player page's TRANSFER block after a second sale with agent, bonus, sell-on
 	## and solidarity, and a cross-association deal paused in clearance.
 	##
-	##   godot --path . --script res://tools/shots/market_terms_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_terms_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/market_terms_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_terms_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -727,8 +727,8 @@ class market_ui_shots extends "res://tools/shots/scenario.gd":
 	## deal inspector, the news sheet and the club page's squad list. Boots the real
 	## game scene on a display and writes PNGs into `res://shots/`.
 	##
-	##   godot --path . --script res://tools/shots/market_ui_shots.gd -- --design=1600x900 --scale=1
-	##   godot --path . --script res://tools/shots/market_ui_shots.gd -- --design=913x411 --scale=2 --touch=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_ui_shots --design=1600x900 --scale=1
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_ui_shots --design=913x411 --scale=2 --touch=1
 
 
 	const SEED := 7453
@@ -876,9 +876,9 @@ class market_value_shots extends "res://tools/shots/scenario.gd":
 	## Evidence capture for the market AI (#450): the player page's VALUE block, the
 	## same estimate the AI bids from, at the desktop design space and a handset pose.
 	##
-	##   godot --path . --script res://tools/shots/market_value_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_value_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/market_value_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=market_value_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
@@ -952,7 +952,7 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 	## Writes `res://shots/negotiation_*.png` and prints each pose's door ids plus the
 	## bubble and menu rects, so the evidence page carries numbers as well as pixels.
 	##
-	##   godot --path . --resolution 1600x900 --script res://tools/shots/negotiation_shots.gd
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=negotiation_shots
 
 
 	const SEED := 1309
@@ -1078,9 +1078,9 @@ class registration_shots extends "res://tools/shots/scenario.gd":
 	## list's LIST flag, the REGISTRATION slots/homegrown block and an ineligible
 	## permit flag, at the desktop design space and at a handset pose.
 	##
-	##   godot --path . --script res://tools/shots/registration_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=registration_shots -- \
 	##     --design=1600x900 --scale=1 --touch=0
-	##   godot --path . --script res://tools/shots/registration_shots.gd -- \
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=registration_shots -- \
 	##     --design=913x411 --scale=2 --touch=1
 
 
