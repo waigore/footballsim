@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-PINT-01",
+      "text": "A save keeps one player_interest shortlist, and every starred id names a live player row: no orphan and no retired id.",
+      "tiers": ["A", "B", "C"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-02",
+      "text": "A permanent transfer, loan, recall, option conversion, contract expiry or promotion/relegation never removes a starred player from the shortlist.",
+      "tiers": ["A", "B"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-03",
+      "text": "Retiring a starred player removes them from the shortlist in the same step that deletes the player row.",
+      "tiers": ["A", "B"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-04",
+      "text": "Starring or unstarring a player never writes league_fixture.watched and never touches the club shortlist.",
+      "tiers": ["A", "B"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-05",
+      "text": "In every transfer-hub band, OPEN FEED and the day digest, starred-player rows precede non-starred rows on every page while peer order holds inside each partition, and club-only FFP rows are never pinned.",
+      "tiers": ["A", "B"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-06",
+      "text": "player_form ratings stay within [4.0, 10.0], record on watched and auto settles (including synthetic play-off/relegation ties) but never on unused bench or forfeit/void fixtures, hold at most five rows per player, delete on retirement and clear on rollover (per hemisphere on two-continent saves).",
+      "tiers": ["A", "B", "C"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    },
+    {
+      "id": "C-PINT-07",
+      "text": "Every retirement drop from the shortlist during rollover writes one matching player_interest_update row, and a rollover with no starred retirement writes none.",
+      "tiers": ["A", "B", "C"],
+      "scope": "player_interest",
+      "owner": "player-interest"
+    }
+  ]
+}
