@@ -24,6 +24,14 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	items.append(LeagueExtra.back_item(touch))
+	var lane := _filters(items, vp, view, touch)
+	_reports(items, lane, view)
+	_leaders(items, lane, view)
+	strip.settle(items)
+	return items
+
+
+func _filters(items: Array, vp: Vector2, view: Dictionary, touch: bool) -> SheetLane:
 	var filters: Dictionary = view.get("filters", {})
 	var chip_h: float = UiChrome.tap_h(30.0, touch)
 	var step_h: float = UiChrome.tap_h(STEP_H, touch)
@@ -67,42 +75,41 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "stats:podium", "kind": "door", "label": "PODIUM", "primary": false,
 			"rect": Rect2(24.0 + minf(300.0, vp.x - 48.0) + 12.0, y, 160.0, 44.0)})
 	y += 58.0
-	items.append({"id": "", "kind": "caption", "label": "PLAYED MATCHDAYS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 26.0
+	return SheetLane.new(vp, y, ROW_H, GAP)
+
+
+func _reports(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	lane.caption(items, "PLAYED MATCHDAYS", 20.0, 6.0)
 	var reports: Array = view.get("reports", [])
 	if reports.is_empty():
-
-
 		var note: String = "No matchdays match these filters."
 		if int(view.get("played", 0)) == 0:
 			note = "No matchday has been played yet."
-		items.append({"id": "", "kind": "note", "label": note,
-			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
-	for i in range(reports.size()):
-		var row: Dictionary = reports[i]
-		items.append({"id": "statsday:" + str(row["date"]), "kind": "day", "row": row,
-			"rect": Rect2(24.0, y + float(i) * (ROW_H + GAP), vp.x - 48.0, ROW_H)})
-	y += float(reports.size()) * (ROW_H + GAP) + 10.0
+		items.append({"id": "", "kind": "note", "label": note, "rect": lane.rect(24.0)})
+		lane.skip(10.0)
+		return
+	for row in reports:
+		lane.row(items, {"id": "statsday:" + str(row["date"]), "kind": "day", "row": row},
+			ROW_H, GAP)
+	lane.skip(10.0)
+
+
+func _leaders(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var leaders: Array = view.get("leaders", [])
-	if not leaders.is_empty():
-		items.append({"id": "", "kind": "caption",
-			"label": "LEADERS  ·  %s" % str(filters.get("stat", "goals")).to_upper(),
-			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-		y += 24.0
-		for i in range(leaders.size()):
-			var row: Dictionary = leaders[i]
-			var player_id := str(row.get("player_id", ""))
-			var club_id := str(row.get("club_id", ""))
-			var line := Rect2(24.0, y + float(i) * 24.0, vp.x - 48.0, 23.0)
-			items.append({"id": EntityLabel.player_door(player_id), "kind": "leader",
-				"row": row, "rank": i + 1, "rect": line})
-			if club_id != "":
-				items.append({"id": EntityLabel.club_door(club_id), "kind": "",
-					"rect": Rect2(line.position.x + 260.0, line.position.y,
-						maxf(line.size.x - 300.0, 60.0), line.size.y)})
-	strip.settle(items)
-	return items
+	if leaders.is_empty():
+		return
+	var filters: Dictionary = view.get("filters", {})
+	lane.caption(items, "LEADERS  ·  %s" % str(filters.get("stat", "goals")).to_upper())
+	for i in range(leaders.size()):
+		var row: Dictionary = leaders[i]
+		var player_id := str(row.get("player_id", ""))
+		var club_id := str(row.get("club_id", ""))
+		var box := lane.row(items, {"id": EntityLabel.player_door(player_id), "kind": "leader",
+			"row": row, "rank": i + 1}, 23.0, 1.0)
+		if club_id != "":
+			items.append({"id": EntityLabel.club_door(club_id), "kind": "",
+				"rect": Rect2(box.position.x + 260.0, box.position.y,
+					maxf(box.size.x - 300.0, 60.0), box.size.y)})
 
 
 static func month_stepper(vp: Vector2, y: float, label: String, bold: Font, touch := false) -> Array:

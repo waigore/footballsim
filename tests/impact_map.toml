@@ -3878,6 +3878,10 @@ suites = [
 match = "scripts/ui/league_board_sheet.gd*"
 domain = "board_sheets"
 
+[[rules]]
+match = "scripts/ui/sheet_lane.gd*"
+domain = "board_sheets"
+
 # The shared scroll body, its door Controls and the market/cup-draw bodies as
 # Control trees (#817). One narrow domain so a body or row-widget edit runs the
 # four suites that mount them instead of the sim-heavy market catch-all.
