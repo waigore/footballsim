@@ -69,8 +69,8 @@ static func count(season_index: int = -1) -> int:
 	return MarketNewsFeed.count(season_index)
 
 
-static func digest(date: String) -> Array:
-	return MarketNewsFeed.digest(date)
+static func digest(date: String, starred: Dictionary = {}) -> Array:
+	return MarketNewsFeed.digest(date, starred)
 
 
 static func _newest_first(a: Dictionary, b: Dictionary) -> bool:
