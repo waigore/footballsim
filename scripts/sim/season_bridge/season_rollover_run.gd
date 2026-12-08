@@ -113,6 +113,12 @@ func _review_squads() -> void:
 	else:
 		SeasonHemisphereRollover.clear_fixtures(competitions)
 	trace.append("clear_live")
+	season.record.player_interest.sweep_orphans()
+	if not _scoped():
+		PlayerForm.clear_all()
+	else:
+		PlayerForm.clear_for(competitions)
+	trace.append("player_form")
 	_reset_wars()
 	trace.append("reset_wars")
 	outcome["aged"] = ageing

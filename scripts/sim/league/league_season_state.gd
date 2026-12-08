@@ -74,6 +74,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"rounds": season.record.fixtures.completed_matchdays(primary),
 		"can_suggest": ready > 0,
 		"interests": season.record.interest.interests(),
+		"player_interests": season.record.player_interest.list(),
 		"rules": season.rules.duplicate(true),
 		"rules_by": season.rules_by.duplicate(true),
 		"schedule_conflicts": conflicts,
