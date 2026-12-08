@@ -66,7 +66,7 @@ jobs:
 
       - name: Impact map complete
         if: steps.project.outputs.ready == 'true'
-        run: python tools/select_impacted_tests.py --check-complete
+        run: python tools/ci/select_impacted_tests.py --check-complete
 
       - name: Full suite with coverage (shard)
         if: steps.project.outputs.ready == 'true'
@@ -133,14 +133,14 @@ jobs:
 
       - name: Prove the shard merge is path-aware
         if: steps.project.outputs.ready == 'true'
-        run: python tools/merge_coverage_shards.py --self-test
+        run: python tools/ci/merge_coverage_shards.py --self-test
 
       - name: Merge shard coverage and enforce 90%
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
           mkdir -p .gd-tools/coverage
-          python tools/merge_coverage_shards.py \
+          python tools/ci/merge_coverage_shards.py \
             --shards .gd-tools/coverage-shards \
             --output .gd-tools/coverage
           gd-tools coverage show --min 90

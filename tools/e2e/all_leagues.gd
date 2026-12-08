@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Headless e2e smoke leg 2: a season with every competition the seed carries,
 ## auto-simmed for 21 calendar days.
-##   godot --headless --path . --script res://tools/smoke/all_leagues.gd
+##   godot --headless --path . --script res://tools/e2e/all_leagues.gd
 ##
 ## Proves the multi-league season create (one save, one clock, every calendar),
 ## the Continue/auto settlement across competitions, and a multi-week calendar

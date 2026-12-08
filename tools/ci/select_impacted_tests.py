@@ -19,7 +19,7 @@ try:
 except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib  # type: ignore
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MAP_PATH = ROOT / "tests" / "impact_map.toml"
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -102,7 +102,7 @@ def _git_diff_names(base_ref: str) -> list[str]:
 def in_scope(path: str) -> bool:
     if path in IN_SCOPE_FILES:
         return True
-    if path == "tools/select_impacted_tests.py":
+    if path == "tools/ci/select_impacted_tests.py":
         return True
     return any(path.startswith(prefix) for prefix in IN_SCOPE_PREFIXES)
 

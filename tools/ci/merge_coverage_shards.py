@@ -13,8 +13,8 @@ then writes a `plan.json` + `coverage.json` pair that
 `gd-tools coverage show --min N` can read.
 
 Usage:
-    python tools/merge_coverage_shards.py --shards DIR --output DIR
-    python tools/merge_coverage_shards.py --self-test
+    python tools/ci/merge_coverage_shards.py --shards DIR --output DIR
+    python tools/ci/merge_coverage_shards.py --self-test
 """
 
 from __future__ import annotations

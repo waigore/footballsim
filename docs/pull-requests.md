@@ -29,7 +29,7 @@ Base rules for opening and landing PRs (humans and agents).
 
 **Budget:** main-targeted `pull_request` workflows may declare **≤15** top-level jobs total (incl. `automerge`). New constraint domains join `constraints-lint` — never a new PR job. Enforced by `tools/lint/lint_pr_check_budget.py`.
 
-Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e/e2e_smoke.gd`, `tools/smoke/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Docs-only / skills-only OK.
+Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e/e2e_smoke.gd`, `tools/e2e/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Docs-only / skills-only OK.
 
 **UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` → fail (t1+t2). Evidence URL per screen (`screen_id` in path; ≠ `baseline_url`; SHA-256 = `shots/ux_vlm/<id>.png`):
 

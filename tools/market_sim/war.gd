@@ -3,7 +3,7 @@ extends RefCounted
 ## The war verb: open, join, raise, withdraw, block and eve resolve one bidding
 ## war, then pin the matrix signs and the fingerprint. No UI and no scenes.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- war
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- war
 
 
 static func run(options: Dictionary) -> Dictionary:

@@ -37,7 +37,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 | `assets/` | Art, audio, fonts |
 | `autoload/` | Allowlisted cross-cutting only (`arch-lint`) |
 | `tests/` · `playtests/` | Suite / drives |
-| `tools/` | Dev tooling, by concern folder |
+| `tools/` | Dev tooling, by family: `lint`, `constraints`, `formal`, `shots`, `market_sim`, `seed`, `sim`, `profile`, `e2e`, `ux_vlm`, `ui`, `ci` |
 | `addons/gd-tools-*` | Vendored gd-tools addons |
 
 ## Conventions

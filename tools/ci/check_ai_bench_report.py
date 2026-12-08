@@ -21,7 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 HILL = ROOT / ".autolab" / "hills" / "match_movement"
 EVAL = ROOT / "tools" / "sim" / "match_movement_eval.py"
 BANDS = ROOT / "data" / "match_movement_bands.json"

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Market sandbox CLI: one verb per subsystem, one headless command.
-##   godot --headless --path . --script res://tools/market_sim.gd -- windows --date 2026-08-01
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- windows --date 2026-08-01
 ## The CLI holds no rule: it parses flags, calls MarketSandbox and prints the
 ## verb's dictionary. `--json` prints one object and nothing else.
 

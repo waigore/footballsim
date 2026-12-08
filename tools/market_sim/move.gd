@@ -4,7 +4,7 @@ extends RefCounted
 ## No AI, no news feed and no UI is loaded; the deal engine, the report ledger
 ## and the history module are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- move \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- move \
 ##     --midseason --clubs 20 --seed 7054
 
 

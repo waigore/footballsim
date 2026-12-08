@@ -8,8 +8,8 @@ extends "res://tools/shots/harness.gd"
 ## draw (prepare / 600-tick sim / pack+write) and the worst stall of one bit of
 ## work, which is what the loading chunk actually spends.
 ##
-##   godot --headless --path . --script res://tools/clip_cost_time.gd
-##   godot --path . --script res://tools/clip_cost_time.gd            (windowed)
+##   godot --headless --path . --script res://tools/sim/clip_cost_time.gd
+##   godot --path . --script res://tools/sim/clip_cost_time.gd            (windowed)
 ##
 ## On a device the same numbers arrive through the engine log:
 ##

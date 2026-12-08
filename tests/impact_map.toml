@@ -5254,7 +5254,7 @@ match = "tools/market_sim.gd*"
 domain = "market"
 
 [[rules]]
-match = "tools/market_sim.sh"
+match = "tools/market_sim/**"
 domain = "market"
 
 # The shared plant corpus (#649): the loader rides the constraint suite, and
@@ -7311,7 +7311,7 @@ match = "addons/**"
 domain = "misc"
 
 [[rules]]
-match = "tools/select_impacted_tests.py"
+match = "tools/ci/select_impacted_tests.py"
 domain = "misc"
 
 [[rules]]

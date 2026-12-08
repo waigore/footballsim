@@ -4,7 +4,7 @@ extends SceneTree
 ## wait its own profile buys and the mean tactics changes a side makes over the
 ## same seeded timelines the managers suite replays.
 ##
-##   godot --headless --path . --script res://tools/patience_clubs.gd
+##   godot --headless --path . --script res://tools/sim/patience_clubs.gd
 
 const SEEDS := 40
 

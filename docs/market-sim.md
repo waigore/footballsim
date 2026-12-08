@@ -7,8 +7,8 @@ module
 ## Commands
 
 ```bash
-tools/market_sim.sh <verb> [flags]
-godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
+tools/market_sim/run.sh <verb> [flags]
+godot --headless --path . --script res://tools/market_sim/cli.gd -- <verb> [flags]
 ```
 
 Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
@@ -68,10 +68,10 @@ its own directory.
 ## Injections
 
 ```bash
-tools/market_sim.sh deal --inject clearance
-tools/market_sim.sh register --inject permit
-tools/market_sim.sh ffp --inject deduction
-tools/market_sim.sh ffp --inject cost
+tools/market_sim/run.sh deal --inject clearance
+tools/market_sim/run.sh register --inject permit
+tools/market_sim/run.sh ffp --inject deduction
+tools/market_sim/run.sh ffp --inject cost
 ```
 
 Each `--inject` names the failure and exits `1` if it misses.

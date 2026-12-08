@@ -37,7 +37,7 @@ import constraints_registry as registry  # noqa: E402
 ROOT = registry.ROOT
 PYTHON = sys.executable
 
-FUZZ_VERB = ROOT / "tools" / "market_sim.sh"
+FUZZ_VERB = ROOT / "tools" / "market_sim" / "run.sh"
 FUZZ_BASE = ["--seed", "7", "--clubs", "8", "--days", "30", "--deals", "40"]
 FUZZ_BUDGET_MS = 120_000
 

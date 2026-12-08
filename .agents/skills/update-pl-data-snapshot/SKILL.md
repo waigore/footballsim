@@ -30,7 +30,7 @@ network: this skill runs at authoring time in the repo.
 2. **Refresh from one source.**
 
    ```bash
-   python tools/seed/pl_snapshot.py fetch --source espn --season 2025 --bump-version
+   python tools/seed/seed.py pl-snapshot fetch --source espn --season 2025 --bump-version
    ```
 
    This pulls the final table, all fixtures/results, player identity
@@ -42,10 +42,10 @@ network: this skill runs at authoring time in the repo.
    `data/pl_start_formations.json`, never committed):
 
    ```bash
-   python tools/seed/pl_snapshot.py systems --competition all --bump-version
+   python tools/seed/seed.py pl-snapshot systems --competition all --bump-version
    ```
 
-   `FORMATION_OVERRIDES` in `tools/seed/pl_snapshot.py` is the only hand-written map;
+   `FORMATION_OVERRIDES` in `tools/seed/seed.py pl-snapshot` is the only hand-written map;
    every other preferred comes from the source. Lower leagues draw a stable
    system from the club id.
 3. **Check the diff.** `data/pl_snapshot.json` should show the new table,
@@ -54,14 +54,14 @@ network: this skill runs at authoring time in the repo.
 4. **Rebuild and verify.**
 
    ```bash
-   python tools/seed/pl_snapshot.py build
-   python tools/seed/pl_snapshot.py verify
+   python tools/seed/seed.py pl-snapshot build
+   python tools/seed/seed.py pl-snapshot verify
    ```
 
    `verify` fails on a version mismatch, duplicate player ids, a club without
    eleven starters, or a club count that disagrees with the snapshot.
 5. **Test.** `gd-tools test tests/test_pl_seed.gd tests/test_pl_stats.gd` plus
-   the impacted suite selection (`python tools/select_impacted_tests.py`).
+   the impacted suite selection (`python tools/ci/select_impacted_tests.py`).
    Snapshot tests assert the season label, the 20-club table, 380 fixtures and
    that every dismissal link resolves.
 6. **PR.** Cite the issue; note the source, season, snapshot date and old → new

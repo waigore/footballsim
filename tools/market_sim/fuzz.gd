@@ -151,7 +151,7 @@ static func _say(out: Dictionary, duration: int) -> void:
 static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 		stop_at: int, plant: String, step: int) -> String:
 	var stop := step if stop_at < 0 else stop_at
-	var command := "tools/market_sim.sh fuzz --seed %d --clubs %d --days %d --deals %d" % [
+	var command := "tools/market_sim/run.sh fuzz --seed %d --clubs %d --days %d --deals %d" % [
 		seed_value, clubs, days, deals]
 	command += " --stop-at %d" % stop
 	if plant != "":

@@ -4,7 +4,7 @@ extends SceneTree
 ## and the synchronous season.advance() over the same all-league day, so the
 ## chunked path's wall cost can be compared with the numbers quoted on #875.
 ##
-##   godot --headless --path . --script res://tools/league_busy_time.gd
+##   godot --headless --path . --script res://tools/profile/league_busy_time.gd
 ##
 ## Prints one TIME line per path, the fixture/day parity verdict and the ratio.
 ## Exits 1 when the stepped and synchronous outcomes differ or the stepped wall

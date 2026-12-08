@@ -4,7 +4,7 @@ extends RefCounted
 ## No deal engine, no AI and no UI is loaded; the registration model is the
 ## whole world. It prints the club's own list, then one verdict per rule.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- register \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- register \
 ##     --competition ucl --clubs 20 --inject homegrown_min
 ##
 ## --inject  none | list_full | homegrown_min | non_eu_cap | u21 | permit

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hot CPU profiling on stock Godot 4.7 (desktop), with an optional Tracy tier.
 #
-#   tools/profile_desktop.sh <scenario> [--backend auto|remote|tracy] \
+#   tools/profile/desktop.sh <scenario> [--backend auto|remote|tracy] \
 #       [--windowed|--headless] [--seed N] [--out DIR] [--compare base.json] \
 #       [--list-scenarios] [--help]
 #
@@ -16,7 +16,7 @@
 # tools/profile/summarize.py, and --compare prints the before/after diff.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
 SCENARIOS=(
@@ -124,7 +124,7 @@ case "$BACKEND" in
 The Tracy tier (deep native profiling) needs a locally built Godot with
 profiler=tracy plus tracy-capture and tracy-csvexport. Set GODOT_TRACY_BIN and
 TRACY_CAPTURE_BIN/TRACY_CSVEXPORT_BIN, or use the stock tier-0 profiler:
-  tools/profile_desktop.sh $SCENARIO --backend remote
+  tools/profile/desktop.sh $SCENARIO --backend remote
 EOF
       exit 2
     fi

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hot CPU profiling on Android, with the same summary contract as desktop.
 #
-#   tools/profile_android.sh <scenario> [--backend auto|perfetto|remote] \
+#   tools/profile/android.sh <scenario> [--backend auto|perfetto|remote] \
 #       [--mode godot|scripting] [--seed N] [--out DIR] [--compare base.json] \
 #       [--device SERIAL] [--port N] [--boot-delay SECONDS] \
 #       [--list-scenarios] [--help]
@@ -17,7 +17,7 @@
 # tools/profile/summarize.py, and --compare prints the before/after diff.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
 SCENARIOS=(
@@ -127,7 +127,7 @@ if [[ -z "$ADB" ]]; then
   cat >&2 <<EOF
 adb not found. Install Android platform-tools and set ANDROID_HOME (or ADB_BIN),
 then re-run. Until then profile on desktop with the stock engine:
-  tools/profile_desktop.sh $SCENARIO
+  tools/profile/desktop.sh $SCENARIO
 EOF
   exit 1
 fi
@@ -182,7 +182,7 @@ ensure_template() {
 Could not download the Perfetto template. Download it by hand:
   $url
 save it as $dest and re-run, or use the remote debugger backend:
-  tools/profile_android.sh $SCENARIO --backend remote
+  tools/profile/android.sh $SCENARIO --backend remote
 EOF
       exit 1
     fi
@@ -274,7 +274,7 @@ case "$BACKEND" in
       cat >&2 <<EOF
 Recording failed. The APK and logcat are kept in $OUT. Try the stock remote
 debugger instead:
-  tools/profile_android.sh $SCENARIO --backend remote
+  tools/profile/android.sh $SCENARIO --backend remote
 EOF
       exit 1
     fi

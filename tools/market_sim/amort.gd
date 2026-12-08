@@ -4,7 +4,7 @@ extends RefCounted
 ## boundary, and the disposal that stops it. No deal engine, no AI and no UI is
 ## loaded; the schedule table and the ledger are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- amort \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- amort \
 ##     --fee 10000001 --years 3
 ##
 ## --dispose 1 writes the player off after the first season and prints the
