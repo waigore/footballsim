@@ -152,6 +152,13 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 		go_back(screen)
 		return
 	if id == LeagueBusy.CREATE:
+		var taken: Array = LeagueSaveDoors.taken(screen)
+		var asker = screen.get("overwrite")
+		if not taken.is_empty() and asker is LeagueOverwrite:
+			(asker as LeagueOverwrite).ask(LeagueOverwrite.CREATE,
+				LeagueSaveDoors.pending_name(screen), taken, screen)
+			screen.refresh()
+			return
 		LeagueBusy.next(screen, id, func() -> LeagueBusyJob: return LeagueSaveDoors.create(screen))
 		return
 	LeagueBusy.next(screen, id,
@@ -167,6 +174,10 @@ static func back(screen) -> void:
 	screen.focus.blur()
 
 
+	var flow = screen.get("overwrite")
+	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
+		(flow as LeagueOverwrite).cancel(screen)
+		return
 	if screen.delete_confirm_open():
 		screen.delete.cancel(screen)
 		return

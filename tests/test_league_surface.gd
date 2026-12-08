@@ -562,6 +562,115 @@ func test_the_delete_question_is_a_door_of_its_own() -> void:
 	assert_false(gone.has(copy), "Enter did not delete the save")
 	assert_eq(screen.mode, LeagueScreen.MODE_LOAD, "answering the dialog left the load list")
 
+func test_create_season_asks_before_a_taken_name_is_overwritten() -> void:
+	var target := _legacy_named("Overwrite Target")
+	var before := LeagueSaveCatalog.list().size()
+	screen.season = null
+	screen.pages.open_wizard()
+	screen.state.wizard["name"] = "Overwrite Target"
+	screen.refresh()
+	LeagueDoors.press(screen, "create")
+	assert_true(screen.overwrite.is_open(), "CREATE took a taken name without asking")
+	assert_false(screen.busy, "CREATE started before the answer")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "the question left the wizard")
+	screen.click("overwrite_no")
+	assert_false(screen.overwrite.is_open(), "CANCEL left the question up")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "CANCEL left the wizard")
+	assert_eq(LeagueSaveCatalog.list().size(), before, "CANCEL wrote something")
+	assert_true(LeagueSaveCatalog.find_by_name("Overwrite Target").has(target),
+		"CANCEL removed the old save")
+	LeagueDoors.press(screen, "create")
+	assert_true(screen.overwrite.is_open(), "the second CREATE did not ask")
+	screen.click("overwrite_yes")
+	LeagueBusy.run_to_end(screen)
+	assert_false(screen.overwrite.is_open(), "the answer left the question up")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the confirmed CREATE did not open a season")
+	_track(screen.season)
+	var found := LeagueSaveCatalog.find_by_name("Overwrite Target")
+	assert_eq(found.size(), 1, "two saves share one display name after the overwrite")
+	assert_false(found.has(target), "the old save survived the overwrite")
+
+func test_create_cancel_leaves_the_wizard_as_it_was() -> void:
+	var target := _legacy_named("Kept Name")
+	screen.season = null
+	screen.pages.open_wizard()
+	screen.state.wizard["name"] = "Kept Name"
+	LeagueWizardActions.set_floor(screen, "Spain", "LL")
+	var floors: Dictionary = (screen.state.wizard["floors"] as Dictionary).duplicate(true)
+	LeagueDoors.press(screen, "create")
+	assert_true(screen.overwrite.is_open(), "CREATE did not ask")
+	screen.key(KEY_ESCAPE)
+	assert_false(screen.overwrite.is_open(), "Esc left the question up")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "Esc left the wizard")
+	assert_eq(str(screen.state.wizard["name"]), "Kept Name", "Esc cleared the typed name")
+	assert_eq(screen.state.wizard["floors"], floors, "Esc rebuilt the wizard")
+
+func test_save_as_asks_before_taking_another_saves_name() -> void:
+	var other := _legacy_named("Other Season")
+	var before := LeagueSaveCatalog.list().size()
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_SYSTEM
+	screen.state.sys["naming"] = true
+	screen.state.sys["name"] = "Other Season"
+	LeagueSystemActions.save_as(screen)
+	assert_true(screen.overwrite.is_open(), "SAVE AS took another save's name without asking")
+	assert_eq(LeagueSaveCatalog.list().size(), before, "SAVE AS wrote before the answer")
+	screen.click("overwrite_no")
+	assert_false(screen.overwrite.is_open(), "CANCEL left the question up")
+	assert_true(LeagueSaveCatalog.find_by_name("Other Season").has(other),
+		"CANCEL removed the other save")
+	assert_true(bool(screen.state.sys["naming"]), "CANCEL shut the name field")
+	LeagueSystemActions.save_as(screen)
+	screen.click("overwrite_yes")
+	assert_false(screen.overwrite.is_open(), "the answer left the question up")
+	assert_false(bool(screen.state.sys["naming"]), "the confirmed SAVE AS left the name field open")
+	assert_true(str(screen.state.sys["status"]).begins_with("SAVED AS"), "the copy was not acknowledged")
+	var found := LeagueSaveCatalog.find_by_name("Other Season")
+	assert_eq(found.size(), 1, "two saves share one display name after the copy")
+	assert_false(found.has(other), "the old file survived the copy")
+
+func _legacy_named(name: String) -> String:
+	var copied := season.save.write_copy("Legacy Copy")
+	assert_true(copied != "", "the legacy copy was not written")
+	var stale := LeagueSave.open(copied)
+	assert_not_null(stale, "the legacy copy did not reopen")
+	stale.put_meta("name", name)
+	LeagueSave.close()
+	assert_true(season.save.ensure_open(), "the open season did not rebind")
+	return copied
+
+
+func test_save_as_with_the_open_saves_own_name_is_a_silent_quick_save() -> void:
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_SYSTEM
+	screen.state.sys["naming"] = true
+	screen.state.sys["name"] = season.save.name()
+	var before := LeagueSaveCatalog.list().size()
+	LeagueSystemActions.save_as(screen)
+	assert_false(screen.overwrite.is_open(), "the open save's own name raised a question")
+	assert_false(bool(screen.state.sys["naming"]), "the silent save left the name field open")
+	assert_eq(LeagueSaveCatalog.list().size(), before, "the silent save wrote a second file")
+	assert_true(str(season.save.read_meta().get("saved_at", "")) != "", "the silent save did not write")
+
+func test_the_overwrite_question_is_a_door_of_its_own() -> void:
+	_legacy_named("Doors Other")
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_SYSTEM
+	screen.state.sys["naming"] = true
+	screen.state.sys["name"] = "Doors Other"
+	LeagueSystemActions.save_as(screen)
+	assert_true(screen.overwrite.is_open(), "the question did not open")
+	var vp: Vector2 = screen.design_vp()
+	screen.overlay._process(0.0)
+	assert_eq(screen.button_at(screen.overwrite.rect_for("yes").get_center()), "overwrite_yes",
+		"the dialog's OVERWRITE is not its own door")
+	assert_eq(screen.button_at(screen.overwrite.rect_for("no").get_center()), "overwrite_no",
+		"the dialog's CANCEL is not its own door")
+	assert_eq(screen.button_at(Vector2(4.0, vp.y - 4.0)), "", "a press behind the dialog reached the sheet")
+	assert_true(screen.key(KEY_TAB), "a stray key was not held by the dialog")
+	assert_true(screen.key(KEY_ESCAPE), "Esc was not taken by the dialog")
+	assert_false(screen.overwrite.is_open(), "Esc did not put the question away")
+
 func test_market_and_save_doors_answer_through_the_hub() -> void:
 	_hub()
 	screen.click("transfer:news")

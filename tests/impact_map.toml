@@ -7140,6 +7140,12 @@ domain = "roundup_lines"
 match = "scripts/ui/league_clubs.gd*"
 domain = "interest_ui"
 
+# The save-name question (#1340): its taps and keys are the league surface's,
+# so a dialog edit rides that suite instead of the 36-suite league group.
+[[rules]]
+match = "scripts/ui/league_overwrite.gd*"
+domain = "league_surface"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
