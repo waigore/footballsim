@@ -466,10 +466,12 @@ screens:
   - scripts/ui/wiki_team_finance.gd
   - scripts/ui/wiki_team_fixtures.gd
   - scripts/ui/wiki_team_roster.gd
+  - scripts/ui/wiki_team_academy.gd
   - scripts/ui/wiki_team_wars.gd
   - scripts/ui/wiki_history.gd
   - scripts/ui/wiki_player.gd
   - scripts/ui/wiki_player_contract.gd
+  - scripts/ui/wiki_player_development.gd
   - scripts/ui/wiki_player_deals.gd
   - scripts/ui/wiki_manager.gd
   - scripts/ui/wiki_absence.gd
@@ -483,6 +485,7 @@ screens:
   - scripts/ui/wiki_body_layout.gd
   - scripts/ui/wiki_chrome_view.gd
   - scripts/ui/wiki_ffp_clear.gd
+  - scripts/ui/wiki_promote.gd
   - scripts/ui/wiki_header.gd
   - scripts/ui/wiki_nav.gd
   - scripts/ui/wiki_node_pool.gd
