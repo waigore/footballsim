@@ -35,14 +35,14 @@ gave way to real `LL2`/`LL3`/`LL4` clubs in round 1.
 ## Tool
 
 ```bash
-python tools/seed/pl_snapshot.py seed --competition LL --season 2026
-python tools/seed/pl_snapshot.py fetch --source espn --season 2026 --competition all
-python tools/seed/pl_snapshot.py remap
-python tools/seed/pl_snapshot.py systems --competition all --bump-version
-python tools/seed/pl_snapshot.py cups --bump-version
-python tools/seed/pl_snapshot.py ratings --bump-version
-python tools/seed/pl_snapshot.py build
-python tools/seed/pl_snapshot.py verify
+python tools/seed/seed.py pl-snapshot seed --competition LL --season 2026
+python tools/seed/seed.py pl-snapshot fetch --source espn --season 2026 --competition all
+python tools/seed/seed.py pl-snapshot remap
+python tools/seed/seed.py pl-snapshot systems --competition all --bump-version
+python tools/seed/seed.py pl-snapshot cups --bump-version
+python tools/seed/seed.py pl-snapshot ratings --bump-version
+python tools/seed/seed.py pl-snapshot build
+python tools/seed/seed.py pl-snapshot verify
 ```
 
 - **One source per run.** `seed` builds clubs and squads from ESPN; ratings

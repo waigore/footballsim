@@ -61,8 +61,8 @@ suites = [
 # Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
 # ladder and pyramid swap share the tier graph, the group sim and the seed the
 # spanish suites own. A narrow set like `french`, so an edit here does not ride
-# the 44-suite league group (which carries test_season_rollover, over four
-# minutes on its own).
+# the 44-suite league group (the heavy season-rollover shapes drive is tier-2
+# only; the core rollover suite stays light).
 [domains.spain_lower]
 suites = [
   "test_spanish_lower.gd",
@@ -293,11 +293,11 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
-# Chrome, select and menu reads against the live scene node. Kept off ui_state
-# so a port edit does not boot the hub suites.
+# Chrome, select and menu reads against the live scene node. The port checks
+# ride the HUD chrome suite's boot so a port edit pays one process, not two.
 [domains.host_ports]
 suites = [
-  "test_host_ports.gd",
+  "test_hud_chrome.gd",
 ]
 
 # The league screen's one busy gate (#874): the door that claims it, the label
@@ -323,9 +323,9 @@ suites = [
 ]
 
 # The season clock and its fixture scheduling (#985): the advance path, the
-# season state and the hub caption. Narrowed off the 44-suite league group
-# because that group carries test_season_rollover, over four minutes on its own,
-# which would bust the tier-1 five-minute budget; the rollover still runs in tier 2.
+# season state and the hub caption. Narrowed off the 44-suite league group so a
+# clock edit does not drag the whole league band into tier 1; the heavy rollover
+# shapes drive lives in tier 2 only.
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
@@ -952,7 +952,9 @@ suites = [
 ]
 
 # The rollover domain (#673): the season bump, the step trace and the plugin
-# that runs at the boundary. The rollover suite already owns the boundary.
+# that runs at the boundary. The light core rollover suite owns the boundary in
+# tier 1; the heavy multi-competition/cup drive (test_season_rollover_shapes)
+# runs in the tier-2 full suite only.
 [domains.rollover_constraints]
 suites = [
   "test_rollover_constraints.gd",
@@ -1312,8 +1314,8 @@ suites = [
 
 # Live UEFA coefficients and the access-list roll (#1016): the ledger, the
 # access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
-# Keep season_rollover off this set — it alone can burn the tier-1 five minutes;
-# live_access and europe already cover the access rebuild path.
+# Keep the heavy season-rollover shapes drive off this set; the light core
+# rollover suite and live_access/europe already cover the access rebuild path.
 [domains.uefa_access]
 suites = [
   "test_uefa_live_access.gd",
@@ -1565,8 +1567,8 @@ suites = [
 
 # Managerial job market (parent #1015): the jobs package, its registry and the
 # sim surfaces that read the seat. The rollover trace predicate is proven by
-# test_rollover_constraints (a real rollover in ~2 s) rather than the heavy
-# test_season_rollover suite, so a jobs edit stays inside the tier-1 5 min budget.
+# test_rollover_constraints (a real rollover in ~2 s); the heavy per-shape
+# rollover drive runs only in tier 2, so a jobs edit stays inside the tier-1 budget.
 [domains.jobs]
 suites = [
   "test_jobs.gd",
@@ -3166,9 +3168,6 @@ domain = "jobs"
 match = "data/jobs_*"
 domain = "jobs"
 
-[[rules]]
-match = "tools/constraints/check_jobs_constraints.py"
-domain = "jobs"
 
 [[rules]]
 match = "tools/formal/jobs/**"
@@ -3413,10 +3412,9 @@ domain = "stamina_constraints"
 # stamina family it once rode. Ahead of the stamina_* rule below so a step edit
 # runs the two rollover suites instead of the eleven-suite stamina group.
 # jobs_bridge no longer claims this path: that twelve-suite group was shadowing
-# this peel and blowing the Dutch pyramid (#1010) tier-1 budget.
-# While the Dutch pair (#1010) lands, the europe_playoff winner line on this
-# writer rides dutch so test_season_rollover (4+ min alone) does not cancel the
-# required tests job at the five-minute wall; dutch_pyramid covers the path.
+# this peel and blowing the Dutch pyramid (#1010) tier-1 budget. The core
+# rollover suite is light; the heavy per-shape drive is tier-2 only, so a step
+# edit stays well inside the tier-1 five-minute wall.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 # While South America (#1121) lands, peel off dutch so tier-1
@@ -4157,7 +4155,7 @@ domain = "south_america"
 
 # The Load League sheet split out of the wizard (#1032): its save rows, board,
 # hints and chrome ride the start suites with the wizard and start board, not
-# the 44-suite league catch-all that carries test_season_rollover.
+# the 44-suite league catch-all.
 [[rules]]
 match = "scripts/ui/league_load_sheet.gd*"
 domain = "start_ui"
@@ -4784,6 +4782,14 @@ domain = "youth_intake"
 match = "tests/test_season_rollover.gd*"
 domain = "youth_intake"
 
+[[rules]]
+match = "tests/test_season_rollover_shapes.gd*"
+domain = "youth_intake"
+
+[[rules]]
+match = "tests/test_season_rollover_cups.gd*"
+domain = "youth_intake"
+
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
 # the squad_list domain instead of the full league suite.
 [[rules]]
@@ -5321,7 +5327,7 @@ match = "tools/market_sim.gd*"
 domain = "market"
 
 [[rules]]
-match = "tools/market_sim.sh"
+match = "tools/market_sim/**"
 domain = "market"
 
 # The shared plant corpus (#649): the loader rides the constraint suite, and
@@ -5453,7 +5459,7 @@ match = "data/market_plants.json"
 domain = "market_constraints"
 
 [[rules]]
-match = "tools/constraints/check_market_constraints.py"
+match = "tools/constraints/domain_market.py"
 domain = "market_constraints"
 
 # The runtime constraint oracle (#590): the orchestrator, the family files and
@@ -5786,9 +5792,6 @@ domain = "lineup_constraints"
 match = "data/lineup_plants.json"
 domain = "lineup_constraints"
 
-[[rules]]
-match = "tools/constraints/check_lineup_constraints.py"
-domain = "lineup_constraints"
 
 [[rules]]
 match = "tools/formal/lineup/**"
@@ -5824,7 +5827,7 @@ match = "tools/constraints/constraints_registry.py"
 domain = "constraints_seam"
 
 [[rules]]
-match = "tools/constraints/check_constraints_all.py"
+match = "tools/constraints/check.py"
 domain = "constraints_seam"
 
 # An ownership-row edit (adding a predicate id to the cross-domain map) only
@@ -5855,9 +5858,6 @@ domain = "rollover_constraints"
 match = "data/rollover_plants.json"
 domain = "rollover_constraints"
 
-[[rules]]
-match = "tools/constraints/check_rollover_constraints.py"
-domain = "rollover_constraints"
 
 [[rules]]
 match = "tools/formal/rollover/**"
@@ -5886,9 +5886,6 @@ domain = "substitutions_constraints"
 match = "data/substitutions_plants.json"
 domain = "substitutions_constraints"
 
-[[rules]]
-match = "tools/constraints/check_substitutions_constraints.py"
-domain = "substitutions_constraints"
 
 [[rules]]
 match = "tools/formal/substitutions/**"
@@ -5925,9 +5922,6 @@ domain = "fixtures_constraints"
 match = "data/fixtures_plants.json"
 domain = "fixtures_constraints"
 
-[[rules]]
-match = "tools/constraints/check_fixtures_constraints.py"
-domain = "fixtures_constraints"
 
 [[rules]]
 match = "tools/formal/fixtures/**"
@@ -5957,7 +5951,7 @@ match = "data/season_geometry_plants.json"
 domain = "season_geometry_constraints"
 
 [[rules]]
-match = "tools/constraints/check_season_geometry_constraints.py"
+match = "tools/constraints/domain_season_geometry.py"
 domain = "season_geometry_constraints"
 
 [[rules]]
@@ -5992,7 +5986,7 @@ match = "data/availability_plants.json"
 domain = "availability_constraints"
 
 [[rules]]
-match = "tools/constraints/check_availability_constraints.py"
+match = "tools/constraints/domain_availability.py"
 domain = "availability_constraints"
 
 [[rules]]
@@ -6028,9 +6022,6 @@ domain = "match_report_constraints"
 match = "data/match_report_plants.json"
 domain = "match_report_constraints"
 
-[[rules]]
-match = "tools/constraints/check_match_report_constraints.py"
-domain = "match_report_constraints"
 
 [[rules]]
 match = "tools/formal/match_report/**"
@@ -6059,9 +6050,6 @@ domain = "interest_constraints"
 match = "data/interest_plants.json"
 domain = "interest_constraints"
 
-[[rules]]
-match = "tools/constraints/check_interest_constraints.py"
-domain = "interest_constraints"
 
 [[rules]]
 match = "tools/formal/interest/**"
@@ -6090,9 +6078,6 @@ domain = "knockout_constraints"
 match = "data/knockout_plants.json"
 domain = "knockout_constraints"
 
-[[rules]]
-match = "tools/constraints/check_knockout_constraints.py"
-domain = "knockout_constraints"
 
 [[rules]]
 match = "tools/formal/knockout/**"
@@ -6152,9 +6137,6 @@ domain = "match_phase_constraints"
 match = "docs/match-phase-constraints.md"
 domain = "match_phase_constraints"
 
-[[rules]]
-match = "tools/constraints/check_match_phase_constraints.py"
-domain = "match_phase_constraints"
 
 [[rules]]
 match = "tools/formal/match_phase/**"
@@ -6187,9 +6169,6 @@ domain = "foul_and_handball_constraints"
 match = "docs/handball-constraints.md"
 domain = "foul_and_handball_constraints"
 
-[[rules]]
-match = "tools/constraints/check_handball_constraints.py"
-domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/handball/**"
@@ -6222,9 +6201,6 @@ domain = "foul_and_handball_constraints"
 match = "docs/fouls-constraints.md"
 domain = "foul_and_handball_constraints"
 
-[[rules]]
-match = "tools/constraints/check_fouls_constraints.py"
-domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/fouls/**"
@@ -6406,6 +6382,10 @@ match = "scripts/data/league_clips.gd*"
 domain = "goal_clips"
 
 [[rules]]
+match = "scripts/data/league_record.gd*"
+domain = "player_interest"
+
+[[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
 
@@ -6555,10 +6535,6 @@ match = "scripts/ui/state/match_port.gd*"
 domain = "host_ports"
 
 [[rules]]
-match = "tests/test_host_ports.gd*"
-domain = "host_ports"
-
-[[rules]]
 match = "scripts/ui/state/**"
 domain = "ui_state"
 
@@ -6695,20 +6671,16 @@ match = "scripts/ui/ui_theme.gd*"
 domain = "leaf_text"
 
 # The pooled board nodes every sheet builds through: the tail hide, the styled
-# plate, the pooled leaf, and the chip pair. Its suite proves the pool and plate
-# shape and that no board copies the helpers back; the surfaces that mount those
-# boards ride their own domains.
+# plate, the pooled leaf, and the chip pair. Its checks ride the theme suite's
+# boot and prove the pool and plate shape and that no board copies the helpers
+# back; the surfaces that mount those boards ride their own domains.
 [domains.board_pool]
 suites = [
-  "test_ui_board_pool.gd",
+  "test_ui_theme.gd",
 ]
 
 [[rules]]
 match = "scripts/ui/board_pool.gd*"
-domain = "board_pool"
-
-[[rules]]
-match = "tests/test_ui_board_pool.gd*"
 domain = "board_pool"
 
 # The painted confirm the quit and delete questions shared, retired for
@@ -6737,7 +6709,7 @@ match = "tests/test_ui_theme.gd*"
 domain = "ui_theme"
 
 [[rules]]
-match = "tools/shots/theme_shots.gd*"
+match = "tools/shots/scenarios/wizard.gd*"
 domain = "misc"
 
 [[rules]]
@@ -7125,7 +7097,7 @@ match = "tests/test_ui_system_board.gd*"
 domain = "system_ui"
 
 [[rules]]
-match = "tools/shots/league_system_shots.gd*"
+match = "tools/shots/scenarios/league.gd*"
 domain = "system_ui"
 
 # The Teams of Interest sheet and the board it pools (#514), ahead of the broad
@@ -7143,7 +7115,7 @@ match = "tests/test_ui_interest_board.gd*"
 domain = "interest_ui"
 
 [[rules]]
-match = "tools/shots/interest_board_shots.gd*"
+match = "tools/shots/scenarios/wiki.gd*"
 domain = "interest_ui"
 
 # The report body as a Control tree (#817). Ahead of the report-sheet rule so a
@@ -7183,6 +7155,12 @@ domain = "roundup_lines"
 [[rules]]
 match = "scripts/ui/league_clubs.gd*"
 domain = "interest_ui"
+
+# The save-name question (#1340): its taps and keys are the league surface's,
+# so a dialog edit rides that suite instead of the 36-suite league group.
+[[rules]]
+match = "scripts/ui/league_overwrite.gd*"
+domain = "league_surface"
 
 [[rules]]
 match = "scripts/ui/league_*.gd*"
@@ -7328,6 +7306,13 @@ domain = "scratch_hygiene"
 match = "tests/support/chrome_host.gd*"
 domain = "chrome_host"
 
+# Rollover fixtures helper: before the support/** catch-all so an edit stays on
+# the light rollover domain, not the whole tree (the heavy shapes drive is
+# tier-2 only).
+[[rules]]
+match = "tests/support/rollover_fixtures.gd*"
+domain = "rollover_constraints"
+
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
 [[rules]]
@@ -7408,7 +7393,7 @@ match = "addons/**"
 domain = "misc"
 
 [[rules]]
-match = "tools/select_impacted_tests.py"
+match = "tools/ci/select_impacted_tests.py"
 domain = "misc"
 
 [[rules]]

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Run every landed domain constraint lint in parallel, then the cross-domain pass.
 
-One PR status check (`constraints-lint`) replaces one GHA job per domain.
-Each domain still runs the same CLI flags CI used before (--self-test, --check,
---plants when present, --oracle, --alloy when present, --prove for league-setup).
+One PR status check (`constraints-lint`) replaces one GHA job per domain. Each
+domain runs through the one family CLI (`check.py --domain <slug>`) with the same
+flags CI used before (--self-test, --check, --plants when present, --oracle,
+--alloy when present, --prove for league-setup).
 
 Usage:
     python tools/constraints/run_constraints_lint.py
@@ -28,35 +29,35 @@ import constraints_registry as registry  # noqa: E402
 
 ROOT = registry.ROOT
 PYTHON = sys.executable
+CLI = ROOT / "tools" / "constraints" / "check.py"
 
 
 def landed_domains(root: Path = ROOT) -> list[str]:
     out: list[str] = []
     for domain, meta in sorted(registry.DOMAINS.items(), key=lambda item: item[1]["slug"]):
         paths = registry.domain_paths(domain, root)
-        cli = root / "tools" / "constraints" / f"check_{meta['slug']}_constraints.py"
-        if paths["registry"].is_file() and cli.is_file():
+        if paths["registry"].is_file():
             out.append(domain)
     return out
 
 
 def domain_commands(domain: str, root: Path = ROOT) -> list[list[str]]:
-    meta = registry.DOMAINS[domain]
+    slug = registry.DOMAINS[domain]["slug"]
     paths = registry.domain_paths(domain, root)
-    cli = root / "tools" / "constraints" / f"check_{meta['slug']}_constraints.py"
-    py = str(cli)
+    py = str(CLI)
+    lead = [PYTHON, py, "--domain", slug]
     cmds: list[list[str]] = [
-        [PYTHON, py, "--self-test"],
-        [PYTHON, py, "--check", "--print-summary"],
+        [*lead, "--self-test"],
+        [*lead, "--check", "--print-summary"],
     ]
     if paths["plants"].is_file():
-        cmds.append([PYTHON, py, "--plants", "--print-summary"])
+        cmds.append([*lead, "--plants", "--print-summary"])
     if paths["oracle"].is_file():
-        cmds.append([PYTHON, py, "--oracle", str(paths["oracle"])])
+        cmds.append([*lead, "--oracle", str(paths["oracle"])])
     if paths["model"].is_file():
-        cmds.append([PYTHON, py, "--alloy", str(paths["model"])])
+        cmds.append([*lead, "--alloy", str(paths["model"])])
     if domain == "league-setup":
-        cmds.append([PYTHON, py, "--prove"])
+        cmds.append([*lead, "--prove"])
     return cmds
 
 
@@ -90,11 +91,10 @@ def run_domain(domain: str, root_str: str) -> tuple[str, int, float, str]:
 
 
 def run_cross_domain(root: Path = ROOT) -> int:
-    script = root / "tools" / "constraints" / "check_constraints_all.py"
     exit_code = 0
     for args in (["--self-test"], ["--check"], ["--bench"]):
-        code, text = _run_cmd([PYTHON, str(script), *args], str(root))
-        print(f"$ tools/constraints/check_constraints_all.py {' '.join(args)}")
+        code, text = _run_cmd([PYTHON, str(CLI), "--all", *args], str(root))
+        print(f"$ tools/constraints/check.py --all {' '.join(args)}")
         if text:
             print(text)
         if code != 0:
@@ -106,9 +106,6 @@ def self_test() -> int:
     problems: list[str] = []
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        tools = root / "tools" / "constraints"
-        tools.mkdir(parents=True)
-        (tools / "check_lineup_constraints.py").write_text("#!/usr/bin/env python3\n", encoding="utf-8")
         data = root / "data"
         data.mkdir()
         (data / "lineup_constraints.json").write_text('{"version":1,"predicates":[]}\n', encoding="utf-8")

@@ -22,10 +22,10 @@ what the player watched instead of drawing the decider again.
 ## Checker
 
 ```bash
-python tools/constraints/check_knockout_constraints.py --check --print-summary
-python tools/constraints/check_knockout_constraints.py --plants --print-summary
-python tools/constraints/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
-python tools/constraints/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --plants --print-summary
+python tools/constraints/check.py --oracle scripts/sim/league/knockout_constraints.gd
+python tools/constraints/check.py --alloy tools/formal/knockout/model.als
 ```
 
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on

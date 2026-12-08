@@ -22,10 +22,10 @@ plain restarts pass through it and earn nothing.
 ## Checker
 
 ```bash
-python tools/constraints/check_added_time_constraints.py --check --print-summary
-python tools/constraints/check_added_time_constraints.py --plants --print-summary
-python tools/constraints/check_added_time_constraints.py --oracle scripts/sim/match_engine/added_time_constraints.gd
-python tools/constraints/check_added_time_constraints.py --alloy tools/formal/added_time/model.als
+python tools/constraints/check.py --domain added_time --check --print-summary
+python tools/constraints/check.py --domain added_time --plants --print-summary
+python tools/constraints/check.py --domain added_time --oracle scripts/sim/match_engine/added_time_constraints.gd
+python tools/constraints/check.py --domain added_time --alloy tools/formal/added_time/model.als
 ```
 
 Tier A is `AddedTimeConstraints.audit(scope, record)`, called from

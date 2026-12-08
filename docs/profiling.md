@@ -18,10 +18,10 @@ Stock Godot 4.7 needs no custom build; the deeper tiers are optional.
 | General lag on a phone | `live` | interactive boot |
 
 ```bash
-tools/profile_desktop.sh busy-continue                  # stock Godot, tier 0
-tools/profile_desktop.sh busy-continue --backend tracy  # deep native tier
-tools/profile_android.sh busy-continue                  # Perfetto, tier 1
-tools/profile_android.sh busy-continue --mode scripting # GDScript attribution
+tools/profile/desktop.sh busy-continue                  # stock Godot, tier 0
+tools/profile/desktop.sh busy-continue --backend tracy  # deep native tier
+tools/profile/android.sh busy-continue                  # Perfetto, tier 1
+tools/profile/android.sh busy-continue --mode scripting # GDScript attribution
 ```
 
 Android downloads the official Godot 4.7.x Perfetto APK template once into
@@ -37,13 +37,13 @@ phase walls and diagnostic hints — the same contract on desktop and Android.
 
 ## The four-step loop
 
-1. **Baseline.** `tools/profile_desktop.sh <scenario> --out base/`. Keep
+1. **Baseline.** `tools/profile/desktop.sh <scenario> --out base/`. Keep
    `base/summary.json`.
 2. **Attribute.** Read `summary.md`: top self-time functions, the worst frames
    and the hints. `perf_hud` (`--windowed`) shows live fps and worst frame.
 3. **Verify cause.** Make the smallest change that moves a named function; do
    not trust a wall-time number that has no hot function behind it.
-4. **Prove it.** `tools/profile_desktop.sh <scenario> --out after/ --compare
+4. **Prove it.** `tools/profile/desktop.sh <scenario> --out after/ --compare
    base/summary.json` prints the before/after wall, hitch and per-function
    deltas.
 
@@ -65,7 +65,7 @@ godot --path . -- --profile-scenario=busy-continue --perf-hud
   attribution windows only; verify wall time with it off.
 - The remote collector auto-continues the engine's first script error; a clean
   boot still profiles.
-- `tools/league_busy_time.gd` is the post-fix regression probe
+- `tools/profile/league_busy_time.gd` is the post-fix regression probe
   (`DAY_MIN` matches the current peak busy day).
 
 ## Related / For agents

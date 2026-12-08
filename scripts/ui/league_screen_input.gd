@@ -12,6 +12,11 @@ func delete_confirm_open() -> bool:
 	return screen.mode == LeagueScreen.MODE_LOAD and screen.delete.is_open()
 
 
+func overwrite_open() -> bool:
+	var flow = screen.get("overwrite")
+	return flow != null and flow.is_open()
+
+
 func market_confirm_open() -> bool:
 	var confirm = screen.get("market_confirm")
 	return confirm != null and confirm.is_open()
@@ -22,8 +27,8 @@ func menu_open() -> bool:
 
 
 func modal() -> bool:
-	return LeagueBusy.busy(screen) or delete_confirm_open() or market_confirm_open() \
-		or screen.interest.is_open()
+	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
+		or market_confirm_open() or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -31,6 +36,8 @@ func button_at(p: Vector2) -> String:
 		return LeagueBusy.stop_hit(screen, p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
+	if overwrite_open():
+		return screen.overwrite.hit(p)
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
 	if screen.interest.is_open():
@@ -54,7 +61,7 @@ func button_at(p: Vector2) -> String:
 func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if LeagueBusy.busy(screen):
 		return
-	if delete_confirm_open():
+	if delete_confirm_open() or overwrite_open():
 		return
 	if market_confirm_open():
 		return
@@ -107,6 +114,13 @@ func click(id: String) -> void:
 			_:
 				LeagueDoors.press(screen, id)
 		return
+	if overwrite_open():
+		match id:
+			"overwrite_yes":
+				screen.overwrite.answer(screen)
+			"overwrite_no":
+				screen.overwrite.cancel(screen)
+		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
@@ -148,6 +162,14 @@ func key(code: int) -> bool:
 		_busy_key(code)
 		return true
 
+
+	if overwrite_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.overwrite.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.overwrite.cancel(screen)
+		return true
 
 	if delete_confirm_open():
 		match code:
@@ -196,6 +218,8 @@ func key(code: int) -> bool:
 func text_key(code: int, unicode: int) -> bool:
 	if LeagueBusy.busy(screen):
 		_busy_key(code)
+		return true
+	if overwrite_open():
 		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false
