@@ -240,8 +240,8 @@ func test_the_playoff_reaches_extra_time_and_penalties() -> void:
 	var current := _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
-	var second := PortugalPlayoff._seed(table, 2)
-	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var second := LeagueTie.seed_at(table, 2)
+	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
 	var base := int(current.rng.seed)
 	var reached := ""
 	for salt in range(2000):
@@ -369,8 +369,8 @@ func test_the_playoff_settles_extra_time_and_penalties_paths() -> void:
 	var current := _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
-	var second := PortugalPlayoff._seed(table, 2)
-	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var second := LeagueTie.seed_at(table, 2)
+	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
 	var tie := PortugalPlayoff._two_legs(current, second, top)
 	assert_eq((tie["legs"] as Array).size(), 2, "the play-off is not two legs")
 	assert_true(str(tie["decided_by"]) in ["aggregate", "extra time", "penalties"],
