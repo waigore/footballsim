@@ -12,6 +12,7 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	_summary(out, p, player_id)
 	_attributes(out, p, view, club)
 	_deals(out, p, player_id, _club_name(club))
+	_form(out, player_id)
 	_stats(out, p)
 	_ledger(out, p, player_id, club)
 	return out
@@ -108,6 +109,30 @@ static func _deals(out: Dictionary, p: Dictionary, player_id: String,
 	out["blocks"].append_array(WikiPlayerDeals.loan_blocks(player_id))
 	out["blocks"].append_array(WikiPlayerDeals.demand_blocks(player_id))
 	out["blocks"].append_array(WikiPlayerDeals.transfer_blocks(player_id))
+
+
+static func _form(out: Dictionary, player_id: String) -> void:
+	if not LeagueSaveSchema.table_exists("player_form"):
+		return
+	var rows := PlayerForm.recent(player_id, PlayerForm.LIMIT)
+	if rows.is_empty():
+		return
+	var average := PlayerForm.average(player_id)
+	out["blocks"].append({"k": "section", "text": "FORM"})
+	var items: Array = [["FORM", "%.1f" % average, true]]
+	var labels := PackedStringArray()
+	for row in rows:
+		labels.append("%.1f" % float((row as Dictionary).get("rating", 0.0)))
+	items.append(["LAST %d" % rows.size(), " · ".join(labels), false])
+	out["blocks"].append({"k": "kv", "items": items})
+
+
+static func form_band(rating: float) -> String:
+	if rating >= 7.5:
+		return "good"
+	if rating >= 6.0:
+		return "neutral"
+	return "poor"
 
 
 static func _stats(out: Dictionary, p: Dictionary) -> void:

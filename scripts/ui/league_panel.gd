@@ -11,6 +11,8 @@ const ITEMS := [
 	{"id": "nav:jobs", "label": "JOBS", "icon": "jobs", "pose": "jobs"},
 	{"id": "nav:calendar", "label": "CALENDAR", "icon": "calendar", "pose": "calendar"},
 	{"id": "nav:interest", "label": "TEAMS OF INTEREST", "icon": "interest", "pose": "interest"},
+	{"id": "nav:player_interest", "label": "PLAYERS OF INTEREST", "icon": "player_interest",
+		"pose": "player_interest"},
 	{"id": "nav:stats", "label": "STATS", "icon": "stats", "pose": "stats"},
 	{"id": "nav:system", "label": "SYSTEM", "icon": "system", "pose": "system"},
 	{"id": "nav:cups", "label": "CUPS", "icon": "cups", "pose": "cups"},
