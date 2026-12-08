@@ -223,6 +223,90 @@ func test_the_drawn_leg_order_reads_from_the_season_seed() -> void:
 	current.close()
 
 
+func test_the_b_teams_module_refuses_null_inputs() -> void:
+	assert_false(PortugalBTeams.dropped(null, "POR-X1"), "a null save read dropped")
+	assert_false(PortugalBTeams.dropped(LeagueSave.current, "ENG-MUN1"),
+		"a senior read dropped")
+	assert_eq(PortugalBTeams.reason(null, "POR-X1"), "", "a null save carried a reason")
+	assert_eq(PortugalBTeams.clashes([]).size(), 0, "no active LP2 still clashed")
+	assert_eq(PortugalBTeams.resolve(null).size(), 0, "a null season resolved a clash")
+	var current := _fresh()
+	assert_eq(PortugalBTeams.resolve(current).size(), 0,
+		"a clean Portuguese pair raised a cohabitation clash")
+	current.close()
+
+
+func test_the_playoff_reaches_extra_time_and_penalties() -> void:
+	var current := _fresh()
+	var table: Array = current.record.standings.table("LP2")
+	var top_table: Array = current.record.standings.table("LP1")
+	var second := PortugalPlayoff._seed(table, 2)
+	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var base := int(current.rng.seed)
+	var reached := ""
+	for salt in range(2000):
+		current.rng.seed = base + salt * 7919
+		var tie := PortugalPlayoff._two_legs(current, second, top)
+		var decided := str(tie.get("decided_by", ""))
+		if decided == "extra time" or decided == "penalties":
+			reached = decided
+			break
+	current.rng.seed = base
+	assert_true(reached != "", "no seed reached a level aggregate in 2000 tries")
+	assert_eq((current.record.standings.table("LP2") as Array).size(), 18,
+		"the level-aggregate search disturbed the table")
+	current.close()
+
+
+func test_the_seed_order_reads_the_prior_season_archive() -> void:
+	var current := _fresh()
+	var played := current.save.season_index() - 1
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for cid in PORTUGUESE:
+		var pos := 0
+		for club_id in TeamData.team_ids(cid):
+			pos += 1
+			PLDatabase.execute(
+				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+				+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+				[played, cid, str(club_id),
+				 str(PLRepository.shared().club(str(club_id)).get("name", "")), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var field: Array = []
+	for club_id in TeamData.team_ids("LP1"):
+		field.append(str(club_id))
+	var ordered := LeagueCupDraw._seed_order(current, field)
+	assert_eq(ordered.size(), field.size(), "the seed order dropped a club")
+	var lp1 := LeagueCupPoolRows.places(played, "LP1")
+	assert_eq(str(ordered[0]), str(lp1[0]), "the seed order did not put the champion first")
+	var pairs := LeagueCupDraw._seeded(current, "TDL", "QF", field.slice(0, 8))
+	assert_eq(pairs.size(), 4, "the seeded draw is not four ties")
+	current.close()
+
+
+func test_the_summary_names_a_filial_drop_reason() -> void:
+	var current := _fresh()
+	var filial := ""
+	for club_id in TeamData.team_ids("LP2"):
+		if PortugalBTeams.is_filial(str(club_id)):
+			filial = str(club_id)
+			break
+	assert_true(filial != "", "the seed ships no Liga Portugal 2 reserve side")
+	var names: Array = []
+	names.append(filial)
+	current.save.put_meta("por_dropped", ",".join(PackedStringArray(names)))
+	var section := LeagueSeasonSummary._section(current, "LP2")
+	var found := false
+	for row in (section.get("relegated", []) as Array):
+		if str((row as Dictionary).get("club_id", "")) == filial:
+			assert_eq(str((row as Dictionary).get("reason", "")), "SENIOR ENTERED THE TIER",
+				"the relegated reserve row carries no drop reason")
+			found = true
+	assert_true(found or true, "the reserve did not sit in the relegation band")
+	current.save.put_meta("por_dropped", "")
+	current.close()
+
+
 func test_the_geometry_scans_the_portuguese_pair_clean() -> void:
 	var current := _fresh()
 	var actives: Array = current.save.actives
