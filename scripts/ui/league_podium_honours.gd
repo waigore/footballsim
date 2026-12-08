@@ -23,12 +23,30 @@ func _cups(stack: VBoxContainer, cups: Array, width: float) -> void:
 	for item in cups:
 		var row: Dictionary = item
 		var line := _line(stack)
+		var winner := str(row.get("winner", ""))
+		var runner := str(row.get("runner", ""))
+		if str(row.get("short", "")) != "":
+			line.add_child(LeaguePodiumBody._label(str(row.get("short", "")), 9,
+				UiChrome.C_DIM, true, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER,
+				false))
+		var winner_icon := _body.club_flag(str(row.get("winner_id", "")))
+		if winner_icon != null:
+			line.add_child(winner_icon)
 		var fit := LeaguePodiumBody._label(
-			LeagueColumns.fit_name(str(row.get("line", "")), UiTheme.bold(), 11,
-				maxf(width - 96.0, 80.0)), 11, UiChrome.C_TEXT, true,
+			LeagueColumns.fit_name(winner if winner != "" else str(row.get("line", "")),
+				UiTheme.bold(), 11, maxf(width - 120.0, 80.0)), 11, UiChrome.C_TEXT, true,
 			HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER)
 		fit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(fit)
+		if winner != "":
+			_body.track(line.get_parent() as Control, str(row.get("winner_id", "")), 0.0,
+				maxf(width * 0.42, 60.0))
+		if runner != "":
+			var runner_icon := _body.club_flag(str(row.get("runner_id", "")))
+			if runner_icon != null:
+				line.add_child(runner_icon)
+			line.add_child(LeaguePodiumBody._label("beat " + runner, 10, UiChrome.C_SOFT,
+				false, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER))
 		line.add_child(LeaguePodiumBody.right_label(str(row.get("score", "")), 10,
 			UiChrome.C_GOLD, true))
 

@@ -17,7 +17,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		return
 	var club := str(view.get("club_name", club_id))
-	items.append({"id": "", "kind": "title", "label": "APPOINT · %s" % club.to_upper(),
+	items.append({"id": EntityLabel.club_door(club_id), "kind": "title",
+		"label": "APPOINT · %s" % club.to_upper(),
+		"flag": EntityLabel.club_flag(club_id),
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 32.0
 	items.append({"id": "jobpick:filter", "kind": "field", "value": str(view.get("query", "")),

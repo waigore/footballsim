@@ -13,6 +13,8 @@ class Pitch extends Control:
 	var captain := ""
 	var mirror := false
 
+	var zones: Array = []
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -25,12 +27,14 @@ class Pitch extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror)
+		zones.clear()
+		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror,
+			zones)
 
 
 # gd-tools: no cover start
 static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
-		captain_id: String, fonts: Dictionary, mirror: bool) -> void:
+		captain_id: String, fonts: Dictionary, mirror: bool, zones: Array = []) -> void:
 	if rect.size.x < 8.0 or rect.size.y < 8.0:
 		return
 	c.draw_rect(rect, GRASS)
@@ -67,6 +71,9 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 			var room := rect.size.x * 0.21
 			UiChrome.text_c(c, at.x, at.y + radius + 11.0,
 				LeagueColumns.fit_name(label, bold, 10, room), 10, UiChrome.C_TEXT, bold)
+			if str(p.get("id", "")) != "":
+				zones.append({"player_id": str(p.get("id", "")),
+					"rect": Rect2(at.x - room * 0.5, at.y + radius, room, 14.0)})
 
 # gd-tools: no cover end
 

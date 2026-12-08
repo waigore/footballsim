@@ -169,7 +169,7 @@ func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 				"label": "%s · %d CLUBS" % [LeagueEurope.badge(rid), _in_round(rows, rid)],
 				"rect": Rect2(24.0, y, width, 18.0)})
 			y += 22.0
-		out.append({"id": "club:" + str((row as Dictionary).get("club", "")),
+		out.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club", ""))),
 			"kind": "eu_entrant", "row": row, "rect": Rect2(24.0, y, width, row_h)})
 		y += row_h
 	return out
@@ -223,8 +223,8 @@ func _names(rect: Rect2, tie: Dictionary, touch: bool) -> Array:
 		var room: float = rect.size.x - 80.0
 		var sized: String = LeagueColumns.fit_name(name, UiChrome.fonts()["bold"], 11, room)
 		var w: float = UiChrome.text_width(UiChrome.fonts()["bold"], sized, 11)
-		out.append({"id": "club:" + club, "kind": "eu_name", "club": club,
-			"rect": Rect2(rect.position.x + 8.0, line - 11.0, w, 13.0)})
+		out.append({"id": EntityLabel.club_door(club), "kind": "eu_name", "club": club,
+			"rect": Rect2(rect.position.x + 8.0, line - 11.0, w + 20.0, 13.0)})
 		line += step
 	return out
 

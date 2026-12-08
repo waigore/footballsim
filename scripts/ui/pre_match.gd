@@ -3,6 +3,7 @@ extends Control
 
 signal kick_off
 signal cancelled
+signal browse(page: String, id: String)
 
 var view: Dictionary = {}
 var ui_scale := 1.0
@@ -108,7 +109,13 @@ func set_mouse(p: Vector2) -> void:
 
 
 func click(id: String) -> void:
-	if id == "kick":
+	if id.begins_with("club:"):
+		hold()
+		browse.emit(WikiModel.TEAM, id.substr(5))
+	elif id.begins_with("player:"):
+		hold()
+		browse.emit(WikiModel.PLAYER, id.substr(7))
+	elif id == "kick":
 		kick_off.emit()
 	elif id == "skip":
 		hold()

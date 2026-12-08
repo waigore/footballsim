@@ -157,9 +157,10 @@ func _result_at(panel: Panel, rect: Rect2, club: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	_swatch(panel, rect, club)
+	var lead := _flag_lead(panel, rect, club)
 	var name := panel.get_node("Name") as Label
-	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET, rect.size.y * 0.5 + 5.0),
-		maxf(rect.size.x - NAME_INSET - RESULT_DOOR_W, 0.0))
+	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
+		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var door := panel.get_node("Door") as Label
 	WikiText.right(door, "ADD  +", rect.size.x - 12.0, rect.size.y * 0.5 + 4.0)
 
@@ -169,12 +170,13 @@ func _club_at(panel: Panel, rect: Rect2, club: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	_swatch(panel, rect, club)
+	var lead := _flag_lead(panel, rect, club)
 	var name := panel.get_node("Name") as Label
-	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET, rect.size.y * 0.5 + 5.0),
-		maxf(rect.size.x - NAME_INSET - RESULT_DOOR_W, 0.0))
+	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
+		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var abbr := panel.get_node("Abbr") as Label
-	WikiText.fill(abbr, str(club["abbr"]), Vector2(NAME_INSET, rect.size.y * 0.5 + 16.0),
-		maxf(rect.size.x - NAME_INSET - RESULT_DOOR_W, 0.0))
+	WikiText.fill(abbr, str(club["abbr"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 16.0),
+		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 
 
 func _remove_at(panel: Panel, rect: Rect2) -> void:
@@ -186,6 +188,15 @@ func _remove_at(panel: Panel, rect: Rect2) -> void:
 	label.position = Vector2.ZERO
 	label.size = rect.size
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(REMOVE_SIZE))
+
+
+func _flag_lead(panel: Panel, rect: Rect2, club: Dictionary) -> float:
+	var flag: Texture2D = EntityLabel.club_flag(str(club.get("id", "")))
+	var box := EntityLabel.icon_size(rect.size.y)
+	var lead: float = EntityLabel.flag_at(panel, 0, Vector2(NAME_INSET,
+		rect.size.y * 0.5 - box.y * 0.5), box.y, flag)
+	EntityLabel.settle_flags(panel, 1 if flag != null else 0)
+	return lead + (6.0 if lead > 0.0 else 0.0)
 
 
 func _swatch(panel: Panel, rect: Rect2, club: Dictionary) -> void:

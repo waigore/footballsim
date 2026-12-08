@@ -153,8 +153,12 @@ func _chip(row: Dictionary, hovered: bool) -> void:
 	_nodes.append(WikiText.block(self, "Stripe", accent, Vector2.ZERO, Vector2(4.0, size.y)))
 	var chip_id := str((row.get("target", {}) as Dictionary).get("id", ""))
 	var ink: Color = UiTheme.color(&"gold") if followed.has(chip_id) else UiTheme.color(&"text")
-	var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), 13, size.x - 22.0)
-	_text("Label", 13, true, ink, shown, Vector2(14.0, 19.0), size.x - 22.0)
+	var tex: Texture2D = row.get("flag", null) as Texture2D
+	var lead: float = EntityLabel.flag_at(self, 0, Vector2(10.0, (size.y - 12.0) * 0.5),
+		12.0, tex)
+	EntityLabel.settle_flags(self, 1 if tex != null else 0)
+	var shown := WikiChrome.fit(UiTheme.bold(), str(row["text"]), 13, size.x - 22.0 - lead)
+	_text("Label", 13, true, ink, shown, Vector2(14.0 + lead, 19.0), size.x - 22.0 - lead)
 
 
 func _thead(row: Dictionary) -> void:

@@ -103,6 +103,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 				rows.append({
 					"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
 					"accent": str(chip.get("accent", "")), "target": chip.get("target", {}),
+					"flag": chip.get("flag", null),
 				})
 			y += CHIP_H * float(ceil(float(chips.size()) / float(per)))
 		elif kind == "table":

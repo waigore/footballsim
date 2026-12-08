@@ -198,6 +198,12 @@ func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> 
 		competition_short(str(row.get("competition_id", "")))]
 	var club_x := 260.0
 	var club_room: float = rect.size.x - club_x - 40.0
+	var flag: Texture2D = EntityLabel.club_flag(str(row.get("club_id", "")))
+	var flag_gap: float = EntityLabel.flag_at(root, 0, Vector2(club_x, 15.0
+		- float(CLUB_SIZE) * 1.2), float(CLUB_SIZE), flag)
+	EntityLabel.settle_flags(root, 1 if flag != null else 0)
+	club_x += flag_gap
+	club_room = maxf(club_room - flag_gap, 40.0)
 	var club: Label = leader["club"]
 	WikiText.fill(club, WikiText.fit(club.get_theme_font("font"), club_line, CLUB_SIZE,
 		club_room), Vector2(club_x, 15.0), maxf(club_room, 0.0))

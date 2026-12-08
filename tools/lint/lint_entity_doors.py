@@ -40,6 +40,11 @@ NAME_KEYS = (
     "from_name",
     "to_name",
     "manager_name",
+    "club_name",
+    "home_name",
+    "away_name",
+    "winner_name",
+    "runner_up_name",
 )
 DOOR_TOKENS = ('"club:', '"player:', '"manager:', "EntityLabel.")
 

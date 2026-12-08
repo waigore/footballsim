@@ -59,8 +59,11 @@ static func cups_lines(summary: Dictionary) -> Array:
 			score += "  AET"
 		if int(row.get("prize", 0)) > 0:
 			score += "  ·  " + MarketCurrency.format(int(row.get("prize", 0)))
-		out.append({"name": str(row.get("name", row.get("id", ""))), "line": line,
-			"score": score})
+		out.append({"name": str(row.get("name", row.get("id", ""))),
+			"short": str(row.get("short", row.get("id", ""))), "line": line,
+			"score": score, "winner": str(row.get("winner_name", row.get("winner", ""))),
+			"winner_id": str(row.get("winner", "")),
+			"runner": runner, "runner_id": str(row.get("runner_up", ""))})
 	return out
 
 

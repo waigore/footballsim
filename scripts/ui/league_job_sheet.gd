@@ -13,7 +13,10 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		items.append({"id": "", "kind": "note", "label": "That job is no longer in the book.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
 		return
-	items.append({"id": "", "kind": "title", "label": str(view.get("title", "")),
+	var club_id := str(view.get("club_id", ""))
+	items.append({"id": EntityLabel.club_door(club_id) if club_id != "" else "",
+		"kind": "title", "label": str(view.get("title", "")),
+		"flag": EntityLabel.club_flag(club_id),
 		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
 	y += 30.0
 	items.append({"id": "", "kind": "note", "label": "%s · %s · %s" % [
@@ -55,7 +58,8 @@ func _candidates(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 		var row: Dictionary = item
 		var manager_id := str(row.get("manager_id", ""))
 		var club_id := str(view.get("club_id", ""))
-		items.append({"id": "", "kind": "term", "label": str(row.get("name", "")),
+		items.append({"id": EntityLabel.manager_door(manager_id), "kind": "term",
+			"label": str(row.get("name", "")),
 			"value": "FIT %d%%" % int(round(float(row.get("fit", 0.0)) * 100.0)),
 			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
 		items.append({"id": "jappoint:%s:%s" % [club_id, manager_id], "kind": "button",

@@ -66,6 +66,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, w, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
 		strip.settle(items)
+		items.append_array(EntityLabel.club_doors(strip.name_zones()))
 		return items
 	var rounds: Array = view.get("rounds", [])
 	if rounds.is_empty():
@@ -110,6 +111,7 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	strip.settle(items)
+	items.append_array(EntityLabel.club_doors(strip.name_zones()))
 	return items
 
 # gd-tools: no cover start

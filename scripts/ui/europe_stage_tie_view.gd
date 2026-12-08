@@ -17,13 +17,18 @@ static func paint(panel: Panel, rect: Rect2, item: Dictionary, view: Dictionary,
 		var label := panel.get_node("Side%d" % i) as Label
 		label.add_theme_color_override("font_color",
 			UiTheme.color(&"gold") if winner else UiTheme.color(&"text"))
+		var flag_box := EntityLabel.icon_size(rect.size.y)
+		var gap: float = EntityLabel.flag_at(panel, i, Vector2(8.0,
+			line - float(EuropeChromeParts.TIE_NAME_SIZE) * 1.1), flag_box.y,
+			EntityLabel.club_flag(club))
+		var room := maxf(rect.size.x - 80.0 - gap, 40.0)
 		WikiText.fill(label, LeagueColumns.fit_name(club_name, UiTheme.bold(),
-			EuropeChromeParts.TIE_NAME_SIZE, rect.size.x - 80.0), Vector2(8.0, line),
-			maxf(rect.size.x - 80.0, 0.0))
+			EuropeChromeParts.TIE_NAME_SIZE, room), Vector2(8.0 + gap, line), room)
 		line += step
 		if names != null and club != "":
-			names.add(Rect2(rect.position.x + 8.0, rect.position.y + line - step - 11.0,
-				maxf(rect.size.x - 80.0, 0.0), 13.0), club)
+			names.add(Rect2(rect.position.x + 8.0 + gap, rect.position.y + line - step - 11.0,
+				room, 13.0), club)
+		EntityLabel.settle_flags(panel, i + 1 if gap > 0.0 else i)
 	var bottom := rect.size.y - 8.0
 	var tail := panel.get_node("Tail") as Label
 	var followed := not bool(tie.get("played", false)) and bool(tie.get("followed", false))

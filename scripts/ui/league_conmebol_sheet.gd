@@ -77,7 +77,7 @@ func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 		y += CAPTION_H
 		var rows: Array = group.get("rows", [])
 		for row in rows:
-			items.append({"id": "club:" + str((row as Dictionary).get("club_id", "")),
+			items.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club_id", ""))),
 				"kind": "eu_row", "row": row,
 				"rect": Rect2(24.0, y, width, row_h(touch))})
 			y += row_h(touch)
