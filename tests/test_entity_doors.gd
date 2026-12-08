@@ -58,6 +58,37 @@ func test_a_row_paints_its_flag_and_makes_room_for_it() -> void:
 	with_flag.queue_free()
 
 
+func test_the_shared_flag_slot_paints_and_hides_again() -> void:
+	var panel := Panel.new()
+	add_child(panel)
+	var box_w: float = EntityLabel.flag_at(panel, 0, Vector2(4.0, 6.0), 12.0,
+		EntityLabel.flag("ENG"))
+	var icon := panel.get_node("Flag0") as TextureRect
+	assert_not_null(icon, "the shared helper created no flag slot")
+	assert_true(icon.visible, "the shared helper hid a live flag")
+	assert_almost_eq(box_w, icon.size.x, 0.001, "the helper returned the wrong lead")
+	assert_almost_eq(icon.size.x / icon.size.y, 4.0 / 3.0, 0.001, "the slot is not 4:3")
+	assert_eq(EntityLabel.flag_at(panel, 1, Vector2.ZERO, 12.0, null), 0.0,
+		"a missing flag still reserved ink")
+	EntityLabel.settle_flags(panel, 0)
+	assert_false(icon.visible, "settle_flags left a stale flag")
+	panel.queue_free()
+
+
+func test_the_doors_read_their_kind_and_close_on_empty() -> void:
+	assert_eq(EntityLabel.club_door("ENG-ARS1"), "club:ENG-ARS1", "a club door lost its kind")
+	assert_eq(EntityLabel.player_door("uuid-1"), "player:uuid-1", "a player door lost its kind")
+	assert_eq(EntityLabel.manager_door("uuid-2"), "manager:uuid-2", "a manager door lost its kind")
+	assert_eq(EntityLabel.club_door(""), "", "an empty club invented a door")
+	assert_eq(EntityLabel.player_door(""), "", "an empty player invented a door")
+	assert_eq(EntityLabel.manager_door(""), "", "an empty manager invented a door")
+	var zones := [{"club_id": "ENG-ARS1", "rect": Rect2(1.0, 2.0, 3.0, 4.0)},
+		{"club_id": "", "rect": Rect2()}]
+	var doors := EntityLabel.club_doors(zones)
+	assert_eq(doors.size(), 1, "an empty zone invented a door")
+	assert_eq(str(doors[0]["id"]), "club:ENG-ARS1", "the zone door lost its id")
+
+
 func test_the_overflow_menu_drops_from_the_header_corner() -> void:
 	var verbs := [
 		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": true},

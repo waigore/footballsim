@@ -172,6 +172,7 @@ func refresh() -> void:
 		(layer as CupList).settle(content)
 	if owned.has_method("settle") and layer != null:
 		Callable(owned, "settle").call(content, vp)
+	_add_layer_doors(screen, layer)
 	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
 	screen.pinned.cache = screen.hub.cache
@@ -213,6 +214,15 @@ static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void
 			screen.pinned.show_list(item, open)
 			return
 	screen.pinned.hide_list()
+
+
+static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
+	if layer == null or not layer.has_method("name_zones"):
+		return
+	var zones: Array = layer.call("name_zones")
+	if zones.is_empty():
+		return
+	screen.body.add_doors(EntityLabel.club_doors(zones))
 
 
 static func _layer(owned: RefCounted, pose: Array) -> Control:

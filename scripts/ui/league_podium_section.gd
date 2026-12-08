@@ -20,8 +20,20 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 	stack.add_child(LeaguePodiumBody.slot(11.0))
 	_hero(stack, section)
 	var runner_up: Dictionary = section.get("runner_up", {})
-	stack.add_child(_body.text_slot("RUNNER-UP  %s · %d PTS" % [str(runner_up.get("club", "")),
-		int(runner_up.get("points", 0))], 12, UiChrome.C_SOFT, true, 24.0))
+	var runner_slot := _body.slot(24.0)
+	stack.add_child(runner_slot)
+	var runner_line := HBoxContainer.new()
+	runner_line.add_theme_constant_override("separation", 7)
+	LeaguePodiumBody.fill(runner_slot, runner_line)
+	var runner_icon := _body.club_flag(str(runner_up.get("club_id", "")))
+	if runner_icon != null:
+		runner_line.add_child(runner_icon)
+	var runner_text := LeaguePodiumBody._label("RUNNER-UP  %s · %d PTS" % [
+		str(runner_up.get("club", "")), int(runner_up.get("points", 0))], 12,
+		UiChrome.C_SOFT, true, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER, false)
+	runner_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	runner_line.add_child(runner_text)
+	_body.track(runner_slot, str(runner_up.get("club_id", "")), 0.0, 300.0)
 	_ladder(stack, section, rules)
 	_round_note(stack, summary.get("playoffs", {}), section, "PLAY-OFFS")
 	_round_note(stack, summary.get("playout", {}), section, "PLAY-OUT")
@@ -43,7 +55,9 @@ func _hero(stack: VBoxContainer, section: Dictionary) -> void:
 	left.add_theme_constant_override("separation", 0)
 	strip.add_child(left)
 	left.add_child(_body.text_slot("CHAMPIONS", 10, UiChrome.C_DIM, true, ROW_H))
-	left.add_child(_body.text_slot(str(champion.get("club", "")), 30, UiChrome.C_GOLD, true, 36.0))
+	left.add_child(_body.club_line(str(champion.get("club", "")),
+		str(champion.get("club_id", "")), 30, UiChrome.C_GOLD, true, 36.0))
+	_body.track(strip_slot, str(champion.get("club_id", "")), 0.0, 320.0)
 	strip.add_child(gap_box())
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 0)

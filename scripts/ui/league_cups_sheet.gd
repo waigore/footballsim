@@ -58,7 +58,9 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	for cup in view.get("cups", []):
 		var row: Dictionary = cup
 		var rect := Rect2(24.0, y, w, card_h)
-		items.append({"id": "cup:" + str(row["id"]), "kind": "cup_card", "cup": row, "rect": rect})
+		var winner_id := str(row.get("winner_id", ""))
+		items.append({"id": "cup:" + str(row["id"]), "kind": "cup_card", "cup": row,
+			"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
 		if bool(row.get("pending_draw", false)):
 			var chip_w: float = minf(DRAW_W, w * 0.34)
 			items.append({"id": "cupdraw:" + str(row["id"]), "kind": "chip", "label": "REVEAL DRAW",

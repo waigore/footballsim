@@ -32,8 +32,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var shown: int = fixtures.size() if done else mini(revealed, fixtures.size())
 	var h: float = ROW_TOUCH_H if touch else ROW_H
 	for i in range(shown):
+		var row_rect := Rect2(x, y + float(i) * h, list_w, h - 1.0)
 		items.append({"id": "", "kind": "draw_row", "fixture": fixtures[i],
-			"rect": Rect2(x, y + float(i) * h, list_w, h - 1.0)})
+			"rect": row_rect})
+		var fx: Dictionary = fixtures[i]
+		items.append({"id": EntityLabel.club_door(str(fx.get("home", ""))), "kind": "",
+			"rect": Rect2(row_rect.position.x, row_rect.position.y, list_w * 0.42, h - 1.0)})
+		items.append({"id": EntityLabel.club_door(str(fx.get("away", ""))), "kind": "",
+			"rect": Rect2(row_rect.position.x + list_w * 0.52, row_rect.position.y,
+				list_w * 0.42, h - 1.0)})
 	if shown == 0:
 		items.append({"id": "", "kind": "note", "rect": Rect2(x, y, list_w, 18.0),
 			"label": "THE DRAW IS SETTLED — THE CEREMONY OPENS ONE PAIR AT A TIME"})

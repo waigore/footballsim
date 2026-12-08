@@ -171,7 +171,27 @@ func layout(vp: Vector2) -> Dictionary:
 	)
 	_place_news(_geo)
 	_place_bar(vp)
+	_entity_doors()
 	return _geo
+
+
+func _entity_doors() -> void:
+	var doors := []
+	doors.append_array(_geo.get("buttons", []) as Array)
+	for i in range(_sides.size()):
+		var key := "home" if i == 0 else "away"
+		var team: Dictionary = sheet.view.get(key, {})
+		var pitch: Rect2 = _geo.get(key + "_pitch", Rect2())
+		var club := str(team.get("id", ""))
+		if club != "":
+			var door_h: float = UiChrome.tap_h(26.0, bool(sheet.touch))
+			doors.append({"id": EntityLabel.club_door(club),
+				"rect": Rect2(pitch.position.x + 4.0, pitch.position.y - door_h,
+					maxf(pitch.size.x - 8.0, 40.0), door_h)})
+		for zone in (_sides[i] as PreMatchSide).player_zones():
+			doors.append({"id": EntityLabel.player_door(str(zone["player_id"])),
+				"rect": zone["rect"]})
+	_geo["buttons"] = doors
 
 
 func _kicker() -> String:
