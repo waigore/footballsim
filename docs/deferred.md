@@ -19,14 +19,15 @@
 | Global search; one movement model; day-by-day clock | DR-20261204-02; 20261205-01; 20261206-01 |
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
 | Player growth curve, monthly tick, schema; wiki rules + DR | #1357/#1388; DR-20261208-07 |
+| Players of Interest shortlist + match form | #1379/#1400; `league_player_interest.gd`, `player_form.gd` |
 
 ## Gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Belgium: JP/CPL, CC/BSC, UEFA live access | Container #1383 |
-| 2 | Development academies: roster/promotion, curve UI, academy hub, formal | #1356; curve live (#1388); DR-20261208-07 + wiki rules live; #1358..1360, #1362 open |
-| 3 | Players of Interest: player shortlist, form, pinned hub | Container #1377 |
+| 2 | Development academies: roster/promotion, curve UI, academy hub, formal | #1356; curve live (#1388); DR-20261208-07 + wiki rules live; #1358, #1362 open on main, #1359/#1360 UI merged only on the #1358 stack |
+| 3 | Players of Interest: panel, hub pin, wiki/DR, formal | Container #1377; shortlist + form live (#1379/#1400); #1378, #1380..1382 open |
 | 4 | Native match hot loop | DR-20261123-02 |
 | 5 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
 | 6 | Cup page per-tie `WATCH` | `FOLLOWED` on ties |
