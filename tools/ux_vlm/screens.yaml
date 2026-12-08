@@ -32,6 +32,7 @@ support_paths:
 - scripts/ui/start_save_rows.gd
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
+- scripts/ui/league_door_registry.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
 - scripts/ui/state/menu_port.gd

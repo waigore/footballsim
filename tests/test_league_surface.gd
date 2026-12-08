@@ -466,6 +466,33 @@ func test_the_root_and_panel_doors_claim_their_own_ids() -> void:
 	assert_true(LeagueSaveDoors.press(screen, "delete:nope"), "the delete door was not claimed")
 	screen.delete.clear()
 
+func test_the_door_registry_covers_every_owner_and_root_door() -> void:
+	_hub()
+	assert_false(LeagueDoorRegistry.press(screen, ""), "the registry claimed an empty id")
+	assert_false(LeagueDoorRegistry.press(screen, "nobody"), "the registry claimed a foreign id")
+	assert_false(LeagueDoorRegistry.press(screen, "club"), "a bare address prefix was claimed")
+	assert_false(LeagueDoorRegistry.press(screen, "player"), "a bare player prefix was claimed")
+	_hub()
+	assert_true(LeagueDoorRegistry.press(screen, "table"), "the colon-less table door was not claimed")
+	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the colon-less table door left the hub")
+	_hub()
+	var seen: Array = []
+	screen.club_requested.connect(func(club_id: String) -> void: seen.append(club_id))
+	assert_true(LeagueDoorRegistry.press(screen, "club:ENG-ARS1"), "the club address was not claimed")
+	assert_eq(seen, ["ENG-ARS1"], "the registry lost the club id after the colon")
+	var depth: int = screen.nav.depth()
+	assert_true(screen.visible, "the registry test began behind a closed surface")
+	assert_true(LeagueDoorRegistry.press(screen, "menu"), "the menu door was not claimed")
+	assert_false(screen.visible, "the registry menu door left the surface up")
+	assert_eq(screen.nav.depth(), depth, "the registry menu moved the history")
+	screen.visible = true
+	for pose in LeagueDoorRegistry.navigation():
+		assert_true(LeagueDoorRegistry.press(screen, str(pose)), "%s was not claimed" % pose)
+		_hub()
+	for owner in LeagueDoorRegistry.owners():
+		assert_true((owner as GDScript).has_method("press"),
+			"%s has no press door" % (owner as GDScript).resource_path)
+
 func test_deleting_the_open_save_unloads_it_first() -> void:
 	var copy_slug := season.save.write_copy("Doors Throwaway")
 	assert_true(copy_slug != "", "the throwaway save was not written")

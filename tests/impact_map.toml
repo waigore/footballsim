@@ -2034,6 +2034,10 @@ match = "scripts/ui/league_doors.gd*"
 domain = "market_doors"
 
 [[rules]]
+match = "scripts/ui/league_door_registry.gd*"
+domain = "market_doors"
+
+[[rules]]
 match = "scripts/ui/pinned_strip.gd*"
 domain = "market_pinned"
 
@@ -2673,6 +2677,10 @@ domain = "season_clock"
 
 [[rules]]
 match = "scripts/ui/league_doors.gd*"
+domain = "season_clock"
+
+[[rules]]
+match = "scripts/ui/league_door_registry.gd*"
 domain = "season_clock"
 
 [[rules]]
