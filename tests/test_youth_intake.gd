@@ -71,59 +71,64 @@ func _youth(club_id: String, season_index: int = 0) -> Array:
 		[club_id, "Y%d-%%" % season_index])
 
 
-func test_every_club_gains_two_to_eight_youth() -> void:
+func test_a_new_save_boots_with_two_to_eight_academy_youth_per_club() -> void:
 	var season := _fresh("Youth Intake")
-	var intake := YouthIntake.apply(season.save, 0, DATE)
-	assert_true(bool(intake.get("ok", false)), "the intake refused")
-	assert_eq(int(intake.get("clubs", 0)), 20, "the intake missed a club")
+	assert_not_null(season, "the save was not restored")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM club WHERE stub = 0 AND competition_id = 'PL';"),
+		20, "the probe club count drifted")
 	for club_id in _clubs():
 		var made := _youth(club_id).size()
 		assert_between(made, 2, 8, "%s gained %d youth" % [club_id, made])
-	assert_eq(int(intake.get("players", 0)), _count(
-		"SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y0-%';"),
-		"the intake count disagrees with the table")
+		assert_eq(_count("SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND roster = 'academy';",
+			[club_id]), made, "%s holds a youth outside the academy" % club_id)
 
 
-func test_a_youth_is_sixteen_to_eighteen_homegrown_and_on_a_three_year_deal() -> void:
+func test_every_youth_is_academy_staged_without_a_contract_or_registration() -> void:
 	var season := _fresh("Youth Shape")
-	YouthIntake.apply(season.save, 0, DATE)
+	assert_not_null(season, "the save was not restored")
 	var rows := PLDatabase.rows("SELECT * FROM player WHERE id LIKE 'Y0-%' ORDER BY id;")
 	assert_gt(rows.size(), 0, "the intake wrote no player")
 	for row in rows:
 		var id := str(row["id"])
 		assert_between(int(row["age"]), 16, 18, "%s is %d" % [id, int(row["age"])])
+		assert_eq(str(row.get("roster", "")), "academy", "%s is not on the academy roster" % id)
+		assert_eq(str(row.get("squad", "")), "academy", "%s is not in the academy squad" % id)
+		assert_eq(int(row.get("number", -1)), 0, "%s claimed a senior shirt" % id)
 		assert_eq(str(row.get("homegrown_club_id", "")), str(row["club_id"]),
 			"%s is not homegrown at his club" % id)
-		var contract := MarketDealRecords.active_contract(id)
-		assert_false(contract.is_empty(), "%s has no contract" % id)
-		assert_eq(str(contract.get("club_id", "")), str(row["club_id"]),
-			"%s's contract is at the wrong club" % id)
-		var years := int(str(contract.get("start_date", "")).substr(0, 4))
-		assert_eq(int(str(contract.get("end_date", "")).substr(0, 4)) - years, 3,
-			"%s's deal is not three seasons long" % id)
-		var registration := MarketDealRecords.registration(id,
-			str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
-				[str(row["club_id"])]).get("competition_id", "")))
-		assert_false(registration.is_empty(), "%s has no registration" % id)
-		assert_eq(int(registration.get("u21_exempt", 0)), 1, "%s is not U21-exempt" % id)
+		assert_true(MarketDealRecords.active_contract(id).is_empty(),
+			"%s holds a senior contract" % id)
+		assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration WHERE player_id = ?;",
+			[id]), 0, "%s holds a senior registration" % id)
+		var development := PLDatabase.row(
+			"SELECT potential, peak_age FROM player_development WHERE player_id = ?;", [id])
+		assert_false(development.is_empty(), "%s has no development row" % id)
+		assert_gte(int(development.get("potential", 0)), int(row["ovr"]),
+			"%s potential sits below his overall" % id)
+		assert_false(PLDatabase.row(
+			"SELECT month_key FROM player_development_history WHERE player_id = ?;",
+			[id]).is_empty(), "%s has no development history" % id)
 
 
-func test_no_club_exceeds_its_list_after_intake() -> void:
+func test_youth_never_take_a_senior_list_slot() -> void:
 	var season := _fresh("Youth Slots")
-	YouthIntake.apply(season.save, 0, DATE)
+	assert_not_null(season, "the save was not restored")
 	for club_id in _clubs():
+		assert_eq(MarketLists.slots_used(club_id),
+			_count("SELECT COUNT(*) AS n FROM player_registration r "
+				+ "WHERE r.club_id = ? AND r.state <> 'closed' AND r.state <> 'unlisted' "
+				+ "AND r.u21_exempt = 0;", [club_id]),
+			"%s read a slot that is not his own" % club_id)
 		assert_lte(MarketLists.slots_used(club_id), MarketLists.SLOTS,
 			"%s passed the list ceiling" % club_id)
 
 
 func test_a_fixed_seed_produces_the_same_names() -> void:
 	var one := _fresh("Youth Names One")
-	YouthIntake.apply(one.save, 0, DATE)
 	var first: Array = []
 	for row in PLDatabase.rows("SELECT name FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 40;"):
 		first.append(str(row["name"]))
 	var two := _fresh("Youth Names Two")
-	YouthIntake.apply(two.save, 0, DATE)
 	var second: Array = []
 	for row in PLDatabase.rows("SELECT name FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 40;"):
 		second.append(str(row["name"]))
@@ -131,33 +136,63 @@ func test_a_fixed_seed_produces_the_same_names() -> void:
 	assert_eq(second, first, "the same seed produced different names")
 
 
-func test_a_generated_player_can_be_signed_like_any_other() -> void:
+func test_promotion_makes_an_academy_youth_senior_once() -> void:
+	var season := _fresh("Youth Promote")
+	assert_not_null(season, "the save was not restored")
+	var row := PLDatabase.row(
+		"SELECT id, club_id FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 1;")
+	var player_id := str(row["id"])
+	var club_id := str(row["club_id"])
+	assert_false(bool(AcademyPromotion.can_promote(player_id, "god", DATE).get("ok", false)),
+		"a sixteen-year-old was promotable")
+	PLDatabase.execute("UPDATE player SET age = 17, date_of_birth = '' WHERE id = ?;", [player_id])
+	var before := MarketLists.slots_used(club_id)
+	var done := AcademyPromotion.promote(player_id, DATE, "god")
+	assert_true(bool(done.get("ok", false)), "the promotion refused: %s"
+		% str(done.get("detail", "")))
+	assert_eq(PlayerRoster.of(player_id), "senior", "the roster did not flip")
+	var contract := MarketDealRecords.active_contract(player_id)
+	assert_false(contract.is_empty(), "the promoted player holds no contract")
+	assert_eq(str(contract.get("club_id", "")), club_id, "the contract names another club")
+	var registration := MarketDealRecords.registration(player_id,
+		str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
+			[club_id]).get("competition_id", "")))
+	assert_false(registration.is_empty(), "the promoted player is unregistered")
+	assert_eq(int(registration.get("u21_exempt", 0)), 1, "a U21 promotion used a slot")
+	assert_eq(MarketLists.slots_used(club_id), before, "a U21 promotion moved the slot count")
+	assert_eq(str(PLDatabase.row("SELECT homegrown_club_id FROM player WHERE id = ?;",
+		[player_id]).get("homegrown_club_id", "")), club_id,
+		"the promotion dropped homegrown provenance")
+	var again := AcademyPromotion.promote(player_id, DATE, "god")
+	assert_false(bool(again.get("ok", true)), "a senior was promoted twice")
+	assert_eq(str(again.get("code", "")), AcademyPromotion.NOT_ACADEMY,
+		"the re-promotion refused with the wrong code")
+
+
+func test_an_academy_player_is_refused_a_market_deal() -> void:
 	var season := _fresh("Youth Market")
-	YouthIntake.apply(season.save, 0, DATE)
+	assert_not_null(season, "the save was not restored")
 	var from: String = str(_clubs()[0])
 	var to: String = str(_clubs()[1])
-	var row: Dictionary = _youth(from)[0]
-	var player_id := str(row["id"])
-	var wage := int(MarketDealRecords.active_contract(player_id).get("wage", 1))
-	assert_true(bool(MarketWindows.state(DATE, "ENG").get("open", false)),
-		"the probe date is outside the window")
-	var terms := {"fee": 100_000, "wage": wage, "years": 3, "agent_fee": 0,
+	var candidates: Array = []
+	for row in _youth(from):
+		if str(row.get("roster", "")) == "academy":
+			candidates.append(row)
+	assert_gt(candidates.size(), 0, "the probe club has no academy youth")
+	var player_id := str((candidates[0] as Dictionary)["id"])
+	var terms := {"fee": 100_000, "wage": 1_000, "years": 3, "agent_fee": 0,
 		"signing_bonus": 0, "sell_on": 0.0}
 	var deal := MarketDeals.propose(season.save, from, to, player_id, terms, DATE)
 	var agreed := MarketDeals.agree(str(deal.get("deal", "")), DATE)
-	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
-		"the generated player refused the move: %s" % str(agreed.get("reason", "")))
-	var done := MarketDeals.seal(str(deal.get("deal", "")), DATE)
-	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
-		"the generated player did not sign")
+	assert_eq(str(agreed.get("reason", "")), MarketDealRules.ACADEMY,
+		"an academy player was not refused: %s" % str(agreed.get("reason", "")))
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
-		[player_id]).get("club_id", "")), to, "the generated player did not move")
+		[player_id]).get("club_id", "")), from, "an academy player moved")
 
 
 func test_retirement_certainly_takes_a_forty_year_old_and_frees_his_records() -> void:
 	assert_eq(SeasonAgeing.chance(40), 1.0, "a forty-year-old can stay on")
 	var season := _fresh("Youth Retirement")
-	YouthIntake.apply(season.save, 0, DATE)
 	var row := PLDatabase.row("SELECT id, club_id FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 1;")
 	var player_id := str(row["id"])
 	PLDatabase.execute("UPDATE player SET age = 40, date_of_birth = '' WHERE id = ?;", [player_id])
@@ -189,6 +224,9 @@ func test_the_rollover_runs_intake_after_the_review() -> void:
 	assert_gt(int(youth.get("players", 0)), 0, "the rollover wrote no youth")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y1-%';"),
 		int(youth.get("players", 0)), "the rollover intake is not in the table")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y1-%' "
+		+ "AND roster = 'academy';"), int(youth.get("players", 0)),
+		"the rollover intake did not land in the academy")
 
 
 func test_the_isolated_youth_run_repeats_its_names() -> void:
@@ -209,7 +247,6 @@ func test_the_isolated_youth_run_repeats_its_names() -> void:
 
 func test_the_list_helpers_read_slots_homegrown_and_exemption() -> void:
 	var season := _fresh("Youth List Helpers")
-	YouthIntake.apply(season.save, 0, DATE)
 	var club := str(PLDatabase.row(
 		"SELECT club_id FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 1;").get("club_id", ""))
 	var competition := str(PLDatabase.row(
@@ -226,7 +263,7 @@ func test_the_list_helpers_read_slots_homegrown_and_exemption() -> void:
 	var youth := str(PLDatabase.row(
 		"SELECT id FROM player WHERE id LIKE 'Y0-%' ORDER BY id LIMIT 1;").get("id", ""))
 	var adult := str(PLDatabase.row(
-		"SELECT id FROM player WHERE age >= 21 ORDER BY id LIMIT 1;").get("id", ""))
+		"SELECT id FROM player WHERE age >= 21 AND roster = 'senior' ORDER BY id LIMIT 1;").get("id", ""))
 	assert_true(MarketLists.player_exempt(youth), "a youth consumed a slot")
 	assert_false(MarketLists.player_exempt(adult), "an adult was exempt")
 	assert_false(MarketLists.player_exempt(""), "an empty player was exempt")

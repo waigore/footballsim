@@ -35,7 +35,10 @@ static func ensure_club(club_id: String, day: String) -> int:
 	var want_keepers := int(need.get("keepers", 0))
 	if want_players <= 0 and want_keepers <= 0:
 		return 0
-	var signed := 0
+	var signed := _promote_ready(club_id, day, want_players, want_keepers)
+	var left := shortfall(club_id)
+	want_players = int(left.get("players", 0))
+	want_keepers = int(left.get("keepers", 0))
 	for player in MarketContracts.free_agents(300):
 		if want_players <= 0 and want_keepers <= 0:
 			break
@@ -52,6 +55,30 @@ static func ensure_club(club_id: String, day: String) -> int:
 	return signed
 
 
+static func _promote_ready(club_id: String, day: String, want_players: int,
+		want_keepers: int) -> int:
+	var promoted := 0
+	for row in PLDatabase.rows(
+			"SELECT id, pos FROM player WHERE club_id = ? AND roster = 'academy' "
+			+ "ORDER BY ovr DESC, id;", [club_id]):
+		if want_players <= 0 and want_keepers <= 0:
+			break
+		var player_id := str(row.get("id", ""))
+		var keeper := str(row.get("pos", "")) == "GK"
+		if keeper and want_keepers <= 0:
+			continue
+		if not keeper and want_players <= 0:
+			continue
+		if not bool(AcademyPromotion.promote(player_id, day, "ai").get("ok", false)):
+			continue
+		promoted += 1
+		if keeper:
+			want_keepers -= 1
+		else:
+			want_players -= 1
+	return promoted
+
+
 static func shortfall(club_id: String) -> Dictionary:
 	var available := 0
 	var keepers := 0
@@ -60,7 +87,8 @@ static func shortfall(club_id: String) -> Dictionary:
 			"SELECT player_id FROM league_absence WHERE club_id = ?;", [club_id]):
 		out_ids[str(row.get("player_id", ""))] = true
 	for row in PLDatabase.rows(
-			"SELECT p.id, p.pos FROM player p WHERE p.club_id = ?;", [club_id]):
+			"SELECT p.id, p.pos FROM player p WHERE p.club_id = ?" + PlayerRoster.senior() + ";",
+		[club_id]):
 		var player_id := str(row.get("id", ""))
 		if out_ids.has(player_id):
 			continue

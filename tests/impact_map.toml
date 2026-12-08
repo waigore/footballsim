@@ -826,7 +826,11 @@ suites = [
 [domains.development]
 suites = [
   "test_development_tick.gd",
+  "test_development_constraints.gd",
+  "test_academy_promotion.gd",
   "test_youth_intake.gd",
+  "test_squad_quota.gd",
+  "test_market_registration.gd",
   "test_season_rollover.gd",
   "test_pl_seed.gd",
 ]
@@ -7386,7 +7390,15 @@ match = "scripts/sim/development/development_tick.gd*"
 domain = "development"
 
 [[rules]]
+match = "scripts/sim/market/academy_promotion.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/sim/development/**"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/shared/player_roster.gd*"
 domain = "development"
 
 [[rules]]
@@ -7394,5 +7406,21 @@ match = "scripts/data/league_save_ddl_development.gd*"
 domain = "development"
 
 [[rules]]
+match = "scripts/data/development_view.gd*"
+domain = "development"
+
+[[rules]]
 match = "tests/test_development_tick.gd*"
+domain = "development"
+
+[[rules]]
+match = "data/development_*"
+domain = "development"
+
+[[rules]]
+match = "tools/constraints/check_development_constraints.py"
+domain = "development"
+
+[[rules]]
+match = "tests/test_development_constraints.gd*"
 domain = "development"

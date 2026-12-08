@@ -102,8 +102,13 @@ func _review_squads() -> void:
 	trace.append("contracts")
 	var jobs := JobTick.rollover(season.save, played_index, start)
 	trace.append("jobs_review")
-	var youth := YouthIntake.apply(season.save, index, start)
+	var academy := AcademyPromotion.run_ai_rollover(season.save, start,
+		competitions if _scoped() else [])
+	trace.append("academy")
+	var youth := YouthIntake.apply(season.save, index, start,
+		competitions if _scoped() else [])
 	trace.append("youth")
+	DevelopmentBootstrap.ensure(season.save)
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
 	MarketFinanceFlows.season_end(season.save, played_index)
 	trace.append("finance_tick")
@@ -120,6 +125,7 @@ func _review_squads() -> void:
 	outcome["contracts"] = contracts
 	outcome["jobs"] = jobs
 	outcome["youth"] = youth
+	outcome["academy"] = academy
 
 
 func _bump_season() -> void:
@@ -229,7 +235,8 @@ func _outcome() -> Dictionary:
 		"archived": outcome.get("archived"), "aged": outcome.get("aged", {}),
 		"amortised": outcome.get("amortised", 0), "loans": outcome.get("loans"),
 		"contracts": outcome.get("contracts"), "jobs": outcome.get("jobs"),
-		"youth": outcome.get("youth"), "fixtures": outcome.get("fixtures", 0),
+		"youth": outcome.get("youth"), "academy": outcome.get("academy"),
+		"fixtures": outcome.get("fixtures", 0),
 		"entries": outcome.get("entries"), "pools": outcome.get("pools"),
 		"lists": outcome.get("lists"), "sanctions": outcome.get("sanctions"),
 		"applied": outcome.get("applied"), "coefficients": outcome.get("coefficients", 0),

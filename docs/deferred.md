@@ -38,9 +38,9 @@
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Portugal: LP1/LP2, TDP/TDL/SCO, UEFA rank 7 | Container #1363 |
-| 2 | Player development and academies | Container #1356; supersedes DR-20261128-25 |
-| 3 | Native match hot loop | DR-20261123-02 |
-| 4 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 2 | Native match hot loop | DR-20261123-02 |
+| 3 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 4 | Development Tier C Alloy | `docs/development-constraints.md`; unfiled |
 | 5 | Cup page per-tie `WATCH` | `FOLLOWED` on ties |
 | 6 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 

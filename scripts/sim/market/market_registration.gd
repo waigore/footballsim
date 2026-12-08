@@ -45,7 +45,8 @@ static func roster(club_id: String, competition_id: String) -> Array:
 		"SELECT p.id, p.name, p.pos, r.state, r.reason, r.u21_exempt, r.permit_state, "
 		+ "r.permit_reason FROM player p "
 		+ "LEFT JOIN player_registration r ON r.player_id = p.id "
-		+ "AND r.competition_id = ? WHERE p.club_id = ? ORDER BY p.ord;",
+		+ "AND r.competition_id = ? WHERE p.club_id = ?" + PlayerRoster.senior()
+		+ " ORDER BY p.ord;",
 		[competition_id, club_id])
 
 

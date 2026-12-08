@@ -129,6 +129,10 @@ static func _seed_players(save: LeagueSave, seed: int) -> int:
 		var peak := DevelopmentSeed.peak_age(str(row.get("id", "")), role, seed)
 		var potential := int(DevelopmentSeed.potential(ovr, peak, float(age), seed,
 			str(row.get("id", ""))))
+		if str(row.get("roster", "senior")) == "academy":
+			var grades := grades(str(row.get("club_id", "")))
+			potential = DevelopmentSeed.youth_potential(ovr, int(grades["facilities"]),
+				int(grades["coaching"]), seed, str(row.get("id", "")))
 		write_player(save, str(row.get("id", "")), role, age, str(row.get("date_of_birth", "")),
 			ovr, subs, potential, month_key, anchor)
 		written += 1
