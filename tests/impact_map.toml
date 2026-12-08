@@ -841,6 +841,7 @@ suites = [
   "test_development_tick.gd",
   "test_development_constraints.gd",
   "test_academy_promotion.gd",
+  "test_wiki_development.gd",
   "test_youth_intake.gd",
   "test_season_rollover.gd",
 ]
@@ -2213,6 +2214,18 @@ domain = "confirm_flow"
 [[rules]]
 match = "scripts/ui/wiki_ffp_clear.gd*"
 domain = "confirm_flow"
+
+[[rules]]
+match = "scripts/ui/wiki_promote.gd*"
+domain = "confirm_flow"
+
+[[rules]]
+match = "scripts/ui/wiki_player_development.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_team_academy.gd*"
+domain = "development"
 
 [[rules]]
 match = "scripts/ui/league_war_sheet.gd*"

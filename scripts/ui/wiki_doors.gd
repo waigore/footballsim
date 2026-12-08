@@ -5,6 +5,10 @@ extends RefCounted
 static func press(screen: Object, id: String) -> bool:
 	if id == "":
 		return false
+	var promote_flow = screen.get("promote")
+	if promote_flow != null and promote_flow.is_open():
+		answer_promote(screen, id)
+		return true
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
 		answer_clear(screen, id)
 		return true
@@ -18,6 +22,10 @@ static func press(screen: Object, id: String) -> bool:
 		ask_clear(screen, id.substr(10))
 	elif id.begins_with("attrs:"):
 		screen.sync.set_attr_view(id.substr(6))
+	elif id.begins_with("dev_view:"):
+		screen.sync.set_dev_view(id.substr(9))
+	elif id.begins_with("promote:"):
+		ask_promote(screen, id.substr(8))
 	elif id.begins_with("currency:"):
 		screen.sync.set_currency(id.substr(9))
 	elif id.begins_with("crumb:"):
@@ -43,6 +51,24 @@ static func push_page(screen: Object, rest: String) -> bool:
 		return false
 	screen.push(rest.substr(0, cut), rest.substr(cut + 1))
 	return true
+
+
+static func ask_promote(screen: Object, player_id: String) -> void:
+	var flow = screen.get("promote")
+	if player_id == "" or flow == null:
+		return
+	flow.ask(player_id)
+
+
+static func answer_promote(screen: Object, id: String) -> void:
+	var flow = screen.get("promote")
+	if flow == null:
+		return
+	match id:
+		"promote_yes":
+			flow.answer(screen)
+		"promote_no":
+			flow.cancel(screen)
 
 
 static func ask_clear(screen: Object, club_id: String) -> void:
