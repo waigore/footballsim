@@ -144,27 +144,58 @@ func _placeholders(count: int) -> PackedStringArray:
 		out.append("?")
 	return out
 
+static func add_result(acc: Dictionary, club_id: String, goals_for: int,
+		goals_against: int, rules: Dictionary) -> void:
+	if not acc.has(club_id):
+		return
+	var s: Dictionary = acc[club_id]
+	s["played"] = int(s.get("played", 0)) + 1
+	s["gf"] = int(s.get("gf", 0)) + goals_for
+	s["ga"] = int(s.get("ga", 0)) + goals_against
+	s["points"] = int(s.get("points", 0)) \
+		+ LeagueRules.points(goals_for, goals_against, rules)
+	if goals_for > goals_against:
+		s["won"] = int(s.get("won", 0)) + 1
+	elif goals_for == goals_against:
+		s["drawn"] = int(s.get("drawn", 0)) + 1
+	else:
+		s["lost"] = int(s.get("lost", 0)) + 1
+
+
+static func place_order(competition_id: String = "",
+		tiebreak: Callable = Callable()) -> Callable:
+	var wins := wins_before_gd(competition_id)
+	return func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.get("points", 0)) != int(b.get("points", 0)):
+			return int(a["points"]) > int(b["points"])
+		if wins and int(a.get("won", 0)) != int(b.get("won", 0)):
+			return int(a["won"]) > int(b["won"])
+		var gd_a := int(a.get("gf", 0)) - int(a.get("ga", 0))
+		var gd_b := int(b.get("gf", 0)) - int(b.get("ga", 0))
+		if gd_a != gd_b:
+			return gd_a > gd_b
+		if int(a.get("gf", 0)) != int(b.get("gf", 0)):
+			return int(a["gf"]) > int(b["gf"])
+		if tiebreak.is_valid():
+			return bool(tiebreak.call(a, b))
+		return str(a.get("club_id", "")) < str(b.get("club_id", ""))
+
+
 func _tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
 		rules: Dictionary, side: String) -> void:
 	if not acc.has(club_id):
 		return
+	add_result(acc, club_id, goals_for, goals_against, rules)
 	var s: Dictionary = acc[club_id]
 	var p := side + "_"
-	s["played"] += 1
-	s["gf"] += goals_for
-	s["ga"] += goals_against
-	s["points"] += LeagueRules.points(goals_for, goals_against, rules)
 	s[p + "played"] += 1
 	s[p + "gf"] += goals_for
 	s[p + "ga"] += goals_against
 	if goals_for > goals_against:
-		s["won"] += 1
 		s[p + "won"] += 1
 	elif goals_for == goals_against:
-		s["drawn"] += 1
 		s[p + "drawn"] += 1
 	else:
-		s["lost"] += 1
 		s[p + "lost"] += 1
 
 
@@ -221,19 +252,8 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 
 
 static func _place_order(competition_id: String) -> Callable:
-	var wins := wins_before_gd(competition_id)
-	return func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["points"]) != int(b["points"]):
-			return int(a["points"]) > int(b["points"])
-		if wins and int(a["won"]) != int(b["won"]):
-			return int(a["won"]) > int(b["won"])
-		var gd_a := int(a["gf"]) - int(a["ga"])
-		var gd_b := int(b["gf"]) - int(b["ga"])
-		if gd_a != gd_b:
-			return gd_a > gd_b
-		if int(a["gf"]) != int(b["gf"]):
-			return int(a["gf"]) > int(b["gf"])
-		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
+	return place_order(competition_id, func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("club_name", "")) < str(b.get("club_name", "")))
 
 
 static func _order(competition_id: String) -> String:

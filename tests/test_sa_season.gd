@@ -235,6 +235,43 @@ func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
 	assert_false(LeagueStandings.wins_before_gd("LL"), "La Liga took the Brazilian order")
 
 
+func test_the_shared_standings_order_serves_every_table() -> void:
+	var tied := [
+		{"club_id": "B", "points": 3, "won": 1, "gf": 2, "ga": 1},
+		{"club_id": "A", "points": 3, "won": 1, "gf": 2, "ga": 1},
+	]
+	tied.sort_custom(LeagueStandings.place_order("PL"))
+	assert_eq(str((tied[0] as Dictionary)["club_id"]), "A",
+		"the shared order lost its club-id tiebreak")
+	var ranked := [
+		{"club_id": "A", "points": 3, "won": 1, "gf": 2, "ga": 1},
+		{"club_id": "B", "points": 3, "won": 1, "gf": 2, "ga": 1},
+	]
+	ranked.sort_custom(LeagueStandings.place_order("PL",
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return str(a["club_id"]) > str(b["club_id"])))
+	assert_eq(str((ranked[0] as Dictionary)["club_id"]), "B",
+		"the shared order ignored its tiebreak")
+	var brazil := [
+		{"club_id": "A", "points": 3, "won": 1, "gf": 2, "ga": 1},
+		{"club_id": "B", "points": 3, "won": 2, "gf": 1, "ga": 0},
+	]
+	brazil.sort_custom(LeagueStandings.place_order("BSA"))
+	assert_eq(str((brazil[0] as Dictionary)["club_id"]), "B",
+		"the shared order dropped the wins-first rule")
+	var acc := {"A": {"club_id": "A", "played": 0, "won": 0, "drawn": 0, "lost": 0,
+		"gf": 0, "ga": 0, "points": 0}}
+	LeagueStandings.add_result(acc, "A", 2, 0, {"win_points": 3, "draw_points": 1})
+	LeagueStandings.add_result(acc, "A", 1, 1, {"win_points": 3, "draw_points": 1})
+	LeagueStandings.add_result(acc, "A", 0, 1, {"win_points": 3, "draw_points": 1})
+	LeagueStandings.add_result(acc, "Z", 1, 0, {})
+	assert_eq(int(acc["A"]["points"]), 4, "the shared tally lost points")
+	assert_eq(int(acc["A"]["played"]), 3, "the shared tally lost played")
+	assert_eq(int(acc["A"]["won"]), 1, "the shared tally lost wins")
+	assert_eq(int(acc["A"]["drawn"]), 1, "the shared tally lost draws")
+	assert_eq(int(acc["A"]["lost"]), 1, "the shared tally lost losses")
+
+
 func test_argentina_tables_read_from_the_played_fixtures() -> void:
 	var season := _fresh("arg_tables", ARG_SNAP)
 	var apertura := ArgentinaTables.table(season, "APD", "apertura")
