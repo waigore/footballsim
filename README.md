@@ -92,7 +92,7 @@ godot --headless --path . --script tools/sim/sim_round.gd -- 1 5000
 ## Audio
 
 `audio/` ships procedural crowd ambience, whistle, kick, goal roar and a
-near-miss "ooh" (`tools/ui/make.py audio` regenerates them), plus a ~2:40 looping
+near-miss "ooh" (`tools/ui/make.py audio`), plus a ~2:40 looping
 techno menu theme (`audio/menu_theme.ogg`, ElevenLabs Music) that plays on the
 menu and settings only. Settings saves menu-music volume in
 `user://prefs.cfg`; `--clear-cache` wipes it.
