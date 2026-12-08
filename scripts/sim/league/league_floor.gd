@@ -4,8 +4,8 @@ extends RefCounted
 
 static func sizes(home: String, away: String, competition_id: String, stage: String) -> Array:
 	return [
-		StrongestXI.pick(TeamData.get_team(home), competition_id, stage).size(),
-		StrongestXI.pick(TeamData.get_team(away), competition_id, stage).size(),
+		LineupSelection.pick(TeamData.get_team(home), competition_id, stage).size(),
+		LineupSelection.pick(TeamData.get_team(away), competition_id, stage).size(),
 	]
 
 
@@ -14,8 +14,8 @@ static func short_of(sizes: Array) -> bool:
 
 
 static func _tie_void_winner(season: LeagueSeason, fx: Dictionary) -> String:
-	var tie_index := LeagueCupTie.tie_index_of(str(fx.get("id", "")))
-	var tie := LeagueCupTie.one(str(fx.get("competition_id", "")), str(fx.get("stage", "")),
+	var tie_index := LeagueTieStore.tie_index_of(str(fx.get("id", "")))
+	var tie := LeagueTieStore.one(str(fx.get("competition_id", "")), str(fx.get("stage", "")),
 		tie_index)
 	if tie.is_empty():
 		return ""
@@ -40,23 +40,14 @@ static func _write_tie(season: LeagueSeason, fx: Dictionary, home_goals: int,
 		away_goals: int, winner: String) -> void:
 	var competition_id := str(fx.get("competition_id", ""))
 	var round_id := str(fx.get("stage", ""))
-	var tie_index := LeagueCupTie.tie_index_of(str(fx.get("id", "")))
-	var tie := LeagueCupTie.one(competition_id, round_id, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(fx.get("id", "")))
+	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return
-	var goals_home := int(tie.get("home_goals", 0))
-	var goals_away := int(tie.get("away_goals", 0))
-	if str(fx.get("home_club_id", "")) == str(tie.get("home_club_id", "")):
-		goals_home += home_goals
-		goals_away += away_goals
-	else:
-		goals_home += away_goals
-		goals_away += home_goals
-	PLDatabase.execute(
-		"UPDATE cup_tie SET home_goals = ?, away_goals = ?, winner_club_id = ?, "
-		+ "pens_home = -1, pens_away = -1, extra_time = 0 WHERE competition_id = ? "
-		+ "AND round_id = ? AND tie_index = ?;",
-		[goals_home, goals_away, winner, competition_id, round_id, tie_index])
+	var goals := LeagueTieStore.leg_totals(tie, str(fx.get("home_club_id", "")), home_goals,
+		away_goals)
+	LeagueTieStore.store(competition_id, round_id, tie_index, int(goals[0]), int(goals[1]), winner,
+		Vector2i(-1, -1), false)
 
 
 static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dictionary:

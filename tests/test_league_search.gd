@@ -381,6 +381,25 @@ func test_the_field_clears_every_header_door_on_every_sheet() -> void:
 		s.mode = LeagueScreen.MODE_HUB
 
 
+func test_the_wizard_field_clears_create_season() -> void:
+	hub()
+	var s := screen()
+	s.search.load_prefs()
+	s.mode = LeagueScreen.MODE_WIZARD
+	s.refresh()
+	var field: Rect2 = s.search.field_rect()
+	assert_false(field == Rect2(), "the wizard laid out no search field")
+	var door := Rect2()
+	for item in s.buttons:
+		if str(item.get("id", "")) == "create":
+			door = item["rect"]
+	assert_false(door == Rect2(), "the wizard laid out no CREATE SEASON")
+	assert_false(field.intersects(door), "the search field covers CREATE SEASON")
+	assert_almost_eq(s.search_right(),
+		LeagueExtra.primary_right(s.design_vp(), LeagueStartSheet.CREATE_W, s.touch), 0.01,
+		"the wizard's search lane does not reserve its header door")
+
+
 func test_a_header_search_list_stops_at_the_fold() -> void:
 	hub()
 	var s := screen()

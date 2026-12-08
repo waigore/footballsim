@@ -12,7 +12,7 @@ static func composition(competition_id: String) -> Dictionary:
 		direct.append(str(club_id))
 	var winners: Array = []
 	for feeder in _feeder_rounds(competition_id):
-		winners.append_array(LeagueCupTie.winners(competition_id, str(feeder)))
+		winners.append_array(LeagueTieStore.winners(competition_id, str(feeder)))
 	var drops: Array = []
 	for row in PLDatabase.rows(
 			"SELECT member_id FROM competition_member WHERE competition_id = ? "

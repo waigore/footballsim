@@ -39,8 +39,9 @@ counterexample fails the job.
 
 ## Tier B
 
-`tests/test_season_geometry_fuzz.gd` is the seeded corpus behind the Tier B
-claim for C-GEOM-01 and C-GEOM-03: it draws balanced membership swaps from a
+`tests/test_season_geometry_constraints.gd` carries the seeded corpus behind the
+Tier B claim for C-GEOM-01 and C-GEOM-03 as its fuzz tail: it draws balanced
+membership swaps from a
 fixed seed and asserts the membership count and the known-tier membership hold,
 then proves an unbalanced move is caught. It runs on CI tier 2, never the merge
 gate.
@@ -48,12 +49,12 @@ gate.
 ## Run
 
 ```bash
-python tools/check_alloy.py --jar /path/to/alloy.jar \
+python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/season_geometry/model.als \
   --broken-from data/season_geometry_plants.json
 ```
 
 The drift gate is
-`python tools/check_season_geometry_constraints.py --check --alloy tools/formal/season_geometry/model.als`.
+`python tools/constraints/check_season_geometry_constraints.py --check --alloy tools/formal/season_geometry/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

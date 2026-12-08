@@ -5,6 +5,8 @@ const PLANT_PATH := "res://data/interest_plants.json"
 var SAVE_DIR := TestScratch.dir("saves_interest_638")
 var CACHE_DIR := TestScratch.dir("cache_interest_638")
 const SEED := 4638
+const FUZZ_SEED := 6638
+const FUZZ_ITERATIONS := 24
 
 var opened: Array = []
 var pristine_ready := false
@@ -58,6 +60,20 @@ func _ids(report: Dictionary) -> Array:
 		if not out.has(str(item.get("id", ""))):
 			out.append(str(item.get("id", "")))
 	return out
+
+
+func _clubs(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
+			[competition_id]):
+		out.append(str(row["id"]))
+	return out
+
+
+func _pick(competition_id: String, rng: RandomNumberGenerator) -> String:
+	var ids := _clubs(competition_id)
+	return str(ids[rng.randi_range(0, ids.size() - 1)])
 
 
 func _cup_club(season: LeagueSeason) -> String:
@@ -316,3 +332,59 @@ func _probe(name: String) -> void:
 		else:
 			assert_true(_ids(after).has(str(raw_id)),
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
+
+
+func test_following_any_club_holds_every_unplayed_fixture() -> void:
+	var season := _fresh("fuzz_follow")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED
+	for iteration in range(FUZZ_ITERATIONS):
+		var club := _pick("PL", rng)
+		season.set_interest(club, true)
+		var report := InterestConstraints.scan("interest")
+		assert_true(bool(report.get("ok", false)),
+			"follow %d of %s reported %s" % [iteration, club,
+				JSON.stringify(report.get("breaches"))])
+		season.set_interest(club, false)
+
+
+func test_a_manual_watch_never_escapes_interest() -> void:
+	var season := _fresh("fuzz_manual")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED
+	for iteration in range(FUZZ_ITERATIONS):
+		var club := _pick("PL", rng)
+		season.set_interest(club, true)
+		var fixture_id := ""
+		for fx in PLDatabase.rows(
+				"SELECT id FROM league_fixture WHERE status <> 'played' "
+				+ "AND (home_club_id = ? OR away_club_id = ?) ORDER BY id LIMIT 1;",
+				[club, club]):
+			fixture_id = str(fx["id"])
+		if fixture_id != "":
+			season.set_watch(fixture_id, false)
+			assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+				"iteration %d let a manual Auto escape interest" % iteration)
+		season.set_interest(club, false)
+
+
+func test_every_install_re_syncs_before_continue() -> void:
+	var season := _fresh("fuzz_install")
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM league_fixture WHERE stage <> '';"):
+		var competition_id := str(row["competition_id"])
+		var stage := LeagueCupState.stage(competition_id) if LeagueCup.is_cup(competition_id) \
+			else LeagueEurope.stage_of(competition_id)
+		if stage == "":
+			continue
+		var pool: Array = LeagueCup.entrants(competition_id, stage) \
+			if LeagueCup.is_cup(competition_id) else []
+		if pool.size() < 2:
+			continue
+		season.set_interest(str(pool[0]), true)
+		if LeagueCup.is_cup(competition_id):
+			LeagueCupState.draw_round(season, competition_id, stage, pool)
+		assert_eq(LeagueInterest.pending_installs(), 0,
+			"an install left the counter pending after %s %s" % [competition_id, stage])
+	assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+		"the install corpus left the oracle red")

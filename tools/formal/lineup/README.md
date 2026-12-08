@@ -48,8 +48,9 @@ counterexample fails the job.
 
 ## Tier B
 
-`tests/test_lineup_fuzz.gd` is the seeded corpus behind the Tier B claim for
-C-LINEUP-01…05: it draws eligibility and availability masks from a fixed seed,
+`tests/test_lineup_constraints.gd` carries the seeded corpus behind the Tier B
+claim for C-LINEUP-01…05 as its fuzz tail: it draws eligibility and availability
+masks from a fixed seed,
 asserts the pick never fields an ineligible or unavailable player and holds
 exactly one keeper when one is fit, nominates the highest-`def` fit outfielder
 in the keeper slot when none is, compares the saved XI with the XI the pick
@@ -59,12 +60,12 @@ tier 2, never the merge gate.
 ## Run
 
 ```bash
-python tools/check_alloy.py --jar /path/to/alloy.jar \
+python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
   --model tools/formal/lineup/model.als \
   --broken-from data/lineup_plants.json
 ```
 
 The drift gate is
-`python tools/check_lineup_constraints.py --check --alloy tools/formal/lineup/model.als`.
+`python tools/constraints/check_lineup_constraints.py --check --alloy tools/formal/lineup/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

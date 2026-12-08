@@ -9,13 +9,26 @@ const PHONE := Vector2(913, 411)
 func _war_view() -> Dictionary:
 	return {
 		"empty": false, "war_id": "war:body:1", "date": DATE, "state": MarketWars.OPEN,
-		"player_name": "Body Player", "closes_on": "2026-08-31", "opens_on": DATE,
-		"can_act": true, "touch": false,
-		"bids": [
-			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A", "fee": 7_000_000},
+		"player_id": "body-player", "player_name": "Body Player", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": false, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"total": 2, "bids": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
 			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
-				"fee": 5_000_000},
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
 		],
+		"top": [
+			{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer A",
+				"buyer_id": "ENG-ARS1", "buyer_country": "ENG", "fee": 7_000_000,
+				"score": 0.9, "lead": true, "live": true, "weight": 1.0},
+			{"id": "bid:b", "state": MarketWars.WITHDRAWN, "buyer_name": "Buyer B",
+				"buyer_id": "ESP-RMA1", "buyer_country": "ESP", "fee": 5_000_000,
+				"score": 0.3, "live": false, "weight": 0.2},
+		],
+		"rest": [],
 		"timeline": [{"date": DATE, "kind": "open", "detail": ""},
 			{"date": DATE, "kind": "raise", "detail": "up"}],
 	}
@@ -42,21 +55,25 @@ func test_the_war_body_settles_its_rows_into_controls() -> void:
 	var sheet := LeagueWarSheet.new()
 	var items: Array = sheet.layout(vp, view)
 	var kinds := _market_row_kinds(items)
-	assert_true(kinds.has("bid"), "the war layout lost its bid rows")
+	assert_true(kinds.has("bubble"), "the war layout lost its bid bubbles")
+	assert_true(kinds.has("seller"), "the war layout lost its seller card")
 	assert_true(kinds.has("step"), "the war layout lost its timeline rows")
 	var board := sheet.body_board()
 	add_child(board)
 	sheet.settle(items, vp)
-	var rows := 0
+	var cards := 0
+	var steps := 0
 	var bidder := false
 	for child in board.get_children():
-		if not (child is SheetRow) or not (child as Control).visible:
-			continue
-		rows += 1
-		var left := (child as Control).get_node("Left") as Label
-		if left != null and left.visible and left.text == "Buyer A":
-			bidder = true
-	assert_gte(rows, 4, "the war body pooled no bid or timeline rows")
+		if child is Panel and (child as Control).visible and (child as Control).has_node("Name"):
+			cards += 1
+			var name := (child as Control).get_node("Name") as Label
+			if name != null and name.visible and name.text == "Buyer A":
+				bidder = true
+		if child is SheetRow and (child as Control).visible:
+			steps += 1
+	assert_eq(cards, 3, "the war body pooled the wrong number of cards")
+	assert_gte(steps, 2, "the war body pooled no timeline rows")
 	assert_true(bidder, "the war body lost the name of its first bidder")
 	board.queue_free()
 
@@ -174,7 +191,7 @@ func _wizard_body(items: Array, vp: Vector2) -> LeagueBody:
 	var body := LeagueBody.new()
 	body.position = Vector2(0.0, LeagueChrome.HEADER)
 	body.size = Vector2(vp.x, vp.y - LeagueChrome.HEADER)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, vp, true, 0.0)
 	return body
 
 
@@ -198,6 +215,70 @@ func test_the_body_answers_doors_from_node_geometry() -> void:
 		assert_eq(body.hit(at), id,
 			"%s%s cannot be reached at %s" % ["pinned " if bool(door.get("pinned", false)) else "",
 				id, at])
+	body.free()
+
+
+func test_the_door_pool_answers_its_own_geometry() -> void:
+	var pool := LeagueDoorPool.new()
+	add_child(pool)
+	var origin := Vector2(0.0, LeagueChrome.HEADER)
+	pool.settle([{"id": "row", "rect": Rect2(10.0, 70.0, 120.0, 30.0)}],
+		[{"id": "back", "rect": Rect2(10.0, 8.0, 60.0, 30.0)}], origin)
+	pool.sync(20.0, 0.0, LeagueChrome.HEADER)
+	assert_eq(pool.entries(origin).size(), 2, "the pool lost a door")
+	var window := Rect2(Vector2.ZERO, Vector2(913.0, 353.0))
+	assert_eq(pool.hit(Vector2(20.0, -45.0), window), "back",
+		"the pinned door moved with the scroll")
+	assert_eq(pool.hit(Vector2(20.0, 0.0), window), "row",
+		"the scrolling door left its layer")
+	assert_eq(pool.hit(Vector2(20.0, 200.0), window), "", "a blank spot answered a door")
+	pool.free()
+
+
+func test_the_door_pool_clips_and_hides_its_tail() -> void:
+	var pool := LeagueDoorPool.new()
+	add_child(pool)
+	var origin := Vector2(0.0, LeagueChrome.HEADER)
+	pool.settle(
+		[{"id": "a", "rect": Rect2(10.0, 70.0, 80.0, 24.0)},
+			{"id": "b", "rect": Rect2(10.0, 100.0, 80.0, 24.0)}],
+		[{"id": "pin", "rect": Rect2(10.0, 8.0, 60.0, 30.0)},
+			{"id": "miss", "rect": Rect2(10.0, 8.0, 60.0, 30.0),
+				"clip": Rect2(200.0, 200.0, 10.0, 10.0)},
+			{"id": "trim", "rect": Rect2(0.0, 0.0, 80.0, 40.0),
+				"clip": Rect2(10.0, 10.0, 40.0, 20.0)}],
+		origin)
+	assert_eq(pool.entries(origin).size(), 4, "clip miss or trim left the pool")
+	pool.settle([{"id": "a", "rect": Rect2(10.0, 70.0, 80.0, 24.0)}],
+		[{"id": "pin", "rect": Rect2(10.0, 8.0, 60.0, 30.0)}], origin)
+	assert_eq(pool.entries(origin).size(), 2, "the hidden tail still answered")
+	var window := Rect2(Vector2.ZERO, Vector2(913.0, 353.0))
+	assert_eq(pool.hit(Vector2(20.0, -45.0), window), "pin", "the kept pin was lost")
+	assert_eq(pool.hit(Vector2(40.0, 80.0), window), "a", "the kept row was lost")
+	assert_eq(pool.hit(Vector2(-5.0, 80.0), window), "", "a press outside the window answered")
+	pool.free()
+
+
+func test_the_body_builds_its_scroll_cue_in_the_tree() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := LeagueBody.new()
+	add_child(body)
+	body.set_sheet(items, vp, true, 0.0)
+	body.cue = true
+	assert_true(body.get_node_or_null("ScrollCue") is LeagueScrollCue,
+		"the body never built its scroll cue")
+	assert_true(body.can_scroll(), "the clipped wizard does not scroll")
+	assert_true(body.more_below(), "a clipped wizard drew no cue that it continues")
+	body.layout_cue()
+	var cue := body.get_node("ScrollCue") as LeagueScrollCue
+	assert_true(cue.visible, "the scroll cue stayed hidden while more sits below")
+	assert_gte(cue.get_child_count(), 6, "the cue never built its fade bands")
+	body.scroll_to(body.max_scroll())
+	body.layout_cue()
+	assert_false(cue.visible, "the cue outlived the last row")
 	body.free()
 
 

@@ -34,7 +34,7 @@ changed UI path fails the PR gate even when siblings map.
 ```bash
 xvfb-run -a --server-args="-screen 0 1920x1080x24" \
   godot --path . --resolution 1600x900 \
-    --script res://tools/ux_catalogue_shots.gd -- --screens=new-league
+    --script res://tools/shots/ux_catalogue_shots.gd -- --screens=new-league
 ```
 
 Tier-2 grades `--mode live`. PR grades affected live PNGs after hash verify.

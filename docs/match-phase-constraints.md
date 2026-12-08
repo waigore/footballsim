@@ -44,18 +44,17 @@ second half or extra time's second period.
 ## Checker
 
 ```bash
-python tools/check_match_phase_constraints.py --check --print-summary
-python tools/check_match_phase_constraints.py --plants --print-summary
-python tools/check_match_phase_constraints.py --oracle scripts/sim/match_engine/match_phase_constraints.gd
-python tools/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
+python tools/constraints/check_match_phase_constraints.py --check --print-summary
+python tools/constraints/check_match_phase_constraints.py --plants --print-summary
+python tools/constraints/check_match_phase_constraints.py --oracle scripts/sim/match_engine/match_phase_constraints.gd
+python tools/constraints/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
 ```
 
 Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the
 engine's commit points and enabled only in tests. Its `enabled` switch also arms
 the offside sub-state and `MatchKeeperChecks`, which audit the mark, whistle,
 claim, save, keeper hand offence and release. Tier B is
-`tests/test_match_phase_fuzz.gd`. Tier C is `tools/formal/match_phase/`.
-
+`tests/test_match_phase_constraints.gd`. Tier C is `tools/formal/match_phase/`.
 The domain cites `C-MATCH-09` for the send-off log and moves the substitution
 windows with `C-SUB-*`; it never restates them.
 

@@ -1,57 +1,34 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_test_german_relegation")
-var CACHE_DIR := TestScratch.dir("cache_test_german_relegation")
-const SEED := 5150
-const PRISTINE := "_pristine.sqlite"
-
+var scratch := TestPristineSeasons.new()
 var season: LeagueSeason = null
 var slug := ""
 var expected_tie: Dictionary = {}
+const SEED := 5150
 
 func before_all() -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("German Relegation", "generated", "fixture_days", SEED,
-		["BL", "BL2"])
+	scratch.open(LeagueSeason.create("German Relegation", "generated", "fixture_days", SEED,
+		["BL", "BL2"]), "test_german_relegation")
+	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the German season was not created")
 	slug = season.save.slug
 	_finish_open_season(season)
 	expected_tie = LeagueRelegation.build(season)
-	_snapshot_as(PRISTINE)
+	scratch.keep_stem(scratch.name, season.save.path)
 	season.close()
 	season = null
-	pair = LeagueSeason.create("German Pair", "real", "fixture_days", PAIR_SEED, ["BL", "BL2"])
+	var pair := LeagueSeason.create("German Pair", "real", "fixture_days", PAIR_SEED, ["BL", "BL2"])
 	assert_not_null(pair, "the German pair season was not created")
-	TestSeasonMint.snapshot(pair, SAVE_DIR, PAIR_PRISTINE)
+	scratch.keep_stem("pair", pair.save.path)
 	pair.close()
-	pair = null
 
 
 func after_all() -> void:
-	if pair != null:
-		pair.close()
-		pair = null
 	if season != null:
 		season.close()
 		season = null
-	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-
-func _clean() -> void:
-	if not DirAccess.dir_exists_absolute(SAVE_DIR):
-		return
-	for name in DirAccess.get_files_at(SAVE_DIR):
-		if name.ends_with(".sqlite"):
-			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
+	scratch.release()
 
 
 func _finish_open_season(built: LeagueSeason) -> void:
@@ -76,37 +53,14 @@ func _finish_open_season(built: LeagueSeason) -> void:
 		built.save.set_status("complete")
 
 
-func _snapshot_as(name: String) -> void:
-	if season == null or season.save == null:
-		return
-	season.save.ensure_open()
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(season.save.path)
-	var out := FileAccess.open(SAVE_DIR.path_join(name), FileAccess.WRITE)
-	if out != null and not bytes.is_empty():
-		out.store_buffer(bytes)
-		out.close()
-	season.save.ensure_open()
-
-
 func _restore(name: String) -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(name))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the %s German save was missing" % name)
-	out.store_buffer(bytes)
-	out.close()
-	season = LeagueSeason.open(slug)
+	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the %s German save did not reopen" % name)
 	return season
 
 
 func _fresh() -> LeagueSeason:
-	return _restore(PRISTINE)
+	return _restore("pristine")
 
 
 func _place(table: Array, club_id: String, scored: Dictionary, comp: String) -> int:
@@ -277,14 +231,11 @@ func test_the_tie_is_applied_only_once() -> void:
 	assert_eq(int(still["to_top"].size()), first_top.size(), "the movers changed on a re-apply")
 
 const PAIR_SEED := 4242
-const PAIR_PRISTINE := "german_pair_pristine.sqlite"
 
 var pair: LeagueSeason = null
 
 func _pair() -> LeagueSeason:
-	if pair != null and LeagueSeason.active == pair:
-		return pair
-	pair = TestSeasonMint.restore(SAVE_DIR, "German Pair Read", PAIR_PRISTINE)
+	pair = scratch.restore("pair")
 	assert_not_null(pair, "the German pair save was not restored")
 	return pair
 

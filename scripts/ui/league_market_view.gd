@@ -2,6 +2,8 @@ class_name LeagueMarketView
 extends RefCounted
 
 
+const TOP_BIDS := 3
+
 static func date(screen: Object) -> String:
 	if screen == null or screen.season == null or screen.season.save == null:
 		return ""
@@ -41,6 +43,7 @@ static func hub(screen: Object) -> Dictionary:
 		"free_agents": free_agents(8), "movers": movers(index, 6),
 		"wars": wars(index, 8), "recent_wars": recent_wars(index, day, 7),
 		"loans": on_loan(12), "touch": bool(screen.touch), "deal": "",
+		"menu": str(screen.state.market_menu), "loan_pick": str(screen.state.loan_pick),
 	}
 
 
@@ -53,6 +56,8 @@ static func on_loan(limit: int) -> Array:
 		item["player_name"] = player_name(str(row.get("player_id", "")))
 		item["parent_name"] = club_name(str(row.get("parent_club_id", "")))
 		item["loanee_name"] = club_name(str(row.get("loanee_club_id", "")))
+		item["loanee_country"] = EntityLabel.club_country(str(row.get("loanee_club_id", "")))
+		item["parent_country"] = EntityLabel.club_country(str(row.get("parent_club_id", "")))
 		item["can_recall"] = str(row.get("option_kind", "none")) != "obligation"
 		item["can_exercise"] = str(row.get("option_kind", "none")) == "option"
 		item["exercise_deal"] = str(row.get("deal_id", "")) if str(
@@ -71,6 +76,7 @@ static func wars(index: int, limit: int) -> Array:
 		var item: Dictionary = row
 		item["lead"] = int(row.get("lead", 0))
 		item["bidders"] = int(row.get("bidders", 0))
+		item["seller_country"] = EntityLabel.club_country(str(row.get("from_club_id", "")))
 		out.append(item)
 	return out
 
@@ -89,29 +95,66 @@ static func war(screen: Object) -> Dictionary:
 		return {"empty": true, "war_id": war_id, "touch": bool(screen.touch),
 			"date": date(screen)}
 	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id, true))
-	var ordered: Array = []
+	var rows: Array = []
+	var lead_fee := 1
+	var lead_score := 1.0
 	for bid in ranked:
-		ordered.append(bid)
+		lead_fee = maxi(lead_fee, int((bid as Dictionary).get("fee", 0)))
+		lead_score = maxf(lead_score, float((bid as Dictionary).get("seller_score", 0.0)))
+	for bid in ranked:
+		rows.append(bid_row(bid, 0, false, true, lead_fee, lead_score))
 	for bid in MarketWars.bids(war_id):
 		if str(bid.get("state", "")) == "active":
 			continue
-		ordered.append(bid)
-	var rows: Array = []
-	for bid in ordered:
-		var item: Dictionary = bid
-		item["buyer_name"] = club_name(str(bid.get("buyer_id", "")))
-		item["fee"] = int(bid.get("fee", 0))
-		item["score"] = float(bid.get("seller_score", 0.0))
-		rows.append(item)
+		rows.append(bid_row(bid, -1, false, false, lead_fee, lead_score))
+	rows.sort_custom(func(a, b) -> bool:
+		var live_a := bool((a as Dictionary).get("live", false))
+		if live_a != bool((b as Dictionary).get("live", false)):
+			return live_a
+		if int((a as Dictionary).get("fee", 0)) != int((b as Dictionary).get("fee", 0)):
+			return int((a as Dictionary).get("fee", 0)) > int((b as Dictionary).get("fee", 0))
+		return float((a as Dictionary).get("score", 0.0)) > float((b as Dictionary).get("score", 0.0)))
+	var live := 0
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		row["lead"] = bool(row.get("live", false)) and live == 0
+		if bool(row.get("live", false)):
+			live += 1
+	var seller := str(war.get("from_club_id", ""))
+	var player := str(war.get("player_id", ""))
 	return {
 		"empty": false, "war_id": war_id, "war": war, "date": date(screen),
 		"state": str(war.get("state", "")), "bids": rows,
+		"top": rows.slice(0, mini(rows.size(), TOP_BIDS)),
+		"rest": rows.slice(mini(rows.size(), TOP_BIDS)),
+		"total": live,
 		"timeline": MarketWars.events(war_id),
-		"player_name": player_name(str(war.get("player_id", ""))),
-		"seller_name": club_name(str(war.get("from_club_id", ""))),
+		"player_id": player, "player_name": player_name(player),
+		"seller_id": seller, "seller_name": club_name(seller),
+		"seller_country": EntityLabel.club_country(seller),
+		"ask": int(war.get("ask", 0)),
 		"closes_on": str(war.get("closes_on", "")), "opens_on": str(war.get("opens_on", "")),
 		"can_act": str(war.get("state", "")) == MarketWars.OPEN,
 		"touch": bool(screen.touch),
+		"pick": str(screen.state.war_pick),
+		"more": bool(screen.state.war_more),
+		"menu": str(screen.state.market_menu),
+	}
+
+
+static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
+		max_fee: int, max_score: float) -> Dictionary:
+	var buyer := str(bid.get("buyer_id", ""))
+	var fee := int(bid.get("fee", 0))
+	var score := float(bid.get("seller_score", 0.0))
+	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
+	var score_norm: float = clampf(score / maxf(max_score, 0.0001), 0.0, 1.0)
+	return {
+		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
+		"buyer_id": buyer, "buyer_name": club_name(buyer),
+		"buyer_country": EntityLabel.club_country(buyer),
+		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
+		"weight": fee_norm * 0.6 + score_norm * 0.4,
 	}
 
 
@@ -148,9 +191,11 @@ static func deal(screen: Object) -> Dictionary:
 	var permit := _permit_preview(deal)
 	if not permit.is_empty():
 		checks.append(permit)
+	var from_id := str(deal.get("from_club_id", ""))
+	var player_id := str(deal.get("player_id", ""))
 	var terms: Array = [
-		["PLAYER", player_name(str(deal.get("player_id", "")))],
-		["FROM", club_name(str(deal.get("from_club_id", "")))],
+		["PLAYER", player_name(player_id)],
+		["FROM", club_name(from_id)],
 		["TO", club_name(buyer)],
 		["FEE", MarketCurrency.format(int(deal.get("fee", 0)))],
 		["WAGE", MarketWages.weekly(int(deal.get("wage", 0)))],
@@ -165,6 +210,10 @@ static func deal(screen: Object) -> Dictionary:
 		"reason": str(deal.get("reason", "")), "terms": terms, "checks": checks,
 		"timeline": MarketDealRecords.events(deal_id), "window": window,
 		"free_agent": free, "touch": bool(screen.touch),
+		"player_id": player_id, "from_id": from_id, "to_id": buyer,
+		"from_country": EntityLabel.club_country(from_id),
+		"to_country": EntityLabel.club_country(buyer),
+		"menu": str(screen.state.market_menu),
 		"can_act": str(deal.get("state", "")) != MarketDealRecords.SIGNED
 			and (bool(window.get("open", false)) or free),
 	}
@@ -221,7 +270,12 @@ static func free_agents(limit: int) -> Array:
 
 
 static func movers(index: int, limit: int) -> Array:
-	return MarketDealRecords.signed_movers(index, limit)
+	var out: Array = []
+	for row in MarketDealRecords.signed_movers(index, limit):
+		var item: Dictionary = row
+		item["to_country"] = EntityLabel.club_country(str(row.get("to_club_id", "")))
+		out.append(item)
+	return out
 
 
 static func player_name(player_id: String) -> String:

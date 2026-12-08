@@ -2,76 +2,121 @@ class_name LeagueView
 extends RefCounted
 
 
+const MODES := {
+	LeagueScreen.MODE_HUB: {"sheet": "hub", "layout": "hub_layout", "layer": "",
+		"chrome": "draw_hub_chrome", "layer_fn": "", "reading": "hub", "primary": true},
+	LeagueScreen.MODE_WIZARD: {"sheet": "start", "layout": "wizard_layout", "layer": "",
+		"chrome": "draw_wizard_chrome", "layer_fn": "start_layer", "reading": "",
+		"primary": true},
+	LeagueScreen.MODE_LOAD: {"sheet": "load", "layout": "load_layout", "layer": "",
+		"chrome": "draw_load_chrome", "layer_fn": "start_layer", "reading": "",
+		"primary": false},
+	LeagueScreen.MODE_TABLE: {"sheet": "book", "layout": "table_layout", "layer": "",
+		"chrome": "draw_table_chrome", "layer_fn": "table_layer", "reading": "table",
+		"primary": true},
+	LeagueScreen.MODE_CALENDAR: {"sheet": "book", "layout": "calendar_layout", "layer": "",
+		"chrome": "draw_calendar_chrome", "layer_fn": "calendar_layer", "reading": "calendar",
+		"primary": true},
+	LeagueScreen.MODE_REPORT: {"sheet": "book", "layout": "report_layout", "layer": "",
+		"chrome": "draw_report_chrome", "layer_fn": "report_layer", "reading": "hub",
+		"primary": true},
+	LeagueScreen.MODE_PODIUM: {"sheet": "book", "layout": "podium_layout", "layer": "",
+		"chrome": "draw_podium_chrome", "layer_fn": "podium_layer", "reading": "stats",
+		"primary": false},
+	LeagueScreen.MODE_SYSTEM: {"sheet": "system", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "system_layer", "reading": "system",
+		"primary": false},
+	LeagueScreen.MODE_STATS: {"sheet": "stats", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "stats", "primary": false},
+	LeagueScreen.MODE_INTEREST: {"sheet": "interest", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "interest", "primary": false},
+	LeagueScreen.MODE_EUROPE: {"sheet": "europe", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "europe_layer", "reading": "europe",
+		"primary": false},
+	LeagueScreen.MODE_EUROPE_STAGE: {"sheet": "europe_stage", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "stage_layer", "reading": "europe",
+		"primary": false},
+	LeagueScreen.MODE_EUROPE_DRAW: {"sheet": "europe_draw", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "draw_layer", "reading": "europe",
+		"primary": false},
+	LeagueScreen.MODE_CONMEBOL: {"sheet": "conmebol", "layout": "hub_layout", "layer": "",
+		"chrome": "draw_hub_chrome", "layer_fn": "conmebol_layer", "reading": "conmebol",
+		"primary": false},
+	LeagueScreen.MODE_CONMEBOL_STAGE: {"sheet": "conmebol", "layout": "stage_layout",
+		"layer": "", "chrome": "draw_stage_chrome", "layer_fn": "conmebol_layer",
+		"reading": "conmebol", "primary": false},
+	LeagueScreen.MODE_CUPS: {"sheet": "cups", "layout": "cups_layout", "layer": "",
+		"chrome": "draw_cups_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+	LeagueScreen.MODE_CUP: {"sheet": "cup", "layout": "cup_layout", "layer": "",
+		"chrome": "draw_cup_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+	LeagueScreen.MODE_BRACKET: {"sheet": "bracket", "layout": "bracket_layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+	LeagueScreen.MODE_CUP_DRAW: {"sheet": "draw", "layout": "draw_layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "cups",
+		"primary": false},
+	LeagueScreen.MODE_TRANSFERS: {"sheet": "transfers", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
+		"primary": false},
+	LeagueScreen.MODE_DEAL: {"sheet": "deal", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
+		"primary": false},
+	LeagueScreen.MODE_WAR: {"sheet": "war", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
+		"primary": false},
+	LeagueScreen.MODE_NEWS: {"sheet": "news", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
+		"primary": false},
+	LeagueScreen.MODE_JOBS: {"sheet": "jobs", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
+		"primary": false},
+	LeagueScreen.MODE_JOB: {"sheet": "job", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
+		"primary": false},
+	LeagueScreen.MODE_JOB_PICK: {"sheet": "job_pick", "layout": "layout", "layer": "",
+		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
+		"primary": false},
+}
+
+
+static func _row(mode: String) -> Dictionary:
+	return MODES.get(mode, {})
+
+
 static func pose_names() -> Dictionary:
-	return {
-		LeagueScreen.MODE_HUB: "fixtures", LeagueScreen.MODE_TABLE: "table",
-		LeagueScreen.MODE_CALENDAR: "calendar", LeagueScreen.MODE_INTEREST: "interest",
-		LeagueScreen.MODE_STATS: "stats", LeagueScreen.MODE_SYSTEM: "system",
-		LeagueScreen.MODE_REPORT: "fixtures", LeagueScreen.MODE_PODIUM: "stats",
-		LeagueScreen.MODE_EUROPE: "europe", LeagueScreen.MODE_EUROPE_STAGE: "europe",
-		LeagueScreen.MODE_EUROPE_DRAW: "europe",
-		LeagueScreen.MODE_CONMEBOL: "conmebol", LeagueScreen.MODE_CONMEBOL_STAGE: "conmebol",
-		LeagueScreen.MODE_CUPS: "cups", LeagueScreen.MODE_CUP: "cups",
-		LeagueScreen.MODE_BRACKET: "cups", LeagueScreen.MODE_CUP_DRAW: "cups",
-		LeagueScreen.MODE_TRANSFERS: "transfers", LeagueScreen.MODE_DEAL: "transfers",
-		LeagueScreen.MODE_WAR: "transfers", LeagueScreen.MODE_NEWS: "transfers",
-		LeagueScreen.MODE_JOBS: "jobs", LeagueScreen.MODE_JOB: "jobs",
-		LeagueScreen.MODE_JOB_PICK: "jobs",
-	}
+	var out := {}
+	for mode in MODES:
+		var reading := str((MODES[mode] as Dictionary)["reading"])
+		if reading != "":
+			out[mode] = reading
+	return out
 
 
 static func sheets() -> Dictionary:
-	return {
-		LeagueScreen.MODE_HUB: ["hub", "hub_layout", "", "draw_hub_chrome"],
-		LeagueScreen.MODE_WIZARD: ["start", "wizard_layout", "", "draw_wizard_chrome",
-			"start_layer"],
-		LeagueScreen.MODE_LOAD: ["load", "load_layout", "", "draw_load_chrome",
-			"start_layer"],
-		LeagueScreen.MODE_TABLE: ["book", "table_layout", "", "draw_table_chrome", "table_layer"],
-		LeagueScreen.MODE_CALENDAR: ["book", "calendar_layout", "",
-			"draw_calendar_chrome", "calendar_layer"],
-		LeagueScreen.MODE_REPORT: ["book", "report_layout", "", "draw_report_chrome",
-			"report_layer"],
-		LeagueScreen.MODE_PODIUM: ["book", "podium_layout", "", "draw_podium_chrome",
-			"podium_layer"],
-		LeagueScreen.MODE_SYSTEM: ["system", "layout", "", "draw_chrome", "system_layer"],
-		LeagueScreen.MODE_STATS: ["stats", "layout", "", "draw_chrome"],
-		LeagueScreen.MODE_INTEREST: ["interest", "layout", "", "draw_chrome"],
-		LeagueScreen.MODE_EUROPE: ["europe", "layout", "", "draw_chrome", "europe_layer"],
-		LeagueScreen.MODE_EUROPE_STAGE: ["europe_stage", "layout", "", "draw_chrome",
-			"stage_layer"],
-		LeagueScreen.MODE_EUROPE_DRAW: ["europe_draw", "layout", "", "draw_chrome",
-			"draw_layer"],
-		LeagueScreen.MODE_CONMEBOL: ["conmebol", "hub_layout", "", "draw_hub_chrome",
-			"conmebol_layer"],
-		LeagueScreen.MODE_CONMEBOL_STAGE: ["conmebol", "stage_layout", "", "draw_stage_chrome",
-			"conmebol_layer"],
-		LeagueScreen.MODE_CUPS: ["cups", "cups_layout", "", "draw_cups_chrome"],
-		LeagueScreen.MODE_CUP: ["cup", "cup_layout", "", "draw_cup_chrome"],
-		LeagueScreen.MODE_BRACKET: ["bracket", "bracket_layout", "", "draw_chrome"],
-		LeagueScreen.MODE_CUP_DRAW: ["draw", "draw_layout", "", "draw_chrome",
-			"body_board"],
-		LeagueScreen.MODE_TRANSFERS: ["transfers", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_DEAL: ["deal", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_WAR: ["war", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_NEWS: ["news", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_JOBS: ["jobs", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_JOB: ["job", "layout", "", "draw_chrome", "body_board"],
-		LeagueScreen.MODE_JOB_PICK: ["job_pick", "layout", "", "draw_chrome", "body_board"],
-	}
+	var out := {}
+	for mode in MODES:
+		out[mode] = pose(str(mode))
+	return out
 
 
 static func pose(mode: String) -> Array:
-	return sheets().get(mode, [])
+	var row := _row(mode)
+	if row.is_empty():
+		return []
+	var out: Array = [str(row["sheet"]), str(row["layout"]), str(row["layer"]),
+		str(row["chrome"])]
+	var layer_fn := str(row["layer_fn"])
+	if layer_fn != "":
+		out.append(layer_fn)
+	return out
 
 
 static func header_primary(mode: String) -> bool:
-	return mode == LeagueScreen.MODE_HUB or mode == LeagueScreen.MODE_REPORT \
-		or mode == LeagueScreen.MODE_TABLE or mode == LeagueScreen.MODE_CALENDAR
+	return bool(_row(mode).get("primary", false))
 
 
 static func panel_reading(mode: String) -> String:
-	return str(pose_names().get(mode, ""))
+	return str(_row(mode).get("reading", ""))
+
 
 static func build(screen) -> Dictionary:
 	var mode: String = str(screen.mode)

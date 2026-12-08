@@ -5,16 +5,11 @@ extends RefCounted
 var club_id := ""
 var season := -1
 
-var _sheet: ConfirmSheet = null
-var _screen = null
-var _vp := Vector2.ZERO
+var _flow := ConfirmFlow.new()
 
 
 func bind(sheet: ConfirmSheet, host: Control) -> void:
-	_sheet = sheet
-	_screen = host
-	_sheet.confirmed.connect(_answer)
-	_sheet.cancelled.connect(_cancel)
+	_flow.bind(sheet, host, _answer, _cancel)
 
 
 func is_open() -> bool:
@@ -26,26 +21,18 @@ func ask(club: String, next_season: int) -> void:
 		return
 	club_id = club
 	season = next_season
-	_show()
+	_flow.paint("CLEAR PENDING DEDUCTION?", "This voids the booked points. Embargo stays "
+		+ "until the books pass.", "CLEAR")
 
 
 func clear() -> void:
 	club_id = ""
 	season = -1
-	_vp = Vector2.ZERO
-	if _sheet != null:
-		_sheet.close()
+	_flow.close()
 
 
 func hit(p: Vector2) -> String:
-	if _sheet == null:
-		return ""
-	match _sheet.button_at(p):
-		"confirm":
-			return "ffp_clear_yes"
-		"cancel":
-			return "ffp_clear_no"
-	return ""
+	return _flow.hit(p, "ffp_clear_yes", "ffp_clear_no")
 
 
 func answer(screen: Control) -> void:
@@ -67,26 +54,13 @@ func cancel(screen: Control) -> void:
 
 
 func sync() -> void:
-	if not is_open() or _sheet == null or _screen == null:
-		return
-	var vp: Vector2 = _screen.design_vp()
-	if vp == _vp:
-		return
-	_show()
-
-
-func _show() -> void:
-	if _sheet == null or _screen == null:
-		return
-	_vp = _screen.design_vp()
-	_sheet.open("CLEAR PENDING DEDUCTION?", "This voids the booked points. Embargo stays "
-		+ "until the books pass.", "CLEAR", "CANCEL", _vp, _screen.touch)
-	_sheet.move_to_front()
+	_flow.resync(is_open(), "CLEAR PENDING DEDUCTION?", "This voids the booked points. Embargo stays "
+		+ "until the books pass.", "CLEAR")
 
 
 func _answer() -> void:
-	answer(_screen)
+	answer(_flow.host())
 
 
 func _cancel() -> void:
-	cancel(_screen)
+	cancel(_flow.host())

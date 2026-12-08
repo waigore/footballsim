@@ -142,14 +142,14 @@ func test_a_cup_briefing_reads_its_own_chosen_shape_not_the_league_row() -> void
 	var competition_id := str(leg.get("competition_id", ""))
 	var stage := str(leg.get("stage", ""))
 	var league_shape := str(TeamData.get_team(home).get("formation", ""))
-	var choice := StrongestXI.choose(TeamData.get_team(home), competition_id, stage)
+	var choice := LineupSelection.choose(TeamData.get_team(home), competition_id, stage)
 	if str(choice["chosen"]) != league_shape:
 		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [league_shape, home])
 		PLRepository.shared().invalidate()
 		var pre := PreMatchModel.build(home, away, leg, cup_season)
 		assert_eq(str(pre["home_formation"]), str(choice["chosen"]),
 			"the cup briefing read the league row instead of its own chosen shape")
-	assert_true(StrongestXI.apply(home, competition_id, stage), "the cup XI was not applied")
+	assert_true(LineupSelection.apply(home, competition_id, stage), "the cup XI was not applied")
 	PLRepository.shared().invalidate()
 	var view := PreMatchModel.build(home, away, leg, cup_season)
 	assert_eq(str(view["home_formation"]),

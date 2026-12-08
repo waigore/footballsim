@@ -1,68 +1,30 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_test_dutch_pyramid")
-var CACHE_DIR := TestScratch.dir("cache_test_dutch_pyramid")
+var scratch := TestPristineSeasons.new()
+var season: LeagueSeason = null
+var expected_bracket: Dictionary = {}
 const SEED := 9310
 const DUTCH := ["ER", "ED"]
-const PRISTINE := "_pristine.sqlite"
-
-var season: LeagueSeason = null
-var slug := ""
-var expected_bracket: Dictionary = {}
 
 
 func before_all() -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = _finished("Dutch Pair", SEED, DUTCH)
+	scratch.open(null, "test_dutch_pyramid")
+	scratch.mint(_finished("Dutch Pair", SEED, DUTCH), "test_dutch_pyramid")
+	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the Dutch pair season was not created")
-	slug = season.save.slug
 	expected_bracket = LeaguePlayoffs.build(season, "ED")
-	_snapshot_as(PRISTINE)
 
 
 func after_all() -> void:
 	if season != null:
 		season.close()
 		season = null
-	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-
-
-func _clean() -> void:
-	if not DirAccess.dir_exists_absolute(SAVE_DIR):
-		return
-	for name in DirAccess.get_files_at(SAVE_DIR):
-		if name.ends_with(".sqlite"):
-			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
-
-
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
-	if built == null:
-		return null
-	TestSeasonMint.mark_finished(built)
-	return built
-
-
-func _snapshot_as(name: String) -> void:
-	if season == null or season.save == null:
-		return
-	TestSeasonMint.snapshot(season, SAVE_DIR, name)
+	scratch.release()
 
 
 func _fresh() -> LeagueSeason:
-	if season != null:
-		season.close()
-	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
+	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the Dutch pair did not reopen")
 	return season
 
@@ -359,6 +321,14 @@ func test_a_lone_tier_plays_no_dutch_tie() -> void:
 	current.close()
 
 
+func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	if built == null:
+		return null
+	TestSeasonMint.mark_finished(built)
+	return built
+
+
 func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 	_fresh().close()
 	var built := LeagueSeason.create("Dutch Cups", "generated", "fixture_days", SEED,
@@ -375,7 +345,7 @@ func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 		"the European play-off never settled")
 	assert_true((summary.get("pyramid", {}) as Dictionary).has("links"),
 		"the Dutch swap never settled")
-	var winners := SeasonRollover._cup_winners()
+	var winners := SeasonRolloverRun.cup_winners()
 	assert_true(winners.has("_europe_playoff_winner"),
 		"the rollover did not read the European play-off winner")
 	built.close()

@@ -300,7 +300,7 @@ func test_the_season_events_route_extra_time_to_the_right_side() -> void:
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var events := LeagueSeasonSim._events(fx, Vector2i(3, 1), 4242,
-		StrongestXI.pick(TeamData.get_team(home)), StrongestXI.pick(TeamData.get_team(away)),
+		LineupSelection.pick(TeamData.get_team(home)), LineupSelection.pick(TeamData.get_team(away)),
 		Vector2i(2, 0))
 	var home_goals := 0
 	var home_beyond := 0
@@ -702,12 +702,12 @@ func test_a_lawful_own_goal_tag_is_green_and_adds_a_goal() -> void:
 	var away := str(fx["away_club_id"])
 	var events: Array = []
 	events.append_array(MatchEvents.side(11, "og-count", home,
-		StrongestXI.pick(TeamData.get_team(home)), 3))
+		LineupSelection.pick(TeamData.get_team(home)), 3))
 	events.append_array(MatchEvents.side(23, "og-count", away,
-		StrongestXI.pick(TeamData.get_team(away)), 2))
+		LineupSelection.pick(TeamData.get_team(away)), 2))
 	var tagged := MatchEvents.promote_own_goals(events, 5, "og-count", home, away,
-		StrongestXI.pick(TeamData.get_team(home)),
-		StrongestXI.pick(TeamData.get_team(away)))
+		LineupSelection.pick(TeamData.get_team(home)),
+		LineupSelection.pick(TeamData.get_team(away)))
 	assert_eq(MatchEvents.scored(tagged, home) + MatchEvents.scored(tagged, away), 5,
 		"an own-goal tag moved the goal count")
 
@@ -861,7 +861,7 @@ func test_a_watched_own_goal_survives_the_store() -> void:
 		"a persisted watched own goal reported %s" % JSON.stringify(report.get("breaches")))
 
 func _xi() -> Array:
-	return StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
+	return LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
 
 
 func test_penalty_goals_carry_no_assist_and_never_share_a_scorer() -> void:
@@ -1026,7 +1026,7 @@ func test_the_auto_clips_always_number_the_saved_score() -> void:
 		events.append_array(MatchEvents.side(seed + 11, "fuzz-CLIP", "ENG-MCI1", _xi(),
 			home_goals))
 		events.append_array(MatchEvents.side(seed + 23, "fuzz-CLIP", away,
-			StrongestXI.pick(TeamData.get_team(away)), away_goals))
+			LineupSelection.pick(TeamData.get_team(away)), away_goals))
 		var clips := _build_clips("fuzz-CLIP", events, "ENG-MCI1")
 		var goal_events := 0
 		for e in events:
@@ -1058,7 +1058,7 @@ func test_a_short_clip_list_is_caught_at_every_seed() -> void:
 		var events: Array = []
 		events.append_array(MatchEvents.side(seed + 11, "fuzz-SHORT", "ENG-MCI1", _xi(), 3))
 		events.append_array(MatchEvents.side(seed + 23, "fuzz-SHORT", away,
-			StrongestXI.pick(TeamData.get_team(away)), 2))
+			LineupSelection.pick(TeamData.get_team(away)), 2))
 		var clips := _build_clips("fuzz-SHORT", events, "ENG-MCI1")
 		clips.pop_back()
 		var breaches := MatchReportClips.evaluate(events, clips, "ENG-MCI1", away, 3, 2)
@@ -1128,8 +1128,8 @@ func test_a_tie_leg_draws_its_goals_and_extra_time_like_any_auto_fixture() -> vo
 func _own_goal_pair() -> Dictionary:
 	return {
 		"home": "ENG-MCI1", "away": "ENG-BUR1",
-		"hxi": StrongestXI.pick(TeamData.get_team("ENG-MCI1")),
-		"axi": StrongestXI.pick(TeamData.get_team("ENG-BUR1")),
+		"hxi": LineupSelection.pick(TeamData.get_team("ENG-MCI1")),
+		"axi": LineupSelection.pick(TeamData.get_team("ENG-BUR1")),
 	}
 
 

@@ -1,8 +1,7 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_availability_670")
-var CACHE_DIR := TestScratch.dir("cache_availability_670")
+var scratch := TestPristineSeasons.new()
 const PLANT_PATH := "res://data/availability_plants.json"
 const SEED := 6670
 const COMP := "PL"
@@ -17,15 +16,11 @@ var keeping := ""
 
 func before_all() -> void:
 	AvailabilityConstraints.assert_on_breach = false
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	scratch.open(null, "test_availability_constraints")
 	var built := LeagueSeason.create("_availability_pristine", "generated", "fixture_days", SEED,
 		COMPETITIONS, false)
+	scratch.mint(built, "test_availability_constraints")
 	assert_not_null(built, "the availability pristine season was not created")
-	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	pristine_ready = true
 
@@ -36,23 +31,18 @@ func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
-	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	scratch.release()
 
 
 func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
+	scratch.clean()
 
 
 func _fresh(name: String) -> LeagueSeason:
 	if name == keeping and LeagueSeason.active != null:
 		return LeagueSeason.active
 	assert_true(pristine_ready, "the availability pristine season was never snapped")
-	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	var season := scratch.restore(scratch.name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season

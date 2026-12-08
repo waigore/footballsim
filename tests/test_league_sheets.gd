@@ -248,6 +248,20 @@ func test_a_nation_that_is_off_disables_its_cups_and_remembers_the_choice() -> v
 		"the remembered nation left the floor map")
 
 
+func test_a_dense_nation_row_holds_the_cups_reason() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var need := TickButton.caption_height()
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1600, 900), _wizard_view())
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var spain := _body_item(items, "wcups:Spain")
+	assert_false(spain.is_empty(), "the cups tick left the form")
+	var rect: Rect2 = spain["rect"]
+	assert_gte(rect.size.y, need, "a dense cups row is shorter than the two lines it paints")
+	assert_gt(rect.size.y, LeagueStartSheet.TOGGLE_H,
+		"a dense cups row kept the single-line pitch")
+
+
 func test_uefa_is_europe_s_control_and_dies_with_europe() -> void:
 	var screen := FakeWizard.new()
 	screen.state.open_wizard(true)
@@ -1174,6 +1188,33 @@ func test_a_wide_roundup_splits_into_two_columns_filled_left_to_right() -> void:
 		"the right column runs off the sheet")
 
 
+func test_a_roundup_over_several_days_heads_each_day_and_names_the_span() -> void:
+	var reports: Array = []
+	for pair in [["a", "2026-08-15"], ["b", "2026-08-16"]]:
+		var fx := _fixture(1)
+		fx["id"] = "span-" + str(pair[0])
+		fx["competition_id"] = "PL"
+		fx["kickoff"] = str(pair[1])
+		fx["matchday"] = 2
+		fx["status"] = "played"
+		reports.append({"fixture": fx, "events": []})
+	var items: Array = LeagueReportSheet.new().layout(Vector2(1600.0, 900.0),
+		{"roundup": reports, "day": "2026-08-15", "day_end": "2026-08-16"})
+	var days: Array = []
+	for item in items:
+		if str(item.get("kind", "")) == "league_head":
+			days.append(str(item.get("day", "")))
+	assert_eq(days.size(), 2, "a two-day roundup drew %d heads" % days.size())
+	assert_eq(days[0], "2026-08-15", "the first head named another day")
+	assert_eq(days[1], "2026-08-16", "the second head did not start the next day")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-16"), "15–16 AUG 2026",
+		"the RESULTS header did not name the span")
+	assert_eq(LeagueReportView.day_caption("2026-08-15", "2026-08-15"), "15/AUG/2026",
+		"a one-day roundup lost its day caption")
+	assert_eq(LeagueReportView.day_caption("2026-08-30", "2026-09-02"),
+		"30/AUG/2026 – 2/SEP/2026", "a cross-month span lost its two dates")
+
+
 func test_a_narrow_roundup_keeps_one_column_of_results() -> void:
 	var reports: Array = []
 	for i in range(3):
@@ -1750,55 +1791,40 @@ func test_the_calendar_body_is_a_control_tree_not_a_paint_band() -> void:
 	layer.queue_free()
 
 
-func test_the_pinned_bar_paints_its_own_ground_under_the_door() -> void:
+func test_the_wizard_paints_create_season_in_the_header_without_a_bar() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
 			"touch": true})
 	var door: Dictionary = _body_item(items, "create")
-	assert_true(bool(door.get("pinned", false)), "the short wizard did not pin CREATE SEASON")
-	assert_gt(float(door.get("bar", 0.0)), 0.0, "the pinned door carries no bar to paint")
+	assert_true(bool(door.get("pinned", false)), "the wizard left CREATE SEASON to scroll away")
+	assert_false(door.has("bar"), "the header door still asks for a bottom bar")
 	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, vp, true, 0.0)
 	var strip := PinnedStrip.new()
 	strip.size = vp
 	add_child(strip)
 	strip.settle(body.pinned, vp)
 	await get_tree().process_frame
-	assert_true(strip._ground.visible, "the pinned layer drew no ground under the door")
-	assert_almost_eq(strip._ground.position.y, vp.y - LeagueStartSheet.bar_of(items), 0.5,
-		"the pinned ground left the bar it belongs to")
-
-	var plain := door.duplicate()
-	plain.erase("bar")
-	var probe := PinnedStrip.new()
-	probe.size = vp
-	add_child(probe)
-	probe.settle([plain], vp)
-	await get_tree().process_frame
-	assert_false(probe._ground.visible, "a pinned door with no bar drew a ground")
-	var shown := 0
-	for node in probe._doors:
-		if (node as Control).visible:
-			shown += 1
-	assert_gte(shown, 1, "a pinned door with no bar did not draw")
-	var door_panel := _visible_door(probe)
-	if door_panel != null:
-		var text := door_panel.get_node("Text") as Label
+	assert_false(strip._ground.visible, "a pinned door with no bar drew a ground")
+	var labelled := 0
+	for node in strip._doors:
+		var panel := node as Panel
+		if not panel.visible:
+			continue
+		var text := panel.get_node("Text") as Label
+		labelled += 1
+		if text.text != "CREATE SEASON":
+			continue
 		var ink_w: float = UiTheme.bold().get_string_size(text.text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, text.get_theme_font_size("font_size")).x
 		assert_gte(text.position.x, -1.0, "a pinned door's label started left of its box")
-		assert_lte(text.position.x + ink_w, door_panel.size.x + 1.0,
+		assert_lte(text.position.x + ink_w, panel.size.x + 1.0,
 			"a pinned door's label ran off its box")
+	assert_gte(labelled, 2, "the header lost its pinned doors at %s" % vp)
 	strip.queue_free()
-	probe.queue_free()
+	body.free()
 
-
-static func _visible_door(strip: PinnedStrip) -> Panel:
-	for node in strip._doors:
-		if (node as Control).visible:
-			return node as Panel
-	return null
 
 
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:
@@ -2050,44 +2076,46 @@ func test_a_phone_new_league_lays_its_controls_for_a_finger() -> void:
 		"the cups tick left the floor select")
 
 
-func test_a_short_new_league_pins_create_above_the_scroll() -> void:
+func test_create_season_holds_the_header_corner_on_every_sheet() -> void:
 	var sheet := LeagueStartSheet.new()
-	var view := {"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}
-	for vp in [Vector2(913, 411), Vector2(640, 360)]:
-		var items: Array = sheet.wizard_layout(vp, view)
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(640, 360)]:
+		var touch: bool = vp.y < 500.0
+		var items: Array = sheet.wizard_layout(vp,
+			{"name": "S", "competitions": ["PL"], "calendar_mode": "generated", "touch": touch})
 		var create: Dictionary = _body_item(items, "create")
-		assert_false(create.is_empty(), "the wizard lost its CREATE SEASON door at %s" % vp)
+		assert_false(create.is_empty(), "the wizard lost CREATE SEASON at %s" % vp)
 		assert_true(bool(create.get("pinned", false)),
-			"CREATE SEASON was left below the fold at %s" % vp)
+			"CREATE SEASON was left to scroll away at %s" % vp)
 		var rect: Rect2 = create["rect"]
-		assert_lte(rect.end.y, vp.y + 0.01, "CREATE SEASON runs off the sheet at %s" % vp)
-		assert_gte(rect.position.y, vp.y - LeagueStartSheet.bar_h(true),
-			"CREATE SEASON left the bar it is pinned to at %s" % vp)
-		var inset: float = LeagueStartSheet.inset_of(items)
-		assert_gt(inset, 0.0, "the wizard reserved no bar for its own door at %s" % vp)
+		assert_eq(rect, LeagueExtra.primary_rect(vp, LeagueStartSheet.CREATE_W, touch),
+			"CREATE SEASON left the league's top-right door at %s" % vp)
+		assert_lte(rect.end.y, LeagueChrome.HEADER,
+			"CREATE SEASON sits inside the scrolling window at %s" % vp)
+		assert_almost_eq(rect.end.x, vp.x - 24.0, 0.01,
+			"CREATE SEASON does not end on the sheet's right margin at %s" % vp)
+		var band := LeagueExtra.header_band(vp, UiTheme.bold(), "NEW LEAGUE", "",
+			LeagueExtra.primary_right(vp, LeagueStartSheet.CREATE_W, touch), true, touch, false)
+		assert_eq(str(band["title"]), "NEW LEAGUE",
+			"the header lost its title to the door at %s" % vp)
+		assert_lte((band["title_rect"] as Rect2).end.x, rect.position.x - 10.0,
+			"the header title runs under CREATE SEASON at %s" % vp)
 		var body := _body(vp)
-		body.set_sheet(items, vp, true, inset)
-		assert_lte(body.position.y + body.size.y, rect.position.y + 0.01,
-			"the scrolling list runs under CREATE SEASON at %s" % vp)
-		assert_true(body.can_scroll(), "the wizard's rows are not scrollable at %s" % vp)
-
-
-func test_a_tall_new_league_leaves_create_in_the_flow() -> void:
-	var sheet := LeagueStartSheet.new()
-	var vp := Vector2(1600, 900)
-	var items: Array = sheet.wizard_layout(vp, {"name": "S", "competitions": ["PL"],
-		"calendar_mode": "generated"})
-	var create: Dictionary = _body_item(items, "create")
-	assert_false(bool(create.get("pinned", false)),
-		"a desktop sheet pinned CREATE SEASON although it fits in the flow")
-	assert_eq(LeagueStartSheet.bar_of(items), 0.0, "a desktop sheet reserved a bar it does not draw")
+		body.set_sheet(items, vp, true, 0.0)
+		assert_eq(body.bottom_bar, 0.0, "the wizard reserved a bottom bar at %s" % vp)
+		assert_lte(body.position.y + body.size.y, vp.y + 0.01,
+			"the wizard's window runs off the sheet at %s" % vp)
+		if vp.y < 600.0:
+			assert_true(body.can_scroll(), "the clipped wizard does not scroll at %s" % vp)
+		assert_eq(body.hit(rect.get_center()), "create",
+			"a press on the header door reached nothing at %s" % vp)
+		body.free()
 
 
 func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	var body := _body(Vector2(913, 411))
 	var items: Array = LeagueStartSheet.new().wizard_layout(Vector2(913, 411),
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"})
-	body.set_sheet(items, Vector2(913, 411), true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, Vector2(913, 411), true, 0.0)
 	body.cue = true
 	assert_true(body.can_scroll(), "the wizard does not overflow a 411-unit sheet")
 	assert_true(body.more_below(), "a clipped wizard drew no cue that it continues")
@@ -2107,13 +2135,12 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 		var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 			{"name": "S", "calendar_mode": "generated",
 				"touch": touch})
-		var inset: float = LeagueStartSheet.inset_of(items)
 		var door: Rect2 = _item_rect(items, "create")
 		var body := _body(vp)
-		body.set_sheet(items, vp, true, inset)
+		body.set_sheet(items, vp, true, 0.0)
 		var window := Rect2(body.position, body.size)
-		var pinned := LeagueStartSheet.bar_of(items) > 0.0
-		assert_eq(pinned, inset > 0.0, "the wizard's bar and inset disagree at %s" % vp)
+		assert_false(window.intersects(door),
+			"the scrolling window opens on the header door at %s" % vp)
 		for item in items:
 			var id := str(item["id"])
 			if id == "" or id == "create" or id == "back":
@@ -2123,16 +2150,6 @@ func test_no_wizard_row_hides_under_the_create_bar() -> void:
 				continue
 			assert_false(rect.intersection(window).intersects(door),
 				"the visible part of %s runs under CREATE SEASON at %s" % [id, vp])
-			if bool(item.get("pinned", false)):
-				assert_gte(rect.position.y, window.end.y - 0.01,
-					"%s is pinned but clipped away at %s" % [id, vp])
-				assert_lte(rect.end.y, vp.y + 0.01, "%s is pinned off the sheet at %s" % [id, vp])
-				assert_eq(body.hit(rect.get_center()), id,
-					"a press on pinned %s answers another door at %s" % [id, vp])
-				continue
-			assert_true(not rect.intersects(window) or window.encloses(rect)
-				or LeagueStartSheet.bar_of(items) <= LeagueStartSheet.bar_h(touch),
-				"%s is cut by the scrolling window at %s" % [id, vp])
 			body.scroll_to(clampf(rect.get_center().y - window.get_center().y,
 				0.0, body.max_scroll()))
 			var at := Vector2(rect.get_center().x, rect.get_center().y - body.scroll)
@@ -2145,7 +2162,7 @@ func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
 	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"})
 	var body := _body(vp)
-	body.set_sheet(items, vp, true, LeagueStartSheet.inset_of(items))
+	body.set_sheet(items, vp, true, 0.0)
 	var pressed: String = body.hit(_item_rect(items, "mode:real").get_center())
 	assert_eq(pressed, "mode:real", "a press on REAL FIXTURES answered CREATE SEASON")
 	var screen := FakeWizard.new()
@@ -2173,7 +2190,7 @@ func test_the_board_sheets_share_one_back_door_and_meta() -> void:
 		[LeagueJobsSheet.new(), "JOBS"],
 		[LeagueNewsSheet.new(), "MARKET NEWS"],
 		[LeagueTransferSheet.new(), "TRANSFERS"],
-		[LeagueWarSheet.new(), "WAR"],
+		[LeagueWarSheet.new(), "TRANSFER NEGOTIATIONS"],
 	]
 	for pair in titles:
 		var sheet: LeagueBoardSheet = pair[0]

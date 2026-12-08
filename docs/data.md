@@ -35,14 +35,14 @@ gave way to real `LL2`/`LL3`/`LL4` clubs in round 1.
 ## Tool
 
 ```bash
-python tools/pl_snapshot.py seed --competition LL --season 2026
-python tools/pl_snapshot.py fetch --source espn --season 2026 --competition all
-python tools/pl_snapshot.py remap
-python tools/pl_snapshot.py systems --competition all --bump-version
-python tools/pl_snapshot.py cups --bump-version
-python tools/pl_snapshot.py ratings --bump-version
-python tools/pl_snapshot.py build
-python tools/pl_snapshot.py verify
+python tools/seed/pl_snapshot.py seed --competition LL --season 2026
+python tools/seed/pl_snapshot.py fetch --source espn --season 2026 --competition all
+python tools/seed/pl_snapshot.py remap
+python tools/seed/pl_snapshot.py systems --competition all --bump-version
+python tools/seed/pl_snapshot.py cups --bump-version
+python tools/seed/pl_snapshot.py ratings --bump-version
+python tools/seed/pl_snapshot.py build
+python tools/seed/pl_snapshot.py verify
 ```
 
 - **One source per run.** `seed` builds clubs and squads from ESPN; ratings
@@ -73,7 +73,7 @@ source policy wiki
 win/draw/loss mix: the SoT for the Poisson λ.
 
 ```bash
-godot --headless --path . --script res://tools/poisson_calibrate.gd
+godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
 ```
 
 The report audits λ for fixed pairings, then seasons.

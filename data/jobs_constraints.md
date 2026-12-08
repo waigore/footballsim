@@ -19,9 +19,9 @@ so both move in the same change.
 ## Checker
 
 ```bash
-python tools/check_jobs_constraints.py --check --print-summary
-python tools/check_jobs_constraints.py --plants --print-summary
-python tools/check_jobs_constraints.py --oracle scripts/sim/jobs/jobs_constraints.gd
+python tools/constraints/check_jobs_constraints.py --check --print-summary
+python tools/constraints/check_jobs_constraints.py --plants --print-summary
+python tools/constraints/check_jobs_constraints.py --oracle scripts/sim/jobs/jobs_constraints.gd
 ```
 
 Tier A runs through `ConstraintOracles.after("settle", …)` and

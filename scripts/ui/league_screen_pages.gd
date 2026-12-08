@@ -81,8 +81,6 @@ func open_save(slug: String) -> void:
 func bottom_bar(items: Array) -> float:
 	if screen.mode == LeagueScreen.MODE_TABLE:
 		return LeagueChrome.BAR_H
-	if screen.mode == LeagueScreen.MODE_WIZARD:
-		return LeagueStartSheet.inset_of(items)
 	return 0.0
 
 

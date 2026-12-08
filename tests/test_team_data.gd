@@ -70,7 +70,7 @@ func test_every_shape_fills_from_one_squad_with_distinct_bodies() -> void:
 	var base := str(team["formation"])
 	for formation in TeamData.FORMATIONS.keys():
 		team["formation"] = formation
-		var xi := StrongestXI.pick(team)
+		var xi := LineupSelection.pick(team)
 		assert_eq(xi.size(), 11, "%s does not fill eleven shirts from the squad" % formation)
 		var ids := {}
 		var seats := {}

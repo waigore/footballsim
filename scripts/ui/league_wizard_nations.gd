@@ -59,7 +59,7 @@ static func head_h() -> float:
 
 
 static func nation_row_h(touch: bool) -> float:
-	return UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch)
+	return maxf(UiChrome.tap_h(LeagueStartSheet.TOGGLE_H, touch), TickButton.caption_height() + 4.0)
 
 
 static func nation_groups(view: Dictionary) -> Array:
@@ -127,8 +127,7 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	return {"items": items, "y": y}
 
 
-static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
-		inset: float) -> Dictionary:
+static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) -> Dictionary:
 	var nation := str(view.get("floor_open", ""))
 	if nation == "":
 		return {}
@@ -145,16 +144,14 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2,
 				chosen = i
 	if anchor.size.y <= 0.0 or options.is_empty():
 		return {}
-	var panel := FloorListMetrics.place_for(anchor, vp, fold_for(vp, inset), options.size(), touch)
+	var panel := FloorListMetrics.place_for(anchor, vp, fold_for(vp), options.size(), touch)
 	return {"id": "wlist:" + nation, "kind": "floor_list", "label": "", "overlay": true,
 		"pinned": true, "anchor": anchor, "options": options, "touch": touch,
 		"labels": labels_of(options), "ids": ids_of(options), "rect": panel,
 		"nation": nation, "chosen": chosen}
 
 
-static func fold_for(vp: Vector2, inset: float) -> float:
-	if inset > 0.0:
-		return vp.y - inset
+static func fold_for(vp: Vector2) -> float:
 	return vp.y - LeagueStartSheet.TAIL_LIP
 
 
@@ -178,19 +175,6 @@ static func scrolling(items: Array) -> Array:
 		if not bool(item.get("pinned", false)) and not bool(item.get("overlay", false)):
 			out.append(item)
 	return out
-
-
-static func fold(items: Array, top: float) -> float:
-	var out := 0.0
-	for item in items:
-		if bool(item.get("pinned", false)) or bool(item.get("overlay", false)):
-			continue
-		if str(item.get("kind", "")) in ["caption", "country"]:
-			continue
-		var rect: Rect2 = item["rect"]
-		if rect.end.y <= top + 0.01:
-			out = maxf(out, rect.end.y)
-	return out if out > 0.0 else top
 
 
 static func header(label: String, x: float, y: float, room: float) -> Dictionary:

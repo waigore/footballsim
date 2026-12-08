@@ -1,14 +1,12 @@
-extends SceneTree
+extends "res://tools/shots/harness.gd"
 
-var scene = null
 var pack: Dictionary = {}
 var loops := 0
 
 func _initialize() -> void:
 	DisplayServer.window_set_title("Goal clip loop")
 	PLDatabase.reset()
-	scene = load("res://scenes/main.tscn").instantiate()
-	root.add_child(scene)
+	boot()
 	await _frames(4)
 	if scene.menus != null:
 		scene.menus.close()
@@ -18,8 +16,8 @@ func _initialize() -> void:
 	scene.paused = false
 	scene.fast_mode = false
 	scene.speed = 1.0
-	var home_xi: Array = StrongestXI.pick(TeamData.get_team("ENG-MUN1"))
-	var away_xi: Array = StrongestXI.pick(TeamData.get_team("ENG-MCI1"))
+	var home_xi: Array = LineupSelection.pick(TeamData.get_team("ENG-MUN1"))
+	var away_xi: Array = LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
 	var sides := {"home": home_xi, "away": away_xi}
 	var goal := {
 		"fixture_id": "loop-clip",
@@ -57,11 +55,6 @@ func _play() -> void:
 func _on_done() -> void:
 	call_deferred("_replay_soon")
 
-
 func _replay_soon() -> void:
 	await create_timer(0.35).timeout
 	_play()
-
-func _frames(n: int) -> void:
-	for i in range(n):
-		await process_frame

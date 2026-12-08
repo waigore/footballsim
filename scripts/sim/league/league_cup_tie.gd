@@ -5,8 +5,8 @@ extends RefCounted
 static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
-	var tie_index := tie_index_of(str(fixture.get("id", "")))
-	var tie := one(competition_id, round_id, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
+	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
 	var rule := LeagueCup.round_rule(competition_id, round_id)
@@ -15,14 +15,9 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var away := str(fixture.get("away_club_id", ""))
 	var conditions := conditions_for(season, fixture)
 	var score := _model(competition_id, round_id, seed, home, away, conditions).sample()
-	var goals_home := int(tie.get("home_goals", 0))
-	var goals_away := int(tie.get("away_goals", 0))
-	if home == str(tie.get("home_club_id", "")):
-		goals_home += score.x
-		goals_away += score.y
-	else:
-		goals_home += score.y
-		goals_away += score.x
+	var goals := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
+	var goals_home := int(goals[0])
+	var goals_away := int(goals[1])
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
 	var extra_time := false
 	var extra := Vector2i.ZERO
@@ -34,12 +29,9 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 				str(conditions.get("weather", "clear")))
 			score += et
 			extra = et
-			if home == str(tie.get("home_club_id", "")):
-				goals_home += et.x
-				goals_away += et.y
-			else:
-				goals_home += et.y
-				goals_away += et.x
+			var added := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
+			goals_home = int(added[0])
+			goals_away = int(added[1])
 			extra_time = true
 		if goals_home == goals_away:
 			var tie_home := str(tie.get("home_club_id", ""))
@@ -49,12 +41,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 		else:
 			winner = str(tie.get("home_club_id", "")) if goals_home > goals_away \
 				else str(tie.get("away_club_id", ""))
-	PLDatabase.execute(
-		"UPDATE cup_tie SET home_goals = ?, away_goals = ?, winner_club_id = ?, "
-		+ "pens_home = ?, pens_away = ?, extra_time = ? WHERE competition_id = ? "
-		+ "AND round_id = ? AND tie_index = ?;",
-		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
-		 competition_id, round_id, tie_index])
+	LeagueTieStore.store(competition_id, round_id, tie_index, goals_home, goals_away, winner,
+		pens, extra_time)
 	return {
 		"score": score, "extra": extra, "pens": pens, "extra_time": extra_time,
 		"winner": winner,
@@ -65,24 +53,17 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 		engine: MatchEngine) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
-	var tie_index := tie_index_of(str(fixture.get("id", "")))
-	var tie := one(competition_id, round_id, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
+	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
 	var rule := LeagueCup.round_rule(competition_id, round_id)
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
-	var goals_home := int(tie.get("home_goals", 0))
-	var goals_away := int(tie.get("away_goals", 0))
-	var leg_home := int(engine.score[0])
-	var leg_away := int(engine.score[1])
-	if home == tie_home:
-		goals_home += leg_home
-		goals_away += leg_away
-	else:
-		goals_home += leg_away
-		goals_away += leg_home
+	var goals := LeagueTieStore.leg_totals(tie, home, int(engine.score[0]), int(engine.score[1]))
+	var goals_home := int(goals[0])
+	var goals_away := int(goals[1])
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
 	var extra_time := engine.extra_time_played()
 	var pens := engine.shootout_pens()
@@ -98,12 +79,8 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 				winner = LeagueShootout.winner_of(pens, tie_home, tie_away)
 		else:
 			winner = tie_home if goals_home > goals_away else tie_away
-	PLDatabase.execute(
-		"UPDATE cup_tie SET home_goals = ?, away_goals = ?, winner_club_id = ?, "
-		+ "pens_home = ?, pens_away = ?, extra_time = ? WHERE competition_id = ? "
-		+ "AND round_id = ? AND tie_index = ?;",
-		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
-		 competition_id, round_id, tie_index])
+	LeagueTieStore.store(competition_id, round_id, tie_index, goals_home, goals_away, winner,
+		pens, extra_time)
 	return {
 		"pens": pens, "extra_time": extra_time, "winner": winner,
 		"extra": engine.extra_time_goals(),
@@ -114,8 +91,8 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 		home_goals: int, away_goals: int) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
-	var tie_index := tie_index_of(str(fixture.get("id", "")))
-	var tie := one(competition_id, round_id, tie_index)
+	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
+	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
 	var rule := LeagueCup.round_rule(competition_id, round_id)
@@ -123,14 +100,9 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
-	var goals_home := int(tie.get("home_goals", 0))
-	var goals_away := int(tie.get("away_goals", 0))
-	if home == tie_home:
-		goals_home += home_goals
-		goals_away += away_goals
-	else:
-		goals_home += away_goals
-		goals_away += home_goals
+	var goals := LeagueTieStore.leg_totals(tie, home, home_goals, away_goals)
+	var goals_home := int(goals[0])
+	var goals_away := int(goals[1])
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
@@ -139,12 +111,10 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 		var et := PoissonModel.extra_time_goals(seed + 4177, home,
 			str(fixture.get("away_club_id", "")), conditions,
 			str(conditions.get("weather", "clear")))
-		if home == tie_home:
-			goals_home += et.x
-			goals_away += et.y
-		else:
-			goals_home += et.y
-			goals_away += et.x
+		var added := LeagueTieStore.leg_totals({"home_club_id": tie_home, "home_goals": 0,
+			"away_goals": 0}, home, et.x, et.y)
+		goals_home += int(added[0])
+		goals_away += int(added[1])
 		extra_time = true
 	if last and goals_home == goals_away:
 		pens = LeagueShootout.settle(seed + 7717, tie_home, tie_away)
@@ -154,117 +124,9 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 			winner = LeagueShootout.winner_of(pens, tie_home, tie_away)
 		else:
 			winner = tie_home if goals_home > goals_away else tie_away
-	PLDatabase.execute(
-		"UPDATE cup_tie SET home_goals = ?, away_goals = ?, winner_club_id = ?, "
-		+ "pens_home = ?, pens_away = ?, extra_time = ? WHERE competition_id = ? "
-		+ "AND round_id = ? AND tie_index = ?;",
-		[goals_home, goals_away, winner, pens.x, pens.y, 1 if extra_time else 0,
-		 competition_id, round_id, tie_index])
+	LeagueTieStore.store(competition_id, round_id, tie_index, goals_home, goals_away, winner,
+		pens, extra_time)
 	return {"pens": pens, "extra_time": extra_time, "winner": winner}
-
-
-static func one(competition_id: String, round_id: String, tie_index: int) -> Dictionary:
-	return PLDatabase.row(
-		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? AND tie_index = ?;",
-		[competition_id, round_id, tie_index])
-
-
-static func winner_of(competition_id: String, round_id: String) -> String:
-	var row := PLDatabase.row(
-		"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? AND round_id = ? "
-		+ "AND winner_club_id <> '' ORDER BY tie_index DESC LIMIT 1;",
-		[competition_id, round_id])
-	return str(row.get("winner_club_id", ""))
-
-
-static func runner_up_of(competition_id: String, round_id: String) -> String:
-	var row := PLDatabase.row(
-		"SELECT home_club_id, away_club_id, winner_club_id FROM cup_tie "
-		+ "WHERE competition_id = ? AND round_id = ? LIMIT 1;",
-		[competition_id, round_id])
-	if row.is_empty():
-		return ""
-	var winner := str(row.get("winner_club_id", ""))
-	if winner == "" or winner == str(row.get("home_club_id", "")):
-		return str(row.get("away_club_id", ""))
-	return str(row.get("home_club_id", ""))
-
-
-static func winners(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? AND round_id = ? "
-			+ "AND winner_club_id <> '' ORDER BY tie_index;", [competition_id, round_id]):
-		out.append(str(row["winner_club_id"]))
-	return out
-
-
-static func install_round(competition_id: String, round_id: String, position: int,
-		pairs: Array, rule: Dictionary, id_prefix: String, season_index: int = 0) -> void:
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, status, "
-		+ "season_index) VALUES (?, ?, ?, 'open', ?);",
-		[competition_id, round_id, position, season_index])
-	var first_date := str(rule.get("date", ""))
-	var second_date := str(rule.get("second_leg", ""))
-	var legs := int(rule.get("legs", 1))
-	for i in range(pairs.size()):
-		var pair: Dictionary = pairs[i]
-		var home := str(pair["home"])
-		var away := str(pair["away"])
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
-			+ "home_club_id, away_club_id, winner_club_id, home_goals, away_goals, "
-			+ "pens_home, pens_away, extra_time, season_index) "
-			+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0, ?);",
-			[competition_id, round_id, i, home, away, season_index])
-		for leg in range(1, legs + 1):
-			_install_leg(competition_id, round_id, position, i, leg, home, away,
-				first_date, second_date, id_prefix, season_index)
-	LeagueInterest.note_install()
-	LeagueInterest.resync()
-	FixtureScheduler.apply(LeagueSave.current)
-	FixturesConstraints.scan("fixtures")
-
-
-static func _install_leg(competition_id: String, round_id: String, position: int,
-		tie_index: int, leg: int, home: String, away: String, first_date: String,
-		second_date: String, id_prefix: String, season_index: int = 0) -> void:
-	var fixture_home := home if leg == 1 else away
-	var fixture_away := away if leg == 1 else home
-	var date := _leg_date(first_date, second_date, leg)
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
-		+ "kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, "
-		+ "season_index) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, ?, ?);",
-		["%s-%s-%s-%02d-%d" % [id_prefix, competition_id, round_id, tie_index, leg],
-		 competition_id, position, date,
-		 FixtureCalendar.KICKOFF_TIMES[(tie_index + leg) % FixtureCalendar.KICKOFF_TIMES.size()],
-		 fixture_home, fixture_away, round_id, leg, season_index])
-
-
-static func _leg_date(first_date: String, second_date: String, leg: int) -> String:
-	if leg <= 1:
-		return first_date
-	if second_date != "":
-		return second_date
-	return FixtureCalendar.add_days(first_date, 7 * (leg - 1))
-
-
-static func tie_index_of(fixture_id: String) -> int:
-	var parts := fixture_id.split("-")
-	if parts.size() < 2:
-		return -1
-	return int(parts[parts.size() - 2])
-
-
-static func aggregate_level(competition_id: String, round_id: String, tie_index: int) -> bool:
-	if competition_id == "" or round_id == "" or tie_index < 0:
-		return true
-	var tie := one(competition_id, round_id, tie_index)
-	if tie.is_empty():
-		return true
-	return int(tie.get("home_goals", 0)) == int(tie.get("away_goals", 0))
 
 
 static func _model(competition_id: String, round_id: String, seed: int, home: String,

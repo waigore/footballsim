@@ -111,8 +111,8 @@ func _prepare(row: Dictionary) -> Dictionary:
 		"own_goal": int(row.get("own_goal", 0)) == 1,
 	}
 	var sides := {
-		"home": StrongestXI.pick(TeamData.get_team(home)),
-		"away": StrongestXI.pick(TeamData.get_team(away)),
+		"home": LineupSelection.pick(TeamData.get_team(home)),
+		"away": LineupSelection.pick(TeamData.get_team(away)),
 	}
 	var seed := GoalHighlight.seed_for(int(str(save.meta.get("seed", "0"))), fixture_id, index)
 	return {"fields": fields, "sides": sides, "seed": seed}

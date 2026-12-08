@@ -33,6 +33,8 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/state/shell_ui_state.gd
+- scripts/ui/state/host_port.gd
+- scripts/ui/state/menu_port.gd
 screens:
 - id: main-menu
   title: Main menu
@@ -118,10 +120,15 @@ screens:
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_player_card.gd
+  - scripts/ui/hud_player_card_column.gd
+  - scripts/ui/hud_player_card_geometry.gd
+  - scripts/ui/hud_player_card_ink.gd
+  - scripts/ui/hud_player_card_strip.gd
   - scripts/ui/hud_match_context.gd
   - scripts/ui/hud_port.gd
   - scripts/ui/hud_primitives.gd
   - scripts/ui/state/match_port.gd
+  - scripts/ui/state/host_probe.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hud-1600.jpg
 - id: match-hud-hidden
   title: Match HUD hidden
@@ -154,6 +161,8 @@ screens:
   - scripts/ui/state/league_ui_state.gd
   - scripts/ui/league_watch.gd
   - scripts/ui/league_body.gd
+  - scripts/ui/league_door_pool.gd
+  - scripts/ui/league_scroll_cue.gd
   - scripts/ui/league_pinned.gd
   - scripts/ui/league_view.gd
   - scripts/ui/league_chrome.gd
@@ -255,6 +264,8 @@ screens:
   scripts:
   - scripts/ui/league_podium_sheet.gd
   - scripts/ui/league_podium_body.gd
+  - scripts/ui/league_podium_section.gd
+  - scripts/ui/league_podium_honours.gd
   - scripts/ui/league_podium_view.gd
   - scripts/ui/league_podium_model.gd
   - scripts/ui/chrome_density.gd
@@ -361,8 +372,14 @@ screens:
   - scripts/ui/league_market_view.gd
   - scripts/ui/league_market_doors.gd
   - scripts/ui/market_board.gd
+  - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_rows.gd
   - scripts/ui/league_deal_sheet.gd
   - scripts/ui/league_war_sheet.gd
+  - scripts/ui/entity_label.gd
+  - scripts/ui/market_menu.gd
+  - scripts/ui/market_god_confirm.gd
+  - scripts/ui/confirm_flow.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
@@ -377,6 +394,8 @@ screens:
   - scripts/ui/league_job_pick_sheet.gd
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
+  - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_rows.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
