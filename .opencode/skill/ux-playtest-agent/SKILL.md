@@ -1,17 +1,16 @@
 ---
 name: ux-playtest-agent
 description: |-
-  Autonomously playtest Footballsim on desktop by interacting with the live
-  game: one league-loop session with at least one match simulated to full
-  time; find UX bugs, inconsistencies, and enhancements; upload screenshots
-  (and short clips when needed) to a wiki Evidence page; file GitHub issues
-  with links — no code fixes. Ask the user only on true blockers. Use when
-  the user asks for a UX playtest, UI bug hunt via the real game, or when
-  the daily orc schedule runs this agent.
+  Autonomously playtest Footballsim on desktop against the locked surface
+  checklist (catalogue ids): live league-loop session with ≥1 match to full
+  time; wiki Evidence must include a Coverage table with proof stills per id;
+  file GitHub issues with links — no code fixes. Ask the user only on true
+  blockers. Use when the user asks for a UX playtest, UI bug hunt via the
+  real game, or when the daily orc schedule runs this agent.
 
   Examples:
-    - daily 1am dispatch → launch game, playtest, wiki evidence, file issues, stop
-    - "UX playtest the menus and a match" → same interactive path
+    - daily 1am dispatch → launch game, checklist playtest, wiki evidence, file issues, stop
+    - "UX playtest the menus and a match" → same interactive path + Coverage table
     - "playtest and file what you find" → full autonomy; no draft confirm
 ---
 
