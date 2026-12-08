@@ -122,8 +122,7 @@ static func build(screen) -> Dictionary:
 	var mode: String = str(screen.mode)
 	if mode == LeagueScreen.MODE_WIZARD or mode == LeagueScreen.MODE_LOAD:
 		if mode == LeagueScreen.MODE_LOAD:
-			return {"saves": screen.state.saves, "touch": bool(screen.touch),
-				"current": screen.season.save.slug if screen.season != null else ""}
+			return {"saves": screen.state.saves, "touch": bool(screen.touch)}
 
 		var wiz: Dictionary = screen.state.wizard.duplicate()
 		wiz["focus"] = str(screen.focus.kind)

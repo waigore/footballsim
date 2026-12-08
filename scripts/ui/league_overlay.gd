@@ -35,6 +35,9 @@ func _ready() -> void:
 	_overwrite_sheet = overwrite_sheet
 	if delete != null:
 		delete.bind(confirm, screen)
+	if overwrite == null and screen != null:
+		var held = screen.get("overwrite")
+		overwrite = held as LeagueOverwrite
 	if overwrite != null:
 		overwrite.bind(_overwrite_sheet, screen)
 	if screen != null and screen.market_confirm != null:

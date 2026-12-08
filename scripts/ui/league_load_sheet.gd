@@ -64,7 +64,10 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var saves: Array = view.get("saves", [])
+	var open := LeagueSave.current
 	var current := str(view.get("current", ""))
+	if current == "" and open != null:
+		current = open.slug
 	var now := int(Time.get_unix_time_from_system())
 	var w := load_width(vp)
 	var y := LeagueStartSheet.HEADER + 26.0

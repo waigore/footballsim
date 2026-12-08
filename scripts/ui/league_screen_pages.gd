@@ -11,8 +11,6 @@ func _init(host: Control) -> void:
 func open_wizard() -> void:
 	screen.mode = LeagueScreen.MODE_WIZARD
 	screen.delete.clear()
-	screen.overwrite.clear()
-	screen.overwrite_drop = []
 	screen.nav.clear()
 	screen.state.open_wizard(LeagueEurope.available(), LeagueConmebol.available())
 	screen.visible = true
@@ -21,7 +19,6 @@ func open_wizard() -> void:
 func open_load() -> void:
 	screen.mode = LeagueScreen.MODE_LOAD
 	screen.delete.clear()
-	screen.overwrite.clear()
 	screen.nav.clear()
 	screen.state.load_from = "menu"
 	screen.state.saves = LeagueSaveCatalog.list()
@@ -31,8 +28,6 @@ func open_load() -> void:
 func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
 	screen.delete.clear()
-	screen.overwrite.clear()
-	screen.overwrite_drop = []
 	LeagueReportActions.reset(screen)
 	LeagueHubFilters.reset(screen.state)
 
@@ -72,8 +67,6 @@ func close() -> void:
 	screen.visible = false
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.delete.clear()
-	screen.overwrite.clear()
-	screen.overwrite_drop = []
 
 	screen.focus.blur()
 
