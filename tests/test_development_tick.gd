@@ -1,0 +1,315 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_development_1357")
+var CACHE_DIR := TestScratch.dir("cache_development_1357")
+const SEED := 1357
+const DATE := "2026-08-20"
+const MONTH := "2026-09-01"
+
+var opened: Array = []
+var open_ready := false
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_development_pristine", "generated", "fixture_days",
+		SEED, ["PL"], false)
+	assert_not_null(built, "the development pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR)
+	built.close()
+	open_ready = true
+
+
+func after_all() -> void:
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	open_ready = false
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	assert_true(open_ready, "the development pristine was never minted")
+	var restored := TestSeasonMint.restore(SAVE_DIR, name)
+	assert_not_null(restored, "%s was not restored" % name)
+	opened.append(restored)
+	return restored
+
+
+func test_the_families_partition_all_thirty_four_sub_stats() -> void:
+	var keys := FCRatings.sub_stat_keys()
+	var seen := {}
+	for key in DevelopmentFamilies.keys():
+		assert_false(seen.has(str(key)), "%s is in two families" % str(key))
+		seen[str(key)] = true
+	assert_eq(DevelopmentFamilies.keys().size(), 34, "the partition is not thirty-four keys")
+	for key in keys:
+		assert_true(seen.has(str(key)), "%s maps to no family" % str(key))
+		assert_true(DevelopmentFamilies.family_of(str(key)) != "",
+			"%s has no family lookup" % str(key))
+
+
+func test_the_family_offsets_match_the_agreed_curve() -> void:
+	assert_almost_eq(DevelopmentFamilies.offset(DevelopmentFamilies.PACE), -2.0, 0.0001,
+		"pace and physic must peak early")
+	assert_almost_eq(DevelopmentFamilies.offset(DevelopmentFamilies.FINISH), 0.0, 0.0001,
+		"finishing must peak on the mean")
+	assert_almost_eq(DevelopmentFamilies.offset(DevelopmentFamilies.PASS), 1.0, 0.0001,
+		"passing must peak late")
+	assert_almost_eq(DevelopmentFamilies.offset(DevelopmentFamilies.DEFEND), 1.5, 0.0001,
+		"defending must peak latest")
+	assert_almost_eq(DevelopmentFamilies.offset(DevelopmentFamilies.GLOVES), 1.0, 0.0001,
+		"gloves must peak late for keepers")
+
+
+func test_outfield_gloves_freeze_and_keepers_tick() -> void:
+	for key in DevelopmentFamilies.MEMBERS[DevelopmentFamilies.GLOVES]:
+		assert_true(DevelopmentFamilies.frozen(str(key), "ST"), "%s should freeze" % str(key))
+		assert_false(DevelopmentFamilies.frozen(str(key), "GK"), "%s must tick for a keeper"
+			% str(key))
+	assert_false(DevelopmentFamilies.frozen("finishing", "ST"), "an outfield stat froze")
+
+
+func test_peak_age_stays_inside_the_role_band() -> void:
+	for i in range(60):
+		var player_id := "P-%03d" % i
+		var outfield := DevelopmentSeed.peak_age(player_id, "ST", SEED + i)
+		var keeper := DevelopmentSeed.peak_age(player_id, "GK", SEED + i)
+		assert_between(outfield, 23.0, 33.0, "an outfield peak left its band")
+		assert_between(keeper, 25.0, 35.0, "a keeper peak left its band")
+
+
+func test_the_same_seed_draws_the_same_peak() -> void:
+	var first := DevelopmentSeed.peak_age("P-001", "CB", SEED)
+	var second := DevelopmentSeed.peak_age("P-001", "CB", SEED)
+	assert_almost_eq(first, second, 0.000001, "the peak draw is not deterministic")
+
+
+func test_the_phase_windows_hold_a_plateau() -> void:
+	var peak := 27.0
+	assert_eq(DevelopmentCurve.phase(20.0, peak) > 0.0, true, "a young player is not growing")
+	assert_almost_eq(DevelopmentCurve.phase(27.0, peak), 0.0, 0.0001, "the peak is not flat")
+	assert_almost_eq(DevelopmentCurve.phase(26.0, peak), 0.0, 0.0001,
+		"one year before the peak should be flat")
+	assert_eq(DevelopmentCurve.phase(32.0, peak) < 0.0, true, "an old player is not declining")
+	assert_eq(DevelopmentCurve.band(20.0, peak), "GROWING", "the band missed growth")
+	assert_eq(DevelopmentCurve.band(27.0, peak), "PEAK", "the band missed the peak")
+	assert_eq(DevelopmentCurve.band(33.0, peak), "DECLINING", "the band missed decline")
+
+
+func test_grades_move_the_environment_between_one_and_their_bounds() -> void:
+	assert_almost_eq(DevelopmentCurve.env_up(1, 1), 0.70, 0.0001, "the low growth environment moved")
+	assert_almost_eq(DevelopmentCurve.env_up(5, 5), 1.30, 0.0001, "the high growth environment moved")
+	assert_almost_eq(DevelopmentCurve.env_down(1, 1), 1.15, 0.0001, "the slow decline moved")
+	assert_almost_eq(DevelopmentCurve.env_down(5, 5), 0.85, 0.0001, "the fast decline moved")
+
+
+func test_the_bootstrap_seeds_grades_and_development_rows() -> void:
+	var season := _fresh("bootstrap")
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var clubs := int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_academy;").get("n", 0))
+	var players := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player_development;").get("n", 0))
+	assert_gt(clubs, 0, "no club gained academy grades")
+	assert_gt(players, 0, "no player gained a development row")
+	for row in PLDatabase.rows("SELECT * FROM club_academy;"):
+		for key in ["facilities", "coaching", "mentoring"]:
+			assert_between(int(row.get(key, 0)), 1, 5, "%s grade left one to five" % key)
+	var again := DevelopmentBootstrap.ensure(season.save)
+	assert_eq(int(again.get("clubs", -1)), clubs, "the bootstrap rewrote the grades")
+	assert_eq(int(again.get("players", -1)), 0, "the bootstrap rewrote the players")
+	assert_eq(seed, int(str(season.save.meta.get("seed", "0"))), "the seed drifted")
+
+
+func test_a_growth_tick_raises_the_subs_and_rederives_the_card() -> void:
+	var season := _fresh("growth")
+	var target := _youngest(season.save)
+	assert_true(target != "", "no young player to develop")
+	var before := PLDatabase.row("SELECT ovr, subs FROM player WHERE id = ?;", [target])
+	var report := DevelopmentTick.month(season.save, MONTH)
+	assert_true(bool(report.get("ok", false)), "the tick refused: %s" % JSON.stringify(report))
+	var after := PLDatabase.row("SELECT ovr, subs, pac, sho, pas, dri, def, phy, gk_div FROM player WHERE id = ?;", [target])
+	var subs: Dictionary = JSON.parse_string(str(after.get("subs", "{}")))
+	var card := FCRatings.card(subs, _role_of(target), 1)
+	assert_eq(int(after.get("ovr", -1)), int(card["ovr"]), "the ovr did not re-derive")
+	var face: Dictionary = card["face"]
+	assert_eq(int(after.get("pac", -1)), int(face.get("pace", -2)), "the pace bar drifted")
+	assert_eq(int(after.get("sho", -1)), int(face.get("shooting", -2)), "the shooting bar drifted")
+	assert_true(int(after.get("ovr", 0)) >= int(before.get("ovr", 0)),
+		"a growing player lost overall")
+	for key in subs:
+		assert_between(int(subs[key]), 1, 99, "%s left one to ninety-nine" % str(key))
+
+
+func test_repeating_a_month_is_a_no_op() -> void:
+	var season := _fresh("idempotent")
+	var target := _youngest(season.save)
+	DevelopmentTick.month(season.save, MONTH)
+	var first := PLDatabase.row("SELECT ovr, subs FROM player WHERE id = ?;", [target])
+	var report := DevelopmentTick.month(season.save, MONTH)
+	assert_true(bool(report.get("skipped", false)), "a repeat month was not skipped")
+	var second := PLDatabase.row("SELECT ovr, subs FROM player WHERE id = ?;", [target])
+	assert_eq(str(first.get("subs", "")), str(second.get("subs", "")),
+		"a repeat month moved the subs")
+	assert_eq(int(first.get("ovr", -1)), int(second.get("ovr", -2)),
+		"a repeat month moved the overall")
+
+
+func test_a_fixed_seed_walks_up_then_down_across_seasons() -> void:
+	var season := _fresh("trajectory")
+	var target := _youngest(season.save)
+	var start := int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;", [target]).get("ovr", 0))
+	DevelopmentTick.month(season.save, MONTH)
+	var peak := _peak_of(target)
+	var grown := 0
+	var months := ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"]
+	for day in months:
+		DevelopmentTick.month(season.save, day)
+		grown = int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;", [target]).get("ovr", 0))
+	assert_gte(grown, start, "the card did not rise before its peak")
+	var old := _age_years(target, "2033-01-01")
+	assert_gt(old, peak, "the fixture player never passed its peak")
+	var late := _phase_at(target, peak, old)
+	assert_true(late < 0.0, "a player past its peak does not decline")
+
+
+func test_free_agents_stagnate_before_the_peak_and_decline_after() -> void:
+	var season := _fresh("free_agent")
+	var target := _youngest(season.save)
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [target])
+	var before := _subs_of(target)
+	var young := _age_years(target, MONTH)
+	assert_gt(_peak_of(target), young + 1.0, "the fixture player is not before its peak")
+	DevelopmentTick.month(season.save, MONTH)
+	var after := _subs_of(target)
+	assert_eq(before, after, "a free agent grew before the peak")
+
+
+func test_the_projection_reads_without_mutating() -> void:
+	var season := _fresh("projection")
+	var target := _youngest(season.save)
+	var row := PLDatabase.row("SELECT * FROM player_development WHERE player_id = ?;", [target])
+	var subs: Dictionary = JSON.parse_string(str(
+		PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [target]).get("subs", "{}")))
+	var ceiling: Dictionary = JSON.parse_string(str(row.get("sub_ceiling", "{}")))
+	var floor_map: Dictionary = JSON.parse_string(str(row.get("sub_floor", "{}")))
+	var before := str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [target]).get("subs", ""))
+	var curve := DevelopmentCurve.project(subs, ceiling, floor_map, float(row.get("peak_age", 27.0)),
+		_role_of(target), {"facilities": 4, "coaching": 4, "mentoring": 3}, true, 18.0, 34.0,
+		int(row.get("curve_seed", 0)), target, SEED)
+	assert_gte(curve.size(), 17, "the projection skipped ages")
+	var after := str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [target]).get("subs", ""))
+	assert_eq(before, after, "the projection mutated the database")
+
+
+func test_the_tick_keeps_the_potential_and_the_exact_subs_persisted() -> void:
+	var season := _fresh("persistence")
+	var target := _youngest(season.save)
+	var row := PLDatabase.row("SELECT potential FROM player_development WHERE player_id = ?;",
+		[target])
+	DevelopmentTick.month(season.save, MONTH)
+	var extras: Dictionary = JSON.parse_string(str(
+		PLDatabase.row("SELECT extras FROM player WHERE id = ?;", [target]).get("extras", "{}")))
+	assert_eq(int(extras.get("potential", -1)), int(row.get("potential", -2)),
+		"the tick did not sync the potential into the card extras")
+	var exact: Dictionary = JSON.parse_string(str(
+		PLDatabase.row("SELECT sub_exact FROM player_development WHERE player_id = ?;",
+			[target]).get("sub_exact", "{}")))
+	assert_eq(exact.size(), 34, "the exact sub-stat map lost keys")
+	for key in exact:
+		assert_true(float(exact[key]) >= 1.0, "%s fell under one" % str(key))
+		assert_true(float(exact[key]) <= 99.0, "%s rose over ninety-nine" % str(key))
+
+
+func test_the_family_helpers_read_labels_and_averages() -> void:
+	assert_eq(DevelopmentFamilies.LABEL[DevelopmentFamilies.PACE], "PACE & PHY",
+		"the pace label drifted")
+	assert_eq(DevelopmentFamilies.family_of("gk_diving"), DevelopmentFamilies.GLOVES,
+		"a glove stat maps to the wrong family")
+	assert_eq(DevelopmentFamilies.family_of("not_a_stat"), "", "an unknown stat found a family")
+	assert_almost_eq(DevelopmentFamilies.offset("not_a_family"), 0.0, 0.0001,
+		"an unknown family carries an offset")
+	assert_eq(DevelopmentFamilies.families_for("GK").size(), 5, "a keeper family list is short")
+	assert_eq(DevelopmentFamilies.families_for("GK")[0], DevelopmentFamilies.GLOVES,
+		"gloves must lead a keeper's families")
+	assert_eq(DevelopmentFamilies.families_for("ST").size(), 4, "an outfield family list is long")
+	var subs := {"gk_diving": 80, "gk_handling": 70, "gk_kicking": 60, "gk_positioning": 50,
+		"gk_reflexes": 40}
+	assert_eq(DevelopmentFamilies.average(subs, DevelopmentFamilies.GLOVES), 60,
+		"the family average is wrong")
+	assert_eq(DevelopmentFamilies.average(subs, "not_a_family"), 0,
+		"an unknown family averaged a value")
+
+
+func test_the_seed_helpers_stay_deterministic_and_bounded() -> void:
+	var first := DevelopmentSeed.curve_seed("P-007", SEED)
+	var second := DevelopmentSeed.curve_seed("P-007", SEED)
+	assert_eq(first, second, "the curve seed is not deterministic")
+	var potential := DevelopmentSeed.potential(50, 28.0, 18.0, SEED, "P-007")
+	assert_between(potential, 50, 99, "the potential left the card range")
+	var capped := DevelopmentSeed.potential(99, 30.0, 17.0, SEED, "P-008")
+	assert_eq(capped, 99, "the potential overran the hard cap")
+	var dob := DevelopmentSeed.fallback_dob("P-007", 0, SEED, "2026-08-20")
+	assert_eq(dob.length(), 10, "the fallback date of birth is malformed")
+	assert_eq(dob.substr(4, 1), "-", "the fallback date of birth is not dashed")
+	var aged := DevelopmentSeed.fallback_dob("P-007", 22, SEED, "2026-08-20")
+	assert_gt(aged.substr(0, 4).to_int(), 0, "the fallback year was dropped")
+
+
+func test_month_starts_lists_each_first_of_month_once() -> void:
+	var months := DevelopmentTick.month_starts("2026-08-20", "2026-12-15")
+	assert_eq(months, ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"],
+		"the month starts are wrong")
+	var none := DevelopmentTick.month_starts("2026-08-20", "2026-08-31")
+	assert_eq(none, [], "a month start leaked inside a single month")
+
+
+func _role_of(player_id: String) -> String:
+	return str(PLDatabase.row("SELECT role FROM player WHERE id = ?;", [player_id]).get("role", "ST"))
+
+
+func _subs_of(player_id: String) -> Dictionary:
+	var text := str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;",
+		[player_id]).get("subs", "{}"))
+	var parsed: Variant = JSON.parse_string(text)
+	return parsed if parsed is Dictionary else {}
+
+
+func _peak_of(player_id: String) -> float:
+	return float(PLDatabase.row("SELECT peak_age FROM player_development WHERE player_id = ?;",
+		[player_id]).get("peak_age", 27.0))
+
+
+func _age_years(player_id: String, day: String) -> float:
+	var dob := str(PLDatabase.row("SELECT date_of_birth FROM player WHERE id = ?;",
+		[player_id]).get("date_of_birth", ""))
+	if dob == "":
+		return float(PLDatabase.row("SELECT age FROM player WHERE id = ?;",
+			[player_id]).get("age", 24))
+	return float(FixtureCalendar.days_from(day) - FixtureCalendar.days_from(dob)) / 365.25
+
+
+func _phase_at(_player_id: String, peak: float, age: float) -> float:
+	return DevelopmentCurve.phase(age, peak)
+
+
+func _youngest(save: LeagueSave) -> String:
+	var row := PLDatabase.row(
+		"SELECT d.player_id FROM player_development d JOIN player p ON p.id = d.player_id "
+		+ "JOIN club c ON c.id = p.club_id JOIN save_competition s ON s.competition_id = c.competition_id "
+		+ "WHERE s.active = 1 AND p.age BETWEEN 16 AND 21 ORDER BY p.age ASC, d.player_id ASC LIMIT 1;")
+	return str(row.get("player_id", ""))

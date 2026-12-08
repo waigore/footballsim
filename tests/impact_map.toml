@@ -820,6 +820,17 @@ suites = [
   "test_market_ui.gd",
 ]
 
+# Player development (#1357): the seeded monthly curve, the club grades and the
+# read-only projection. Kept off the broad market domain so a curve edit does
+# not pull the whole market band into one PR.
+[domains.development]
+suites = [
+  "test_development_tick.gd",
+  "test_youth_intake.gd",
+  "test_season_rollover.gd",
+  "test_pl_seed.gd",
+]
+
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
 [domains.youth_intake]
 suites = [
@@ -7350,3 +7361,38 @@ domain = "misc"
 [[rules]]
 match = "tools/lint/lint_arch.py"
 domain = "misc"
+
+# Player development (#1357): the seeded monthly curve, family partition and the
+# read-only projection. Kept off the broad market domain so a curve edit does
+# not pull the whole market band into one PR.
+[[rules]]
+match = "scripts/sim/development/development_families.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_seed.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_curve.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_bootstrap.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_tick.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/**"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/league_save_ddl_development.gd*"
+domain = "development"
+
+[[rules]]
+match = "tests/test_development_tick.gd*"
+domain = "development"

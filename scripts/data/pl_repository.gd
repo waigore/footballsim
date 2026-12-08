@@ -194,6 +194,8 @@ func _player_row(row: Dictionary) -> Dictionary:
 		"date_of_birth": str(row["date_of_birth"]), "espn_id": str(row["espn_id"]),
 		"subs": subs,
 		"extras": _json_field(row.get("extras")),
+		"roster": str(row.get("roster", "senior")),
+		"homegrown_club_id": str(row.get("homegrown_club_id", "")),
 		"ratings_matched": int(row.get("ratings_matched", 0)) == 1,
 	}
 
