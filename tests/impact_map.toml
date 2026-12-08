@@ -1782,10 +1782,6 @@ match = "scripts/ui/europe_stage_tie_view.gd*"
 domain = "entity_doors"
 
 [[rules]]
-match = "scripts/ui/league_body.gd*"
-domain = "entity_doors"
-
-[[rules]]
 match = "scripts/ui/league_calendar_view.gd*"
 domain = "entity_doors"
 
@@ -1819,10 +1815,6 @@ domain = "entity_doors"
 
 [[rules]]
 match = "scripts/ui/league_europe_stage.gd*"
-domain = "entity_doors"
-
-[[rules]]
-match = "scripts/ui/league_interest_sheet.gd*"
 domain = "entity_doors"
 
 [[rules]]
@@ -1898,10 +1890,6 @@ match = "scripts/ui/pre_match.gd*"
 domain = "entity_doors"
 
 [[rules]]
-match = "scripts/ui/pre_match_host.gd*"
-domain = "entity_doors"
-
-[[rules]]
 match = "scripts/ui/pre_match_pitch.gd*"
 domain = "entity_doors"
 
@@ -1919,10 +1907,6 @@ domain = "entity_doors"
 
 [[rules]]
 match = "scripts/ui/result_card.gd*"
-domain = "entity_doors"
-
-[[rules]]
-match = "scripts/ui/stats_board.gd*"
 domain = "entity_doors"
 
 [[rules]]
