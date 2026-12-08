@@ -10,11 +10,13 @@ func _scene(seed_in: int) -> MatchEngine:
 	eng.ball.vel = Vector2.ZERO
 	return eng
 
+
 func _outfield(eng, t: int):
 	for p in eng.players:
 		if p.team == t and not p.is_gk and not p.sent_off:
 			return p
 	return null
+
 
 func _clear_opponents(eng, team: int, keep := -1) -> void:
 
@@ -23,6 +25,7 @@ func _clear_opponents(eng, team: int, keep := -1) -> void:
 		if q.team == team or q.id == keep:
 			continue
 		q.pos = Vector2(eng.L - 2.0, 2.0 + float(q.id % 60))
+
 
 func test_reset_state_forgets_chains_and_cooldowns() -> void:
 	var eng := _scene(61)
@@ -36,6 +39,7 @@ func test_reset_state_forgets_chains_and_cooldowns() -> void:
 	assert_eq(plan.passes.pass_chain[0].size(), 0, "the pass chain survived a reset")
 	assert_true(plan.decide_cd.is_empty(), "the decision cooldowns survived a reset")
 	assert_almost_eq(plan.shots.last_shot[0], -10.0, 0.01, "the shot timer survived a reset")
+
 
 func test_a_keeper_in_possession_distributes() -> void:
 	var eng := _scene(62)
@@ -54,6 +58,7 @@ func test_a_keeper_in_possession_distributes() -> void:
 	eng.brain.on_ball.update(0.016)
 	assert_almost_eq(gk.action_t, t, 0.001, "the keeper distributed twice in the same beat")
 
+
 func test_the_carrier_decides_on_a_cooldown() -> void:
 	var eng := _scene(63)
 	_clear_opponents(eng, 0)
@@ -68,11 +73,13 @@ func test_the_carrier_decides_on_a_cooldown() -> void:
 	eng.brain.on_ball.update(0.016)
 	assert_almost_eq(eng.brain.on_ball.decide_cd[p.id], cd, 0.01, "the carrier decided again inside its cooldown")
 
+
 func _striker(eng):
 	for q in eng.players:
 		if q.team == 0 and q.role == "ST":
 			return q
 	return _outfield(eng, 0)
+
 
 func test_a_carrier_in_the_box_shoots() -> void:
 	var eng := _scene(64)
@@ -99,6 +106,7 @@ func test_a_carrier_in_the_box_shoots() -> void:
 			break
 	assert_gt(shot_at, -1.0, "a striker alone in the box never shot")
 	assert_ne(eng.ball.owner_id, p.id, "the striker still owned the ball after shooting")
+
 
 func test_a_wide_carrier_crosses_or_passes_into_the_box() -> void:
 	var eng := _scene(65)
@@ -169,6 +177,7 @@ func test_a_wide_carrier_still_plays_the_ball_in_at_a_low_lever() -> void:
 	var choice: Dictionary = eng.brain.on_ball.passes.best_pass(p, style)
 	assert_false((choice["mate"] as Object) == null, "a low lever stranded the wide carrier")
 
+
 func test_a_crowded_own_box_clears() -> void:
 	var eng := _scene(66)
 	var p = _outfield(eng, 0)
@@ -184,6 +193,7 @@ func test_a_crowded_own_box_clears() -> void:
 	eng.brain.on_ball.decide(p)
 	assert_ne(p.state, "dribble", "a defender surrounded in his own box dribbled")
 
+
 func test_the_urgency_rises_while_the_ball_is_stuck() -> void:
 	var eng := _scene(67)
 	eng.ball.pos = Vector2(eng.L * 0.5, eng.W * 0.5)
@@ -195,6 +205,7 @@ func test_the_urgency_rises_while_the_ball_is_stuck() -> void:
 	assert_gt(plan._urgency(0), 0.5, "a ball stuck in one band never grew urgent")
 	eng.ball.pos = eng.to_world(0, Vector2(0.95, 0.5))
 	assert_almost_eq(plan._urgency(0), 0.0, 0.001, "progress did not clear the urgency")
+
 
 func test_dribble_steers_away_from_the_nearest_defender() -> void:
 	var eng := _scene(68)
@@ -366,6 +377,7 @@ func test_a_rangeless_chance_is_not_worth_a_shot() -> void:
 	assert_gt(near, MatchAIShots.SHOOT_THRESHOLD - 0.25,
 		"a clear chance (%.2f) sits too far under the shoot threshold (%.2f)" % [near, MatchAIShots.SHOOT_THRESHOLD])
 
+
 func test_a_close_clean_chance_takes_the_quick_finish() -> void:
 	var eng := _scene(71)
 	var p = _role(eng, 0, "ST")
@@ -393,6 +405,7 @@ func test_a_close_clean_chance_takes_the_quick_finish() -> void:
 			shots += 1
 	assert_gt(shots, 8,
 		"a clean 10 m chance never took the quick finish in %d tries" % shots)
+
 
 func test_final_third_supports_offer_at_the_box_edge() -> void:
 	var eng := _shape_scene(72)
@@ -458,6 +471,7 @@ func test_a_weak_finisher_pays_the_shot_score_penalty() -> void:
 	var strong: float = plan.shots.score(60.0, 0.05, 0.0, 0.0)
 	assert_lt(weak, strong, "the weak finisher did not pay the shot-score penalty")
 
+
 func test_a_set_intent_holds_the_open_play_shot_off() -> void:
 	var eng := _scene(81)
 	var p = _striker(eng)
@@ -468,6 +482,7 @@ func test_a_set_intent_holds_the_open_play_shot_off() -> void:
 	assert_false(plan.shots.try_long_shot(p, 22.0, 0.0, 0.2),
 		"a set intent still let a long shot go")
 	plan.intent = null
+
 
 func _clear_lane_scene(seed_in: int, sho: float) -> Array:
 	var eng := _scene(seed_in)
@@ -484,6 +499,7 @@ func _clear_lane_scene(seed_in: int, sho: float) -> Array:
 	eng.brain.on_ball.reset_state()
 	return [eng, p, eng.brain.on_ball]
 
+
 func test_a_mid_range_chance_below_the_threshold_declines() -> void:
 	var scene: Array = _clear_lane_scene(82, 41.0)
 	var eng: MatchEngine = scene[0]
@@ -493,6 +509,7 @@ func test_a_mid_range_chance_below_the_threshold_declines() -> void:
 	p.pos = goal + Vector2(-20.0, 0.0)
 	assert_false(plan.shots.try_shot(p, 20.0, 0.5, 1.0, false),
 		"a low-value mid-range chance still fired")
+
 
 func test_a_final_third_chance_gets_the_confidence_bump() -> void:
 	var scene: Array = _clear_lane_scene(83, 85.0)
@@ -518,6 +535,7 @@ func test_a_final_third_chance_gets_the_confidence_bump() -> void:
 	assert_gt(final_third, 0, "a final-third chance never took the confidence bump")
 	assert_eq(open_play, 0, "a chance without the bump still cleared the shoot threshold")
 
+
 func test_a_rare_long_shot_fires_for_a_strong_finisher() -> void:
 	var scene: Array = _clear_lane_scene(84, 90.0)
 	var eng: MatchEngine = scene[0]
@@ -531,6 +549,7 @@ func test_a_rare_long_shot_fires_for_a_strong_finisher() -> void:
 	assert_gt(int(eng.stats[0]["shots"]) - before, 0,
 		"a strong finisher never took the rare long shot in 3000 tries")
 
+
 func test_a_long_pass_chain_forgets_its_oldest_link() -> void:
 	var eng := _scene(85)
 	var p = _outfield(eng, 0)
@@ -539,6 +558,7 @@ func test_a_long_pass_chain_forgets_its_oldest_link() -> void:
 	for i in range(4):
 		plan.passes.remember(p)
 	assert_eq(plan.passes.pass_chain[p.team].size(), 3, "the chain grew past three links")
+
 
 func test_recycle_break_needs_a_known_chain_and_open_mate() -> void:
 	var eng := _scene(86)
@@ -567,6 +587,7 @@ func test_recycle_break_needs_a_known_chain_and_open_mate() -> void:
 	assert_not_null(plan.passes.recycle_break(p, 1.5, style),
 		"an open mate in a known chain had no break")
 
+
 func test_run_lead_expires_with_the_run_and_respects_offside() -> void:
 	var eng := _scene(87)
 	var runner = _outfield(eng, 0)
@@ -579,3 +600,197 @@ func test_run_lead_expires_with_the_run_and_respects_offside() -> void:
 	runner.pos = Vector2(eng.L - 5.0, eng.W * 0.5)
 	runner.run_to = Vector2(eng.L + 20.0, eng.W * 0.5)
 	assert_null(plan.passes.run_lead(runner, 0.4), "an offside lead was returned")
+
+
+func _engine(seed_in: int) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.ball.owner_id = -1
+	eng.ball.vel = Vector2.ZERO
+	eng.possession_team = 0
+	return eng
+
+
+func _by_role(eng: MatchEngine, t: int, role: String):
+	for p in eng.players:
+		if p.team == t and p.role == role:
+			return p
+	return null
+
+
+func _setup_attack(eng: MatchEngine) -> Array:
+	var carrier = _by_role(eng, 0, "CAM")
+	carrier.pos = eng.to_world(0, Vector2(0.62, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	var rw = _by_role(eng, 0, "RW")
+	var lw = _by_role(eng, 0, "LW")
+	rw.pos = eng.to_world(0, Vector2(0.78, 0.82))
+	lw.pos = eng.to_world(0, Vector2(0.78, 0.18))
+	return [carrier, rw, lw]
+
+
+func test_proactive_runs_commit_and_respect_the_budget() -> void:
+	var eng := _engine(9201)
+	_setup_attack(eng)
+	eng.brain._update_shapes()
+	var active := 0
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE and eng.clock < p.run_until:
+			active += 1
+	assert_gte(active, 1, "no proactive runner committed in the attacking half")
+	assert_lte(active, MatchMovementParams.RUN_BUDGET,
+		"%d runners exceeded the %d budget" % [active, MatchMovementParams.RUN_BUDGET])
+
+
+func test_a_committed_run_is_onside() -> void:
+	var eng := _engine(9202)
+	_setup_attack(eng)
+	eng.brain._update_shapes()
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE:
+			var line: float = eng.brain.pq.offside_line(0)
+			assert_lte(eng.attacking_x(0, p.run_to), line + 0.6,
+				"a %s run committed past the offside line" % str(p.run_kind))
+
+
+func test_a_run_cancels_on_turnover() -> void:
+	var eng := _engine(9203)
+	_setup_attack(eng)
+	eng.brain._update_shapes()
+	var runner = null
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE:
+			runner = p
+			break
+	assert_not_null(runner, "no runner committed to cancel")
+	eng.possession_team = 1
+	var opponent = _by_role(eng, 1, "ST")
+	eng.ball.owner_id = opponent.id
+	eng.ball.pos = opponent.pos
+	eng.brain.runs.advance()
+	assert_eq(str(runner.run_kind), "", "a proactive run survived a turnover")
+
+
+func test_a_run_cancels_when_it_expires() -> void:
+	var eng := _engine(9204)
+	_setup_attack(eng)
+	eng.brain._update_shapes()
+	var runner = null
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE:
+			runner = p
+			break
+	assert_not_null(runner, "no runner committed to expire")
+	eng.clock = runner.run_until + 0.01
+	eng.brain.runs.advance()
+	assert_eq(str(runner.run_kind), "", "an expired run was not cleared")
+
+
+func test_a_cooldown_blocks_an_immediate_rerun() -> void:
+	var eng := _engine(9205)
+	_setup_attack(eng)
+	eng.brain._update_shapes()
+	var runner = null
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE:
+			runner = p
+			break
+	assert_not_null(runner, "no runner committed")
+	var until_before: float = runner.run_until
+	eng.clock = runner.run_until + 0.01
+	eng.brain.runs.advance()
+	eng.brain._update_shapes()
+	assert_gte(runner.run_cooldown, eng.clock - 2.0, "the cooldown was not set after a run")
+	assert_true(runner.run_cooldown > eng.clock or str(runner.run_kind) == "",
+		"the same body immediately reran inside its cooldown (run_until %.1f)" % until_before)
+
+
+func test_rest_defenders_stay_behind_the_ball() -> void:
+	var eng := _engine(9206)
+	var carrier = _by_role(eng, 0, "CAM")
+	carrier.pos = eng.to_world(0, Vector2(0.80, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.brain._update_shapes()
+	var ball_depth: float = eng.attacking_x(0, eng.ball.pos)
+	for role in ["RCB", "LCB", "RDM", "LDM"]:
+		var p = _by_role(eng, 0, role)
+		assert_lte(eng.attacking_x(0, p.target), ball_depth - 1.0,
+			"%s did not hold behind an attacking-third ball" % role)
+
+
+func test_best_pass_feeds_an_active_runner() -> void:
+	var eng := _engine(9207)
+	var pair := _setup_attack(eng)
+	var carrier = pair[0]
+	var rw = pair[1]
+	rw.run_kind = "behind"
+	rw.run_to = rw.pos + Vector2(8.0, 0.0)
+	rw.run_until = eng.clock + 2.0
+	var lead: Variant = eng.brain.on_ball.passes.run_lead(rw, 0.4)
+	assert_not_null(lead, "an active behind run found no lead pass")
+	var point: Vector2 = lead
+	assert_gt(eng.attacking_x(0, point), eng.attacking_x(0, rw.pos) - 0.5,
+		"the lead pass did not aim into the runner's path")
+	assert_lte(eng.attacking_x(0, point), eng.brain.pq.offside_line(0) + 0.6,
+		"the lead pass to a runner was offside")
+
+
+func test_pass_reception_is_not_a_proactive_run() -> void:
+	var eng := _engine(9208)
+	var pair := _setup_attack(eng)
+	var carrier = pair[0]
+	var st = _by_role(eng, 0, "ST")
+	eng.pass_ball(carrier, st.pos, false, st, "pass")
+	assert_eq(str(st.run_kind), "receive",
+		"a pass reception was not marked receive")
+	assert_null(eng.brain.on_ball.passes.run_lead(st, 0.4),
+		"a pass reception was treated as a proactive run")
+
+
+func test_runs_commit_from_twenty_metres_out() -> void:
+	var eng := _engine(9209)
+	var carrier = _by_role(eng, 0, "CAM")
+	carrier.pos = eng.to_world(0, Vector2(20.0 / eng.L + 0.02, 0.5))
+	var rw = _by_role(eng, 0, "RW")
+	rw.pos = eng.to_world(0, Vector2(0.42, 0.8))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p.id != carrier.id:
+			p.run_kind = ""
+			p.run_cooldown = 0.0
+	eng.brain.runs.commit_at[0] = -1.0e9
+	eng.brain._update_shapes()
+	var active := 0
+	for p in eng.players:
+		if p.team == 0 and str(p.run_kind) in MatchAIRuns.PROACTIVE and eng.clock < p.run_until:
+			active += 1
+	assert_gte(active, 1, "no run committed once the ball passed twenty metres")
+
+
+func test_a_skilled_escape_keeps_the_ball_more_than_a_weak_one() -> void:
+	var eng := _engine(9210)
+	var plan = eng.brain.on_ball
+	var skilled = eng.outfield_of(0)[0]
+	var weak = eng.outfield_of(0)[1]
+	skilled.attr["dri"] = 95
+	skilled.attr["pac"] = 90
+	skilled.attr["phy"] = 80
+	weak.attr["dri"] = 25
+	weak.attr["pac"] = 30
+	weak.attr["phy"] = 35
+	assert_gt(Attrs.escape_skill(skilled), Attrs.escape_skill(weak),
+		"escape skill did not separate a silky carrier from a clumsy one")
+	assert_gt(Attrs.dribble_decision(skilled), Attrs.dribble_decision(weak),
+		"dribble decision did not separate the two carriers")
+	var pressure := 1.4
+	var strong: float = plan._dribble_score(skilled, 20.0, pressure, plan.e.style_of(0), false)
+	var poor: float = plan._dribble_score(weak, 20.0, pressure, plan.e.style_of(0), false)
+	assert_gt(strong, poor,
+		"under pressure the skilled carrier did not score a higher dribble")
