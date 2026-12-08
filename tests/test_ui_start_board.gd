@@ -143,26 +143,41 @@ func test_a_save_row_carries_the_short_badge_and_its_last_play() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	var saves := [
 		{"slug": "a", "name": "First", "status": "in_progress", "current_date": "2026-09-05",
-			"competitions": "PL,LL", "uefa": "off", "modified": now - 20},
+			"competitions": "PL,CH,L1", "uefa": "off", "modified": now - 20,
+			"saved_at": Time.get_datetime_string_from_unix_time(now - 7200)},
 		{"slug": "b", "name": "Second", "status": "complete", "current_date": "2026-07-07",
-			"competitions": "PL", "uefa": "on", "modified": now - 30}]
+			"competitions": "PL", "uefa": "on", "modified": now - 30,
+			"saved_at": Time.get_datetime_string_from_unix_time(now - 10)}]
 	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false, "current": "b"})
 	var rows := _shown(load_sheet.board.controls("save_row"))
 	assert_eq(rows.size(), 2, "the load sheet lost a save row")
 	var first := (rows[0] as Control).get_node("Line") as Label
-	assert_true(first.text.contains("PL+LL"), "the row lost its short league badge: " + first.text)
-	assert_true(first.text.contains("JUST NOW"), "the row lost its last-played stamp: " + first.text)
+	assert_true(first.text.contains("PL+CH+L1"), "the row lost its short league badge: " + first.text)
+	assert_true(first.text.contains("2H AGO"), "the row ignored the save stamp: " + first.text)
 	assert_false(first.text.contains("PREMIER LEAGUE"), "the row kept the full league name: " + first.text)
 	var second := (rows[1] as Control).get_node("Line") as Label
 	assert_true(second.text.contains("CURRENT"), "the open save carries no mark: " + second.text)
-	assert_true(second.text.contains("PL+UEFA"), "the uefa toggle left the badge: " + second.text)
+	assert_true(second.text.contains("PL+UCL+UEL+UECL"),
+		"the uefa ids left the badge: " + second.text)
 
 func test_the_league_badge_names_the_active_set() -> void:
 	assert_eq(LeagueLoadSheet.league_badges("PL"), "PL", "a single league lost its badge")
 	assert_eq(LeagueLoadSheet.league_badges(""), "PL", "an empty badge lost its fallback")
 	assert_eq(LeagueLoadSheet.league_badges("PL,LL"), "PL+LL", "two leagues lost their join")
 	assert_eq(LeagueLoadSheet.league_badges("BL,BL2"), "BL+BL2", "the second tier lost its badge")
-	assert_eq(LeagueLoadSheet.league_badges("PL", "on"), "PL+UEFA", "the uefa toggle left the badge")
+	assert_eq(LeagueLoadSheet.league_badges("PL", "on"), "PL+UCL+UEL+UECL",
+		"the uefa toggle did not append its ids")
+	assert_eq(LeagueLoadSheet.league_badges("PL,CH,L1,L2,NL"), "PL+CH+L1+L2+NL",
+		"a pyramid lost its id list")
+
+
+func test_a_save_stamp_beats_the_file_clock() -> void:
+	var stamp := Time.get_datetime_string_from_unix_time(1800000000)
+	assert_eq(LeagueLoadSheet.stamp_epoch(stamp, 42), 1800000000,
+		"a save stamp did not parse back to its unix time")
+	assert_eq(LeagueLoadSheet.stamp_epoch("", 42), 42, "an empty stamp did not fall back")
+	assert_eq(LeagueLoadSheet.stamp_epoch("2026-12", 42), 42,
+		"a broken stamp did not fall back to the file clock")
 
 
 func test_the_last_played_label_counts_back_from_now() -> void:

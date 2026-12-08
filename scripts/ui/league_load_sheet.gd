@@ -30,10 +30,19 @@ static func league_badges(csv: String, uefa: String = "off") -> String:
 		if cid != "":
 			ids.append(str(cid))
 	if uefa == "on":
-		ids.append("UEFA")
+		for cid in LeagueUefa.IDS:
+			ids.append(str(cid))
 	if ids.is_empty():
 		return "PL"
 	return "+".join(PackedStringArray(ids))
+
+
+static func stamp_epoch(stamp: String, fallback: int) -> int:
+	var token := stamp.strip_edges()
+	if token.length() < 19:
+		return fallback
+	var at := int(Time.get_unix_time_from_datetime_string(token))
+	return at if at > 0 else fallback
 
 
 static func ago_label(modified: int, now: int) -> String:
@@ -69,7 +78,8 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		var row := Rect2(24.0, y, w, row_h)
 		items.append({"id": "open:" + str(save["slug"]), "kind": "save_row",
 			"rect": row, "save": save,
-			"played": ago_label(int(save.get("modified", 0)), now),
+			"played": ago_label(stamp_epoch(str(save.get("saved_at", "")),
+				int(save.get("modified", 0))), now),
 			"current": str(save["slug"]) == current})
 		items.append({"id": "delete:" + str(save["slug"]), "kind": "delete",
 			"rect": Rect2(24.0 + del_x, row.position.y + (row_h - del_h) * 0.5, del_w, del_h),
