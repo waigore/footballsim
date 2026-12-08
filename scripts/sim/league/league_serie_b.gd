@@ -154,91 +154,12 @@ static func _preliminary(season: LeagueSeason, competition_id: String,
 
 static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		label: String, high: Dictionary, low: Dictionary, equal_points: bool) -> Dictionary:
-	if not equal_points:
-		return LeagueTie.aggregate(season, competition_id, label, high, low, 2, rules)
-	return _two_legs_to_the_end(season, competition_id, rules, label, high, low)
-
-
-static func _two_legs_to_the_end(season: LeagueSeason, competition_id: String, rules: Dictionary,
-		label: String, high: Dictionary, low: Dictionary) -> Dictionary:
-	var seed := _seed_of(season, competition_id, label, str(high["club_id"]), str(low["club_id"]))
-	var key := "serie_b|%s|%s|%s|%s" % [competition_id, label, str(high["club_id"]),
-		str(low["club_id"])]
-	var conditions := LeagueTie.conditions(season, key)
-	var legs: Array = []
-	var high_goals := 0
-	var low_goals := 0
-	var high_points := 0
-	var low_points := 0
-	for i in range(2):
-		var high_home := i == 1
-		var home := str(high["club_id"]) if high_home else str(low["club_id"])
-		var away := str(low["club_id"]) if high_home else str(high["club_id"])
-		var score := LeagueTie.ninety(seed + 1301 + i * 977, home, away, conditions)
-		var high_for: int = score.x if high_home else score.y
-		var low_for: int = score.y if high_home else score.x
-		high_points += LeagueRules.points(high_for, low_for, rules)
-		low_points += LeagueRules.points(low_for, high_for, rules)
-		high_goals += high_for
-		low_goals += low_for
-		legs.append({"leg": i + 1, "home": home, "away": away,
-			"home_name": LeagueTie.club_name(home),
-			"away_name": LeagueTie.club_name(away),
-			"home_goals": score.x, "away_goals": score.y})
-	var extra_time := false
-	var pens := Vector2i(-1, -1)
-	var winner := ""
-	var decided := "points"
-	if high_points != low_points:
-		winner = str(high["club_id"]) if high_points > low_points else str(low["club_id"])
-	elif high_goals != low_goals:
-		decided = "goal difference"
-		winner = str(high["club_id"]) if high_goals > low_goals else str(low["club_id"])
-	else:
-		decided = "extra time"
-		extra_time = true
-		var final_leg: Dictionary = legs[1]
-		var et := PoissonModel.extra_time_goals(seed + 4177, str(final_leg["home"]),
-			str(final_leg["away"]), conditions, str(conditions["weather"]))
-		final_leg["home_goals"] = int(final_leg["home_goals"]) + et.x
-		final_leg["away_goals"] = int(final_leg["away_goals"]) + et.y
-		final_leg["home_extra"] = et.x
-		final_leg["away_extra"] = et.y
-		final_leg["extra_time"] = true
-		if str(final_leg["home"]) == str(high["club_id"]):
-			high_goals += et.x
-			low_goals += et.y
-		else:
-			low_goals += et.x
-			high_goals += et.y
-		if high_goals != low_goals:
-			winner = str(high["club_id"]) if high_goals > low_goals else str(low["club_id"])
-		else:
-			decided = "penalties"
-			pens = LeagueShootout.settle(seed + 7717, str(high["club_id"]), str(low["club_id"]))
-			winner = str(high["club_id"]) if pens.x > pens.y else str(low["club_id"])
-	return LeagueTie.tie_dict(season, label, key, high, low, legs, high_goals, low_goals,
-		extra_time, decided, winner, pens)
-
-
-static func _tie_dict(label: String, high: Dictionary, low: Dictionary, legs: Array,
-		high_goals: int, low_goals: int, extra_time: bool, decided: String,
-		winner: String, pens: Vector2i) -> Dictionary:
-	return LeagueTie.tie_dict(null, label, "", high, low, legs, high_goals, low_goals,
-		extra_time, decided, winner, pens)
+	var opts: Dictionary = {} if not equal_points else {"key_prefix": "serie_b"}
+	return LeagueTie.aggregate(season, competition_id, label, high, low, 2, rules, opts)
 
 
 static func _side(seeds: Array, tie: Dictionary) -> Dictionary:
 	return LeagueTie.side_of(seeds, tie)
-
-
-static func _seed_of(season: LeagueSeason, competition_id: String, label: String,
-		high_id: String, low_id: String) -> int:
-	return LeagueTie.seed_for(season, competition_id, label, high_id, low_id)
-
-
-static func _hash(key: String) -> int:
-	return LeagueTie.hash_key(key)
 
 
 static func _club_name(club_id: String) -> String:
