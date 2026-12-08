@@ -153,8 +153,10 @@ func club_line(text: String, club_id: String, px: int, ink: Color, bold: bool,
 	var icon := club_flag(club_id)
 	if icon != null:
 		line.add_child(icon)
-	line.add_child(_label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT,
-		VERTICAL_ALIGNMENT_CENTER))
+	var name := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT,
+		VERTICAL_ALIGNMENT_CENTER, false)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(name)
 	track(out, club_id, 0.0, _width * 0.6)
 	return out
 

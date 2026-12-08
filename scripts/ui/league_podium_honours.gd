@@ -45,8 +45,10 @@ func _cups(stack: VBoxContainer, cups: Array, width: float) -> void:
 			var runner_icon := _body.club_flag(str(row.get("runner_id", "")))
 			if runner_icon != null:
 				line.add_child(runner_icon)
-			line.add_child(LeaguePodiumBody._label("beat " + runner, 10, UiChrome.C_SOFT,
-				false, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER))
+			var beaten := LeaguePodiumBody._label("beat " + runner, 10, UiChrome.C_SOFT,
+				false, HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER, false)
+			beaten.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(beaten)
 		line.add_child(LeaguePodiumBody.right_label(str(row.get("score", "")), 10,
 			UiChrome.C_GOLD, true))
 
