@@ -7,6 +7,7 @@ const CONFIRM_LAYER := 40
 
 var game = null
 var port: HudPort = null
+var menu_port: MenuPort = null
 var match_port: MatchPort = null
 var bus: UiBus = null
 var layer: CanvasLayer = null
@@ -20,6 +21,7 @@ var actions: MenuHostActions = null
 func attach(main_node) -> void:
 	game = main_node
 	port = HudPort.new(main_node)
+	menu_port = MenuPort.new(main_node)
 	match_port = MatchPort.new(main_node)
 	bus = UiBus.make()
 	layer = CanvasLayer.new()
@@ -77,7 +79,7 @@ func open_league_menu() -> void:
 func open_menu() -> void:
 	if league != null and league.watch != null and league.watch.leave():
 		return
-	var wiki = port.wiki()
+	var wiki = menu_port.wiki()
 	if wiki != null and wiki.is_open():
 		wiki.close()
 	if league != null and league.is_open():
@@ -90,7 +92,7 @@ func open_menu() -> void:
 		shell.nav.open_menu(match_port.match_started(), season_waiting())
 
 func open_settings() -> void:
-	var wiki = port.wiki()
+	var wiki = menu_port.wiki()
 	if wiki != null and wiki.is_open():
 		wiki.close()
 	port.set_paused(true)

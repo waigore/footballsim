@@ -16,7 +16,7 @@
 | Whistle, roundup, encyclopedia; club ids, UUIDs, FC cards | DR-20261125-04..30-10, 28-16..20 |
 | Cups; pools; rail; draw reveal; neutral venues; cup-tied | DR-20261128-15..17, 28-36; 29-10; 30-07; 20261201-04; `test_league_cup_ui.gd` |
 | Contracts, windows, deals, loans | 20261130-06..09 |
-| Market AI; youth; god UX; sandbox; wars; arrears | DR-20261129-05..11; #450–#453, #473 |
+| Market AI; negotiation board; entity doors; youth; god UX; sandbox; arrears | DR-20261129-05..11, 20261208-01; #450–#453, #473 |
 | Registration; permits; FFP sanctions | DR-20261128-41..30-04; 20261201-02 |
 | Constraint registry; amortisation; match-phase | DR-20261129-04 |
 | Watched knockout; shootout | 20261130-02, 20261201-07..10 |
@@ -38,14 +38,13 @@
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Native match hot loop | DR-20261123-02; GDScript |
-| 2 | Painted cup bracket tree | `league_cup_bracket.gd` |
-| 3 | Per-tie WATCH on the cup page | inherit interest only |
-| 4 | Jobs Tier C Alloy model | `docs/jobs-constraints.md` |
-| 5 | C-LINEUP-09 50% bottom rate, whole-family-out | 10% cap + 10-pt margin live; unfiled |
+| 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties; reports when played |
+| 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + 10-pt margin live; unfiled |
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152, landed) until
-tier promotion; `ux/cups` marks the painted bracket tree `Ahead` (`league_cup_bracket.gd`);
-France keeps house tiebreak and yellow table.
+tier promotion. Bracket tree live via `league_cup_bracket.gd`; cup gap is
+per-tie `WATCH`. France keeps house tiebreak and yellow table.
 
 ## Next pick
 

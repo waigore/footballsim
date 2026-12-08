@@ -7,9 +7,10 @@
 #
 # Tier 0 `remote` needs nothing but the stock Godot binary: it launches the game
 # with --remote-debug and a pure-Python collector drives the built-in
-# script/server profiler. Tier 2 `tracy` needs a locally built Tracy-instrumented
-# Godot (GODOT_TRACY_BIN) plus tracy-capture — when that is missing the wrapper
-# prints the fallback command instead of failing.
+# script/server profiler. Tier 2 `tracy` needs a locally built
+# Tracy-instrumented Godot (GODOT_TRACY_BIN), tracy-capture and tracy-csvexport —
+# when any of those is missing the wrapper prints the fallback command instead
+# of failing halfway.
 #
 # Every backend writes <out>/run.json and <out>/summary.{json,md} through
 # tools/profile/summarize.py, and --compare prints the before/after diff.
@@ -23,7 +24,7 @@ SCENARIOS=(
 )
 
 usage() {
-  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
   echo
   echo "Scenarios:"
   for s in "${SCENARIOS[@]}"; do echo "  - $s"; done
@@ -115,12 +116,41 @@ case "$BACKEND" in
       -- "${GAME_ARGS[@]}"
     ;;
   tracy)
-    cat >&2 <<EOF
-The Tracy backend (deep native tier) lands in a follow-up PR. For now use the
-stock-Godot tier-0 remote profiler, which needs no custom build:
+    TRACY_GODOT="${GODOT_TRACY_BIN:-}"
+    CAPTURE="${TRACY_CAPTURE_BIN:-$(command -v tracy-capture || true)}"
+    CSVEXPORT="${TRACY_CSVEXPORT_BIN:-$(command -v tracy-csvexport || true)}"
+    if [[ ! -x "$TRACY_GODOT" || -z "$CAPTURE" || -z "$CSVEXPORT" ]]; then
+      cat >&2 <<EOF
+The Tracy tier (deep native profiling) needs a locally built Godot with
+profiler=tracy plus tracy-capture and tracy-csvexport. Set GODOT_TRACY_BIN and
+TRACY_CAPTURE_BIN/TRACY_CSVEXPORT_BIN, or use the stock tier-0 profiler:
   tools/profile_desktop.sh $SCENARIO --backend remote
 EOF
-    exit 2
+      exit 2
+    fi
+    echo "== tracy capture -> $OUT/trace.tracy"
+    "$CAPTURE" -f -o "$OUT/trace.tracy" -s 180 &
+    CAPTURE_PID=$!
+    sleep 1
+    GAME_CMD=("$TRACY_GODOT" --path "$ROOT")
+    [[ "$WINDOWED" -eq 0 ]] && GAME_CMD+=(--headless)
+    GAME_CMD+=(-- "${GAME_ARGS[@]}")
+    "${GAME_CMD[@]}" >"$OUT/game.log" 2>&1 || true
+    for _ in $(seq 1 20); do
+      kill -0 "$CAPTURE_PID" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill "$CAPTURE_PID" 2>/dev/null || true
+    wait "$CAPTURE_PID" 2>/dev/null || true
+    if [[ ! -s "$OUT/trace.tracy" ]]; then
+      echo "tracy-capture wrote no trace; is GODOT_TRACY_BIN a profiler=tracy build?" >&2
+      exit 1
+    fi
+    "$CSVEXPORT" -e "$OUT/trace.tracy" >"$OUT/self.csv"
+    "$CSVEXPORT" "$OUT/trace.tracy" >"$OUT/total.csv"
+    python3 tools/profile/tracy.py --self-csv "$OUT/self.csv" \
+      --total-csv "$OUT/total.csv" --log "$OUT/game.log" \
+      --scenario "$SCENARIO" ${SEED:+--seed "$SEED"} --out "$OUT"
     ;;
   *)
     echo "unknown backend '$BACKEND' (auto|remote|tracy)" >&2

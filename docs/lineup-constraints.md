@@ -37,6 +37,10 @@ seeded corpus that proves the pick never fields an ineligible or unavailable
 player, holds one keeper, compares the saved XI with the picked one
 (`C-LINEUP-04`), and reads the floor; CI tier 2 only. Tier C is the Alloy model.
 
+The pick composes through `LineupSelection` (`lineup_selection.gd`) with the
+same stubbornness bar; `C-LINEUP-09`'s 50% bottom rate and whole-family-out case
+stay deferred, unfiled ([`deferred.md`](deferred.md) rank 4).
+
 ## Checker
 
 ```bash

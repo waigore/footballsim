@@ -15,7 +15,7 @@ defensive line and live-attrs the watched sub-stat blends.
 | `data/<domain>_plants.json` | Known-defect corpus |
 | `data/constraint_ownership.json` | One owner and its citing domains per fact |
 | `tools/constraints/constraints_registry.py` | The validation rules |
-| `tools/check_<domain>_constraints.py` | Thin CLIs (generated) |
+| `tools/constraints/check_<domain>_constraints.py` | Thin CLIs (generated) |
 | `tools/constraints/make_shims.py` | Generates the thin CLIs from the registry |
 | `tools/constraints/check_constraints_all.py` | Cross-domain pass |
 | `tools/constraints/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
