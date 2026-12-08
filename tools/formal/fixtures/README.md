@@ -23,7 +23,7 @@ keeps the key unique; `C-FIX-02` keeps a club off two fixtures on one date.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/fixtures/model.als \
   --broken-from data/fixtures_plants.json
 ```

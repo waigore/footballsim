@@ -48,7 +48,7 @@ never report its id, which proves the other plants do not catch by accident.
 `--plant` runs the clean scan first; a save that already reports the expected
 id fails with `dirty_save` instead of counting the plant caught. Alloy linkage
 is map-only: `alloy.broken` names a `tools/formal/market/broken/<stem>.als`,
-and `tools/constraints/check_alloy.py --broken-from data/market_plants.json` expands the
+and `tools/formal/alloy_check.py --broken-from data/market_plants.json` expands the
 list, so no workflow keeps a second variant list. `--check` and `--plants` fail
 on a plant id missing from the registry, an unknown scope, a missing broken
 file, an orphan variant, a corpus with no control plant, or a consumer that
@@ -60,7 +60,7 @@ CI runs it as `market-constraints-lint` (tier 1, ≤5 s).
 
 `tools/formal/market/model.als` declares every tier-C ID and checks it at a
 finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py` runs both proofs against
+counterexample or the job fails. `tools/formal/alloy_check.py` runs both proofs against
 a pinned jar on tier 2.
 
 ## Wiki

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Fetch the pinned Alloy jar used by tools/constraints/check_alloy.py (matches CI tier2).
+# Fetch the pinned Alloy jar used by tools/formal/alloy_check.py (matches CI tier2).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ALLOY_JAR:-$ROOT/.gd-tools/alloy.jar}"
 ALLOY_VERSION="${ALLOY_VERSION:-6.2.0}"
 ALLOY_URL="${ALLOY_URL:-https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v${ALLOY_VERSION}/org.alloytools.alloy.dist.jar}"

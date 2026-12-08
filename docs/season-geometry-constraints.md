@@ -64,7 +64,7 @@ variant, or a corpus with no control plant.
 
 `tools/formal/season_geometry/model.als` declares every tier-C ID and checks it
 at a finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
+counterexample or the job fails. `tools/formal/alloy_check.py --broken-from
 data/season_geometry_plants.json` runs both proofs against a pinned jar on
 tier 2.
 

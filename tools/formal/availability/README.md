@@ -66,7 +66,7 @@ season while a finished row leaves the player eligible.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/availability/model.als \
   --broken-from data/availability_plants.json
 ```

@@ -18,7 +18,7 @@ defensive line and live-attrs the watched sub-stat blends.
 | `tools/constraints/check.py` | The one family CLI |
 | `tools/constraints/domain_*.py` | Bespoke modules: `market`, `availability`, `season-geometry`, `league-setup` |
 | `tools/constraints/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
-| `tools/constraints/check_alloy.py` | The Alloy model prover (tier 2) |
+| `tools/formal/alloy_check.py` | The Alloy model prover (tier 2) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
 | `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 

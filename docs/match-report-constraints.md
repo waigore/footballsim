@@ -55,7 +55,7 @@ tiers nor a deferral, a tier is not A/B/C, or the family token is wrong.
 registry. `--alloy` requires every tier-C predicate declared.
 
 CI runs `--self-test`, `--check`, `--plants`, `--oracle` and `--alloy` as
-`match-report-constraints-lint` (tier 1, ≤5 s). `tools/constraints/check_alloy.py
+`match-report-constraints-lint` (tier 1, ≤5 s). `tools/formal/alloy_check.py
 --broken-from data/match_report_plants.json` proves the model and its broken
 variants on CI tier 2.
 

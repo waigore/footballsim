@@ -100,7 +100,7 @@ counterexample fails the job.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/market/model.als \
   --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als \
   --broken one_shot_amort=tools/formal/market/broken/one_shot_amort.als \

@@ -33,7 +33,7 @@ extra time from its grant; `Cover` names which body filled the gloves.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/substitutions/model.als \
   --broken-from data/substitutions_plants.json
 ```

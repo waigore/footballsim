@@ -6,12 +6,12 @@ must be satisfiable. Each broken variant must produce a counterexample; a
 variant that yields none fails the job.
 
 Usage:
-    python tools/constraints/check_alloy.py --model tools/formal/market/model.als \\
+    python tools/formal/alloy_check.py --model tools/formal/market/model.als \\
         --broken-from data/market_plants.json
 
 Defaults: jar at .gd-tools/alloy.jar (or ALLOY_JAR); Java 21 via JAVA_BIN /
 /opt/homebrew/opt/openjdk@21/bin/java / PATH. Refresh the jar with
-tools/setup_alloy.sh.
+tools/formal/setup_alloy.sh.
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.jar is None or not args.jar.exists():
         return _fail(
-            ["the Alloy jar is missing (run tools/setup_alloy.sh or set ALLOY_JAR)"],
+            ["the Alloy jar is missing (run tools/formal/setup_alloy.sh or set ALLOY_JAR)"],
             {"assert": "alloy"},
             args.fail_file,
         )

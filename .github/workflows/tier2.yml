@@ -476,7 +476,7 @@ jobs:
       - name: Prove the model and every broken variant
         run: |
           set -euo pipefail
-          python tools/constraints/check_alloy.py --jar "$RUNNER_TEMP/alloy.jar" \
+          python tools/formal/alloy_check.py --jar "$RUNNER_TEMP/alloy.jar" \
             --model tools/formal/${{ matrix.domain }}/model.als \
             --broken-from data/${{ matrix.domain }}_plants.json \
             --fail-file .gd-tools/alloy-${{ matrix.domain }}-ci.json 2>&1 | tee .gd-tools/alloy-${{ matrix.domain }}.log

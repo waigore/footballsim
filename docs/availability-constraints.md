@@ -69,7 +69,7 @@ unknown scope, missing Alloy broken file, orphan variant, or no control plant.
 
 `tools/formal/availability/model.als` declares every tier-C ID and checks it at
 a finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
+counterexample or the job fails. `tools/formal/alloy_check.py --broken-from
 data/availability_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Deferred and out of scope

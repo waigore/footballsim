@@ -102,7 +102,7 @@ deferred table may only name them.
 stem under `tools/formal/market/broken/`. A plant flagged `miss` is the
 must-miss control: its SQL touches no checked column, so it must never report
 its id. The oracle sandbox, the fuzz verb, the constraint tests and
-`tools/constraints/check_alloy.py --broken-from` all read it, so one plant name always means
+`tools/formal/alloy_check.py --broken-from` all read it, so one plant name always means
 the same breach story. `--plant` runs the clean scan first; a save that already
 reports the expected id fails with `dirty_save`. `--check` and `--plants` fail
 when a plant id is absent from the registry, a scope is unknown, a mapped
