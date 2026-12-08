@@ -40,6 +40,7 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("club", "formation_note", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "formation_profile", "TEXT NOT NULL DEFAULT '{}'")
 	LeagueSaveSchema.add_column("player", "homegrown_club_id", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
 	LeagueSaveSchema.add_column("player_registration", "u21_exempt", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("player_loan", "years", "INTEGER NOT NULL DEFAULT 3")
 	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
@@ -89,6 +90,7 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "away_manager_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
+	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
 	LeagueSaveSchema.add_column("uefa_access_binding", "slot_kind", "TEXT NOT NULL DEFAULT 'place'")
 	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
 	for cid in save.actives:

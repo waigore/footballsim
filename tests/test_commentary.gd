@@ -30,14 +30,23 @@ func test_save_names_keeper() -> void:
 		assert_lte(line.length(), MAX_LEN, "save line too long: " + line)
 
 func test_goal_carries_score_and_context() -> void:
-	var level: String = Commentary.goal(_rng(), "B. Fernandes", "Amad", false, "MUN", "MCI", 0, 1, 30)
+	var level: String = Commentary.goal(_rng(), "B. Fernandes", "Amad", false, "MUN", "MUN", "MCI", 1, 1, 30)
 	assert_true(level.contains("Fernandes"), "goal line lost the scorer: " + level)
 	assert_true(level.contains("MUN 1-1 MCI"), "goal line lost the score: " + level)
 	assert_true(level.contains("Level"), "equaliser not read as a leveller: " + level)
-	var late: String = Commentary.goal(_rng(), "B. Šeško", "", false, "MUN", "MCI", 1, 0, 89)
+	var late: String = Commentary.goal(_rng(), "B. Šeško", "", false, "MUN", "MUN", "MCI", 2, 0, 89)
 	assert_true(late.contains("Late drama"), "89th-minute goal not called late: " + late)
-	var og: String = Commentary.goal(_rng(), "D. Dalot", "", true, "MUN", "MCI", 1, 1, 55)
+	var og: String = Commentary.goal(_rng(), "D. Dalot", "", true, "MUN", "MUN", "MCI", 2, 1, 55)
 	assert_true(og.begins_with("OWN GOAL!"), "own goal line wrong: " + og)
+
+func test_a_goal_reads_the_score_home_first() -> void:
+	var away: String = Commentary.goal(_rng(), "G. Evans", "Z. Scutt", false, "BUR", "MKD", "BUR", 1, 2, 60)
+	assert_true(away.contains("MKD 1-2 BUR"),
+		"an away goal printed the score the other way round: " + away)
+	assert_true(away.contains("BUR lead"), "an away lead named the wrong club: " + away)
+	var home: String = Commentary.goal(_rng(), "R. Silver", "", false, "MKD", "MKD", "BUR", 1, 0, 20)
+	assert_true(home.contains("MKD 1-0 BUR"), "a home goal lost the fixture order: " + home)
+	assert_true(home.contains("MKD lead"), "a home lead named the wrong club: " + home)
 
 func test_block_names_both_players() -> void:
 	var line: String = Commentary.block(_rng(), "L. Yoro", "E. Haaland")
@@ -79,12 +88,12 @@ func test_save_lines_cover_hold_parry_and_the_goal_line() -> void:
 	_each(func(i): return Commentary.save(_rng(), "A. Onana", "", "hold", 0.5), 6, "Onana")
 
 func test_goal_lines_read_leads_assists_and_late_winners() -> void:
-	_each(func(i): return Commentary.goal(_rng(), "B. Šeško", "Bruno", false, "MUN", "MCI", 1, 0, 30), 8, "Šeško")
+	_each(func(i): return Commentary.goal(_rng(), "B. Šeško", "Bruno", false, "MUN", "MUN", "MCI", 2, 0, 30), 8, "Šeško")
 
 
-	var assisted: String = Commentary.goal(_rng(), "B. Šeško", "Bruno", false, "MUN", "MCI", 0, 2, 30)
+	var assisted: String = Commentary.goal(_rng(), "B. Šeško", "Bruno", false, "MUN", "MUN", "MCI", 1, 2, 30)
 	assert_true(assisted.to_lower().contains("bruno"), "an assist was dropped from the goal line: " + assisted)
-	var lead: String = Commentary.goal(_rng(), "B. Šeško", "", false, "MUN", "MCI", 1, 0, 30)
+	var lead: String = Commentary.goal(_rng(), "B. Šeško", "", false, "MUN", "MUN", "MCI", 2, 1, 30)
 	assert_true(lead.contains("MUN lead"), "a goal that puts a side ahead was not read as a lead: " + lead)
 
 func test_foul_lines_read_penalties_and_free_kicks() -> void:
@@ -188,11 +197,18 @@ func test_render_rebuilds_every_engine_event_line() -> void:
 		["handball", {"player": "D. Dalot", "penalty": true}, Commentary.handball(p, "D. Dalot", true)],
 		["offside", {"player": "B. Šeško"}, Commentary.offside(p, "B. Šeško")],
 		["card", {"player": "L. Yoro", "card": "yellow"}, Commentary.card(p, "L. Yoro", "yellow")],
-		["goal", {"player": "B. Fernandes", "assist": "", "own_goal": false, "team_short": "MUN", "other_short": "MCI", "before_for": 0, "before_against": 1, "minute": 30}, Commentary.goal(p, "B. Fernandes", "", false, "MUN", "MCI", 0, 1, 30)],
+		["goal", {"player": "B. Fernandes", "assist": "", "own_goal": false, "team_short": "MUN", "home_short": "MUN", "away_short": "MCI", "home_goals": 1, "away_goals": 1, "minute": 30}, Commentary.goal(p, "B. Fernandes", "", false, "MUN", "MUN", "MCI", 1, 1, 30)],
 	]
 	for case in cases:
 		var line: String = CommentaryRender.render(str(case[0]), pick, case[1])
 		assert_eq(line, str(case[2]), "render drifted from the helper for " + str(case[0]))
+
+
+func test_a_stored_goal_event_without_fixture_fields_still_renders() -> void:
+	var line: String = CommentaryRender.render("goal", 5,
+		{"player": "R. Silver", "assist": "", "own_goal": false, "team_short": "MKD",
+			"other_short": "BUR", "before_for": 0, "before_against": 0, "minute": 12})
+	assert_true(line.contains("MKD 1-0 BUR"), "a legacy goal event lost its stored shape: " + line)
 
 
 func test_render_covers_restarts_bench_and_extra_time() -> void:

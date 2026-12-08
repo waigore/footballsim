@@ -536,14 +536,14 @@ func test_the_viewer_interpolates_between_frames() -> void:
 	var done := GoalHighlight.blend(a, b, 1.0)
 	assert_true(is_equal_approx(GoalHighlight.ball_at(done).x, pb.x), "alpha 1 is not frame b")
 
-func test_an_away_goal_line_reads_from_the_scoring_side() -> void:
+func test_an_away_goal_line_keeps_the_fixture_order() -> void:
 	var goal := _goal(51, "ENG-MCI1")
 	goal["score_after"] = [1, 2]
 	goal["club_short"] = "MCI"
 	goal["opp_short"] = "MUN"
 	var line := GoalHighlight.commentary(goal, 12)
-	assert_true(line.contains("MCI 2-1 MUN"), "the line read the scoreline from the home side")
-	assert_true(line.contains("lead"), "the away side's lead was not named")
+	assert_true(line.contains("MUN 1-2 MCI"), "an away goal read the scoreline from the scoring side")
+	assert_true(line.contains("MCI lead"), "the away side's lead was not named")
 
 func test_the_line_names_the_report_scorer_and_score() -> void:
 	var goal := _goal(34)
