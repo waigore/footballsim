@@ -106,6 +106,18 @@ def frame_health(frames: list[dict]) -> dict:
     }
 
 
+def normalised_health(run: dict) -> dict:
+    """Prefer the run's own health block, e.g. a backend that cannot list frames."""
+    given = run.get("frame_health")
+    if not isinstance(given, dict) or not given:
+        return frame_health(run.get("frames", []))
+    base = frame_health([])
+    for key in base:
+        if key in given and isinstance(given[key], (int, float)):
+            base[key] = given[key]
+    return base
+
+
 def _rank_functions(rows: list[dict], key: str, total: float, limit: int = TOP_N) -> list[dict]:
     named = [r for r in rows
              if str(r.get("name", "")).strip()
@@ -166,11 +178,12 @@ def diagnostic_hints(run: dict, health: dict) -> list[str]:
     if scenario in SCENARIO_HINTS:
         hints.append(SCENARIO_HINTS[scenario])
     total = wall_ms(run)
-    script = sum(float(f.get("script_ms", 0.0)) for f in run.get("frames", []))
-    if total > 0 and script / total >= 0.6:
+    script_frames = [f for f in run.get("frames", []) if "script_ms" in f]
+    script = sum(float(f.get("script_ms", 0.0)) for f in script_frames)
+    if script_frames and total > 0 and script / total >= 0.6:
         hints.append("GDScript dominates (%.0f%% of wall); start from the self-time table"
                      % (100.0 * script / total))
-    elif total > 0 and script / total <= 0.2:
+    elif script_frames and total > 0 and script / total <= 0.2:
         hints.append("most wall time is outside GDScript; check SQLite/load/physics waits")
     if health["max_ms"] >= 2.0 * max(health["p50_ms"], 1.0) and health["frames"] > 3:
         hints.append("one frame is %.1fx the p50: a chunking stall, not steady throughput"
@@ -185,7 +198,7 @@ def diagnostic_hints(run: dict, health: dict) -> list[str]:
 
 
 def build_summary(run: dict) -> dict:
-    health = frame_health(run.get("frames", []))
+    health = normalised_health(run)
     by_self, by_total = top_functions(run)
     meta = dict(run.get("meta", {}))
     return {
@@ -300,8 +313,12 @@ def format_markdown(summary: dict, diff: dict | None = None) -> str:
     out += ["", "### Worst frames", ""]
     for frame in summary["worst_frames"]:
         inside = ", ".join("%s (%.2f)" % (f["name"], f["self_ms"]) for f in frame["functions"])
-        out.append("- frame #%d %.1f ms (script %.1f ms): %s" % (
-            frame["rank"], frame["frame_ms"], frame["script_ms"], inside or "—"))
+        if "script_ms" in frame:
+            out.append("- frame #%d %.1f ms (script %.1f ms): %s" % (
+                frame["rank"], frame["frame_ms"], frame["script_ms"], inside or "—"))
+        else:
+            out.append("- frame #%d %.1f ms: %s" % (
+                frame["rank"], frame["frame_ms"], inside or "—"))
     if summary["hints"]:
         out += ["", "### Hints", ""]
         out += ["- " + h for h in summary["hints"]]
@@ -371,6 +388,17 @@ def _self_test() -> int:
     assert phased["run"]["wall_ms"] == 420.0, phased["run"]["wall_ms"]
     assert [row["phase"] for row in phased["phases"]] == ["create", "continue"]
     assert "Scenario phases" in format_markdown(phased)
+
+    native = json.loads(json.dumps(run))
+    native.pop("frames")
+    native["frame_health"] = {"frames": 400, "p50_ms": 8.0, "p95_ms": 20.0,
+                              "p99_ms": 40.0, "max_ms": 90.0, "over_16_6": 30,
+                              "over_50": 2}
+    native["meta"]["backend"] = "tracy"
+    native_health = build_summary(native)["frame_health"]
+    assert native_health["frames"] == 400 and native_health["max_ms"] == 90.0
+    assert native_health["over_50"] == 2
+    assert build_summary(run)["frame_health"]["frames"] == 2
     print("summarize self-test OK")
     return 0
 

@@ -169,7 +169,7 @@
       "players": false
     },
     {
-      "path": "scripts/ui/interest_board.gd",
+      "path": "scripts/ui/interest_rows.gd",
       "clubs": true,
       "players": false
     },

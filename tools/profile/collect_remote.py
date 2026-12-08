@@ -36,6 +36,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from game_log import device_from, parse_line
+
 # Variant::Type ids (core/variant/variant.h), stable across 4.x.
 NIL, BOOL, INT, FLOAT, STRING = 0, 1, 2, 3, 4
 VECTOR2, VECTOR2I, RECT2, RECT2I, VECTOR3, VECTOR3I, TRANSFORM2D = 5, 6, 7, 8, 9, 10, 11
@@ -239,21 +241,7 @@ def _parse_frame(data: list, signatures: dict) -> dict:
 
 def _parse_marker(line: str) -> dict | None:
     """A game DEVICE/PERF line becomes a run marker (tag + key=value fields)."""
-    if not line.startswith(("DEVICE ", "PERF ")):
-        return None
-    row: dict = {"tag": line.split(" ", 1)[0]}
-    for token in line.split(" ")[1:]:
-        if "=" not in token:
-            continue
-        key, value = token.split("=", 1)
-        try:
-            row[key] = int(value)
-        except ValueError:
-            try:
-                row[key] = float(value)
-            except ValueError:
-                row[key] = value
-    return row
+    return parse_line(line)
 
 
 def _consume_line(line: str, capture: Capture, done: threading.Event,
@@ -317,19 +305,28 @@ def collect(wire: Wire, capture: Capture, *, max_seconds: float, max_funcs: int,
 def run(host: str, port: int, godot: str, project: str, game_args: list[str],
         *, connect_wait: float, max_seconds: float, max_funcs: int,
         include_native: bool, scenario: str,
-        engine_args: list[str] | None = None) -> tuple[Capture, int]:
+        engine_args: list[str] | None = None,
+        start_cmd: str | None = None) -> tuple[Capture, int]:
+    """Listen first, then launch: a local Godot binary or `start_cmd` (adb)."""
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         server.bind((host, port))
     except OSError:
+        if start_cmd:
+            raise SystemExit("port %d is busy and a remote start needs a fixed port "
+                             "(pass --port)" % port)
         server.bind((host, 0))
         port = server.getsockname()[1]
     server.listen(1)
     server.settimeout(connect_wait)
-    command = [godot, "--path", project, "--remote-debug", "tcp://%s:%d" % (host, port)]
-    command += list(engine_args or []) + ["--"] + game_args
-    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    if start_cmd:
+        command = start_cmd.format(port=port)
+        proc = subprocess.Popen(command, shell=True)
+    else:
+        command = [godot, "--path", project, "--remote-debug", "tcp://%s:%d" % (host, port)]
+        command += list(engine_args or []) + ["--"] + game_args
+        proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
     capture = Capture()
     try:
         conn, _ = server.accept()
@@ -357,12 +354,7 @@ def run(host: str, port: int, godot: str, project: str, game_args: list[str],
 
 def _device_from(markers: list) -> dict:
     """Lift the game's DEVICE line into run meta (cpu/renderer/device)."""
-    for marker in markers:
-        if marker.get("tag") == "DEVICE":
-            return {"device": str(marker.get("model", "")),
-                    "cpu": "%s x%d" % (marker.get("model", ""), marker.get("cpus", 0)),
-                    "renderer": str(marker.get("renderer", ""))}
-    return {}
+    return device_from(markers)
 
 
 def build_run(capture: Capture, meta: dict) -> dict:
@@ -419,6 +411,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="also profile native calls (heavy)")
     parser.add_argument("--engine-arg", action="append", default=[], metavar="FLAG",
                         help="engine flag before the -- separator (e.g. --headless)")
+    parser.add_argument("--start-cmd", default="",
+                        help="shell command that launches an already-installed game "
+                             "after the collector listens; {port} is substituted")
+    parser.add_argument("--platform", default="desktop", choices=("desktop", "android"))
     args = parser.parse_args(argv)
     if args.self_test:
         return _self_test()
@@ -426,8 +422,9 @@ def main(argv: list[str] | None = None) -> int:
     capture, code = run(args.host, args.port, args.godot, args.path, game_args,
                         connect_wait=args.connect_wait, max_seconds=args.max_seconds,
                         max_funcs=args.max_funcs, include_native=args.native,
-                        scenario=args.scenario, engine_args=args.engine_arg)
-    meta = {"scenario": args.scenario, "platform": "desktop", "backend": "remote",
+                        scenario=args.scenario, engine_args=args.engine_arg,
+                        start_cmd=args.start_cmd or None)
+    meta = {"scenario": args.scenario, "platform": args.platform, "backend": "remote",
             "mode": args.mode, "seed": args.seed}
     meta.update(_device_from(capture.markers))
     data = build_run(capture, meta)

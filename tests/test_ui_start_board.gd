@@ -346,3 +346,26 @@ func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
 	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.load_sheet,
 		"the load pose resolved the wrong sheet")
 	screen.free()
+
+
+func test_a_switch_ride_lands_as_a_control() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var board := sheet.wizard_board
+	var items: Array = [
+		{"kind": "switch", "rect": Rect2(0.0, 0.0, 240.0, 22.0), "label": "UEFA",
+			"selected": true},
+		{"kind": "switch", "rect": Rect2(0.0, 30.0, 240.0, 22.0), "label": "CUPS",
+			"selected": false},
+	]
+	board.settle(items, false)
+	var switches := _shown(board.controls("switch"))
+	assert_eq(switches.size(), items.size(), "a switch ride lost its Control")
+	for i in range(items.size()):
+		var rect: Rect2 = (items[i] as Dictionary)["rect"]
+		var panel := switches[i] as Control
+		assert_eq(panel.position, rect.position, "switch %d left its rect" % i)
+		assert_eq(panel.size, rect.size, "switch %d lost its size" % i)
+		assert_eq((panel.get_node("Text") as Label).text, str((items[i] as Dictionary)["label"]),
+			"switch %d lost its label" % i)
+	board.settle(items.slice(0, 1), false)
+	assert_eq(_shown(board.controls("switch")).size(), 1, "a retired switch ride stayed painted")
