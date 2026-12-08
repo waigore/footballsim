@@ -87,8 +87,12 @@ func _count(sql: String) -> int:
 func test_every_player_in_a_new_save_holds_a_contract() -> void:
 	var season := _shared()
 	assert_not_null(season, "the save was not created")
-	var players := _count("SELECT COUNT(*) AS n FROM player;")
-	assert_eq(MarketContracts.active_count(), players, "a new save leaves players uncontracted")
+	var players := _count("SELECT COUNT(*) AS n FROM player WHERE roster = 'senior';")
+	assert_eq(MarketContracts.active_count(), players,
+		"a new save leaves a senior uncontracted")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_contract c JOIN player p "
+		+ "ON p.id = c.player_id WHERE c.status = 'active' AND p.roster = 'academy';"), 0,
+		"an academy player holds a senior contract")
 	var clubs := _count("SELECT COUNT(DISTINCT id) AS n FROM club;")
 	assert_eq(_count("SELECT COUNT(DISTINCT club_id) AS n FROM player_contract WHERE status = 'active';"),
 		clubs, "a new save leaves clubs without a contracted squad")
@@ -258,9 +262,12 @@ func test_the_rollover_keeps_every_squad_contracted() -> void:
 		ratings[str(player["id"])] = int(player["ovr"])
 	var rollover := SeasonRollover.apply(season)
 	assert_true(bool(rollover.get("ok", false)), "the rollover refused")
-	var squads := _count("SELECT COUNT(*) AS n FROM player WHERE club_id <> '';")
-	assert_eq(MarketContracts.active_count(), squads, "a rolled-over squad has an uncontracted player")
-	assert_eq(MarketContracts.free_agent_count(), _count("SELECT COUNT(*) AS n FROM player WHERE club_id = '';"),
+	var squads := _count("SELECT COUNT(*) AS n FROM player WHERE club_id <> '' "
+		+ "AND roster = 'senior';")
+	assert_eq(MarketContracts.active_count(), squads,
+		"a rolled-over squad has an uncontracted senior")
+	assert_eq(MarketContracts.free_agent_count(),
+		_count("SELECT COUNT(*) AS n FROM player WHERE club_id = '' AND roster = 'senior';"),
 		"the free agents do not match the clubs")
 	assert_eq(_count("SELECT COUNT(*) AS n FROM player_contract c JOIN player p ON p.id = c.player_id "
 		+ "WHERE c.status = 'active' AND p.club_id <> c.club_id;"), 0,

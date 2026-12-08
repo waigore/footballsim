@@ -9,4 +9,8 @@ static func ineligible(club_id: String, competition_id: String = "",
 		out[str(player_id)] = true
 	for id in MarketRegistration.ineligible_ids(club_id, competition_id, stage):
 		out[str(id)] = true
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.academy() + ";",
+			[club_id]):
+		out[str(row.get("id", ""))] = true
 	return out

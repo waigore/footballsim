@@ -181,7 +181,7 @@ func test_a_fixed_seed_walks_up_then_down_across_seasons() -> void:
 		DevelopmentTick.month(season.save, day)
 		grown = int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;", [target]).get("ovr", 0))
 	assert_gte(grown, start, "the card did not rise before its peak")
-	var old := _age_years(target, "2033-01-01")
+	var old := _age_years(target, "2050-01-01")
 	assert_gt(old, peak, "the fixture player never passed its peak")
 	var late := _phase_at(target, peak, old)
 	assert_true(late < 0.0, "a player past its peak does not decline")

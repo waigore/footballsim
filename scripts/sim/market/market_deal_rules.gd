@@ -16,6 +16,7 @@ const FFP := "ffp"
 const LIST := "list_refused"
 const CLEARANCE := "no_clearance"
 const BLOCKED := "god_blocked"
+const ACADEMY := "academy_player"
 const ORDER := [
 	"window", "club", "terms", "consent", "cash", "wage_budget", "ffp", "list",
 ]
@@ -76,10 +77,12 @@ static func window(deal: Dictionary, date: String) -> Dictionary:
 
 
 static func club(deal: Dictionary) -> Dictionary:
-	var player := PLDatabase.row("SELECT id, club_id FROM player WHERE id = ?;",
+	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;",
 		[str(deal.get("player_id", ""))])
 	if player.is_empty():
 		return fail(NOT_AT_CLUB, "no such player")
+	if str(player.get("roster", PlayerRoster.SENIOR)) == PlayerRoster.ACADEMY:
+		return fail(ACADEMY, "an academy player cannot move on the market")
 	if is_obligation(deal) or str(deal.get("kind", "")) == "loan_option":
 		if str(player.get("club_id", "x")) != str(deal.get("to_club_id", "")):
 			return fail(NOT_AT_CLUB, "the loanee does not hold the player")
