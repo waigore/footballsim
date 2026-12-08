@@ -5,34 +5,68 @@ extends RefCounted
 const SEED := 6150
 const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
+const CACHE_STEM := "market_fixture"
+const UNFUNDED_STEM := "market_fixture_unfunded"
 
 static var _ready := false
 static var _save_dir := ""
 static var _cache_dir := ""
 
 
-static func open(name: String, seed_value: int = SEED) -> void:
-	_save_dir = TestScratch.dir("saves_%s" % name)
-	_cache_dir = TestScratch.dir("cache_%s" % name)
+static func open(name: String, seed_value: int = SEED, funded: bool = true) -> void:
+	if _ready:
+		return
+	_save_dir = TestScratch.new_dir(name)
+	_cache_dir = TestScratch.new_dir("cache_%s" % name)
 	PLDatabase.cache_dir = _cache_dir
 	LeagueSave.dir = _save_dir
-	TestScratch.clear(_save_dir)
-	TestScratch.clear(_cache_dir)
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_%s_pristine" % name, "generated", "fixture_days",
-		seed_value, ["PL"], false)
-	if built == null:
-		_ready = false
-		return
-	fund_wage_room(built)
-	TestSeasonMint.snapshot(built, _save_dir)
-	built.close()
 	_ready = true
+	var stem := CACHE_STEM if funded else UNFUNDED_STEM
+	if seed_value != SEED or not _adopt(stem):
+		TestScratch.clear(_cache_dir)
+		var built := LeagueSeason.create("_%s_pristine" % name, "generated", "fixture_days",
+			seed_value, ["PL"], false)
+		if built == null:
+			_ready = false
+			return
+		if funded:
+			fund_wage_room(built)
+		TestSeasonMint.snapshot(built, _save_dir)
+		_capture(stem, seed_value)
+		built.close()
+
+
+static func _adopt(stem: String) -> bool:
+	var pristine := TestScratch.cached(stem)
+	if pristine.is_empty():
+		return false
+	var out := FileAccess.open(_save_dir.path_join(TestSeasonMint.PRISTINE), FileAccess.WRITE)
+	if out == null:
+		return false
+	out.store_buffer(pristine)
+	out.close()
+	return true
+
+
+static func _capture(stem: String, seed_value: int) -> void:
+	if seed_value != SEED:
+		return
+	var pristine := FileAccess.get_file_as_bytes(_save_dir.path_join(TestSeasonMint.PRISTINE))
+	TestScratch.keep(stem, pristine)
 
 
 static func ready() -> bool:
 	return _ready
+
+
+static func save_dir() -> String:
+	return _save_dir
+
+
+static func cache_dir() -> String:
+	return _cache_dir
 
 
 static func fund_wage_room(season: LeagueSeason, multiplier: int = 2) -> int:
@@ -63,8 +97,6 @@ static func close(season: LeagueSeason = null) -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	TestScratch.release(_save_dir)
-	TestScratch.release(_cache_dir)
 	_ready = false
 
 

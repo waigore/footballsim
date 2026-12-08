@@ -847,6 +847,7 @@ suites = [
 [domains.market]
 suites = [
   "test_market_sandbox.gd",
+  "test_market_sandbox_fixture.gd",
 ]
 
 # Multi-season amortisation (#588): the schedule table, the slices posted at
@@ -1986,9 +1987,9 @@ domain = "entity_doors"
 match = "tests/test_entity_doors.gd*"
 domain = "entity_doors"
 
-[[rules]]
-match = "tests/impact_map.toml"
-domain = "entity_doors"
+# Babysit #1371: do not first-match map edits onto entity_doors — the late
+# domains.impact_map rule already selects test_impact_map only. The early
+# entity_doors pin blew tip impact to ~30 suites and cancelled the 5m wall.
 
 # #1310-#1313: the shared entity label, the overflow menu and the god confirm
 # are the market boards' own furniture, so they ride the market suites (ahead of
@@ -5253,6 +5254,10 @@ domain = "market"
 
 [[rules]]
 match = "tests/test_market_sandbox.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/test_market_sandbox_fixture.gd*"
 domain = "market"
 
 [[rules]]
