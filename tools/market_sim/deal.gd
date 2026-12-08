@@ -4,7 +4,7 @@ extends RefCounted
 ## No AI, no news feed and no UI is loaded; the money, contract, registration
 ## and history modules are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- deal \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- deal \
 ##     --from ENG-ARS1 --to ESP-ALA1 --fee 5000000 --inject clearance
 ##
 ## --inject  none | list | clearance | fault | pre_signed | registration

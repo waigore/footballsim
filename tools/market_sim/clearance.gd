@@ -3,7 +3,7 @@ extends RefCounted
 ## The clearance verb: a cross-association move pends, clears or fails with
 ## only the clearance module loaded.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- clearance \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- clearance \
 ##     --from ARS --to RMA --days 5 --inject clearance
 ##
 ## --inject  none | clearance (fail) | window (a clear resolved after the window shuts)

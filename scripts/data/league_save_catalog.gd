@@ -52,9 +52,22 @@ static func list() -> Array:
 			"competitions": str(info.get("competitions", "PL")),
 			"uefa": str(info.get("uefa", "off")),
 			"modified": FileAccess.get_modified_time(file),
+			"saved_at": str(info.get("saved_at", "")),
 		})
 	out.sort_custom(func(a, b): return int(a["modified"]) > int(b["modified"]))
 	return out
+
+
+static func find_by_name(name: String) -> Array:
+	var wanted := name.strip_edges()
+	if wanted == "":
+		return []
+	var out: Array = []
+	for row in list():
+		if str(row.get("name", "")).strip_edges() == wanted:
+			out.append(str(row["slug"]))
+	return out
+
 
 static func _peek(file: String) -> Dictionary:
 	var db := SQLite.new()

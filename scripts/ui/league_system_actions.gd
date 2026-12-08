@@ -112,9 +112,40 @@ static func save_as(screen) -> void:
 	if typed == "":
 		refuse(screen, "Give the copy a name.")
 		return
-	if save.write_copy(typed) == "":
+	if typed == save.name().strip_edges():
+		if not save.touch():
+			refuse(screen, "That save could not be written.")
+			return
+		screen.state.sys["naming"] = false
+		screen.state.sys["error"] = ""
+		screen.state.sys["status"] = "SAVED AS %s" % typed.to_upper()
+		screen.refresh()
+		return
+	var taken := LeagueSaveCatalog.find_by_name(typed)
+	var asker = screen.get("overwrite")
+	if not taken.is_empty() and asker is LeagueOverwrite:
+		(asker as LeagueOverwrite).ask(LeagueOverwrite.COPY, typed, taken, screen)
+		screen.refresh()
+		return
+	_write_copy(screen, typed, [])
+
+
+static func save_as_over(screen: Object, drop: Array) -> void:
+	_write_copy(screen, str(screen.state.sys["name"]).strip_edges(), drop)
+
+
+static func _write_copy(screen: Object, typed: String, drop: Array) -> void:
+	var save = screen.season.save if screen.season != null else null
+	if save == null:
+		refuse(screen, "No season is open.")
+		return
+	var written: String = save.write_copy(typed)
+	if written == "":
 		refuse(screen, "That name could not be written.")
 		return
+	for slug in drop:
+		if str(slug) != save.slug and str(slug) != written:
+			LeagueSaveCatalog.remove(str(slug))
 	screen.state.sys["naming"] = false
 	screen.state.sys["error"] = ""
 	screen.state.sys["status"] = "SAVED AS %s" % typed.to_upper()

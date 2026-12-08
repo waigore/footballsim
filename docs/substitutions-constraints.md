@@ -19,10 +19,10 @@ time and the extra-time grant.
 ## Checker
 
 ```bash
-python tools/constraints/check_substitutions_constraints.py --check --print-summary
-python tools/constraints/check_substitutions_constraints.py --plants --print-summary
-python tools/constraints/check_substitutions_constraints.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
-python tools/constraints/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
+python tools/constraints/check.py --domain substitutions --check --print-summary
+python tools/constraints/check.py --domain substitutions --plants --print-summary
+python tools/constraints/check.py --domain substitutions --oracle scripts/sim/match_engine/substitutions_constraints.gd
+python tools/constraints/check.py --domain substitutions --alloy tools/formal/substitutions/model.als
 ```
 
 Tier C is `tools/formal/substitutions/`. The engine calls

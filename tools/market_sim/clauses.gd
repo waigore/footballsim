@@ -4,7 +4,7 @@ extends RefCounted
 ## solidarity and training shares on one permanent move. No deal engine is
 ## loaded for the arithmetic; the money modules are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- clauses \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- clauses \
 ##     --fee 40m --clause 35m --sell-on 10 --solidarity
 
 

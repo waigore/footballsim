@@ -31,6 +31,20 @@ static func start_season(screen: Object) -> void:
 	screen.refresh()
 
 
+static func pending_name(screen: Object) -> String:
+	return LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
+
+
+static func taken(screen: Object) -> Array:
+	return LeagueSaveCatalog.find_by_name(pending_name(screen))
+
+
+static func create_over(screen: Object, drop: Array) -> void:
+	screen.set("overwrite_drop", drop.duplicate())
+	LeagueBusy.next(screen, LeagueBusy.CREATE,
+		func() -> LeagueBusyJob: return create(screen))
+
+
 static func create(screen: Object) -> LeagueBusyJob:
 	var comps: Array = LeagueWizardActions.competitions_of(screen)
 	if comps.is_empty():
@@ -54,6 +68,9 @@ static func create(screen: Object) -> LeagueBusyJob:
 
 
 static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
+	var raw: Variant = screen.get("overwrite_drop")
+	var drop: Array = raw if raw is Array else []
+	screen.set("overwrite_drop", [])
 	var created: LeagueSeason = job.result as LeagueSeason
 	if created == null:
 		screen.state.wizard["error"] = job.error if job.error != "" \
@@ -62,7 +79,9 @@ static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
 		screen.refresh()
 		return
 	screen.season = created
-
+	for slug in drop:
+		if str(slug) != created.save.slug:
+			LeagueSaveCatalog.remove(str(slug))
 	screen.nav.clear()
 	screen.season_opened.emit(created)
 	screen.mode = screen.MODE_HUB

@@ -22,10 +22,10 @@ punch, so outside the box it stays restart-only.
 ## Checker
 
 ```bash
-python tools/constraints/check_handball_constraints.py --check --print-summary
-python tools/constraints/check_handball_constraints.py --plants --print-summary
-python tools/constraints/check_handball_constraints.py --oracle scripts/sim/match_engine/handball_constraints.gd
-python tools/constraints/check_handball_constraints.py --alloy tools/formal/handball/model.als
+python tools/constraints/check.py --domain handball --check --print-summary
+python tools/constraints/check.py --domain handball --plants --print-summary
+python tools/constraints/check.py --domain handball --oracle scripts/sim/match_engine/handball_constraints.gd
+python tools/constraints/check.py --domain handball --alloy tools/formal/handball/model.als
 ```
 
 Tier A is `HandballConstraints.audit(scope, record)`, called from the engine's
