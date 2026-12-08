@@ -120,6 +120,7 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		out["blocks"].append({"k": "chips", "items": [{
 			"text": str(club.get("name", "")).to_upper(),
 			"target": {"page": WikiModel.TEAM, "id": str(p["club_id"])},
+			"flag": EntityLabel.club_flag(str(p["club_id"])),
 			"accent": WikiModel.hex(club.get("color", Color.WHITE)),
 		}]})
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))

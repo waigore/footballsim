@@ -91,8 +91,16 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
 		y += 24.0
 		for i in range(leaders.size()):
-			items.append({"id": "", "kind": "leader", "row": leaders[i], "rank": i + 1,
-				"rect": Rect2(24.0, y + float(i) * 24.0, vp.x - 48.0, 23.0)})
+			var row: Dictionary = leaders[i]
+			var player_id := str(row.get("player_id", ""))
+			var club_id := str(row.get("club_id", ""))
+			var line := Rect2(24.0, y + float(i) * 24.0, vp.x - 48.0, 23.0)
+			items.append({"id": EntityLabel.player_door(player_id), "kind": "leader",
+				"row": row, "rank": i + 1, "rect": line})
+			if club_id != "":
+				items.append({"id": EntityLabel.club_door(club_id), "kind": "",
+					"rect": Rect2(line.position.x + 260.0, line.position.y,
+						maxf(line.size.x - 300.0, 60.0), line.size.y)})
 	strip.settle(items)
 	return items
 

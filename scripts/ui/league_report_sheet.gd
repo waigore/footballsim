@@ -108,8 +108,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		var h := clip_h if not clip.is_empty() else row_h
 		var x := float(places["home_x"]) if side == "home" else float(places["away_x"])
 		var line := Rect2(x, float(cursors[side]), float(places["w"]), h)
-		items.append({"id": "", "kind": "event", "event": e, "side": side,
-			"clip": clip, "rect": line})
+		var pid := str(e.get("player_id", ""))
+		items.append({"id": EntityLabel.player_door(pid), "kind": "event",
+			"event": e, "side": side, "clip": clip, "rect": line})
 		if not clip.is_empty():
 			items.append({"id": "goal:%d" % int(item["goal"]), "kind": "play", "clip": clip,
 				"loading": bool(view.get("clip_loading", false)),

@@ -32,6 +32,7 @@ support_paths:
 - scripts/ui/start_save_rows.gd
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
+- scripts/ui/league_door_registry.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
 - scripts/ui/state/menu_port.gd
@@ -63,6 +64,7 @@ screens:
   scripts:
   - scripts/ui/settings_screen.gd
   - scripts/ui/settings_card.gd
+  - scripts/ui/settings_prefs_card.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_paint.gd
@@ -214,6 +216,7 @@ screens:
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_wizard_nations.gd
   - scripts/ui/start_board.gd
+  - scripts/ui/start_switches.gd
   - scripts/ui/pinned_strip.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
@@ -229,6 +232,7 @@ screens:
   - scripts/ui/league_start_sheet.gd
   - scripts/ui/league_load_sheet.gd
   - scripts/ui/start_board.gd
+  - scripts/ui/start_switches.gd
   - scripts/ui/league_save_doors.gd
   - scripts/ui/league_delete.gd
   - scripts/ui/league_extra.gd
@@ -302,6 +306,7 @@ screens:
   scripts:
   - scripts/ui/league_interest_sheet.gd
   - scripts/ui/interest_board.gd
+  - scripts/ui/interest_rows.gd
   - scripts/ui/league_interest_view.gd
   - scripts/ui/league_interest_mark.gd
   - scripts/ui/interest_menu.gd

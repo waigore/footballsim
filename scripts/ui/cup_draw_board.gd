@@ -48,6 +48,29 @@ func settle(items: Array, vp: Vector2, settled := "") -> void:
 	_settle_footer(settled)
 
 
+static func zones(rect: Rect2, pair: Dictionary, pot_w: float) -> Array:
+	var place := LeagueReportCompact.pair_bands(Rect2(Vector2.ZERO, rect.size), pot_w)
+	var bold := UiTheme.bold()
+	var px := ChromeDensity.read_size(NAME_SIZE)
+	var box := EntityLabel.icon_size(rect.size.y)
+	var out: Array = []
+	for side in ["home", "away"]:
+		var club := str(pair.get(side, ""))
+		if club == "":
+			continue
+		var name := str(pair.get(side + "_name", ""))
+		var lead: float = box.x + 5.0 if EntityLabel.club_flag(club) != null else 0.0
+		var room: float = float(place[side + "_w"])
+		var fitted := LeagueColumns.fit_name(name, bold, px, maxf(room - lead, 30.0))
+		var width: float = InterestNames.width(bold, fitted, px)
+		var x: float = float(place["home_x"]) if side == "home" \
+			else float(place["away_r"]) - width - lead
+		out.append({"club_id": club,
+			"rect": Rect2(rect.position.x + x, rect.position.y, maxf(width + lead, 14.0),
+				rect.size.y)})
+	return out
+
+
 static func _pot_column(items: Array) -> float:
 	var med := UiTheme.medium()
 	var widest := 0.0
@@ -110,28 +133,40 @@ func _pair_at(row: SheetRow, rect: Rect2, pair: Dictionary, pot_w: float) -> voi
 	WikiText.fill(pot_label, pot, Vector2(float(place["pot_x"]), rect.size.y * 0.5 + 4.0),
 		maxf(pot_w, 0.0))
 	_name_at(row, "Home", rect, float(place["home_x"]), float(place["home_w"]),
-		str(pair.get("home_name", "")), name_size)
+		str(pair.get("home_name", "")), name_size, str(pair.get("home", "")), 0)
 	var versus := row.get_node("Versus") as Label
 	versus.visible = true
 	WikiText.center(versus, "v", float(place["score_x"]), rect.size.y * 0.5 + 4.0)
 	_name_at(row, "Away", rect, float(place["away_r"]) - float(place["away_w"]),
-		float(place["away_w"]), str(pair.get("away_name", "")), name_size)
+		float(place["away_w"]), str(pair.get("away_name", "")), name_size,
+		str(pair.get("away", "")), 1)
 
 
 func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: float,
-		name: String, px: int) -> void:
+		name: String, px: int, club: String, flag_index: int) -> void:
 	var label := row.get_node(node_name) as Label
 	label.visible = true
 	label.add_theme_font_override("font", UiTheme.bold())
 	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	var base: float = rect.size.y * 0.5 + 5.0
+	var box := EntityLabel.icon_size(rect.size.y)
+	var tex: Texture2D = EntityLabel.club_flag(club)
+	var lead: float = box.x + 5.0 if tex != null else 0.0
 	var fitted := LeagueColumns.fit_name(name, UiTheme.bold(), ChromeDensity.read_size(NAME_SIZE),
-		room)
+		maxf(room - lead, 30.0))
 	if node_name == "Away":
+		var width: float = InterestNames.width(UiTheme.bold(), fitted,
+			ChromeDensity.read_size(NAME_SIZE))
 		WikiText.right(label, fitted, x + room, base)
+		EntityLabel.flag_at(row, flag_index, Vector2(x + room - width - box.x - 4.0,
+			rect.size.y * 0.5 - box.y * 0.5), box.y, tex)
+		EntityLabel.settle_flags(row, flag_index + 1 if tex != null else flag_index)
 		return
-	WikiText.fill(label, fitted, Vector2(x, base), room)
+	EntityLabel.flag_at(row, flag_index, Vector2(x, rect.size.y * 0.5 - box.y * 0.5),
+		box.y, tex)
+	EntityLabel.settle_flags(row, flag_index + 1 if tex != null else flag_index)
+	WikiText.fill(label, fitted, Vector2(x + lead, base), maxf(room - lead, 30.0))
 
 
 func _note_at(label: Label, rect: Rect2, text: String) -> void:

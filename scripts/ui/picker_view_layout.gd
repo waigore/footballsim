@@ -127,7 +127,7 @@ func _place_cards(cards: Array, finger: bool) -> void:
 		card.size = r.size
 		var club: String = view.sheet.home_id() if side == 0 else view.sheet.away_id()
 		var team: Dictionary = TeamData.get_team(club)
-		card.show_team(team, side, view.sheet.followed.has(club))
+		card.show_team(team, side, view.sheet.followed.has(club), club)
 
 
 func _place_arrows(vp: Vector2, cards: Array) -> void:

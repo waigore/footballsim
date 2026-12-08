@@ -34,11 +34,15 @@ func _vacancies(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 	for item in rows:
 		var row: Dictionary = item
 		var door := "job:" + str(row.get("episode", ""))
+		var club := EntityLabel.club(str(row.get("club_id", "")), str(row.get("club_name", "")))
+		var rect := Rect2(24.0, y, vp.x - 48.0, row_h)
 		items.append({"id": door, "kind": "market_row",
 			"row": {"headline": "%s · VACANT %dD" % [
-				str(row.get("club_name", "")), int(row.get("days", 0))]},
+				str(club["name"]), int(row.get("days", 0))]},
+			"flag": club["flag"], "club": club["id"],
 			"right": str(row.get("caretaker", "")), "right_inset": 112.0,
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			"rect": rect})
+		_club_overlay(items, club, rect)
 		items.append({"id": "jpick:%s" % str(row.get("club_id", "")), "kind": "button",
 			"label": "APPOINT…", "primary": false,
 			"rect": Rect2(vp.x - 24.0 - 104.0, y + 3.0, 104.0,
@@ -62,12 +66,15 @@ func _shortlists(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 	for item in rows:
 		var row: Dictionary = item
 		var door := "job:" + str(row.get("episode", ""))
+		var club := EntityLabel.club(str(row.get("club_id", "")), str(row.get("club_name", "")))
+		var manager := str(row.get("manager_name", ""))
+		var rect := Rect2(24.0, y, vp.x - 48.0, row_h)
 		items.append({"id": door, "kind": "market_row",
-			"row": {"headline": "%s · %s · FIT %d%%" % [str(row.get("club_name", "")),
-				str(row.get("manager_name", "")),
+			"row": {"headline": "%s · %s · FIT %d%%" % [str(club["name"]), manager,
 				int(round(float(row.get("fit", 0.0)) * 100.0))]},
-			"right": "",
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			"flag": club["flag"], "club": club["id"], "manager": manager,
+			"right": "", "rect": rect})
+		_name_doors(items, club, str(row.get("manager_id", "")), manager, rect)
 		items.append({"id": "jappoint:%s:%s" % [str(row.get("club_id", "")),
 			str(row.get("manager_id", ""))], "kind": "button", "label": "APPOINT",
 			"primary": false, "rect": Rect2(vp.x - 24.0 - 104.0, y + 3.0, 104.0,
@@ -129,13 +136,40 @@ func _contracts(items: Array, view: Dictionary, vp: Vector2, y_in: float,
 		y += 26.0
 	for item in rows:
 		var row: Dictionary = item
+		var club := EntityLabel.club(str(row.get("club_id", "")), str(row.get("club_name", "")))
+		var manager := str(row.get("manager_name", ""))
+		var rect := Rect2(24.0, y, vp.x - 48.0, row_h)
 		items.append({"id": "jobman:" + str(row.get("manager_id", "")), "kind": "market_row",
-			"row": {"headline": str(row.get("manager_name", ""))},
-			"right": "EXPIRES %s · %s" % [str(row.get("expires_on", "")),
-				str(row.get("club_name", ""))],
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
+			"row": {"headline": "%s · %s" % [str(club["name"]), manager]},
+			"flag": club["flag"], "club": club["id"],
+			"right": "EXPIRES %s" % str(row.get("expires_on", "")), "rect": rect})
+		_name_doors(items, club, str(row.get("manager_id", "")), manager, rect)
 		y += row_h + GAP
 	return y + 6.0
+
+
+static func _club_overlay(items: Array, club: Dictionary, rect: Rect2) -> void:
+	if str(club.get("id", "")) == "":
+		return
+	var lead: float = 8.0 + (EntityLabel.icon_size(rect.size.y).x + 6.0
+		if club.get("flag") != null else 0.0)
+	var width: float = InterestNames.width(UiTheme.bold(), str(club.get("name", "")), 11) + 6.0
+	items.append({"id": str(club["id"]), "kind": "",
+		"rect": Rect2(rect.position.x + lead, rect.position.y,
+			minf(maxf(width, 14.0), rect.size.x * 0.6), rect.size.y)})
+
+
+static func _name_doors(items: Array, club: Dictionary, manager_id: String, manager: String,
+		rect: Rect2) -> void:
+	_club_overlay(items, club, rect)
+	var lead: float = 8.0 + (EntityLabel.icon_size(rect.size.y).x + 6.0
+		if club.get("flag") != null else 0.0)
+	var club_w: float = InterestNames.width(UiTheme.bold(), str(club.get("name", "")), 11)
+	var sep: float = InterestNames.width(UiTheme.bold(), " · ", 11)
+	var manager_w: float = InterestNames.width(UiTheme.bold(), manager, 11) + 6.0
+	items.append({"id": "manager:" + manager_id, "kind": "",
+		"rect": Rect2(rect.position.x + lead + club_w + sep, rect.position.y,
+			minf(maxf(manager_w, 14.0), rect.size.x * 0.5), rect.size.y)})
 
 
 func _unemployed(items: Array, view: Dictionary, vp: Vector2, y_in: float,

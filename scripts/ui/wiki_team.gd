@@ -22,6 +22,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		"eyebrow": "%s  ·  %s" % [str(club["abbr"]), str(club["nickname"]).to_upper()],
 		"subtitle": "%s  ·  %s  ·  %s" % [str(club["stadium"]).to_upper(), str(club["city"]).to_upper(), str(club["manager"]).to_upper()],
 		"accent": club["color"],
+		"flag": EntityLabel.club_flag(club_id),
 		"blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))

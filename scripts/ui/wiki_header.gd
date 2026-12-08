@@ -168,13 +168,19 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: 
 	var title_y: float = m["title_y"]
 	view.label(Vector2(x, title_y - float(m["eyebrow_gap"])),
 		str(screen.page_data.get("eyebrow", "")), 10, true, accent.lightened(0.35))
-	view.fill(Rect2(x, title_y - 28.0, 3, 28), accent)
+	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
+	var lead := 0.0
+	if tex != null:
+		var box := EntityLabel.flag_box(26.0)
+		view.flag(Rect2(x, title_y - box.y, box.x, box.y), tex)
+		lead = box.x + 8.0
+	view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), accent)
 	var title := str(screen.page_data.get("title", ""))
-	view.label(Vector2(x + 12, title_y), title, 34, true, WikiChrome.TEXT)
+	view.label(Vector2(x + lead + 12.0, title_y), title, 34, true, WikiChrome.TEXT)
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:
-		screen.names.add(InterestNames.strip(screen.f_bold, title, x + 12.0, title_y, 34),
+		screen.names.add(InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
 			str(screen.current().get("id", "")))
-	_subtitle(screen, view, x + 12.0, title_y + float(m["sub_gap"]))
+	_subtitle(screen, view, x + lead + 12.0, title_y + float(m["sub_gap"]))
 
 
 static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, y: float) -> void:

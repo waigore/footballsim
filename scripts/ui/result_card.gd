@@ -75,13 +75,27 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
 	var home := _head(0)
 	var away := _head(1)
+	var flag_h := EntityLabel.icon_size(size.y)
+	var home_x := float(place["home_x"])
+	var home_w := float(place["home_w"])
+	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
+	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
+		15.0 - float(name_px) * 0.8), flag_h.y, home_flag)
+	home_x += home_gap
+	home_w = maxf(home_w - home_gap, 24.0)
 	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE,
-		float(place["home_w"]))
+		home_w)
+	ResultLabels.place(home, Vector2(home_x, 15.0), name_px, home_w)
+	var away_flag: Texture2D = EntityLabel.club_flag(away_club)
+	var away_w := float(place["away_w"])
+	away_w = maxf(away_w - (flag_h.x + 4.0 if away_flag != null else 0.0), 24.0)
 	away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), bold, NAME_SIZE,
-		float(place["away_w"]))
-	ResultLabels.place(home, Vector2(float(place["home_x"]), 15.0), name_px,
-		float(place["home_w"]))
+		away_w)
 	ResultLabels.place_right(away, Vector2(float(place["away_r"]), 15.0), name_px)
+	var away_text_w: float = InterestNames.width(bold, away.text, name_px)
+	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x
+		- 4.0 if away_flag != null else 0.0, 15.0 - float(name_px) * 0.8), flag_h.y, away_flag)
+	EntityLabel.settle_flags(self, 2 if away_flag != null else (1 if home_flag != null else 0))
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -114,16 +128,31 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	ResultLabels.place(_kick, Vector2(EDGE, 15.0), 10,
 		InterestNames.width(med, kick, 10) + 2.0)
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), _lead, _trail)
+	var flag_h := EntityLabel.icon_size(size.y)
+	var home_x := float(place["home_x"])
+	var home_w := float(place["home_w"])
+	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
+	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
+		15.0 - float(ResultLabels.SMALL_SIZE) * 0.8), flag_h.y, home_flag)
+	home_x += home_gap
+	home_w = maxf(home_w - home_gap, 24.0)
 	_home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), med,
-		ResultLabels.SMALL_SIZE, float(place["home_w"]))
-	ResultLabels.place(_home, Vector2(float(place["home_x"]), 15.0), ResultLabels.SMALL_SIZE,
-		float(place["home_w"]))
+		ResultLabels.SMALL_SIZE, home_w)
+	ResultLabels.place(_home, Vector2(home_x, 15.0), ResultLabels.SMALL_SIZE, home_w)
 	var versus: float = med.get_string_size("v", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	ResultLabels.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, 15.0), 10,
 		versus + 2.0)
+	var away_flag: Texture2D = EntityLabel.club_flag(away_club)
+	var away_w := float(place["away_w"])
+	away_w = maxf(away_w - (flag_h.x + 4.0 if away_flag != null else 0.0), 24.0)
 	_away.text = ResultLabels.fitted(str(fixture.get("away_name", "")), med,
-		ResultLabels.SMALL_SIZE, float(place["away_w"]))
+		ResultLabels.SMALL_SIZE, away_w)
 	ResultLabels.place_right(_away, Vector2(float(place["away_r"]), 15.0), ResultLabels.SMALL_SIZE)
+	var away_text_w: float = InterestNames.width(med, _away.text, ResultLabels.SMALL_SIZE)
+	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x
+		- 4.0 if away_flag != null else 0.0, 15.0 - float(ResultLabels.SMALL_SIZE) * 0.8),
+		flag_h.y, away_flag)
+	EntityLabel.settle_flags(self, 2 if away_flag != null else (1 if home_flag != null else 0))
 	settle()
 
 
