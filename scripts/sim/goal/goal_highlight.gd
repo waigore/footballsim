@@ -23,17 +23,18 @@ static func commentary(goal: Dictionary, seed: int) -> String:
 	rng.seed = seed
 	var score: Array = goal.get("score_after", [0, 0])
 	var scoring_home := str(goal.get("club_id", "")) == str(goal.get("home", ""))
-	var goals_for := int(score[0]) if scoring_home else int(score[1])
-	var goals_against := int(score[1]) if scoring_home else int(score[0])
+	var club := str(goal.get("club_short", ""))
+	var opp := str(goal.get("opp_short", ""))
 	return Commentary.goal(
 		rng,
 		str(goal.get("player_name", "Unknown")),
 		str(goal.get("assist_name", "")),
 		bool(goal.get("own_goal", false)),
-		str(goal.get("club_short", "")),
-		str(goal.get("opp_short", "")),
-		maxi(goals_for - 1, 0),
-		goals_against,
+		club,
+		club if scoring_home else opp,
+		opp if scoring_home else club,
+		int(score[0]),
+		int(score[1]),
 		int(goal.get("minute", 0)),
 		bool(goal.get("penalty", false))
 	)
