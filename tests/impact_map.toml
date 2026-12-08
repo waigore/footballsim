@@ -60,16 +60,15 @@ suites = [
 
 # The Portuguese pair (#1363): the drawn two-leg play-off, the B-team promotion
 # block and cohabitation drop, the Taça de Portugal / Taça da Liga / Supertaça
-# pools and the UEFA rank-7 access edits the nation touches.
+# pools and the UEFA rank-7 access edits the nation touches. Kept to the four
+# core suites so the tier-1 coverage selection holds the five-minute wall; the
+# geometry, UEFA and season suites still cover these paths at tier 2.
 [domains.portugal]
 suites = [
   "test_portugal_pyramid.gd",
   "test_portugal_cups.gd",
-  "test_season_geometry_constraints.gd",
-  "test_league_season.gd",
-  "test_league_setup.gd",
   "test_pl_seed.gd",
-  "test_uefa_live_access.gd",
+  "test_league_setup.gd",
 ]
 
 # Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
@@ -2002,7 +2001,19 @@ match = "scripts/sim/league/dutch_european_playoff.gd*"
 domain = "portugal"
 
 [[rules]]
+match = "scripts/sim/league/geometry_pyramid_scopes.gd*"
+domain = "portugal"
+
+[[rules]]
 match = "scripts/ui/league_podium_body.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
 domain = "portugal"
 
 [[rules]]
