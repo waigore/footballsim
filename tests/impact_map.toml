@@ -42,6 +42,7 @@ suites = [
   "test_league_season.gd",
   "test_league_setup.gd",
   "test_pl_seed.gd",
+  "test_standings_rows.gd",
 ]
 
 # The French pair (#1232): the Ligue 2 stepladder and the Ligue 1 barrage, the
@@ -73,6 +74,7 @@ suites = [
   "test_pl_seed.gd",
   "test_multi_league.gd",
   "test_league_table_chrome.gd",
+  "test_standings_rows.gd",
 ]
 
 # The tier graph and the pyramid swap (#1010): the season spine a ladder or swap
@@ -4876,6 +4878,7 @@ domain = "south_america"
 suites = [
   "test_sa_conmebol.gd",
   "test_sa_season.gd",
+  "test_standings_rows.gd",
 ]
 
 [[rules]]

@@ -49,6 +49,72 @@ static func _default_competition() -> String:
 	return "PL"
 
 
+static func blank(club_id: String) -> Dictionary:
+	return {"club_id": club_id, "played": 0, "won": 0, "drawn": 0, "lost": 0,
+		"gf": 0, "ga": 0, "points": 0}
+
+
+static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
+		rules: Dictionary, side: String = "") -> void:
+	if not acc.has(club_id):
+		return
+	var s: Dictionary = acc[club_id]
+	var prefix := side + "_" if side != "" else ""
+	s["played"] = int(s.get("played", 0)) + 1
+	s["gf"] = int(s.get("gf", 0)) + goals_for
+	s["ga"] = int(s.get("ga", 0)) + goals_against
+	s["points"] = int(s.get("points", 0)) \
+		+ LeagueRules.points(goals_for, goals_against, rules)
+	if prefix != "":
+		s[prefix + "played"] = int(s.get(prefix + "played", 0)) + 1
+		s[prefix + "gf"] = int(s.get(prefix + "gf", 0)) + goals_for
+		s[prefix + "ga"] = int(s.get(prefix + "ga", 0)) + goals_against
+	if goals_for > goals_against:
+		s["won"] = int(s.get("won", 0)) + 1
+		if prefix != "":
+			s[prefix + "won"] = int(s.get(prefix + "won", 0)) + 1
+	elif goals_for == goals_against:
+		s["drawn"] = int(s.get("drawn", 0)) + 1
+		if prefix != "":
+			s[prefix + "drawn"] = int(s.get(prefix + "drawn", 0)) + 1
+	else:
+		s["lost"] = int(s.get("lost", 0)) + 1
+		if prefix != "":
+			s[prefix + "lost"] = int(s.get(prefix + "lost", 0)) + 1
+
+
+static func order(a: Dictionary, b: Dictionary, extra: Callable = Callable()) -> bool:
+	var points_a := int(a.get("points", 0))
+	var points_b := int(b.get("points", 0))
+	if points_a != points_b:
+		return points_a > points_b
+	var gd_a := int(a.get("gf", 0)) - int(a.get("ga", 0))
+	var gd_b := int(b.get("gf", 0)) - int(b.get("ga", 0))
+	if gd_a != gd_b:
+		return gd_a > gd_b
+	var gf_a := int(a.get("gf", 0))
+	var gf_b := int(b.get("gf", 0))
+	if gf_a != gf_b:
+		return gf_a > gf_b
+	if extra.is_valid():
+		var ahead: Variant = extra.call(a, b)
+		if ahead is bool:
+			if bool(ahead):
+				return true
+			var behind: Variant = extra.call(b, a)
+			if behind is bool and bool(behind):
+				return false
+	return str(a.get("club_id", "")) < str(b.get("club_id", ""))
+
+
+static func place(rows: Array, extra: Callable = Callable()) -> Array:
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return order(a, b, extra))
+	for i in range(rows.size()):
+		(rows[i] as Dictionary)["position"] = i + 1
+	return rows
+
+
 func recompute() -> void:
 	save.ensure_open()
 	var rules_by := save.rules_by
@@ -77,9 +143,9 @@ func recompute() -> void:
 			continue
 		var cid_key := str(fx["competition_id"])
 		var rules: Dictionary = rules_by.get(cid_key, save.rules)
-		_tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
+		tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
 			int(fx["home_goals"]), int(fx["away_goals"]), rules, "home")
-		_tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
+		tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
 			int(fx["away_goals"]), int(fx["home_goals"]), rules, "away")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
@@ -143,30 +209,6 @@ func _placeholders(count: int) -> PackedStringArray:
 	for i in range(count):
 		out.append("?")
 	return out
-
-func _tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
-		rules: Dictionary, side: String) -> void:
-	if not acc.has(club_id):
-		return
-	var s: Dictionary = acc[club_id]
-	var p := side + "_"
-	s["played"] += 1
-	s["gf"] += goals_for
-	s["ga"] += goals_against
-	s["points"] += LeagueRules.points(goals_for, goals_against, rules)
-	s[p + "played"] += 1
-	s[p + "gf"] += goals_for
-	s[p + "ga"] += goals_against
-	if goals_for > goals_against:
-		s["won"] += 1
-		s[p + "won"] += 1
-	elif goals_for == goals_against:
-		s["drawn"] += 1
-		s[p + "drawn"] += 1
-	else:
-		s["lost"] += 1
-		s[p + "lost"] += 1
-
 
 func table(competition_id: String = "") -> Array:
 	save.ensure_open()

@@ -111,8 +111,7 @@ static func table(competition_id: String, group_id: String) -> Array:
 		names[str(row["id"])] = {"name": str(row["name"]),
 			"filial": str(row.get("reserve_of", "")) != ""}
 	for club_id in members(competition_id, group_id):
-		acc[club_id] = {"club_id": club_id, "played": 0, "won": 0, "drawn": 0, "lost": 0,
-			"gf": 0, "ga": 0, "points": 0}
+		acc[club_id] = LeagueStandings.blank(str(club_id))
 	for row in PLDatabase.rows(
 			"SELECT club_id, played, won, drawn, lost, gf, ga, points FROM league_table "
 			+ "WHERE competition_id = ?;", [competition_id]):
@@ -128,19 +127,7 @@ static func table(competition_id: String, group_id: String) -> Array:
 		(row as Dictionary)["club_name"] = str(info.get("name", ""))
 		(row as Dictionary)["filial"] = bool(info.get("filial", false))
 		(row as Dictionary)["group"] = group_id
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["points"]) != int(b["points"]):
-			return int(a["points"]) > int(b["points"])
-		var gd_a := int(a["gf"]) - int(a["ga"])
-		var gd_b := int(b["gf"]) - int(b["ga"])
-		if gd_a != gd_b:
-			return gd_a > gd_b
-		if int(a["gf"]) != int(b["gf"]):
-			return int(a["gf"]) > int(b["gf"])
-		return str(a["club_id"]) < str(b["club_id"]))
-	for i in range(rows.size()):
-		(rows[i] as Dictionary)["position"] = i + 1
-	return rows
+	return LeagueStandings.place(rows)
 
 
 static func all_tables(competition_id: String) -> Dictionary:
