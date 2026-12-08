@@ -39,7 +39,7 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var challenger := _next_eligible(second_table, auto)
 	if challenger.is_empty():
 		return {}
-	var top_club := _seed(top_table, top_size - direct_down - 1)
+	var top_club := LeagueTie.seed_at(top_table, top_size - direct_down - 1)
 	var playoff := _two_legs(season, challenger, top_club)
 	var promoted := str(playoff["winner_club_id"])
 	var relegated := str(playoff["loser_club_id"])
@@ -55,16 +55,11 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	return bracket
 
 
-static func _seed(table: Array, index: int) -> Dictionary:
-	return LeagueTie.seed_row(table, index)
-
-
 static func _next_eligible(table: Array, start: int) -> Dictionary:
 	var index := maxi(start, 0)
 	while index < table.size():
-		var row: Dictionary = table[index]
-		if _eligible(str(row["club_id"])):
-			return LeagueTie.seed_row(table, index)
+		if _eligible(str((table[index] as Dictionary)["club_id"])):
+			return LeagueTie.seed_at(table, index)
 		index += 1
 	return {}
 

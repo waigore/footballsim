@@ -30,18 +30,18 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var places := int(rules.get("promotion_playoff_places", 3))
 	if second_table.size() < auto + places:
 		return {}
-	var third := _seed(second_table, auto)
-	var fourth := _seed(second_table, auto + 1)
-	var fifth := _seed(second_table, auto + 2)
+	var third := LeagueTie.seed_at(second_table, auto)
+	var fourth := LeagueTie.seed_at(second_table, auto + 1)
+	var fifth := LeagueTie.seed_at(second_table, auto + 2)
 	var first_playoff := _single(season, "PLAY-OFF 1", fourth, fifth)
-	var winner := _side([fourth, fifth], first_playoff)
+	var winner := LeagueTie.side_of([fourth, fifth], first_playoff)
 	var second_playoff := _single(season, "PLAY-OFF 2", third, winner)
 	var top_rules := season.save.rules_for(TOP)
 	var barrage_place := int(top_rules.get("clubs", 18)) - int(top_rules.get("relegation_places", 2))
 	if top_table.size() < barrage_place:
 		return {}
-	var top_club := _seed(top_table, barrage_place - 1)
-	var ladder_winner := _side([third, fourth, fifth], second_playoff)
+	var top_club := LeagueTie.seed_at(top_table, barrage_place - 1)
+	var ladder_winner := LeagueTie.side_of([third, fourth, fifth], second_playoff)
 	var barrage := _barrage(season, ladder_winner, top_club)
 	var rounds: Array = [
 		{"name": "PLAY-OFF 1", "ties": [first_playoff]},
@@ -61,43 +61,8 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 
 static func _single(season: LeagueSeason, label: String, high: Dictionary,
 		low: Dictionary) -> Dictionary:
-	var high_id := str(high["club_id"])
-	var low_id := str(low["club_id"])
-	var key := "playoffs|%s|%s|%s|%s" % [SECOND, label, high_id, low_id]
-	var seed := LeagueTie.seed_for(season, SECOND, label, high_id, low_id)
-	var conditions := LeagueTie.conditions(season, key)
-	var score := LeagueTie.ninety(seed + 1301, high_id, low_id, conditions)
-	var high_goals: int = score.x
-	var low_goals: int = score.y
-	var pens := Vector2i(-1, -1)
-	var winner := high_id
-	var decided := "ninety"
-	if high_goals == low_goals:
-		pens = LeagueShootout.settle(seed + 7717, high_id, low_id)
-		winner = high_id if pens.x > pens.y else low_id
-		decided = "penalties"
-	else:
-		winner = high_id if high_goals > low_goals else low_id
-	var tie := LeagueTie.tie_dict(season, label, key, high, low, [], high_goals, low_goals,
-		false, decided, winner, pens)
-	tie["legs"] = [{
-		"leg": 1, "home": high_id, "away": low_id, "home_name": _club_name(high_id),
-		"away_name": _club_name(low_id), "home_goals": high_goals, "away_goals": low_goals,
-	}]
-	return tie
+	return LeagueTie.knockout_legs(season, SECOND, label, high, low, 1, false)
 
 
 static func _barrage(season: LeagueSeason, second: Dictionary, top: Dictionary) -> Dictionary:
 	return LeagueTie.two_legs(season, SECOND, "BARRAGE", top, second, {"penalties": true})
-
-
-static func _side(seeds: Array, tie: Dictionary) -> Dictionary:
-	return LeagueTie.side_of(seeds, tie)
-
-
-static func _seed(table: Array, index: int) -> Dictionary:
-	return LeagueTie.seed_row(table, index)
-
-
-static func _club_name(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("name", club_id))

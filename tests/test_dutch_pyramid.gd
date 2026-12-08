@@ -450,7 +450,7 @@ func test_the_nacompetitie_readings_refuse_and_order() -> void:
 	var fallback := DutchNacompetitie._side([ed_seed],
 		{"winner_club_id": "NED-MISSING", "winner_tier": "ED"})
 	assert_eq(str(fallback["club_id"]), "NED-MISSING", "the missing seed lost its winner")
-	var missing := DutchNacompetitie._seed([], "NED-NONE", "ED")
+	var missing := LeagueTie.seed_by_club_id([], "NED-NONE", {"tier": "ED"})
 	assert_eq(str(missing["club_id"]), "NED-NONE", "the missing seed lost its id")
 	current.close()
 

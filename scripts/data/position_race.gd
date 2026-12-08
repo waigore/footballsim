@@ -94,17 +94,10 @@ static func _rules(competition: String) -> Dictionary:
 
 
 static func _apply(acc: Dictionary, fx: Dictionary, rules: Dictionary) -> void:
-	_tally(acc, str(fx["home_club_id"]), int(fx["home_goals"]), int(fx["away_goals"]), rules)
-	_tally(acc, str(fx["away_club_id"]), int(fx["away_goals"]), int(fx["home_goals"]), rules)
-
-
-static func _tally(acc: Dictionary, club_id: String, gf: int, ga: int, rules: Dictionary) -> void:
-	if not acc.has(club_id):
-		return
-	var s: Dictionary = acc[club_id]
-	s["points"] = int(s["points"]) + LeagueRules.points(gf, ga, rules)
-	s["gf"] = int(s["gf"]) + gf
-	s["ga"] = int(s["ga"]) + ga
+	LeagueStandings.tally(acc, str(fx["home_club_id"]),
+		int(fx["home_goals"]), int(fx["away_goals"]), rules)
+	LeagueStandings.tally(acc, str(fx["away_club_id"]),
+		int(fx["away_goals"]), int(fx["home_goals"]), rules)
 
 
 static func _order(acc: Dictionary) -> Array:
@@ -115,18 +108,8 @@ static func _order(acc: Dictionary) -> Array:
 			"id": str(id), "name": str(s["name"]), "points": int(s["points"]),
 			"gd": int(s["gf"]) - int(s["ga"]), "gf": int(s["gf"]),
 		})
-	rows.sort_custom(_before)
+	rows.sort_custom(LeagueStandings.rank_order(false, LeagueStandings.by_name))
 	var out: Array = []
 	for row in rows:
 		out.append(str(row["id"]))
 	return out
-
-
-static func _before(a: Dictionary, b: Dictionary) -> bool:
-	if int(a["points"]) != int(b["points"]):
-		return int(a["points"]) > int(b["points"])
-	if int(a["gd"]) != int(b["gd"]):
-		return int(a["gd"]) > int(b["gd"])
-	if int(a["gf"]) != int(b["gf"]):
-		return int(a["gf"]) > int(b["gf"])
-	return str(a["name"]) < str(b["name"])
