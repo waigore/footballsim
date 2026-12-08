@@ -117,7 +117,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 		clampf(vp.y * (0.33 if compact else 0.30), 12.0, maxf(12.0, vp.y - 12.0 - card.size.y)))
 	_card_accent.position = card.position + Vector2(1.0, 12.0)
 	_card_accent.size = Vector2(3.0, 34.0)
-	card.slider.settle()
+	card.prefs.slider.settle()
 
 
 func button_at(p: Vector2) -> String:

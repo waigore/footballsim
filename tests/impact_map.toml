@@ -3694,10 +3694,11 @@ domain = "report_ui"
 match = "scripts/ui/start_board.gd*"
 domain = "start_ui"
 
-# The save rows split out of the start board: the pooled save row, delete door
-# and inline hint ride the start suites with the board they paint.
+# The save rows and switches split out of the start board: the pooled save row,
+# delete door, inline hint and switch rides ride the start suites with the board
+# they paint.
 [[rules]]
-match = "scripts/ui/start_save_rows.gd*"
+match = "scripts/ui/start_*.gd*"
 domain = "start_ui"
 
 [[rules]]
@@ -6143,7 +6144,7 @@ match = "scripts/ui/settings_screen.gd*"
 domain = "shell"
 
 [[rules]]
-match = "scripts/ui/settings_card.gd*"
+match = "scripts/ui/settings_*.gd*"
 domain = "shell"
 
 # Hub plan rows, marks and AUTO/WATCH chips (#514). Ahead of ui/components/**
@@ -6661,7 +6662,7 @@ match = "scripts/ui/league_interest_sheet.gd*"
 domain = "interest_ui"
 
 [[rules]]
-match = "scripts/ui/interest_board.gd*"
+match = "scripts/ui/interest_*.gd*"
 domain = "interest_ui"
 
 [[rules]]
