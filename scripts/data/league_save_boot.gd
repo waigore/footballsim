@@ -63,6 +63,11 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		return null
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")
+	var development := DevelopmentBootstrap.ensure(save)
+	if not bool(development.get("ok", false)):
+		LeagueSave.last_error = "the player development could not be written"
+		_discard(save.path)
+		return null
 	MarketConstraints.after_bootstrap()
 	JobBootstrap.ensure(save)
 	return save

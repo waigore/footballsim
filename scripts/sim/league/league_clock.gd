@@ -16,6 +16,7 @@ static func move(season: LeagueSeason, from_date: String, to_date: String) -> bo
 		season.market_ticks += 1
 		season.market_days += int(tick.get("days", 0))
 		season.market_day = to_date
+	DevelopmentTick.advance(season.save, from_date, to_date)
 	JobTick.advance(season.save, from_date, to_date)
 	PoissonModel.reset_means()
 	return true
