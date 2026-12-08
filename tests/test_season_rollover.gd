@@ -250,6 +250,21 @@ func test_the_season_end_pays_the_prize_and_the_windows_open() -> void:
 	assert_eq(int(balances.get("oldest", -1)), 1, "a balance did not roll to the new season")
 
 
+func test_a_second_season_can_be_played_out() -> void:
+	var season := _finished("Third Season")
+	var first := SeasonRollover.apply(season)
+	assert_true(bool(first.get("ok", false)), "season two did not start")
+	_mark_finished(season)
+	assert_eq(season.save.status(), "complete", "season two never completed")
+	var second := SeasonRollover.apply(season)
+	assert_true(bool(second.get("ok", false)), "season three did not start")
+	assert_eq(season.save.season_index(), 2, "the save did not reach season three")
+	assert_eq(season.save.season_label(), "2028-29", "the third label is wrong")
+	assert_eq(SeasonArchive.table(1, "PL").size(), 20, "season two was not archived")
+	assert_eq(SeasonArchive.table(2, "PL").size(), 0, "season three was archived before it played")
+	assert_eq(int(SeasonArchive.table(1, "PL")[0]["position"]), 1, "season two's archive is unordered")
+
+
 func test_both_advance_paths_route_through_the_clock() -> void:
 	var season := _open("Clock Seam")
 	assert_not_null(season, "the clock save was not created")

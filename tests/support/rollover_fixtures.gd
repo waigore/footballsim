@@ -17,13 +17,16 @@ func _init(saves: String, cache: String) -> void:
 	cache_dir = cache
 
 
-func setup() -> void:
+func setup(with_open: bool = true) -> void:
 	finished_cache.clear()
 	PLDatabase.cache_dir = cache_dir
 	LeagueSave.dir = save_dir
 	clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+	open_ready = false
+	if not with_open:
+		return
 	var built := LeagueSeason.create("_open_pristine", "generated", "fixture_days", SEED)
 	if built != null:
 		TestSeasonMint.snapshot(built, save_dir, SNAP_OPEN)
@@ -76,7 +79,7 @@ func finished(name: String, cups: bool = false, comps: Array = ["PL"],
 	var key := shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
 		var built: LeagueSeason = null
-		if not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
+		if open_ready and not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
 			built = TestSeasonMint.restore(save_dir, "_build_%s" % key, SNAP_OPEN)
 		else:
 			built = LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,

@@ -7280,6 +7280,13 @@ domain = "scratch_hygiene"
 match = "tests/support/chrome_host.gd*"
 domain = "chrome_host"
 
+# Rollover fixtures helper: before the support/** catch-all so an edit stays on
+# the light rollover domain, not the whole tree (the heavy shapes drive is
+# tier-2 only).
+[[rules]]
+match = "tests/support/rollover_fixtures.gd*"
+domain = "rollover_constraints"
+
 # Shared test fixtures (TestScratch and friends) sit under every DB suite, so a
 # change there can move any of them: run the whole suite rather than guess.
 [[rules]]

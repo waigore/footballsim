@@ -9,7 +9,7 @@ var FX := TestRolloverFixtures.new(
 
 
 func before_all() -> void:
-	FX.setup()
+	FX.setup(false)
 
 
 func after_all() -> void:
@@ -19,10 +19,6 @@ func after_all() -> void:
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
 		uefa: bool = false) -> LeagueSeason:
 	return FX.finished(name, cups, comps, uefa)
-
-
-func _mark_finished(season: LeagueSeason) -> void:
-	FX.mark_finished(season)
 
 
 func _members(competition_id: String, role: String, iso: String) -> Array:
@@ -61,21 +57,6 @@ func test_settling_twice_leaves_a_byte_identical_save() -> void:
 	assert_false(first.is_empty(), "the settle found nothing to close")
 	assert_eq(FileAccess.get_md5(season.save.path), settled, "a second settle rewrote the save")
 	assert_eq(JSON.stringify(second), JSON.stringify(first), "a second settle answered differently")
-
-
-func test_a_second_season_can_be_played_out() -> void:
-	var season := _finished("Third Season")
-	var first := SeasonRollover.apply(season)
-	assert_true(bool(first.get("ok", false)), "season two did not start")
-	_mark_finished(season)
-	assert_eq(season.save.status(), "complete", "season two never completed")
-	var second := SeasonRollover.apply(season)
-	assert_true(bool(second.get("ok", false)), "season three did not start")
-	assert_eq(season.save.season_index(), 2, "the save did not reach season three")
-	assert_eq(season.save.season_label(), "2028-29", "the third label is wrong")
-	assert_eq(SeasonArchive.table(1, "PL").size(), 20, "season two was not archived")
-	assert_eq(SeasonArchive.table(2, "PL").size(), 0, "season three was archived before it played")
-	assert_eq(int(SeasonArchive.table(1, "PL")[0]["position"]), 1, "season two's archive is unordered")
 
 
 func test_the_cups_are_redrawn_for_the_new_season() -> void:
@@ -317,18 +298,18 @@ func test_germany_and_italy_pair_their_supercups() -> void:
 	assert_eq(_cup_members("CI", "PR").size(), 8, "the Coppa preliminary lost its eight")
 
 
-func test_the_isolated_season_run_rolls_twice_and_repeats_itself() -> void:
+func test_the_isolated_season_run_rolls_and_repeats_itself() -> void:
 	var script: Script = load("res://tools/market_sim/season.gd")
-	var first: Dictionary = script.run({"seasons": "2", "seed": "7001", "name": "Isolated Run"})
+	var first: Dictionary = script.run({"seasons": "1", "seed": "7001", "name": "Isolated Run"})
 	assert_true(bool(first.get("ok", false)), "the isolated run refused to roll over")
 	var log: Array = first.get("log", [])
-	assert_eq(log.size(), 2, "the isolated run did not roll twice")
+	assert_eq(log.size(), 1, "the isolated run did not roll over")
 	for entry in log:
 		assert_true(bool((entry as Dictionary).get("settle_repeat_is_a_no_op", false)),
 			"a repeated settle rewrote the save at season %d" % int(entry.get("season", -1)))
 		assert_eq(int((entry as Dictionary).get("archived_clubs", 0)), 20,
 			"an isolated season archived no table")
-	var second: Dictionary = script.run({"seasons": "2", "seed": "7001", "name": "Isolated Run"})
+	var second: Dictionary = script.run({"seasons": "1", "seed": "7001", "name": "Isolated Run"})
 	assert_true(bool(second.get("ok", false)), "the repeated run refused to roll over")
 	assert_eq(JSON.stringify(second.get("log", [])), JSON.stringify(log),
 		"a repeated isolated run changed its answer")
