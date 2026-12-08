@@ -42,11 +42,11 @@ play-out or relegation tie leg: the full report of a league or cup fixture
 ## Checker
 
 ```bash
-python tools/constraints/check_match_report_constraints.py --check --print-summary
-python tools/constraints/check_match_report_constraints.py --plants --print-summary
-python tools/constraints/check_match_report_constraints.py --oracle scripts/sim/league/match_report_constraints.gd
-python tools/constraints/check_match_report_constraints.py --alloy tools/formal/match_report/model.als
-python tools/constraints/check_match_report_constraints.py --self-test
+python tools/constraints/check.py --domain match_report --check --print-summary
+python tools/constraints/check.py --domain match_report --plants --print-summary
+python tools/constraints/check.py --domain match_report --oracle scripts/sim/league/match_report_constraints.gd
+python tools/constraints/check.py --domain match_report --alloy tools/formal/match_report/model.als
+python tools/constraints/check.py --domain match_report --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, repeats, has neither

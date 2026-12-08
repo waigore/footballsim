@@ -39,4 +39,4 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 Drift gate:
-`python tools/constraints/check_substitutions_constraints.py --check --alloy tools/formal/substitutions/model.als`.
+`python tools/constraints/check.py --domain substitutions --check --alloy tools/formal/substitutions/model.als`.

@@ -27,9 +27,9 @@ name	_short
 name	_width
 name	_wiki
 pair	scripts/ui/date_hints.gd	scripts/ui/interest_names.gd
-pair	tools/constraints/check_availability_constraints.py	tools/constraints/check_market_constraints.py
-pair	tools/constraints/check_availability_constraints.py	tools/constraints/check_season_geometry_constraints.py
-pair	tools/constraints/check_market_constraints.py	tools/constraints/check_season_geometry_constraints.py
+pair	tools/constraints/domain_availability.py	tools/constraints/domain_market.py
+pair	tools/constraints/domain_availability.py	tools/constraints/domain_season_geometry.py
+pair	tools/constraints/domain_market.py	tools/constraints/domain_season_geometry.py
 pair	tools/shots/deal_shots.gd	tools/shots/loan_shots.gd
 pair	tools/shots/deal_shots.gd	tools/shots/market_value_shots.gd
 pair	tools/shots/europe_hub_shots.gd	tools/shots/stats_board_shots.gd

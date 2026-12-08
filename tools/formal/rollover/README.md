@@ -32,4 +32,4 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 Drift gate:
-`python tools/constraints/check_rollover_constraints.py --check --alloy tools/formal/rollover/model.als`.
+`python tools/constraints/check.py --domain rollover --check --alloy tools/formal/rollover/model.als`.

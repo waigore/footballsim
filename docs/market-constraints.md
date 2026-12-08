@@ -23,11 +23,11 @@ The market's named invariants live in one machine-readable registry,
 ## Checker
 
 ```bash
-python tools/constraints/check_market_constraints.py --check --print-summary
-python tools/constraints/check_market_constraints.py --plants
-python tools/constraints/check_market_constraints.py --alloy tools/formal/market/model.als
-python tools/constraints/check_market_constraints.py --oracle scripts/sim/market/market_constraints.gd
-python tools/constraints/check_market_constraints.py --self-test
+python tools/constraints/check.py --domain market --check --print-summary
+python tools/constraints/check.py --domain market --plants
+python tools/constraints/check.py --domain market --alloy tools/formal/market/model.als
+python tools/constraints/check.py --domain market --oracle scripts/sim/market/market_constraints.gd
+python tools/constraints/check.py --domain market --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an

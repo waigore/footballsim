@@ -4,7 +4,7 @@ The market's named invariants: what the ledger, the deal engine, the wage bill,
 prizes and arrears must always hold true. This page is the prose view. The
 machine view is `data/market_constraints.json`, and this file is that wiki
 page's mirror, so both move in the same change. The checker
-`python tools/constraints/check_market_constraints.py --check --print-summary` fails when an
+`python tools/constraints/domain_market.py --check --print-summary` fails when an
 ID is on one side and not the other, when an ID repeats, when an entry has
 neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -119,7 +119,7 @@ or a consumer keeps its own plant table.
 ## For agents
 
 - Registry: `data/market_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_market_constraints.py --check --print-summary`,
+- Checker: `python tools/constraints/domain_market.py --check --print-summary`,
   `--alloy tools/formal/market/model.als`, `--oracle <file>`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.

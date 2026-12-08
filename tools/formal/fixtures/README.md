@@ -29,4 +29,4 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 Drift gate:
-`python tools/constraints/check_fixtures_constraints.py --check --alloy tools/formal/fixtures/model.als`.
+`python tools/constraints/check.py --domain fixtures --check --alloy tools/formal/fixtures/model.als`.

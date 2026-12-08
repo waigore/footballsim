@@ -164,12 +164,6 @@ jobs:
       - name: Prove the parallel constraints runner
         run: python tools/constraints/run_constraints_lint.py --self-test
 
-      - name: Prove the constraint shim generator
-        run: python tools/constraints/make_shims.py --self-test
-
-      - name: Generated constraint shims are current
-        run: python tools/constraints/make_shims.py --check
-
       - name: Run all domain constraint lints in parallel
         run: python tools/constraints/run_constraints_lint.py
 

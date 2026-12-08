@@ -11,11 +11,11 @@ order by id; it never restates it, so a citation is checked against the shape
 pass is issue #676; until it lands this checker treats citations as shape-only.
 
 Usage:
-    python tools/constraints/check_availability_constraints.py --check --print-summary
-    python tools/constraints/check_availability_constraints.py --plants --print-summary
-    python tools/constraints/check_availability_constraints.py --alloy tools/formal/availability/model.als
-    python tools/constraints/check_availability_constraints.py --oracle scripts/sim/league/availability_constraints.gd
-    python tools/constraints/check_availability_constraints.py --self-test
+    python tools/constraints/check.py --domain availability --check --print-summary
+    python tools/constraints/check.py --domain availability --plants --print-summary
+    python tools/constraints/check.py --domain availability --alloy tools/formal/availability/model.als
+    python tools/constraints/check.py --domain availability --oracle scripts/sim/league/availability_constraints.gd
+    python tools/constraints/check.py --domain availability --self-test
 """
 
 from __future__ import annotations

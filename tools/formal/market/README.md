@@ -111,6 +111,6 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 The drift gate is
-`python tools/constraints/check_market_constraints.py --check --alloy tools/formal/market/model.als`.
+`python tools/constraints/check.py --domain market --check --alloy tools/formal/market/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

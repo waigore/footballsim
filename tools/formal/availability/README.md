@@ -72,7 +72,7 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 The drift gate is
-`python tools/constraints/check_availability_constraints.py --check --alloy
+`python tools/constraints/check.py --domain availability --check --alloy
 tools/formal/availability/model.als`. It fails when a tier-C registry ID is
 missing from the model, when the model declares an ID the registry does not
 hold, or when a model assert carries no ID.

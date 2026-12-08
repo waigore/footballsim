@@ -5,7 +5,7 @@ the season boundary and where a ban is served after a move. This page is the
 prose view. The machine view is
 `data/availability_constraints.json`, and this file is the wiki page's mirror,
 so both move in the same change. The checker
-`python tools/constraints/check_availability_constraints.py --check --print-summary` fails
+`python tools/constraints/domain_availability.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -94,7 +94,7 @@ control: its SQL touches no checked value, so it must never report its id.
 ## For agents
 
 - Registry: `data/availability_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_availability_constraints.py --check
+- Checker: `python tools/constraints/domain_availability.py --check
   --print-summary`, `--plants`, `--alloy tools/formal/availability/model.als`,
   `--oracle scripts/sim/league/availability_constraints.gd`.
 - Domain id `availability`; family token `AVAIL`. Owns the eleven `C-AVAIL-*`;

@@ -28,4 +28,4 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 Drift gate:
-`python tools/constraints/check_interest_constraints.py --check --alloy tools/formal/interest/model.als`.
+`python tools/constraints/check.py --domain interest --check --alloy tools/formal/interest/model.als`.
