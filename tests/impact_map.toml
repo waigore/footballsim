@@ -6640,7 +6640,7 @@ match = "tests/test_ui_theme.gd*"
 domain = "ui_theme"
 
 [[rules]]
-match = "tools/shots/theme_shots.gd*"
+match = "tools/shots/scenarios/wizard.gd*"
 domain = "misc"
 
 [[rules]]
@@ -7028,7 +7028,7 @@ match = "tests/test_ui_system_board.gd*"
 domain = "system_ui"
 
 [[rules]]
-match = "tools/shots/league_system_shots.gd*"
+match = "tools/shots/scenarios/league.gd*"
 domain = "system_ui"
 
 # The Teams of Interest sheet and the board it pools (#514), ahead of the broad
@@ -7046,7 +7046,7 @@ match = "tests/test_ui_interest_board.gd*"
 domain = "interest_ui"
 
 [[rules]]
-match = "tools/shots/interest_board_shots.gd*"
+match = "tools/shots/scenarios/wiki.gd*"
 domain = "interest_ui"
 
 # The report body as a Control tree (#817). Ahead of the report-sheet rule so a

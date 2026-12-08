@@ -1,0 +1,538 @@
+{
+  "version": 1,
+  "comment": "Every former tools/shots driver theme. run.gd --theme <id> or --list.",
+  "themes": [
+    {
+      "id": "advance_stop_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "aggression_sweep",
+      "kind": "probe",
+      "group": "sweep",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "android_fix_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "attr_view_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "calendar_chips_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "calendar_legend_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "calendar_marks_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "club_name_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "competition_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "cross_choice_sweep",
+      "kind": "probe",
+      "group": "sweep",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "cup_field_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "cup_hub_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "date_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "deal_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "english_pyramid_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "europe_hub_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "europe_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "ffp_sanctions_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "ffp_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "finance_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "formation_surfaces_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "goal_clip_shots",
+      "kind": "clip",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "gutter_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "hud_toggle_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "interest_board_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "interest_long_press_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "italian_pyramid_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "keeper_stand_in_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "kicking_sweep",
+      "kind": "probe",
+      "group": "sweep",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "knockout_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_busy_work_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_club_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_compact_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_control_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_fixture_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_form_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_interest_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_panel_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_penalty_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_result_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_results_continue_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_scroll_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_system_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_table_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_touch_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_watch_doors_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "league_watch_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "loan_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "manager_card_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "market_history_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "market_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "market_terms_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "market_ui_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "market_value_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "marking_sweep",
+      "kind": "probe",
+      "group": "sweep",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "match_mode_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "nav_door_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "negotiation_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "new_league_bar_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "new_league_region_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "new_league_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "own_goal_shots",
+      "kind": "probe",
+      "group": "match",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "own_goal_sweep",
+      "kind": "probe",
+      "group": "sweep",
+      "out_dir": "res://shots",
+      "headless": true
+    },
+    {
+      "id": "player_log_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "position_race_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "pre_match_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "registration_shots",
+      "kind": "capture",
+      "group": "market",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "report_event_lines_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "restart_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "result_chips_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "results_score_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "sheet_chrome_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "spain_lower_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "spanish_pyramid_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "squad_list_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "squad_quota_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "stats_board_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "tap_target_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots",
+      "design": [
+        2560,
+        1440
+      ]
+    },
+    {
+      "id": "theme_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "uefa_season_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "ux_catalogue_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots/ux_vlm"
+    },
+    {
+      "id": "ux_desktop_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots/ux_vlm"
+    },
+    {
+      "id": "wiki_control_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "wiki_footer_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "wiki_phone_table_shots",
+      "kind": "capture",
+      "group": "wiki",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "wizard_name_shots",
+      "kind": "capture",
+      "group": "wizard",
+      "out_dir": "res://shots"
+    }
+  ]
+}

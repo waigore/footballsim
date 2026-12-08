@@ -515,7 +515,7 @@ jobs:
               - 'fonts/**'
             tool:
               - 'tools/ux_vlm/**'
-              - 'tools/shots/ux_catalogue_shots.gd'
+              - 'tools/shots/**'
 
       - name: Skip (no UI paths)
         if: steps.filter.outputs.ui != 'true' && steps.filter.outputs.tool != 'true'
@@ -576,8 +576,8 @@ jobs:
           echo "Capturing: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
-              --script res://tools/shots/ux_catalogue_shots.gd \
-              -- --screens="${AFFECTED}"
+              --script res://tools/shots/run.gd \
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}"
 
       - name: Upload live captures
         if: always() && steps.filter.outputs.ui == 'true'

@@ -531,7 +531,7 @@ jobs:
           mkdir -p shots/ux_vlm
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
-              --script res://tools/shots/ux_catalogue_shots.gd
+              --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots
 
       - name: Full-catalogue UX VLM check (live)
         id: ux
