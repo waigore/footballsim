@@ -6388,6 +6388,10 @@ match = "scripts/data/league_clips.gd*"
 domain = "goal_clips"
 
 [[rules]]
+match = "scripts/data/league_record.gd*"
+domain = "player_interest"
+
+[[rules]]
 match = "scripts/data/league_*.gd*"
 domain = "league"
 
