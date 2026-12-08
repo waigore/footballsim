@@ -108,5 +108,9 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		out["promotion"] = LeagueSegunda.ladder(season, competition_id, comp_rules)
 	if str(comp_rules.get("period_rounds", "")) != "":
 		out["periods"] = DutchPeriods.honours(competition_id)
+	for row in relegated:
+		var reason := PortugalBTeams.reason(season.save, str(row.get("club_id", "")))
+		if reason != "":
+			row["reason"] = reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out

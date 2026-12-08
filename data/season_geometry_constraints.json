@@ -35,7 +35,7 @@
     },
     {
       "id": "C-GEOM-04",
-      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie and the French Ligue 2 stepladder plus Ligue 1 barrage are the conditional cases).",
+      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, and the Portuguese two-leg 16th-vs-eligible-LP2 play-off are the conditional cases).",
       "tiers": [
         "A",
         "C"
@@ -45,7 +45,7 @@
     },
     {
       "id": "C-GEOM-05",
-      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18 is one such pool, and the Trophée des Champions is a two-club field).",
+      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, and the Trophée des Champions, Supertaça and Taça da Liga eight-club fields are such pools).",
       "tiers": [
         "A",
         "C"
@@ -75,7 +75,7 @@
     },
     {
       "id": "C-GEOM-08",
-      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands, each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
       "tiers": [
         "A"
       ],

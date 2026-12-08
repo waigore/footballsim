@@ -1,0 +1,301 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_test_portugal_pyramid")
+var CACHE_DIR := TestScratch.dir("cache_test_portugal_pyramid")
+const SEED := 5151
+const PORTUGUESE := ["LP1", "LP2"]
+const PRISTINE := "_pristine.sqlite"
+
+var season: LeagueSeason = null
+var slug := ""
+var expected_bracket: Dictionary = {}
+
+
+func before_all() -> void:
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	season = _finished("Portuguese Pair", SEED, PORTUGUESE)
+	assert_not_null(season, "the Portuguese pair season was not created")
+	slug = season.save.slug
+	expected_bracket = LeaguePlayoffs.build(season, "LP2")
+	_snapshot_as(PRISTINE)
+
+
+func after_all() -> void:
+	if season != null:
+		season.close()
+		season = null
+	_clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _clean() -> void:
+	if not DirAccess.dir_exists_absolute(SAVE_DIR):
+		return
+	for name in DirAccess.get_files_at(SAVE_DIR):
+		if name.ends_with(".sqlite"):
+			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
+
+
+func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	if built == null:
+		return null
+	TestSeasonMint.mark_finished(built)
+	return built
+
+
+func _snapshot_as(name: String) -> void:
+	if season == null or season.save == null:
+		return
+	TestSeasonMint.snapshot(season, SAVE_DIR, name)
+
+
+func _fresh() -> LeagueSeason:
+	if season != null:
+		season.close()
+	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
+	assert_not_null(season, "the Portuguese pair did not reopen")
+	return season
+
+
+func test_the_seed_ships_the_portuguese_pair() -> void:
+	for cid in PORTUGUESE:
+		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
+	assert_eq(int(PLCompetitions.clubs("LP1")), 18, "Liga Portugal is not eighteen clubs")
+	assert_eq(int(PLCompetitions.clubs("LP2")), 18, "Liga Portugal 2 is not eighteen clubs")
+	for cid in PORTUGUESE:
+		for club_id in TeamData.team_ids(cid):
+			var team := TeamData.get_team(str(club_id))
+			assert_eq((team["starters"] as Array).size(), 11, "%s has no XI" % club_id)
+			assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
+
+
+func test_the_tier_graph_chains_portugal() -> void:
+	assert_eq(LeagueTiers.chain("Portugal"), ["LP1", "LP2"], "the Portuguese chain is wrong")
+	assert_eq(LeagueTiers.country_of("LP2"), "Portugal", "Liga Portugal 2 does not read Portugal")
+	assert_eq(LeagueTiers.above("LP2"), "LP1", "Liga Portugal 2's tier above is wrong")
+	assert_eq(LeagueTiers.below("LP1"), "LP2", "Liga Portugal's tier below is wrong")
+	assert_eq(LeagueTiers.pairs(PORTUGUESE), [["LP1", "LP2"]], "the Portuguese pair is not one link")
+
+
+func test_every_portuguese_tier_has_its_own_rules_row() -> void:
+	var lp1 := LeagueRules.template("LP1")
+	var lp2 := LeagueRules.template("LP2")
+	assert_eq(int(lp1["clubs"]), 18, "Liga Portugal changed size")
+	assert_eq(int(lp1["matchdays"]), 34, "Liga Portugal changed matchdays")
+	assert_eq(int(lp1["relegation_places"]), 2, "Liga Portugal drops two directly")
+	assert_eq(int(lp1["relegation_playoff_places"]), 1, "the 16th does not play the play-off")
+	assert_eq(int(lp1["ucl_places"]), 2, "Liga Portugal's UCL band changed")
+	assert_eq(int(lp1["uel_places"]), 1, "Liga Portugal's UEL band changed")
+	assert_eq(int(lp1["uecl_places"]), 1, "Liga Portugal's UECL band changed")
+	assert_eq(int(lp2["clubs"]), 18, "Liga Portugal 2 is not eighteen clubs")
+	assert_eq(int(lp2["promotion_places"]), 2, "Liga Portugal 2 promotes two directly")
+	assert_eq(int(lp2["promotion_playoff_places"]), 1, "the play-off place is not one")
+	assert_eq(int(lp2["relegation_places"]), 0, "Liga Portugal 2 ships a direct drop")
+	assert_eq(int(lp2["floor_places"]), 2, "the Liga Portugal 2 floor band is not two")
+	assert_eq(str(lp2["playoff_format"]), "portugal_playoff", "the Liga Portugal 2 bracket changed")
+
+
+func test_the_bands_read_each_portuguese_tier() -> void:
+	var lp1 := LeagueRules.template("LP1")
+	assert_eq(LeagueRules.zone(1, lp1), "ucl", "the Liga Portugal champion is not in Europe")
+	assert_eq(LeagueRules.zone(2, lp1), "ucl", "the second lost its UCL band")
+	assert_eq(LeagueRules.zone(3, lp1), "uel", "the third is not UEL")
+	assert_eq(LeagueRules.zone(4, lp1), "uecl", "the fourth is not UECL")
+	assert_eq(LeagueRules.zone(16, lp1), "barrage", "the 16th does not play the play-off")
+	assert_eq(LeagueRules.zone(17, lp1), "relegation", "the 17th does not go down")
+	assert_eq(LeagueRules.zone(18, lp1), "relegation", "the 18th does not go down")
+	var lp2 := LeagueRules.template("LP2")
+	assert_eq(LeagueRules.zone(1, lp2), "promotion", "the Liga Portugal 2 winner does not go up")
+	assert_eq(LeagueRules.zone(2, lp2), "promotion", "the runner-up does not go up")
+	assert_eq(LeagueRules.zone(3, lp2), "playoff", "the third is not in the play-off")
+	assert_eq(LeagueRules.zone(17, lp2), "relegation", "the 17th does not read RELEGATED")
+	assert_eq(LeagueRules.zone(18, lp2), "relegation", "the 18th does not read RELEGATED")
+
+
+func test_the_pair_builds_two_full_calendars() -> void:
+	var current := _fresh()
+	assert_eq(current.save.competition_ids(), PORTUGUESE, "the save lost a tier")
+	assert_eq(current.record.fixtures.all(-1, "LP1").size(), 306, "Liga Portugal is not a double round robin")
+	assert_eq(current.record.fixtures.all(-1, "LP2").size(), 306, "Liga Portugal 2 is not a double round robin")
+	assert_eq(current.record.standings.table("LP1").size(), 18, "the LP1 table is the wrong size")
+	assert_eq(current.record.standings.table("LP2").size(), 18, "the LP2 table is the wrong size")
+	current.close()
+
+
+func test_the_playoff_brackets_one_two_leg_tie() -> void:
+	var current := _fresh()
+	var bracket := LeaguePlayoffs.build(current, "LP2")
+	assert_false(bracket.is_empty(), "a finished Liga Portugal 2 has no play-off")
+	assert_eq(str(bracket["format"]), "portugal_playoff", "the bracket changed shape")
+	var rounds: Array = bracket["rounds"]
+	assert_eq(rounds.size(), 1, "the play-off is not one round")
+	assert_eq(str((rounds[0] as Dictionary)["name"]), "PLAY-OFF", "the round moved")
+	var tie: Dictionary = (rounds[0]["ties"] as Array)[0]
+	assert_eq((tie["legs"] as Array).size(), 2, "the play-off is not two legs")
+	assert_true(str(tie.get("leg_order", "")) != "", "the bracket prints no drawn leg order")
+	assert_true(str(tie["decided_by"]) in ["aggregate", "extra time", "penalties"],
+		"the play-off settled on an unknown law")
+	current.close()
+
+
+func test_the_playoff_pairs_the_lp1_sixteenth_with_an_eligible_lp2_club() -> void:
+	var current := _fresh()
+	var bracket := LeaguePlayoffs.build(current, "LP2")
+	var tie: Dictionary = ((bracket["rounds"] as Array)[0] as Dictionary)["ties"][0]
+	var top_table: Array = current.record.standings.table("LP1")
+	var sixteenth := str((top_table[top_table.size() - 3] as Dictionary)["club_id"])
+	assert_true(str(tie["home"]) == sixteenth or str(tie["away"]) == sixteenth,
+		"the LP1 sixteenth is not in the play-off")
+	var second_id := str(tie["home"]) if str(tie["away"]) == sixteenth else str(tie["away"])
+	assert_eq(str(PLRepository.shared().club(second_id).get("reserve_of", "")), "",
+		"the play-off handed a reserve side a place")
+	assert_eq(LeaguePyramid.competition_of(second_id), "LP2",
+		"the challenger is not a Liga Portugal 2 club")
+	current.close()
+
+
+func test_a_reserve_side_never_takes_a_promotion_place() -> void:
+	var current := _fresh()
+	var bracket := LeaguePlayoffs.build(current, "LP2")
+	var promoted := str(bracket.get("promoted_club_id", ""))
+	if promoted != "":
+		assert_eq(str(PLRepository.shared().club(promoted).get("reserve_of", "")), "",
+			"a reserve side won promotion")
+	assert_true(PortugalBTeams.is_filial(str(TeamData.team_ids("LP2").filter(
+		func(id): return str(PLRepository.shared().club(str(id)).get("reserve_of", "")) != ""
+	)[0])), "the seed ships no reserve side")
+	current.close()
+
+
+func test_the_conditional_swap_keeps_both_leagues_at_eighteen() -> void:
+	var current := _fresh()
+	var summary := current.summary()
+	var pyramid: Dictionary = summary.get("pyramid", {})
+	var links: Array = pyramid.get("links", [])
+	assert_eq(links.size(), 1, "the Portuguese pair is not one link")
+	var link: Dictionary = links[0]
+	assert_eq((link["to_top"] as Array).size(), (link["to_bottom"] as Array).size(),
+		"the Portuguese swap branches are not equal in size")
+	assert_eq(int(PLCompetitions.clubs("LP1")), 18, "Liga Portugal changed size in the swap")
+	assert_eq(int(PLCompetitions.clubs("LP2")), 18, "Liga Portugal 2 changed size in the swap")
+	current.close()
+
+
+func test_one_seed_settles_one_playoff() -> void:
+	var current := _fresh()
+	var bracket := LeaguePlayoffs.build(current, "LP2")
+	current.close()
+	assert_eq(bracket["rounds"], expected_bracket["rounds"],
+		"the play-off differs for one seed")
+	assert_eq(str(bracket["winner_club_id"]), str(expected_bracket["winner_club_id"]),
+		"the play-off winner moved between runs of one seed")
+
+
+func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
+	var current := _fresh()
+	assert_false(PortugalPlayoff.runs(null, "LP2"), "a null season ran the play-off")
+	assert_false(PortugalPlayoff.runs(current, "LP1"), "the play-off ran off Liga Portugal")
+	assert_false(PortugalPlayoff.format({"playoff_format": "french_ligue2_ladder"}),
+		"the format guard read another ladder")
+	assert_true(PortugalPlayoff.format({"playoff_format": "portugal_playoff"}),
+		"the format guard dropped its own ladder")
+	assert_true(PortugalPlayoff.build(current, "LP2",
+		{"playoff_format": "french_ligue2_ladder"}).is_empty(),
+		"the build ran on another format")
+	current.close()
+
+
+func test_the_drawn_leg_order_reads_from_the_season_seed() -> void:
+	var current := _fresh()
+	var seed := LeagueTie.seed_for(current, "LP2", "PLAY-OFF", "A", "B")
+	assert_eq(PortugalPlayoff._drawn_order(current, seed),
+		PortugalPlayoff._drawn_order(current, seed), "the drawn leg order is not stable")
+	current.close()
+
+
+func test_the_geometry_scans_the_portuguese_pair_clean() -> void:
+	var current := _fresh()
+	var actives: Array = current.save.actives
+	var breaches := GeometryPyramidScopes.balance_breaches(actives)
+	assert_eq(breaches.size(), 0, "the Portuguese pair scanned with a geometry breach")
+	current.close()
+
+
+func test_the_geometry_reads_the_conditional_balance() -> void:
+	var current := _fresh()
+	var rules := current.save.rules_for("LP2")
+	var top_rules := current.save.rules_for("LP1")
+	var balanced := GeometryPyramidScopes.conditional_balance("LP1", "LP2", rules,
+		int(top_rules.get("relegation_places", 0)))
+	assert_true(balanced.is_empty(), "the balanced Portuguese pair was reported")
+	rules["promotion_places"] = 5
+	var broken := GeometryPyramidScopes.conditional_balance("LP1", "LP2", rules,
+		int(top_rules.get("relegation_places", 0)))
+	assert_true(broken.size() > 0, "an unbalanced Portuguese pair was not reported")
+	current.close()
+
+
+func test_the_b_teams_module_reads_filials_and_seniors() -> void:
+	var current := _fresh()
+	var lp2 := TeamData.team_ids("LP2")
+	var filial := ""
+	for club_id in lp2:
+		if PortugalBTeams.is_filial(str(club_id)):
+			filial = str(club_id)
+			break
+	assert_true(filial != "", "the seed ships no Liga Portugal 2 reserve side")
+	assert_true(PortugalBTeams.senior_of(filial) != "", "the reserve has no senior")
+	assert_eq(PortugalBTeams.tier_of(filial), "LP2", "the reserve is not in Liga Portugal 2")
+	assert_false(PortugalBTeams.dropped(current.save, filial), "a fresh reserve reads dropped")
+	assert_eq(PortugalBTeams.reason(current.save, filial), "", "a fresh reserve carries a reason")
+	assert_false(PortugalBTeams.is_filial(str(TeamData.team_ids("LP1")[0])),
+		"a senior reads as a filial")
+	current.close()
+
+
+func test_a_cohabitation_clash_names_the_drop_reason() -> void:
+	var current := _fresh()
+	var filial := ""
+	for club_id in TeamData.team_ids("LP2"):
+		if PortugalBTeams.is_filial(str(club_id)):
+			filial = str(club_id)
+			break
+	var senior := PortugalBTeams.senior_of(filial)
+	LeaguePyramid.move_club(senior, "LP2")
+	var found := PortugalBTeams.resolve(current)
+	assert_true(found.size() > 0, "a senior in the reserve's tier did not clash")
+	assert_true(PortugalBTeams.dropped(current.save, filial), "the reserve was not recorded")
+	assert_eq(PortugalBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
+		"the drop reason is not named")
+	LeaguePyramid.move_club(senior, "LP1")
+	current.close()
+
+
+func test_the_playoff_settles_extra_time_and_penalties_paths() -> void:
+	var current := _fresh()
+	var table: Array = current.record.standings.table("LP2")
+	var top_table: Array = current.record.standings.table("LP1")
+	var second := PortugalPlayoff._seed(table, 2)
+	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var tie := PortugalPlayoff._two_legs(current, second, top)
+	assert_eq((tie["legs"] as Array).size(), 2, "the play-off is not two legs")
+	assert_true(str(tie["decided_by"]) in ["aggregate", "extra time", "penalties"],
+		"the two-leg tie settled on an unknown law")
+	var order := str(tie.get("leg_order", ""))
+	assert_true(order == "LP2 HOSTS LEG ONE" or order == "LP1 HOSTS LEG ONE",
+		"the bracket prints no drawn leg order")
+	var legs: Array = tie["legs"]
+	var lp2_hosted := str((legs[0] as Dictionary)["home"]) == str(second["club_id"])
+	assert_eq(lp2_hosted, order == "LP2 HOSTS LEG ONE",
+		"the leg order print disagrees with the drawn host")
+	current.close()

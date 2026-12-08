@@ -198,6 +198,9 @@ func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER)
 	club.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(club)
+	var reason := str(row.get("reason", ""))
+	if reason != "":
+		line.add_child(right_label(reason, 9, UiChrome.C_DIM, true))
 	line.add_child(right_label(str(row.get("points", "")), 10, UiChrome.C_SOFT, true))
 	track(row_out, club_id, 26.0, _width - 120.0)
 

@@ -71,6 +71,10 @@ from conmebol_seed_data import (  # noqa: E402
 from spain_lower_seed import (  # noqa: E402
     PRIMERA_FEDERACION, SEGUNDA_FEDERACION, RESERVE_OF as SPAIN_LOWER_RESERVE_OF,
 )
+from portugal_seed import (  # noqa: E402
+    LP2 as PORTUGAL_LP2, RESERVE_OF as PORTUGAL_RESERVE_OF,
+    PORTUGUESE_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -101,7 +105,8 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 ## FIFA alpha-3 codes for the associations the seed ships.
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
-                "France": "FRA", "Brazil": "BRA", "Argentina": "ARG"}
+                "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
+                "Portugal": "POR"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -118,6 +123,7 @@ RESERVE_OF = {
     "ED": {"JAJ": "AJA", "JAZ": "AZ", "JPS": "PSV", "JUT": "UTR"},
     "LL3": dict(SPAIN_LOWER_RESERVE_OF.get("LL3", {})),
     "LL4": dict(SPAIN_LOWER_RESERVE_OF.get("LL4", {})),
+    "LP2": dict(PORTUGAL_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -690,6 +696,48 @@ COMPETITIONS = {
             "promotion_places": 2, "promotion_playoff_places": 3,
             "relegation_places": 0, "floor_places": 2,
             "playoff_format": "french_ligue2_ladder",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-08", "season_end": "2027-05-17",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Portuguese pair (#1365): Liga Portugal 1 and 2, 18 clubs and 34
+    # matchdays each. LP1 drops 17th-18th and sends 16th to a two-leg play-off
+    # against the next eligible Liga Portugal 2 club. LP2 promotes two and its
+    # bottom two read RELEGATED with no playable tier below (Liga 3 is out of
+    # scope); its reserve sides (Benfica B, Porto B) can never take a promotion
+    # or play-off place. LP1 pulls from ESPN `por.1`; ESPN has no `por.2`, so LP2
+    # ships from the curated `portugal_seed.LP2` snapshot. Portuguese ids carry
+    # `POR-`.
+    "LP1": {
+        "espn": "por.1",
+        "name": "Liga Portugal",
+        "short_name": "LIGA PORTUGAL",
+        "country": "Portugal",
+        "strength": (80.0, 66.0),
+        "capacity": (64000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "season_start": "2026-08-15", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 0,
+        },
+    },
+    "LP2": {
+        "espn": "",
+        "source": "portugal",
+        "name": "Liga Portugal 2",
+        "short_name": "LIGA PORTUGAL 2",
+        "country": "Portugal",
+        "strength": (70.0, 58.0),
+        "capacity": (20000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "promotion_places": 2, "promotion_playoff_places": 1,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "portugal_playoff",
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-08", "season_end": "2027-05-17",
             "weekend_bias": 0.85, "midweek_matchdays": 6,
@@ -2061,6 +2109,70 @@ def _seed_lower_table_and_fixtures(competition_id: str, snapshot: dict,
     snapshot["fixtures"] = kept_fx + fixtures
 
 
+def seed_portugal_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Liga Portugal 2 from the curated 2026/27 snapshot.
+
+    ESPN publishes no `por.2`, so the clubs are the real identities
+    `tools/seed/portugal_seed.py` carries (name, ground, capacity) and the
+    squads are synthesised like a cup stub's. Table rows start level and the
+    fixtures are a 34-round double round robin, so `verify` sees a complete
+    field. Benfica B and Porto B ship `reserve_of` pointing at their Liga
+    Portugal 1 seniors, and the season refuses them a promotion place.
+    """
+    spec = spec_for(competition_id)
+    rows = PORTUGAL_LP2
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Portugal", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Portugal",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
     """A full double round robin per group, unplayed, dated like the calendar.
@@ -2208,6 +2320,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Italy", "CI", ITALIAN_STUBS),
         ("Netherlands", "KNVB", DUTCH_STUBS),
         ("France", "CDF", FRENCH_STUBS),
+        ("Portugal", "TDP", PORTUGUESE_STUBS),
     ]
 
 
@@ -2221,6 +2334,13 @@ def _club_index(snapshot: dict) -> dict[str, dict]:
         out.setdefault(name, club)
         out[name] = club
     return out
+
+
+def _in_comp(by_comp: dict[str, list[dict]], competition_id: str, name: str) -> bool:
+    for candidate in by_comp.get(competition_id, []):
+        if str(candidate["name"]) == name:
+            return True
+    return False
 
 
 def _entry_members(snapshot: dict) -> list[dict]:
@@ -2320,6 +2440,27 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("CDF", club_row, "R64")
     for name in PRIORS["TDC"]["entrants"]:
         add("TDC", club_of("FL", name), "F")
+
+    ## Taca de Portugal: the 24 lower-tier stubs enter round one, the 16 Liga
+    ## Portugal 2 non-reserve clubs join round two and the 18 Liga Portugal 1
+    ## clubs enter round three.
+    for club_row in by_comp.get("TDP", []):
+        add("TDP", club_row, "R1")
+    for club_row in by_comp.get("LP2", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("TDP", club_row, "R2")
+    for club_row in by_comp.get("LP1", []):
+        add("TDP", club_row, "R3")
+
+    ## Taca da Liga: the prior-season eight, seeded by place. The seed freezes
+    ## season one's field; a rollover rebuilds it from the archive.
+    for name in PRIORS["TDL"]["entrants"]:
+        add("TDL", club_of("LP1", name) if _in_comp(by_comp, "LP1", name)
+            else club_of("LP2", name), "QF")
+
+    for name in PRIORS["SCO"]["entrants"]:
+        add("SCO", club_of("LP1", name), "F")
     return members
 
 
@@ -2509,7 +2650,7 @@ def UEFA_prior_rows(snapshot: dict) -> dict:
         access.append((rank, cid, rid, index, kind, detail))
     club: list[tuple] = []
     for name, seasons in uefa_coefficients.club_priors().items():
-        club_id = by_name.get(name)
+        club_id = by_name.get(UEFA_ALIASES.get(name, name)) or by_name.get(name)
         if club_id is None:
             continue
         for season, coefficient in seasons.items():
@@ -2976,6 +3117,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             })
         if spec.get("source") == "wikipedia":
             seed_spanish_lower(cid, snapshot)
+        elif spec.get("source") == "portugal":
+            seed_portugal_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         print(f"seeded {cid}: {len(comp_clubs(snapshot, cid))} clubs")

@@ -30,6 +30,9 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var dropped := LeagueSpainPyramid.auto_drop(season)
 	if not dropped.is_empty():
 		payload["auto_drop"] = dropped
+	var por_drop := PortugalBTeams.resolve(season)
+	if not por_drop.is_empty():
+		payload["por_b_drop"] = por_drop
 	BanScope.rescope_leagues_all()
 	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
 	ConstraintOracles.after("settle", {})

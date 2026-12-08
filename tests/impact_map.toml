@@ -58,6 +58,20 @@ suites = [
   "test_uefa_live_access.gd",
 ]
 
+# The Portuguese pair (#1363): the drawn two-leg play-off, the B-team promotion
+# block and cohabitation drop, the Taça de Portugal / Taça da Liga / Supertaça
+# pools and the UEFA rank-7 access edits the nation touches.
+[domains.portugal]
+suites = [
+  "test_portugal_pyramid.gd",
+  "test_portugal_cups.gd",
+  "test_season_geometry_constraints.gd",
+  "test_league_season.gd",
+  "test_league_setup.gd",
+  "test_pl_seed.gd",
+  "test_uefa_live_access.gd",
+]
+
 # Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
 # ladder and pyramid swap share the tier graph, the group sim and the seed the
 # spanish suites own. A narrow set like `french`, so an edit here does not ride
@@ -2286,6 +2300,24 @@ domain = "french"
 [[rules]]
 match = "scripts/sim/league/league_pyramid.gd*"
 domain = "french"
+
+# The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
+# map to the portugal domain so a ladder or filial edit runs its own suites.
+[[rules]]
+match = "scripts/sim/league/portugal_playoff.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/portugal_b_teams.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_pyramid.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_cups.gd*"
+domain = "portugal"
 
 # Spain's tiers 3-4 modules (#1227): group fixtures/tables, the cross-group
 # ladders and the filial pyramid. A narrow spain_lower domain keeps these off
