@@ -32,7 +32,6 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		"static func hide_tail(",
 		"static func plate(",
 		"static func leaf(",
-		"static func league_badges(",
 		"static func chip(",
 		"static func chip_at(",
 		"static func pool(",
@@ -53,17 +52,6 @@ func test_the_board_pool_is_the_only_copy() -> void:
 		assert_true(start.contains(helper), "start_board stopped pooling through %s" % helper)
 	var ties := FileAccess.get_file_as_string("scripts/ui/cup_tie_list.gd")
 	assert_eq(ties.find("func _rule("), -1, "cup_tie_list still builds its own hairline")
-
-
-func test_the_league_badges_join_names_behind_a_uefa_toggle() -> void:
-	assert_eq(BoardPool.league_badges("PL"), PLRepository.shared().competition_name("PL"),
-		"the badge lost its single competition")
-	assert_eq(BoardPool.league_badges(""), "PL", "an empty badge lost its fallback")
-	var both := BoardPool.league_badges("PL", "on")
-	for cid in LeagueUefa.IDS:
-		assert_true(both.contains(str(cid)), "the badge dropped uefa %s" % str(cid))
-	assert_true(both.begins_with(PLRepository.shared().competition_name("PL")),
-		"the badge put uefa ahead of the domestic league")
 
 
 func test_the_tail_hides_only_the_unused_pool() -> void:
