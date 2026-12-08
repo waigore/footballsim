@@ -20,8 +20,8 @@ fine when the window is small is caught:
 # Default window, then a fullscreen-sized one. The game reads --resolution.
 godot --path . --resolution 1600x900 -- --menu --shots=2.5 --quit=4
 godot --path . --resolution 2560x1440 -- --menu --shots=2.5 --quit=4
-# League / encyclopedia poses: tools/shots/run.gd --theme=league_shots, or --wiki=team:MUN
-godot --path . --resolution 2560x1440 --script res://tools/shots/run.gd -- --theme=league_shots
+# League / encyclopedia poses: tools/shots/league_shots.gd, or --wiki=team:MUN
+godot --path . --resolution 2560x1440 --script res://tools/shots/league_shots.gd
 ```
 
 Run both sizes for the same surface and compare the PNGs side by side. On a

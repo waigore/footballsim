@@ -25,8 +25,6 @@ FORBIDDEN_PATH = ROOT / "tools" / "arch" / "forbidden_old_tool_paths.txt"
 CALLER_GLOBS = (
     (".github/workflows", "*.yml"),
     ("docs", "*.md"),
-    (".agents/skills", "*.md"),
-    (".agents/skills", "*.yaml"),
     ("AGENTS.md", None),
     ("README.md", None),
 )

@@ -26,11 +26,11 @@ Stop and profile. Do not change code because a loop "looks slow".
 
 | Platform | Command | Needs |
 |----------|---------|-------|
-| Desktop, stock Godot | `tools/profile/desktop.sh <scenario>` | Godot 4.7.x only |
-| Desktop, native depth | `tools/profile/desktop.sh <scenario> --backend tracy` | `GODOT_TRACY_BIN`, `tracy-capture`, `tracy-csvexport` |
-| Android, Perfetto | `tools/profile/android.sh <scenario>` | `adb`, Godot 4.7.2 to export |
-| Android, quick names | `tools/profile/android.sh <scenario> --backend remote` | `adb` |
-| Android, GDScript zones | `tools/profile/android.sh <scenario> --mode scripting` | as Perfetto |
+| Desktop, stock Godot | `tools/profile_desktop.sh <scenario>` | Godot 4.7.x only |
+| Desktop, native depth | `tools/profile_desktop.sh <scenario> --backend tracy` | `GODOT_TRACY_BIN`, `tracy-capture`, `tracy-csvexport` |
+| Android, Perfetto | `tools/profile_android.sh <scenario>` | `adb`, Godot 4.7.2 to export |
+| Android, quick names | `tools/profile_android.sh <scenario> --backend remote` | `adb` |
+| Android, GDScript zones | `tools/profile_android.sh <scenario> --mode scripting` | as Perfetto |
 
 `--list-scenarios` on either wrapper. Every backend writes `run.json`,
 `summary.json`, `summary.md` and (with `--compare`) `diff.json` into `--out`.
@@ -51,7 +51,7 @@ saves are untouched.
 
 ## The loop
 
-1. **Baseline.** `tools/profile/desktop.sh <scenario> --out base/`. Keep
+1. **Baseline.** `tools/profile_desktop.sh <scenario> --out base/`. Keep
    `base/summary.json`. Use the same `--seed` for every run in the comparison.
 2. **Attribute.** Read `base/summary.md`: top self time, worst frames and hints.
    The hitch frames list the ranked functions that ran inside them.

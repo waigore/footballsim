@@ -85,7 +85,7 @@ physics engine, and the gate is a command — not an opinion.
    ```
 
    If the run touched an engine comment, run that engine's suites too
-   (`python tools/ci/select_impacted_tests.py --base origin/main --print-command`).
+   (`python tools/select_impacted_tests.py --base origin/main --print-command`).
 
 7. **PR.** Constants + tests + envelope/tool changes in one PR that cites the
    issue; quote the before/after table from the report. Note the physics census

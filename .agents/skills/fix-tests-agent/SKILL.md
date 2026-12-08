@@ -86,14 +86,14 @@ cases, or edit workflows to force green. Do not edit skill trees in the
 same PR as code.
 
 If the failure is an impact-map gap, update the impact map and keep
-`python tools/ci/select_impacted_tests.py --check-complete` green.
+`python tools/select_impacted_tests.py --check-complete` green.
 
 ### 4. Prove
 
 ```bash
 python tools/lint/lint_docs_words.py
 python tools/lint/lint_arch.py
-python tools/ci/select_impacted_tests.py --check-complete
+python tools/select_impacted_tests.py --check-complete
 gd-tools test --coverage --min 80 --parallel 4 --timeout 600
 ```
 

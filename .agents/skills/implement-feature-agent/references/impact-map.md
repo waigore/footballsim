@@ -1,6 +1,6 @@
 # Impact map + tier-1 budget
 
-Tier 1 selects suites from [`tests/impact_map.toml`](../../../../tests/impact_map.toml) via `tools/ci/select_impacted_tests.py`. Budgets: unit+coverage **≤5 min**; smoke **≤2 min** ([`docs/testing.md`](../../../../docs/testing.md)).
+Tier 1 selects suites from [`tests/impact_map.toml`](../../../../tests/impact_map.toml) via `tools/select_impacted_tests.py`. Budgets: unit+coverage **≤5 min**; smoke **≤2 min** ([`docs/testing.md`](../../../../docs/testing.md)).
 
 ## Map every new file (required domains only)
 
@@ -22,10 +22,10 @@ Update domain `suites = [...]` when adding a test file that belongs on that doma
 Before scoring / PR, with code or tests touched:
 
 ```bash
-python tools/ci/select_impacted_tests.py --check-complete
-python tools/ci/select_impacted_tests.py --base origin/main --print-command
+python tools/select_impacted_tests.py --check-complete
+python tools/select_impacted_tests.py --base origin/main --print-command
 gd-tools test --coverage --parallel 4 --timeout 240 $(
-  python tools/ci/select_impacted_tests.py --base origin/main \
+  python tools/select_impacted_tests.py --base origin/main \
     | grep -v '^ALL$' | grep -v '^NONE$'
 )
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
