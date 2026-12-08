@@ -6,10 +6,14 @@ static func grouped(rules: Dictionary) -> bool:
 	return int(rules.get("groups", 1)) > 1
 
 
+static func letter(index: int) -> String:
+	return char(65 + (index % 26))
+
+
 static func letters(count: int) -> Array:
 	var out: Array = []
 	for i in range(count):
-		out.append(char(65 + (i % 26)))
+		out.append(letter(i))
 	return out
 
 
@@ -128,16 +132,7 @@ static func table(competition_id: String, group_id: String) -> Array:
 		(row as Dictionary)["club_name"] = str(info.get("name", ""))
 		(row as Dictionary)["filial"] = bool(info.get("filial", false))
 		(row as Dictionary)["group"] = group_id
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["points"]) != int(b["points"]):
-			return int(a["points"]) > int(b["points"])
-		var gd_a := int(a["gf"]) - int(a["ga"])
-		var gd_b := int(b["gf"]) - int(b["ga"])
-		if gd_a != gd_b:
-			return gd_a > gd_b
-		if int(a["gf"]) != int(b["gf"]):
-			return int(a["gf"]) > int(b["gf"])
-		return str(a["club_id"]) < str(b["club_id"]))
+	rows.sort_custom(LeagueStandings.rank_order(false, LeagueStandings.by_club_id))
 	for i in range(rows.size()):
 		(rows[i] as Dictionary)["position"] = i + 1
 	return rows
