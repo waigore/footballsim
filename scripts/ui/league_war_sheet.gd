@@ -18,57 +18,45 @@ func _chrome_title(_view: Dictionary) -> String:
 
 func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
 		touch: bool) -> void:
-	var y := start
-	var room := vp.x - 48.0
+	var lane := SheetLane.new(vp, start, row_h, GAP)
 	if bool(view.get("empty", true)):
-		items.append({"id": "", "kind": "note", "label": "That negotiation has closed.",
-			"rect": Rect2(24.0, y, room, 22.0)})
+		lane.note(items, "That negotiation has closed.")
 		return
 	var player_id := str(view.get("player_id", ""))
-	items.append({"id": "player:" + player_id if player_id != "" else "", "kind": "title",
-		"label": str(view.get("player_name", "")), "rect": Rect2(24.0, y, room, 24.0)})
-	y += 28.0
-	items.append({"id": "", "kind": "note", "label": _state_line(view),
-		"rect": Rect2(24.0, y, room, 18.0)})
-	y += 26.0
+	lane.row(items, {"id": "player:" + player_id if player_id != "" else "", "kind": "title",
+		"label": str(view.get("player_name", ""))}, 24.0, 4.0)
+	lane.note(items, _state_line(view), 18.0, 8.0)
 	var wide := vp.x >= WIDE_AT
 	var seller_h: float = UiChrome.tap_h(SELLER_H, touch)
 	var seller_id := str(view.get("seller_id", ""))
-	var lane := 24.0
-	var seller_w := room
+	var lane_x := 24.0
+	var seller_w := lane.width()
 	if wide:
 		seller_w = SELLER_W
-		lane = 24.0 + SELLER_W + LANE_GAP
-	items.append({"id": "club:" + seller_id if seller_id != "" else "", "kind": "seller",
-		"name": str(view.get("seller_name", "")),
+		lane_x = 24.0 + SELLER_W + LANE_GAP
+	var seller := lane.at(24.0, seller_w, seller_h)
+	items.append({"id": "club:" + seller_id if seller_id != "" else "",
+		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
-		"value": _ask(view), "note": "SELLING · ASKING PRICE",
-		"rect": Rect2(24.0, y, seller_w, seller_h)})
+		"value": _ask(view), "note": "SELLING · ASKING PRICE", "rect": seller})
+	lane.skip(seller_h)
 	if wide:
 		var lane_end := vp.x - 24.0
-		var top_end := _bid_lane(items, vp, view, lane, lane_end, y, touch, true)
-		y = maxf(top_end, y + seller_h) + 12.0
+		var top_end := _bid_lane(items, vp, view, lane_x, lane_end, lane.y, touch, true)
+		lane.y = maxf(top_end, seller.end.y) + 12.0
 	else:
-		y += seller_h + 10.0
-		y = _bid_lane(items, vp, view, 24.0, vp.x - 24.0, y, touch, false) + 12.0
+		lane.skip(10.0)
+		var top_end := _bid_lane(items, vp, view, 24.0, vp.x - 24.0, lane.y, touch, false)
+		lane.y = top_end + 12.0
 	if bool(view.get("can_act", false)):
-		items.append({"id": "", "kind": "note",
-			"label": "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK",
-			"rect": Rect2(24.0, y, room, 18.0)})
-		y += 24.0
-	items.append({"id": "", "kind": "caption", "label": "TIMELINE",
-		"rect": Rect2(24.0, y, room, 18.0)})
-	y += 22.0
+		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
+	lane.caption(items, "TIMELINE", 18.0)
 	for step in view.get("timeline", []):
 		var row: Dictionary = step
-		items.append({"id": "", "kind": "step", "row": row,
-			"rect": Rect2(24.0, y, room, row_h)})
-		y += row_h + 2.0
-	y += 8.0
+		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
+	lane.skip(8.0)
 	if not bool(view.get("can_act", false)):
-		items.append({"id": "", "kind": "note", "label": _closed_line(view),
-			"rect": Rect2(24.0, y, room, 20.0)})
-		y += 26.0
+		lane.note(items, _closed_line(view), 20.0, 6.0)
 	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
 
 

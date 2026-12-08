@@ -10,41 +10,34 @@ func _chrome_title(_view: Dictionary) -> String:
 
 func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
 		_touch: bool) -> void:
-	var y := start
+	var lane := SheetLane.new(vp, start, row_h, GAP)
 	var club_id := str(view.get("club_id", ""))
 	if club_id == "":
-		items.append({"id": "", "kind": "note", "label": "No vacancy is open to appoint.",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
+		lane.note(items, "No vacancy is open to appoint.")
 		return
 	var club := str(view.get("club_name", club_id))
-	items.append({"id": EntityLabel.club_door(club_id), "kind": "title",
+	lane.row(items, {"id": EntityLabel.club_door(club_id), "kind": "title",
 		"label": "APPOINT · %s" % club.to_upper(),
-		"flag": EntityLabel.club_flag(club_id),
-		"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
-	y += 32.0
-	items.append({"id": "jobpick:filter", "kind": "field", "value": str(view.get("query", "")),
-		"hint": "FILTER EMPLOYED MANAGERS (TYPE A NAME OR CLUB)",
-		"rect": Rect2(24.0, y, vp.x - 48.0, FIELD_H)})
-	y += FIELD_H + 12.0
-	y = _band(items, view, vp, y, row_h, "SHORTLIST", "shortlist", club_id,
+		"flag": EntityLabel.club_flag(club_id)}, 24.0, 8.0)
+	lane.row(items, {"id": "jobpick:filter", "kind": "field",
+		"value": str(view.get("query", "")),
+		"hint": "FILTER EMPLOYED MANAGERS (TYPE A NAME OR CLUB)"}, FIELD_H, 12.0)
+	_band(items, lane, view, "SHORTLIST", "shortlist", club_id,
 		"NO SHORTLIST · THE SEARCH WIDENS", true)
-	y = _band(items, view, vp, y, row_h, "UNEMPLOYED", "unemployed", club_id,
+	_band(items, lane, view, "UNEMPLOYED", "unemployed", club_id,
 		"NO MANAGER IS OUT OF WORK", false)
-	_band(items, view, vp, y, row_h, "EMPLOYED", "employed", club_id,
+	_band(items, lane, view, "EMPLOYED", "employed", club_id,
 		"NO EMPLOYED MANAGER MATCHES", false)
 
 
-func _band(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: float,
-		caption: String, key: String, club_id: String, empty: String, fit: bool) -> float:
-	var y := y_in
-	items.append({"id": "", "kind": "caption", "label": caption,
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
+func _band(items: Array, lane: SheetLane, view: Dictionary, caption: String, key: String,
+		club_id: String, empty: String, fit: bool) -> void:
+	lane.caption(items, caption)
 	var rows: Array = view.get(key, [])
 	if rows.is_empty():
-		items.append({"id": "", "kind": "note", "label": empty,
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		return y + 32.0
+		lane.note(items, empty)
+		lane.skip(6.0)
+		return
 	for item in rows:
 		var row: Dictionary = item
 		var manager_id := str(row.get("manager_id", ""))
@@ -54,8 +47,6 @@ func _band(items: Array, view: Dictionary, vp: Vector2, y_in: float, row_h: floa
 			right = "FIT %d%%" % int(round(float(row.get("fit", 0.0)) * 100.0))
 		elif str(row.get("club_name", "")) != "":
 			headline = "%s · %s" % [headline, str(row.get("club_name", ""))]
-		items.append({"id": "jappoint:%s:%s" % [club_id, manager_id], "kind": "market_row",
-			"row": {"headline": headline}, "right": right,
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + GAP
-	return y + 6.0
+		lane.row(items, {"id": "jappoint:%s:%s" % [club_id, manager_id], "kind": "market_row",
+			"row": {"headline": headline}, "right": right})
+	lane.skip(6.0)
