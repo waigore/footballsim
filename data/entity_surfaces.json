@@ -174,14 +174,9 @@
       "players": true
     },
     {
-      "path": "scripts/ui/league_player_rows.gd",
-      "clubs": false,
-      "players": true
-    },
-    {
       "path": "scripts/ui/interest_rows.gd",
       "clubs": true,
-      "players": false
+      "players": true
     },
     {
       "path": "ui/components/picker_card.gd",

@@ -52,13 +52,13 @@ func test_the_sheet_lays_a_search_field_a_caption_and_the_player_row() -> void:
 		assert_eq(_of_kind(items, "field").size(), 1, "the sheet has no search field")
 		assert_eq(str((_of_kind(items, "field")[0] as Dictionary)["id"]),
 			"player_interest:search", "the field id drifted")
-		assert_eq(_of_kind(items, "row").size(), 1, "the sheet has no player row")
+		assert_eq(_of_kind(items, "player").size(), 1, "the sheet has no player row")
 		assert_eq(_of_kind(items, "caption").size(), 1, "the sheet has no caption")
 
 
 func test_the_row_carries_the_player_door_and_a_remove_door_inside_it() -> void:
 	var items := _open(DESKTOP, _view())
-	var rows := _of_kind(items, "row")
+	var rows := _of_kind(items, "player")
 	assert_eq(str((rows[0] as Dictionary)["id"]), "player:P-1", "the row lost its player door")
 	var removes := _of_kind(items, "remove")
 	assert_eq(removes.size(), 1, "the row has no remove door")
@@ -86,7 +86,7 @@ func test_the_empty_note_offers_long_press_on_touch() -> void:
 
 func test_search_results_add_a_player() -> void:
 	var items := _open(DESKTOP, _view({"query": "mar", "results": [_player("P-1")]}))
-	var results := _of_kind(items, "result")
+	var results := _of_kind(items, "player_result")
 	assert_eq(results.size(), 1, "the search result did not lay out")
 	assert_eq(str((results[0] as Dictionary)["id"]), "pint:add:P-1",
 		"the result lost its add door")
