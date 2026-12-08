@@ -7,7 +7,7 @@
 | Match lifecycle, restarts; added time; benches; injuries; bans | DR-20261126-12; 20261122-03..30-05 |
 | Live tactics; IFAB subs; keeper hands; Law 12 | DR-20261122-02..05, 25-11; 20261201-06, 20261206-04 |
 | Poisson / Dixon–Coles | DR-20261122-04..28-21 |
-| Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR; filial law | DR-20261123-01..28-33, 20261206-03..05; #1363 |
+| Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR; filial law | DR-20261123-01..28-33, 20261206-03..05, 20261208-06; #1363 |
 | Treaty nationality; French barrage; season saves; relegation | #1258, #1261; DR-20261124-01..28-30 |
 | Chrome; whistle; roundup; encyclopedia; ids, UUIDs, FC cards | DR-20261124-07..28-05; 20261125-04..30-10, 28-16..20 |
 | Cups; pools; draw; neutral venues; cup-tied | DR-20261128-15..17, 28-36; 29-10; 30-07; 20261201-04 |
@@ -18,14 +18,14 @@
 | CONMEBOL cups; UEFA coefficients, qualifying, pots | DR-20261203-09, 20261204-01 |
 | Global search; one movement model; day-by-day clock | DR-20261204-02; 20261205-01; 20261206-01 |
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
-| Player growth curve + monthly tick + schema | #1357/#1388; PR #1388, #1395 |
+| Player growth curve, monthly tick, schema; wiki rules + DR | #1357/#1388; DR-20261208-07 |
 
 ## Gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Belgium: JP/CPL, CC/BSC, UEFA live access | Container #1383 |
-| 2 | Development academies UI, roster, growth curve, wiki, formal | Container #1356; engine live (#1388); UI/wiki/formal #1358..1362 open |
+| 2 | Development academies: roster/promotion, curve UI, academy hub, formal | #1356; curve live (#1388); DR-20261208-07 + wiki rules live; #1358..1360, #1362 open |
 | 3 | Players of Interest: player shortlist, form, pinned hub | Container #1377 |
 | 4 | Native match hot loop | DR-20261123-02 |
 | 5 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
@@ -34,8 +34,9 @@
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152) until tier
 promotion. Cup gap is per-tie `WATCH`. France and Portugal keep house tiebreak
-and yellow table. DR-20261128-25 still reads "nothing develops" but its rule is
-superseded by the live curve (#1388).
+and yellow table. DR-20261128-25 is superseded by DR-20261208-07; the wiki rules
+already cite `academy_promotion.gd` and `data/development_constraints.json`,
+which #1358 and #1362 still owe.
 
 ## Next pick
 
