@@ -455,6 +455,7 @@ screens:
   - scripts/ui/league_search_pick.gd
   - scripts/ui/wiki_screen_sync.gd
   - scripts/ui/wiki_screen_input.gd
+  - scripts/ui/wiki_doors.gd
   - scripts/ui/wiki_host.gd
   - scripts/ui/wiki_body.gd
   - scripts/ui/wiki_chrome.gd
