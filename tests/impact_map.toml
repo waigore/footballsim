@@ -607,6 +607,18 @@ suites = [
   "test_chrome_density.gd",
 ]
 
+# Babysit #1354: painted chrome rows peel — settings prefs, start switches,
+# interest rows and the pre-match view helpers only. Kept off shell /
+# floor_reads / interest_ui / start_ui so the tip stays inside five minutes.
+[domains.chrome_rows]
+suites = [
+  "test_ui_settings_screen.gd",
+  "test_ui_start_board.gd",
+  "test_ui_interest_board.gd",
+  "test_ui_pre_match.gd",
+  "test_pre_match.gd",
+]
+
 # Shared engine spine: laws + finishing + restart + managers when a core file moves.
 # The on-ball half of the brain: possess, shoot, pass, cross, clear, dribble.
 [domains.match_ai_choices]
@@ -1661,6 +1673,40 @@ suites = [
   "test_ui_body_board.gd",
 ]
 
+
+# Babysit #1354: chrome-rows peel onto chrome_rows ahead of shell / floor_reads /
+# interest_ui / start_ui expanders so the tip stays inside the five-minute wall.
+[[rules]]
+match = "scripts/ui/settings_prefs_card.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/settings_card.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/settings_screen.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/start_switches.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/start_board.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/interest_rows.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/interest_board.gd*"
+domain = "chrome_rows"
+
+[[rules]]
+match = "scripts/ui/pre_match_view.gd*"
+domain = "chrome_rows"
 
 # #1310-#1313: the shared entity label, the overflow menu and the god confirm
 # are the market boards' own furniture, so they ride the market suites (ahead of
@@ -3702,7 +3748,8 @@ match = "scripts/ui/start_board.gd*"
 domain = "start_ui"
 
 # The save rows split out of the start board: the pooled save row, delete door
-# and inline hint ride the start suites with the board they paint.
+# and inline hint ride the start suites with the board they paint. start_switches
+# peels onto chrome_rows above.
 [[rules]]
 match = "scripts/ui/start_save_rows.gd*"
 domain = "start_ui"
