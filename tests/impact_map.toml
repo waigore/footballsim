@@ -2735,6 +2735,13 @@ domain = "season_clock"
 match = "scripts/ui/state/league_ui_state.gd*"
 domain = "season_clock"
 
+# The save schema version and door set (#1379) rides the save suites so a
+# version bump or new table does not pull the season clock group. Ahead of the
+# season_clock rule below.
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/data/league_save.gd*"
 domain = "season_clock"
@@ -3151,6 +3158,12 @@ domain = "jobs_bridge"
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "jobs_bridge"
+
+# The save-open orphan sweep for the player shortlist (#1379) rides the player
+# suites, ahead of the season_clock rule so a boot edit stays inside tier 1.
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "player_interest_settle"
 
 # Babysit #1168: advance-mode meta drop on save boot rides the clock set, not
 # the twelve-suite jobs_bridge wall.
