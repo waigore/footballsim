@@ -822,14 +822,12 @@ suites = [
 
 # Player development (#1357): the seeded monthly curve, the club grades and the
 # read-only projection. Kept off the broad market domain so a curve edit does
-# not pull the whole market band into one PR. The engine lands dormant: the
-# monthly clock hook lives in #1388, which maps test_season_rollover back here
-# when the tick joins the league clock (the rollover suite alone would blow the
-# tier-1 five minute budget today).
+# not pull the whole market band into one PR.
 [domains.development]
 suites = [
   "test_development_tick.gd",
   "test_youth_intake.gd",
+  "test_season_rollover.gd",
   "test_pl_seed.gd",
 ]
 
