@@ -86,6 +86,8 @@ var mode: String:
 			bus.announce_screen("league" if value != "" else "")
 
 var delete := LeagueDelete.new()
+var overwrite := LeagueOverwrite.new()
+var overwrite_drop: Array = []
 var market_confirm := MarketGodConfirm.new()
 
 var buttons: Array:
@@ -177,6 +179,7 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
+	overwrite.sync()
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)

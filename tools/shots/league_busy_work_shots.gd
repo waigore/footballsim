@@ -31,6 +31,7 @@ func _initialize() -> void:
 	LeagueBusy.run_to_end(league.screen)
 	await _frames(2)
 	league.screen.pages.open_wizard()
+	league.screen.state.wizard["name"] = "Busy Shot %d" % Time.get_ticks_msec()
 	await _frames(2)
 	league.screen.click("create")
 	await _frames(2)

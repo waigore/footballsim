@@ -31,7 +31,7 @@ func _initialize() -> void:
 	_print_field("phone")
 	await _shot("wiz_name_hint_phone", 4)
 	await _desktop()
-	screen.state.wizard["name"] = ""
+	screen.state.wizard["name"] = "Wizard Shot %d" % Time.get_ticks_msec()
 	screen.focus.blur()
 	await _refresh()
 	screen.click("create")
