@@ -132,14 +132,10 @@ static func table(competition_id: String, group_id: String) -> Array:
 		(row as Dictionary)["club_name"] = str(info.get("name", ""))
 		(row as Dictionary)["filial"] = bool(info.get("filial", false))
 		(row as Dictionary)["group"] = group_id
-	rows.sort_custom(LeagueStandings.rank_order(false, _by_club_id))
+	rows.sort_custom(LeagueStandings.rank_order(false, LeagueStandings.by_club_id))
 	for i in range(rows.size()):
 		(rows[i] as Dictionary)["position"] = i + 1
 	return rows
-
-
-static func _by_club_id(a: Dictionary, b: Dictionary) -> bool:
-	return str(a["club_id"]) < str(b["club_id"])
 
 
 static func all_tables(competition_id: String) -> Dictionary:

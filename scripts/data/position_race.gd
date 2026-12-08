@@ -108,12 +108,8 @@ static func _order(acc: Dictionary) -> Array:
 			"id": str(id), "name": str(s["name"]), "points": int(s["points"]),
 			"gd": int(s["gf"]) - int(s["ga"]), "gf": int(s["gf"]),
 		})
-	rows.sort_custom(LeagueStandings.rank_order(false, _by_name))
+	rows.sort_custom(LeagueStandings.rank_order(false, LeagueStandings.by_name))
 	var out: Array = []
 	for row in rows:
 		out.append(str(row["id"]))
 	return out
-
-
-static func _by_name(a: Dictionary, b: Dictionary) -> bool:
-	return str(a["name"]) < str(b["name"])

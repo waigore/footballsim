@@ -17,26 +17,15 @@ static func breaks(competition_id: String) -> Array:
 
 
 static func table(competition_id: String, first: int, last: int) -> Array:
-	var acc := {}
-	for club_id in _clubs(competition_id):
-		acc[club_id] = {"club_id": club_id, "club_name": _name(club_id),
-			"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0}
 	var rules := LeagueRules.read(competition_id)
-	for row in PLDatabase.rows(
-			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
-			+ "WHERE competition_id = ? AND status = 'played' AND stage = '' "
-			+ "AND matchday >= ? AND matchday <= ?;",
-			[competition_id, first, last]):
-		var home := str(row["home_club_id"])
-		var away := str(row["away_club_id"])
-		if not acc.has(home) or not acc.has(away):
-			continue
-		LeagueStandings.tally(acc, home, int(row["home_goals"]), int(row["away_goals"]), rules)
-		LeagueStandings.tally(acc, away, int(row["away_goals"]), int(row["home_goals"]), rules)
-	var out: Array = acc.values()
-	out.sort_custom(LeagueStandings.rank_order())
-	for i in range(out.size()):
-		out[i]["position"] = i + 1
+	var fixtures := PLDatabase.rows(
+		"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
+		+ "WHERE competition_id = ? AND status = 'played' AND stage = '' "
+		+ "AND matchday >= ? AND matchday <= ?;",
+		[competition_id, first, last])
+	var out := LeagueStandings.table_from_fixtures(_clubs(competition_id), fixtures, rules)
+	for row in out:
+		(row as Dictionary)["club_name"] = _name(str((row as Dictionary)["club_id"]))
 	return out
 
 

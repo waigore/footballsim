@@ -49,34 +49,20 @@ static func clubs(competition_id: String, group_id: String) -> Array:
 
 
 static func table(competition_id: String, group_id: String) -> Array:
-	var clubs := clubs(competition_id, group_id)
-	var acc := {}
-	for club in clubs:
-		acc[club] = {"club_id": club, "played": 0, "won": 0, "drawn": 0, "lost": 0,
-			"gf": 0, "ga": 0, "points": 0}
 	var rules := {"win_points": 3, "draw_points": 1}
 	var rankings := _rankings()
-	for fx in PLDatabase.rows(
-			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
-			+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
-			[competition_id, STAGE]):
-		var home := str(fx["home_club_id"])
-		var away := str(fx["away_club_id"])
-		if not acc.has(home) or not acc.has(away):
-			continue
-		LeagueStandings.tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
-		LeagueStandings.tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
-	var rows: Array = acc.values()
-	rows.sort_custom(LeagueStandings.rank_order(false,
+	var fixtures := PLDatabase.rows(
+		"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
+		+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
+		[competition_id, STAGE])
+	return LeagueStandings.table_from_fixtures(clubs(competition_id, group_id), fixtures,
+		rules, false,
 		func(a: Dictionary, b: Dictionary) -> bool:
 			var ra := float(rankings.get(str(a["club_id"]), 0.0))
 			var rb := float(rankings.get(str(b["club_id"]), 0.0))
 			if not is_equal_approx(ra, rb):
 				return ra > rb
-			return str(a["club_id"]) < str(b["club_id"])))
-	for i in range(rows.size()):
-		(rows[i] as Dictionary)["position"] = i + 1
-	return rows
+			return LeagueStandings.by_club_id(a, b))
 
 
 static func _rankings() -> Dictionary:

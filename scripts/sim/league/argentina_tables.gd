@@ -30,13 +30,10 @@ static func table(season: LeagueSeason, competition_id: String, half: String = "
 		club_ids.append(str(row["club_id"]))
 	if club_ids.is_empty():
 		return []
-	var acc := {}
-	for club_id in club_ids:
-		acc[str(club_id)] = {"club_id": str(club_id), "played": 0, "won": 0, "drawn": 0,
-			"lost": 0, "gf": 0, "ga": 0, "points": 0}
 	var rules := season.save.rules_for(competition_id)
 	var sql := ("SELECT f.id, f.home_club_id, f.away_club_id, f.home_goals, f.away_goals "
 		+ "FROM league_fixture f WHERE f.competition_id = ? AND f.status = 'played' ")
+	var kept: Array = []
 	for fx in PLDatabase.rows(sql, [competition_id]):
 		var id := str(fx["id"])
 		if half != "":
@@ -45,21 +42,9 @@ static func table(season: LeagueSeason, competition_id: String, half: String = "
 				continue
 			if half == "apertura" and is_clausura:
 				continue
-		var home := str(fx["home_club_id"])
-		var away := str(fx["away_club_id"])
-		if not acc.has(home) or not acc.has(away):
-			continue
-		LeagueStandings.tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
-		LeagueStandings.tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
-	var rows: Array = acc.values()
-	rows.sort_custom(LeagueStandings.rank_order(false, _by_club_id))
-	for i in range(rows.size()):
-		(rows[i] as Dictionary)["position"] = i + 1
-	return rows
-
-
-static func _by_club_id(a: Dictionary, b: Dictionary) -> bool:
-	return str(a["club_id"]) < str(b["club_id"])
+		kept.append(fx)
+	return LeagueStandings.table_from_fixtures(club_ids, kept, rules,
+		false, LeagueStandings.by_club_id)
 
 
 static func promedio(season: LeagueSeason) -> Array:
