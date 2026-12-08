@@ -1,7 +1,7 @@
 extends GdToolsTest
 
 
-const SELECTOR := "res://tools/select_impacted_tests.py"
+const SELECTOR := "res://tools/ci/select_impacted_tests.py"
 
 
 func _selection(path: String) -> String:

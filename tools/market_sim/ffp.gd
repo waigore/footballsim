@@ -4,7 +4,7 @@ extends RefCounted
 ## deduction on a fixed clock. No deal engine, no AI and no UI is loaded; the
 ## finance ledger and the FFP measure are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- ffp \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- ffp \
 ##     --seasons 3 --clubs 20 --revenue 100m --wages 80m
 ##
 ## --inject  none | embargo | deduction

@@ -3160,9 +3160,6 @@ domain = "jobs"
 match = "data/jobs_*"
 domain = "jobs"
 
-[[rules]]
-match = "tools/constraints/check_jobs_constraints.py"
-domain = "jobs"
 
 [[rules]]
 match = "tools/formal/jobs/**"
@@ -5277,7 +5274,7 @@ match = "tools/market_sim.gd*"
 domain = "market"
 
 [[rules]]
-match = "tools/market_sim.sh"
+match = "tools/market_sim/**"
 domain = "market"
 
 # The shared plant corpus (#649): the loader rides the constraint suite, and
@@ -5409,7 +5406,7 @@ match = "data/market_plants.json"
 domain = "market_constraints"
 
 [[rules]]
-match = "tools/constraints/check_market_constraints.py"
+match = "tools/constraints/domain_market.py"
 domain = "market_constraints"
 
 # The runtime constraint oracle (#590): the orchestrator, the family files and
@@ -5742,9 +5739,6 @@ domain = "lineup_constraints"
 match = "data/lineup_plants.json"
 domain = "lineup_constraints"
 
-[[rules]]
-match = "tools/constraints/check_lineup_constraints.py"
-domain = "lineup_constraints"
 
 [[rules]]
 match = "tools/formal/lineup/**"
@@ -5780,7 +5774,7 @@ match = "tools/constraints/constraints_registry.py"
 domain = "constraints_seam"
 
 [[rules]]
-match = "tools/constraints/check_constraints_all.py"
+match = "tools/constraints/check.py"
 domain = "constraints_seam"
 
 # An ownership-row edit (adding a predicate id to the cross-domain map) only
@@ -5811,9 +5805,6 @@ domain = "rollover_constraints"
 match = "data/rollover_plants.json"
 domain = "rollover_constraints"
 
-[[rules]]
-match = "tools/constraints/check_rollover_constraints.py"
-domain = "rollover_constraints"
 
 [[rules]]
 match = "tools/formal/rollover/**"
@@ -5842,9 +5833,6 @@ domain = "substitutions_constraints"
 match = "data/substitutions_plants.json"
 domain = "substitutions_constraints"
 
-[[rules]]
-match = "tools/constraints/check_substitutions_constraints.py"
-domain = "substitutions_constraints"
 
 [[rules]]
 match = "tools/formal/substitutions/**"
@@ -5881,9 +5869,6 @@ domain = "fixtures_constraints"
 match = "data/fixtures_plants.json"
 domain = "fixtures_constraints"
 
-[[rules]]
-match = "tools/constraints/check_fixtures_constraints.py"
-domain = "fixtures_constraints"
 
 [[rules]]
 match = "tools/formal/fixtures/**"
@@ -5913,7 +5898,7 @@ match = "data/season_geometry_plants.json"
 domain = "season_geometry_constraints"
 
 [[rules]]
-match = "tools/constraints/check_season_geometry_constraints.py"
+match = "tools/constraints/domain_season_geometry.py"
 domain = "season_geometry_constraints"
 
 [[rules]]
@@ -5948,7 +5933,7 @@ match = "data/availability_plants.json"
 domain = "availability_constraints"
 
 [[rules]]
-match = "tools/constraints/check_availability_constraints.py"
+match = "tools/constraints/domain_availability.py"
 domain = "availability_constraints"
 
 [[rules]]
@@ -5984,9 +5969,6 @@ domain = "match_report_constraints"
 match = "data/match_report_plants.json"
 domain = "match_report_constraints"
 
-[[rules]]
-match = "tools/constraints/check_match_report_constraints.py"
-domain = "match_report_constraints"
 
 [[rules]]
 match = "tools/formal/match_report/**"
@@ -6015,9 +5997,6 @@ domain = "interest_constraints"
 match = "data/interest_plants.json"
 domain = "interest_constraints"
 
-[[rules]]
-match = "tools/constraints/check_interest_constraints.py"
-domain = "interest_constraints"
 
 [[rules]]
 match = "tools/formal/interest/**"
@@ -6046,9 +6025,6 @@ domain = "knockout_constraints"
 match = "data/knockout_plants.json"
 domain = "knockout_constraints"
 
-[[rules]]
-match = "tools/constraints/check_knockout_constraints.py"
-domain = "knockout_constraints"
 
 [[rules]]
 match = "tools/formal/knockout/**"
@@ -6108,9 +6084,6 @@ domain = "match_phase_constraints"
 match = "docs/match-phase-constraints.md"
 domain = "match_phase_constraints"
 
-[[rules]]
-match = "tools/constraints/check_match_phase_constraints.py"
-domain = "match_phase_constraints"
 
 [[rules]]
 match = "tools/formal/match_phase/**"
@@ -6143,9 +6116,6 @@ domain = "foul_and_handball_constraints"
 match = "docs/handball-constraints.md"
 domain = "foul_and_handball_constraints"
 
-[[rules]]
-match = "tools/constraints/check_handball_constraints.py"
-domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/handball/**"
@@ -6178,9 +6148,6 @@ domain = "foul_and_handball_constraints"
 match = "docs/fouls-constraints.md"
 domain = "foul_and_handball_constraints"
 
-[[rules]]
-match = "tools/constraints/check_fouls_constraints.py"
-domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tools/formal/fouls/**"
@@ -6693,7 +6660,7 @@ match = "tests/test_ui_theme.gd*"
 domain = "ui_theme"
 
 [[rules]]
-match = "tools/shots/theme_shots.gd*"
+match = "tools/shots/scenarios/wizard.gd*"
 domain = "misc"
 
 [[rules]]
@@ -7081,7 +7048,7 @@ match = "tests/test_ui_system_board.gd*"
 domain = "system_ui"
 
 [[rules]]
-match = "tools/shots/league_system_shots.gd*"
+match = "tools/shots/scenarios/league.gd*"
 domain = "system_ui"
 
 # The Teams of Interest sheet and the board it pools (#514), ahead of the broad
@@ -7099,7 +7066,7 @@ match = "tests/test_ui_interest_board.gd*"
 domain = "interest_ui"
 
 [[rules]]
-match = "tools/shots/interest_board_shots.gd*"
+match = "tools/shots/scenarios/wiki.gd*"
 domain = "interest_ui"
 
 # The report body as a Control tree (#817). Ahead of the report-sheet rule so a
@@ -7377,7 +7344,7 @@ match = "addons/**"
 domain = "misc"
 
 [[rules]]
-match = "tools/select_impacted_tests.py"
+match = "tools/ci/select_impacted_tests.py"
 domain = "misc"
 
 [[rules]]

@@ -21,10 +21,10 @@ writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStag
 ## Checker
 
 ```bash
-python tools/constraints/check_conmebol_access_constraints.py --check --print-summary
-python tools/constraints/check_conmebol_access_constraints.py --plants --print-summary
-python tools/constraints/check_conmebol_access_constraints.py --alloy tools/formal/conmebol_access/model.als
-python tools/constraints/check_conmebol_access_constraints.py --oracle scripts/sim/league/conmebol_access_constraints.gd
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --plants --print-summary
+python tools/constraints/check.py --alloy tools/formal/conmebol_access/model.als
+python tools/constraints/check.py --oracle scripts/sim/league/conmebol_access_constraints.gd
 ```
 
 ## For agents

@@ -13,7 +13,7 @@ Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 
 ## Impact map
 
-Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + `tools/select_impacted_tests.py`; unmapped in-scope paths fail. Tier 2 runs all.
+Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + `tools/ci/select_impacted_tests.py`; unmapped in-scope paths fail. Tier 2 runs all.
 
 - First match wins: a broad rule above a narrow swallows it (#621).
 - `full = true` only for `tests/support/**`; widely opened modules get a named domain.
@@ -26,7 +26,7 @@ Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
   **0-0 included**; **≤130 s**.
-- [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — every seed competition (seed
+- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — every seed competition (seed
   **1200**), Auto fixtures, **≥21** calendar days; due in-window matches must be played
   (out-of-window calendars skipped). Wall **≤120 s**.
 
@@ -46,14 +46,14 @@ CENSUS_REQUIRE=1 gd-tools test playtests/census/test_census_aggregate.gd
 ## Local
 
 ```bash
-python tools/select_impacted_tests.py --check-complete
-python tools/select_impacted_tests.py --base origin/main --print-command
+python tools/ci/select_impacted_tests.py --check-complete
+python tools/ci/select_impacted_tests.py --base origin/main --print-command
 gd-tools test --coverage --timeout 240 --parallel 4 $(
-  python tools/select_impacted_tests.py --base origin/main | grep -v '^ALL$' | grep -v '^NONE$'
+  python tools/ci/select_impacted_tests.py --base origin/main | grep -v '^ALL$' | grep -v '^NONE$'
 )
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
-godot --headless --path . --script res://tools/smoke/all_leagues.gd
+godot --headless --path . --script res://tools/e2e/all_leagues.gd
 ```
 
 ## Coverage scope
@@ -80,7 +80,7 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 - Keep PR suites under 5 min; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path
-  (`tools/merge_coverage_shards.py`) then enforces 90%.
+  (`tools/ci/merge_coverage_shards.py`) then enforces 90%.
 
 ## Related
 

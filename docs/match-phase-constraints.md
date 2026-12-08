@@ -44,10 +44,10 @@ second half or extra time's second period.
 ## Checker
 
 ```bash
-python tools/constraints/check_match_phase_constraints.py --check --print-summary
-python tools/constraints/check_match_phase_constraints.py --plants --print-summary
-python tools/constraints/check_match_phase_constraints.py --oracle scripts/sim/match_engine/match_phase_constraints.gd
-python tools/constraints/check_match_phase_constraints.py --alloy tools/formal/match_phase/model.als
+python tools/constraints/check.py --domain match_phase --check --print-summary
+python tools/constraints/check.py --domain match_phase --plants --print-summary
+python tools/constraints/check.py --domain match_phase --oracle scripts/sim/match_engine/match_phase_constraints.gd
+python tools/constraints/check.py --domain match_phase --alloy tools/formal/match_phase/model.als
 ```
 
 Tier A is `MatchPhaseConstraints.audit(scope, engine)`, dispatched from the

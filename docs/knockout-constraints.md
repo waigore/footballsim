@@ -23,10 +23,10 @@ settles from the save seed through the same `LeagueShootout` law.
 ## Checker
 
 ```bash
-python tools/constraints/check_knockout_constraints.py --check --print-summary
-python tools/constraints/check_knockout_constraints.py --plants --print-summary
-python tools/constraints/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
-python tools/constraints/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
+python tools/constraints/check.py --domain knockout --check --print-summary
+python tools/constraints/check.py --domain knockout --plants --print-summary
+python tools/constraints/check.py --domain knockout --oracle scripts/sim/league/knockout_constraints.gd
+python tools/constraints/check.py --domain knockout --alloy tools/formal/knockout/model.als
 ```
 
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on

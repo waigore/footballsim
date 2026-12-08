@@ -43,11 +43,11 @@ never the merge gate. Tier C is the Alloy model at `tools/formal/availability/`.
 ## Checker
 
 ```bash
-python tools/constraints/check_availability_constraints.py --check --print-summary
-python tools/constraints/check_availability_constraints.py --plants --print-summary
-python tools/constraints/check_availability_constraints.py --alloy tools/formal/availability/model.als
-python tools/constraints/check_availability_constraints.py --oracle scripts/sim/league/availability_constraints.gd
-python tools/constraints/check_availability_constraints.py --self-test
+python tools/constraints/check.py --domain availability --check --print-summary
+python tools/constraints/check.py --domain availability --plants --print-summary
+python tools/constraints/check.py --domain availability --alloy tools/formal/availability/model.als
+python tools/constraints/check.py --domain availability --oracle scripts/sim/league/availability_constraints.gd
+python tools/constraints/check.py --domain availability --self-test
 ```
 
 `--check` fails on a mismatched or duplicate ID, an entry with neither tiers nor
@@ -69,7 +69,7 @@ unknown scope, missing Alloy broken file, orphan variant, or no control plant.
 
 `tools/formal/availability/model.als` declares every tier-C ID and checks it at
 a finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
+counterexample or the job fails. `tools/formal/alloy_check.py --broken-from
 data/availability_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Deferred and out of scope
