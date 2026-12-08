@@ -3577,6 +3577,7 @@ suites = [
   "test_player_form.gd",
   "test_ui_player_interest.gd",
   "test_market_pin.gd",
+  "test_player_interest_constraints.gd",
   "test_league_interest.gd",
   "test_ui_interest_board.gd",
   "test_league_save.gd",
@@ -3610,6 +3611,30 @@ domain = "player_interest"
 
 [[rules]]
 match = "scripts/sim/market/market_pin.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/sim/league/player_interest_constraints.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "tests/test_player_interest_constraints.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "data/player_interest_constraints.*"
+domain = "player_interest"
+
+[[rules]]
+match = "data/player_interest_plants.json"
+domain = "player_interest"
+
+[[rules]]
+match = "docs/player-interest-constraints.md"
+domain = "player_interest"
+
+[[rules]]
+match = "tools/formal/player_interest/**"
 domain = "player_interest"
 
 [[rules]]
