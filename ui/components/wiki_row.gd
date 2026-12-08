@@ -35,6 +35,8 @@ func show_row(row: Dictionary, hovered: bool) -> void:
 			_bar(row)
 		"spark":
 			_spark(row)
+		"curve":
+			_curve(row)
 		"chip":
 			_chip(row, hovered)
 		"thead":
@@ -146,6 +148,66 @@ func _spark(row: Dictionary) -> void:
 		Vector2(plot.end.x + 10.0, clampf(end.y + 4.0, plot.position.y + 10.0, plot.end.y)), 40.0)
 
 
+func _curve(row: Dictionary) -> void:
+	var dim := UiTheme.color(&"dim")
+	var accent := Color(str(row.get("accent", ""))) if str(row.get("accent", "")) != "" \
+		else _spark_fill()
+	var y_min := int(row.get("y_min", 0))
+	var y_max := maxi(int(row.get("y_max", 100)), y_min + 1)
+	var age_min := float(row.get("age_min", 16.0))
+	var age_max := maxf(float(row.get("age_max", 38.0)), age_min + 1.0)
+	var plot := Rect2(30.0, 22.0, maxf(size.x - 30.0 - 14.0, 20.0), maxf(size.y - 22.0 - 22.0, 12.0))
+	_text("Top", 10, true, dim, str(y_max), Vector2(0.0, plot.position.y + 8.0), 26.0)
+	_text("Bottom", 10, true, dim, str(y_min), Vector2(0.0, plot.end.y), 26.0)
+	_nodes.append(WikiText.segment(self, "T1", Color(1, 1, 1, 0.05),
+		plot.position, Vector2(plot.end.x, plot.position.y), 1.0))
+	_nodes.append(WikiText.segment(self, "T2", Color(1, 1, 1, 0.05),
+		Vector2(plot.position.x, plot.end.y), plot.end, 1.0))
+	_text("AgeLo", 9, true, dim, "%d" % int(age_min), Vector2(plot.position.x, size.y - 14.0),
+		30.0)
+	_text_right("AgeHi", 9, true, dim, "%d" % int(age_max), plot.end.x, size.y - 14.0)
+	if float(row.get("peak", 0.0)) > 0.0:
+		var peak_x: float = plot.position.x + plot.size.x \
+			* clampf((float(row["peak"]) - age_min) / (age_max - age_min), 0.0, 1.0)
+		_nodes.append(WikiText.segment(self, "PeakTick", Color(1, 1, 1, 0.10),
+			Vector2(peak_x, plot.position.y), Vector2(peak_x, plot.end.y), 1.0))
+		_text("Peak", 9, true, dim, "PEAK", Vector2(peak_x + 3.0, plot.position.y + 9.0), 40.0)
+	for series in [["history", false], ["projection", true]]:
+		var points: Array = row.get(series[0], [])
+		var dashed := bool(series[1])
+		if points.size() < 2:
+			continue
+		var ink: Color = accent if not dashed else Color(accent.r, accent.g, accent.b, 0.55)
+		var laid: Array = []
+		for point in points:
+			var pd: Dictionary = point
+			var px: float = plot.position.x + plot.size.x * clampf(
+				(float(pd.get("age", age_min)) - age_min) / (age_max - age_min), 0.0, 1.0)
+			var py: float = plot.position.y + plot.size.y * (1.0 - clampf(
+				float(int(pd.get("ovr", 0)) - y_min) / float(y_max - y_min), 0.0, 1.0))
+			laid.append(Vector2(px, py))
+		for i in range(1, laid.size()):
+			if dashed and i % 2 == 0:
+				continue
+			_nodes.append(WikiText.segment(self, "%s%d" % [str(series[0]), i], ink,
+				laid[i - 1], laid[i], 2.0))
+	var current: Array = row.get("current", [])
+	if current.size() == 2:
+		var cx: float = plot.position.x + plot.size.x * clampf(
+			(float(current[0]) - age_min) / (age_max - age_min), 0.0, 1.0)
+		var cy: float = plot.position.y + plot.size.y * (1.0 - clampf(
+			float(int(current[1]) - y_min) / float(y_max - y_min), 0.0, 1.0))
+		var centre := Vector2(cx, cy)
+		_nodes.append(WikiText.dot(self, "Now", UiTheme.color(&"gold"), centre, 4.0))
+		_nodes.append(WikiText.dot(self, "NowInk", Color(0.02, 0.03, 0.04), centre, 1.8))
+		_text("NowLabel", 11, true, UiTheme.color(&"gold"), str(int(current[1])),
+			Vector2(cx + 7.0, cy + 4.0), 34.0)
+	var label := str(row.get("label", ""))
+	if label != "":
+		_text("CurveNote", 9, true, dim, label, Vector2(plot.position.x,
+			plot.position.y + 10.0), plot.size.x)
+
+
 func _chip(row: Dictionary, hovered: bool) -> void:
 	var accent := Color(str(row["accent"])) if str(row["accent"]) != "" else Color(0.35, 0.45, 0.5)
 	var bg := _chip_bg(hovered)
@@ -219,8 +281,31 @@ func _trow(row: Dictionary, hovered: bool) -> void:
 			_text("Cell%d" % i, 11, bold_cell, ink, shown, Vector2(x + lead, baseline),
 				cw - 8.0 - lead)
 		x += cw
+	var action: Dictionary = row.get("action", {})
+	if not action.is_empty():
+		_action_badge(action)
 	_nodes.append(WikiText.block(self, "Rule", Color(1, 1, 1, 0.05),
 		Vector2(0.0, size.y), Vector2(size.x, 1.0)))
+
+
+func _action_badge(action: Dictionary) -> void:
+	var text := str(action.get("text", ""))
+	if text == "":
+		return
+	var enabled := bool(action.get("enabled", false))
+	var accent := Color(str(action.get("accent", ""))) if str(action.get("accent", "")) != "" \
+		else _spark_fill()
+	var ink: Color = accent if enabled else UiTheme.color(&"dim")
+	var pad := 6.0
+	var font := UiTheme.bold()
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x + pad * 2.0
+	var h: float = minf(size.y - 10.0, 26.0)
+	var box := Rect2(size.x - w - 8.0, (size.y - h) * 0.5, w, h)
+	if enabled:
+		_nodes.append(WikiText.panel(self, "ActionBg", Color(accent.r, accent.g, accent.b, 0.16),
+			box.position, box.size, 6, Color(accent.r, accent.g, accent.b, 0.5), 1))
+	_text("Action", 10, true, ink, text, Vector2(box.position.x + pad,
+		box.position.y + h * 0.5 + 4.0), w)
 
 
 func _gridrow(row: Dictionary) -> void:
