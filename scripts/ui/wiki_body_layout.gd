@@ -123,6 +123,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 					"k": "trow", "rect": Rect2(x, y, width, row_h), "cells": tr.get("cells", []),
 					"widths": widths, "cols": cols, "target": tr.get("target", {}),
 					"accent": str(tr.get("accent", "")), "index": i,
+					"club_cell": int(block.get("club_cell", -1)),
 					"text_cols": block.get("text_cols", [1]),
 					"dates": tr.get("dates", {}),
 				})

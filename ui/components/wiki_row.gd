@@ -206,10 +206,18 @@ func _trow(row: Dictionary, hovered: bool) -> void:
 			_text_right("Cell%d" % i, 11, i == cells.size() - 1, ink, str(cells[i]),
 				x + cw - 8.0, baseline)
 		else:
+			var lead := 0.0
+			if i == mark:
+				var target: Dictionary = row.get("target", {})
+				if str(target.get("page", "")) == WikiModel.TEAM:
+					lead = EntityLabel.flag_at(self, 0, Vector2(x,
+						size.y * 0.5 - 6.0), 12.0,
+						EntityLabel.club_flag(str(target.get("id", ""))))
 			var bold_cell: bool = i == 1 and cells.size() >= 4
 			var font: Font = UiTheme.bold() if bold_cell else UiTheme.medium()
-			var shown := WikiText.fit(font, str(cells[i]), 11, cw - 8.0)
-			_text("Cell%d" % i, 11, bold_cell, ink, shown, Vector2(x, baseline), cw - 8.0)
+			var shown := WikiText.fit(font, str(cells[i]), 11, cw - 8.0 - lead)
+			_text("Cell%d" % i, 11, bold_cell, ink, shown, Vector2(x + lead, baseline),
+				cw - 8.0 - lead)
 		x += cw
 	_nodes.append(WikiText.block(self, "Rule", Color(1, 1, 1, 0.05),
 		Vector2(0.0, size.y), Vector2(size.x, 1.0)))
