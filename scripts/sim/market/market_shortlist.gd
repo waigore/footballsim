@@ -25,8 +25,8 @@ static func index(save: LeagueSave) -> Array:
 	_position = {}
 	for row in PLDatabase.rows(
 			"SELECT p.id, p.club_id, p.pos, p.ovr, p.age FROM player p "
-			+ "JOIN club c ON c.id = p.club_id WHERE c.stub = 0 AND p.club_id <> '' "
-			+ "ORDER BY p.ovr, p.id;"):
+			+ "JOIN club c ON c.id = p.club_id WHERE c.stub = 0 AND p.club_id <> ''"
+			+ PlayerRoster.senior() + " ORDER BY p.ovr, p.id;"):
 		var entry := {
 			"id": str(row.get("id", "")), "club_id": str(row.get("club_id", "")),
 			"pos": str(row.get("pos", "")),
