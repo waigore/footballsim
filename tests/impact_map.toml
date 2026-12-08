@@ -1749,6 +1749,44 @@ domain = "chrome_rows"
 match = "scripts/ui/start_board.gd*"
 domain = "chrome_rows"
 
+# Babysit #1373: sheet_lane row layout peels onto board_sheets ahead of
+# entity_doors / interest_doors / market_board expanders so tip stays under 5m.
+[[rules]]
+match = "scripts/ui/sheet_lane.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_deal_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_job_pick_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_job_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_jobs_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_stats_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "board_sheets"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "board_sheets"
+
 [[rules]]
 match = "scripts/ui/interest_rows.gd*"
 domain = "entity_doors"
