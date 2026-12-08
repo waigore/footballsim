@@ -8,104 +8,111 @@ func _chrome_title(_view: Dictionary) -> String:
 
 func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
 		touch: bool) -> void:
-	var y := start
-	items.append({"id": "", "kind": "caption", "label": "WINDOWS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
+	var lane := SheetLane.new(vp, start, row_h, GAP)
+	_windows(items, lane, view)
+	_interest(items, lane, view)
+	_loans(items, lane, view)
+	_news(items, lane, view, touch)
+	lane.skip(6.0)
+	_free_agents(items, lane, view)
+	_movers(items, lane, view)
+	items.append_array(_menu(view, vp, touch, view.get("loans", [])))
+
+
+func _windows(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	lane.caption(items, "WINDOWS")
 	var windows: Array = view.get("windows", [])
 	for window in windows:
 		var row: Dictionary = window
-		items.append({"id": "transfer:window:" + str(row.get("country", "")), "kind": "window",
-			"window": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + GAP
+		lane.row(items, {"id": "transfer:window:" + str(row.get("country", "")),
+			"kind": "window", "window": row})
 	if not bool(view.get("any_open", false)) and not windows.is_empty():
-		items.append({"id": "", "kind": "note", "label": _closed_line(windows),
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		y += 26.0
-	y += 6.0
+		lane.note(items, _closed_line(windows))
+	lane.skip(6.0)
+
+
+func _interest(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var live_wars: Array = view.get("wars", [])
-	if not live_wars.is_empty() or not (view.get("recent_wars", []) as Array).is_empty():
-		items.append({"id": "", "kind": "caption", "label": "LIVE INTEREST",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-		y += 24.0
-		for item in live_wars:
-			var row: Dictionary = item
-			items.append({"id": "war:" + str(row.get("id", "")), "kind": "war",
-				"row": row, "flag": EntityLabel.flag(str(row.get("seller_country", ""))),
-				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-			y += row_h + GAP
-		for item in view.get("recent_wars", []):
-			var row: Dictionary = item
-			items.append({"id": "war:" + str(row.get("id", "")), "kind": "war_closed",
-				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-			y += row_h + GAP
-		y += 6.0
+	var recent: Array = view.get("recent_wars", [])
+	if live_wars.is_empty() and recent.is_empty():
+		return
+	lane.caption(items, "LIVE INTEREST")
+	for item in live_wars:
+		var row: Dictionary = item
+		lane.row(items, {"id": "war:" + str(row.get("id", "")), "kind": "war",
+			"row": row, "flag": EntityLabel.flag(str(row.get("seller_country", "")))})
+	for item in recent:
+		var row: Dictionary = item
+		lane.row(items, {"id": "war:" + str(row.get("id", "")), "kind": "war_closed",
+			"row": row})
+	lane.skip(6.0)
+
+
+func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var loans: Array = view.get("loans", [])
-	if not loans.is_empty():
-		items.append({"id": "", "kind": "caption", "label": "ON LOAN",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-		y += 24.0
-		var picked := str(view.get("loan_pick", ""))
-		for item in loans:
-			var loan: Dictionary = item
-			var live := str(loan.get("exercise_deal", "")) != ""
-			var row := {"id": "loan:pick:" + str(loan.get("id", "")), "kind": "loan",
-				"row": loan, "flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
-				"selected": str(loan.get("id", "")) == picked,
-				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)}
-			items.append(row)
-			var club := str(loan.get("loanee_club_id", ""))
-			if club != "":
-				items.append({"id": "club:" + club, "kind": "",
-					"rect": Rect2(24.0, y, (vp.x - 48.0) * 0.4, row_h)})
-			if live:
-				var deal := "deal:" + str(loan.get("exercise_deal", ""))
-				items.append({"id": deal, "kind": "",
-					"rect": Rect2(24.0 + (vp.x - 48.0) * 0.4, y, (vp.x - 48.0) * 0.6, row_h)})
-			y += row_h + GAP
-		y += 6.0
+	if loans.is_empty():
+		return
+	lane.caption(items, "ON LOAN")
+	var picked := str(view.get("loan_pick", ""))
+	for item in loans:
+		var loan: Dictionary = item
+		var live := str(loan.get("exercise_deal", "")) != ""
+		var box := lane.row(items, {"id": "loan:pick:" + str(loan.get("id", "")),
+			"kind": "loan", "row": loan,
+			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
+			"selected": str(loan.get("id", "")) == picked})
+		var club := str(loan.get("loanee_club_id", ""))
+		if club != "":
+			items.append({"id": "club:" + club, "kind": "",
+				"rect": Rect2(box.position.x, box.position.y, box.size.x * 0.4, box.size.y)})
+		if live:
+			var deal := "deal:" + str(loan.get("exercise_deal", ""))
+			items.append({"id": deal, "kind": "",
+				"rect": Rect2(box.position.x + box.size.x * 0.4, box.position.y,
+					box.size.x * 0.6, box.size.y)})
+	lane.skip(6.0)
+
+
+func _news(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
 	var news_h := UiChrome.tap_h(28.0, touch)
+	var box := lane.rect(news_h)
 	items.append({"id": "", "kind": "caption", "label": "NEWS",
-		"rect": Rect2(24.0, y, maxf(vp.x - 48.0 - 148.0, 80.0), news_h)})
+		"rect": Rect2(box.position.x, box.position.y,
+			maxf(box.size.x - 148.0, 80.0), news_h)})
 	items.append({"id": "transfer:news", "kind": "button", "label": "OPEN FEED",
-		"primary": false, "rect": Rect2(vp.x - 24.0 - 140.0, y, 140.0, news_h)})
-	y += news_h + 6.0
+		"primary": false,
+		"rect": Rect2(box.position.x + box.size.x - 140.0, box.position.y, 140.0, news_h)})
+	lane.skip(news_h + 6.0)
 	var news: Array = view.get("news", [])
 	if news.is_empty():
-		items.append({"id": "", "kind": "note",
-			"label": "The window has not moved yet.",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		y += 26.0
+		lane.note(items, "The window has not moved yet.")
 	for item in news:
 		var row: Dictionary = item
-		var door := LeagueMarketView.news_door(row)
-		items.append({"id": door, "kind": "market_row",
-			"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + GAP
-	y += 6.0
-	var free_agents: Array = view.get("free_agents", [])
-	if not free_agents.is_empty():
-		items.append({"id": "", "kind": "caption", "label": "FREE AGENTS",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-		y += 24.0
-		for item in free_agents:
-			var row: Dictionary = item
-			items.append({"id": "player:" + str(row.get("id", "")), "kind": "free_agent",
-				"row": row, "rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-			y += row_h + GAP
-		y += 6.0
-	var movers: Array = view.get("movers", [])
-	if not movers.is_empty():
-		items.append({"id": "", "kind": "caption", "label": "TOP MOVERS",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-		y += 24.0
-		for item in movers:
-			var row: Dictionary = item
-			items.append({"id": "deal:" + str(row.get("id", "")), "kind": "mover",
-				"row": row, "flag": EntityLabel.flag(str(row.get("to_country", ""))),
-				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-			y += row_h + GAP
-	items.append_array(_menu(view, vp, touch, loans))
+		lane.row(items, {"id": LeagueMarketView.news_door(row), "kind": "market_row",
+			"row": row})
+
+
+func _free_agents(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	var rows: Array = view.get("free_agents", [])
+	if rows.is_empty():
+		return
+	lane.caption(items, "FREE AGENTS")
+	for item in rows:
+		var row: Dictionary = item
+		lane.row(items, {"id": "player:" + str(row.get("id", "")), "kind": "free_agent",
+			"row": row})
+	lane.skip(6.0)
+
+
+func _movers(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	var rows: Array = view.get("movers", [])
+	if rows.is_empty():
+		return
+	lane.caption(items, "TOP MOVERS")
+	for item in rows:
+		var row: Dictionary = item
+		lane.row(items, {"id": "deal:" + str(row.get("id", "")), "kind": "mover",
+			"row": row, "flag": EntityLabel.flag(str(row.get("to_country", "")))})
 
 
 func _menu(view: Dictionary, vp: Vector2, touch: bool, loans: Array) -> Array:

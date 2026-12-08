@@ -5,6 +5,7 @@ const W := 68.0
 const GOAL_W := 7.32
 const GOAL_H := 2.44
 
+
 func _eng(seed_in: int = 51) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in)
 	eng.phase = "play"
@@ -12,11 +13,13 @@ func _eng(seed_in: int = 51) -> MatchEngine:
 	eng.ball.owner_id = -1
 	return eng
 
+
 func _outfield(eng, t: int):
 	for p in eng.players:
 		if p.team == t and not p.is_gk:
 			return p
 	return null
+
 
 func _park_keepers(eng) -> void:
 	for p in eng.players:
@@ -30,6 +33,7 @@ func _coast(eng) -> void:
 	while eng.out_of_play and guard < 600:
 		eng._update_out(1.0 / 60.0)
 		guard += 1
+
 
 func _events(eng, kind: String) -> int:
 	var n := 0
@@ -71,6 +75,7 @@ func test_the_frame_band_is_a_post_a_bar_or_nothing() -> void:
 	assert_eq(MatchStats.frame_hit(centre, GOAL_W, GOAL_H, centre, GOAL_H + 1.6),
 		"", "a ball well over the bar was read as woodwork")
 
+
 func test_the_crossing_point_undoes_the_tick_overshoot() -> void:
 
 
@@ -78,6 +83,7 @@ func test_the_crossing_point_undoes_the_tick_overshoot() -> void:
 		Vector2(105.2, 37.0), Vector2(20.0, 10.0), 1.5, 2.0, 105.0)
 	assert_almost_eq(cross.x, 36.9, 0.02, "the crossing y did not undo the overshoot")
 	assert_almost_eq(cross.y, 1.48, 0.02, "the crossing z did not undo the overshoot")
+
 
 func test_a_shot_off_the_post_stays_in_play_and_is_counted() -> void:
 	var eng := _eng(52)
@@ -92,6 +98,7 @@ func test_a_shot_off_the_post_stays_in_play_and_is_counted() -> void:
 	assert_gte(_events(eng, "woodwork"), 1, "the post produced no commentary")
 	assert_eq(int(shooter.stats["goals"]), 0, "a post credited the shooter with a goal")
 
+
 func test_a_shot_off_the_bar_stays_in_play_and_is_counted() -> void:
 	var eng := _eng(53)
 	_park_keepers(eng)
@@ -100,6 +107,7 @@ func test_a_shot_off_the_bar_stays_in_play_and_is_counted() -> void:
 	assert_eq(eng.score[0] + eng.score[1], 0, "a ball off the bar was given as a goal")
 	assert_eq(int(eng.stats[0]["woodwork"]), 1, "the bar was not counted")
 	assert_eq(eng.phase, "play", "the bar stopped play")
+
 
 func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
 
@@ -111,6 +119,7 @@ func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
 	eng._check_rules()
 	assert_eq(int(eng.stats[0]["woodwork"]), 0, "the frame denied a priced goal")
 	assert_eq(eng.score[0] + eng.score[1], 0, "a ball outside the posts was given as a goal")
+
 
 func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
 	var eng := _eng(55)
@@ -138,6 +147,7 @@ func test_an_opponent_taking_a_pass_is_credited_with_an_interception() -> void:
 	assert_eq(int(passer.stats["passes_ok"]), 0, "an interception was counted as a completed pass")
 	assert_eq(int(eng.ball.owner_id), rival.id, "the interceptor did not win the ball")
 
+
 func test_a_team_mate_taking_a_pass_is_not_an_interception() -> void:
 	var eng := _eng(57)
 	var passer = _outfield(eng, 0)
@@ -154,6 +164,7 @@ func test_a_team_mate_taking_a_pass_is_not_an_interception() -> void:
 	assert_eq(int(mate.stats["interceptions"]), 0, "a completed pass was read as an interception")
 	assert_eq(int(passer.stats["passes_ok"]), 1, "the completed pass was not credited")
 
+
 func test_a_ball_loose_beyond_the_window_is_not_an_interception() -> void:
 	var eng := _eng(58)
 	var passer = _outfield(eng, 0)
@@ -165,6 +176,7 @@ func test_a_ball_loose_beyond_the_window_is_not_an_interception() -> void:
 	eng.clock += MatchStats.INTERCEPTION_WINDOW + 1.0
 	eng._claim_ball(rival)
 	assert_eq(int(rival.stats["interceptions"]), 0, "a scramble was read as an interception")
+
 
 func test_a_clearance_is_not_a_pass_waiting_to_be_intercepted() -> void:
 	var eng := _eng(59)
@@ -251,6 +263,7 @@ func test_momentum_credits_the_side_applying_pressure() -> void:
 	MatchStats.bump(pressure, 1, "goal")
 	assert_gt(MatchStats.momentum_level(pressure).y, 0.5, "a goal did not lift the scorer's side")
 
+
 func test_momentum_fades_back_toward_nothing() -> void:
 	var pressure: Array = [0.8, 0.0]
 	var fade: float = MatchStats.decay(MatchStats.MOMENTUM_HALF_LIFE)
@@ -259,6 +272,7 @@ func test_momentum_fades_back_toward_nothing() -> void:
 		pressure[0] = float(pressure[0]) * fade
 		pressure[1] = float(pressure[1]) * fade
 	assert_lt(MatchStats.momentum_level(pressure).x, 0.05, "a quiet spell kept a side on top")
+
 
 func test_the_summary_reads_the_momentum_the_match_carried() -> void:
 	var eng := _eng(60)
@@ -278,6 +292,7 @@ func test_the_broadcast_reads_the_same_momentum_as_the_summary() -> void:
 	var live: Vector2 = eng.momentum_level()
 	assert_eq(live, summary, "the meter and the summary read different momentum")
 	assert_gt(live.x, float(0.0), "a good chance left the meter at zero")
+
 
 func test_the_meter_names_the_side_carrying_play() -> void:
 
@@ -335,3 +350,19 @@ func test_priced_out_chances_can_be_struck_at_the_frame() -> void:
 	assert_gt(at_frame, 0, "no priced-out chance was ever struck at the frame")
 	assert_lte(at_frame, int(float(n) * 0.3), "too many priced-out chances hit the frame")
 	assert_gt(inside + at_frame, 0, "the chances were not aimed at the goal at all")
+
+
+func test_match_player_keeps_its_surname() -> void:
+	var p := MatchPlayer.new()
+	p.name = "Alexis Sanchez"
+	assert_eq(p.surname_text(), "SANCHEZ", "the peeled player still owns its surname")
+	assert_eq(p.surname_text(), "SANCHEZ", "the surname cache stays put")
+
+
+func test_match_ball_and_official_boot_empty() -> void:
+	var ball := MatchBall.new()
+	var ref := MatchOfficial.new()
+	assert_eq(ball.owner_id, -1, "a fresh ball has no owner")
+	assert_eq(ball.last_touch_id, -1, "a fresh ball has no last touch")
+	assert_eq(ref.whistle, 0.0, "a fresh official is quiet")
+	assert_true(ref.pos is Vector2, "a fresh official stands on the pitch")
