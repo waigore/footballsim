@@ -462,6 +462,58 @@ func test_recompute_restores_a_drifted_side_record() -> void:
 	assert_eq(int(found["away_played"]), int(row["away_played"]), "the recompute lost the away games")
 	assert_eq(int(found["points"]), int(row["points"]), "the recompute lost the points")
 
+func test_the_rank_order_reads_points_goals_and_the_last_word() -> void:
+	var rows := [
+		{"club_name": "Bravo", "points": 9, "won": 3, "gf": 7, "ga": 5},
+		{"club_name": "Alpha", "points": 9, "won": 2, "gf": 7, "ga": 5},
+		{"club_name": "Delta", "points": 9, "won": 3, "gf": 8, "ga": 6},
+		{"club_name": "Charlie", "points": 10, "won": 1, "gf": 4, "ga": 8},
+	]
+	rows.sort_custom(LeagueStandings.rank_order())
+	assert_eq(_names(rows), ["Charlie", "Delta", "Alpha", "Bravo"],
+		"the default order is not points, goal difference, goals, name")
+	rows.sort_custom(LeagueStandings.rank_order(true))
+	assert_eq(_names(rows), ["Charlie", "Delta", "Bravo", "Alpha"],
+		"the wins-first order did not read wins before goal difference")
+	assert_eq(LeagueStandings.goal_difference({"gd": 4, "gf": 0, "ga": 9}), 4,
+		"a precomputed goal difference was not read")
+	assert_eq(LeagueStandings.goal_difference({"gf": 5, "ga": 2}), 3,
+		"the goal difference was not derived from goals")
+
+
+func test_the_shared_tally_keeps_total_and_side_records() -> void:
+	var rules := LeagueRules.defaults()
+	var acc := {"A": {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
+		"points": 0, "home_played": 0, "home_won": 0, "home_drawn": 0, "home_lost": 0,
+		"home_gf": 0, "home_ga": 0}}
+	LeagueStandings.tally(acc, "A", 2, 1, rules, "home")
+	LeagueStandings.tally(acc, "A", 0, 0, rules, "home")
+	LeagueStandings.tally(acc, "A", 1, 3, rules, "home")
+	LeagueStandings.tally(acc, "missing", 1, 0, rules)
+	var s: Dictionary = acc["A"]
+	assert_eq(int(s["played"]), 3, "the tally lost a fixture")
+	assert_eq(int(s["won"]), 1, "the tally lost a win")
+	assert_eq(int(s["drawn"]), 1, "the tally lost a draw")
+	assert_eq(int(s["lost"]), 1, "the tally lost a loss")
+	assert_eq(int(s["gf"]), 3, "the tally lost goals for")
+	assert_eq(int(s["ga"]), 4, "the tally lost goals against")
+	assert_eq(int(s["points"]), 4, "the tally lost its points")
+	assert_eq(int(s["home_played"]), 3, "the tally lost the home record")
+	assert_eq(int(s["home_won"]), 1, "the tally lost a home win")
+	assert_eq(int(s["home_drawn"]), 1, "the tally lost a home draw")
+	assert_eq(int(s["home_lost"]), 1, "the tally lost a home loss")
+	assert_eq(int(s["home_gf"]), 3, "the tally lost home goals for")
+	assert_eq(int(s["home_ga"]), 4, "the tally lost home goals against")
+	assert_false(acc.has("missing"), "the tally invented an unlisted club")
+
+
+func _names(rows: Array) -> Array:
+	var out: Array = []
+	for row in rows:
+		out.append(str((row as Dictionary)["club_name"]))
+	return out
+
+
 func _advance_to_fixtures() -> Array:
 	var guard := 0
 	while guard < 400:

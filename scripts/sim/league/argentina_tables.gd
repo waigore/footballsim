@@ -49,38 +49,16 @@ static func table(season: LeagueSeason, competition_id: String, half: String = "
 		var away := str(fx["away_club_id"])
 		if not acc.has(home) or not acc.has(away):
 			continue
-		_tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
-		_tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
+		LeagueStandings.tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
+		LeagueStandings.tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
 	var rows: Array = acc.values()
-	rows.sort_custom(_order)
+	rows.sort_custom(LeagueStandings.rank_order(false, _by_club_id))
 	for i in range(rows.size()):
 		(rows[i] as Dictionary)["position"] = i + 1
 	return rows
 
 
-static func _tally(acc: Dictionary, club_id: String, gf: int, ga: int, rules: Dictionary) -> void:
-	var s: Dictionary = acc[club_id]
-	s["played"] += 1
-	s["gf"] += gf
-	s["ga"] += ga
-	s["points"] += LeagueRules.points(gf, ga, rules)
-	if gf > ga:
-		s["won"] += 1
-	elif gf == ga:
-		s["drawn"] += 1
-	else:
-		s["lost"] += 1
-
-
-static func _order(a: Dictionary, b: Dictionary) -> bool:
-	if int(a["points"]) != int(b["points"]):
-		return int(a["points"]) > int(b["points"])
-	var gd_a := int(a["gf"]) - int(a["ga"])
-	var gd_b := int(b["gf"]) - int(b["ga"])
-	if gd_a != gd_b:
-		return gd_a > gd_b
-	if int(a["gf"]) != int(b["gf"]):
-		return int(a["gf"]) > int(b["gf"])
+static func _by_club_id(a: Dictionary, b: Dictionary) -> bool:
 	return str(a["club_id"]) < str(b["club_id"])
 
 

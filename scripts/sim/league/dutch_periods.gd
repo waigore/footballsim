@@ -31,20 +31,10 @@ static func table(competition_id: String, first: int, last: int) -> Array:
 		var away := str(row["away_club_id"])
 		if not acc.has(home) or not acc.has(away):
 			continue
-		_tally(acc[home], int(row["home_goals"]), int(row["away_goals"]), rules, "home")
-		_tally(acc[away], int(row["away_goals"]), int(row["home_goals"]), rules, "away")
+		LeagueStandings.tally(acc, home, int(row["home_goals"]), int(row["away_goals"]), rules)
+		LeagueStandings.tally(acc, away, int(row["away_goals"]), int(row["home_goals"]), rules)
 	var out: Array = acc.values()
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["points"]) != int(b["points"]):
-			return int(a["points"]) > int(b["points"])
-		var ga := int(a["gf"]) - int(a["ga"])
-		var gb := int(b["gf"]) - int(b["ga"])
-		if ga != gb:
-			return ga > gb
-		if int(a["gf"]) != int(b["gf"]):
-			return int(a["gf"]) > int(b["gf"])
-		return str(a["club_name"]) < str(b["club_name"])
-	)
+	out.sort_custom(LeagueStandings.rank_order())
 	for i in range(out.size()):
 		out[i]["position"] = i + 1
 	return out
@@ -68,20 +58,6 @@ static func honours(competition_id: String) -> Array:
 			})
 			break
 	return out
-
-
-static func _tally(cell: Dictionary, goals_for: int, goals_against: int, rules: Dictionary,
-		side: String) -> void:
-	cell["played"] = int(cell["played"]) + 1
-	cell["gf"] = int(cell["gf"]) + goals_for
-	cell["ga"] = int(cell["ga"]) + goals_against
-	cell["points"] = int(cell["points"]) + LeagueRules.points(goals_for, goals_against, rules)
-	if goals_for > goals_against:
-		cell["won"] = int(cell["won"]) + 1
-	elif goals_for == goals_against:
-		cell["drawn"] = int(cell["drawn"]) + 1
-	else:
-		cell["lost"] = int(cell["lost"]) + 1
 
 
 static func _clubs(competition_id: String) -> Array:
