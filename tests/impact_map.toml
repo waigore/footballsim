@@ -833,9 +833,10 @@ suites = [
 [domains.development]
 suites = [
   "test_development_tick.gd",
+  "test_development_constraints.gd",
+  "test_academy_promotion.gd",
   "test_youth_intake.gd",
   "test_season_rollover.gd",
-  "test_pl_seed.gd",
 ]
 
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
@@ -2557,6 +2558,74 @@ domain = "wiki_data_doors"
 [[rules]]
 match = "scripts/sim/league/league_cup_state.gd*"
 domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/academy_promotion.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_needs.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_contracts.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_rules.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_loan_rules.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_shortlist.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_completeness.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_contract_review.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/squad_list_bootstrap.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_registration_boot.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_release.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_records.gd*"
+domain = "development"
 
 [[rules]]
 match = "scripts/sim/market/market_wars.gd*"
@@ -5306,10 +5375,6 @@ match = "scripts/sim/market/market_completeness.gd*"
 domain = "market_arrears"
 
 [[rules]]
-match = "scripts/data/market_deal_copy.gd*"
-domain = "market_arrears"
-
-[[rules]]
 match = "scripts/sim/market/market_loan*.gd*"
 domain = "market_arrears"
 
@@ -6595,6 +6660,10 @@ domain = "position_race"
 # shares the same suites; the old per-shard rules are gone because the shards
 # are gone.
 [[rules]]
+match = "scripts/data/development_view.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/data/**"
 domain = "pl_data"
 
@@ -7544,9 +7613,21 @@ match = "scripts/sim/development/**"
 domain = "development"
 
 [[rules]]
+match = "scripts/sim/shared/player_roster.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/data/league_save_ddl_development.gd*"
 domain = "development"
 
 [[rules]]
 match = "tests/test_development_tick.gd*"
+domain = "development"
+
+[[rules]]
+match = "data/development_*"
+domain = "development"
+
+[[rules]]
+match = "tests/test_development_constraints.gd*"
 domain = "development"

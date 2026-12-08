@@ -52,7 +52,12 @@ static func month(save: LeagueSave, day: String) -> Dictionary:
 	PLDatabase.transaction("COMMIT;")
 	save.put_meta(LAST_MONTH_KEY, month_key)
 	_invalidate()
-	return {"ok": true, "skipped": false, "ticked": ticked}
+	var promoted := AcademyPromotion.run_ai_month(save, day)
+	for player_id in promoted.get("ids", []):
+		DevelopmentConstraints.scan("promote", {"player_id": str(player_id)})
+	DevelopmentConstraints.scan("tick", {"month": month_key})
+	return {"ok": true, "skipped": false, "ticked": ticked,
+		"promoted": int(promoted.get("promoted", 0))}
 
 
 static func _players(save: LeagueSave) -> Array:

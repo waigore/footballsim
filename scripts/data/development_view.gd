@@ -1,0 +1,53 @@
+class_name DevelopmentView
+extends RefCounted
+
+
+static func available() -> bool:
+	return PLDatabase.table_exists("player_development")
+
+
+static func academy_available() -> bool:
+	return PLDatabase.table_exists("club_academy")
+
+
+static func grades(club_id: String) -> Dictionary:
+	if club_id == "" or not academy_available():
+		return {}
+	return PLDatabase.row("SELECT facilities, coaching, mentoring FROM club_academy "
+		+ "WHERE club_id = ?;", [club_id])
+
+
+static func row(player_id: String) -> Dictionary:
+	if player_id == "" or not available():
+		return {}
+	return PLDatabase.row("SELECT * FROM player_development WHERE player_id = ?;", [player_id])
+
+
+static func history(player_id: String) -> Array:
+	if player_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT age_years, ovr FROM player_development_history WHERE player_id = ? "
+		+ "ORDER BY month_key;", [player_id])
+
+
+static func potential(player_id: String, fallback: int = 0) -> int:
+	var found := row(player_id)
+	if found.is_empty():
+		return fallback
+	return int(found.get("potential", fallback))
+
+
+static func peak_age(player_id: String, fallback: float = 27.0) -> float:
+	var found := row(player_id)
+	if found.is_empty():
+		return fallback
+	return float(found.get("peak_age", fallback))
+
+
+static func player_facts(player_id: String) -> Dictionary:
+	if player_id == "":
+		return {}
+	return PLDatabase.row(
+		"SELECT id, club_id, role, ovr, age, date_of_birth, subs, roster FROM player WHERE id = ?;",
+		[player_id])

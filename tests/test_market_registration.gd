@@ -80,8 +80,12 @@ func test_every_seeded_player_is_registered_and_no_club_is_blocked() -> void:
 	var playable := _count(
 		"SELECT COUNT(*) AS n FROM player p JOIN club c ON c.id = p.club_id "
 		+ "WHERE p.club_id <> '' AND c.stub = 0 AND c.competition_id IN "
-		+ "(SELECT competition_id FROM save_competition WHERE active = 1);")
-	assert_gte(total, playable, "a player at an active club holds no registration row")
+		+ "(SELECT competition_id FROM save_competition WHERE active = 1)"
+		+ " AND p.roster = 'senior';")
+	assert_gte(total, playable, "a senior at an active club holds no registration row")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration r "
+		+ "JOIN player p ON p.id = r.player_id WHERE p.roster = 'academy';"), 0,
+		"an academy player holds a senior registration")
 	for row in PLDatabase.rows(
 			"SELECT DISTINCT club_id, competition_id FROM player_registration "
 			+ "WHERE competition_id IN ('PL', 'CH', 'LL', 'BL', 'SA');"):

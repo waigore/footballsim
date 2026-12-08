@@ -53,7 +53,8 @@ func _competition(club_id: String) -> String:
 
 func _player_at(club_id: String) -> String:
 	return str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC, id LIMIT 1;",
 		[club_id]).get("id", ""))
 
 
@@ -512,12 +513,14 @@ func _number_pair() -> Dictionary:
 			var from := str(clubs[i]["id"])
 			var to := str(clubs[j]["id"])
 			var taken := {}
-			for row in PLDatabase.rows("SELECT number FROM player WHERE club_id = ?;", [to]):
+			for row in PLDatabase.rows(
+					"SELECT number FROM player WHERE club_id = ? AND roster = 'senior';", [to]):
 				taken[int(row["number"])] = true
 			var keeper := ""
 			var mover := ""
 			for row in PLDatabase.rows(
-					"SELECT id, number FROM player WHERE club_id = ? ORDER BY number;", [from]):
+					"SELECT id, number FROM player WHERE club_id = ? AND roster = 'senior' "
+				+ "ORDER BY number;", [from]):
 				if taken.has(int(row["number"])):
 					if mover == "":
 						mover = str(row["id"])
@@ -629,7 +632,8 @@ func test_a_free_agent_signs_outside_the_window() -> void:
 	var to := _club_in("PL", 1)
 	var seller := _club_in("PL", 0)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [seller]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr LIMIT 1;", [seller]).get("id", ""))
 	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
 	PLDatabase.execute("UPDATE player_contract SET status = 'expired' WHERE player_id = ?;",
 		[player])
@@ -658,8 +662,8 @@ func _wage_pair() -> Dictionary:
 			buyer = str(row["id"])
 	var cheapest := PLDatabase.row(
 		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
-		+ "WHERE c.competition_id = 'PL' AND p.club_id <> ? ORDER BY p.ovr ASC, p.id LIMIT 1;",
-		[buyer])
+		+ "WHERE c.competition_id = 'PL' AND p.club_id <> ? AND p.roster = 'senior' "
+		+ "ORDER BY p.ovr ASC, p.id LIMIT 1;", [buyer])
 	return {"from": str(cheapest.get("club_id", "")), "to": buyer,
 		"player": str(cheapest.get("id", "")), "room": room}
 
