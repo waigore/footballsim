@@ -120,6 +120,7 @@ static func roll(seed: int, player_id: String, season_index: int) -> float:
 
 static func release(player_id: String, club_id: String, season_index: int, date: String) -> int:
 	var competition_id := PLRepository.competition_of(club_id)
+	_mark_retired(player_id, club_id)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO player_history (player_id, season_index, club_id, "
 		+ "competition_id, kind, from_date, to_date) VALUES (?, ?, ?, ?, 'retired', '', ?);",
@@ -128,5 +129,26 @@ static func release(player_id: String, club_id: String, season_index: int, date:
 		PLDatabase.execute("DELETE FROM %s WHERE player_id = ?;" % table, [player_id])
 	PLDatabase.execute("DELETE FROM player_contract WHERE player_id = ?;", [player_id])
 	PLDatabase.execute("DELETE FROM player_registration WHERE player_id = ?;", [player_id])
+	PlayerForm.delete_player(player_id)
 	PLDatabase.execute("DELETE FROM player WHERE id = ?;", [player_id])
 	return 1
+
+
+static func _mark_retired(player_id: String, club_id: String) -> void:
+	if player_id == "" or not PLDatabase.table_exists("player_interest"):
+		return
+	if PLDatabase.row(
+			"SELECT player_id FROM player_interest WHERE player_id = ?;", [player_id]).is_empty():
+		return
+	var player := PLDatabase.row("SELECT name, age FROM player WHERE id = ?;", [player_id])
+	var club_name := "FREE AGENT"
+	if club_id != "":
+		var found := str(PLDatabase.row(
+			"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+		if found != "":
+			club_name = found
+	var label := str(PLDatabase.row(
+		"SELECT value FROM save_meta WHERE key = 'season_label';").get("value", ""))
+	LeaguePlayerInterest.note_retired_static(player_id, str(player.get("name", player_id)),
+		club_name, int(player.get("age", 0)), label)
+	PLDatabase.execute("DELETE FROM player_interest WHERE player_id = ?;", [player_id])

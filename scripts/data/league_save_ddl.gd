@@ -181,10 +181,10 @@ const COMPETITION_INDEXES := [
 ]
 
 const TABLES := COMPETITION_TABLES + LeagueSaveDdlMarket.TABLES + LeagueSaveDdlJobs.TABLES \
-	+ LeagueSaveDdlDevelopment.TABLES
+	+ LeagueSaveDdlDevelopment.TABLES + LeagueSaveDdlInterest.TABLES
 
 const INDEXES := COMPETITION_INDEXES + LeagueSaveDdlMarket.INDEXES + LeagueSaveDdlJobs.INDEXES \
-	+ LeagueSaveDdlDevelopment.INDEXES
+	+ LeagueSaveDdlDevelopment.INDEXES + LeagueSaveDdlInterest.INDEXES
 
 
 static func create_sql(name: String) -> String:

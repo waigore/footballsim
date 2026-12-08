@@ -93,7 +93,7 @@ func test_the_seed_ships_the_multi_competition_set() -> void:
 	assert_eq(TeamData.team_ids("ER").size(), 18, "the Eredivisie should ship eighteen clubs")
 	assert_eq(TeamData.team_ids("ED").size(), 20, "the Eerste Divisie should ship twenty clubs")
 	var all_ids := TeamData.team_ids()
-	assert_eq(all_ids.size(), 544, "the seed should ship the whole pyramid")
+	assert_eq(all_ids.size(), 580, "the seed should ship the whole pyramid")
 	var unique := {}
 	for id in all_ids:
 		unique[str(id)] = true
@@ -265,15 +265,15 @@ func test_season_reads_cover_filter_branches() -> void:
 
 func test_the_seed_ships_the_domestic_cups() -> void:
 	var cups := PLRepository.shared().cups()
-	assert_eq(cups.size(), 17, "the seed should ship seventeen cups and supercups")
+	assert_eq(cups.size(), 20, "the seed should ship twenty cups and supercups")
 	var ids: Array = []
 	for row in cups:
 		ids.append(str(row["id"]))
 	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS",
 			"CDF", "TDC", "CDB", "SCB", "CAR", "SCA"]:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 21, "a cup leaked into the league list")
-	assert_eq(TeamData.team_ids().size(), 544, "the friendly picker should still read the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 23, "a cup leaked into the league list")
+	assert_eq(TeamData.team_ids().size(), 580, "the friendly picker should still read the leagues")
 	assert_eq(PLRepository.shared().competition_kind("FAC"), "cup", "the FA Cup is not a cup")
 	assert_eq(PLRepository.shared().competition_kind("CS"), "supercup", "the Shield is not a supercup")
 
@@ -377,9 +377,9 @@ func test_the_seed_ships_the_three_continental_competitions() -> void:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
 		assert_eq(PLRepository.shared().competition_kind(cid), "continental",
 			"%s is not continental" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 21, "a continental leaked into the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 23, "a continental leaked into the leagues")
 	var cups: int = PLRepository.shared().cups().size()
-	assert_eq(cups, 17, "a continental leaked into the cups")
+	assert_eq(cups, 20, "a continental leaked into the cups")
 
 
 func test_every_entrant_resolves_to_a_playable_club() -> void:
@@ -418,11 +418,11 @@ func test_the_shipped_associations_enter_real_clubs() -> void:
 	var real := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 0;")
-	assert_eq(real, 44, "the shipped associations should enter 44 real clubs")
+	assert_eq(real, 49, "the shipped associations should enter 49 real clubs")
 	var stubs := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 1;")
-	assert_eq(stubs, 193, "every other association should enter one stub per place")
+	assert_eq(stubs, 188, "every other association should enter one stub per place")
 
 
 func test_a_stub_carries_its_own_association() -> void:
