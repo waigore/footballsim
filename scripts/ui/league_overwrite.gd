@@ -42,7 +42,7 @@ func clear() -> void:
 		_sheet.close()
 
 
-func answer(screen) -> void:
+func answer(screen: Object) -> void:
 	var kind := mode
 	var drop := slugs.duplicate()
 	clear()
@@ -52,7 +52,7 @@ func answer(screen) -> void:
 		LeagueSystemActions.save_as_over(screen, drop)
 
 
-func cancel(screen) -> void:
+func cancel(screen: Object) -> void:
 	clear()
 	screen.refresh()
 
