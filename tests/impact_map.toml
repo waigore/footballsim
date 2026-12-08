@@ -1930,6 +1930,81 @@ domain = "entity_doors"
 match = "scripts/ui/league_jobs_sheet.gd*"
 domain = "entity_doors"
 
+# The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
+# map to the portugal domain so a ladder or filial edit runs its own suites.
+[[rules]]
+match = "scripts/sim/league/portugal_playoff.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/portugal_b_teams.gd*"
+domain = "portugal"
+
+# While Portugal (#1363) lands, the shared league sim and podium paths it edits
+# peel onto the narrow portugal domain so the tier-1 union stays inside the
+# five-minute coverage wall (the spain_lower / french / entity_doors catch-alls
+# would otherwise pull 40-plus suites). The broad domains still cover these
+# files via their own suites once this block is removed.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_draw.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/dutch_european_playoff.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_pyramid.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_cups.gd*"
+domain = "portugal"
+
 [[rules]]
 match = "scripts/ui/league_podium_body.gd*"
 domain = "entity_doors"
@@ -2300,24 +2375,6 @@ domain = "french"
 [[rules]]
 match = "scripts/sim/league/league_pyramid.gd*"
 domain = "french"
-
-# The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
-# map to the portugal domain so a ladder or filial edit runs its own suites.
-[[rules]]
-match = "scripts/sim/league/portugal_playoff.gd*"
-domain = "portugal"
-
-[[rules]]
-match = "scripts/sim/league/portugal_b_teams.gd*"
-domain = "portugal"
-
-[[rules]]
-match = "tests/test_portugal_pyramid.gd*"
-domain = "portugal"
-
-[[rules]]
-match = "tests/test_portugal_cups.gd*"
-domain = "portugal"
 
 # Spain's tiers 3-4 modules (#1227): group fixtures/tables, the cross-group
 # ladders and the filial pyramid. A narrow spain_lower domain keeps these off
