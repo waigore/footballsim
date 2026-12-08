@@ -71,21 +71,25 @@ func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
 	head.visible = true
 	var label := head.get_node("Text") as Label
 	var sorted := bool(item.get("sorted", false))
-	var tall := head.size.y > 20.0
-	var size_px: int = TAP_HEAD_SIZE if tall else HEAD_SIZE
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(size_px))
+	var touch := bool(item.get("touch", false))
+	var size_px: int = TAP_HEAD_SIZE if touch else HEAD_SIZE
+	var px := ChromeDensity.read_size(size_px)
+	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold") if sorted
 		else UiTheme.color(&"dim"))
-	var base: float = head.size.y * 0.5 + float(size_px) * 0.36 if tall \
-		else float(size_px) + 1.0
+	var base: float = head.size.y * 0.5 + float(px) * 0.36 if touch \
+		else WikiText.ascent(label, px)
 	if bool(item.get("align_right", false)):
 		WikiText.right(label, str(item.get("label", "")), head.size.x, base)
 	else:
 		WikiText.fill(label, str(item.get("label", "")), Vector2(0.0, base), head.size.x)
+	label.position = Vector2(label.position.x, maxf(label.position.y, 0.0))
+	label.size = Vector2(label.size.x, maxf(head.size.y - label.position.y, 1.0))
 	var rule := head.get_node("Rule") as ColorRect
 	rule.visible = sorted
 	if sorted:
-		rule.position = Vector2(0.0, (base + 3.0) if tall else (head.size.y - RULE_H))
+		rule.position = Vector2(0.0, minf(base + 3.0, head.size.y - RULE_H) if touch
+			else head.size.y - RULE_H)
 		rule.size = Vector2(head.size.x, RULE_H)
 
 
@@ -141,6 +145,7 @@ func _head(index: int) -> Control:
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
+		label.add_theme_constant_override("line_spacing", 0)
 		head.add_child(label)
 		var rule := ColorRect.new()
 		rule.name = "Rule"
@@ -161,6 +166,7 @@ func _caption(index: int) -> Label:
 		label.clip_text = true
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
+		label.add_theme_constant_override("line_spacing", 0)
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 		add_child(label)
 		_captions.append(label)

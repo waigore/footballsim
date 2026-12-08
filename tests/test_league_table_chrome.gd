@@ -396,6 +396,7 @@ func test_a_touch_header_press_still_sorts_while_it_sits_above_its_rows() -> voi
 	assert_eq(view.order.key, "points", "the touch header press did not sort")
 
 func test_a_desktop_table_keeps_its_dense_pitch() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	var view := LeagueTableView.new()
 	view.mode = LeagueTableView.FULL
 	var items: Array = view.layout(Vector2(1600, 900),
@@ -416,6 +417,59 @@ func test_a_desktop_table_keeps_its_dense_pitch() -> void:
 	assert_gte(LeagueTableHead.height(true), 48.0,
 		"a touch pose did not ask for a finger-sized header band")
 
+func test_a_retina_desktop_lifts_the_header_bands_to_its_type() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var head_line: float = LeagueTableHead.line_h(TableBoard.HEAD_SIZE)
+	var caption_line: float = LeagueTableHead.line_h(TableBoard.CAPTION_SIZE)
+	var view := LeagueTableView.new()
+	view.mode = LeagueTableView.FULL
+	var items: Array = view.layout(Vector2(1600, 900),
+		{"table": _table(), "rules": LeagueRules.defaults()})
+	var caption_bottom := -1.0
+	var caption_band := 0.0
+	var head_top := 100000.0
+	var head_band := 0.0
+	var row_top := 100000.0
+	for item in items:
+		var rect: Rect2 = item["rect"]
+		match str(item["kind"]):
+			"caption":
+				caption_bottom = maxf(caption_bottom, rect.end.y)
+				caption_band = maxf(caption_band, rect.size.y)
+			"head":
+				head_top = minf(head_top, rect.position.y)
+				head_band = maxf(head_band, rect.size.y)
+			"table_row":
+				row_top = minf(row_top, rect.position.y)
+	assert_gte(caption_band, caption_line,
+		"a group caption band is thinner than the type it paints")
+	assert_gte(head_band, head_line,
+		"a header band is thinner than the type it paints")
+	assert_lte(caption_bottom, head_top + 0.01,
+		"the group caption grew onto the header row")
+	assert_lte(head_top + head_band, row_top,
+		"the header row grew onto the first club row")
+	var board := TableBoard.new()
+	board.settle(items, LeagueTableView.FULL)
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var captions := 0
+	var heads := 0
+	for child in board.get_children():
+		if not (child as Control).visible:
+			continue
+		var node_name := str(child.name)
+		var band: float = (child as Control).size.y
+		if node_name.begins_with("Caption"):
+			captions += 1
+		elif node_name.begins_with("Head"):
+			heads += 1
+			var label := (child as Control).get_node("Text") as Label
+			assert_gte(label.position.y, 0.0, "a header label climbed out of its band")
+			assert_lte(label.position.y + head_line, band + LeagueTableHead.GAP,
+				"a header label grew into a neighbouring row")
+	assert_eq(captions, 3, "the full table lost a group caption on a dense desktop")
+	assert_eq(heads, 22, "the full header lost a column on a dense desktop")
+	board.free()
 
 func test_the_panel_drawer_door_is_a_finger_sized_header_door() -> void:
 	var panel := LeaguePanel.new()

@@ -76,7 +76,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		tab_h + group_h))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
-		top += LeagueFormColumns.CAPTION_H
+		top += LeagueFormColumns.caption_h()
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
