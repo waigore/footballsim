@@ -64,7 +64,7 @@ func _initialize() -> void:
 		_scroll_to("CONTRACT", 250.0)
 		await _frames(3)
 		await _shot("issue539_repair_door_%s" % tag)
-		WikiScreenInput._unlist(scene.wiki_host.screen, player)
+		WikiDoors.unlist(scene.wiki_host.screen, player)
 		await _frames(4)
 		print("AFTER UNLIST ", player, " = ",
 			str(MarketRegistration.row(player, "PL").get("state", "")),
