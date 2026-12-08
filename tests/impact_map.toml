@@ -753,7 +753,6 @@ suites = [
   # Babysit #1186: release and wiki god doors cover competition_of call sites
   # peeled onto save for the tier-1 wall.
   "test_squad_quota.gd",
-  "test_player_form.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -2170,9 +2169,37 @@ domain = "lineup_constraints"
 match = "scripts/ui/pre_match_model.gd*"
 domain = "lineup_constraints"
 
+# The player shortlist and form hooks land on a handful of lines in these sim
+# files (#1379). Narrow them to the player suites plus the one settle and one
+# save suite so the tier-1 set stays inside the five-minute job, ahead of the
+# broad season/pyramid/lineup rules below. league_settle keeps its own group.
+[domains.player_interest_settle]
+suites = [
+  "test_league_player_interest.gd",
+  "test_player_form.gd",
+  "test_league_season.gd",
+  "test_league_save.gd",
+]
+
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
-domain = "lineup_constraints"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/league_season_state.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "player_interest_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_season_boot.gd*"
