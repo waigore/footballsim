@@ -771,6 +771,7 @@ suites = [
   "test_market_news.gd",
   "test_market_wars.gd",
   "test_market_deals.gd",
+  "test_market_pin.gd",
   "test_squad_quota.gd",
 ]
 
@@ -3080,6 +3081,10 @@ domain = "save"
 
 [[rules]]
 match = "scripts/sim/market/market_news_feed.gd*"
+domain = "market_news"
+
+[[rules]]
+match = "scripts/sim/market/market_news_feed.gd*"
 domain = "save"
 
 [[rules]]
@@ -3571,6 +3576,7 @@ suites = [
   "test_league_player_interest.gd",
   "test_player_form.gd",
   "test_ui_player_interest.gd",
+  "test_market_pin.gd",
   "test_league_interest.gd",
   "test_ui_interest_board.gd",
   "test_league_save.gd",
@@ -3600,6 +3606,18 @@ domain = "player_interest"
 # First-match wins, so the club suites ride the player_interest domain below.
 [[rules]]
 match = "scripts/ui/interest_sheet.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/sim/market/market_pin.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/ui/league_market_pager.gd*"
+domain = "market_ui"
+
+[[rules]]
+match = "tests/test_market_pin.gd*"
 domain = "player_interest"
 
 [[rules]]
