@@ -77,9 +77,9 @@ func recompute() -> void:
 			continue
 		var cid_key := str(fx["competition_id"])
 		var rules: Dictionary = rules_by.get(cid_key, save.rules)
-		_tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
+		tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
 			int(fx["home_goals"]), int(fx["away_goals"]), rules, "home")
-		_tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
+		tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
 			int(fx["away_goals"]), int(fx["home_goals"]), rules, "away")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
@@ -144,28 +144,55 @@ func _placeholders(count: int) -> PackedStringArray:
 		out.append("?")
 	return out
 
-func _tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
-		rules: Dictionary, side: String) -> void:
+static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
+		rules: Dictionary, side: String = "") -> void:
 	if not acc.has(club_id):
 		return
 	var s: Dictionary = acc[club_id]
-	var p := side + "_"
-	s["played"] += 1
-	s["gf"] += goals_for
-	s["ga"] += goals_against
-	s["points"] += LeagueRules.points(goals_for, goals_against, rules)
-	s[p + "played"] += 1
-	s[p + "gf"] += goals_for
-	s[p + "ga"] += goals_against
+	var p := side + "_" if side != "" else ""
+	s["played"] = int(s.get("played", 0)) + 1
+	s["gf"] = int(s.get("gf", 0)) + goals_for
+	s["ga"] = int(s.get("ga", 0)) + goals_against
+	s["points"] = int(s.get("points", 0)) + LeagueRules.points(goals_for, goals_against, rules)
+	if p != "":
+		s[p + "played"] = int(s.get(p + "played", 0)) + 1
+		s[p + "gf"] = int(s.get(p + "gf", 0)) + goals_for
+		s[p + "ga"] = int(s.get(p + "ga", 0)) + goals_against
 	if goals_for > goals_against:
-		s["won"] += 1
-		s[p + "won"] += 1
+		s["won"] = int(s.get("won", 0)) + 1
+		if p != "":
+			s[p + "won"] = int(s.get(p + "won", 0)) + 1
 	elif goals_for == goals_against:
-		s["drawn"] += 1
-		s[p + "drawn"] += 1
+		s["drawn"] = int(s.get("drawn", 0)) + 1
+		if p != "":
+			s[p + "drawn"] = int(s.get(p + "drawn", 0)) + 1
 	else:
-		s["lost"] += 1
-		s[p + "lost"] += 1
+		s["lost"] = int(s.get("lost", 0)) + 1
+		if p != "":
+			s[p + "lost"] = int(s.get(p + "lost", 0)) + 1
+
+
+static func rank_order(wins_first: bool = false, last: Callable = Callable()) -> Callable:
+	return func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.get("points", 0)) != int(b.get("points", 0)):
+			return int(a.get("points", 0)) > int(b.get("points", 0))
+		if wins_first and int(a.get("won", 0)) != int(b.get("won", 0)):
+			return int(a.get("won", 0)) > int(b.get("won", 0))
+		var gd_a := goal_difference(a)
+		var gd_b := goal_difference(b)
+		if gd_a != gd_b:
+			return gd_a > gd_b
+		if int(a.get("gf", 0)) != int(b.get("gf", 0)):
+			return int(a.get("gf", 0)) > int(b.get("gf", 0))
+		if last.is_valid():
+			return bool(last.call(a, b))
+		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
+
+
+static func goal_difference(row: Dictionary) -> int:
+	if row.has("gd"):
+		return int(row["gd"])
+	return int(row.get("gf", 0)) - int(row.get("ga", 0))
 
 
 func table(competition_id: String = "") -> Array:
@@ -212,28 +239,12 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 		for club_id in LeagueGroups.members(competition_id, str(group_id)):
 			if by_club.has(club_id):
 				group_rows.append(by_club[club_id])
-		group_rows.sort_custom(_place_order(competition_id))
+		group_rows.sort_custom(rank_order(wins_before_gd(competition_id)))
 		for i in range(group_rows.size()):
 			(group_rows[i] as Dictionary)["position"] = i + 1
 			(group_rows[i] as Dictionary)["group"] = str(group_id)
 		out.append_array(group_rows)
 	return out
-
-
-static func _place_order(competition_id: String) -> Callable:
-	var wins := wins_before_gd(competition_id)
-	return func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["points"]) != int(b["points"]):
-			return int(a["points"]) > int(b["points"])
-		if wins and int(a["won"]) != int(b["won"]):
-			return int(a["won"]) > int(b["won"])
-		var gd_a := int(a["gf"]) - int(a["ga"])
-		var gd_b := int(b["gf"]) - int(b["ga"])
-		if gd_a != gd_b:
-			return gd_a > gd_b
-		if int(a["gf"]) != int(b["gf"]):
-			return int(a["gf"]) > int(b["gf"])
-		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
 
 
 static func _order(competition_id: String) -> String:
