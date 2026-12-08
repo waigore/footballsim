@@ -753,6 +753,7 @@ suites = [
   # Babysit #1186: release and wiki god doors cover competition_of call sites
   # peeled onto save for the tier-1 wall.
   "test_squad_quota.gd",
+  "test_player_form.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -957,6 +958,8 @@ suites = [
 suites = [
   "test_rollover_constraints.gd",
   "test_season_rollover.gd",
+  "test_player_form.gd",
+  "test_league_player_interest.gd",
 ]
 
 # The substitutions domain (#674): the bench/change/window counters and the
@@ -3554,7 +3557,39 @@ suites = [
   "test_league_season.gd",
   "test_cup_season.gd",
   "test_goal_highlights.gd",
+  "test_player_form.gd",
 ]
+
+# The players-of-interest shortlist and stored player form (#1379). Ahead of
+# the scripts/data/league_*.gd* and scripts/sim/league/season_*.gd* catch-alls
+# so a shortlist or form edit runs its own suites before the season group.
+[domains.player_interest]
+suites = [
+  "test_league_player_interest.gd",
+  "test_player_form.gd",
+  "test_league_interest.gd",
+  "test_league_save.gd",
+]
+
+[[rules]]
+match = "scripts/data/league_player_interest.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/data/player_form.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/data/league_save_ddl_interest.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "tests/test_league_player_interest.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "tests/test_player_form.gd*"
+domain = "player_interest"
 
 # The shared name-band helper and the rows that read it (#1034). Ahead of the
 # broad league_ui, floor_reads, body_ui and Europe rules so a fixture-list edit

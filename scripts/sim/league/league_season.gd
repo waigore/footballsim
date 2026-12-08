@@ -89,6 +89,14 @@ func set_interest(club_id: String, follow: bool) -> bool:
 	state_changed.emit()
 	return true
 
+func set_player_interest(player_id: String, star: bool) -> bool:
+	if record == null or not record.player_interest.has_player(player_id):
+		return false
+	if not record.player_interest.set_starred(player_id, star):
+		return false
+	state_changed.emit()
+	return true
+
 func set_watch(fixture_id: String, watch: bool) -> bool:
 	if finishing:
 		return false
