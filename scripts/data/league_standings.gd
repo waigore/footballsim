@@ -8,6 +8,9 @@ const TABLE_FIELDS := [
 	"away_played", "away_won", "away_drawn", "away_lost", "away_gf", "away_ga",
 ]
 
+const RANK_KEYS := ["points", "won", "goal_difference", "goals_for", "club_name"]
+const ROW_FIELDS := ["played", "won", "drawn", "lost", "gf", "ga", "points"]
+
 var save: LeagueSave = null
 
 func _init(owner: LeagueSave) -> void:
@@ -20,15 +23,10 @@ func apply(club_id: String, goals_for: int, goals_against: int, rules: Dictionar
 	var comp := competition_id
 	if comp == "":
 		comp = str(rules.get("competition_id", _default_competition()))
-	var won := 0
-	var drawn := 0
-	var lost := 0
-	if goals_for > goals_against:
-		won = 1
-	elif goals_for == goals_against:
-		drawn = 1
-	else:
-		lost = 1
+	var out := outcome(goals_for, goals_against)
+	var won := int(out["won"])
+	var drawn := int(out["drawn"])
+	var lost := int(out["lost"])
 	var p := side + "_"
 	PLDatabase.execute(
 		"UPDATE league_table SET played = played + 1, won = won + ?, drawn = drawn + ?, "
@@ -138,11 +136,16 @@ func _table_clubs(competition_id: String) -> Array:
 		out.append(str(row["id"]))
 	return out
 
-func _placeholders(count: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	for i in range(count):
-		out.append("?")
+static func outcome(goals_for: int, goals_against: int) -> Dictionary:
+	var out := {"won": 0, "drawn": 0, "lost": 0}
+	if goals_for > goals_against:
+		out["won"] = 1
+	elif goals_for == goals_against:
+		out["drawn"] = 1
+	else:
+		out["lost"] = 1
 	return out
+
 
 static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
 		rules: Dictionary, side: String = "") -> void:
@@ -158,35 +161,71 @@ static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_agains
 		s[p + "played"] = int(s.get(p + "played", 0)) + 1
 		s[p + "gf"] = int(s.get(p + "gf", 0)) + goals_for
 		s[p + "ga"] = int(s.get(p + "ga", 0)) + goals_against
-	if goals_for > goals_against:
-		s["won"] = int(s.get("won", 0)) + 1
+	var out := outcome(goals_for, goals_against)
+	for key in out:
+		if int(out[key]) == 0:
+			continue
+		s[key] = int(s.get(key, 0)) + 1
 		if p != "":
-			s[p + "won"] = int(s.get(p + "won", 0)) + 1
-	elif goals_for == goals_against:
-		s["drawn"] = int(s.get("drawn", 0)) + 1
-		if p != "":
-			s[p + "drawn"] = int(s.get(p + "drawn", 0)) + 1
-	else:
-		s["lost"] = int(s.get("lost", 0)) + 1
-		if p != "":
-			s[p + "lost"] = int(s.get(p + "lost", 0)) + 1
+			s[p + key] = int(s.get(p + key, 0)) + 1
+
+
+static func table_from_fixtures(club_ids: Array, fixtures: Array, rules: Dictionary,
+		wins_first: bool = false, last: Callable = Callable()) -> Array:
+	var acc := {}
+	for club_id in club_ids:
+		var row := {"club_id": str(club_id)}
+		for field in ROW_FIELDS:
+			row[field] = 0
+		acc[str(club_id)] = row
+	for fx in fixtures:
+		var home := str(fx["home_club_id"])
+		var away := str(fx["away_club_id"])
+		if not acc.has(home) or not acc.has(away):
+			continue
+		tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
+		tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
+	var rows: Array = acc.values()
+	rows.sort_custom(rank_order(wins_first, last))
+	for i in range(rows.size()):
+		(rows[i] as Dictionary)["position"] = i + 1
+	return rows
 
 
 static func rank_order(wins_first: bool = false, last: Callable = Callable()) -> Callable:
 	return func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.get("points", 0)) != int(b.get("points", 0)):
-			return int(a.get("points", 0)) > int(b.get("points", 0))
-		if wins_first and int(a.get("won", 0)) != int(b.get("won", 0)):
-			return int(a.get("won", 0)) > int(b.get("won", 0))
-		var gd_a := goal_difference(a)
-		var gd_b := goal_difference(b)
-		if gd_a != gd_b:
-			return gd_a > gd_b
-		if int(a.get("gf", 0)) != int(b.get("gf", 0)):
-			return int(a.get("gf", 0)) > int(b.get("gf", 0))
+		for key in RANK_KEYS:
+			if key == "won" and not wins_first:
+				continue
+			if key == "club_name":
+				break
+			var diff := _compare_key(key, a, b)
+			if diff != 0:
+				return diff > 0
 		if last.is_valid():
 			return bool(last.call(a, b))
 		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
+
+
+static func _compare_key(key: String, a: Dictionary, b: Dictionary) -> int:
+	match key:
+		"points":
+			return int(a.get("points", 0)) - int(b.get("points", 0))
+		"won":
+			return int(a.get("won", 0)) - int(b.get("won", 0))
+		"goal_difference":
+			return goal_difference(a) - goal_difference(b)
+		"goals_for":
+			return int(a.get("gf", 0)) - int(b.get("gf", 0))
+	return 0
+
+
+static func by_club_id(a: Dictionary, b: Dictionary) -> bool:
+	return str(a.get("club_id", "")) < str(b.get("club_id", ""))
+
+
+static func by_name(a: Dictionary, b: Dictionary) -> bool:
+	return str(a.get("name", a.get("club_name", ""))) < str(b.get("name", b.get("club_name", "")))
 
 
 static func goal_difference(row: Dictionary) -> int:
@@ -248,9 +287,26 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 
 
 static func _order(competition_id: String) -> String:
-	if competition_id != "" and wins_before_gd(competition_id):
-		return "t.points DESC, t.won DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC"
-	return "t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC"
+	var wins_first := competition_id != "" and wins_before_gd(competition_id)
+	var parts := PackedStringArray()
+	for key in RANK_KEYS:
+		if key == "won" and not wins_first:
+			continue
+		parts.append(_order_clause(key))
+	return ", ".join(parts)
+
+
+static func _order_clause(key: String) -> String:
+	match key:
+		"points":
+			return "t.points DESC"
+		"won":
+			return "t.won DESC"
+		"goal_difference":
+			return "(t.gf - t.ga) DESC"
+		"goals_for":
+			return "t.gf DESC"
+	return "c.name ASC"
 
 
 static func wins_before_gd(competition_id: String) -> bool:
