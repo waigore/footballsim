@@ -267,7 +267,6 @@ suites = [
   "test_menu_nav.gd",
   "test_league_ui.gd",
   "test_pre_match.gd",
-  "test_back_request.gd",
 ]
 
 # main.gd alone: the match scene entry that constructs the engine. Kept off the
@@ -652,7 +651,6 @@ suites = [
   "test_managers.gd",
   "test_attributes.gd",
   "test_engine_rules.gd",
-  "test_match_contact.gd",
   "test_match_phase_constraints.gd",
   "test_match_clock_constraints.gd",
   "test_conditions_constraints.gd",
@@ -933,11 +931,12 @@ suites = [
 ]
 
 # The shared in-memory log door (#1338): ConstraintDomain.log_of / log_record /
-# clear_log / finish_log. Its own suite so a log-door edit never rides the
-# constraints_seam fan-out past the tier-1 five minutes.
+# clear_log / finish_log. Folded into the phase-constraints suite that proves
+# the same domain doors, so a log-door edit never rides the constraints_seam
+# fan-out past the tier-1 five minutes.
 [domains.constraint_log]
 suites = [
-  "test_constraint_log.gd",
+  "test_match_phase_constraints.gd",
 ]
 
 # Shared named-plant corpus loader (#676): every constraint suite that reads
@@ -1071,11 +1070,10 @@ suites = [
 ]
 
 # The keeper hands law (#908): the claim/eight-second/hold/release oracle and its
-# engine path, read by the keeper suite and the phase constraints suite that
-# carries the keeper IDs. Its own domain so a keeper edit stays inside tier 1.
+# engine path, all read by the phase-constraints suite that also carries the
+# keeper IDs. Its own domain so a keeper edit stays inside tier 1.
 [domains.keeper_hands]
 suites = [
-  "test_keeper_hands.gd",
   "test_match_phase_constraints.gd",
   "test_attributes.gd",
   "test_match_ai_choices.gd",
@@ -4480,10 +4478,6 @@ domain = "finishing"
 match = "scripts/sim/shared/match_contact.gd*"
 domain = "match_engine"
 
-[[rules]]
-match = "tests/test_match_contact.gd*"
-domain = "match_engine"
-
 # The keeper's own boot (KICKING): read into the long ball he strikes, so the
 # goal-kick lane and the on-ball keeper distribution both mount it.
 [[rules]]
@@ -5914,8 +5908,8 @@ match = "tools/formal/lineup/**"
 domain = "lineup_constraints"
 
 # The shared log door (#1338): ahead of the constraint_* seam wildcard so a
-# ConstraintDomain edit stays on test_constraint_log instead of every family
-# oracle suite.
+# ConstraintDomain edit stays on the phase-constraints suite that proves the
+# log doors instead of every family oracle suite.
 [[rules]]
 match = "scripts/sim/shared/constraint_domain.gd*"
 domain = "constraint_log"
@@ -6223,10 +6217,6 @@ domain = "match_phase_constraints"
 # keeper suite and the phase suite that reads the keeper IDs ride this domain.
 [[rules]]
 match = "scripts/sim/match_engine/match_keeper_checks.gd*"
-domain = "keeper_hands"
-
-[[rules]]
-match = "tests/test_keeper_hands.gd*"
 domain = "keeper_hands"
 
 [[rules]]
@@ -7340,10 +7330,6 @@ domain = "hud_chrome"
 # with the surfaces it walks.
 [[rules]]
 match = "scripts/back_press.gd*"
-domain = "match_input"
-
-[[rules]]
-match = "tests/test_back_request.gd*"
 domain = "match_input"
 
 # The scene's presentation face, input router, clock loop and arena build share
