@@ -147,7 +147,6 @@ suites = [
 # their own leaf suite plus the stats fuzz that boots a live engine around them.
 [domains.match_entities]
 suites = [
-  "test_match_entities.gd",
   "test_match_stats.gd",
   "test_match_engine_fuzz.gd",
 ]
@@ -302,16 +301,16 @@ suites = [
 ]
 
 # The league screen's one busy gate (#874): the door that claims it, the label
-# flip and the input lock. Kept off the league catch-all so a gate edit rides the
-# suites that press those doors inside the tier-1 5 min budget.
+# flip and the input lock. The chunked create/Continue work the gate pumps (#875)
+# rides the same boot, so a stepped-work edit no longer pays a second process.
+# Kept off the league catch-all so a gate edit rides the suites that press those
+# doors inside the tier-1 5 min budget.
 [domains.league_busy]
 suites = [
   "test_league_busy.gd",
   "test_league_surface.gd",
   "test_league_ui.gd",
   "test_league_system.gd",
-  # The chunked create/Continue work the gate pumps (#875).
-  "test_league_chunked_work.gd",
 ]
 
 # The league surface as one boot (#996): the doors, the page stack, the painted
@@ -590,12 +589,12 @@ suites = [
   "test_ui_settings_screen.gd",
   "test_chrome_scale.gd",
   # The menu Control tree and its door widget (#514), plus phone↔desktop
-  # intent parity for the menu/settings/confirm/panel sheets (REQ-P5-07).
+  # intent parity for the menu/settings/confirm/panel sheets (REQ-P5-07) and
+  # the season-waiting menu: RESUME SEASON, its keys and the New League
+  # confirm (#805).
   "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
   "test_match_mode.gd",
-  # The season-waiting menu: RESUME SEASON, its keys and the New League confirm (#805).
-  "test_menu_season.gd",
 ]
 
 # Lightweight chrome_host fixture (#1300 / #1297): scale + density only. Kept
@@ -698,7 +697,6 @@ suites = [
 # cooldowns, the rest-defence shelf and the pass-to-runner lead.
 [domains.match_ai_runs]
 suites = [
-  "test_match_ai_runs.gd",
   "test_match_ai_choices.gd",
   "test_match_movement_constraints.gd",
   "test_match_oop_block.gd",
@@ -2542,7 +2540,7 @@ match = "scripts/sim/match_engine/match_official.gd*"
 domain = "match_entities"
 
 [[rules]]
-match = "tests/test_match_entities.gd*"
+match = "tests/test_match_stats.gd*"
 domain = "match_entities"
 
 # Babysit #1264: Player.stats dispossession and the match HUD fold peel onto
@@ -4859,12 +4857,13 @@ match = "scripts/sim/league/season_settle.gd*"
 domain = "south_america"
 
 # South America's own sim surface (Brazil + Argentina + the Season Start and the
-# two-continent rollover). Narrow rules ahead of the league catch-all so a change
-# runs the South America suites rather than the whole league group.
+# two-continent rollover). The pyramid ladder swap and the season-start probes
+# mint from one snapshot set in one boot, so either edit starts one process.
+# Narrow rules ahead of the league catch-all so a change runs the South America
+# suites rather than the whole league group.
 [domains.south_america]
 suites = [
   "test_sa_conmebol.gd",
-  "test_sa_pyramid.gd",
   "test_sa_season.gd",
 ]
 
@@ -6538,7 +6537,7 @@ match = "scripts/ui/menu_layout.gd*"
 domain = "shell"
 
 [[rules]]
-match = "tests/test_menu_season.gd*"
+match = "tests/test_ui_menu_screen.gd*"
 domain = "shell"
 
 [[rules]]
