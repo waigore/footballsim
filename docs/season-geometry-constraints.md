@@ -34,11 +34,11 @@ and filial cohabitation / auto-drop (`C-GEOM-10`).
 ## Checker
 
 ```bash
-python tools/constraints/check_season_geometry_constraints.py --check --print-summary
-python tools/constraints/check_season_geometry_constraints.py --plants --print-summary
-python tools/constraints/check_season_geometry_constraints.py --alloy tools/formal/season_geometry/model.als
-python tools/constraints/check_season_geometry_constraints.py --oracle scripts/sim/league/geometry_constraints.gd
-python tools/constraints/check_season_geometry_constraints.py --self-test
+python tools/constraints/check.py --domain season_geometry --check --print-summary
+python tools/constraints/check.py --domain season_geometry --plants --print-summary
+python tools/constraints/check.py --domain season_geometry --alloy tools/formal/season_geometry/model.als
+python tools/constraints/check.py --domain season_geometry --oracle scripts/sim/league/geometry_constraints.gd
+python tools/constraints/check.py --domain season_geometry --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an
@@ -64,7 +64,7 @@ variant, or a corpus with no control plant.
 
 `tools/formal/season_geometry/model.als` declares every tier-C ID and checks it
 at a finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
+counterexample or the job fails. `tools/formal/alloy_check.py --broken-from
 data/season_geometry_plants.json` runs both proofs against a pinned jar on
 tier 2.
 

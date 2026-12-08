@@ -4,7 +4,7 @@ extends RefCounted
 ## transcript. No UI and no scenes load; the deal engine, finance, contracts and
 ## the AI modules are the whole world.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- ai \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- ai \
 ##     --clubs 172 --days 365
 ##
 ## --json  the printed line is the whole transcript

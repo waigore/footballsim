@@ -15,10 +15,10 @@ defensive line and live-attrs the watched sub-stat blends.
 | `data/<domain>_plants.json` | Known-defect corpus |
 | `data/constraint_ownership.json` | One owner and its citing domains per fact |
 | `tools/constraints/constraints_registry.py` | The validation rules |
-| `tools/constraints/check_<domain>_constraints.py` | Thin CLIs (generated) |
-| `tools/constraints/make_shims.py` | Generates the thin CLIs from the registry |
-| `tools/constraints/check_constraints_all.py` | Cross-domain pass |
+| `tools/constraints/check.py` | The one family CLI |
+| `tools/constraints/domain_*.py` | Bespoke modules: `market`, `availability`, `season-geometry`, `league-setup` |
 | `tools/constraints/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
+| `tools/formal/alloy_check.py` | The Alloy model prover (tier 2) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
 | `scripts/sim/shared/constraint_registry.gd` | Counts, report shape and log merge every oracle shares |
 
@@ -62,25 +62,27 @@ order.
 
 ## Commands
 
+One CLI dispatches every landed domain. A domain is config, not a script.
+
 ```bash
+python tools/constraints/check.py --domain lineup --check --plants --print-summary
+python tools/constraints/check.py --domain lineup --alloy tools/formal/lineup/model.als
+python tools/constraints/check.py --domain league-setup --prove
+python tools/constraints/check.py --all --check
+python tools/constraints/check.py --all --check --strict
+python tools/constraints/check.py --fuzz --fail-file .gd-tools/fuzz-ci.json
 python tools/constraints/run_constraints_lint.py
-python tools/constraints/make_shims.py --check
-python tools/constraints/make_shims.py
-python tools/constraints/check_constraints_all.py --check
-python tools/constraints/check_constraints_all.py --check --strict
-python tools/constraints/check_constraints_all.py --self-test
-python tools/constraints/check_constraints_all.py --bench
 ```
 
-The 21 plain `check_<domain>_constraints.py` CLIs are emitted by
-`make_shims.py`; adding a registry domain regenerates its stub instead of
-hand-copying one. Four domains keep bespoke logic and stay hand-written:
-`market` (consumer check), `availability` (citation pass), `season-geometry`
-(standalone oracle) and `league-setup` (`--prove` data proof). `--check` fails
-when any generated shim drifts from the generator.
+`--domain` accepts the domain key or its slug and passes the rest of the flags
+through to that domain's checker: the shared `constraints_registry.main_for` for
+most domains, a bespoke `domain_*.py` module for `market` (consumer check),
+`availability` (citation pass), `season-geometry` (standalone oracle) and
+`league-setup` (`--prove` data proof). `--all` is the cross-domain pass and
+`--fuzz` the Tier B determinism/replay gate (keeping `--fail-file`).
 
-CI tier 1: one `constraints-lint` job runs every landed domain CLI in parallel,
-then the cross-domain pass. Alloy model *proving* stays tier 2; `--alloy` drift
-gates still run in that PR job.
+CI tier 1: one `constraints-lint` job runs every landed domain through
+`check.py --domain` in parallel, then the cross-domain pass. Alloy model
+*proving* stays tier 2; `--alloy` drift gates still run in that PR job.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.

@@ -1,7 +1,7 @@
 extends GdToolsTest
 
 
-const SELECTOR := "res://tools/select_impacted_tests.py"
+const SELECTOR := "res://tools/ci/select_impacted_tests.py"
 
 
 func _selection(path: String) -> String:
@@ -166,6 +166,12 @@ func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
 		% sim.size() + "peel so tier 1 fits five minutes")
 	assert_false(sim.has("tests/test_cup_season.gd"),
 		"a season-sim edit rode the cup season harness: %s" % JSON.stringify(sim))
+
+
+func test_the_overwrite_question_stays_on_the_surface_suite() -> void:
+	var suites := _lines(_selection("scripts/ui/league_overwrite.gd"))
+	assert_eq(suites, ["tests/test_league_surface.gd"],
+		"the save-name question rode the league catch-all: %s" % JSON.stringify(suites))
 
 
 func test_a_save_column_edit_stays_on_the_save_suites() -> void:

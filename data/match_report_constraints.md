@@ -5,7 +5,7 @@ hold true once it is written from a scoreline, a seed and a selection. This page
 is the prose view. The machine view is
 `data/match_report_constraints.json`, and this file mirrors the wiki page, so
 both move in the same change. The checker
-`python tools/constraints/check_match_report_constraints.py --check --print-summary` fails
+`python tools/constraints/check.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -149,7 +149,7 @@ predicates; its broken variants produce a counterexample on CI tier 2.
 ## For agents
 
 - Registry: `data/match_report_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_match_report_constraints.py --check
+- Checker: `python tools/constraints/check.py --check
   --print-summary`, `--plants`, `--oracle
   scripts/sim/league/match_report_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is

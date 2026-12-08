@@ -62,11 +62,18 @@ func _save_at(parent: Node, index: int, rect: Rect2, item: Dictionary,
 		Vector2(ROW_INSET, rect.size.y * 0.5 - 3.0), maxf(rect.size.x - ROW_INSET * 2.0, 0.0))
 	var current := str(save.get("current_date", ""))
 	var dated: String = FixtureCalendar.day_label(current)
-	var leagues := BoardPool.league_badges(str(save.get("competitions", "PL")),
+	var leagues := LeagueLoadSheet.league_badges(str(save.get("competitions", "PL")),
 		str(save.get("uefa", "off")))
 	var status := LeagueLoadSheet.status_label(str(save.get("status", "")))
-	var line: String = "%s · %s · %s" % [dated, status, leagues] if dated != "" \
-		else "%s · %s" % [status, leagues]
+	if bool(item.get("current", false)):
+		status = "CURRENT · %s" % status
+	var played := str(item.get("played", ""))
+	var parts: Array = [status, leagues]
+	if dated != "":
+		parts.push_front(dated)
+	if played != "":
+		parts.append(played)
+	var line: String = " · ".join(PackedStringArray(parts))
 	var sub := panel.get_node("Line") as Label
 	WikiText.fill_color(sub, UiTheme.color(&"dim"))
 	WikiText.fill(sub, line, Vector2(ROW_INSET, rect.size.y * 0.5 + 12.0),

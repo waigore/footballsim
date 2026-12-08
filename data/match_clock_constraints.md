@@ -23,10 +23,10 @@ every other pending restart still ends it as before.
 ## Checker
 
 ```bash
-python tools/constraints/check_match_clock_constraints.py --check --print-summary
-python tools/constraints/check_match_clock_constraints.py --plants --print-summary
-python tools/constraints/check_match_clock_constraints.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
-python tools/constraints/check_match_clock_constraints.py --alloy tools/formal/match_clock/model.als
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --plants --print-summary
+python tools/constraints/check.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
+python tools/constraints/check.py --alloy tools/formal/match_clock/model.als
 ```
 
 Tier A is `MatchClockConstraints.audit(scope, engine)`, dispatched from the
