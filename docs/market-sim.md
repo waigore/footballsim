@@ -57,8 +57,9 @@ Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.
 
 Every verb declares an allowlist in `tools/market_sim/sandbox.gd`;
 `MarketSandbox.loaded_modules(verb)` reads its source classes, so
-`contracts` cannot load the deal engine. `tests/support/market_fixture.gd` opens
-one sandbox per suite.
+`contracts` cannot load the deal engine. `tests/support/market_fixture.gd` mints
+one priced pristine once per process and hands every suite a copy, so the suites
+share a single build.
 
 ## What a run builds
 

@@ -835,6 +835,7 @@ suites = [
 [domains.market]
 suites = [
   "test_market_sandbox.gd",
+  "test_market_sandbox_fixture.gd",
 ]
 
 # Multi-season amortisation (#588): the schedule table, the slices posted at
@@ -4912,6 +4913,10 @@ domain = "market"
 
 [[rules]]
 match = "tests/test_market_sandbox.gd*"
+domain = "market"
+
+[[rules]]
+match = "tests/test_market_sandbox_fixture.gd*"
 domain = "market"
 
 [[rules]]

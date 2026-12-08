@@ -37,6 +37,14 @@ static func dir(name: String) -> String:
 	return folder
 
 
+static func new_dir(name: String) -> String:
+	var folder := "user://%s_%d" % [name, OS.get_process_id()]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(folder))
+	DirAccess.make_dir_recursive_absolute(folder)
+	_touch(folder.path_join(LIVE))
+	return folder
+
+
 static func file(name: String) -> String:
 	var ext := name.get_extension()
 	if ext == "":
