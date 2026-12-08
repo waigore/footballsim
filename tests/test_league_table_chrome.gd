@@ -447,6 +447,8 @@ func test_a_retina_desktop_lifts_the_header_bands_to_its_type() -> void:
 		"a header band is thinner than the type it paints")
 	assert_lte(caption_bottom, head_top + 0.01,
 		"the group caption grew onto the header row")
+	assert_gte(head_top - (caption_bottom - caption_band + caption_line), ChromeRhythm.CLEAR,
+		"the group caption and the header heads stack tighter than the clear floor")
 	assert_lte(head_top + head_band, row_top,
 		"the header row grew onto the first club row")
 	var board := TableBoard.new()
@@ -454,19 +456,26 @@ func test_a_retina_desktop_lifts_the_header_bands_to_its_type() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 	var captions := 0
 	var heads := 0
+	var painted_caption_bottom := -1.0
+	var painted_head_top := 100000.0
 	for child in board.get_children():
 		if not (child as Control).visible:
 			continue
 		var node_name := str(child.name)
-		var band: float = (child as Control).size.y
+		var control := child as Control
+		var band: float = control.size.y
 		if node_name.begins_with("Caption"):
 			captions += 1
+			painted_caption_bottom = maxf(painted_caption_bottom, control.position.y + caption_line)
 		elif node_name.begins_with("Head"):
 			heads += 1
-			var label := (child as Control).get_node("Text") as Label
+			var label := control.get_node("Text") as Label
 			assert_gte(label.position.y, 0.0, "a header label climbed out of its band")
 			assert_lte(label.position.y + head_line, band + LeagueTableHead.GAP,
 				"a header label grew into a neighbouring row")
+			painted_head_top = minf(painted_head_top, control.position.y + label.position.y)
+	assert_gte(painted_head_top - painted_caption_bottom, ChromeRhythm.CLEAR,
+		"the painted caption and head glyph boxes stack tighter than the clear floor")
 	assert_eq(captions, 3, "the full table lost a group caption on a dense desktop")
 	assert_eq(heads, 22, "the full header lost a column on a dense desktop")
 	board.free()

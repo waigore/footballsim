@@ -16,7 +16,7 @@ static func line_h(px: int) -> float:
 
 
 static func groups_h() -> float:
-	return maxf(GROUPS_H, line_h(TableBoard.CAPTION_SIZE))
+	return maxf(GROUPS_H, line_h(TableBoard.CAPTION_SIZE) + ChromeRhythm.CLEAR)
 
 
 static func height(touch: bool) -> float:
