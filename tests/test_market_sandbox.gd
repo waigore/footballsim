@@ -75,9 +75,7 @@ func test_no_verb_can_select_the_retired_advance_mode() -> void:
 
 
 func test_the_deal_verb_is_deterministic() -> void:
-	var first := MarketSandbox.transcript("deal", {"seed": "7043"})
-	var second := MarketSandbox.transcript("deal", {"seed": "7043"})
-	assert_eq(first, second, "the deal verb changed its transcript between runs")
+	_repeats("deal", {"seed": "7043"})
 
 
 func test_the_deal_verb_proves_the_wage_budget_and_the_override() -> void:
@@ -95,40 +93,25 @@ func test_the_deal_verb_proves_the_wage_budget_and_the_override() -> void:
 
 func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
 	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
-		var options := _fast_options(verb)
-		var first := MarketSandbox.transcript(verb, options)
-		var second := MarketSandbox.transcript(verb, options)
-		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+		_repeats(verb, _fast_options(verb))
 
 
 func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
 	for verb in ["move", "news", "register", "contracts", "war"]:
-		var options := _fast_options(verb)
-		var first := MarketSandbox.transcript(verb, options)
-		var second := MarketSandbox.transcript(verb, options)
-		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+		_repeats(verb, _fast_options(verb))
 
 
 func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
-	var options := _fast_options("season")
-	var first := MarketSandbox.transcript("season", options)
-	var second := MarketSandbox.transcript("season", options)
-	assert_eq(first, second, "the season verb changed its transcript between runs")
+	_repeats("season", _fast_options("season"))
 
 
 func test_the_youth_verb_is_byte_identical_on_a_repeat() -> void:
-	var options := _fast_options("youth")
-	var first := MarketSandbox.transcript("youth", options)
-	var second := MarketSandbox.transcript("youth", options)
-	assert_eq(first, second, "the youth verb changed its transcript between runs")
+	_repeats("youth", _fast_options("youth"))
 
 
 func test_the_ui_fixture_and_ai_verbs_are_byte_identical_on_a_repeat() -> void:
 	for verb in ["ui-fixture", "ai"]:
-		var options := _fast_options(verb)
-		var first := MarketSandbox.transcript(verb, options)
-		var second := MarketSandbox.transcript(verb, options)
-		assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+		_repeats(verb, _fast_options(verb))
 
 
 func test_the_windows_verb_is_deterministic_and_isolated() -> void:
@@ -205,6 +188,22 @@ func test_the_cli_and_the_fixture_agree_on_the_same_args() -> void:
 		"the CLI path and the in-process path disagree on the windows transcript")
 
 
+func test_the_fuzz_corpus_is_byte_identical_and_stops_where_it_was_told() -> void:
+	var options := _plan_options("fuzz")
+	var first := MarketSandbox.transcript("fuzz", options)
+	assert_eq(first, MarketSandbox.transcript("fuzz", options),
+		"the fuzz corpus changed its transcript between runs")
+	var cut := int(options["stop_at"])
+	for step in [0, cut + 1]:
+		var bounded := options.duplicate()
+		bounded["stop_at"] = "%d" % step
+		var out: Dictionary = JSON.parse_string(MarketSandbox.transcript("fuzz", bounded))
+		var last := 0
+		for action in out.get("actions", []):
+			last = maxi(last, int((action as Dictionary).get("step", 0)))
+		assert_lte(last, step, "the fuzz corpus ran past its stop step %d" % step)
+
+
 func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
 	var budget := _budget(SINGLE_BUDGET_MS)
 	if budget <= 0:
@@ -257,6 +256,12 @@ func _budget(raw_ms: int) -> int:
 	return 0 if GdToolsNativeCoverage._active else raw_ms
 
 
+func _repeats(verb: String, options: Dictionary) -> void:
+	var first := MarketSandbox.transcript(verb, options)
+	var second := MarketSandbox.transcript(verb, options)
+	assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
 func _fast_options(verb: String) -> Dictionary:
 	match verb:
 		"ai":
@@ -273,4 +278,10 @@ func _fast_options(verb: String) -> Dictionary:
 			return {"clubs": "6"}
 		"ui-fixture":
 			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
+		"fuzz":
+			return _plan_options("fuzz")
 	return {}
+
+
+func _plan_options(verb: String) -> Dictionary:
+	return {"clubs": "6", "days": "5", "deals": "12", "stop_at": "6", "seed": "%s" % verb}

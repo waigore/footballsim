@@ -18,8 +18,8 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	_mint(PRISTINE, false)
-	_mint(PRISTINE_UEFA, true)
+	_mint(PRISTINE, false, false)
+	_mint(PRISTINE_UEFA, false, true)
 
 
 func after_all() -> void:
@@ -38,12 +38,13 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _mint(name: String, uefa: bool) -> void:
+func _mint(name: String, funded: bool, uefa: bool) -> void:
 	var built := LeagueSeason.create("Cup Tied Mint", "generated", "fixture_days", SEED,
 		["PL"], uefa, [], uefa)
 	assert_not_null(built, "the %s pristine season was not created: %s"
 		% [name, LeagueSave.last_error])
-	TestMarketFixture.fund_wage_room(built)
+	if funded:
+		TestMarketFixture.fund_wage_room(built)
 	TestSeasonMint.snapshot(built, SAVE_DIR, name)
 	built.close()
 
