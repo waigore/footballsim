@@ -19,7 +19,8 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 		var bracket: Dictionary = brackets.get(bottom, {})
 		if bracket.is_empty():
 			continue
-		if DutchNacompetitie.format(lower_rules) or FrenchLigue2Ladder.format(lower_rules):
+		if DutchNacompetitie.format(lower_rules) or FrenchLigue2Ladder.format(lower_rules) \
+				or PortugalPlayoff.format(lower_rules):
 			var linked := _conditional_link(season, top, bottom, bracket, lower_rules)
 			if not linked.is_empty():
 				links.append(linked)
