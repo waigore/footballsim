@@ -217,6 +217,16 @@
       "path": "ui/components/wiki_row.gd",
       "clubs": true,
       "players": false
+    },
+    {
+      "path": "scripts/ui/league_europe_draw.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/europe_draw_board.gd",
+      "clubs": true,
+      "players": false
     }
   ],
   "pending": [],
