@@ -79,6 +79,14 @@ func screen():
 	return game.menus.league.screen
 
 
+func create_season_now() -> void:
+	press_id("create")
+	if screen().overwrite.is_open():
+		screen().click("overwrite_yes")
+		LeagueBusy.tick(screen())
+		LeagueBusy.run_to_end(screen())
+
+
 func press_id(id: String) -> void:
 	for item in screen().buttons:
 		if str(item["id"]) == id:
@@ -153,7 +161,7 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	screen().key(KEY_A)
 	screen().key(KEY_B)
 	assert_eq(str(screen().state.wizard["name"]), "AB", "typing did not reach the name")
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
 
@@ -179,7 +187,7 @@ func test_a_phone_new_league_presses_create_in_the_header() -> void:
 		"a press on the header door reached nothing")
 	assert_true(screen().body.more_below(), "the clipped sheet drew no cue that it continues")
 	press_id("wcups:England")
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the header CREATE SEASON started no season")
 	assert_not_null(LeagueSeason.active, "the header door created no save")
 	screen().ui_scale = saved
@@ -604,7 +612,7 @@ func test_the_hub_table_calendar_and_podium_draw() -> void:
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the draw walk could not create a season")
 	await get_tree().process_frame
 	screen().queue_redraw()

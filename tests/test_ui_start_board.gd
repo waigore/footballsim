@@ -139,6 +139,42 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
 
 
+func test_a_save_row_carries_the_short_badge_and_its_last_play() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var saves := [
+		{"slug": "a", "name": "First", "status": "in_progress", "current_date": "2026-09-05",
+			"competitions": "PL,LL", "uefa": "off", "modified": now - 20},
+		{"slug": "b", "name": "Second", "status": "complete", "current_date": "2026-07-07",
+			"competitions": "PL", "uefa": "on", "modified": now - 30}]
+	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false, "current": "b"})
+	var rows := _shown(load_sheet.board.controls("save_row"))
+	assert_eq(rows.size(), 2, "the load sheet lost a save row")
+	var first := (rows[0] as Control).get_node("Line") as Label
+	assert_true(first.text.contains("PL+LL"), "the row lost its short league badge: " + first.text)
+	assert_true(first.text.contains("JUST NOW"), "the row lost its last-played stamp: " + first.text)
+	assert_false(first.text.contains("PREMIER LEAGUE"), "the row kept the full league name: " + first.text)
+	var second := (rows[1] as Control).get_node("Line") as Label
+	assert_true(second.text.contains("CURRENT"), "the open save carries no mark: " + second.text)
+	assert_true(second.text.contains("PL+UEFA"), "the uefa toggle left the badge: " + second.text)
+
+func test_the_league_badge_names_the_active_set() -> void:
+	assert_eq(LeagueLoadSheet.league_badges("PL"), "PL", "a single league lost its badge")
+	assert_eq(LeagueLoadSheet.league_badges(""), "PL", "an empty badge lost its fallback")
+	assert_eq(LeagueLoadSheet.league_badges("PL,LL"), "PL+LL", "two leagues lost their join")
+	assert_eq(LeagueLoadSheet.league_badges("BL,BL2"), "BL+BL2", "the second tier lost its badge")
+	assert_eq(LeagueLoadSheet.league_badges("PL", "on"), "PL+UEFA", "the uefa toggle left the badge")
+
+
+func test_the_last_played_label_counts_back_from_now() -> void:
+	var now := 1800000000
+	assert_eq(LeagueLoadSheet.ago_label(now - 10, now), "JUST NOW", "a fresh save lost its clock")
+	assert_eq(LeagueLoadSheet.ago_label(now - 300, now), "5M AGO", "minutes did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 7200, now), "2H AGO", "hours did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 90000, now), "1D AGO", "days did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 900000, now), "", "a week-old save kept a clock")
+	assert_eq(LeagueLoadSheet.ago_label(0, now), "JUST NOW", "a save with no stamp lost its label")
+
+
 func test_an_empty_load_sheet_names_the_menu() -> void:
 	load_sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	var labels: Array = []

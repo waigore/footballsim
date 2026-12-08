@@ -11,10 +11,12 @@ var active_pose := ""
 var screen = null
 
 var delete: LeagueDelete = null
+var overwrite: LeagueOverwrite = null
 var confirm: ConfirmSheet = null
 var market_confirm: ConfirmSheet = null
 
 var drawer: LeaguePanelView = null
+var _overwrite_sheet: ConfirmSheet = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -27,8 +29,14 @@ func _ready() -> void:
 	market_confirm = ConfirmSheet.new()
 	market_confirm.name = "MarketConfirm"
 	add_child(market_confirm)
+	var overwrite_sheet := ConfirmSheet.new()
+	overwrite_sheet.name = "OverwriteConfirm"
+	add_child(overwrite_sheet)
+	_overwrite_sheet = overwrite_sheet
 	if delete != null:
 		delete.bind(confirm, screen)
+	if overwrite != null:
+		overwrite.bind(_overwrite_sheet, screen)
 	if screen != null and screen.market_confirm != null:
 		screen.market_confirm.bind(market_confirm, screen)
 
@@ -42,6 +50,8 @@ func design_vp() -> Vector2:
 func _process(_delta: float) -> void:
 	if delete != null and delete.is_open():
 		delete.sync()
+	if overwrite != null and overwrite.is_open():
+		overwrite.sync()
 	if screen != null and screen.market_confirm != null and screen.market_confirm.is_open():
 		screen.market_confirm.sync()
 	if drawer != null and panel != null:
