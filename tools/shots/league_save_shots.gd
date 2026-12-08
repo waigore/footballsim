@@ -23,7 +23,7 @@ func _initialize() -> void:
 	boot()
 	await _frames(3)
 	LeagueSave.dir = DIR
-	_clean()
+	_wipe_saves()
 	league = scene.menus.league
 	var first := LeagueSeason.create("Pyramid Run", "generated", "fixture_days", SEED,
 		["PL", "CH", "L1"], false)
@@ -64,7 +64,7 @@ func _initialize() -> void:
 	print("EXIT dir=", DIR)
 	quit()
 
-func _clean() -> void:
+func _wipe_saves() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	for name in DirAccess.get_files_at(DIR):
 		if name.ends_with(".sqlite"):
