@@ -105,14 +105,14 @@ static func playout(season: LeagueSeason, competition_id: String, rules: Diction
 		"low_goals": low_goals,
 		"decided_by": decided,
 		"winner_club_id": survivor,
-		"winner_club": _club_name(survivor),
+		"winner_club": LeagueTie.club_name(survivor),
 		"relegated_club_id": relegated,
-		"relegated_club": _club_name(relegated),
+		"relegated_club": LeagueTie.club_name(relegated),
 		"relegated_position": int(low["position"]) if relegated == str(low["club_id"]) \
 			else int(high["position"]),
 		"text": "%s %d – %d %s — %s %s" % [
 			str(high["club_name"]), high_goals, low_goals, str(low["club_name"]),
-			_club_name(relegated), "relegated",
+			LeagueTie.club_name(relegated), "relegated",
 		],
 	}
 
@@ -140,10 +140,10 @@ static func _skipped(season: LeagueSeason, competition_id: String, seeds: Array)
 		"name": "%s — PLAY-OFFS" % LeagueTie.competition_name(competition_id),
 		"rounds": [],
 		"winner_club_id": club_id,
-		"winner_club": _club_name(club_id),
+		"winner_club": LeagueTie.club_name(club_id),
 		"runner_up_club_id": str(fourth["club_id"]),
-		"runner_up_club": _club_name(str(fourth["club_id"])),
-		"text": "%s go up on the 14-point rule" % _club_name(club_id),
+		"runner_up_club": LeagueTie.club_name(str(fourth["club_id"])),
+		"text": "%s go up on the 14-point rule" % LeagueTie.club_name(club_id),
 	}
 
 
@@ -161,7 +161,8 @@ static func _two_legs(season: LeagueSeason, competition_id: String, rules: Dicti
 
 static func _two_legs_to_the_end(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		label: String, high: Dictionary, low: Dictionary) -> Dictionary:
-	var seed := _seed_of(season, competition_id, label, str(high["club_id"]), str(low["club_id"]))
+	var seed := LeagueTie.seed_for(season, competition_id, label,
+		str(high["club_id"]), str(low["club_id"]))
 	var key := "serie_b|%s|%s|%s|%s" % [competition_id, label, str(high["club_id"]),
 		str(low["club_id"])]
 	var conditions := LeagueTie.conditions(season, key)
@@ -230,16 +231,3 @@ static func _tie_dict(label: String, high: Dictionary, low: Dictionary, legs: Ar
 
 static func _side(seeds: Array, tie: Dictionary) -> Dictionary:
 	return LeagueTie.side_of(seeds, tie)
-
-
-static func _seed_of(season: LeagueSeason, competition_id: String, label: String,
-		high_id: String, low_id: String) -> int:
-	return LeagueTie.seed_for(season, competition_id, label, high_id, low_id)
-
-
-static func _hash(key: String) -> int:
-	return LeagueTie.hash_key(key)
-
-
-static func _club_name(club_id: String) -> String:
-	return LeagueTie.club_name(club_id)
