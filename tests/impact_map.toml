@@ -2169,9 +2169,37 @@ domain = "lineup_constraints"
 match = "scripts/ui/pre_match_model.gd*"
 domain = "lineup_constraints"
 
+# The player shortlist and form hooks land on a handful of lines in these sim
+# files (#1379). Narrow them to the player suites plus the one settle and one
+# save suite so the tier-1 set stays inside the five-minute job, ahead of the
+# broad season/pyramid/lineup rules below. league_settle keeps its own group.
+[domains.player_interest_settle]
+suites = [
+  "test_league_player_interest.gd",
+  "test_player_form.gd",
+  "test_league_season.gd",
+  "test_league_save.gd",
+]
+
 [[rules]]
 match = "scripts/sim/league/league_season_watch.gd*"
-domain = "lineup_constraints"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/league_season_state.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "player_interest_settle"
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "player_interest_settle"
 
 [[rules]]
 match = "scripts/sim/league/league_season_boot.gd*"
@@ -2707,6 +2735,13 @@ domain = "season_clock"
 match = "scripts/ui/state/league_ui_state.gd*"
 domain = "season_clock"
 
+# The save schema version and door set (#1379) rides the save suites so a
+# version bump or new table does not pull the season clock group. Ahead of the
+# season_clock rule below.
+[[rules]]
+match = "scripts/data/league_save.gd*"
+domain = "save"
+
 [[rules]]
 match = "scripts/data/league_save.gd*"
 domain = "season_clock"
@@ -3129,6 +3164,12 @@ domain = "jobs_bridge"
 [[rules]]
 match = "scripts/sim/match_engine/match_manager.gd*"
 domain = "jobs_bridge"
+
+# The save-open orphan sweep for the player shortlist (#1379) rides the player
+# suites, ahead of the season_clock rule so a boot edit stays inside tier 1.
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "player_interest_settle"
 
 # Babysit #1168: advance-mode meta drop on save boot rides the clock set, not
 # the twelve-suite jobs_bridge wall.
