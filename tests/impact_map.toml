@@ -61,8 +61,8 @@ suites = [
 # Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
 # ladder and pyramid swap share the tier graph, the group sim and the seed the
 # spanish suites own. A narrow set like `french`, so an edit here does not ride
-# the 44-suite league group (which carries test_season_rollover, over four
-# minutes on its own).
+# the 44-suite league group (the heavy season-rollover shapes drive is tier-2
+# only; the core rollover suite stays light).
 [domains.spain_lower]
 suites = [
   "test_spanish_lower.gd",
@@ -323,9 +323,9 @@ suites = [
 ]
 
 # The season clock and its fixture scheduling (#985): the advance path, the
-# season state and the hub caption. Narrowed off the 44-suite league group
-# because that group carries test_season_rollover, over four minutes on its own,
-# which would bust the tier-1 five-minute budget; the rollover still runs in tier 2.
+# season state and the hub caption. Narrowed off the 44-suite league group so a
+# clock edit does not drag the whole league band into tier 1; the heavy rollover
+# shapes drive lives in tier 2 only.
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
@@ -952,7 +952,9 @@ suites = [
 ]
 
 # The rollover domain (#673): the season bump, the step trace and the plugin
-# that runs at the boundary. The rollover suite already owns the boundary.
+# that runs at the boundary. The light core rollover suite owns the boundary in
+# tier 1; the heavy multi-competition/cup drive (test_season_rollover_shapes)
+# runs in the tier-2 full suite only.
 [domains.rollover_constraints]
 suites = [
   "test_rollover_constraints.gd",
@@ -1310,8 +1312,8 @@ suites = [
 
 # Live UEFA coefficients and the access-list roll (#1016): the ledger, the
 # access rebuild, the pots, the tiebreak and the uefa-access constraint domain.
-# Keep season_rollover off this set — it alone can burn the tier-1 five minutes;
-# live_access and europe already cover the access rebuild path.
+# Keep the heavy season-rollover shapes drive off this set; the light core
+# rollover suite and live_access/europe already cover the access rebuild path.
 [domains.uefa_access]
 suites = [
   "test_uefa_live_access.gd",
@@ -1563,8 +1565,8 @@ suites = [
 
 # Managerial job market (parent #1015): the jobs package, its registry and the
 # sim surfaces that read the seat. The rollover trace predicate is proven by
-# test_rollover_constraints (a real rollover in ~2 s) rather than the heavy
-# test_season_rollover suite, so a jobs edit stays inside the tier-1 5 min budget.
+# test_rollover_constraints (a real rollover in ~2 s); the heavy per-shape
+# rollover drive runs only in tier 2, so a jobs edit stays inside the tier-1 budget.
 [domains.jobs]
 suites = [
   "test_jobs.gd",
@@ -3405,10 +3407,9 @@ domain = "stamina_constraints"
 # stamina family it once rode. Ahead of the stamina_* rule below so a step edit
 # runs the two rollover suites instead of the eleven-suite stamina group.
 # jobs_bridge no longer claims this path: that twelve-suite group was shadowing
-# this peel and blowing the Dutch pyramid (#1010) tier-1 budget.
-# While the Dutch pair (#1010) lands, the europe_playoff winner line on this
-# writer rides dutch so test_season_rollover (4+ min alone) does not cancel the
-# required tests job at the five-minute wall; dutch_pyramid covers the path.
+# this peel and blowing the Dutch pyramid (#1010) tier-1 budget. The core
+# rollover suite is light; the heavy per-shape drive is tier-2 only, so a step
+# edit stays well inside the tier-1 five-minute wall.
 [[rules]]
 match = "scripts/sim/season_bridge/season_rollover.gd*"
 # While South America (#1121) lands, peel off dutch so tier-1
@@ -4104,7 +4105,7 @@ domain = "south_america"
 
 # The Load League sheet split out of the wizard (#1032): its save rows, board,
 # hints and chrome ride the start suites with the wizard and start board, not
-# the 44-suite league catch-all that carries test_season_rollover.
+# the 44-suite league catch-all.
 [[rules]]
 match = "scripts/ui/league_load_sheet.gd*"
 domain = "start_ui"
@@ -4729,6 +4730,10 @@ domain = "youth_intake"
 
 [[rules]]
 match = "tests/test_season_rollover.gd*"
+domain = "youth_intake"
+
+[[rules]]
+match = "tests/test_season_rollover_shapes.gd*"
 domain = "youth_intake"
 
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on

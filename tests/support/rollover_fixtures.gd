@@ -1,0 +1,165 @@
+class_name TestRolloverFixtures
+extends RefCounted
+
+
+const SEED := 5150
+const SNAP_OPEN := "_open_pl.sqlite"
+
+var save_dir := ""
+var cache_dir := ""
+var open_ready := false
+var tracked: Array = []
+var finished_cache: Dictionary = {}
+
+
+func _init(saves: String, cache: String) -> void:
+	save_dir = saves
+	cache_dir = cache
+
+
+func setup() -> void:
+	finished_cache.clear()
+	PLDatabase.cache_dir = cache_dir
+	LeagueSave.dir = save_dir
+	clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var built := LeagueSeason.create("_open_pristine", "generated", "fixture_days", SEED)
+	if built != null:
+		TestSeasonMint.snapshot(built, save_dir, SNAP_OPEN)
+		built.close()
+	open_ready = built != null
+
+
+func teardown() -> void:
+	for season in tracked:
+		(season as LeagueSeason).close()
+	tracked.clear()
+	finished_cache.clear()
+	open_ready = false
+	clean()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func clean() -> void:
+	TestScratch.clear(save_dir)
+	TestScratch.clear(cache_dir)
+
+
+func track(season: LeagueSeason) -> LeagueSeason:
+	if season != null:
+		tracked.append(season)
+	return season
+
+
+func open(name: String) -> LeagueSeason:
+	return track(TestSeasonMint.restore(save_dir, name, SNAP_OPEN))
+
+
+func mark_finished(season: LeagueSeason) -> void:
+	TestSeasonMint.mark_finished(season)
+
+
+func shape_key(cups: bool, comps: Array, uefa: bool) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for cid in comps:
+		parts.append(str(cid))
+	return "%s_%s_%s" % ["cups" if cups else "nocups", "_".join(parts),
+		"uefa" if uefa else "nouefa"]
+
+
+func finished(name: String, cups: bool = false, comps: Array = ["PL"],
+		uefa: bool = false) -> LeagueSeason:
+	var key := shape_key(cups, comps, uefa)
+	if not finished_cache.has(key):
+		var built: LeagueSeason = null
+		if not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
+			built = TestSeasonMint.restore(save_dir, "_build_%s" % key, SNAP_OPEN)
+		else:
+			built = LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
+				comps, cups, [], uefa)
+		if built != null:
+			TestSeasonMint.mark_finished(built)
+			SeasonSettle.apply(built)
+			var snap := "%s.sqlite" % key
+			TestSeasonMint.snapshot(built, save_dir, snap)
+			built.close()
+			finished_cache[key] = snap
+	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, ""))))
+
+
+static func labels(season: LeagueSeason) -> Array:
+	var out: Array = []
+	for cid in season.save.actives:
+		out.append(str(PLRepository.shared().competition(str(cid)).get("season_label", "")))
+	return out
+
+
+static func sorted_copy(values: Array) -> Array:
+	var out := values.duplicate()
+	out.sort()
+	return out
+
+
+static func members(competition_id: String, role: String, iso: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? AND role = ? "
+			+ "AND member_kind = 'club';", [competition_id, role]):
+		var club := str(row["member_id"])
+		if LeagueUefa.association_of(club) == iso:
+			out.append(club)
+	out.sort()
+	return out
+
+
+static func shape_counts() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT competition_id, role, member_id FROM competition_member "
+			+ "WHERE member_kind = 'club';"):
+		var cid := str(row["competition_id"])
+		var role := str(row["role"])
+		if not LeagueUefa.is_continental(cid) or role.begins_with("drop:"):
+			continue
+		var key := "%s|%s|%s" % [cid, LeagueUefa.association_of(str(row["member_id"])), role]
+		out[key] = int(out.get(key, 0)) + 1
+	return out
+
+
+static func pin_cup_final(competition_id: String, winner: String, loser: String) -> void:
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES (?, 'F', 0, ?, ?, ?, 2, 0);",
+		[competition_id, winner, loser, winner])
+
+
+static func finish_places(season: LeagueSeason) -> Array:
+	var places: Array = []
+	for row in season.record.standings.table("PL"):
+		places.append(str(row["club_id"]))
+	return places
+
+
+static func cup_members(competition_id: String, role: String = "") -> Array:
+	var out: Array = []
+	var sql := ("SELECT member_id, role FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club'")
+	var bindings: Array = [competition_id]
+	if role != "":
+		sql += " AND role = ?"
+		bindings.append(role)
+	for row in PLDatabase.rows(sql + " ORDER BY member_id;", bindings):
+		out.append(str(row["member_id"]))
+	return out
+
+
+static func stub_ids(cup_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ? AND stub = 1 ORDER BY id;", [cup_id]):
+		out.append(str(row["id"]))
+	return out
