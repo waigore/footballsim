@@ -293,11 +293,11 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
-# Chrome, select and menu reads against the live scene node. Kept off ui_state
-# so a port edit does not boot the hub suites.
+# Chrome, select and menu reads against the live scene node. The port checks
+# ride the HUD chrome suite's boot so a port edit pays one process, not two.
 [domains.host_ports]
 suites = [
-  "test_host_ports.gd",
+  "test_hud_chrome.gd",
 ]
 
 # The league screen's one busy gate (#874): the door that claims it, the label
@@ -6478,10 +6478,6 @@ match = "scripts/ui/state/match_port.gd*"
 domain = "host_ports"
 
 [[rules]]
-match = "tests/test_host_ports.gd*"
-domain = "host_ports"
-
-[[rules]]
 match = "scripts/ui/state/**"
 domain = "ui_state"
 
@@ -6618,20 +6614,16 @@ match = "scripts/ui/ui_theme.gd*"
 domain = "leaf_text"
 
 # The pooled board nodes every sheet builds through: the tail hide, the styled
-# plate, the pooled leaf, and the chip pair. Its suite proves the pool and plate
-# shape and that no board copies the helpers back; the surfaces that mount those
-# boards ride their own domains.
+# plate, the pooled leaf, and the chip pair. Its checks ride the theme suite's
+# boot and prove the pool and plate shape and that no board copies the helpers
+# back; the surfaces that mount those boards ride their own domains.
 [domains.board_pool]
 suites = [
-  "test_ui_board_pool.gd",
+  "test_ui_theme.gd",
 ]
 
 [[rules]]
 match = "scripts/ui/board_pool.gd*"
-domain = "board_pool"
-
-[[rules]]
-match = "tests/test_ui_board_pool.gd*"
 domain = "board_pool"
 
 # The painted confirm the quit and delete questions shared, retired for
