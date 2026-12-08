@@ -38,20 +38,36 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	var base: float = ChromeRhythm.row_baseline(rect.size.y, bold, name_px)
 	var home := panel.get_node("Home") as Label
 	var home_x := float(place["home"]["x"]) - rect.position.x
-	var home_text := str(place["home"]["text"])
+	var home_w := float(place["home"]["w"])
+	var flag_h := EntityLabel.icon_size(rect.size.y)
+	var home_flag: Texture2D = (place["home"] as Dictionary).get("flag", null) as Texture2D
+	var home_gap: float = EntityLabel.flag_at(panel, 0, Vector2(home_x,
+		base - float(name_px) * 0.8), flag_h.y, home_flag)
+	home_x += home_gap
+	home_w = maxf(home_w - home_gap, 24.0)
+	var home_text: String = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
+		name_px, home_w)
 	home.add_theme_font_size_override("font_size", name_px)
 	home.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, home_id))
-	WikiText.fill(home, home_text, Vector2(home_x, base), float(place["home"]["w"]))
+	WikiText.fill(home, home_text, Vector2(home_x, base), home_w)
 	var score := panel.get_node("Score") as Label
 	score.add_theme_font_size_override("font_size", name_px)
 	WikiText.center(score, str(place["score"]["text"]),
 		float(place["score"]["x"]) - rect.position.x, base)
 	var away := panel.get_node("Away") as Label
-	var away_text := str(place["away"]["text"])
+	var away_flag: Texture2D = (place["away"] as Dictionary).get("flag", null) as Texture2D
+	var away_w := float(place["away"]["w"])
+	away_w = maxf(away_w - (flag_h.x + 4.0 if away_flag != null else 0.0), 24.0)
+	var away_text: String = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold,
+		name_px, away_w)
 	var away_right := float(place["away"]["right"]) - rect.position.x
 	away.add_theme_font_size_override("font_size", name_px)
 	away.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, away_id))
 	WikiText.right(away, away_text, away_right, base)
+	var away_text_w: float = InterestNames.width(bold, away_text, name_px)
+	EntityLabel.flag_at(panel, 1, Vector2(away_right - away_text_w - flag_h.x - 4.0,
+		base - float(name_px) * 0.8), flag_h.y, away_flag)
+	EntityLabel.settle_flags(panel, 2 if away_flag != null else (1 if home_flag != null else 0))
 	var away_x := away.position.x
 	if names != null:
 		names.add(InterestNames.strip(bold, home_text, rect.position.x + home_x, base,

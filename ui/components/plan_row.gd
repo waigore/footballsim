@@ -90,17 +90,30 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE,
 		InterestNames.width(med, _kick.text, KICK_SIZE) + 2.0)
 	var place := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
+	var flag_h := EntityLabel.icon_size(size.y)
+	var home_x := float(place["home_x"])
+	var home_w := float(place["home_w"])
+	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
+		line_y - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
+	home_x += home_lead
+	home_w = maxf(home_w - home_lead, 24.0)
 	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE,
-		float(place["home_w"]))
-	LeafText.place(_home, Vector2(float(place["home_x"]), line_y), name_px,
-		float(place["home_w"]))
+		home_w)
+	LeafText.place(_home, Vector2(home_x, line_y), name_px, home_w)
 	_between.visible = true
 	var versus: float = InterestNames.width(med, "v", KICK_SIZE)
 	LeafText.place(_between, Vector2(float(place["score_x"]) - versus * 0.5, line_y),
 		KICK_SIZE, versus + 2.0)
+	var away_w := float(place["away_w"])
+	var away_lead := flag_h.x + 5.0 if EntityLabel.club_flag(_away_club) != null else 0.0
 	_away.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold, NAME_SIZE,
-		float(place["away_w"]))
+		maxf(away_w - away_lead, 24.0))
 	LeafText.place_right(_away, Vector2(float(place["away_r"]), line_y), name_px)
+	var away_text_w: float = InterestNames.width(bold, _away.text, name_px)
+	EntityLabel.flag_at(self, 1, Vector2(float(place["away_r"]) - away_text_w - flag_h.x - 4.0,
+		line_y - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
+	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
+		else (1 if EntityLabel.club_flag(_home_club) != null else 0))
 	_away.visible = true
 	_score.visible = false
 	_tag.visible = int(fx.get("suggested", 0)) == 1
@@ -123,15 +136,28 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	var bold := UiTheme.bold()
 	var name_px := LeagueReportCompact.name_px()
 	var places := LeagueReportCompact.bands(Rect2(Vector2.ZERO, size), lead, trail)
+	var flag_h := EntityLabel.icon_size(size.y)
+	var home_x := float(places["home_x"])
+	var home_w := float(places["home_w"])
+	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
+		15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
+	home_x += home_lead
+	home_w = maxf(home_w - home_lead, 24.0)
 	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
-		NAME_SIZE, float(places["home_w"]))
+		NAME_SIZE, home_w)
+	var away_w := float(places["away_w"])
+	var away_lead := flag_h.x + 5.0 if EntityLabel.club_flag(_away_club) != null else 0.0
 	_away_head.text = LeagueColumns.fit_name(str(fx.get("away_name", "")), bold,
-		NAME_SIZE, float(places["away_w"]))
+		NAME_SIZE, maxf(away_w - away_lead, 24.0))
 	_home_head.visible = true
 	_away_head.visible = true
-	LeafText.place(_home_head, Vector2(float(places["home_x"]), 15.0), name_px,
-		float(places["home_w"]))
+	LeafText.place(_home_head, Vector2(home_x, 15.0), name_px, home_w)
 	LeafText.place_right(_away_head, Vector2(float(places["away_r"]), 15.0), name_px)
+	var away_text_w: float = InterestNames.width(bold, _away_head.text, name_px)
+	EntityLabel.flag_at(self, 1, Vector2(float(places["away_r"]) - away_text_w - flag_h.x
+		- 4.0, 15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_away_club))
+	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(_away_club) != null
+		else (1 if EntityLabel.club_flag(_home_club) != null else 0))
 	LeafText.place(_kick, Vector2(LeagueReportCompact.KICK_INSET, 15.0), KICK_SIZE,
 		InterestNames.width(UiTheme.bold(), _kick.text, KICK_SIZE) + 2.0)
 	_home.visible = false

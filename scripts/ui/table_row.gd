@@ -58,15 +58,23 @@ func show_row(item: Dictionary, reading: String) -> void:
 		Vector2(float(places["pos_x"]) - origin.x, base), 40.0)
 	var club: int = club_px(reading)
 	var bold := UiTheme.bold()
+	var club_x := float(places["club_x"]) - origin.x
+	var club_w := float(places["club_w"])
+	var flag: Texture2D = item.get("flag", null) as Texture2D
+	var gap: float = EntityLabel.flag_at(self, 0, Vector2(club_x, rect.size.y * 0.5
+		- EntityLabel.icon_size(rect.size.y).y * 0.5), EntityLabel.icon_size(rect.size.y).y, flag)
+	EntityLabel.settle_flags(self, 1 if flag != null else 0)
+	if gap > 0.0:
+		club_x += gap + 5.0
+		club_w = maxf(club_w - gap - 5.0, 20.0)
 	var name: String = LeagueColumns.fit_name(LeagueColumns.club_label(row), bold, club,
-		float(places["club_w"]))
+		club_w)
 	_club.add_theme_font_size_override("font_size", ChromeDensity.read_size(club))
 	WikiText.fill_color(_club, UiTheme.color(&"gold") if bool(item.get("interested", false))
 		else UiTheme.color(&"text"))
-	WikiText.fill(_club, name, Vector2(float(places["club_x"]) - origin.x, base),
-		float(places["club_w"]))
+	WikiText.fill(_club, name, Vector2(club_x, base), club_w)
 	var px := ChromeDensity.read_size(club)
-	_zone = Rect2(float(places["club_x"]) - origin.x, base - float(px),
+	_zone = Rect2(club_x, base - float(px),
 		maxf(InterestNames.width(bold, name, club), 12.0), float(px) + 4.0)
 	_place_nums(row, places, base, origin)
 	_place_form(item, places, base, origin)

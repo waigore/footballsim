@@ -65,6 +65,7 @@ static func card(season: LeagueSeason, competition_id: String) -> Dictionary:
 		"stage": stage, "stage_name": stage_name(competition_id, stage),
 		"next_date": next_date(competition_id), "clubs": clubs_left(competition_id),
 		"winner": str(honour.get("winner_name", "")),
+		"winner_id": str(honour.get("winner", "")),
 		"complete": not honour.is_empty(),
 		"pending_draw": pending_draw(season, competition_id, stage),
 	}

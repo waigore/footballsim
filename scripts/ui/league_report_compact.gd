@@ -70,10 +70,12 @@ static func cells(rect: Rect2, fixture: Dictionary, bold: Font, lead: float = 0.
 	var away: String = LeagueColumns.fit_name(str(fixture.get("away_name", "")), bold, NAME_SIZE,
 		float(place["away_w"]))
 	return {
-		"home": {"text": home, "x": float(place["home_x"]), "w": float(place["home_w"])},
+		"home": {"text": home, "x": float(place["home_x"]), "w": float(place["home_w"]),
+			"flag": EntityLabel.club_flag(str(fixture.get("home_club_id", "")))},
 		"score": {"text": "%d  –  %d" % [int(fixture.get("home_goals", 0)),
 			int(fixture.get("away_goals", 0))], "x": float(place["score_x"])},
-		"away": {"text": away, "right": float(place["away_r"]), "w": float(place["away_w"])},
+		"away": {"text": away, "right": float(place["away_r"]), "w": float(place["away_w"]),
+			"flag": EntityLabel.club_flag(str(fixture.get("away_club_id", "")))},
 	}
 
 

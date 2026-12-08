@@ -49,7 +49,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	for i in range(clubs.size()):
 		var club: Dictionary = clubs[i]
 		var row := Rect2(24.0, y + float(i) * (row_h + GAP), vp.x - 48.0, row_h)
-		items.append({"id": "club:" + str(club["id"]), "kind": "club", "club": club, "rect": row})
+		items.append({"id": EntityLabel.club_door(str(club["id"])), "kind": "club",
+			"club": club, "rect": row})
 		items.append({"id": "interest:remove:" + str(club["id"]), "kind": "remove",
 			"rect": Rect2(row.end.x - 96.0, row.position.y + (row_h - door_h) * 0.5, 88.0, door_h)})
 	return items

@@ -37,7 +37,8 @@ func settle(items: Array) -> void:
 				card.visible = true
 				card.position = rect.position
 				card.size = rect.size
-				card.show_cup(item["cup"] as Dictionary)
+				card.show_cup(item["cup"] as Dictionary,
+					item.get("club", {}) as Dictionary)
 			"chip":
 				var chip := _chip(chips)
 				chips += 1

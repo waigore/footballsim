@@ -84,10 +84,10 @@ func test_the_stepper_steps_the_slider_value() -> void:
 	_open(DESKTOP)
 	assert_almost_eq(sheet.volume, 0.7, 0.001, "the sheet did not take the given volume")
 	sheet.show_values()
-	assert_eq(sheet.card.music_value.text, "70%", "the value caption did not follow the volume")
+	assert_eq(sheet.card.prefs.music_value.text, "70%", "the value caption did not follow the volume")
 	sheet.volume = 1.0
 	sheet.show_values()
-	assert_eq(sheet.card.music_value.text, "100%", "the value caption did not round")
+	assert_eq(sheet.card.prefs.music_value.text, "100%", "the value caption did not round")
 
 
 func test_the_slider_reads_a_point_and_refuses_empty_space() -> void:
@@ -104,41 +104,41 @@ func test_the_slider_reads_a_point_and_refuses_empty_space() -> void:
 
 func test_the_switch_reports_the_hud_pref() -> void:
 	_open(DESKTOP)
-	assert_true(sheet.card.switch.on, "the switch did not take the shown HUD pref")
-	assert_eq(sheet.card.switch.text, "ON", "the switch did not label itself ON")
+	assert_true(sheet.card.prefs.switch.on, "the switch did not take the shown HUD pref")
+	assert_eq(sheet.card.prefs.switch.text, "ON", "the switch did not label itself ON")
 	sheet.hud_on = false
 	sheet.show_values()
-	assert_false(sheet.card.switch.on, "the switch did not follow the HUD pref")
-	assert_eq(sheet.card.switch.text, "OFF", "the switch did not label itself OFF")
+	assert_false(sheet.card.prefs.switch.on, "the switch did not follow the HUD pref")
+	assert_eq(sheet.card.prefs.switch.text, "OFF", "the switch did not label itself OFF")
 
 
 func test_the_chosen_segment_is_the_only_one_lit() -> void:
 	_open(DESKTOP)
 	sheet.match_mode = "goals"
 	sheet.show_values()
-	for i in range(sheet.card.segments.size()):
-		var seg: SegmentButton = sheet.card.segments[i]
+	for i in range(sheet.card.prefs.segments.size()):
+		var seg: SegmentButton = sheet.card.prefs.segments[i]
 		assert_eq(seg.chosen, Prefs.MODES[i] == "goals",
 			"segment %s lit wrongly" % Prefs.MODES[i])
 
 
 func test_the_compact_pose_drops_the_dense_captions() -> void:
 	_open(DESKTOP)
-	assert_true(sheet.card.music_caption.visible, "the desktop pose dropped its music caption")
-	assert_true(sheet.card.audio_hint.visible, "the desktop pose dropped its audio hint")
+	assert_true(sheet.card.prefs.music_caption.visible, "the desktop pose dropped its music caption")
+	assert_true(sheet.card.prefs.audio_hint.visible, "the desktop pose dropped its audio hint")
 	_open(PHONE, true)
-	assert_false(sheet.card.music_caption.visible, "the phone pose kept its music caption")
-	assert_false(sheet.card.audio_hint.visible, "the phone pose kept its audio hint")
+	assert_false(sheet.card.prefs.music_caption.visible, "the phone pose kept its music caption")
+	assert_false(sheet.card.prefs.audio_hint.visible, "the phone pose kept its audio hint")
 
 
 func test_hover_lights_only_the_pointered_door() -> void:
 	_open(DESKTOP)
 	sheet.set_mouse(sheet.rect_for("hud").get_center())
-	assert_true(sheet.card.switch.hover, "the HUD switch did not light")
+	assert_true(sheet.card.prefs.switch.hover, "the HUD switch did not light")
 	sheet.set_mouse(sheet.rect_for("mode:goals").get_center())
-	assert_false(sheet.card.switch.hover, "the HUD switch stayed lit")
-	assert_true((sheet.card.segments[1] as SegmentButton).hover, "the goals segment did not light")
-	assert_false((sheet.card.segments[0] as SegmentButton).hover, "an unpointed segment lit")
+	assert_false(sheet.card.prefs.switch.hover, "the HUD switch stayed lit")
+	assert_true((sheet.card.prefs.segments[1] as SegmentButton).hover, "the goals segment did not light")
+	assert_false((sheet.card.prefs.segments[0] as SegmentButton).hover, "an unpointed segment lit")
 
 
 func test_a_press_on_the_track_starts_a_drag() -> void:

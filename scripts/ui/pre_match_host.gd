@@ -37,6 +37,7 @@ func build() -> void:
 	layer.add_child(screen)
 	screen.kick_off.connect(_on_kick)
 	screen.cancelled.connect(_on_back)
+	screen.browse.connect(_on_browse)
 	layer.visible = false
 
 func is_open() -> bool:
@@ -71,6 +72,11 @@ func close() -> void:
 	on_kick = Callable()
 	on_back = Callable()
 	request = {}
+
+func _on_browse(page: String, id: String) -> void:
+	if game != null and game.wiki_host != null:
+		game.wiki_host.open_page(page, id)
+
 
 func _on_kick() -> void:
 	var go := on_kick

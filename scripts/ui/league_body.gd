@@ -121,6 +121,13 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	return content
 
 
+func add_doors(items: Array) -> void:
+	if items.is_empty():
+		return
+	content.append_array(items)
+	_pool.settle(content, pinned, position)
+
+
 func attach_layer(layer: Control) -> void:
 	if content_layer == layer:
 		return

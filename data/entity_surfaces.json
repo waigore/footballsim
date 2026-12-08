@@ -3,39 +3,243 @@
   "issue": 1312,
   "helper": "scripts/ui/entity_label.gd",
   "surfaces": [
-    {"path": "scripts/ui/league_war_sheet.gd", "clubs": true, "players": true},
-    {"path": "scripts/ui/league_deal_sheet.gd", "clubs": true, "players": true},
-    {"path": "scripts/ui/league_transfer_sheet.gd", "clubs": true, "players": true},
-    {"path": "scripts/ui/market_board_chrome.gd", "clubs": true, "players": false},
-    {"path": "scripts/ui/sheet_row.gd", "clubs": true, "players": false}
+    {
+      "path": "scripts/ui/league_war_sheet.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/league_deal_sheet.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/league_transfer_sheet.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/market_board_chrome.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/sheet_row.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_table_layout.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/table_row.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_side_table.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_calendar_view.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/result_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_report_sheet.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/league_report_compact.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/report_rows.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_stats_sheet.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/stats_board.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_jobs_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_job_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_job_pick_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_cups_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_cup_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_cup_bracket.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/cup_tie_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_cup_draw_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/cup_draw_board.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/cup_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_europe_stage.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/europe_stage_tie_view.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/europe_stage_table_view.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/europe_stage_board.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_conmebol_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_podium_body.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_podium_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_interest_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/interest_rows.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "ui/components/picker_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/pre_match_view.gd",
+      "clubs": true,
+      "players": true
+    },
+    {
+      "path": "scripts/ui/pre_match_side.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/wiki_team.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/wiki_player.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "ui/components/plan_row.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/plan_compact_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/report_header.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "ui/components/wiki_row.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/league_europe_draw.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "scripts/ui/europe_draw_board.gd",
+      "clubs": true,
+      "players": false
+    }
   ],
-  "pending": [
-    "scripts/ui/league_table_layout.gd",
-    "scripts/ui/league_side_table.gd",
-    "scripts/ui/league_calendar_board.gd",
-    "scripts/ui/league_report_sheet.gd",
-    "scripts/ui/league_report_compact.gd",
-    "scripts/ui/league_stats_sheet.gd",
-    "scripts/ui/league_jobs_sheet.gd",
-    "scripts/ui/league_job_sheet.gd",
-    "scripts/ui/league_job_pick_sheet.gd",
-    "scripts/ui/league_cups_sheet.gd",
-    "scripts/ui/league_cup_sheet.gd",
-    "scripts/ui/league_cup_bracket.gd",
-    "scripts/ui/league_europe_sheet.gd",
-    "scripts/ui/league_europe_stage.gd",
-    "scripts/ui/league_conmebol_sheet.gd",
-    "scripts/ui/league_podium_body.gd",
-    "scripts/ui/league_interest_sheet.gd",
-    "scripts/ui/fixture_sheet.gd",
-    "scripts/ui/pre_match.gd",
-    "scripts/ui/wiki_team.gd",
-    "scripts/ui/wiki_player.gd"
-  ],
-  "pending_budget": 21,
+  "pending": [],
+  "pending_budget": 0,
   "exceptions": [
-    {"path": "scripts/ui/hud_top_band.gd", "why": "match HUD abbreviations are not doors"},
-    {"path": "scripts/ui/market_board_rows.gd", "why": "market news headlines are prose, not entity rows"}
+    {
+      "path": "scripts/ui/hud_top_band.gd",
+      "why": "match HUD abbreviations are not doors"
+    },
+    {
+      "path": "scripts/ui/market_board_rows.gd",
+      "why": "market news headlines are prose, not entity rows"
+    }
   ],
   "exceptions_budget": 2
 }

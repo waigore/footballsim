@@ -19,6 +19,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	var height := _build(summary, continental, maxf(vp.x - 48.0, 1.0))
 	items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, HEADER, vp.x - 48.0, height)})
+	var zones: Array = []
+	for zone in body.club_zones:
+		var rect: Rect2 = zone["rect"]
+		zones.append({"club_id": zone["club_id"],
+			"rect": Rect2(rect.position + Vector2(0.0, HEADER), rect.size)})
+	items.append_array(EntityLabel.club_doors(zones))
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
 		"rect": Rect2(24.0, vp.y - BAR_H + 6.0, 104.0, BAR_H - 14.0)})

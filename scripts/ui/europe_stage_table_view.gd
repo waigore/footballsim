@@ -24,9 +24,18 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	WikiText.fill(pos, "%d" % int(row.get("position", 0)), Vector2(float(rig["pos_x"]), y), 40.0)
 	var club := panel.get_node("Club") as Label
 	var club_name := LeagueColumns.club_label(row)
+	var club_x := float(rig["club_x"])
+	var club_w := float(rig["club_w"])
+	var flag_box := EntityLabel.icon_size(rect.size.y)
+	var gap: float = EntityLabel.flag_at(panel, 0, Vector2(club_x, y
+		- float(EuropeChromeParts.TABLE_NAME_SIZE) * 1.1), flag_box.y,
+		EntityLabel.club_flag(str(row.get("club_id", ""))))
+	EntityLabel.settle_flags(panel, 1 if gap > 0.0 else 0)
+	club_x += gap
+	club_w = maxf(club_w - gap, 40.0)
 	WikiText.fill(club, LeagueColumns.fit_name(club_name, UiTheme.bold(),
-		EuropeChromeParts.TABLE_NAME_SIZE, float(rig["club_w"])),
-		Vector2(float(rig["club_x"]), y), float(rig["club_w"]))
+		EuropeChromeParts.TABLE_NAME_SIZE, club_w),
+		Vector2(club_x, y), club_w)
 	club.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if bool(item.get("interested", false)) else UiTheme.color(&"text"))
 	_hide_columns(panel, "Col", rig["cols"].size())
