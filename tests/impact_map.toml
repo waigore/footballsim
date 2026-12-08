@@ -4736,6 +4736,10 @@ domain = "youth_intake"
 match = "tests/test_season_rollover_shapes.gd*"
 domain = "youth_intake"
 
+[[rules]]
+match = "tests/test_season_rollover_cups.gd*"
+domain = "youth_intake"
+
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
 # the squad_list domain instead of the full league suite.
 [[rules]]
