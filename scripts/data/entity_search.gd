@@ -187,3 +187,16 @@ static func clubs(query: String, exclude: Array = [], cap: int = CAP) -> Array:
 		if out.size() >= cap:
 			break
 	return out
+
+
+static func players(query: String, exclude: Array = [], cap: int = CAP) -> Array:
+	var out: Array = []
+	for hit in run(query, PLAYER, cap):
+		var player_id := str(hit["id"])
+		if exclude.has(player_id):
+			continue
+		out.append({"id": player_id, "name": str(hit["label"]), "abbr": str(hit["abbr"]),
+			"caption": str(hit["caption"])})
+		if out.size() >= cap:
+			break
+	return out

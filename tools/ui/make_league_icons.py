@@ -19,7 +19,8 @@ SIZE = 96
 SS = 4  # supersampling factor
 OUT = Path("assets/ui/league")
 EXTRA_OUT = Path("assets/icons/league")
-ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system")
+ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system",
+         "player_interest")
 EXTRA_ICONS = ("conmebol",)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
@@ -81,6 +82,24 @@ def _draw_interest(d: ImageDraw.ImageDraw) -> None:
         a = math.radians(-90 + i * 36)
         r = (32 if i % 2 == 0 else 13) * s
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    d.polygon(pts, fill=WHITE)
+
+
+def _draw_player_interest(d: ImageDraw.ImageDraw) -> None:
+    """A player bust with a star badge: the watchlist mark for people, not clubs."""
+    import math
+
+    s = SS
+    cx = 40 * s
+    d.ellipse([cx - 12 * s, 16 * s, cx + 12 * s, 40 * s], fill=WHITE)
+    d.pieslice([cx - 24 * s, 44 * s, cx + 24 * s, 92 * s], 180, 360, fill=WHITE)
+    star_x = 68 * s
+    star_y = 68 * s
+    pts = []
+    for i in range(10):
+        a = math.radians(-90 + i * 36)
+        r = (16 if i % 2 == 0 else 7) * s
+        pts.append((star_x + r * math.cos(a), star_y + r * math.sin(a)))
     d.polygon(pts, fill=WHITE)
 
 

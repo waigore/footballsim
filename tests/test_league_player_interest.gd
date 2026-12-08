@@ -191,3 +191,24 @@ func test_an_older_save_opens_with_empty_tables() -> void:
 		assert_true(PLDatabase.table_exists(table), "%s is missing" % table)
 		assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM %s;" % table).get("n", 0)), 0,
 			"%s is not empty on a fresh save" % table)
+
+
+func test_the_wiki_star_door_reads_the_shortlist() -> void:
+	var player_id := _a_player()
+	assert_false(WikiInterest.starred(season, player_id), "an unstarred player read as starred")
+	assert_eq(WikiInterest.player_label(season, player_id), "STAR",
+		"an unstarred player does not offer STAR")
+	season.set_player_interest(player_id, true)
+	assert_true(WikiInterest.starred(season, player_id), "a starred player read as unstarred")
+	assert_eq(WikiInterest.player_label(season, player_id), "STARRED",
+		"a starred player does not read STARRED")
+
+
+func test_a_retirement_update_opens_the_season_brief() -> void:
+	var player_id := _a_player()
+	season.set_player_interest(player_id, true)
+	SeasonAgeing.release(player_id, "ENG-MUN1", season.save.season_index(),
+		season.save.current_date())
+	assert_true(LeaguePlayerBrief.has_updates(season), "the brief does not detect the update")
+	season.record.player_interest.clear_updates()
+	assert_false(LeaguePlayerBrief.has_updates(season), "the brief outlived a cleared log")

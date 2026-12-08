@@ -753,7 +753,6 @@ suites = [
   # Babysit #1186: release and wiki god doors cover competition_of call sites
   # peeled onto save for the tier-1 wall.
   "test_squad_quota.gd",
-  "test_player_form.gd",
 ]
 
 # Deal engine (#444): validator, commit, clearance, god force and the player
@@ -2761,6 +2760,12 @@ domain = "save"
 match = "scripts/sim/league/league_pyramid.gd*"
 domain = "save"
 
+# Season ageing writes the retirement log and deletes player form (#1379).
+# Ahead of the save rule so an ageing edit runs the player suites.
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "player_interest"
+
 [[rules]]
 match = "scripts/sim/league/season_ageing.gd*"
 domain = "save"
@@ -3567,6 +3572,7 @@ suites = [
 suites = [
   "test_league_player_interest.gd",
   "test_player_form.gd",
+  "test_ui_player_interest.gd",
   "test_league_interest.gd",
   "test_league_save.gd",
 ]
@@ -3584,11 +3590,23 @@ match = "scripts/data/league_save_ddl_interest.gd*"
 domain = "player_interest"
 
 [[rules]]
+match = "scripts/ui/league_player_*.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/ui/league_players.gd*"
+domain = "player_interest"
+
+[[rules]]
 match = "tests/test_league_player_interest.gd*"
 domain = "player_interest"
 
 [[rules]]
 match = "tests/test_player_form.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "tests/test_ui_player_interest.gd*"
 domain = "player_interest"
 
 # The shared name-band helper and the rows that read it (#1034). Ahead of the
