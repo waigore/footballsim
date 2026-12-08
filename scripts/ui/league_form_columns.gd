@@ -23,10 +23,6 @@ const MARK_INK := Color(0.06, 0.06, 0.05)
 const EMPTY := "—"
 
 
-static func caption_h() -> float:
-	return maxf(CAPTION_H, LeagueTableHead.line_h(TableBoard.CAPTION_SIZE))
-
-
 static func lane(limit: int = LAST) -> float:
 	return float(limit) * PIP + float(limit - 1) * GAP
 

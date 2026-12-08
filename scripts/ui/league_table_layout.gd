@@ -74,7 +74,7 @@ static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
 static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictionary:
 	return {"id": "", "kind": "caption", "label": LeagueFormColumns.FORM_CAPTION,
 		"right": float((places["cols"] as Array)[0]["right"]),
-		"rect": Rect2(float(places["club_x"]) - 2.0, top, row_w, LeagueFormColumns.caption_h())}
+		"rect": Rect2(float(places["club_x"]) - 2.0, top, row_w, LeagueFormColumns.CAPTION_H)}
 
 
 static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view: Dictionary,
