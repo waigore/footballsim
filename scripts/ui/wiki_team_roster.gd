@@ -3,12 +3,7 @@ extends RefCounted
 
 
 static func bars(p: Dictionary) -> Array:
-	if str(p.get("role", "")) == "GK":
-		var gk: Dictionary = p.get("gk", {})
-		return [int(gk.get("div", 0)), int(gk.get("han", 0)), int(gk.get("kic", 0)),
-			int(gk.get("ref", 0)), int(gk.get("spd", 0)), 0]
-	return [int(p.get("pac", 0)), int(p.get("sho", 0)), int(p.get("pas", 0)),
-		int(p.get("dri", 0)), int(p.get("def", 0)), int(p.get("phy", 0))]
+	return AttrView.face_values(p)
 
 
 static func _even_widths(count: int) -> Array:
@@ -69,7 +64,7 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 		squad_head.append("CONDITION")
 		squad_widths = [0.08, 0.42, 0.14, 0.12, 0.24]
 	if full:
-		squad_head.append_array(["PAC", "SHO", "PAS", "DRI", "DEF", "PHY"])
+		squad_head.append_array(AttrView.FACE_HEADS)
 		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07]
 		squad_text = [1, 2]
 	var extras: Array = []

@@ -30,6 +30,13 @@ const LABELS := {
 	"gk_reflexes": "REF",
 }
 
+const FACE_KEYS := ["pac", "sho", "pas", "dri", "def", "phy"]
+const FACE_HEADS := ["PAC", "SHO", "PAS", "DRI", "DEF", "PHY"]
+const FACE_TITLES := ["PACE", "SHOOTING", "PASSING", "DRIBBLING", "DEFENDING", "PHYSICAL"]
+
+const GLOVE_KEYS := ["div", "han", "kic", "ref", "spd"]
+const GLOVE_TITLES := ["DIVING", "HANDLING", "KICKING", "REFLEXES", "SPEED"]
+
 const TITLES := {
 	"crossing": "CROSSING", "finishing": "FINISHING", "heading_accuracy": "HEADING",
 	"short_passing": "SHORT PASSING", "volleys": "VOLLEYS", "dribbling": "DRIBBLING",
@@ -75,6 +82,32 @@ static func short(key: String) -> String:
 
 static func title(key: String) -> String:
 	return str(TITLES.get(key, key.to_upper().replace("_", " ")))
+
+
+static func is_keeper(player: Dictionary) -> bool:
+	return str(player.get("role", "")) == "GK"
+
+
+static func face_values(player: Dictionary) -> Array:
+	var out: Array = []
+	if is_keeper(player):
+		var glove: Dictionary = player.get("gk", {})
+		for key in GLOVE_KEYS:
+			out.append(int(glove.get(str(key), 0)))
+		out.append(0)
+		return out
+	for key in FACE_KEYS:
+		out.append(int(player.get(str(key), 0)))
+	return out
+
+
+static func face_bars(player: Dictionary) -> Array:
+	var values := face_values(player)
+	var titles: Array = GLOVE_TITLES if is_keeper(player) else FACE_TITLES
+	var out: Array = []
+	for i in range(titles.size()):
+		out.append([str(titles[i]), float(values[i]) / 100.0])
+	return out
 
 
 static func rows(role: String, subs: Dictionary) -> Array:

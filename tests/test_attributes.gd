@@ -687,6 +687,36 @@ func test_the_full_page_replaces_the_bars_with_the_sub_stat_grid() -> void:
 	assert_true(int(grid.get("cols", 0)) >= 2, "the grid is not multi-column")
 
 
+func test_the_simplified_page_reads_the_shared_face_bar_spec() -> void:
+	var page := WikiPlayer.page(TestSquad.id_of("ENG-MUN1", "B. Fernandes"), "SIMPLIFIED")
+	var bars: Array = _first(page, "bars").get("items", [])
+	assert_eq(bars.map(func(b): return str(b[0])), AttrView.FACE_TITLES,
+		"the outfield face bars left the shared spec")
+	for bar in bars:
+		assert_true(float(bar[1]) >= 0.0 and float(bar[1]) <= 1.0,
+			"a face bar fell outside its band")
+
+
+func test_the_keeper_page_shows_the_five_glove_bars() -> void:
+	var keeper := _keeper_id("ENG-MUN1")
+	assert_ne(keeper, "", "the club squad has no keeper to open")
+	var page := WikiPlayer.page(keeper, "SIMPLIFIED")
+	var bars: Array = _first(page, "bars").get("items", [])
+	assert_eq(bars.map(func(b): return str(b[0])), AttrView.GLOVE_TITLES,
+		"the keeper bars left the shared spec")
+
+
+func test_the_page_bars_and_the_squad_columns_share_one_reading() -> void:
+	var p := WikiModel.repo().player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	var values := AttrView.face_values(p)
+	var bars := AttrView.face_bars(p)
+	assert_eq(bars.size(), values.size(), "the bars and the squad row read different specs")
+	for i in range(bars.size()):
+		assert_almost_eq(float(bars[i][1]), float(values[i]) / 100.0, 0.0001,
+			"the page bar and the squad column disagree")
+	assert_eq(WikiTeamRoster.bars(p), values, "the squad row stopped reading the shared spec")
+
+
 func test_the_squad_table_gains_the_face_columns_in_full() -> void:
 	var simple := _squad_head(WikiTeam.page("ENG-MUN1"), "SIMPLIFIED")
 	var full := _squad_head(WikiTeam.page("ENG-MUN1"), "FULL")
@@ -721,6 +751,13 @@ func _first(page: Dictionary, kind: String) -> Dictionary:
 func _bars_of(page: Dictionary) -> int:
 	var bars := _first(page, "bars")
 	return (bars.get("items", []) as Array).size()
+
+
+func _keeper_id(club_id: String) -> String:
+	for p in WikiModel.repo().squad(club_id):
+		if str(p.get("role", "")) == "GK":
+			return str(p.get("id", ""))
+	return ""
 
 
 func _squad_head(page: Dictionary, mode: String) -> Array:
