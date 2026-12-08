@@ -74,9 +74,10 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 - Cache shared state in `before_all`; boots re-instrument measured files, so fold leaf suites.
 - Reuse models: one `PoissonModel` per fixture, not per season.
 - Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a season inside a test.
-- Point save/cache dirs at `TestScratch`; heavy suites `release()` theirs in `after_all`.
-- Mint through `TestPristineSeasons`: it caches each minted save per process so later suites copy it.
-- Keep PR suites under 5 minutes; profile with `--durations`.
+- Point save/cache dirs at `TestScratch`; heavy suites `release()` in `after_all`.
+- Mint through `TestPristineSeasons`: it caches minted saves per process so later suites copy them.
+- Keep `test_season_rollover_shapes.gd` tier-2 only.
+- Keep PR suites under 5 min; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path
   (`tools/merge_coverage_shards.py`) then enforces 90%.
