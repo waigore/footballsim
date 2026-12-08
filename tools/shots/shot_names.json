@@ -254,6 +254,11 @@
    "issue-180-results-desktop",
    "issue-180-results-phone"
   ],
+  "league_save_shots": [
+   "issue1340_load_rows",
+   "issue1340_save_as_question",
+   "issue1340_create_question"
+  ],
   "league_scroll_shots": [
    "issue69_hub_scrolled",
    "issue69_hub_top",

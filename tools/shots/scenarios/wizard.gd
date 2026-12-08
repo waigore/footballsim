@@ -296,7 +296,7 @@ class wizard_name_shots extends "res://tools/shots/scenario.gd":
 		_print_field("phone")
 		await _shot("wiz_name_hint_phone", 4)
 		await _desktop()
-		screen.state.wizard["name"] = ""
+		screen.state.wizard["name"] = "Wizard Shot %d" % Time.get_ticks_msec()
 		screen.focus.blur()
 		await _refresh()
 		screen.click("create")

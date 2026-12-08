@@ -221,6 +221,7 @@ screens:
   - scripts/ui/pinned_strip.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
+  - scripts/ui/league_overwrite.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-wizard-1600.png
   primary_cta:
@@ -236,6 +237,7 @@ screens:
   - scripts/ui/start_switches.gd
   - scripts/ui/league_save_doors.gd
   - scripts/ui/league_delete.gd
+  - scripts/ui/league_overwrite.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/date_hints.gd
@@ -285,6 +287,7 @@ screens:
   scripts:
   - scripts/ui/league_system.gd
   - scripts/ui/league_system_actions.gd
+  - scripts/ui/league_overwrite.gd
   - scripts/ui/system_board.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd

@@ -252,6 +252,12 @@
       "out_dir": "res://shots"
     },
     {
+      "id": "league_save_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "league_scroll_shots",
       "kind": "capture",
       "group": "league",

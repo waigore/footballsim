@@ -168,6 +168,12 @@ func test_the_league_settle_edit_stays_on_the_settle_suites() -> void:
 		"a season-sim edit rode the cup season harness: %s" % JSON.stringify(sim))
 
 
+func test_the_overwrite_question_stays_on_the_surface_suite() -> void:
+	var suites := _lines(_selection("scripts/ui/league_overwrite.gd"))
+	assert_eq(suites, ["tests/test_league_surface.gd"],
+		"the save-name question rode the league catch-all: %s" % JSON.stringify(suites))
+
+
 func test_a_save_column_edit_stays_on_the_save_suites() -> void:
 	var suites := _lines(_selection("scripts/data/league_save_migrate.gd"))
 	assert_true(suites.has("tests/test_league_save.gd"),
