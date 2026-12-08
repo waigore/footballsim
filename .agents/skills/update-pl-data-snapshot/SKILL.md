@@ -61,7 +61,7 @@ network: this skill runs at authoring time in the repo.
    `verify` fails on a version mismatch, duplicate player ids, a club without
    eleven starters, or a club count that disagrees with the snapshot.
 5. **Test.** `gd-tools test tests/test_pl_seed.gd tests/test_pl_stats.gd` plus
-   the impacted suite selection (`python tools/select_impacted_tests.py`).
+   the impacted suite selection (`python tools/ci/select_impacted_tests.py`).
    Snapshot tests assert the season label, the 20-club table, 380 fixtures and
    that every dismissal link resolves.
 6. **PR.** Cite the issue; note the source, season, snapshot date and old → new
