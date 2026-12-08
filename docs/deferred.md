@@ -16,7 +16,7 @@
 | Whistle, roundup, encyclopedia; club ids, UUIDs, FC cards | DR-20261125-04..30-10, 28-16..20 |
 | Cups; pools; rail; draw reveal; neutral venues; cup-tied | DR-20261128-15..17, 28-36; 29-10; 30-07; 20261201-04; `test_league_cup_ui.gd` |
 | Contracts, windows, deals, loans | 20261130-06..09 |
-| Market AI; negotiation board; entity doors; youth; god UX; sandbox; arrears | DR-20261129-05..11, 20261208-01; #450–#453, #473 |
+| Market AI; negotiation board; entity doors; youth; god UX; sandbox; arrears | DR-20261129-05..11, 20261208-01..02; #450–#453, #473 |
 | Registration; permits; FFP sanctions | DR-20261128-41..30-04; 20261201-02 |
 | Constraint registry; amortisation; match-phase | DR-20261129-04 |
 | Watched knockout; shootout | 20261130-02, 20261201-07..10 |
