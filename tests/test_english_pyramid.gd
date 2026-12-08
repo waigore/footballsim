@@ -1,119 +1,61 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_test_english_pyramid")
-var CACHE_DIR := TestScratch.dir("cache_test_english_pyramid")
+var scratch := TestPristineSeasons.new()
 const SEED := 7301
 const ENGLISH := ["PL", "CH", "L1", "L2", "NL"]
-const PAIR_EMPTY := "_pair_empty.sqlite"
-const PAIR_SEED_FINISHED := "_pair_seed_finished.sqlite"
-const NEIGHBOURS_EMPTY := "_neighbours_empty.sqlite"
-const NEIGHBOURS_FINISHED := "_neighbours_finished.sqlite"
-const LONE_PL := "_lone_pl.sqlite"
 const NEIGHBOURS := ["PL", "CH", "L1", "L2", "LL", "BL", "BL2"]
 const STACK4 := ["PL", "CH", "L1", "L2"]
 
 var season: LeagueSeason = null
-var slug := ""
-var slug_pair := ""
-var slug_pair_seed := ""
-var slug_mixed := ""
-var slug_lone := ""
-var slug_stack := ""
-
+var main_slug := ""
 
 var expected_bracket: Dictionary = {}
 
 func before_all() -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = _finished("English Pyramid", SEED, ENGLISH)
-	slug = season.save.slug if season != null else ""
-	expected_bracket = LeaguePlayoffs.build(season, "CH") if season != null else {}
-	var pair := LeagueSeason.create(
-		"Two Tiers", "generated", "fixture_days", SEED, ["PL", "CH"])
-	assert_not_null(pair, "the shared two-tier calendar did not build")
-	slug_pair = pair.save.slug
-	_snapshot_as(pair, PAIR_EMPTY)
+	scratch.open(LeagueSeason.create("English Pyramid", "generated", "fixture_days", SEED, ENGLISH),
+		"test_english_pyramid")
+	_mint_stack("Two Tiers", SEED, ["PL", "CH"], "pair")
+	_mint_stack("Two Countries", 6060, NEIGHBOURS, "neighbours")
+	_mint_stack("Premier League Alone", 7, ["PL"], "lone")
+	var pair := scratch.restore("pair")
 	_mark_finished(pair)
-	slug_pair_seed = pair.save.slug
-	_snapshot_as(pair, PAIR_SEED_FINISHED)
-	pair.close()
-	var neighbours := LeagueSeason.create(
-		"Two Countries", "generated", "fixture_days", 6060, NEIGHBOURS)
-	assert_not_null(neighbours, "the shared mixed-country calendar did not build")
-	slug_stack = neighbours.save.slug
-	_snapshot_as(neighbours, NEIGHBOURS_EMPTY)
+	scratch.keep_stem("pair_finished", pair.save.path)
+	var neighbours := scratch.restore("neighbours")
 	_mark_finished(neighbours)
-	slug_mixed = neighbours.save.slug
-	_snapshot_as(neighbours, NEIGHBOURS_FINISHED)
-	neighbours.close()
-	var lone := _finished("Premier League Alone", 7, ["PL"])
-	assert_not_null(lone, "the shared lone Premier League did not build")
-	slug_lone = lone.save.slug
-	_snapshot_as(lone, LONE_PL)
-	lone.close()
-	season = LeagueSeason.open(slug)
+	scratch.keep_stem("neighbours_finished", neighbours.save.path)
+	var lone := scratch.restore("lone")
+	_mark_finished(lone)
+	scratch.keep_stem("lone_finished", lone.save.path)
+	var main := scratch.restore(scratch.name)
+	_mark_finished(main)
+	scratch.keep_stem("test_english_pyramid", main.save.path)
+	season = scratch.restore(scratch.name)
+	main_slug = scratch.slug
+	expected_bracket = LeaguePlayoffs.build(season, "CH")
+
+
+func _mint_stack(name: String, seed: int, comps: Array, stem: String) -> void:
+	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	assert_not_null(built, "the shared %s calendar did not build" % name)
+	scratch.keep_stem(stem, built.save.path)
+	built.close()
 
 
 func _current() -> LeagueSeason:
 	if season == null or LeagueSeason.active != season:
-		season = LeagueSeason.open(slug)
+		season = LeagueSeason.open(main_slug)
 	return season
 
 func after_all() -> void:
 	if season != null:
 		season.close()
-	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-
-func _clean() -> void:
-	if not DirAccess.dir_exists_absolute(SAVE_DIR):
-		return
-	for name in DirAccess.get_files_at(SAVE_DIR):
-		if name.ends_with(".sqlite"):
-			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
-
-
-func _snapshot_as(built: LeagueSeason, name: String) -> void:
-	if built == null or built.save == null:
-		return
-	built.save.ensure_open()
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(built.save.path)
-	var out := FileAccess.open(SAVE_DIR.path_join(name), FileAccess.WRITE)
-	if out != null and not bytes.is_empty():
-		out.store_buffer(bytes)
-		out.close()
-	built.save.ensure_open()
-
-
-func _restore(name: String, target_slug: String) -> LeagueSeason:
-	if season != null:
-		season.close()
 		season = null
-	LeagueSeason.active = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(name))
-	var dest := SAVE_DIR.path_join(target_slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the %s pyramid save was missing" % name)
-	out.store_buffer(bytes)
-	out.close()
-	var opened := LeagueSeason.open(target_slug)
-	assert_not_null(opened, "the %s pyramid save did not reopen" % name)
-	return opened
+	scratch.release()
 
 
 func _reopen_main() -> void:
-	season = LeagueSeason.open(slug)
+	season = LeagueSeason.open(main_slug)
 	assert_not_null(season, "the English pyramid did not reopen")
 
 
@@ -232,7 +174,7 @@ func test_a_five_tier_save_builds_every_calendar() -> void:
 
 
 func test_any_contiguous_english_stack_builds() -> void:
-	var built := _restore(NEIGHBOURS_EMPTY, slug_stack)
+	var built := scratch.restore("neighbours")
 	assert_not_null(built, "the four-tier stack did not build")
 	assert_eq(built.save.competition_ids(), NEIGHBOURS, "the shared save lost a tier")
 	for cid in STACK4:
@@ -244,7 +186,7 @@ func test_any_contiguous_english_stack_builds() -> void:
 
 
 func test_the_pyramid_runs_beside_the_other_countries() -> void:
-	var mixed := _restore(NEIGHBOURS_FINISHED, slug_mixed)
+	var mixed := scratch.restore("neighbours_finished")
 	assert_not_null(mixed, "the mixed save did not build")
 	var brackets := LeaguePlayoffs.build_all(mixed)
 	assert_true(brackets.has("CH"), "the Championship bracket did not settle beside Germany")
@@ -306,14 +248,14 @@ func test_a_bracket_without_its_tier_above_is_not_played() -> void:
 
 	assert_false(LeaguePlayoffs.build(_current(), "CH").is_empty(),
 		"the Championship's bracket needs the Premier League above it")
-	var pair := _restore(PAIR_EMPTY, slug_pair)
+	var pair := scratch.restore("pair")
 	assert_true(LeaguePlayoffs.build(pair, "L1").is_empty(),
 		"League One played a bracket with no tier above it")
 	pair.close()
 	_reopen_main()
 
 func test_one_seed_settles_one_bracket() -> void:
-	var again := _restore(PAIR_SEED_FINISHED, slug_pair_seed)
+	var again := scratch.restore("pair_finished")
 	var bracket := LeaguePlayoffs.build(again, "CH")
 	again.close()
 	_reopen_main()
@@ -396,8 +338,9 @@ func test_the_swap_is_applied_only_once() -> void:
 		"re-applying the stored swap moved clubs again")
 
 func test_a_reopened_season_reads_the_same_end() -> void:
+	_current()
 	var before := _current().summary()
-	var reopened := LeagueSeason.open(slug)
+	var reopened := LeagueSeason.open(main_slug)
 	assert_not_null(reopened, "the finished pyramid did not reopen")
 	var after := reopened.summary()
 	assert_eq(str((after.get("playoffs", {}) as Dictionary).get("CH", {}).get("winner_club_id", "")),
@@ -406,7 +349,7 @@ func test_a_reopened_season_reads_the_same_end() -> void:
 	season = reopened
 
 func test_an_unplayed_calendar_settles_nothing() -> void:
-	var fresh := _restore(PAIR_EMPTY, slug_pair)
+	var fresh := scratch.restore("pair")
 	assert_true(LeaguePlayoffs.build_all(fresh).is_empty(), "an unplayed calendar settled a bracket")
 	assert_true(LeaguePyramid.movers(fresh, {}).is_empty(), "an empty bracket set swapped clubs")
 	assert_false(LeaguePyramid.apply(fresh, {}), "an empty swap reported success")
@@ -415,7 +358,7 @@ func test_an_unplayed_calendar_settles_nothing() -> void:
 	_reopen_main()
 
 func test_a_lone_tier_settles_nothing() -> void:
-	var alone := _restore(LONE_PL, slug_lone)
+	var alone := scratch.restore("lone_finished")
 	assert_not_null(alone, "the single-tier save did not build")
 	var summary := alone.summary()
 	assert_true((summary.get("playoffs", {}) as Dictionary).is_empty(),

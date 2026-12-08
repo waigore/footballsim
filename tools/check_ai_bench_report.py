@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HILL = ROOT / ".autolab" / "hills" / "match_movement"
-EVAL = ROOT / "tools" / "match_movement_eval.py"
+EVAL = ROOT / "tools" / "sim" / "match_movement_eval.py"
 BANDS = ROOT / "data" / "match_movement_bands.json"
 
 
@@ -95,7 +95,7 @@ def main() -> int:
     print(
         "Movement is out of band or broke a hard gate (including the Poisson "
         "scoring smoke: goals far off the model lambda or off displayed xG). "
-        "Run `python tools/match_movement_eval.py`, and, if a band misses, a "
+        "Run `python tools/sim/match_movement_eval.py`, and, if a band misses, a "
         "hills climb on MatchMovementParams until it is back in band; if the "
         "smoke misses, the scoreline needs the movement/finishing fix, not a "
         "band change.",

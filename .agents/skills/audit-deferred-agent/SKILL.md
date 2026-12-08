@@ -108,7 +108,7 @@ Branch `docs/audit-deferred-…` from up-to-date `main`.
   Remaining gaps (ranked), Next pick, Out-of-scope / blocked footnotes
 - Fix each stale domain Deferred / Known limits section to match verdicts;
   point at `deferred.md` for the ranked list
-- Keep every touched Markdown ≤ 500 words (`python tools/lint_docs_words.py`)
+- Keep every touched Markdown ≤ 500 words (`python tools/lint/lint_docs_words.py`)
 - Index `deferred.md` in [`docs/README.md`](../../../docs/README.md) if missing
 
 **Wiki is read-only this run.** Do not edit skill trees in a docs PR that also
@@ -120,7 +120,7 @@ without a PR** and say so.
 ### 6. Lint + open docs-only PR and stop
 
 ```bash
-python tools/lint_docs_words.py
+python tools/lint/lint_docs_words.py
 ```
 
 Commit (why-focused). Push. Create the PR with `gh` using

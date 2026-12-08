@@ -129,7 +129,7 @@ func test_a_short_knock_is_gone_on_its_return_day() -> void:
 	SeasonAvailability.day_tick("2026-09-12", "2026-09-15")
 	assert_eq(SeasonAvailability.rows(club).size(), 0, "the knock stayed out past its return day")
 	assert_false(SeasonAvailability.unavailable(club).has(id), "the healed player is still out")
-	assert_true(_picked(StrongestXI.pick(TeamData.get_team(club)), id),
+	assert_true(_picked(LineupSelection.pick(TeamData.get_team(club)), id),
 		"the healed player is still skipped by the XI")
 
 func test_the_recovery_rate_bends_every_step() -> void:
@@ -264,13 +264,13 @@ func test_the_strongest_xi_skips_the_ruled_out() -> void:
 	var star: Dictionary = team["starters"][0]
 	var id := str(star["id"])
 	SeasonAvailability.suspend(id, club, 1, "red", "2026-08-15")
-	var xi := StrongestXI.pick(TeamData.get_team(club))
+	var xi := LineupSelection.pick(TeamData.get_team(club))
 	assert_eq(xi.size(), 11, "the XI is not eleven")
 	for p in xi:
 		assert_ne(str(p["id"]), id, "a suspended player was picked")
 
 	LeagueSeason.active = null
-	var full := StrongestXI.pick(TeamData.get_team(club))
+	var full := LineupSelection.pick(TeamData.get_team(club))
 	var back := false
 	for p in full:
 		if str(p["id"]) == id:
@@ -286,7 +286,7 @@ func test_a_short_squad_still_fields_eleven() -> void:
 	pool.append_array(team["bench"])
 	for p in pool:
 		SeasonAvailability.suspend(str(p["id"]), club, 2, "red", "2026-08-15")
-	var xi := StrongestXI.pick(TeamData.get_team(club))
+	var xi := LineupSelection.pick(TeamData.get_team(club))
 	assert_eq(xi.size(), 11, "a club with nobody fit did not field eleven")
 	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 
@@ -295,7 +295,7 @@ func test_an_auto_fixture_can_injure_and_the_season_keeps_it() -> void:
 	var club := _first_club()
 	PLDatabase.execute("DELETE FROM league_absence;")
 	var events: Array = []
-	var xi := StrongestXI.pick(TeamData.get_team(club))
+	var xi := LineupSelection.pick(TeamData.get_team(club))
 	for i in range(12):
 		events.append_array(MatchEvents.side(900 + i, "fx-injury-%d" % i, club, xi, 0))
 	var hurt := 0
@@ -360,9 +360,9 @@ func test_a_cup_red_bans_the_cup_and_leaves_the_league_alone() -> void:
 	_book(club, id, 0, 1, 3, "FAC")
 	assert_true(_unavailable(club, id, "FAC"), "the cup red did not ban")
 	assert_false(_unavailable(club, id, league), "a cup red emptied the league XI")
-	assert_true(_picked(StrongestXI.pick(TeamData.get_team(club), league), id),
+	assert_true(_picked(LineupSelection.pick(TeamData.get_team(club), league), id),
 		"a cup ban kept him out of the league XI")
-	assert_false(_picked(StrongestXI.pick(TeamData.get_team(club), "FAC"), id),
+	assert_false(_picked(LineupSelection.pick(TeamData.get_team(club), "FAC"), id),
 		"the cup ban did not empty the cup XI")
 	assert_true(WikiAbsence.statuses(club).has(id), "the encyclopedia lost the cup ban")
 	AvailabilityApply.apply_fixture(4, "2026-08-22",
@@ -380,7 +380,7 @@ func test_a_league_ban_does_not_empty_the_cup_xi() -> void:
 	SeasonAvailability.suspend(id, club, 1, "red", "2026-08-15")
 	assert_true(_unavailable(club, id, league), "the league ban is missing")
 	assert_false(_unavailable(club, id, "FAC"), "a league ban emptied the cup XI")
-	assert_true(_picked(StrongestXI.pick(TeamData.get_team(club), "FAC"), id),
+	assert_true(_picked(LineupSelection.pick(TeamData.get_team(club), "FAC"), id),
 		"a league ban kept him out of the cup XI")
 
 

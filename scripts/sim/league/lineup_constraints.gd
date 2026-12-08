@@ -96,7 +96,7 @@ static func _catalogue(team: Dictionary) -> Array:
 
 
 static func _shirt(team: Dictionary, competition_id: String, stage: String) -> Array:
-	var xi := StrongestXI.pick(team, competition_id, stage)
+	var xi := LineupSelection.pick(team, competition_id, stage)
 	if xi.is_empty():
 		return []
 	var found: Array = []
@@ -130,27 +130,27 @@ static func _shirt(team: Dictionary, competition_id: String, stage: String) -> A
 
 static func _selection(team: Dictionary, competition_id: String, stage: String) -> Array:
 	var found: Array = []
-	var choice := StrongestXI.choose(team, competition_id, stage)
+	var choice := LineupSelection.choose(team, competition_id, stage)
 	var preferred := str(team.get("preferred_formation", team.get("formation", "")))
 	if preferred == "":
 		preferred = str(team.get("formation", ""))
 	if not TeamData.is_catalogue(preferred):
 		return found
 	var second := str(team.get("second_formation", ""))
-	var preferred_xi := StrongestXI.pick_in(team, preferred, competition_id, stage)
+	var preferred_xi := LineupSelection.pick_in(team, preferred, competition_id, stage)
 	var chosen := str(choice.get("chosen", ""))
 	if second == "" or not TeamData.is_catalogue(second) or second == preferred:
 		if chosen != preferred:
 			found.append(breach(ID_PREFERRED, "a club with no alternative left its preferred shape"))
 	else:
-		var second_xi := StrongestXI.pick_in(team, second, competition_id, stage)
-		var gap := StrongestXI.shirt_score_sum(second_xi) - StrongestXI.shirt_score_sum(preferred_xi)
-		var bar := StrongestXI.stubbornness_bar(JobPersona.profile(str(team.get("id", ""))))
+		var second_xi := LineupSelection.pick_in(team, second, competition_id, stage)
+		var gap := LineupSelection.shirt_score_sum(second_xi) - LineupSelection.shirt_score_sum(preferred_xi)
+		var bar := LineupSelection.stubbornness_bar(JobPersona.profile(str(team.get("id", ""))))
 		if chosen == preferred and gap > bar:
 			found.append(breach(ID_PREFERRED, "the preferred shape stayed though %d clears %d" % [gap, bar]))
 		elif chosen != preferred and gap <= bar:
 			found.append(breach(ID_PREFERRED, "the shape switched though %d is inside %d" % [gap, bar]))
-	var again := StrongestXI.choose(team, competition_id, stage)
+	var again := LineupSelection.choose(team, competition_id, stage)
 	if str(again.get("chosen", "")) != chosen:
 		found.append(breach(ID_PURE, "two picks of the same squad chose different shapes"))
 	if str(Tactics.from_team(team, JobPersona.profile(str(team.get("id", "")))).formation) != str(team.get("formation", "")):
@@ -178,7 +178,7 @@ static func saved_matches(club_id: String, competition_id: String = "",
 	var team := TeamData.get_team(club_id)
 	if team.is_empty():
 		return true
-	var picked := _ids(StrongestXI.pick(team, competition_id, stage))
+	var picked := _ids(LineupSelection.pick(team, competition_id, stage))
 	var saved := _ids(saved_xi(team))
 	if saved.size() != picked.size():
 		return false
@@ -237,12 +237,7 @@ static func _pool(team: Dictionary) -> Array:
 
 static func _ineligible(club_id: String, competition_id: String,
 		stage: String) -> Dictionary:
-	var out := {}
-	for player_id in SquadList.ineligible_ids(club_id, competition_id):
-		out[str(player_id)] = true
-	for id in MarketRegistration.ineligible_ids(club_id, competition_id, stage):
-		out[str(id)] = true
-	return out
+	return LineupEligibility.ineligible(club_id, competition_id, stage)
 
 
 static func _keepers_fit(pool: Array, ineligible: Dictionary,
@@ -276,7 +271,7 @@ static func _nominated_first(xi: Array, unavailable: Dictionary) -> bool:
 
 static func _saved_names_keeper(team: Dictionary, competition_id: String,
 		stage: String) -> bool:
-	var picked := StrongestXI.pick(team, competition_id, stage)
+	var picked := LineupSelection.pick(team, competition_id, stage)
 	var saved := saved_xi(team)
 	if picked.is_empty() or saved.is_empty():
 		return true

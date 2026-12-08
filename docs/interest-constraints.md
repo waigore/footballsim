@@ -20,16 +20,16 @@ club's new ties land on Watch before Continue can auto-sim them.
 ## Checker
 
 ```bash
-python tools/check_interest_constraints.py --check --print-summary
-python tools/check_interest_constraints.py --plants --print-summary
-python tools/check_interest_constraints.py --oracle scripts/sim/league/interest_constraints.gd
-python tools/check_interest_constraints.py --alloy tools/formal/interest/model.als
+python tools/constraints/check_interest_constraints.py --check --print-summary
+python tools/constraints/check_interest_constraints.py --plants --print-summary
+python tools/constraints/check_interest_constraints.py --oracle scripts/sim/league/interest_constraints.gd
+python tools/constraints/check_interest_constraints.py --alloy tools/formal/interest/model.als
 ```
 
 Tier A is `InterestConstraints.scan("interest")`, also registered on
 `ConstraintOracles.after("rollover", …)`. `LeagueInterest.resync()` runs inside
-every fixture install and on mark, boot and rollover. Tier B is
-`tests/test_interest_fuzz.gd`. Tier C is `tools/formal/interest/`; the broken
+every fixture install and on mark, boot and rollover. Tier B is the seeded
+fuzz tail of `tests/test_interest_constraints.gd`. Tier C is `tools/formal/interest/`; the broken
 variant drops a followed fixture back to Auto.
 
 Do not carry IDs in `.gd` comments; the registry is the machine view.

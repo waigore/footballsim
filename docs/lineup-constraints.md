@@ -31,19 +31,24 @@ bar (`C-LINEUP-09`), a pure pick (`C-LINEUP-10`), one shape everywhere
 
 ## Tiers
 
-Tier A is the runtime oracle below. Tier B is `tests/test_lineup_fuzz.gd`, a
+Tier A is the runtime oracle below. Tier B is the seeded fuzz tail of
+`tests/test_lineup_constraints.gd`, a
 seeded corpus that proves the pick never fields an ineligible or unavailable
 player, holds one keeper, compares the saved XI with the picked one
 (`C-LINEUP-04`), and reads the floor; CI tier 2 only. Tier C is the Alloy model.
 
+The pick composes through `LineupSelection` (`lineup_selection.gd`) with the
+same stubbornness bar; `C-LINEUP-09`'s 50% bottom rate and whole-family-out case
+stay deferred, unfiled ([`deferred.md`](deferred.md) rank 4).
+
 ## Checker
 
 ```bash
-python tools/check_lineup_constraints.py --check --print-summary
-python tools/check_lineup_constraints.py --plants --print-summary
-python tools/check_lineup_constraints.py --alloy tools/formal/lineup/model.als
-python tools/check_lineup_constraints.py --oracle scripts/sim/league/lineup_constraints.gd
-python tools/check_lineup_constraints.py --self-test
+python tools/constraints/check_lineup_constraints.py --check --print-summary
+python tools/constraints/check_lineup_constraints.py --plants --print-summary
+python tools/constraints/check_lineup_constraints.py --alloy tools/formal/lineup/model.als
+python tools/constraints/check_lineup_constraints.py --oracle scripts/sim/league/lineup_constraints.gd
+python tools/constraints/check_lineup_constraints.py --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an
@@ -69,7 +74,7 @@ orphan variant, or a corpus with no control plant.
 
 `tools/formal/lineup/model.als` declares every tier-C ID and checks it at a
 finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/check_alloy.py --broken-from
+counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
 data/lineup_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Wiki

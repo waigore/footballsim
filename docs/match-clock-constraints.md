@@ -20,10 +20,10 @@ fuzz and the model.
 ## Checker
 
 ```bash
-python tools/check_match_clock_constraints.py --check --print-summary
-python tools/check_match_clock_constraints.py --plants --print-summary
-python tools/check_match_clock_constraints.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
-python tools/check_match_clock_constraints.py --alloy tools/formal/match_clock/model.als
+python tools/constraints/check_match_clock_constraints.py --check --print-summary
+python tools/constraints/check_match_clock_constraints.py --plants --print-summary
+python tools/constraints/check_match_clock_constraints.py --oracle scripts/sim/match_engine/match_clock_constraints.gd
+python tools/constraints/check_match_clock_constraints.py --alloy tools/formal/match_clock/model.als
 ```
 
 Tier A is `MatchClockConstraints.audit(scope, engine)`, dispatched from the

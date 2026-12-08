@@ -2,7 +2,7 @@
 
 Index for product and process docs. Agent entry: [`../AGENTS.md`](../AGENTS.md).
 
-Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words** (fenced code excluded). Lint: `python tools/lint_docs_words.py` (CI job `docs-lint`).
+Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words** (fenced code excluded). Lint: `python tools/lint/lint_docs_words.py` (CI job `docs-lint`).
 
 ## Product
 
@@ -42,4 +42,5 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [added-time-constraints.md](added-time-constraints.md) | Post-2022 added-time credit catalog predicate registry + checker |
 | [conditions-constraints.md](conditions-constraints.md) | Fixture weather + modifier resolver shared by both scoreline paths |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
+| [profiling.md](profiling.md) | Hot CPU profiling: scenarios, backends, before/after diff |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |

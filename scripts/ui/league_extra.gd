@@ -19,6 +19,7 @@ const NAV_GAP := 8.0
 const TOUCH_PRIMARY_W := 96.0
 const TOUCH_TIGHT_W := 560.0
 const TITLE_FLOOR := 40.0
+const PRIMARY_GAP := 12.0
 
 static var header_cache := {}
 
@@ -87,6 +88,10 @@ static func primary_rect(vp: Vector2, width: float = 140.0, touch := false) -> R
 	if touch:
 		return Rect2(vp.x - 24.0 - w, 6.0, w, UiChrome.TAP_H)
 	return Rect2(vp.x - 24.0 - w, 12.0, w, 32.0)
+
+
+static func primary_right(vp: Vector2, width: float = 140.0, touch := false) -> float:
+	return primary_width(vp, width, touch) + PRIMARY_GAP
 
 
 static func row_h(touch: bool) -> float:

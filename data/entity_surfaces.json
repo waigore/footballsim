@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "issue": 1312,
+  "helper": "scripts/ui/entity_label.gd",
+  "surfaces": [
+    {"path": "scripts/ui/league_war_sheet.gd", "clubs": true, "players": true},
+    {"path": "scripts/ui/league_deal_sheet.gd", "clubs": true, "players": true},
+    {"path": "scripts/ui/league_transfer_sheet.gd", "clubs": true, "players": true},
+    {"path": "scripts/ui/market_board_chrome.gd", "clubs": true, "players": false},
+    {"path": "scripts/ui/sheet_row.gd", "clubs": true, "players": false}
+  ],
+  "pending": [
+    "scripts/ui/league_table_layout.gd",
+    "scripts/ui/league_side_table.gd",
+    "scripts/ui/league_calendar_board.gd",
+    "scripts/ui/league_report_sheet.gd",
+    "scripts/ui/league_report_compact.gd",
+    "scripts/ui/league_stats_sheet.gd",
+    "scripts/ui/league_jobs_sheet.gd",
+    "scripts/ui/league_job_sheet.gd",
+    "scripts/ui/league_job_pick_sheet.gd",
+    "scripts/ui/league_cups_sheet.gd",
+    "scripts/ui/league_cup_sheet.gd",
+    "scripts/ui/league_cup_bracket.gd",
+    "scripts/ui/league_europe_sheet.gd",
+    "scripts/ui/league_europe_stage.gd",
+    "scripts/ui/league_conmebol_sheet.gd",
+    "scripts/ui/league_podium_body.gd",
+    "scripts/ui/league_interest_sheet.gd",
+    "scripts/ui/fixture_sheet.gd",
+    "scripts/ui/pre_match.gd",
+    "scripts/ui/wiki_team.gd",
+    "scripts/ui/wiki_player.gd"
+  ],
+  "pending_budget": 21,
+  "exceptions": [
+    {"path": "scripts/ui/hud_top_band.gd", "why": "match HUD abbreviations are not doors"},
+    {"path": "scripts/ui/market_board_rows.gd", "why": "market news headlines are prose, not entity rows"}
+  ],
+  "exceptions_budget": 2
+}

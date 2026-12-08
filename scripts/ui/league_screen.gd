@@ -86,6 +86,7 @@ var mode: String:
 			bus.announce_screen("league" if value != "" else "")
 
 var delete := LeagueDelete.new()
+var market_confirm := MarketGodConfirm.new()
 
 var buttons: Array:
 	get:
@@ -255,7 +256,7 @@ func shortcut(event: InputEventKey) -> bool:
 
 
 func has_search() -> bool:
-	return mode != "" and mode != MODE_WIZARD and mode != MODE_LOAD
+	return LeagueView.panel_reading(mode) != ""
 
 
 func search_right() -> float:
@@ -264,7 +265,7 @@ func search_right() -> float:
 		return 0.0
 	if not LeagueView.header_primary(mode):
 		return 0.0
-	return LeagueExtra.primary_width(design_vp(), 140.0, touch) + 12.0
+	return LeagueExtra.primary_right(design_vp(), 140.0, touch)
 
 
 func search_fold() -> float:

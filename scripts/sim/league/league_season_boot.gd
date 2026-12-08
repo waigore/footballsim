@@ -144,7 +144,7 @@ static func _clock(ctx: Dictionary) -> Dictionary:
 
 static func _xi(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
-	StrongestXI.apply_all()
+	LineupSelection.apply_all()
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules

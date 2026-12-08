@@ -1,7 +1,7 @@
 """Evaluator for match_movement (#1149).
 
 The frozen eval space is this file plus ``data/match_movement_bands.json`` and
-``tools/match_movement_eval.py``: they own the scoring and the real-world target
+``tools/sim/match_movement_eval.py``: they own the scoring and the real-world target
 bands. The editable submission space is ``MatchMovementParams`` and the Match AI
 shape/attack/defence/runs modules in the game repo. A climbing submission may not
 edit this file, the bands, or the window harness.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 HILL = Path(__file__).resolve().parent
 REPO = Path(__file__).resolve().parents[3]
-EVAL = REPO / "tools" / "match_movement_eval.py"
+EVAL = REPO / "tools" / "sim" / "match_movement_eval.py"
 GODOT = shutil.which("godot") or shutil.which("godot4") or "godot"
 
 

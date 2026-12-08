@@ -1,6 +1,8 @@
 class_name MatchPhaseOffside
-extends RefCounted
+extends ConstraintDomain
 
+
+const DOMAIN := "match_phase_offside"
 
 const MARGIN_BALL := 0.35
 const MARGIN_LINE := 0.45
@@ -16,7 +18,6 @@ const INVOLVEMENTS := ["play", "challenge", "sight", "run"]
 
 static var enabled := false
 static var assert_on_breach := false
-static var _log: Array = []
 
 
 static func position_of(engine: MatchEngine, team: int, pos: Vector2, ball: Vector2,
@@ -46,7 +47,7 @@ static func audit(engine: MatchEngine, scope: String, ctx: Dictionary = {}) -> A
 			found.append_array(_exempt(engine, str(ctx.get("kind", "")),
 				int(ctx.get("phases", engine.offside_phases))))
 	if not found.is_empty():
-		_record(found)
+		log_record(DOMAIN, found)
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "match phase offside breach: %s" % JSON.stringify(found[0]))
 	return found
@@ -159,16 +160,13 @@ static func breach(id: String, detail: String) -> Dictionary:
 
 
 static func breaches() -> Array:
-	return _log.duplicate(true)
+	return log_of(DOMAIN)
 
 
 static func clear() -> void:
-	_log.clear()
+	clear_log(DOMAIN)
 
 
 static func checked_ids() -> Array:
 	return [ID_POSITION, ID_INVOLVEMENT, ID_RESET, ID_RESTART, ID_ONE_WHISTLE]
 
-
-static func _record(found: Array) -> void:
-	_log = ConstraintRegistry.merge(_log, found)

@@ -1,20 +1,5 @@
 class_name MatchPort
-extends RefCounted
-
-
-var game = null
-
-
-func _init(host: Variant = null) -> void:
-	game = host
-
-
-func _has(field: String) -> bool:
-	return is_instance_valid(game) and field in game
-
-
-func alive() -> bool:
-	return is_instance_valid(game)
+extends HostPort
 
 
 func engine():

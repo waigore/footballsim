@@ -23,18 +23,19 @@ settles from the save seed through the same `LeagueShootout` law.
 ## Checker
 
 ```bash
-python tools/check_knockout_constraints.py --check --print-summary
-python tools/check_knockout_constraints.py --plants --print-summary
-python tools/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
-python tools/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
+python tools/constraints/check_knockout_constraints.py --check --print-summary
+python tools/constraints/check_knockout_constraints.py --plants --print-summary
+python tools/constraints/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
+python tools/constraints/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
 ```
 
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 `ConstraintOracles.after("rollover", …)`; the takers law is
 `KnockoutConstraints.scan("shootout", state)`, run when a watched tie goes to
 kicks. Hosting reads the fresh round rule (`LeagueCup.host_order`,
-`LeagueCupTie.install_round`, `neutral_modifiers`). Tier B is
-`tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`; the broken
+`LeagueTieStore.install_round`, `LeagueCupTie.neutral_modifiers`). Tier B is the
+seeded fuzz tail of `tests/test_knockout_constraints.gd`. Tier C is
+`tools/formal/knockout/`; the broken
 variants re-draw a decided result and let the keeper jump the queue.
 
 Do not carry IDs in `.gd` comments; the registry is the machine view.

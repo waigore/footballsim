@@ -63,7 +63,7 @@ func _keepers(club: String, count: int) -> Array:
 
 func _xi(club: String, count: int) -> Array:
 	if count >= 11:
-		return StrongestXI.pick(TeamData.get_team(club), COMP)
+		return LineupSelection.pick(TeamData.get_team(club), COMP)
 	return _outfield(club).slice(0, count - 1) + _keepers(club, 1)
 
 
@@ -287,7 +287,7 @@ func test_a_cup_tie_with_a_short_side_is_awarded() -> void:
 		return
 	var competition_id := str(row["competition_id"])
 	var stage := str(row["stage"])
-	var tie_index := LeagueCupTie.tie_index_of(str(row["id"]))
+	var tie_index := LeagueTieStore.tie_index_of(str(row["id"]))
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
 		[competition_id, stage])
 	PLDatabase.execute(
@@ -304,7 +304,7 @@ func test_a_cup_tie_with_a_short_side_is_awarded() -> void:
 	assert_true(LeagueFloor.short_of(sizes), "the cup side still picked a full XI")
 	var report := LeagueFloor.resolve(season, fx, sizes)
 	assert_eq(report["score"], [3, 0], "a short cup side was not awarded 3-0")
-	var tie := LeagueCupTie.one(competition_id, stage, tie_index)
+	var tie := LeagueTieStore.one(competition_id, stage, tie_index)
 	assert_eq(str(tie.get("winner_club_id", "")), str(row["home_club_id"]),
 		"the full side did not advance")
 	_restore_squad(short_club, ids)
@@ -370,7 +370,7 @@ func test_a_mutual_void_cup_tie_still_names_a_winner() -> void:
 		return
 	var competition_id := str(row["competition_id"])
 	var stage := str(row["stage"])
-	var tie_index := LeagueCupTie.tie_index_of(str(row["id"]))
+	var tie_index := LeagueTieStore.tie_index_of(str(row["id"]))
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
 		[competition_id, stage])
 	PLDatabase.execute(
@@ -382,5 +382,5 @@ func test_a_mutual_void_cup_tie_still_names_a_winner() -> void:
 	var fx := season.record.fixtures.one(str(row["id"]))
 	var report := LeagueFloor.resolve(season, fx, [6, 6])
 	assert_eq(report["score"], [0, 0], "a mutual cup void was not nil-nil")
-	var tie := LeagueCupTie.one(competition_id, stage, tie_index)
+	var tie := LeagueTieStore.one(competition_id, stage, tie_index)
 	assert_true(str(tie.get("winner_club_id", "")) != "", "a void cup tie named no winner")

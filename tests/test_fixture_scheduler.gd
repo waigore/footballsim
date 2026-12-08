@@ -1,11 +1,10 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_fixture_scheduler_985")
-var CACHE_DIR := TestScratch.dir("cache_fixture_scheduler_985")
+var scratch := TestPristineSeasons.new()
 const SEED := 9850
-const SNAP_REAL := "_real.sqlite"
-const SNAP_GENERATED := "_generated.sqlite"
+const SNAP_REAL := "fixture_scheduler_real"
+const SNAP_GENERATED := "fixture_scheduler_generated"
 
 var opened: Array = []
 
@@ -13,11 +12,7 @@ var opened: Array = []
 func before_all() -> void:
 	FixturesConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	scratch.open(null, "fixture_scheduler_985")
 	_mint(String(SNAP_REAL), "Real Calendar", "real", ["PL", "SA"])
 	_mint(String(SNAP_GENERATED), "Generated Calendar", "generated", ["PL", "SA"])
 
@@ -26,30 +21,23 @@ func after_all() -> void:
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
-	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	scratch.release()
 	FixturesConstraints.assert_on_breach = true
 	ConstraintOracles.assert_on_breach = true
 
 
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
-
-
-func _mint(snap: String, name: String, mode: String, comps: Array) -> void:
+func _mint(stem: String, name: String, mode: String, comps: Array) -> void:
 	var built := LeagueSeason.create(name, mode, "fixture_days", SEED, comps, true, [], false)
 	assert_not_null(built, "the %s season was not created" % name)
-	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
+	scratch.mint(built, stem)
+	if built.save != null:
+		built.save.ensure_open()
 	built.close()
 
 
-func _season(name: String, snap: String) -> LeagueSeason:
-	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, LeagueSeason.active)
-	assert_not_null(season, "%s was not restored" % name)
+func _season(snap: String) -> LeagueSeason:
+	var season := scratch.restore(snap)
+	assert_not_null(season, "%s was not restored" % snap)
 	opened.append(season)
 	return season
 
@@ -76,7 +64,7 @@ func _row(fixture_id: String) -> Dictionary:
 
 
 func test_the_real_calendar_boots_without_a_double_booking() -> void:
-	var season := _season("Real Clean", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	assert_eq(_clashes().size(), 0, "the real save booted with a club booked twice")
 	var report := FixturesConstraints.scan("fixtures")
 	assert_true(bool(report.get("ok", false)),
@@ -88,7 +76,7 @@ func test_the_real_calendar_boots_without_a_double_booking() -> void:
 
 
 func test_the_generated_calendar_boots_without_a_double_booking() -> void:
-	var season := _season("Generated Clean", String(SNAP_GENERATED))
+	var season := _season(SNAP_GENERATED)
 	assert_eq(_clashes().size(), 0, "the generated save booted with a club booked twice")
 	var report := FixturesConstraints.scan("fixtures")
 	assert_true(bool(report.get("ok", false)),
@@ -98,7 +86,7 @@ func test_the_generated_calendar_boots_without_a_double_booking() -> void:
 
 
 func test_a_supercup_date_is_reserved_and_the_league_game_yields() -> void:
-	var season := _season("Supercoppa", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	var final := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'SCI' AND stage = 'F' LIMIT 1;")
 	assert_false(final.is_empty(), "the Supercoppa did not install at boot")
@@ -116,7 +104,7 @@ func test_a_supercup_date_is_reserved_and_the_league_game_yields() -> void:
 
 
 func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
-	var season := _season("Carabao", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	var league := _league_between("ENG-FUL1", "ENG-CHE1")
 	assert_false(league.is_empty(), "the seed lost Fulham v Chelsea")
 	var original := str(league["kickoff"])
@@ -124,7 +112,7 @@ func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
 	var rule := LeagueCup.round_rule("EFLC", "R2")
 	assert_eq(str(rule.get("date", "")), original,
 		"the seed no longer dates the Carabao second round on the league game")
-	LeagueCupTie.install_round("EFLC", "R2", 2, [{"home": "ENG-FUL1", "away": "ENG-CHE1"}],
+	LeagueTieStore.install_round("EFLC", "R2", 2, [{"home": "ENG-FUL1", "away": "ENG-CHE1"}],
 		rule, "cup", season.save.season_index())
 	var tie := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'R2' LIMIT 1;")
@@ -142,14 +130,14 @@ func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
 
 
 func test_a_uefa_league_phase_install_never_double_books() -> void:
-	var season := _season("UEFA Install", String(SNAP_GENERATED))
+	var season := _season(SNAP_GENERATED)
 	assert_eq(_clashes().size(), 0, "the UEFA install double-booked a club")
 	assert_true((FixtureScheduler.conflicts(season.save) as Array).is_empty(),
 		"the UEFA install left a conflict")
 
 
 func test_the_clock_never_plays_a_club_twice() -> void:
-	var season := _season("Clock Advance", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	var guard := 0
 	while guard < 120 and season.save.status() != "complete":
 		if season.save.current_date() >= "2026-11-01":
@@ -161,7 +149,7 @@ func test_the_clock_never_plays_a_club_twice() -> void:
 
 
 func test_the_clock_crosses_a_supercup_date_without_a_double_booking() -> void:
-	var season := _season("Clock Supercoppa", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	season.save.set_date("2027-01-05")
 	season.save.reload()
 	assert_eq(season.save.current_date(), "2027-01-05", "the date was not moved")
@@ -173,10 +161,10 @@ func test_the_clock_crosses_a_supercup_date_without_a_double_booking() -> void:
 
 
 func test_the_scheduler_is_deterministic_for_one_save() -> void:
-	var first := _season("Determinism A", String(SNAP_REAL))
+	var first := _season(SNAP_REAL)
 	var before := _league_dates()
 	first.close()
-	var second := _season("Determinism B", String(SNAP_REAL))
+	var second := _season(SNAP_REAL)
 	assert_eq(before, _league_dates(), "the same save repaired to different dates")
 	second.close()
 
@@ -191,7 +179,7 @@ func _league_dates() -> Array:
 
 
 func test_every_install_after_a_draw_leaves_no_collision() -> void:
-	var season := _season("Draw Install", String(SNAP_GENERATED))
+	var season := _season(SNAP_GENERATED)
 	var drawn := 0
 	for row in PLDatabase.rows(
 			"SELECT DISTINCT competition_id FROM league_fixture WHERE stage <> '';"):
@@ -215,7 +203,7 @@ func test_every_install_after_a_draw_leaves_no_collision() -> void:
 
 
 func test_played_results_are_left_alone_by_the_repair() -> void:
-	var season := _season("Played Kept", String(SNAP_REAL))
+	var season := _season(SNAP_REAL)
 	var played := PLDatabase.rows(
 		"SELECT id, kickoff FROM league_fixture WHERE stage = '' ORDER BY id LIMIT 8;")
 	assert_true(played.size() > 0, "the real save restored no fixtures")
@@ -241,7 +229,7 @@ func test_played_results_are_left_alone_by_the_repair() -> void:
 
 
 func test_a_conflict_shows_on_the_hub_caption() -> void:
-	var season := _season("Hub Notice", String(SNAP_GENERATED))
+	var season := _season(SNAP_GENERATED)
 	var clean := season.state()
 	assert_eq(str(clean.get("schedule_notice", "")), "",
 		"a clean save painted a schedule notice")
@@ -274,7 +262,7 @@ func test_a_conflict_shows_on_the_hub_caption() -> void:
 
 
 func test_an_exhausted_window_reports_a_conflict_and_moves_nothing() -> void:
-	var season := _season("No Room", String(SNAP_GENERATED))
+	var season := _season(SNAP_GENERATED)
 	var last := PLDatabase.row(
 		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL' "
 		+ "AND stage = '' AND status <> 'played';")

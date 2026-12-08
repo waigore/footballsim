@@ -5,7 +5,7 @@ how the league phase composes to 36, how pots and tiebreaks follow the
 coefficient, and how the seeded priors reproduce the shipped shape. This page is
 the prose view; the machine view is `data/uefa_access_constraints.json`, and this
 file mirrors the wiki page, so both move in the same change. The checker
-`python tools/check_uefa_access_constraints.py --check --print-summary` fails
+`python tools/constraints/check_uefa_access_constraints.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -56,7 +56,7 @@ that falls releases it.
 ## For agents
 
 - Registry: `data/uefa_access_constraints.json`; mirror: this page.
-- Checker: `python tools/check_uefa_access_constraints.py --check`, `--plants`,
+- Checker: `python tools/constraints/check_uefa_access_constraints.py --check`, `--plants`,
   `--alloy tools/formal/uefa_access/model.als`, `--oracle
   scripts/sim/league/uefa_access_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is

@@ -67,7 +67,7 @@ static func _pool_for(competition_id: String, round_id: String) -> Array:
 	var rule := LeagueConmebol.round_rule(competition_id, round_id)
 	var pool: Array = []
 	for feeder in (rule.get("feeds", []) as Array):
-		pool.append_array(LeagueCupTie.winners(competition_id, str(feeder)))
+		pool.append_array(LeagueTieStore.winners(competition_id, str(feeder)))
 	pool.append_array(LeagueConmebol.entrants(competition_id, round_id))
 	pool.append_array(_dropped_into(competition_id, round_id))
 	return pool

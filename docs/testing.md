@@ -23,7 +23,7 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 
 Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
 
-- [`tools/e2e_smoke.gd`](../tools/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
+- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
   match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
   **0-0 included**; **≤130 s**.
 - [`tools/smoke/all_leagues.gd`](../tools/smoke/all_leagues.gd) — every seed competition (seed
@@ -52,7 +52,7 @@ gd-tools test --coverage --timeout 240 --parallel 4 $(
   python tools/select_impacted_tests.py --base origin/main | grep -v '^ALL$' | grep -v '^NONE$'
 )
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
-godot --headless --path . --script res://tools/e2e_smoke.gd
+godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/smoke/all_leagues.gd
 ```
 
@@ -71,13 +71,11 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 ## Speed rules
 
 - Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; suite boots re-instrument every measured
-  file, so fold leaf suites into one file.
+- Cache shared state in `before_all`; boots re-instrument measured files, so fold leaf suites.
 - Reuse models: one `PoissonModel` per fixture, not per season.
-- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a
-  season inside a test.
-- Point save/cache dirs at `TestScratch`: it reaps a suite's own scratch older than an hour at
-  first use, and heavy suites `release()` theirs in `after_all`.
+- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a season inside a test.
+- Point save/cache dirs at `TestScratch`; heavy suites `release()` theirs in `after_all`.
+- Mint through `TestPristineSeasons`: it caches each minted save per process so later suites copy it.
 - Keep PR suites under 5 minutes; profile with `--durations`.
 - Import once before local suites (`godot --headless --path . --import --quit`); CI does.
 - Tier 2 shards 4×; `coverage-gate` merges coverage by path

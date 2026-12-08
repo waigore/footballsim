@@ -191,7 +191,7 @@ func test_the_manager_page_shows_the_preferred_shape_and_today_when_it_differs()
 	assert_false(_kv_has(page, "FORMATION"), "the manager page still labels the shape FORMATION")
 	assert_eq(_kv_value(page, "PREFERRED"), preferred,
 		"the manager page printed a shape that is not the preferred one")
-	var chosen := StrongestXI.choose(TeamData.get_team(the_club), "", "")
+	var chosen := LineupSelection.choose(TeamData.get_team(the_club), "", "")
 	var expected_today := str(chosen["chosen"])
 	if expected_today == preferred:
 		assert_false(_kv_has(page, "TODAY"), "a side in its preferred shape still grew a TODAY row")

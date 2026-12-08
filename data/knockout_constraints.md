@@ -22,22 +22,23 @@ what the player watched instead of drawing the decider again.
 ## Checker
 
 ```bash
-python tools/check_knockout_constraints.py --check --print-summary
-python tools/check_knockout_constraints.py --plants --print-summary
-python tools/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
-python tools/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
+python tools/constraints/check_knockout_constraints.py --check --print-summary
+python tools/constraints/check_knockout_constraints.py --plants --print-summary
+python tools/constraints/check_knockout_constraints.py --oracle scripts/sim/league/knockout_constraints.gd
+python tools/constraints/check_knockout_constraints.py --alloy tools/formal/knockout/model.als
 ```
 
 Tier A is `KnockoutConstraints.scan("knockout")`, also registered on
 `ConstraintOracles.after("rollover", …)`. The shared shootout law is
 `LeagueShootout`; the engine reads `chance`, `decided` and `limit_for` from it.
-Tier B is `tests/test_knockout_fuzz.gd`. Tier C is `tools/formal/knockout/`;
+Tier B is the seeded fuzz tail of `tests/test_knockout_constraints.gd`. Tier C
+is `tools/formal/knockout/`;
 the broken variants re-draw a decided result and let a repeat taker jump the
 queue.
 
 Hosting reads the round's fresh rule row, not the cached repository, so a plant
 can mutate `competition.rules` and trip `C-KO-05`. `LeagueCup.host_order` owns
-the draw-order pairing, `LeagueCupTie.install_round` stamps the venue on the tie
+the draw-order pairing, `LeagueTieStore.install_round` stamps the venue on the tie
 and its fixtures, and `LeagueCupTie.neutral_modifiers` flattens the Poisson
 home edge for a neutral round.
 

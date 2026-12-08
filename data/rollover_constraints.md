@@ -24,10 +24,10 @@ domain owns and must not restate it:
 ## Checker
 
 ```bash
-python tools/check_rollover_constraints.py --check --print-summary
-python tools/check_rollover_constraints.py --plants --print-summary
-python tools/check_rollover_constraints.py --oracle scripts/sim/league/rollover_constraints.gd
-python tools/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
+python tools/constraints/check_rollover_constraints.py --check --print-summary
+python tools/constraints/check_rollover_constraints.py --plants --print-summary
+python tools/constraints/check_rollover_constraints.py --oracle scripts/sim/league/rollover_constraints.gd
+python tools/constraints/check_rollover_constraints.py --alloy tools/formal/rollover/model.als
 ```
 
 ## For agents
