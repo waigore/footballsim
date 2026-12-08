@@ -117,12 +117,21 @@ ACCESS = {
         "UEL": {"LP": [("cup", "CDF"), ("place", 5)]},
         "UECL": {"POMP": [("place", 6)]},
     },
+    # Portugal at frozen rank 7 (#1363): 2 UCL LP places for 1st and 2nd, the
+    # Taca de Portugal winner to the UEL LP, 3rd to UEL Q2 and 4th to UECL Q2.
+    # No `playoff` slot: a league place fills every non-cup slot, so a live move
+    # to rank 6 reads the league table's own 5th rather than the Dutch play-off.
+    "POR": {
+        "UCL": {"LP": [("place", 1), ("place", 2)]},
+        "UEL": {"LP": [("cup", "TDP")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 4)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-                      "FRA": "FL"}
+                      "FRA": "FL", "POR": "LP1"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -139,6 +148,7 @@ CLUB_ALIASES = {
     "Marseille": "Marseille",
     "Rennes": "Stade Rennais",
     "Monaco": "AS Monaco",
+    "Porto": "FC Porto",
 }
 
 ## One stub per entrant outside the four shipped associations:

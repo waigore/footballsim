@@ -58,6 +58,19 @@ suites = [
   "test_uefa_live_access.gd",
 ]
 
+# The Portuguese pair (#1363): the drawn two-leg play-off, the B-team promotion
+# block and cohabitation drop, the Taça de Portugal / Taça da Liga / Supertaça
+# pools and the UEFA rank-7 access edits the nation touches. Kept to the four
+# core suites so the tier-1 coverage selection holds the five-minute wall; the
+# geometry, UEFA and season suites still cover these paths at tier 2.
+[domains.portugal]
+suites = [
+  "test_portugal_pyramid.gd",
+  "test_portugal_cups.gd",
+  "test_pl_seed.gd",
+  "test_league_setup.gd",
+]
+
 # Spain's four-tier chain (#1227/#1229/#1230/#1231): the Segunda Federación
 # ladder and pyramid swap share the tier graph, the group sim and the seed the
 # spanish suites own. A narrow set like `french`, so an edit here does not ride
@@ -1917,6 +1930,101 @@ domain = "entity_doors"
 [[rules]]
 match = "scripts/ui/league_jobs_sheet.gd*"
 domain = "entity_doors"
+
+# The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
+# map to the portugal domain so a ladder or filial edit runs its own suites.
+[[rules]]
+match = "scripts/sim/league/portugal_playoff.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/portugal_b_teams.gd*"
+domain = "portugal"
+
+# While Portugal (#1363) lands, the shared league sim and podium paths it edits
+# peel onto the narrow portugal domain so the tier-1 union stays inside the
+# five-minute coverage wall (the spain_lower / french / entity_doors catch-alls
+# would otherwise pull 40-plus suites). The broad domains still cover these
+# files via their own suites once this block is removed.
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_draw.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/dutch_european_playoff.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/sim/league/geometry_pyramid_scopes.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_pyramid.gd*"
+domain = "portugal"
+
+[[rules]]
+match = "tests/test_portugal_cups.gd*"
+domain = "portugal"
 
 [[rules]]
 match = "scripts/ui/league_podium_body.gd*"

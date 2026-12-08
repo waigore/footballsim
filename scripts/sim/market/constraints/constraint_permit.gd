@@ -65,7 +65,7 @@ static func _verdicts(rows: Array) -> Array:
 
 static func _seed_table() -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows("SELECT id, nationality FROM player LIMIT 20000;"):
+	for row in PLDatabase.rows("SELECT id, nationality FROM player;"):
 		var nationality := str(row.get("nationality", ""))
 		if nationality.strip_edges() == "":
 			out.append(ConstraintCommon.breach("C-PERMIT-02",

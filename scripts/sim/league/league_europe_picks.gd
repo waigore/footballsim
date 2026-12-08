@@ -5,7 +5,7 @@ extends RefCounted
 const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
 	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
-	"CDF": "COUPE DE FRANCE",
+	"CDF": "COUPE DE FRANCE", "TDP": "TACA DE PORTUGAL",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -14,9 +14,10 @@ const CUP_BY_ASSOCIATION := {
 	"ITA": {"UEL": "CI"},
 	"NED": {"UEL": "KNVB"},
 	"FRA": {"UEL": "CDF"},
+	"POR": {"UEL": "TDP"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-	"FRA": "FL"}
+	"FRA": "FL", "POR": "LP1"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,

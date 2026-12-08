@@ -8,6 +8,8 @@ const SHORT := {
 	"BL": "BL", "BL2": "2.BL", "CH": "CHAMP", "LL": "LA LIGA",
 	"L1": "L1", "L2": "L2", "NL": "NL", "PL": "PL", "SA": "SERIE A", "SB": "SERIE B",
 	"FL": "LIGUE 1", "FL2": "LIGUE 2", "CDF": "COUPE DE FRANCE", "TDC": "TROPHEE DES CHAMPIONS",
+	"LP1": "LIGA PORTUGAL", "LP2": "LIGA PORTUGAL 2", "TDP": "TACA DE PORTUGAL",
+	"TDL": "TACA DA LIGA", "SCO": "SUPERTACA",
 	"UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
 }
 

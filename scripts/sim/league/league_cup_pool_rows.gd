@@ -8,6 +8,7 @@ const PAIR := {
 	"SCI": {"league": "SA", "cup": "CI", "role": "F"},
 	"JCS": {"league": "ER", "cup": "KNVB", "role": "F"},
 	"TDC": {"league": "FL", "cup": "CDF", "role": "F"},
+	"SCO": {"league": "LP1", "cup": "TDP", "role": "F"},
 }
 const UEFA := ["UCL", "UEL", "UECL"]
 
@@ -27,6 +28,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return _netherlands(played_index, winners, runners)
 		"France":
 			return _france(played_index, winners, runners)
+		"Portugal":
+			return _portugal(played_index, winners, runners)
 	return []
 
 
@@ -125,6 +128,44 @@ static func _france(played_index: int, winners: Dictionary, runners: Dictionary)
 	for club_id in _tier("FL", played_index):
 		rows.append(_row("CDF", club_id, "R64", "LIGUE 1"))
 	rows.append_array(_pair("TDC", played_index, winners, runners))
+	return rows
+
+
+static func _portugal(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
+	var rows: Array = []
+	for club_id in _stubs("TDP"):
+		rows.append(_row("TDP", club_id, "R1", "STUB SLOT"))
+	for club_id in _tier("LP2", played_index):
+		if PortugalBTeams.is_filial(club_id):
+			continue
+		rows.append(_row("TDP", club_id, "R2", "LIGA PORTUGAL 2"))
+	for club_id in _tier("LP1", played_index):
+		rows.append(_row("TDP", club_id, "R3", "LIGA PORTUGAL"))
+	rows.append_array(_taca_da_liga(played_index))
+	rows.append_array(_pair("SCO", played_index, winners, runners))
+	return rows
+
+
+static func _taca_da_liga(played_index: int) -> Array:
+	var lp1 := _tier("LP1", played_index)
+	var lp2 := _tier("LP2", played_index)
+	var field: Array = []
+	for i in range(mini(6, lp1.size())):
+		field.append(str(lp1[i]))
+	var eligible_lp2: Array = []
+	for club_id in lp2:
+		if PortugalBTeams.is_filial(club_id):
+			continue
+		eligible_lp2.append(club_id)
+	for i in range(mini(2, eligible_lp2.size())):
+		field.append(str(eligible_lp2[i]))
+	var cursor := 6
+	while field.size() < 8 and cursor < lp1.size():
+		field.append(str(lp1[cursor]))
+		cursor += 1
+	var rows: Array = []
+	for club_id in field:
+		rows.append(_row("TDL", str(club_id), "QF", "PRIOR PLACE"))
 	return rows
 
 

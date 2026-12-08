@@ -28,7 +28,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_gte(records.size(), 1, "the shipped seed holds no region")
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
-		["England", "Spain", "Germany", "Italy", "Netherlands", "France"],
+		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	var continental := LeagueRegions.continental("europe")
