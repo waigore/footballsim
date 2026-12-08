@@ -137,6 +137,13 @@ func club_at(p: Vector2) -> String:
 		return ""
 	return names.at(local)
 
+
+func entity_at(p: Vector2) -> Dictionary:
+	var local := p - position
+	if not Rect2(Vector2.ZERO, size).has_point(local):
+		return {}
+	return names.entity_at(local)
+
 func row_at(p: Vector2) -> int:
 	var local := _content_point(p)
 	if local.x < 0.0:
@@ -210,7 +217,7 @@ func _sync() -> void:
 		var shifted := Rect2(rect.position.x, top, rect.size.x, rect.size.y)
 		_place(node, row, shifted, i == focus_row)
 		for zone in WikiBodyLayout.name_zones(row, shifted):
-			names.add(zone["rect"], zone["id"])
+			names.add_entity(zone["rect"], str(zone["id"]), str(zone.get("kind", InterestNames.CLUB)))
 		for zone in WikiBodyLayout.date_zones(row, top):
 			hints.add(zone["rect"], zone["date"])
 	_pool.hide_from(used)

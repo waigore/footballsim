@@ -323,8 +323,9 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_player_interest_sheet.gd
-  - scripts/ui/league_player_board.gd
-  - scripts/ui/league_player_rows.gd
+  - scripts/ui/interest_sheet.gd
+  - scripts/ui/interest_board.gd
+  - scripts/ui/interest_rows.gd
   - scripts/ui/league_player_interest_view.gd
   - scripts/ui/league_players.gd
   - scripts/ui/league_player_brief.gd

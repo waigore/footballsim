@@ -108,3 +108,18 @@ func _capture_draw(name: String, settle: int = DEFAULT_SETTLE) -> void:
 		return
 	save_image(img, name)
 	print("SHOT %s" % name)
+
+func scale_desktop(on_refresh: Callable = Callable()) -> void:
+	scene.dev.ui_scale = 0.0
+	scene._sync_overlay_scale()
+	await _frames(2)
+	if on_refresh.is_valid():
+		on_refresh.call()
+
+func scale_phone(on_refresh: Callable = Callable()) -> void:
+	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+	scene._sync_overlay_scale()
+	await _frames(2)
+	if on_refresh.is_valid():
+		on_refresh.call()
+	await _frames(2)

@@ -136,10 +136,14 @@ static func build(blocks: Array, width: float, compact: bool = false,
 
 static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var target: Dictionary = row.get("target", {})
-	if str(target.get("page", "")) != WikiModel.TEAM:
+	var page := str(target.get("page", ""))
+	var kind := InterestNames.CLUB
+	if page == WikiModel.PLAYER:
+		kind = InterestNames.PLAYER
+	elif page != WikiModel.TEAM:
 		return []
 	if str(row.get("k", "")) == "chip":
-		return [{"rect": rect, "id": str(target.get("id", ""))}]
+		return [{"rect": rect, "id": str(target.get("id", "")), "kind": kind}]
 	var idx := int(row.get("club_cell", -1))
 	var cells: Array = row.get("cells", [])
 	if idx < 0 or idx >= cells.size():
@@ -152,6 +156,7 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	return [{
 		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
 		"id": str(target["id"]),
+		"kind": kind,
 	}]
 
 

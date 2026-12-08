@@ -752,3 +752,25 @@ func _flatten(page: Dictionary) -> String:
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
+
+
+func test_a_player_row_is_a_name_zone_and_golds_when_starred() -> void:
+	_fresh("player_zones")
+	var players := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ord LIMIT 1;", [CLUB])
+	assert_false(players.is_empty(), "the club has no squad")
+	var player_id := str(players[0]["id"])
+	wiki.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	var zones: Array = wiki.names.zones
+	var title_kind := ""
+	for zone in zones:
+		if str(zone.get("id", "")) == player_id:
+			title_kind = str(zone.get("kind", ""))
+	assert_eq(title_kind, InterestNames.PLAYER, "the player title was not a player name zone")
+	season.set_player_interest(player_id, true)
+	wiki.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	assert_true(bool(wiki.body.followed.get(player_id, false)),
+		"a starred player was not gold on the page")
+	season.set_player_interest(player_id, false)

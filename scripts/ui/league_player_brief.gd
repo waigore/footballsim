@@ -19,13 +19,13 @@ static func has_updates(season: LeagueSeason) -> bool:
 static func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
-	var lane := SheetLane.new(vp, HEADER + 16.0, ROW_H, GAP)
+	var lane := SheetLane.new(vp, HEADER + 16.0, ROW_H + 8.0, GAP)
 	var rows: Array = view.get("updates", [])
 	for row in rows:
 		var head := "%s · %d · %s" % [str(row.get("player_name", "")),
 			int(row.get("age", 0)), str(row.get("last_club_name", ""))]
-		lane.row(items, {"id": "", "kind": "note", "label": head})
-		lane.row(items, {"id": "", "kind": "caption", "label": "RETIRED · REMOVED FROM SHORTLIST"})
+		lane.row(items, {"id": "", "kind": "button", "label": head, "detail": "RETIRED",
+			"disabled": true})
 	var door_h: float = UiChrome.tap_h(LeagueExtra.ROW_H, touch)
 	var band := lane.rect(door_h)
 	items.append({"id": "pbrief:continue", "kind": "button", "label": "CONTINUE",
@@ -38,7 +38,8 @@ static func layout(vp: Vector2, view: Dictionary) -> Array:
 # gd-tools: no cover start
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		_hints: DateHints) -> void:
+		hints: DateHints) -> void:
+	hints.clear()
 	LeagueExtra.header(c, vp, fonts, "PLAYERS OF INTEREST · SEASON UPDATE",
 		"%d RETIRED" % (view.get("updates", []) as Array).size(), 0.0, true,
 		bool(view.get("touch", false)))

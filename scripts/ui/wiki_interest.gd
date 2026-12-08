@@ -20,9 +20,12 @@ static func is_player(top: Dictionary) -> bool:
 
 
 static func followed_set(season) -> Dictionary:
-	if season == null:
+	if season == null or season.record == null:
 		return {}
-	return LeagueInterestMark.set_of(season.state().get("interests", []))
+	var out := LeagueInterestMark.set_of(season.state().get("interests", []))
+	for player_id in season.state().get("player_interests", []):
+		out[str(player_id)] = true
+	return out
 
 
 static func followed(season: LeagueSeason, club_id: String) -> bool:

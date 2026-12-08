@@ -3574,6 +3574,7 @@ suites = [
   "test_player_form.gd",
   "test_ui_player_interest.gd",
   "test_league_interest.gd",
+  "test_ui_interest_board.gd",
   "test_league_save.gd",
 ]
 
@@ -3595,6 +3596,12 @@ domain = "player_interest"
 
 [[rules]]
 match = "scripts/ui/league_players.gd*"
+domain = "player_interest"
+
+# The shared interest sheet base serves both club and player sheets (#1380).
+# First-match wins, so the club suites ride the player_interest domain below.
+[[rules]]
+match = "scripts/ui/interest_sheet.gd*"
 domain = "player_interest"
 
 [[rules]]

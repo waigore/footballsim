@@ -41,7 +41,7 @@ func after_all() -> void:
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
-		TestScratch.clear(folder)
+		TestScratch.release(folder)
 
 
 func _snapshot() -> void:

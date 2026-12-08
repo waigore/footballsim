@@ -3,7 +3,9 @@ extends "res://tools/shots/harness.gd"
 ## Evidence capture for the Players of Interest sheet and the season brief
 ## (#1377 / #1380). Boots the real game scene, stars a player, and writes the
 ## desktop sheet, the search holding focus, and the same sheet at handheld
-## scale. Prints the strip geometry so the evidence page carries numbers too.
+## scale. Then rolls the season and captures the post-retirement brief when a
+## starred player retires. Prints the strip geometry so the evidence page
+## carries numbers too.
 ##
 ##   godot --path . --resolution 1600x900 --script res://tools/shots/player_interest_shots.gd
 
@@ -25,52 +27,57 @@ func _initialize() -> void:
 	season.advance()
 	season.advance()
 	league.show_season(season)
-	var player_id := _first_player(CLUB)
+	var player_id := _top_player(CLUB)
 	season.set_player_interest(player_id, true)
 	league.screen.refresh()
 	LeaguePanelDoors.nav(league.screen, "player_interest")
 	league.screen.refresh()
 	await _shot("ui1380_player_interest_desk", 4)
 	_print_strip("desk")
+	_type_query()
+	await _shot("ui1380_player_interest_focus", 4)
+	league.screen.focus.blur()
+	league.screen.state.player_interest_query = ""
+	league.screen.refresh()
+	await scale_phone(func() -> void: _refresh())
+	await _shot("ui1380_player_interest_phone", 4)
+	_print_strip("phone")
+	await scale_desktop(func() -> void: _refresh())
+	await _brief(season, player_id)
+	print("EXIT season=", season.save.slug, " starred=",
+		season.record.player_interest.list())
+	quit()
+
+func _refresh() -> void:
+	if league.screen.mode == LeagueScreen.MODE_PLAYER_INTEREST:
+		league.screen.refresh()
+
+func _type_query() -> void:
 	league.screen.state.player_interest_query = QUERY
 	league.screen.focus.take(LeagueFieldFocus.PLAYER_INTEREST,
 		LeagueFieldFocus.field_rect(league.screen, LeagueFieldFocus.PLAYER_INTEREST),
 		QUERY, float(league.screen.ui_scale))
 	league.screen.refresh()
-	await _shot("ui1380_player_interest_focus", 4)
-	league.screen.focus.blur()
-	league.screen.state.player_interest_query = ""
-	league.screen.refresh()
-	await _phone()
-	await _shot("ui1380_player_interest_phone", 4)
-	_print_strip("phone")
-	await _desktop()
-	print("EXIT season=", season.save.slug, " starred=",
-		season.record.player_interest.list())
-	quit()
 
-func _first_player(club_id: String) -> String:
+func _brief(season: LeagueSeason, player_id: String) -> void:
+	season.record.player_interest.note_retired(player_id,
+		"Marcus Rashford", "Manchester United", 34, season.save.season_label())
+	season.record.player_interest.set_starred(player_id, false)
+	SeasonRollover.apply(season)
+	if not LeaguePlayerBrief.has_updates(season):
+		print("BRIEF skipped (no pending update)")
+		return
+	league.screen.mode = LeagueScreen.MODE_PLAYER_BRIEF
+	league.screen.refresh()
+	await _shot("ui1380_player_interest_brief", 4)
+
+func _top_player(club_id: String) -> String:
 	var row := PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [club_id])
 	return str(row.get("id", ""))
 
-func _desktop() -> void:
-	scene.dev.ui_scale = 0.0
-	scene._sync_overlay_scale()
-	await _frames(2)
-	if league.screen.mode == LeagueScreen.MODE_PLAYER_INTEREST:
-		league.screen.refresh()
-
-func _phone() -> void:
-	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
-	scene._sync_overlay_scale()
-	await _frames(2)
-	if league.screen.mode == LeagueScreen.MODE_PLAYER_INTEREST:
-		league.screen.refresh()
-	await _frames(2)
-
 func _print_strip(label: String) -> void:
-	var strip: LeaguePlayerBoard = league.screen.sheet_player_interest.strip
+	var strip: InterestBoard = league.screen.sheet_player_interest.strip
 	var shown := 0
 	for node in strip._players:
 		if (node as Control).visible:

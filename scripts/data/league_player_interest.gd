@@ -10,6 +10,8 @@ func _init(owner: LeagueSave) -> void:
 
 func list() -> Array:
 	save.ensure_open()
+	if not PLDatabase.table_exists("player_interest"):
+		return []
 	var out: Array = []
 	for row in PLDatabase.rows(
 		"SELECT i.player_id FROM player_interest i JOIN player p ON p.id = i.player_id "
@@ -19,7 +21,12 @@ func list() -> Array:
 
 
 func is_starred(player_id: String) -> bool:
-	save.ensure_open()
+	if save == null or save.path == "" or not FileAccess.file_exists(save.path):
+		return false
+	if not save.ensure_open():
+		return false
+	if not PLDatabase.table_exists("player_interest"):
+		return false
 	return not PLDatabase.row(
 		"SELECT player_id FROM player_interest WHERE player_id = ?;", [player_id]).is_empty()
 
