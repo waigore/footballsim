@@ -52,7 +52,7 @@ phase walls and diagnostic hints — the same contract on desktop and Android.
 - `--profile-scenario=<name>` enters a repeatable workload using an isolated
   throwaway save/cache (`user://profile_<pid>_*`); player saves are untouched.
 - `--perf-hud` overlays live fps, worst frame and memory (windowed builds only).
-- The game prints real `DEVICE` and `PERF` lines so `tools/android_playtest.sh`
+- The game prints real `DEVICE` and `PERF` lines so `tools/e2e/android_playtest.sh`
   greps and traces line up with phases.
 
 ```bash
