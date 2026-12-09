@@ -322,9 +322,11 @@ func test_every_market_surface_is_reachable_from_the_nav_and_returns() -> void:
 		if str(item["id"]) == "nav:transfers":
 			found = true
 	assert_true(found, "the left panel has no TRANSFERS row")
+	var screen := LeagueScreen.new()
 	for mode in [LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_DEAL, LeagueScreen.MODE_WAR,
 			LeagueScreen.MODE_NEWS]:
-		assert_false(LeagueView.pose(mode).is_empty(), "the %s mode has no sheet" % mode)
+		assert_not_null(screen.poses.of(mode), "the %s mode has no sheet" % mode)
+	screen.free()
 	LeaguePanelDoors.nav(fake, "transfers")
 	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "the panel did not open the hub")
 	var deal := _signed_deal(0)

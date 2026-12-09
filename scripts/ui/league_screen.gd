@@ -164,7 +164,13 @@ var menu_layer: InterestLayer = null
 var tooltip: DateOverlay = null
 var pages: LeagueScreenPages = null
 var input: LeagueScreenInput = null
+var poses: LeaguePoses = null
 var _last_mode := ""
+
+
+func _init() -> void:
+	poses = LeaguePoses.new(self)
+
 
 func _ready() -> void:
 	LeagueScreenBoot.setup(self)
@@ -267,10 +273,8 @@ func has_search() -> bool:
 
 
 func search_right() -> float:
-	var pose: Array = LeagueView.pose(mode)
-	if pose.is_empty():
-		return 0.0
-	if not LeagueView.header_primary(mode):
+	var pose: LeaguePose = poses.of(mode)
+	if pose == null or not pose.primary():
 		return 0.0
 	return LeagueExtra.primary_right(design_vp(), 140.0, touch)
 
