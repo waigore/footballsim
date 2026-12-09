@@ -919,7 +919,7 @@ func test_a_phone_table_keeps_its_head_and_names_the_rows_below() -> void:
 		if str(item["id"]) == "tbl:sort:points":
 			head = item["rect"]
 	assert_false(head == Rect2(), "the phone table laid out no points head")
-	var board: TableBoard = screen().book.table.board
+	var board: TableBoard = screen().sheets.book.table.board
 	var at_rest: Array = board.sticky_rects()
 	screen().body.scroll_to(screen().body.max_scroll())
 	assert_false(screen().body.more_below(), "the cue outlived the last row")
@@ -928,7 +928,7 @@ func test_a_phone_table_keeps_its_head_and_names_the_rows_below() -> void:
 		assert_almost_eq((scrolled[i] as Rect2).position.y - screen().body.scroll,
 			(at_rest[i] as Rect2).position.y, 0.5, "a head scrolled away")
 	press(head.get_center())
-	assert_eq(screen().book.table.order.key, "points", "a pinned head press did not sort")
+	assert_eq(screen().sheets.book.table.order.key, "points", "a pinned head press did not sort")
 	screen().ui_scale = saved
 	screen().refresh()
 	_leave_season()
