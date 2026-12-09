@@ -461,3 +461,13 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_eq(off.mode, LeagueScreen.MODE_HUB, "an off save should not open CONMEBOL")
 	var empty_hub: Dictionary = LeagueConmebolView.hub(off)
 	assert_eq((empty_hub.get("cards", []) as Array).size(), 0, "an off save should have no cards")
+
+
+func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
+	var fake := Fake.new()
+	fake.season = _fresh("conmebol_ui_builders")
+	for mode in [LeagueScreen.MODE_CONMEBOL, LeagueScreen.MODE_CONMEBOL_STAGE]:
+		fake.mode = mode
+		var view: Dictionary = LeagueView.build(fake)
+		assert_false(view.is_empty(), "%s built no view" % mode)
+		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
