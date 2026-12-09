@@ -61,6 +61,9 @@ jobs:
       - name: Prove the shard coverage merge is path-aware
         run: python tools/ci/merge_coverage_shards.py --self-test
 
+      - name: Prove the UI SQLite door ban catches its samples
+        run: python tools/lint/lint_arch.py --self-test
+
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
           ARCH_LINT_RULES_DIFF: "1"

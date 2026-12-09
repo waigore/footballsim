@@ -85,9 +85,23 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		europe.append({"position": i + 1, "club": str(rows[i]["club_name"]),
 			"zone": str(rows[i]["club_id"])})
 	var relegated: Array = []
-	for i in range(rows.size() - int(places["relegation"]), rows.size()):
+	var drop_band := maxi(int(places["relegation"]), int(comp_rules.get("floor_places", 0)))
+	for i in range(rows.size() - drop_band, rows.size()):
 		relegated.append({"position": i + 1, "club": str(rows[i]["club_name"]),
 			"club_id": str(rows[i]["club_id"])})
+	for row in rows:
+		var dropped := str(row.get("club_id", ""))
+		if PortugalBTeams.reason(season.save, dropped) == "":
+			continue
+		var present := false
+		for entry in relegated:
+			if str((entry as Dictionary).get("club_id", "")) == dropped:
+				present = true
+				break
+		if not present:
+			relegated.append({"position": int(row.get("position", 0)),
+				"club": str(row.get("club_name", "")), "club_id": dropped})
+	relegated.sort_custom(func(a, b): return int(a["position"]) < int(b["position"]))
 	var comp := PLRepository.shared().competition(competition_id)
 	var out := {
 		"id": competition_id,
