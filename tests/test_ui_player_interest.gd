@@ -138,3 +138,16 @@ func test_the_brief_lists_retired_players_with_both_doors() -> void:
 	assert_true(ids.has("pbrief:open"), "the brief has no PLAYERS OF INTEREST door")
 
 
+func test_the_player_search_field_owns_its_focus_kind_and_text() -> void:
+	assert_eq(LeagueFieldFocus.kind_of("player_interest:search"),
+		LeagueFieldFocus.PLAYER_INTEREST, "the player search field lost its focus kind")
+	var screen := _Screen.new()
+	screen.state.player_interest_query = "marcus"
+	assert_eq(LeagueFieldFocus.field_text(screen, LeagueFieldFocus.PLAYER_INTEREST), "marcus",
+		"the player search field lost its text")
+
+
+class _Screen:
+	var state := LeagueUiState.new()
+
+
