@@ -2,6 +2,21 @@
 # Convention: path globs → domain; domains expand to suites. `full = true`
 # runs every suite. Unmapped in-scope paths fail strict selection.
 
+# The Europe draw action's header slot + chrome (#1412). The layout, chrome and
+# action press are mounted by the Europe suites; the shared header lane is
+# pinned by league_sheets.
+[domains.europe_draw]
+suites = [
+  "test_league_europe_ui.gd",
+  "test_ui_europe_hub.gd",
+  "test_league_sheets.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_europe_draw.gd*"
+domain = "europe_draw"
+
 # Presentation-only player-name surfaces (#1380). These edits add hold zones and
 # gold ink to already-registered listing surfaces; the UI suites prove them,
 # while the sim, season and country rules those files would otherwise inherit
