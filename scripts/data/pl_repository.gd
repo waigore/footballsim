@@ -168,7 +168,18 @@ func team(club_id: String) -> Dictionary:
 
 func squad(club_id: String) -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows("SELECT * FROM player WHERE club_id = ? ORDER BY ord;", [club_id]):
+	for row in PLDatabase.rows(
+			"SELECT * FROM player WHERE club_id = ?" + PlayerRoster.senior() + " ORDER BY ord;",
+			[club_id]):
+		out.append(_player_row(row))
+	return out
+
+
+func academy(club_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT * FROM player WHERE club_id = ?" + PlayerRoster.academy() + " ORDER BY ord;",
+			[club_id]):
 		out.append(_player_row(row))
 	return out
 

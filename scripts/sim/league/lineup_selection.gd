@@ -102,7 +102,8 @@ static func write(club_id: String, formation: String, xi: Array) -> void:
 	var order := {}
 	for i in range(xi.size()):
 		order[str(xi[i]["id"])] = i + 1
-	var rows := PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [club_id])
+	var rows := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";", [club_id])
 	for i in range(rows.size()):
 		var id := str(rows[i]["id"])
 		var starter := order.has(id)

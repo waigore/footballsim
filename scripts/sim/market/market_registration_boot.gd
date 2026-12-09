@@ -13,7 +13,7 @@ static func declare(club_id: String, competition_id: String) -> Dictionary:
 	for found in PLDatabase.rows(
 			"SELECT p.id FROM player p JOIN player_contract c ON c.player_id = p.id "
 			+ "AND c.status = 'active' AND c.club_id = p.club_id "
-			+ "WHERE p.club_id = ? ORDER BY p.ord, p.id;", [club_id]):
+			+ "WHERE p.club_id = ?" + PlayerRoster.senior() + " ORDER BY p.ord, p.id;", [club_id]):
 		var player_id := str(found["id"])
 		if not MarketRegistration.row(player_id, competition_id).is_empty():
 			written += 1
@@ -35,7 +35,8 @@ static func declare(club_id: String, competition_id: String) -> Dictionary:
 
 static func _first_player(club_id: String) -> String:
 	return str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ord, id LIMIT 1;",
+		"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+		+ " ORDER BY ord, id LIMIT 1;",
 		[club_id]).get("id", ""))
 
 
@@ -86,7 +87,8 @@ static func auto_register(save: LeagueSave) -> Dictionary:
 		if not MarketEligibility.is_domestic(competition_id):
 			continue
 		for player in PLDatabase.rows(
-				"SELECT id FROM player WHERE club_id = ? ORDER BY ord, id;", [club_id]):
+				"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+				+ " ORDER BY ord, id;", [club_id]):
 			MarketRegistrationGate.verify(str(player["id"]), club_id, competition_id,
 				"permanent", "", index)
 			written += 1

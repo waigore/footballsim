@@ -63,6 +63,15 @@ func set_attr_view(mode: String) -> bool:
 	return true
 
 
+func set_dev_view(mode: String) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.PLAYER:
+		return false
+	Prefs.save_dev_view(mode)
+	refresh()
+	return true
+
+
 func set_currency(code: String) -> bool:
 	if not MarketCurrency.currencies().has(code):
 		return false
