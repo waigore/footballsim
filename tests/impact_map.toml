@@ -2435,6 +2435,7 @@ suites = [
 [domains.reserve_teams]
 suites = [
   "test_belgium_pyramid.gd",
+  "test_reserve_teams.gd",
 ]
 
 # The playable-club list drops stub rows so a U23 that leaves the pyramid stops
