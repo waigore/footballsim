@@ -27,10 +27,22 @@ static func conditions(season: LeagueSeason, key: String) -> Dictionary:
 
 static func aggregate(season: LeagueSeason, competition_id: String, label: String,
 		high: Dictionary, low: Dictionary, legs: int, rules: Dictionary = {}) -> Dictionary:
-	var seed := seed_for(season, competition_id, label, str(high["club_id"]),
-		str(low["club_id"]))
-	var conditions := conditions(season, "playoffs|%s|%s|%s|%s" % [competition_id, label,
-		str(high["club_id"]), str(low["club_id"])])
+	return two_legs(season, competition_id, label, high, low,
+		{"legs": legs, "rules": rules})
+
+
+static func two_legs(season: LeagueSeason, competition_id: String, label: String,
+		high: Dictionary, low: Dictionary, options: Dictionary = {}) -> Dictionary:
+	var legs := int(options.get("legs", 2))
+	var high_hosts_first := bool(options.get("high_hosts_first", false))
+	var rules: Dictionary = options.get("rules", {})
+	var pens_law := bool(options.get("penalties", false))
+	var high_id := str(high["club_id"])
+	var low_id := str(low["club_id"])
+	var seed := seed_for(season, competition_id, label, high_id, low_id)
+	var key := str(options.get("conditions_key", "playoffs|%s|%s|%s|%s" % [competition_id, label,
+		high_id, low_id]))
+	var conditions := conditions(season, key)
 	var played: Array = []
 	var high_goals := 0
 	var low_goals := 0
@@ -38,9 +50,9 @@ static func aggregate(season: LeagueSeason, competition_id: String, label: Strin
 	var low_points := 0
 	var points_law := not rules.is_empty()
 	for i in range(legs):
-		var high_home := i == 1 or legs == 1
-		var home := str(high["club_id"]) if high_home else str(low["club_id"])
-		var away := str(low["club_id"]) if high_home else str(high["club_id"])
+		var high_home := i == 0 if high_hosts_first else i == 1 or legs == 1
+		var home := high_id if high_home else low_id
+		var away := low_id if high_home else high_id
 		var score := ninety(seed + 1301 + i * 977, home, away, conditions)
 		var high_for: int = score.x if high_home else score.y
 		var low_for: int = score.y if high_home else score.x
@@ -57,9 +69,9 @@ static func aggregate(season: LeagueSeason, competition_id: String, label: Strin
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
 	if points_law and high_points != low_points:
-		winner = str(high["club_id"]) if high_points > low_points else str(low["club_id"])
+		winner = high_id if high_points > low_points else low_id
 	elif high_goals != low_goals:
-		winner = str(high["club_id"]) if high_goals > low_goals else str(low["club_id"])
+		winner = high_id if high_goals > low_goals else low_id
 		if points_law:
 			decided = "goal difference"
 	else:
@@ -72,22 +84,86 @@ static func aggregate(season: LeagueSeason, competition_id: String, label: Strin
 		back["away_extra"] = et.y
 		back["extra_time"] = true
 		extra_time = true
-		high_goals += et.x if str(back["home"]) == str(high["club_id"]) else et.y
-		low_goals += et.y if str(back["home"]) == str(high["club_id"]) else et.x
+		high_goals += et.x if str(back["home"]) == high_id else et.y
+		low_goals += et.y if str(back["home"]) == high_id else et.x
 		if high_goals != low_goals:
-			winner = str(high["club_id"]) if high_goals > low_goals else str(low["club_id"])
+			winner = high_id if high_goals > low_goals else low_id
 			decided = "extra time"
-		elif points_law:
+		elif points_law or pens_law:
 			decided = "penalties"
-			pens = LeagueShootout.settle(seed + 7717, str(high["club_id"]),
-				str(low["club_id"]))
-			winner = str(high["club_id"]) if pens.x > pens.y else str(low["club_id"])
+			pens = LeagueShootout.settle(seed + 7717, high_id, low_id)
+			winner = high_id if pens.x > pens.y else low_id
 		else:
 			decided = "higher place"
-			winner = str(high["club_id"])
-	return tie_dict(season, label, "playoffs|%s|%s|%s|%s" % [competition_id, label,
-		str(high["club_id"]), str(low["club_id"])], high, low, played, high_goals,
-		low_goals, extra_time, decided, winner, pens)
+			winner = high_id
+	return tie_dict(season, label, key, high, low, played, high_goals, low_goals, extra_time,
+		decided, winner, pens)
+
+
+static func knockout_legs(season: LeagueSeason, competition_id: String, label: String,
+		high: Dictionary, low: Dictionary, legs: int, extra_time: bool,
+		first_home: String = "") -> Dictionary:
+	var high_id := str(high["club_id"])
+	var low_id := str(low["club_id"])
+	var key := "playoffs|%s|%s|%s|%s" % [competition_id, label, high_id, low_id]
+	var seed := seed_for(season, competition_id, label, high_id, low_id)
+	var conditions := conditions(season, key)
+	var played: Array = []
+	var high_goals := 0
+	var low_goals := 0
+	for pair in leg_pairings(high_id, low_id, legs, first_home):
+		var home := str((pair as Array)[0])
+		var away := str((pair as Array)[1])
+		var score := ninety(seed + 1301 + played.size() * 977, home, away, conditions)
+		played.append({"leg": played.size() + 1, "home": home, "away": away,
+			"home_name": club_name(home), "away_name": club_name(away),
+			"home_goals": int(score.x), "away_goals": int(score.y)})
+		if home == high_id:
+			high_goals += int(score.x)
+			low_goals += int(score.y)
+		else:
+			high_goals += int(score.y)
+			low_goals += int(score.x)
+	var decided := "aggregate" if legs > 1 else "ninety"
+	var played_extra := false
+	var pens := Vector2i(-1, -1)
+	if high_goals == low_goals and extra_time:
+		var back: Dictionary = played[played.size() - 1]
+		var et := PoissonModel.extra_time_goals(seed + 4177, str(back["home"]),
+			str(back["away"]), conditions, str(conditions.get("weather", "clear")))
+		back["home_goals"] = int(back["home_goals"]) + et.x
+		back["away_goals"] = int(back["away_goals"]) + et.y
+		back["home_extra"] = et.x
+		back["away_extra"] = et.y
+		back["extra_time"] = true
+		played_extra = true
+		if str(back["home"]) == high_id:
+			high_goals += et.x
+			low_goals += et.y
+		else:
+			high_goals += et.y
+			low_goals += et.x
+		decided = "extra time"
+	if high_goals == low_goals:
+		pens = LeagueShootout.settle(seed + 7717, high_id, low_id)
+		decided = "penalties"
+	var winner := high_id if high_goals > low_goals else low_id
+	if pens.x >= 0:
+		winner = high_id if pens.x > pens.y else low_id
+	return tie_dict(season, label, key, high, low, played, high_goals, low_goals,
+		played_extra, decided, winner, pens)
+
+
+static func leg_pairings(high_id: String, low_id: String, legs: int,
+		first_home: String) -> Array:
+	var first := first_home
+	if first == "":
+		first = high_id if legs == 1 else low_id
+	var second := low_id if first == high_id else high_id
+	var out: Array = []
+	for i in range(legs):
+		out.append([first, second] if i % 2 == 0 else [second, first])
+	return out
 
 
 static func one_leg(season: LeagueSeason, competition_id: String, label: String,
@@ -171,6 +247,26 @@ static func higher(one: Dictionary, two: Dictionary) -> Array:
 	return [high, low]
 
 
+static func seed_at(table: Array, index: int) -> Dictionary:
+	var row: Dictionary = table[maxi(0, mini(index, table.size() - 1))]
+	return {"club_id": str(row["club_id"]), "name": str(row.get("club_name", "")),
+		"position": int(row.get("position", index + 1)), "points": int(row.get("points", 0))}
+
+
+static func seed_by_club_id(table: Array, club_id: String,
+		extra: Dictionary = {}) -> Dictionary:
+	var seed := {"club_id": club_id, "name": club_name(club_id), "position": 99, "points": 0}
+	for row in table:
+		if str((row as Dictionary)["club_id"]) != club_id:
+			continue
+		seed = {"club_id": club_id, "name": str((row as Dictionary)["club_name"]),
+			"position": int((row as Dictionary).get("position", 0)),
+			"points": int((row as Dictionary).get("points", 0))}
+		break
+	seed.merge(extra, true)
+	return seed
+
+
 static func seeds(season: LeagueSeason, competition_id: String, up: int,
 		places: int) -> Array:
 	var out: Array = []
@@ -182,6 +278,10 @@ static func seeds(season: LeagueSeason, competition_id: String, up: int,
 		out.append({"club_id": str(row["club_id"]), "name": str(row["club_name"]),
 			"position": i + 1, "points": int(row["points"])})
 	return out
+
+
+static func seed_row(table: Array, index: int) -> Dictionary:
+	return seed_at(table, index)
 
 
 static func bracket(competition_id: String, format: String, rounds: Array,

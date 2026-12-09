@@ -48,7 +48,7 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var field_ids: Array = slot["field"]
 	var field: Array = []
 	for club_id in field_ids:
-		field.append(_seed(table, str(club_id)))
+		field.append(LeagueTie.seed_by_club_id(table, str(club_id)))
 	if field.size() < FIELD_PLACES:
 		return {}
 	var eufa := str(season.save.meta.get("uefa", "off")) == "on"
@@ -71,9 +71,9 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 			{"name": "FINAL", "ties": [final]},
 		],
 		"winner_club_id": winner,
-		"winner_club": _club_name(winner),
+		"winner_club": LeagueTie.club_name(winner),
 		"runner_up_club_id": str(final["loser_club_id"]),
-		"text": "%s won the European play-off" % _club_name(winner),
+		"text": "%s won the European play-off" % LeagueTie.club_name(winner),
 		"band": true,
 		"skipped": false,
 	}
@@ -108,17 +108,4 @@ static func _winner_seed(seeds: Array, tie: Dictionary) -> Dictionary:
 	for seed in seeds:
 		if str((seed as Dictionary)["club_id"]) == winner:
 			return seed
-	return {"club_id": winner, "name": _club_name(winner), "position": 99, "points": 0}
-
-
-static func _seed(table: Array, club_id: String) -> Dictionary:
-	for row in table:
-		if str((row as Dictionary)["club_id"]) == club_id:
-			return {"club_id": club_id, "name": str((row as Dictionary)["club_name"]),
-				"position": int((row as Dictionary).get("position", 0)),
-				"points": int((row as Dictionary).get("points", 0))}
-	return {"club_id": club_id, "name": _club_name(club_id), "position": 99, "points": 0}
-
-
-static func _club_name(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("name", club_id))
+	return {"club_id": winner, "name": LeagueTie.club_name(winner), "position": 99, "points": 0}
