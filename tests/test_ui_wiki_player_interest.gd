@@ -200,3 +200,21 @@ class _DoorScreen:
 
 	func _init() -> void:
 		player_interest_toggled.connect(func(id: String) -> void: player_id = id)
+
+
+func test_the_search_lane_reserves_the_star_toggle() -> void:
+	var season := _StarSeason.new()
+	var page := {"page": WikiModel.PLAYER, "id": "P-1"}
+	assert_eq(WikiSearch.lane(page, season, false, false),
+		WikiInterest.W + WikiInterest.GAP + 12.0, "the desktop search lane lost the star")
+	assert_eq(WikiSearch.lane(page, season, true, true),
+		68.0 + 12.0 + WikiInterest.COMPACT_W + WikiInterest.GAP,
+		"the phone search lane lost the compact star")
+	assert_eq(WikiSearch.lane(page, null, false, false), 0.0,
+		"a seasonless player page reserved a star lane")
+	assert_eq(WikiSearch.lane({"page": WikiModel.LEAGUE, "id": "PL"}, season, false, false), 0.0,
+		"a league page reserved a star lane")
+
+
+class _StarSeason:
+	var record = {}

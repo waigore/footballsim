@@ -3,10 +3,13 @@ extends RefCounted
 
 
 static func right(screen: WikiScreen) -> float:
-	var top: Dictionary = screen.current()
-	var has := WikiInterest.target(top, screen.season) != ""
-	var compact := HudLayout.is_compact(screen.design_vp())
-	if screen.touch:
+	return lane(screen.current(), screen.season, screen.touch,
+		HudLayout.is_compact(screen.design_vp()))
+
+
+static func lane(top: Dictionary, season, touch: bool, compact: bool) -> float:
+	var has := WikiInterest.target(top, season) != ""
+	if touch:
 		var base := 68.0 + 12.0
 		return base + (WikiInterest.width(compact) + WikiInterest.GAP if has else 0.0)
 	if not has:
