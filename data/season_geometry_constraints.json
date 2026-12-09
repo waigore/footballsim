@@ -24,7 +24,7 @@
     },
     {
       "id": "C-GEOM-03",
-      "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier.",
+      "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. The Portuguese reserve side sent out of the closed LP2 floor is the named exception: it reads RELEGATED and lives in the lower-tier cup pool.",
       "tiers": [
         "A",
         "B",
@@ -95,7 +95,7 @@
     },
     {
       "id": "C-GEOM-10",
-      "text": "A Spanish filial never shares its senior's tier, never holds a promotion or play-off place, never enters La Liga, and is auto-dropped one tier when its senior is relocated into the filial's tier.",
+      "text": "A reserve side never shares its senior's tier and never holds a promotion or play-off place: Spain auto-drops its filial one tier when the senior enters it (and no filial enters La Liga), while Portugal sends the filial out of the closed LP2 floor as RELEGATED with the reason SENIOR ENTERED THE TIER and refills the tier from below so it keeps its declared size.",
       "tiers": [
         "A"
       ],
