@@ -607,23 +607,3 @@ func test_a_corrupt_search_pref_falls_back() -> void:
 	cfg.save(PREFS)
 	assert_true(Prefs.load_search(false, PREFS), "a corrupt desktop pref did not fall back")
 	assert_false(Prefs.load_search(true, PREFS), "a corrupt phone pref did not fall back")
-
-
-func test_search_hold_reads_a_player_hit_with_its_kind() -> void:
-	hub()
-	var s := screen()
-	s.search.focus()
-	type_text("player:arn")
-	assert_gt(s.search.state.rows.size(), 0, "the player prefix listed nothing")
-	s.search.state.mark(0)
-	s.refresh()
-	var point := Vector2.ZERO
-	for item in s.buttons:
-		if str(item["id"]) == "search:row:0":
-			point = (item["rect"] as Rect2).get_center()
-	assert_ne(point, Vector2.ZERO, "the player row painted no pressable centre")
-	var hit := SearchHold.entity_at(s, point)
-	assert_eq(str(hit.get("kind", "")), EntitySearch.PLAYER, "the hold lost the player kind")
-	assert_eq(str(hit.get("id", "")), str(s.search.state.rows[0]["id"]),
-		"the hold read another row")
-	assert_eq(SearchHold.club_at(s, point), "", "a player hit leaked into the club reader")

@@ -644,3 +644,36 @@ class _NameCanvas:
 		InterestNames.run_player(self, names, "P-1", "Marcus", Vector2(10, 12), 12,
 			Color.WHITE, ThemeDB.fallback_font)
 		drew = true
+
+
+func test_search_hold_reads_a_player_hit_with_its_kind() -> void:
+	var screen := LeagueScreen.new()
+	screen.search.state.open = true
+	screen.search.state.rows = [
+		{"type": EntitySearch.PLAYER, "id": "P-1"},
+		{"type": "nope", "id": "X-1"},
+	]
+	var layer := _SearchRows.new()
+	screen.search_layer = layer
+	assert_eq(str(SearchHold.entity_at(screen, Vector2.ZERO).get("kind", "")),
+		EntitySearch.PLAYER, "the hold lost the player kind")
+	assert_eq(str(SearchHold.club_at(screen, Vector2.ZERO)), "",
+		"a player hit leaked into the club reader")
+	layer.index = 1
+	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
+		"a non-entity row raised a hold")
+	layer.index = 9
+	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
+		"a row past the list raised a hold")
+	screen.search.state.open = false
+	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
+		"a closed list raised a hold")
+	screen.free()
+
+
+class _SearchRows:
+	extends SearchOverlay
+	var index := 0
+
+	func row_index_at(_p: Vector2) -> int:
+		return index
