@@ -907,6 +907,33 @@ func test_a_phone_table_scrolls_by_drag_wheel_pan_and_keys() -> void:
 	screen().ui_scale = saved
 	screen().refresh()
 
+func test_a_phone_table_keeps_its_head_and_names_the_rows_below() -> void:
+	_open_scroll_hub()
+	var saved: float = screen().ui_scale
+	_phone_scale()
+	press_id("table")
+	assert_true(screen().body.has_heads, "the scrollable table lost its sticky heads")
+	assert_true(screen().body.more_below(), "the phone table hid MORE BELOW")
+	var head := Rect2()
+	for item in screen().buttons:
+		if str(item["id"]) == "tbl:sort:points":
+			head = item["rect"]
+	assert_false(head == Rect2(), "the phone table laid out no points head")
+	var board: TableBoard = screen().book.table.board
+	var at_rest: Array = board.sticky_rects()
+	screen().body.scroll_to(screen().body.max_scroll())
+	assert_false(screen().body.more_below(), "the cue outlived the last row")
+	var scrolled: Array = board.sticky_rects()
+	for i in range(at_rest.size()):
+		assert_almost_eq((scrolled[i] as Rect2).position.y - screen().body.scroll,
+			(at_rest[i] as Rect2).position.y, 0.5, "a head scrolled away")
+	press(head.get_center())
+	assert_eq(screen().book.table.order.key, "points", "a pinned head press did not sort")
+	screen().ui_scale = saved
+	screen().refresh()
+	_leave_season()
+
+
 func test_a_row_scrolled_into_view_is_the_one_that_opens() -> void:
 	_open_scroll_hub()
 	var saved: float = screen().ui_scale
