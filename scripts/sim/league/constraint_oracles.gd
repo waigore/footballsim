@@ -7,8 +7,8 @@ const CAP := ConstraintBreaches.CAP
 
 const REGISTRY := {
 	"settle": ["lineup", "jobs"],
-	"rollover": ["rollover", "fixtures", "market", "interest", "knockout", "availability",
-		"jobs", "uefa-access", "development"],
+	"rollover": ["rollover", "fixtures", "market", "interest", "player-interest", "knockout",
+		"availability", "jobs", "uefa-access"],
 	"clip_draw": ["match_report"],
 }
 
@@ -47,6 +47,10 @@ static func _scan(domain: String, ctx: Dictionary, commit: String = "") -> Dicti
 		"interest":
 			var script: Script = load("res://scripts/sim/league/interest_constraints.gd")
 			return script.scan("interest", ctx)
+		"player-interest":
+			var player_script: Script = load(
+				"res://scripts/sim/league/player_interest_constraints.gd")
+			return player_script.scan("player_interest", ctx)
 		"knockout":
 			var script: Script = load("res://scripts/sim/league/knockout_constraints.gd")
 			return script.scan("knockout", ctx)
@@ -60,9 +64,6 @@ static func _scan(domain: String, ctx: Dictionary, commit: String = "") -> Dicti
 			return script.after_move()
 		"jobs":
 			var script: Script = load("res://scripts/sim/jobs/jobs_constraints.gd")
-			return script.scan("world", ctx)
-		"development":
-			var script: Script = load("res://scripts/sim/development/development_constraints.gd")
 			return script.scan("world", ctx)
 		"uefa-access":
 			var script: Script = load("res://scripts/sim/league/uefa_access_constraints.gd")

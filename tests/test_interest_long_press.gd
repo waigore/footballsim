@@ -527,3 +527,120 @@ func test_the_team_page_title_is_a_name_and_follows_gold() -> void:
 	await get_tree().process_frame
 	assert_true(bool(screen.body.followed.get("ENG-MUN1", false)), "the followed club was not gold on the page")
 	screen.queue_free()
+
+
+func test_the_player_page_title_is_a_player_name_zone() -> void:
+	_fresh()
+	var screen := _wiki()
+	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
+	screen.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	var title_kind := ""
+	for zone in screen.names.zones:
+		if str(zone.get("id", "")) == player_id:
+			title_kind = str(zone.get("kind", ""))
+	assert_eq(title_kind, InterestNames.PLAYER, "the player title was not a player name zone")
+	screen.queue_free()
+
+
+func test_a_player_menu_carries_the_star_copy() -> void:
+	var menu := InterestMenu.new()
+	menu.show_player("P-1", "Marcus Rashford", "ST · 82", false, Vector2(400, 300))
+	assert_eq(menu.eyebrow(), "PLAYERS OF INTEREST", "the player card lost its eyebrow")
+	assert_eq(menu.door_label(), "STAR PLAYER", "an unstarred player does not offer STAR PLAYER")
+	assert_eq(menu.state_line(), "NOT STARRED · STAR TO PIN IN TRANSFERS",
+		"the unstarred state line drifted")
+	menu.show_player("P-1", "Marcus Rashford", "ST · 82", true, Vector2(400, 300))
+	assert_eq(menu.door_label(), "REMOVE STAR", "a starred player does not offer REMOVE STAR")
+	assert_eq(menu.state_line(), "STARRED · PINNED AT THE TOP OF TRANSFERS",
+		"the starred state line drifted")
+
+
+func test_a_club_menu_still_reads_the_follow_copy() -> void:
+	var menu := InterestMenu.new()
+	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(400, 300))
+	assert_eq(menu.eyebrow(), "TEAMS OF INTEREST", "the club card lost its eyebrow")
+	assert_eq(menu.door_label(), "FOLLOW MUN", "the club door drifted")
+
+
+func test_a_player_zone_reads_back_with_its_kind() -> void:
+	var names := InterestNames.new()
+	names.add_entity(Rect2(10, 10, 60, 14), "P-1", InterestNames.PLAYER)
+	assert_eq(names.at(Vector2(20, 14)), "", "a player zone leaked into the club reader")
+	var found := names.entity_at(Vector2(20, 14))
+	assert_eq(str(found.get("kind", "")), InterestNames.PLAYER, "the zone lost its kind")
+	assert_eq(str(found.get("id", "")), "P-1", "the zone lost its id")
+	var club := InterestNames.new()
+	club.add(Rect2(10, 10, 60, 14), "ENG-MUN1")
+	assert_eq(club.at(Vector2(20, 14)), "ENG-MUN1", "a club zone stopped reading back")
+
+
+func test_the_handle_opens_and_writes_a_player_menu() -> void:
+	var current := _fresh()
+	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
+	var hold := InterestHold.new()
+	hold.season_of = func() -> LeagueSeason: return current
+	assert_true(hold.open(InterestNames.PLAYER, player_id, Vector2(400, 300)),
+		"the player menu was refused")
+	assert_eq(hold.menu.kind, InterestNames.PLAYER, "the menu lost its player kind")
+	assert_eq(hold.menu.eyebrow(), "PLAYERS OF INTEREST", "the player menu lost its eyebrow")
+	hold._toggle(InterestMenu.TOGGLE)
+	assert_true(current.record.player_interest.is_starred(player_id),
+		"the player menu did not star the player")
+	hold.open(InterestNames.PLAYER, player_id, Vector2(400, 300))
+	hold._toggle(InterestMenu.TOGGLE)
+	assert_false(current.record.player_interest.is_starred(player_id),
+		"the player menu did not unstar the player")
+	assert_true(hold.open(InterestNames.CLUB, "ENG-MUN1", Vector2(400, 300)),
+		"the club menu was refused")
+	assert_false(hold.open(InterestNames.PLAYER, "", Vector2(400, 300)),
+		"an empty player id opened a menu")
+	hold.season_of = func() -> LeagueSeason: return null
+	assert_false(hold.open(InterestNames.PLAYER, player_id, Vector2(400, 300)),
+		"a seasonless handle opened a menu")
+
+
+func test_the_handle_urls_and_reads_a_player_target() -> void:
+	var current := _fresh()
+	var hold := InterestHold.new()
+	hold.season_of = func() -> LeagueSeason: return current
+	hold.entity_at = func(_p: Vector2) -> Dictionary:
+		return {"kind": InterestNames.PLAYER, "id": "P-1"}
+	assert_eq(str(hold._target(Vector2.ZERO)["kind"]), InterestNames.PLAYER,
+		"the player zone lost its kind")
+	hold.entity_at = func(_p: Vector2) -> Dictionary: return {}
+	hold.club_at = func(_p: Vector2) -> String: return "ENG-MUN1"
+	assert_eq(str(hold._target(Vector2.ZERO)["id"]), "ENG-MUN1", "the club zone lost its id")
+	hold.club_at = Callable()
+	assert_true(hold._target(Vector2.ZERO).is_empty(), "a bare handle invented a target")
+	hold.season_of = func() -> LeagueSeason: return null
+	assert_true(hold._target(Vector2.ZERO).is_empty(), "a seasonless handle invented a target")
+	assert_eq(str(InterestHold._split("player:P-1")["kind"]), InterestNames.PLAYER,
+		"a player address lost its kind")
+	assert_eq(str(InterestHold._split("ENG-MUN1")["kind"]), InterestNames.CLUB,
+		"a club address lost its kind")
+
+
+func test_a_player_name_run_registers_a_player_zone() -> void:
+	var canvas := _NameCanvas.new()
+	canvas.size = Vector2(200, 50)
+	add_child(canvas)
+	canvas.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(canvas.drew, "the player name never drew")
+	var found := canvas.names.entity_at(Vector2(15, 8))
+	assert_eq(str(found.get("kind", "")), InterestNames.PLAYER, "the run lost its kind")
+	assert_eq(str(found.get("id", "")), "P-1", "the run lost its id")
+	canvas.queue_free()
+
+
+class _NameCanvas:
+	extends Control
+	var names := InterestNames.new()
+	var drew := false
+
+	func _draw() -> void:
+		InterestNames.run_player(self, names, "P-1", "Marcus", Vector2(10, 12), 12,
+			Color.WHITE, ThemeDB.fallback_font)
+		drew = true

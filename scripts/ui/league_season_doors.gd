@@ -228,3 +228,13 @@ static func set_interest(screen, club_id: String, follow: bool) -> bool:
 	if follow:
 		screen.state.interest_query = ""
 	return true
+
+
+static func set_player_interest(screen: Object, player_id: String, star: bool) -> bool:
+	if screen.season == null or player_id == "":
+		return false
+	if not screen.season.set_player_interest(player_id, star):
+		return false
+	if star:
+		screen.state.player_interest_query = ""
+	return true

@@ -30,6 +30,12 @@ const MODES := {
 		"chrome": "draw_chrome", "layer_fn": "", "reading": "stats", "primary": false},
 	LeagueScreen.MODE_INTEREST: {"sheet": "interest", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "", "reading": "interest", "primary": false},
+	LeagueScreen.MODE_PLAYER_INTEREST: {"sheet": "player_interest", "layout": "layout",
+		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
+		"primary": false},
+	LeagueScreen.MODE_PLAYER_BRIEF: {"sheet": "player_brief", "layout": "layout",
+		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
+		"primary": false},
 	LeagueScreen.MODE_EUROPE: {"sheet": "europe", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "europe_layer", "reading": "europe",
 		"primary": false},
@@ -176,6 +182,10 @@ static func build(screen) -> Dictionary:
 		return LeagueStatsView.build(screen, state)
 	if mode == LeagueScreen.MODE_INTEREST:
 		return LeagueInterestView.build(screen, state, season)
+	if mode == LeagueScreen.MODE_PLAYER_INTEREST:
+		return LeaguePlayerInterestView.build(screen, state, season)
+	if mode == LeagueScreen.MODE_PLAYER_BRIEF:
+		return LeaguePlayerBriefView.build(screen, season)
 	if mode == LeagueScreen.MODE_TABLE:
 		return LeagueTableViewBuilder.build(screen, state, rules)
 	if mode == LeagueScreen.MODE_CALENDAR:

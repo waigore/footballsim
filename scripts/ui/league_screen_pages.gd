@@ -104,6 +104,10 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_stats
 		"interest":
 			return screen.sheet_interest
+		"player_interest":
+			return screen.sheet_player_interest
+		"player_brief":
+			return screen.sheet_player_brief
 		"europe":
 			return screen.sheet_europe
 		"conmebol":

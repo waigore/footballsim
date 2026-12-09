@@ -62,4 +62,4 @@ python tools/ux_vlm/pr_gate.py --base origin/main --pr-body @body.md
 python tools/ux_vlm/check_screens.py --mode live --shots-dir shots/ux_vlm
 ```
 
-PR image cap = catalogue size (≤24). Tier-2 live catalogue ≤15 min.
+PR image cap = catalogue size (≤25). Tier-2 live catalogue ≤15 min.

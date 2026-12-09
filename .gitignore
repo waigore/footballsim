@@ -15,6 +15,9 @@ keystore/
 .gd-tools/
 *.gd.bak
 
+# Local sqlite scratch at the repo root (save/seed probes); data/pl_seed.sqlite stays tracked
+/*.sqlite
+
 # OS / editors
 .DS_Store
 Thumbs.db
