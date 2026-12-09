@@ -142,6 +142,8 @@ func sheet(pose: Array) -> RefCounted:
 
 
 func refresh() -> void:
+	var surface := "league:%s" % str(screen.mode)
+	QueryMeter.begin(surface)
 	var vp: Vector2 = screen.design_vp()
 	var view: Dictionary = LeagueView.build(screen)
 
@@ -149,6 +151,7 @@ func refresh() -> void:
 		screen.delete.clear()
 	var pose: Array = LeagueView.pose(screen.mode)
 	if screen.body == null or pose.is_empty():
+		QueryMeter.end(surface)
 		return
 	var owned: RefCounted = sheet(pose)
 	screen.rows_hints = owned.hints
@@ -207,6 +210,7 @@ func refresh() -> void:
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
 	paint(vp, view)
+	QueryMeter.end(surface)
 
 
 static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:
