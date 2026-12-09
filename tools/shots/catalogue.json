@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Every former tools/shots driver theme. run.gd --theme <id> or --list.",
+  "comment": "Every tools/shots theme (former drivers plus later surfaces). run.gd --theme <id> or --list.",
   "themes": [
     {
       "id": "advance_stop_shots",
@@ -397,6 +397,12 @@
       "group": "sweep",
       "out_dir": "res://shots",
       "headless": true
+    },
+    {
+      "id": "player_interest_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
     },
     {
       "id": "player_log_shots",

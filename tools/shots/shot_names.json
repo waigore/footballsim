@@ -1,5 +1,5 @@
 {
- "comment": "Former SHOT name set per theme, captured from git before the family cut. test_shots_catalogue.gd proves every theme still resolves and emits these.",
+ "comment": "Former SHOT name set per theme, captured from git before the family cut, plus later themes; test_shots_catalogue.gd proves every theme still resolves and emits these.",
  "themes": {
   "advance_stop_shots": [
    "advance_1217_calendar_ready",
@@ -387,6 +387,12 @@
   ],
   "own_goal_shots": [],
   "own_goal_sweep": [],
+  "player_interest_shots": [
+   "ui1380_player_interest_brief",
+   "ui1380_player_interest_desk",
+   "ui1380_player_interest_focus",
+   "ui1380_player_interest_phone"
+  ],
   "player_log_shots": [
    "player_log"
   ],

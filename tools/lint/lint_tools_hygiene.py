@@ -37,6 +37,8 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^probe_.+\.gd$"), "named probe"),
     (re.compile(r"^test_.+\.gd$"), "proto-test (use tests/)"),
     (re.compile(r"^(tmp|scratch|debug)_.+\.gd$"), "scratch script"),
+    (re.compile(r"^.+_shots\.gd$"), "per-theme shot driver (use the catalogue)"),
+    (re.compile(r"^.+_sweep\.gd$"), "per-theme sweep driver (use the catalogue)"),
 ]
 
 
@@ -103,6 +105,12 @@ def self_test() -> int:
     kept = "python tools/lint/lint_arch.py"
     if any(needle in kept for needle in present):
         problems.append("self-test: a kept path was listed as forbidden")
+    if banned_reason("player_interest_shots.gd") is None:
+        problems.append("self-test: a per-theme shot driver was not banned")
+    if banned_reason("aggression_sweep.gd") is None:
+        problems.append("self-test: a per-theme sweep driver was not banned")
+    if banned_reason("league.gd") is not None:
+        problems.append("self-test: a scenario module was banned")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
