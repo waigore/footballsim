@@ -91,7 +91,11 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 			"club_id": str(rows[i]["club_id"])})
 	for row in rows:
 		var dropped := str(row.get("club_id", ""))
-		if PortugalBTeams.reason(season.save, dropped) == "":
+		var drop_reason := PortugalBTeams.reason(season.save, dropped)
+		if drop_reason == "":
+			drop_reason = ReserveBTeams.reason(season.save, dropped, BelgiumBTeams.META,
+				BelgiumBTeams.DROP_REASON)
+		if drop_reason == "":
 			continue
 		var present := false
 		for entry in relegated:
@@ -100,7 +104,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 				break
 		if not present:
 			relegated.append({"position": int(row.get("position", 0)),
-				"club": str(row.get("club_name", "")), "club_id": dropped})
+				"club": str(row.get("club_name", "")), "club_id": dropped,
+				"reason": drop_reason})
 	relegated.sort_custom(func(a, b): return int(a["position"]) < int(b["position"]))
 	var comp := PLRepository.shared().competition(competition_id)
 	var out := {
@@ -126,5 +131,9 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		var reason := PortugalBTeams.reason(season.save, str(row.get("club_id", "")))
 		if reason != "":
 			row["reason"] = reason
+		var bel_reason := ReserveBTeams.reason(season.save, str(row.get("club_id", "")),
+			BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
+		if bel_reason != "":
+			row["reason"] = bel_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out

@@ -24,6 +24,8 @@ static func bracket_for(format: String) -> String:
 		return "french_ligue2"
 	if format == PortugalPlayoff.FORMAT:
 		return "portugal"
+	if format == BelgiumPlayoff.FORMAT:
+		return "belgium"
 	return ""
 
 
@@ -42,6 +44,8 @@ static func build_for(bracket: String, season: LeagueSeason, competition_id: Str
 			return FrenchLigue2Ladder.build(season, competition_id, rules)
 		"portugal":
 			return PortugalPlayoff.build(season, competition_id, rules)
+		"belgium":
+			return BelgiumPlayoff.build(season, competition_id, rules)
 	return build(season, competition_id)
 
 

@@ -48,6 +48,10 @@ func button_at(p: Vector2) -> String:
 	if screen.search_owns(p):
 		var found: String = screen.search_layer.button_at(p)
 		return found if found != "" else "search:outside"
+	if screen.search.door_shown() and screen.search_layer != null:
+		var door: String = screen.search_layer.button_at(p)
+		if door != "":
+			return door
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
