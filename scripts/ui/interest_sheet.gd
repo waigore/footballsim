@@ -15,6 +15,8 @@ var hints := DateHints.new()
 
 var strip := InterestBoard.new()
 
+var names := InterestNames.new()
+
 var live := false
 
 

@@ -17,6 +17,12 @@ var buttons: Array = []
 
 var screen: PreMatchView = null
 
+var names := InterestNames.new()
+
+var interest := InterestHold.new()
+
+var menu_layer: InterestLayer = null
+
 var _last_vp := Vector2(-1, -1)
 var _dirty := true
 
@@ -25,13 +31,32 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen = PreMatchView.new(self)
 	add_child(screen)
+	interest.entity_at = func(p: Vector2) -> Dictionary:
+		return names.entity_at(p)
+	interest.season_of = func(): return LeagueSeason.active
+	interest.on_changed = func(): _dirty = true
+	menu_layer = InterestLayer.new()
+	menu_layer.hold = interest
+	menu_layer.screen = self
+	add_child(menu_layer)
 
 
 func setup(v: Dictionary) -> void:
 	view = v
 	held = false
 	auto_left = float(v.get("auto_seconds", 10.0))
+	names.clear()
 	_dirty = true
+
+
+func starred() -> Dictionary:
+	var out := {}
+	var season = LeagueSeason.active
+	if season == null or season.record == null:
+		return out
+	for player_id in season.record.player_interest.list():
+		out[str(player_id)] = true
+	return out
 
 
 func is_open() -> bool:
@@ -48,8 +73,10 @@ func design_vp() -> Vector2:
 func _process(delta: float) -> void:
 	if not is_open():
 		return
+	if interest.tick(delta):
+		queue_redraw()
 	_sync()
-	if held or auto_left <= 0.0:
+	if held or interest.is_open() or auto_left <= 0.0:
 		return
 	var before := int(ceil(auto_left))
 	auto_left = maxf(0.0, auto_left - delta)

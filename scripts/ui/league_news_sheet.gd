@@ -22,9 +22,11 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	var starred: Dictionary = (view.get("page", {}) as Dictionary).get("starred", {})
 	for item in feed:
 		var row: Dictionary = item
-		lane.row(items, {"id": LeagueMarketView.news_door(row), "kind": "market_row",
-			"row": row, "right": str(row.get("kind", "")).to_upper(),
+		var box := lane.row(items, {"id": LeagueMarketView.news_door(row),
+			"kind": "market_row", "row": row,
+			"right": str(row.get("kind", "")).to_upper(),
 			"pinned": starred.has(str(row.get("player_id", "")))})
+		name_lead(box, str(row.get("player_name", "")), str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("page", {}), "tpage:feed",
 		bool(view.get("touch", false)))
 

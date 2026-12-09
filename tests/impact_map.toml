@@ -2,6 +2,140 @@
 # Convention: path globs → domain; domains expand to suites. `full = true`
 # runs every suite. Unmapped in-scope paths fail strict selection.
 
+# Presentation-only player-name surfaces (#1380). These edits add hold zones and
+# gold ink to already-registered listing surfaces; the UI suites prove them,
+# while the sim, season and country rules those files would otherwise inherit
+# stay off the tier-1 wall.
+[domains.player_name_holds]
+suites = [
+  "test_player_name_holds.gd",
+  "test_ui_pre_match.gd",
+  "test_pre_match.gd",
+  "test_impact_map.gd",
+]
+
+[domains.stats_name]
+suites = [
+  "test_ui_stats_board.gd",
+  "test_player_name_holds.gd",
+]
+
+[[rules]]
+match = "scripts/ui/stats_board.gd*"
+domain = "stats_name"
+
+[[rules]]
+match = "scripts/ui/pre_match.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/pre_match_pitch.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/pre_match_side.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/pre_match_view.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_podium_body.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_podium_section.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_podium_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_podium_view.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_report_view.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_stats_view.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_stats_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_book.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/interest_names.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/interest_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_player_interest_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_screen_boot.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/wiki_interest.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/wiki_header.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/wiki_search.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/wiki_chrome_view.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_board_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_deal_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/league_war_sheet.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/search_hold.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/result_event_line.gd*"
+domain = "player_name_holds"
+
+[[rules]]
+match = "scripts/ui/report_board.gd*"
+domain = "player_name_holds"
+
 [domains.commentary]
 suites = [
   "test_commentary.gd",

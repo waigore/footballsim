@@ -49,6 +49,19 @@ static func width(font: Font, s: String, size: int) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(size)).x
 
 
+static func lead(rect: Rect2, font: Font, text: String, size: int,
+		inset: float = 0.0) -> Rect2:
+	var room: float = maxf(rect.size.x - inset, 0.0)
+	return Rect2(rect.position.x + inset, rect.position.y,
+		clampf(width(font, text, size), 0.0, room), rect.size.y)
+
+
+static func trail(rect: Rect2, font: Font, text: String, size: int,
+		inset: float = 0.0) -> Rect2:
+	var w: float = width(font, text, size)
+	return Rect2(rect.end.x - inset - w, rect.position.y, maxf(w, 0.0), rect.size.y)
+
+
 static func run(c: CanvasItem, names: InterestNames, club_id: String, s: String,
 		at: Vector2, size: int, ink: Color, font: Font) -> float:
 	UiChrome.text(c, at, s, size, ink, font)
