@@ -836,6 +836,7 @@ suites = [
   "test_development_constraints.gd",
   "test_academy_promotion.gd",
   "test_wiki_development.gd",
+  "test_academy_ui.gd",
   "test_youth_intake.gd",
 ]
 
