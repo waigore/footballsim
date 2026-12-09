@@ -837,7 +837,6 @@ suites = [
   "test_academy_promotion.gd",
   "test_wiki_development.gd",
   "test_youth_intake.gd",
-  "test_season_rollover.gd",
 ]
 
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.

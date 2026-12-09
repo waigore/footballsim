@@ -19,7 +19,6 @@ const TABLES := [
 const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS player_development_history_month_idx "
 	+ "ON player_development_history (month_key);",
+	"CREATE INDEX IF NOT EXISTS player_club_roster_idx "
+	+ "ON player (club_id, roster);",
 ]
-
-const ROSTER_INDEX := ("CREATE INDEX IF NOT EXISTS player_club_roster_idx "
-	+ "ON player (club_id, roster);")
