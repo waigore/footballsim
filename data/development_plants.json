@@ -2,13 +2,23 @@
   "version": 1,
   "plants": [
     {
+      "name": "non_idempotent_tick",
+      "expected": ["C-DEV-01"],
+      "scope": "tick",
+      "sql": [
+        "DELETE FROM save_meta WHERE key = 'dev_last_month';"
+      ],
+      "alloy": {"broken": "non_idempotent_tick"}
+    },
+    {
       "name": "sub_above_ceiling",
       "expected": ["C-DEV-02"],
       "scope": "tick",
       "sql": [
         "UPDATE player SET subs = json_set(subs, '$.acceleration', 99) WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);",
         "UPDATE player_development SET sub_ceiling = json_set(sub_ceiling, '$.acceleration', 40) WHERE player_id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
-      ]
+      ],
+      "alloy": {"broken": "sub_over_ceiling"}
     },
     {
       "name": "sub_below_floor",
@@ -32,7 +42,8 @@
       "scope": "world",
       "sql": [
         "UPDATE player_development SET peak_age = 40.0 WHERE player_id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
-      ]
+      ],
+      "alloy": {"broken": "two_families"}
     },
     {
       "name": "grade_out_of_band",
@@ -48,7 +59,8 @@
       "scope": "world",
       "sql": [
         "UPDATE player SET squad = 'starters' WHERE id = (SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1);"
-      ]
+      ],
+      "alloy": {"broken": "academy_in_xi"}
     },
     {
       "name": "academy_holds_registration",
@@ -64,7 +76,8 @@
       "scope": "promote",
       "sql": [
         "UPDATE player SET roster = 'senior' WHERE id = (SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1);"
-      ]
+      ],
+      "alloy": {"broken": "double_promotion"}
     },
     {
       "name": "intake_without_development",
@@ -72,7 +85,8 @@
       "scope": "world",
       "sql": [
         "DELETE FROM player_development WHERE player_id = (SELECT id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
-      ]
+      ],
+      "alloy": {"broken": "intake_wrong_home"}
     },
     {
       "name": "control_noop",
