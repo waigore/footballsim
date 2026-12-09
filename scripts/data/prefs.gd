@@ -152,6 +152,34 @@ static func save_attrs(mode: String, path: String = PATH) -> bool:
 	return cfg.save(path) == OK
 
 
+const KEY_DEV_VIEW := "development_view"
+const DEFAULT_DEV_VIEW := "OVERVIEW"
+
+static var _dev_view_cache := ""
+
+static func normalize_dev_view(mode: String) -> String:
+	return "FAMILY" if mode == "FAMILY" else DEFAULT_DEV_VIEW
+
+static func load_dev_view(path: String = PATH) -> String:
+	if path == PATH and _dev_view_cache != "":
+		return _dev_view_cache
+	var raw = _read(path).get_value(SECTION_UI, KEY_DEV_VIEW, DEFAULT_DEV_VIEW)
+	if typeof(raw) != TYPE_STRING:
+		return DEFAULT_DEV_VIEW
+	var mode := normalize_dev_view(str(raw))
+	if path == PATH:
+		_dev_view_cache = mode
+	return mode
+
+static func save_dev_view(mode: String, path: String = PATH) -> bool:
+	var cfg := _read(path)
+	var value := normalize_dev_view(mode)
+	cfg.set_value(SECTION_UI, KEY_DEV_VIEW, value)
+	if path == PATH:
+		_dev_view_cache = value
+	return cfg.save(path) == OK
+
+
 const KEY_PLAYER_STATS := "player_stats_open"
 
 static var _stats_cache := -1
