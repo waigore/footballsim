@@ -180,6 +180,10 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: 
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:
 		screen.names.add(InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
 			str(screen.current().get("id", "")))
+	elif str(screen.current().get("page", "")) == WikiModel.PLAYER:
+		screen.names.add_player(
+			InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
+			str(screen.current().get("id", "")))
 	_subtitle(screen, view, x + lead + 12.0, title_y + float(m["sub_gap"]))
 
 
