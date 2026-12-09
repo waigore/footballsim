@@ -7,6 +7,10 @@ static func paint(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) ->
 	var right := ""
 	var style := {"body": true}
 	var icon: Texture2D = item.get("flag", null) as Texture2D
+	if bool(item.get("pinned", false)):
+		style["edge"] = UiTheme.color(&"gold")
+		style["edge_width"] = 2
+		style["left_ink"] = UiTheme.color(&"gold")
 	match kind:
 		"window":
 			var window: Dictionary = item.get("window", {})
@@ -91,6 +95,10 @@ static func paint(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) ->
 			right = str(step.get("reason", step.get("detail", "")))
 			style = {"body": false, "left_size": 10, "left_bold": false,
 				"left_ink": UiTheme.color(&"soft")}
+	if bool(item.get("pinned", false)):
+		style["edge"] = UiTheme.color(&"gold")
+		style["edge_width"] = 2
+		style["left_ink"] = UiTheme.color(&"gold")
 	if icon != null:
 		style["icon"] = icon
 	row.show_row(rect, left, right, style)

@@ -3,6 +3,31 @@ extends RefCounted
 
 
 const TOP_BIDS := 3
+const NEWS_HUB_PAGE := 8
+const LOAN_PAGE := 12
+const FREE_PAGE := 8
+const MOVER_PAGE := 6
+const WAR_PAGE := 8
+const WIDE := 500
+
+
+static func starred(screen: Object) -> Dictionary:
+	if screen == null or screen.season == null or screen.season.record == null:
+		return {}
+	return MarketPin.starred_set(screen.season.record.player_interest.list())
+
+
+static func band(screen: Object, key: String, rows: Array, page_size: int,
+		id_key: String = "player_id") -> Dictionary:
+	var marks := starred(screen)
+	var pinned: Array = MarketPin.partition(rows, marks, id_key)
+	var page_map: Dictionary = screen.state.market_pages
+	var index := int(page_map.get(key, 0))
+	var out := MarketPin.page(pinned, index, page_size)
+	out["key"] = key
+	out["starred"] = marks
+	out["page_size"] = page_size
+	return out
 
 static func date(screen: Object) -> String:
 	if screen == null or screen.season == null or screen.season.save == null:
@@ -37,17 +62,26 @@ static func hub(screen: Object) -> Dictionary:
 	for window in windows:
 		if bool((window as Dictionary).get("open", false)):
 			open_one = true
+	var news := band(screen, "news", MarketNews.feed(index, WIDE), NEWS_HUB_PAGE)
+	var loans := band(screen, "loans", all_loans(), LOAN_PAGE)
+	var agents := band(screen, "free", free_agents(WIDE), FREE_PAGE, "id")
+	var movers_page := band(screen, "movers", movers(index, WIDE), MOVER_PAGE, "player_id")
+	var war_page := band(screen, "wars", wars(index, WIDE), WAR_PAGE)
+	var recent_page := band(screen, "recent_wars", recent_wars(index, day, 7), WAR_PAGE)
 	return {
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
-		"news": MarketNews.feed(index, 8), "news_count": MarketNews.count(index),
-		"free_agents": free_agents(8), "movers": movers(index, 6),
-		"wars": wars(index, 8), "recent_wars": recent_wars(index, day, 7),
-		"loans": on_loan(12), "touch": bool(screen.touch), "deal": "",
+		"news": news["rows"], "news_page": news,
+		"free_agents": agents["rows"], "free_page": agents,
+		"movers": movers_page["rows"], "movers_page": movers_page,
+		"wars": war_page["rows"], "wars_page": war_page,
+		"recent_wars": recent_page["rows"], "recent_page": recent_page,
+		"loans": loans["rows"], "loans_page": loans,
+		"touch": bool(screen.touch), "deal": "",
 		"menu": str(screen.state.market_menu), "loan_pick": str(screen.state.loan_pick),
 	}
 
 
-static func on_loan(limit: int) -> Array:
+static func all_loans() -> Array:
 	if not MarketLoans.available():
 		return []
 	var out: Array = []
@@ -63,8 +97,6 @@ static func on_loan(limit: int) -> Array:
 		item["exercise_deal"] = str(row.get("deal_id", "")) if str(
 			row.get("status", "")) == MarketLoanRecords.CONVERTED else ""
 		out.append(item)
-		if out.size() >= maxi(limit, 1):
-			break
 	return out
 
 
@@ -160,7 +192,8 @@ static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
 
 static func news(screen: Object) -> Dictionary:
 	var index := season_index(screen)
-	return {"date": date(screen), "feed": MarketNews.feed(index, 100),
+	var page := band(screen, "feed", MarketNews.feed(index, WIDE), 25)
+	return {"date": date(screen), "feed": page["rows"], "page": page,
 		"count": MarketNews.count(index), "touch": bool(screen.touch)}
 
 
