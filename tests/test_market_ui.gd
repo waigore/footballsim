@@ -233,7 +233,7 @@ func test_the_hub_surfaces_windows_news_free_agents_and_movers() -> void:
 	var season := _open()
 	var fake := _fake(season)
 	var view := LeagueMarketView.hub(fake)
-	assert_eq((view.get("windows", []) as Array).size(), 8, "the hub lost an association band")
+	assert_eq((view.get("windows", []) as Array).size(), 9, "the hub lost an association band")
 	assert_false((view.get("news", []) as Array).is_empty(), "the hub carried no news")
 	assert_false((view.get("free_agents", []) as Array).is_empty(), "the hub carried no free agents")
 	assert_false((view.get("movers", []) as Array).is_empty(), "the hub carried no top movers")
@@ -1046,3 +1046,49 @@ func test_the_peeled_board_rows_and_chrome_cover_every_kind() -> void:
 	assert_eq((row.get_node("Left") as Label).text, "plain", "a plain market row lost its left")
 	row.queue_free()
 	board.queue_free()
+
+
+func test_a_pinned_row_paints_the_gold_edge() -> void:
+	var row := SheetRow.new()
+	add_child(row)
+	var rect := Rect2(0, 0, 300, 28)
+	MarketBoardRows.paint(row, rect, "window", {"pinned": true,
+		"window": {"name": "SUMMER", "open": true, "closes_on": "2026-08-31"}})
+	var box := row.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(box.border_width_left, 2, "a pinned window lost its gold edge")
+	assert_eq(box.border_color, UiTheme.color(&"gold"), "a pinned window painted another edge")
+	MarketBoardRows.paint(row, rect, "step", {"pinned": true,
+		"row": {"date": "2026-08-20", "kind": "offer", "reason": "sent"}})
+	assert_eq((row.get_node("Left") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"gold"), "a pinned step lost its gold ink")
+	row.queue_free()
+
+
+func test_the_market_pager_band_offers_prev_next_and_the_page_label() -> void:
+	var items: Array = []
+	var lane := SheetLane.new(Vector2(900, 600), 10.0, 26.0, 4.0)
+	LeagueMarketPager.band(items, lane, {"pages": 3, "page": 1, "key": "news"},
+		"tpage:news", false)
+	var ids: Array = []
+	var labels: Array = []
+	for item in items:
+		ids.append(str((item as Dictionary).get("id", "")))
+		labels.append(str((item as Dictionary).get("label", "")))
+	assert_true(ids.has("tpage:news:prev"), "a middle page lost PREV")
+	assert_true(ids.has("tpage:news:next"), "a middle page lost NEXT")
+	assert_true(labels.has("NEWS · PAGE 2 / 3"), "the pager lost its page label")
+
+
+func test_the_page_door_turns_and_rejects_a_bad_tail() -> void:
+	var fake := _fake(_open())
+	fake.state.market_pages = {"news": 1}
+	assert_true(LeagueMarketDoors.press(fake, "tpage:news:next"), "NEXT was refused")
+	assert_eq(int(fake.state.market_pages.get("news", 0)), 2, "NEXT did not move the page")
+	assert_true(LeagueMarketDoors.press(fake, "tpage:news:prev"), "PREV was refused")
+	assert_eq(int(fake.state.market_pages.get("news", 0)), 1, "PREV did not move the page")
+	assert_false(LeagueMarketDoors.turn_page(fake, "news"), "a bad tail turned the page")
+
+
+func test_the_season_index_guards_a_missing_screen() -> void:
+	assert_eq(LeagueMarketView.season_index(null), 0, "a null screen had a season index")
+	assert_eq(LeagueMarketView.date(null), "", "a null screen had a date")

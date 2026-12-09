@@ -337,12 +337,35 @@ func test_a_phone_hides_the_field_behind_a_door_and_opens_it_on_tap() -> void:
 		if str(item["id"]) == "search:door":
 			found = true
 	assert_true(found, "the phone door is not pressable")
-	SearchPress.press(s.search, "search:door")
+	assert_eq(s.button_at(door.get_center()), "search:door",
+		"a tap on the magnifier reaches no door")
+	s.click("search:door")
 	assert_true(s.search.field_shown(), "the door did not open the field")
 	var field: Rect2 = s.search.field_rect()
 	assert_gte(field.size.y, 44.0, "the phone field is shorter than a finger")
 	s.touch = false
 	s.search.collapse()
+
+
+func test_a_phone_magnifier_is_reachable_on_every_season_sheet() -> void:
+	hub()
+	var s := screen()
+	s.touch = true
+	s.search.load_prefs()
+	for mode in [LeagueScreen.MODE_HUB, LeagueScreen.MODE_TABLE, LeagueScreen.MODE_STATS]:
+		s.mode = mode
+		s.search.collapse()
+		s.refresh()
+		var door: Rect2 = SearchBand.door_rect(s.design_vp())
+		assert_false(door == Rect2(), "the %s sheet lost its magnifier" % mode)
+		assert_eq(s.button_at(door.get_center()), "search:door",
+			"the magnifier is dead on the %s sheet" % mode)
+		s.click("search:door")
+		assert_true(s.search.field_shown(), "the %s magnifier did not open the field" % mode)
+	s.touch = false
+	s.search.collapse()
+	s.mode = LeagueScreen.MODE_HUB
+	s.refresh()
 
 
 func test_the_collapse_preference_is_stored_and_read_back() -> void:

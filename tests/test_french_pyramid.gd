@@ -237,8 +237,8 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
 func test_a_single_playoff_tie_goes_straight_to_penalties() -> void:
 	var current := _fresh()
 	var table: Array = current.record.standings.table("FL2")
-	var high := FrenchLigue2Ladder._seed(table, 3)
-	var low := FrenchLigue2Ladder._seed(table, 4)
+	var high := LeagueTie.seed_at(table, 3)
+	var low := LeagueTie.seed_at(table, 4)
 	var tie := FrenchLigue2Ladder._single(current, "PLAY-OFF 1", high, low)
 	assert_eq((tie["legs"] as Array).size(), 1, "the play-off is not a single leg")
 	var decided := str(tie["decided_by"])
@@ -253,8 +253,8 @@ func test_the_barrage_reads_both_legs_and_can_reach_extra_time() -> void:
 	var current := _fresh()
 	var top_table: Array = current.record.standings.table("FL")
 	var second_table: Array = current.record.standings.table("FL2")
-	var top := FrenchLigue2Ladder._seed(top_table, top_table.size() - 3)
-	var second := FrenchLigue2Ladder._seed(second_table, 3)
+	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
+	var second := LeagueTie.seed_at(second_table, 3)
 	var tie := FrenchLigue2Ladder._barrage(current, second, top)
 	assert_eq((tie["legs"] as Array).size(), 2, "the barrage is not two legs")
 	assert_eq(str((tie["legs"] as Array)[0]["home"]), str(second["club_id"]),
@@ -271,10 +271,10 @@ func test_a_missing_side_falls_back_to_the_last_seed() -> void:
 		{"club_id": "A", "name": "A", "position": 1, "points": 3},
 		{"club_id": "B", "name": "B", "position": 2, "points": 1},
 	]
-	var fallback := FrenchLigue2Ladder._side(seeds,
+	var fallback := LeagueTie.side_of(seeds,
 		{"winner_club_id": "ZZ"})
 	assert_eq(str(fallback["club_id"]), "B", "the fallback did not take the last seed")
-	var found := FrenchLigue2Ladder._side(seeds, {"winner_club_id": "A"})
+	var found := LeagueTie.side_of(seeds, {"winner_club_id": "A"})
 	assert_eq(str(found["club_id"]), "A", "the side did not find the winner")
 
 

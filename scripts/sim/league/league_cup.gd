@@ -11,12 +11,14 @@ const COUNTRY_LEAGUES := {
 	"France": ["FL", "FL2"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
+	"Portugal": ["LP1", "LP2"],
+	"Belgium": ["JP", "CPL"],
 }
 
 const LEAGUE_TIER := {
 	"PL": 1, "CH": 2, "L1": 3, "L2": 4, "NL": 5, "LL": 1, "LL2": 2, "BL": 1, "BL2": 2,
 	"SA": 1, "SB": 2, "ER": 1, "ED": 2, "FL": 1, "FL2": 2, "BSA": 1, "BSB": 2, "APD": 1,
-	"APN": 2,
+	"APN": 2, "LP1": 1, "LP2": 2, "JP": 1, "CPL": 2,
 }
 
 

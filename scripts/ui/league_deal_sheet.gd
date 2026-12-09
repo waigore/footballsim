@@ -13,8 +13,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, "That deal is no longer in the book.")
 		return
 	var pid := str(view.get("player_id", ""))
-	lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
+	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
 		"label": str(ViewCopy.player(view))}, 24.0)
+	name_lead(title, ViewCopy.player(view), pid, 16)
 	lane.note(items, "%s · %s · %s" % [
 		_shown_state(str(view.get("state", "")), view), _reason(view),
 		str(view.get("date", ""))], 20.0, 6.0)
@@ -31,6 +32,8 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		if flags.get(key) != null:
 			term["flag"] = flags[key]
 		var box := lane.row(items, term, row_h, 2.0)
+		if key == "PLAYER":
+			name_trail(box, str(row[1]), pid, 11)
 		var door := str(doors.get(key, ""))
 		if door.ends_with(":"):
 			door = ""

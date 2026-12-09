@@ -321,6 +321,21 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+- id: league-player-interest
+  title: Players of interest
+  kind: browse
+  scripts:
+  - scripts/ui/league_player_interest_sheet.gd
+  - scripts/ui/interest_sheet.gd
+  - scripts/ui/interest_board.gd
+  - scripts/ui/interest_rows.gd
+  - scripts/ui/league_player_interest_view.gd
+  - scripts/ui/league_players.gd
+  - scripts/ui/league_player_brief.gd
+  - scripts/ui/league_player_brief_view.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
 - id: league-europe
   title: Europe
   kind: browse
@@ -333,6 +348,7 @@ screens:
   - scripts/ui/league_europe_actions.gd
   - scripts/ui/league_europe_body.gd
   - scripts/ui/europe_stage_board.gd
+  - scripts/ui/sticky_band.gd
   - scripts/ui/europe_draw_board.gd
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/europe_stage_table_view.gd
@@ -353,6 +369,8 @@ screens:
   - scripts/ui/league_conmebol_view.gd
   - scripts/ui/league_conmebol_actions.gd
   - scripts/ui/league_europe_body.gd
+  - scripts/ui/europe_stage_board.gd
+  - scripts/ui/sticky_band.gd
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
@@ -384,6 +402,7 @@ screens:
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_view.gd
   - scripts/ui/league_market_doors.gd
+  - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
   - scripts/ui/market_board_rows.gd
@@ -419,6 +438,7 @@ screens:
   scripts:
   - scripts/ui/league_news_sheet.gd
   - scripts/ui/league_board_sheet.gd
+  - scripts/ui/league_market_pager.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
@@ -473,10 +493,12 @@ screens:
   - scripts/ui/wiki_team_finance.gd
   - scripts/ui/wiki_team_fixtures.gd
   - scripts/ui/wiki_team_roster.gd
+  - scripts/ui/wiki_team_academy.gd
   - scripts/ui/wiki_team_wars.gd
   - scripts/ui/wiki_history.gd
   - scripts/ui/wiki_player.gd
   - scripts/ui/wiki_player_contract.gd
+  - scripts/ui/wiki_player_development.gd
   - scripts/ui/wiki_player_deals.gd
   - scripts/ui/wiki_manager.gd
   - scripts/ui/wiki_absence.gd
@@ -490,6 +512,7 @@ screens:
   - scripts/ui/wiki_body_layout.gd
   - scripts/ui/wiki_chrome_view.gd
   - scripts/ui/wiki_ffp_clear.gd
+  - scripts/ui/wiki_promote.gd
   - scripts/ui/wiki_header.gd
   - scripts/ui/wiki_nav.gd
   - scripts/ui/wiki_node_pool.gd

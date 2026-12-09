@@ -10,6 +10,8 @@ var sheet = null
 var side := 0
 var data: Dictionary = {}
 
+var out_zones: Array = []
+
 var _accent: ColorRect = null
 var _abbr: Label = null
 var _name: Label = null
@@ -147,6 +149,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_pitch.size = pitch_rect.size
 	var shaped: Dictionary = team.duplicate()
 	shaped["formation"] = str(data.get(key + "_formation", team.get("formation", "")))
+	_pitch.followed = sheet.starred() if sheet != null and sheet.has_method("starred") else {}
 	_pitch.set_side(shaped, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
 	_settle_out(key, out_rect, rows)
 	_settle_quote(key, quote_rect)
@@ -162,6 +165,7 @@ func player_zones() -> Array:
 
 
 func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
+	out_zones.clear()
 	var stand_in := str(data.get(key + "_stand_in", ""))
 	_gk_note.visible = stand_in != ""
 	if _gk_note.visible:
@@ -202,6 +206,10 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		var competition := str(entry.get("competition", ""))
 		right.text = ("%s · %s" % [competition, label]) if competition != "" else label
 		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
+		var absent := str(entry.get("player_id", entry.get("id", "")))
+		if absent != "":
+			out_zones.append({"player_id": absent,
+				"rect": Rect2(out_rect.position.x, y, maxf(out_rect.size.x - 6.0, 0.0), ROW)})
 		LeafText.place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
 		LeafText.place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
 	_more.visible = true

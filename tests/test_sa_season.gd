@@ -235,6 +235,16 @@ func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
 	assert_false(LeagueStandings.wins_before_gd("LL"), "La Liga took the Brazilian order")
 
 
+func test_the_table_sql_reads_the_same_rank_keys() -> void:
+	_close_all()
+	assert_eq(LeagueStandings._order("BSA"),
+		"t.points DESC, t.won DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
+		"the wins-first table order drifted from the rank keys")
+	assert_eq(LeagueStandings._order("PL"),
+		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
+		"the plain table order drifted from the rank keys")
+
+
 func test_argentina_tables_read_from_the_played_fixtures() -> void:
 	var season := _fresh("arg_tables", ARG_SNAP)
 	var apertura := ArgentinaTables.table(season, "APD", "apertura")

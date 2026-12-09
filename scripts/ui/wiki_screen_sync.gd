@@ -15,6 +15,16 @@ func wire_interest() -> void:
 		if own != "":
 			return own
 		return screen.body.club_at(p) if screen.body != null else ""
+	screen.interest.entity_at = func(p: Vector2) -> Dictionary:
+		var found: Dictionary = screen.names.entity_at(p)
+		if not found.is_empty():
+			return found
+		if screen.body != null and screen.body.has_method("entity_at"):
+			var body_found: Variant = screen.body.call("entity_at", p)
+			if body_found is Dictionary and not (body_found as Dictionary).is_empty():
+				return body_found
+		var own: String = screen.names.at(p)
+		return {"kind": InterestNames.CLUB, "id": own} if own != "" else {}
 	screen.interest.season_of = func(): return screen.current_season()
 	screen.interest.on_changed = func():
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
@@ -59,6 +69,15 @@ func set_attr_view(mode: String) -> bool:
 	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
 		return false
 	Prefs.save_attrs(mode)
+	refresh()
+	return true
+
+
+func set_dev_view(mode: String) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.PLAYER:
+		return false
+	Prefs.save_dev_view(mode)
 	refresh()
 	return true
 

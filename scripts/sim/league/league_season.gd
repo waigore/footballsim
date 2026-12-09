@@ -9,7 +9,8 @@ static var active: LeagueSeason = null
 
 
 const COMPETITION_ORDER: Array = ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4",
-	"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "BSA", "BSB", "APD", "APN"]
+	"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
+	"BSA", "BSB", "APD", "APN"]
 
 var save: LeagueSave = null
 var record: LeagueRecord = null
@@ -85,6 +86,14 @@ func set_interest(club_id: String, follow: bool) -> bool:
 	if record == null or not record.interest.has_club(club_id):
 		return false
 	if not record.interest.set_interest(club_id, follow):
+		return false
+	state_changed.emit()
+	return true
+
+func set_player_interest(player_id: String, star: bool) -> bool:
+	if record == null or not record.player_interest.has_player(player_id):
+		return false
+	if not record.player_interest.set_starred(player_id, star):
 		return false
 	state_changed.emit()
 	return true

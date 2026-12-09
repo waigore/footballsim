@@ -32,6 +32,9 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 			rows.append({"player_id": id, "club_id": str(side[1]),
 				"competition_id": competition_id, "line": lines[id]})
 	record.report.add_player_lines(rows)
+	var goals := [MatchEvents.scored(events, home), MatchEvents.scored(events, away)]
+	PlayerForm.record_auto(fixture_id, date, record.save.season_index(), competition_id,
+		home, away, home_xi, away_xi, events, int(goals[0]), int(goals[1]))
 	SeasonCondition.apply_auto(home_xi)
 	SeasonCondition.apply_auto(away_xi)
 	AvailabilityApply.apply_fixture(matchday, date,
@@ -39,7 +42,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 
 
 static func watch(record: LeagueRecord, engine, events: Array, seed: int,
-		date: String, matchday: int, competition_id: String = "") -> void:
+		date: String, matchday: int, competition_id: String = "",
+		fixture_id: String = "") -> void:
 	var rows: Array = []
 	var cards := {}
 	for p in engine.appeared:
@@ -60,6 +64,9 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 		if bool(p.injured):
 			row["events"].append({"kind": "injury", "player_id": str(p.key), "club_id": club})
 	record.report.add_player_lines(rows)
+	if fixture_id != "":
+		PlayerForm.record_watch(fixture_id, date, record.save.season_index(), competition_id,
+			engine)
 	var sides: Array = []
 	for club in cards:
 		sides.append({"club_id": club, "rows": cards[club]["rows"],

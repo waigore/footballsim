@@ -27,7 +27,7 @@ python tools/constraints/check.py --domain jobs --oracle scripts/sim/jobs/jobs_c
 `ConstraintOracles` runs the oracle on `settle` and `rollover`. The seeded
 corpus is `data/jobs_plants.json`; it holds a must-miss control. Tier C is a
 model-ahead gap: the registry lists the ids, but no Alloy model is declared yet.
-It is unfiled and ranks 6 on [`deferred.md`](deferred.md).
+It is unfiled and ranks 2 on [`deferred.md`](deferred.md).
 
 ## Rollover
 

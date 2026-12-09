@@ -26,6 +26,7 @@ func _init() -> void:
 	calendar.hints = hints
 	calendar.names = names
 	podium.hints = hints
+	podium.names = names
 
 
 func table_layout(vp: Vector2, view: Dictionary) -> Array:

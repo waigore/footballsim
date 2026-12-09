@@ -49,7 +49,8 @@ static func tier_median(competition_id: String) -> int:
 		return int(_medians[key])
 	var rows := PLDatabase.rows(
 		"SELECT p.ovr FROM player p JOIN club c ON c.id = p.club_id "
-		+ "WHERE c.competition_id = ? ORDER BY p.ovr;", [competition_id])
+		+ "WHERE c.competition_id = ?" + PlayerRoster.senior() + " ORDER BY p.ovr;",
+		[competition_id])
 	var value := 0
 	if not rows.is_empty():
 		value = int(rows[int(rows.size() / 2)].get("ovr", 0))
@@ -87,7 +88,9 @@ static func profile(club_id: String) -> Dictionary:
 	for group in GROUPS.keys():
 		depth[group] = 0
 		best[group] = 0
-	for row in PLDatabase.rows("SELECT pos, ovr FROM player WHERE club_id = ?;", [club_id]):
+	for row in PLDatabase.rows(
+			"SELECT pos, ovr FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";",
+			[club_id]):
 		var group := group_of(str(row.get("pos", "")))
 		depth[group] = int(depth[group]) + 1
 		best[group] = maxi(int(best[group]), int(row.get("ovr", 0)))
@@ -167,7 +170,8 @@ static func seller_mult(depth: int, required_count: int, rank: int) -> float:
 static func rank_of(club_id: String, group: String, ovr: int) -> int:
 	var ranks := 1
 	for row in PLDatabase.rows(
-			"SELECT ovr, pos FROM player WHERE club_id = ? AND id <> '';", [club_id]):
+			"SELECT ovr, pos FROM player WHERE club_id = ? AND id <> ''"
+			+ PlayerRoster.senior() + ";", [club_id]):
 		if group_of(str(row.get("pos", ""))) != group:
 			continue
 		if int(row.get("ovr", 0)) > ovr:
@@ -177,7 +181,9 @@ static func rank_of(club_id: String, group: String, ovr: int) -> int:
 
 static func group_depth(club_id: String, group: String) -> int:
 	var count := 0
-	for row in PLDatabase.rows("SELECT pos FROM player WHERE club_id = ?;", [club_id]):
+	for row in PLDatabase.rows(
+			"SELECT pos FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";",
+			[club_id]):
 		if group_of(str(row.get("pos", ""))) == group:
 			count += 1
 	return count

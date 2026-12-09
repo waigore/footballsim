@@ -8,6 +8,7 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 	var days: Array = _days(season, filters)
 	return {"name": state.get("name", ""), "complete": bool(state.get("complete", false)),
 		"reports": days, "interests": state.get("interests", []),
+		"player_interests": state.get("player_interests", []),
 		"played": int(state.get("played", 0)),
 		"competitions": state.get("competitions", []), "filters": filters,
 		"leaders": _leaders(season, filters), "touch": bool(screen.touch)}

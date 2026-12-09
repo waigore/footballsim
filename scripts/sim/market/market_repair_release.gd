@@ -50,7 +50,8 @@ static func release_legal(club_id: String, player_id: String, competition_id: St
 			and not MarketRepairFloors.shed_safe(club_id, competition_id, row):
 		return false
 	var left := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND id <> ?;",
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND id <> ?"
+		+ PlayerRoster.senior() + ";",
 		[club_id, player_id]).get("n", 0))
 	if left < PLAYABLE:
 		return false

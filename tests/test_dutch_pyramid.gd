@@ -260,6 +260,28 @@ func test_the_european_playoff_band_still_paints_with_uefa_off() -> void:
 	current.close()
 
 
+func test_the_european_playoff_band_skips_when_the_rank_grants_no_slot() -> void:
+	var current := _fresh()
+	current.save.put_meta("uefa", "on")
+	var effective := current.save.season_index() + 1
+	PLDatabase.execute(
+		"DELETE FROM uefa_access_binding WHERE effective_season = ?;", [effective])
+	PLDatabase.execute(
+		"INSERT INTO uefa_access_binding (effective_season, competition_id, association, "
+		+ "round_id, slots, source, slot_kind) VALUES (?, 'UECL', 'NED', 'Q2MP', 1, "
+		+ "'base:place', 'place');", [effective])
+	assert_false(DutchEuropeanPlayoff.granted(current),
+		"the band was granted with only a place slot")
+	var rules := current.save.rules_for("ER")
+	var bracket := DutchEuropeanPlayoff.build(current, "ER", rules, "")
+	assert_true(bool(bracket.get("skipped", false)), "the off-rank band still played")
+	assert_eq(str(bracket.get("reason", "")), "NO CONTINENTAL SLOT AT THIS RANK",
+		"the off-rank skip is not named")
+	PLDatabase.execute(
+		"DELETE FROM uefa_access_binding WHERE effective_season = ?;", [effective])
+	current.close()
+
+
 func test_the_period_table_and_honours_read_the_archive() -> void:
 	var current := _fresh()
 	var table := DutchPeriods.table("ED", 1, 9)
@@ -428,7 +450,7 @@ func test_the_nacompetitie_readings_refuse_and_order() -> void:
 	var fallback := DutchNacompetitie._side([ed_seed],
 		{"winner_club_id": "NED-MISSING", "winner_tier": "ED"})
 	assert_eq(str(fallback["club_id"]), "NED-MISSING", "the missing seed lost its winner")
-	var missing := DutchNacompetitie._seed([], "NED-NONE", "ED")
+	var missing := LeagueTie.seed_by_club_id([], "NED-NONE", {"tier": "ED"})
 	assert_eq(str(missing["club_id"]), "NED-NONE", "the missing seed lost its id")
 	current.close()
 

@@ -951,3 +951,32 @@ func test_both_sides_short_reads_as_a_void() -> void:
 		for id in kept[club]:
 			PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [str(club), str(id)])
 	PLRepository.shared().invalidate()
+
+
+func test_the_briefing_publishes_player_name_zones_and_holds_a_star() -> void:
+	var previous = LeagueSeason.active
+	LeagueSeason.active = season
+	var screen := PreMatchScreen.new()
+	add_child(screen)
+	var fx := _fixture()
+	screen.setup(PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]), fx, season))
+	screen.visible = true
+	screen.size = Vector2(1280.0, 720.0)
+	screen.layout(Vector2(1280.0, 720.0))
+	assert_gt(screen.names.zones.size(), 8, "the briefing published too few player names")
+	var zone: Dictionary = screen.names.zones[0]
+	var at: Vector2 = (zone["rect"] as Rect2).get_center()
+	assert_eq(str(screen.names.entity_at(at).get("id", "")), str(zone["id"]),
+		"the briefing name zone did not read back")
+	screen.interest.press_at(at)
+	screen._process(0.5)
+	assert_true(screen.interest.is_open(), "a held briefing name opened no card")
+	assert_eq(screen.interest.menu.kind, InterestNames.PLAYER, "the briefing card is not a player")
+	var player_id := str(zone["id"])
+	screen.interest.click(InterestMenu.TOGGLE)
+	assert_true(season.record.player_interest.is_starred(player_id),
+		"the briefing card did not star the player")
+	season.set_player_interest(player_id, false)
+	screen.interest.close()
+	screen.free()
+	LeagueSeason.active = previous

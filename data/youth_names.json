@@ -27,6 +27,10 @@
     "first": ["João", "Diogo", "Tomás", "Rui", "Pedro", "Afonso", "Gonçalo", "Miguel", "Rafael", "Duarte", "Vasco", "Guilherme", "Tiago", "Martim", "André"],
     "last": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Almeida"]
   },
+  "Belgium": {
+    "first": ["Lucas", "Noah", "Arthur", "Louis", "Milan", "Jules", "Victor", "Thibault", "Wout", "Arne", "Senne", "Matteo", "Brent", "Jelle", "Robbe"],
+    "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "De Clercq", "Martens", "Segers", "Cools", "Hermans"]
+  },
   "Brazil": {
     "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan"],
     "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo"]

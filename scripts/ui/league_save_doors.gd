@@ -13,6 +13,12 @@ static func press(screen: Object, id: String) -> bool:
 	if id == "season:new":
 		start_season(screen)
 		return true
+	if id == "pbrief:continue":
+		close_brief(screen, false)
+		return true
+	if id == "pbrief:open":
+		close_brief(screen, true)
+		return true
 	return false
 
 
@@ -26,8 +32,24 @@ static func start_season(screen: Object) -> void:
 	screen.nav.clear()
 	screen.state.report = {}
 	screen.state.roundup = []
-	screen.mode = screen.MODE_HUB
 	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	if LeaguePlayerBrief.has_updates(screen.season):
+		screen.mode = screen.MODE_PLAYER_BRIEF
+		screen.refresh()
+		return
+	screen.mode = screen.MODE_HUB
+	screen.refresh()
+
+
+static func close_brief(screen: Object, to_interest: bool) -> void:
+	if screen.season != null and screen.season.record != null:
+		screen.season.record.player_interest.clear_updates()
+	if to_interest:
+		screen.state.player_interest_query = ""
+		screen.state.player_interest_page = 0
+		screen.mode = screen.MODE_PLAYER_INTEREST
+	else:
+		screen.mode = screen.MODE_HUB
 	screen.refresh()
 
 

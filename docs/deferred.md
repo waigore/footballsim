@@ -7,7 +7,7 @@
 | Match lifecycle, restarts; added time; benches; injuries; bans | DR-20261126-12; 20261122-03..30-05 |
 | Live tactics; IFAB subs; keeper hands; Law 12 | DR-20261122-02..05, 25-11; 20261201-06, 20261206-04 |
 | Poisson / Dixon–Coles | DR-20261122-04..28-21 |
-| Pyramids: ENG, GER, ITA, NED, ESP, FRA; filial law | DR-20261123-01..28-33, 20261206-03..05 |
+| Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR, BEL; filial law | DR-20261123-01..28-33, 20261206-03..05, 20261208-06; #1363; #1383 |
 | Treaty nationality; French barrage; season saves; relegation | #1258, #1261; DR-20261124-01..28-30 |
 | Chrome; whistle; roundup; encyclopedia; ids, UUIDs, FC cards | DR-20261124-07..28-05; 20261125-04..30-10, 28-16..20 |
 | Cups; pools; draw; neutral venues; cup-tied | DR-20261128-15..17, 28-36; 29-10; 30-07; 20261201-04 |
@@ -18,36 +18,34 @@
 | CONMEBOL cups; UEFA coefficients, qualifying, pots | DR-20261203-09, 20261204-01 |
 | Global search; one movement model; day-by-day clock | DR-20261204-02; 20261205-01; 20261206-01 |
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
-| Player growth curve + monthly tick + schema | #1357/#1388; PR #1388, #1395 |
+| Player development: curves, academies, promotion, grades, formal A+B+C; wiki + DR | #1357–#1362, #1451; DR-20261208-07 |
+| Players of Interest: shortlist, form, panel, hub pin, wiki/DR, formal | #1377–#1382; DR-20261209-01; `league_player_interest_*`, `player_form.gd` |
 
 ## Gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Portugal: LP1/LP2, TDP/TDL/SCO, UEFA rank 7 | Container #1363 |
-| 2 | Belgium: JP/CPL, CC/BSC, UEFA live access | Container #1383 |
-| 3 | Development academies UI, roster, growth curve, wiki, formal | Container #1356; engine live (#1388); UI/wiki/formal #1358..1362 open |
-| 4 | Players of Interest: player shortlist, form, pinned hub | Container #1377 |
-| 5 | Native match hot loop | DR-20261123-02 |
-| 6 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
-| 7 | Cup page per-tie `WATCH` | `FOLLOWED` on ties |
-| 8 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
+| 1 | Native match hot loop | DR-20261123-02; DR-20261125-11 |
+| 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
+| 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
-Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152) until tier
-promotion. Cup gap is per-tie `WATCH`. France keeps house tiebreak and yellow
-table. DR-20261128-25 still reads "nothing develops" but its rule is superseded
-by the live curve (#1388).
+Footnotes: `C-MOVE-05..10` stay registry-deferred after the hills evaluator
+landed (#1149/#1152), pending tier promotion. Cup gap is per-tie `WATCH`.
+France, Portugal and Belgium keep house tiebreak and yellow table.
+DR-20261128-25 is superseded by DR-20261208-07; development Tiers A+B+C, the
+academy stack and the wiki/DR are live.
 
 ## Next pick
 
-**Portugal (#1363)**.
+**Native match hot loop (DR-20261125-11).**
 
 ## Out of scope
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
-- Licensed data: eight nations ship; Portugal (#1363) ninth, Belgium (#1383)
-  tenth. Club World Cup: Out.
+- Licensed data: ten nations ship; the Portuguese third tier and Belgian
+  national division are cup stubs only. Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.

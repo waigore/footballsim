@@ -6,6 +6,8 @@ static func press(screen: Object, id: String) -> bool:
 	if id == "transfer:news":
 		LeagueDoors.go(screen, screen.MODE_NEWS)
 		return true
+	if id.begins_with("tpage:"):
+		return turn_page(screen, id.substr(6))
 	if id == MarketMenu.TOGGLE:
 		toggle(screen)
 		return true
@@ -35,6 +37,24 @@ static func press(screen: Object, id: String) -> bool:
 		god(screen, id.substr(4))
 		return true
 	return false
+
+
+static func turn_page(screen: Object, tail: String) -> bool:
+	var parts := tail.split(":")
+	if parts.size() < 2:
+		return false
+	var key := str(parts[0])
+	var step := str(parts[1])
+	var pages: Dictionary = screen.state.market_pages
+	var index := int(pages.get(key, 0))
+	if step == "prev":
+		index = maxi(index - 1, 0)
+	elif step == "next":
+		index += 1
+	pages[key] = index
+	screen.state.market_pages = pages
+	screen.refresh()
+	return true
 
 
 static func surface(screen: Object) -> String:

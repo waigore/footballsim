@@ -32,8 +32,9 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 		return {}
 	var seeds: Array = []
 	for club_id in six:
-		seeds.append(_seed(ed_table, str(club_id), "ED"))
-	var er16 := _seed(er_table, str((er_table[15] as Dictionary)["club_id"]), "ER")
+		seeds.append(LeagueTie.seed_by_club_id(ed_table, str(club_id), {"tier": "ED"}))
+	var er16 := LeagueTie.seed_by_club_id(er_table,
+		str((er_table[15] as Dictionary)["club_id"]), {"tier": "ER"})
 	var a := _cross_tie(season, "R1-A", seeds[0], seeds[5])
 	var b := _cross_tie(season, "R1-B", seeds[1], seeds[4])
 	var c := _cross_tie(season, "R1-C", seeds[2], seeds[3])
@@ -55,14 +56,15 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 			{"name": "FINAL", "ties": [f]},
 		],
 		"winner_club_id": winner,
-		"winner_club": _club_name(winner),
+		"winner_club": LeagueTie.club_name(winner),
 		"er_club_id": er_club,
 		"promoted_club_id": promoted,
-		"promoted_club": _club_name(promoted),
+		"promoted_club": LeagueTie.club_name(promoted),
 		"relegated_club_id": relegated,
-		"relegated_club": _club_name(relegated),
+		"relegated_club": LeagueTie.club_name(relegated),
 		"runner_up_club_id": str(f["loser_club_id"]),
-		"text": "%s beat %s in the final" % [_club_name(winner), _club_name(str(f["loser_club_id"]))],
+		"text": "%s beat %s in the final" % [LeagueTie.club_name(winner),
+			LeagueTie.club_name(str(f["loser_club_id"]))],
 		"skipped": false,
 	}
 
@@ -91,19 +93,5 @@ static func _side(seeds: Array, tie: Dictionary) -> Dictionary:
 	for seed in seeds:
 		if str((seed as Dictionary)["club_id"]) == winner:
 			return seed
-	return {"club_id": winner, "name": _club_name(winner), "position": 99, "points": 0,
-		"tier": tier}
-
-
-static func _seed(table: Array, club_id: String, tier: String) -> Dictionary:
-	for row in table:
-		if str((row as Dictionary)["club_id"]) == club_id:
-			return {"club_id": club_id, "name": str((row as Dictionary)["club_name"]),
-				"position": int((row as Dictionary).get("position", 0)),
-				"points": int((row as Dictionary).get("points", 0)), "tier": tier}
-	return {"club_id": club_id, "name": _club_name(club_id), "position": 99, "points": 0,
-		"tier": tier}
-
-
-static func _club_name(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("name", club_id))
+	return {"club_id": winner, "name": LeagueTie.club_name(winner), "position": 99,
+		"points": 0, "tier": tier}

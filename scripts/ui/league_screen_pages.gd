@@ -104,6 +104,10 @@ func sheet(pose: Array) -> RefCounted:
 			return screen.sheet_stats
 		"interest":
 			return screen.sheet_interest
+		"player_interest":
+			return screen.sheet_player_interest
+		"player_brief":
+			return screen.sheet_player_brief
 		"europe":
 			return screen.sheet_europe
 		"conmebol":
@@ -162,7 +166,7 @@ func refresh() -> void:
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
-	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
+	screen.body.cue = LeagueView.scroll_cue(screen.mode)
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var layer := _layer(owned, pose)

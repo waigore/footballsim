@@ -9,6 +9,8 @@ const TIERS := {
 	"Italy": ["SA", "SB"],
 	"Netherlands": ["ER", "ED"],
 	"France": ["FL", "FL2"],
+	"Portugal": ["LP1", "LP2"],
+	"Belgium": ["JP", "CPL"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 }

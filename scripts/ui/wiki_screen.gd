@@ -7,6 +7,9 @@ signal closed()
 
 signal interest_toggled(club_id: String)
 
+
+signal player_interest_toggled(player_id: String)
+
 var ui_scale := 1.0
 var touch := false
 var mouse := Vector2(-1000, -1000)
@@ -61,6 +64,7 @@ var f_body: FontFile
 var chrome: WikiChromeView = null
 
 var ffp_clear: WikiFfpClear = null
+var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
 
 func _ready() -> void:
@@ -106,6 +110,11 @@ func _ready() -> void:
 	add_child(confirm)
 	ffp_clear = WikiFfpClear.new()
 	ffp_clear.bind(confirm, self)
+	var promote_sheet := ConfirmSheet.new()
+	promote_sheet.name = "PromoteConfirm"
+	add_child(promote_sheet)
+	promote = WikiPromote.new()
+	promote.bind(promote_sheet, self)
 
 
 func bind_season(target: LeagueSeason) -> void:
@@ -185,5 +194,7 @@ func _process(d: float) -> void:
 		sync.tick(d)
 	if ffp_clear != null and ffp_clear.is_open():
 		ffp_clear.sync()
+	if promote != null and promote.is_open():
+		promote.sync()
 	if chrome != null and is_open():
 		WikiHeader.paint(self)

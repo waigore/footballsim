@@ -14,10 +14,23 @@ static func ensure(save: LeagueSave) -> Dictionary:
 		return {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}
 	if not PLDatabase.table_exists("club_academy"):
 		return {"ok": false, "reason": "no_tables", "clubs": 0, "players": 0}
+	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
 	var seed := int(str(save.meta.get("seed", "0")))
 	var clubs := _seed_academy(save, seed)
 	var players := _seed_players(save, seed)
 	return {"ok": true, "clubs": clubs, "players": players}
+
+
+static func ensure_new(save: LeagueSave) -> Dictionary:
+	if save == null or not save.ensure_open():
+		return {"ok": false, "reason": "no_save", "players": 0}
+	if not PLDatabase.table_exists("player_development"):
+		return {"ok": false, "reason": "no_tables", "players": 0}
+	if not PLDatabase.row(
+			"SELECT p.id FROM player p LEFT JOIN player_development d ON d.player_id = p.id "
+			+ "WHERE d.player_id IS NULL LIMIT 1;").is_empty():
+		return {"ok": true, "players": _seed_players(save, int(str(save.meta.get("seed", "0"))))}
+	return {"ok": true, "players": 0}
 
 
 static func grades_for(club_id: String, reputation: int, seed: int) -> Dictionary:
@@ -129,6 +142,10 @@ static func _seed_players(save: LeagueSave, seed: int) -> int:
 		var peak := DevelopmentSeed.peak_age(str(row.get("id", "")), role, seed)
 		var potential := int(DevelopmentSeed.potential(ovr, peak, float(age), seed,
 			str(row.get("id", ""))))
+		if str(row.get("roster", "senior")) == "academy":
+			var grades := grades(str(row.get("club_id", "")))
+			potential = DevelopmentSeed.youth_potential(ovr, int(grades["facilities"]),
+				int(grades["coaching"]), seed, str(row.get("id", "")))
 		write_player(save, str(row.get("id", "")), role, age, str(row.get("date_of_birth", "")),
 			ovr, subs, potential, month_key, anchor)
 		written += 1

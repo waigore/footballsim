@@ -9,7 +9,20 @@ func _init(host: Control) -> void:
 	screen = host
 
 
+func _flow_open() -> bool:
+	if _promote_open():
+		return true
+	return screen.ffp_clear != null and screen.ffp_clear.is_open()
+
+
+func _promote_open() -> bool:
+	var flow = screen.get("promote")
+	return flow != null and flow.is_open()
+
+
 func button_at(p: Vector2) -> String:
+	if _promote_open():
+		return screen.promote.hit(p)
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
 		return screen.ffp_clear.hit(p)
 	if layer() != null and layer().owns(p):
@@ -43,7 +56,7 @@ func search_open() -> bool:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if _flow_open():
 		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	if not is_zero_approx(dx) and absf(dx) >= absf(delta) and screen.strip.overflows() \
@@ -66,7 +79,7 @@ func scroll_to(at: float) -> void:
 
 
 func click(id: String) -> void:
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if _flow_open():
 		WikiDoors.press(screen, id)
 		return
 	var own := field()
@@ -78,7 +91,7 @@ func click(id: String) -> void:
 
 
 func tap(p: Vector2) -> bool:
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if _flow_open():
 		return false
 	if screen.body == null:
 		return false
@@ -94,6 +107,13 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int) -> bool:
+	if _promote_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.promote.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.promote.cancel(screen)
+		return true
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
@@ -127,7 +147,7 @@ func key(code: int) -> bool:
 
 
 func shortcut(event: InputEventKey) -> bool:
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if _flow_open():
 		return false
 	var own := field()
 	if own == null or not own.available():
@@ -149,7 +169,7 @@ static func modifiers(event: InputEventKey) -> int:
 
 
 func text_key(code: int, unicode: int) -> bool:
-	if screen.ffp_clear != null and screen.ffp_clear.is_open():
+	if _flow_open():
 		return false
 	var own := field()
 	if own == null or not own.focused or not own.field_shown():

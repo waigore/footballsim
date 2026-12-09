@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "non_idempotent_tick",
+      "expected": ["C-DEV-01"],
+      "scope": "tick",
+      "sql": [
+        "DELETE FROM save_meta WHERE key = 'dev_last_month';"
+      ],
+      "alloy": {"broken": "non_idempotent_tick"}
+    },
+    {
+      "name": "sub_above_ceiling",
+      "expected": ["C-DEV-02"],
+      "scope": "tick",
+      "sql": [
+        "UPDATE player SET subs = json_set(subs, '$.acceleration', 99) WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);",
+        "UPDATE player_development SET sub_ceiling = json_set(sub_ceiling, '$.acceleration', 40) WHERE player_id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
+      ],
+      "alloy": {"broken": "sub_over_ceiling"}
+    },
+    {
+      "name": "sub_below_floor",
+      "expected": ["C-DEV-02"],
+      "scope": "tick",
+      "sql": [
+        "UPDATE player SET subs = json_set(subs, '$.acceleration', 0) WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "card_disagrees",
+      "expected": ["C-DEV-03"],
+      "scope": "tick",
+      "sql": [
+        "UPDATE player SET ovr = CASE WHEN ovr >= 99 THEN 98 ELSE ovr + 1 END WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "peak_out_of_band",
+      "expected": ["C-DEV-04"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player_development SET peak_age = 40.0 WHERE player_id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
+      ],
+      "alloy": {"broken": "two_families"}
+    },
+    {
+      "name": "grade_out_of_band",
+      "expected": ["C-DEV-04"],
+      "scope": "world",
+      "sql": [
+        "UPDATE club_academy SET facilities = 9 WHERE club_id = (SELECT club_id FROM club_academy ORDER BY club_id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "academy_in_senior_squad",
+      "expected": ["C-DEV-05"],
+      "scope": "world",
+      "sql": [
+        "UPDATE player SET squad = 'starters' WHERE id = (SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1);"
+      ],
+      "alloy": {"broken": "academy_in_xi"}
+    },
+    {
+      "name": "academy_holds_registration",
+      "expected": ["C-DEV-05"],
+      "scope": "world",
+      "sql": [
+        "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, state, reason, deal_id, season_index, u21_exempt) SELECT p.id, 'PL', p.club_id, 'youth', 'registered', '', '', 0, 0 FROM player p WHERE p.roster = 'academy' ORDER BY p.id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "promotion_without_registration",
+      "expected": ["C-DEV-06"],
+      "scope": "promote",
+      "sql": [
+        "UPDATE player SET roster = 'senior' WHERE id = (SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1);"
+      ],
+      "alloy": {"broken": "double_promotion"}
+    },
+    {
+      "name": "intake_without_development",
+      "expected": ["C-DEV-07"],
+      "scope": "world",
+      "sql": [
+        "DELETE FROM player_development WHERE player_id = (SELECT id FROM player WHERE roster = 'academy' AND id LIKE 'Y%-%' ORDER BY id LIMIT 1);"
+      ],
+      "alloy": {"broken": "intake_wrong_home"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-DEV-01"],
+      "scope": "tick",
+      "miss": true,
+      "sql": [
+        "UPDATE player SET extras = extras WHERE id = (SELECT player_id FROM player_development ORDER BY player_id LIMIT 1);"
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@ const MODES := {
 		"chrome": "draw_hub_chrome", "layer_fn": "", "reading": "hub", "primary": true},
 	LeagueScreen.MODE_WIZARD: {"sheet": "start", "layout": "wizard_layout", "layer": "",
 		"chrome": "draw_wizard_chrome", "layer_fn": "start_layer", "reading": "",
-		"primary": true},
+		"primary": true, "cue": true},
 	LeagueScreen.MODE_LOAD: {"sheet": "load", "layout": "load_layout", "layer": "",
 		"chrome": "draw_load_chrome", "layer_fn": "start_layer", "reading": "",
 		"primary": false},
@@ -30,9 +30,15 @@ const MODES := {
 		"chrome": "draw_chrome", "layer_fn": "", "reading": "stats", "primary": false},
 	LeagueScreen.MODE_INTEREST: {"sheet": "interest", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "", "reading": "interest", "primary": false},
+	LeagueScreen.MODE_PLAYER_INTEREST: {"sheet": "player_interest", "layout": "layout",
+		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
+		"primary": false},
+	LeagueScreen.MODE_PLAYER_BRIEF: {"sheet": "player_brief", "layout": "layout",
+		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
+		"primary": false},
 	LeagueScreen.MODE_EUROPE: {"sheet": "europe", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "europe_layer", "reading": "europe",
-		"primary": false},
+		"primary": false, "cue": true},
 	LeagueScreen.MODE_EUROPE_STAGE: {"sheet": "europe_stage", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "stage_layer", "reading": "europe",
 		"primary": false},
@@ -114,6 +120,10 @@ static func header_primary(mode: String) -> bool:
 	return bool(_row(mode).get("primary", false))
 
 
+static func scroll_cue(mode: String) -> bool:
+	return bool(_row(mode).get("cue", false))
+
+
 static func panel_reading(mode: String) -> String:
 	return str(_row(mode).get("reading", ""))
 
@@ -176,6 +186,10 @@ static func build(screen) -> Dictionary:
 		return LeagueStatsView.build(screen, state)
 	if mode == LeagueScreen.MODE_INTEREST:
 		return LeagueInterestView.build(screen, state, season)
+	if mode == LeagueScreen.MODE_PLAYER_INTEREST:
+		return LeaguePlayerInterestView.build(screen, state, season)
+	if mode == LeagueScreen.MODE_PLAYER_BRIEF:
+		return LeaguePlayerBriefView.build(screen, season)
 	if mode == LeagueScreen.MODE_TABLE:
 		return LeagueTableViewBuilder.build(screen, state, rules)
 	if mode == LeagueScreen.MODE_CALENDAR:
