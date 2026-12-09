@@ -200,144 +200,123 @@ func _club_out(row: Dictionary, competition: Dictionary, table: Dictionary,
 func clubs_by_ids(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
+	var unique := _unique_ids(ids)
+	if unique.is_empty():
+		return out
 	var competition_heads := {}
 	for row in PLDatabase.rows("SELECT id, name, short_name FROM competition;"):
 		competition_heads[str(row["id"])] = row
-	for chunk in _chunks(ids):
-		var rows := PLDatabase.rows(
-			"SELECT * FROM club WHERE id IN (%s);" % _marks(chunk.size()), chunk)
-		if rows.is_empty():
-			continue
-		var seats := {}
-		if _seats_available():
-			var club_ids: Array = []
-			for row in rows:
-				club_ids.append(str(row["id"]))
-			for seat in PLDatabase.rows(
-					"SELECT * FROM club_seat WHERE club_id IN (%s);" % _marks(club_ids.size()),
-					club_ids):
-				seats[str(seat["club_id"])] = seat
-		var manager_ids: Array = []
-		var seen_managers := {}
-		for row in rows:
-			var seat: Dictionary = seats.get(str(row["id"]), {})
-			var mid := _seat_manager_id(seat)
-			if mid != "" and not seen_managers.has(mid):
-				seen_managers[mid] = true
-				manager_ids.append(mid)
-		var managers := {}
-		if not manager_ids.is_empty():
-			for m in PLDatabase.rows(
-					"SELECT manager_id, name FROM manager WHERE manager_id IN (%s);"
-					% _marks(manager_ids.size()), manager_ids):
-				var mid := str(m["manager_id"])
-				var name := str(m["name"])
-				managers[mid] = name
-				_manager_names[mid] = name
-		var plain_ids: Array = []
-		for row in rows:
-			if not PLCompetitions.season_owns(str(row.get("competition_id", ""))):
-				plain_ids.append(str(row["id"]))
-		var table_rows := {}
-		if not plain_ids.is_empty():
-			for t in PLDatabase.rows(
-					"SELECT * FROM table_row WHERE club_id IN (%s);" % _marks(plain_ids.size()),
-					plain_ids):
-				table_rows[str(t["club_id"])] = t
-		for row in rows:
-			var club_id := str(row["id"])
-			var competition_id := str(row.get("competition_id", ""))
-			var competition: Dictionary = competition_heads.get(competition_id, {})
-			var table: Dictionary
-			if PLCompetitions.season_owns(competition_id):
-				table = LeagueLedger.club_record(club_id)
-			else:
-				table = table_rows.get(club_id, {})
-			var seat: Dictionary = seats.get(club_id, {})
-			var mid := _seat_manager_id(seat)
-			var found := str(managers.get(mid, ""))
-			var shaped := _club_out(row, competition, table, seat, found)
-			_clubs[club_id] = shaped
-			out[club_id] = shaped
+	var clubs := PLDatabase.select_in("SELECT * FROM club WHERE", "id", unique)
+	if clubs.is_empty():
+		return out
+	var seats := {}
+	if _seats_available():
+		for seat in PLDatabase.select_in("SELECT * FROM club_seat WHERE", "club_id", unique):
+			seats[str(seat["club_id"])] = seat
+	var manager_ids: Array = []
+	var seen_managers := {}
+	for row in clubs:
+		var seat: Dictionary = seats.get(str(row["id"]), {})
+		var mid := _seat_manager_id(seat)
+		if mid != "" and not seen_managers.has(mid):
+			seen_managers[mid] = true
+			manager_ids.append(mid)
+	var managers := {}
+	if not manager_ids.is_empty():
+		for m in PLDatabase.select_in(
+				"SELECT manager_id, name FROM manager WHERE", "manager_id", manager_ids):
+			var mid := str(m["manager_id"])
+			var name := str(m["name"])
+			managers[mid] = name
+			_manager_names[mid] = name
+	var plain_ids: Array = []
+	for row in clubs:
+		if not PLCompetitions.season_owns(str(row.get("competition_id", ""))):
+			plain_ids.append(str(row["id"]))
+	var table_rows := {}
+	if not plain_ids.is_empty():
+		for t in PLDatabase.select_in("SELECT * FROM table_row WHERE", "club_id", plain_ids):
+			table_rows[str(t["club_id"])] = t
+	for row in clubs:
+		var club_id := str(row["id"])
+		var competition_id := str(row.get("competition_id", ""))
+		var competition: Dictionary = competition_heads.get(competition_id, {})
+		var table: Dictionary
+		if PLCompetitions.season_owns(competition_id):
+			table = LeagueLedger.club_record(club_id)
+		else:
+			table = table_rows.get(club_id, {})
+		var seat: Dictionary = seats.get(club_id, {})
+		var mid := _seat_manager_id(seat)
+		var found := str(managers.get(mid, ""))
+		var shaped := _club_out(row, competition, table, seat, found)
+		_clubs[club_id] = shaped
+		out[club_id] = shaped
 	return out
 
 
 func club_names_by_ids(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
-	for chunk in _chunks(ids):
-		for row in PLDatabase.rows(
-				"SELECT id, name FROM club WHERE id IN (%s);" % _marks(chunk.size()), chunk):
-			var id := str(row["id"])
-			var name := str(row["name"])
-			_club_names[id] = name
-			out[id] = name
+	for row in PLDatabase.select_in(
+			"SELECT id, name FROM club WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var name := str(row["name"])
+		_club_names[id] = name
+		out[id] = name
 	return out
 
 
 func club_countries_by_ids(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
-	for chunk in _chunks(ids):
-		for row in PLDatabase.rows(
-				"SELECT id, country FROM club WHERE id IN (%s);" % _marks(chunk.size()), chunk):
-			var id := str(row["id"])
-			var country := str(row.get("country", ""))
-			if country != "":
-				_club_countries[id] = country
-			out[id] = country
+	for row in PLDatabase.select_in(
+			"SELECT id, country FROM club WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var country := str(row.get("country", ""))
+		if country != "":
+			_club_countries[id] = country
+		out[id] = country
 	return out
 
 
 func player_names_by_ids(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
-	for chunk in _chunks(ids):
-		for row in PLDatabase.rows(
-				"SELECT id, name FROM player WHERE id IN (%s);" % _marks(chunk.size()), chunk):
-			var id := str(row["id"])
-			var name := str(row["name"])
-			_player_names[id] = name
-			out[id] = name
+	for row in PLDatabase.select_in(
+			"SELECT id, name FROM player WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var name := str(row["name"])
+		_player_names[id] = name
+		out[id] = name
 	return out
 
 
 func manager_names_by_ids(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
-	for chunk in _chunks(ids):
-		for row in PLDatabase.rows(
-				"SELECT manager_id, name FROM manager WHERE manager_id IN (%s);"
-				% _marks(chunk.size()), chunk):
-			var id := str(row["manager_id"])
-			var name := str(row["name"])
-			_manager_names[id] = name
-			out[id] = name
+	for row in PLDatabase.select_in(
+			"SELECT manager_id, name FROM manager WHERE", "manager_id", _unique_ids(ids)):
+		var id := str(row["manager_id"])
+		var name := str(row["name"])
+		_manager_names[id] = name
+		out[id] = name
 	return out
 
 
 func competitions_of_clubs(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}
-	for chunk in _chunks(ids):
-		for row in PLDatabase.rows(
-				"SELECT id, competition_id FROM club WHERE id IN (%s);"
-				% _marks(chunk.size()), chunk):
-			var id := str(row["id"])
-			var competition_id := str(row.get("competition_id", ""))
-			_club_competitions[id] = competition_id
-			out[id] = competition_id
+	for row in PLDatabase.select_in(
+			"SELECT id, competition_id FROM club WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var competition_id := str(row.get("competition_id", ""))
+		_club_competitions[id] = competition_id
+		out[id] = competition_id
 	return out
 
 
-static func _marks(count: int) -> String:
-	var parts := PackedStringArray()
-	for i in range(count):
-		parts.append("?")
-	return ",".join(parts)
-
-
-static func _chunks(ids: Array) -> Array:
+static func _unique_ids(ids: Array) -> Array:
 	var unique: Array = []
 	var seen := {}
 	for raw in ids:
@@ -346,9 +325,4 @@ static func _chunks(ids: Array) -> Array:
 			continue
 		seen[id] = true
 		unique.append(id)
-	var out: Array = []
-	var i := 0
-	while i < unique.size():
-		out.append(unique.slice(i, mini(i + BATCH_CHUNK, unique.size())))
-		i += BATCH_CHUNK
-	return out
+	return unique

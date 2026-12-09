@@ -18,6 +18,8 @@ static var write_stamp := 0
 static var db_epoch := 0
 static var query_count := 0
 
+const BATCH_LIMIT := 500
+
 
 static func cache_directory() -> String:
 	return cache_dir
@@ -165,6 +167,91 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	write_stamp += 1
 	EntitySearch.invalidate()
 	return true
+
+static func insert_many(table: String, columns: Array, rows: Array,
+		conflict_mode := "") -> bool:
+	if table == "" or columns.is_empty() or rows.is_empty():
+		return true
+	var db := get_db()
+	if db == null:
+		return false
+	var verb := "INSERT" if conflict_mode == "" else "INSERT OR " + conflict_mode
+	var cols := ", ".join(PackedStringArray(columns))
+	var group := "(%s)" % _placeholders(columns.size())
+	var per := maxi(1, 900 / maxi(columns.size(), 1))
+	var outer := _depth == 0
+	if outer:
+		db.query_with_bindings("BEGIN TRANSACTION;", [])
+	var ok := true
+	var i := 0
+	while i < rows.size():
+		var stop := mini(i + per, rows.size())
+		var groups := PackedStringArray()
+		var bindings: Array = []
+		for r in range(i, stop):
+			groups.append(group)
+			bindings.append_array(rows[r])
+		var sql := "%s INTO %s (%s) VALUES %s;" % [verb, table, cols, ", ".join(groups)]
+		query_count += 1
+		if not db.query_with_bindings(sql, bindings):
+			push_error("insert_many failed: %s (%s)" % [table, db.error_message])
+			ok = false
+			break
+		i = stop
+	if not ok:
+		if outer:
+			db.query_with_bindings("ROLLBACK;", [])
+		return false
+	if outer:
+		db.query_with_bindings("COMMIT;", [])
+	write_stamp += 1
+	EntitySearch.invalidate()
+	return true
+
+
+static func update_many(sql: String, bindings_list: Array) -> bool:
+	if bindings_list.is_empty():
+		return true
+	var db := get_db()
+	if db == null:
+		return false
+	var outer := _depth == 0
+	if outer:
+		db.query_with_bindings("BEGIN TRANSACTION;", [])
+	for batch in bindings_list:
+		query_count += 1
+		if not db.query_with_bindings(sql, batch):
+			push_error("update_many failed: %s (%s)" % [sql, db.error_message])
+			if outer:
+				db.query_with_bindings("ROLLBACK;", [])
+			return false
+	if outer:
+		db.query_with_bindings("COMMIT;", [])
+	write_stamp += 1
+	EntitySearch.invalidate()
+	return true
+
+
+static func select_in(base_sql: String, column: String, ids: Array, tail := "") -> Array:
+	var out: Array = []
+	if ids.is_empty():
+		return out
+	var i := 0
+	while i < ids.size():
+		var stop := mini(i + BATCH_LIMIT, ids.size())
+		var chunk: Array = ids.slice(i, stop)
+		var sql := "%s %s IN (%s)%s" % [base_sql, column, _placeholders(chunk.size()), tail]
+		out.append_array(rows(sql, chunk))
+		i = stop
+	return out
+
+
+static func _placeholders(count: int) -> String:
+	var parts := PackedStringArray()
+	for i in range(count):
+		parts.append("?")
+	return ",".join(parts)
+
 
 static func transaction(sql: String) -> bool:
 	if sql.begins_with("BEGIN"):

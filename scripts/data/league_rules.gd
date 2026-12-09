@@ -37,7 +37,7 @@ static func write(competition_id: String, rules: Dictionary) -> bool:
 
 
 static func migrate(default_competition: String = "") -> void:
-	LeagueRulesStore.migrate(default_competition)
+	LeagueRulesMigrate.run(default_competition)
 
 
 static func points(goals_for: int, goals_against: int, rules: Dictionary) -> int:
