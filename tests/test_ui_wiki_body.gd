@@ -80,6 +80,46 @@ func test_every_row_kind_builds_its_own_children() -> void:
 	row.queue_free()
 
 
+func test_the_chart_rows_and_the_promote_badge_paint_their_own_children() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(640.0, 120.0)
+	row.show_row({
+		"k": "curve", "history": [{"age": 17.0, "ovr": 60}, {"age": 18.0, "ovr": 64}],
+		"projection": [{"age": 18.0, "ovr": 64}, {"age": 22.0, "ovr": 72}],
+		"current": [18.0, 64], "peak": 24.0, "y_min": 50, "y_max": 80,
+		"age_min": 16.0, "age_max": 30.0, "accent": "#4a90d9", "label": "RISING",
+	}, false)
+	assert_gt(row.get_child_count(), 8, "the curve painted too few children")
+	row.size = Vector2(640.0, 60.0)
+	row.show_row({
+		"k": "spark", "points": [{"position": 1}, {"position": 5}, {"position": 3}],
+		"clubs": 20, "best": 1, "worst": 5, "place": 3, "accent": "#4a90d9",
+	}, false)
+	assert_gt(row.get_child_count(), 8, "the position chart painted too few children")
+	row.show_row({"k": "spark", "points": [{"position": 1}], "clubs": 20}, false)
+	assert_eq(row.get_child_count(), 0, "a one-point chart painted a line")
+	row.size = Vector2(640.0, 28.0)
+	row.show_row({
+		"k": "trow", "cells": ["Kid", "ST", "17", "62"], "widths": [0.3, 0.2, 0.2, 0.3],
+		"text_cols": [0, 1], "index": 1, "accent": "#4a90d9",
+		"action": {"text": "PROMOTE", "id": "promote:x", "enabled": true},
+	}, true)
+	var saw_badge := false
+	for node in row.get_children():
+		if node is Label and (node as Label).text == "PROMOTE":
+			saw_badge = true
+	assert_true(saw_badge, "an enabled promote badge painted no label")
+	row.show_row({
+		"k": "chip", "text": "ARSENAL", "accent": "", "flag": EntityLabel.flag("ENG"),
+		"target": {"page": "team", "id": "ENG-ARS1"},
+	}, true)
+	assert_gt(row.get_child_count(), 2, "a flagged chip painted no stripe and label")
+	row.show_row({"k": "door", "text": "FULL"}, true)
+	assert_gt(row.get_child_count(), 0, "a hovered door painted nothing")
+	row.queue_free()
+
+
 func test_a_followed_club_renders_gold() -> void:
 	var row := WikiRow.new()
 	add_child(row)
@@ -296,6 +336,8 @@ func test_the_body_and_rows_paint_nothing_by_hand() -> void:
 			"res://scripts/ui/wiki_header.gd", "res://scripts/ui/wiki_chrome.gd",
 			"res://scripts/ui/wiki_chrome_view.gd", "res://scripts/ui/wiki_strip_row.gd",
 			"res://scripts/ui/wiki_text.gd", "res://ui/components/wiki_row.gd",
+			"res://ui/components/wiki_row_chart.gd", "res://ui/components/wiki_row_chrome.gd",
+			"res://ui/components/wiki_row_ink.gd", "res://ui/components/wiki_row_table.gd",
 			"res://ui/components/wiki_strip_chip.gd"]:
 		var text := FileAccess.get_file_as_string(path)
 		assert_false(text.is_empty(), "%s did not load" % path)

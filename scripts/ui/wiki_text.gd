@@ -43,6 +43,20 @@ static func place(label: Label, baseline: Vector2, room: float = 2000.0) -> void
 	label.size = Vector2(maxf(room, 0.0), float(px) * 1.4)
 
 
+static func filled_label(parent: Node, node_name: String, px: int, bold: bool, ink: Color,
+		s: String, baseline: Vector2, room: float) -> Label:
+	var out := label(parent, node_name, px, bold, ink)
+	fill(out, s, baseline, room)
+	return out
+
+
+static func right_label(parent: Node, node_name: String, px: int, bold: bool, ink: Color,
+		s: String, right_x: float, baseline_y: float) -> Label:
+	var out := label(parent, node_name, px, bold, ink)
+	right(out, s, right_x, baseline_y)
+	return out
+
+
 static func fill(label: Label, text: String, baseline: Vector2, room: float) -> void:
 	label.text = text
 	place(label, baseline, room)
