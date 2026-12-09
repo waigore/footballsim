@@ -471,8 +471,6 @@ func test_the_draw_action_keeps_the_header_and_never_covers_a_tie() -> void:
 		assert_false(open.is_empty(), "a settled draw lost OPEN at %s" % vp)
 		assert_eq(open["rect"], LeagueExtra.primary_rect(vp, LeagueEuropeDraw.ACTION_W, touch),
 			"OPEN is not in the header primary slot at %s" % vp)
-	assert_true(LeagueView.header_primary(LeagueScreen.MODE_EUROPE_DRAW),
-		"the draw does not reserve its header action lane")
 	fake.season.close()
 
 

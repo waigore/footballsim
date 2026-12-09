@@ -166,9 +166,7 @@ func refresh() -> void:
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
-	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD \
-		or screen.mode == LeagueScreen.MODE_TABLE \
-		or screen.mode == LeagueScreen.MODE_EUROPE_DRAW
+	screen.body.cue = screen.mode == LeagueScreen.MODE_WIZARD
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
 	var layer := _layer(owned, pose)

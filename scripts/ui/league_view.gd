@@ -44,7 +44,7 @@ const MODES := {
 		"primary": false},
 	LeagueScreen.MODE_EUROPE_DRAW: {"sheet": "europe_draw", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "draw_layer", "reading": "europe",
-		"primary": true},
+		"primary": false},
 	LeagueScreen.MODE_CONMEBOL: {"sheet": "conmebol", "layout": "hub_layout", "layer": "",
 		"chrome": "draw_hub_chrome", "layer_fn": "conmebol_layer", "reading": "conmebol",
 		"primary": false},
