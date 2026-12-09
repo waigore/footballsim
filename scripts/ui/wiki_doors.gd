@@ -32,6 +32,8 @@ static func press(screen: Object, id: String) -> bool:
 		screen.state.truncate_to(int(id.substr(6)))
 	elif id.begins_with("interest:"):
 		screen.interest_toggled.emit(id.substr(9))
+	elif id.begins_with("pstar:"):
+		screen.player_interest_toggled.emit(id.substr(6))
 	elif id.begins_with("unlist:"):
 		unlist(screen, id.substr(7))
 	elif id.begins_with("relist:"):

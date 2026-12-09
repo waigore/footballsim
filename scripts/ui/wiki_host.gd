@@ -39,6 +39,7 @@ func build() -> void:
 	layer.add_child(screen)
 	screen.closed.connect(_on_screen_closed)
 	screen.interest_toggled.connect(_on_interest_toggled)
+	screen.player_interest_toggled.connect(_on_player_interest_toggled)
 	pointer = SheetPointer.new(screen)
 
 	pointer.hold = screen.interest
@@ -111,6 +112,16 @@ func _on_interest_toggled(club_id: String) -> void:
 	if target == null or club_id == "":
 		return
 	target.set_interest(club_id, not target.record.interest.is_interested(club_id))
+	if screen != null:
+		screen.queue_redraw()
+
+
+func _on_player_interest_toggled(player_id: String) -> void:
+	var target = season if season != null else LeagueSeason.active
+	if target == null or player_id == "":
+		return
+	target.set_player_interest(player_id,
+		not target.record.player_interest.is_starred(player_id))
 	if screen != null:
 		screen.queue_redraw()
 
