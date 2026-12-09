@@ -176,6 +176,16 @@ func test_update_many_applies_each_binding() -> void:
 		"SELECT n FROM batch_probe WHERE id = 'b';").get("n", 0)), 20, "row b not updated")
 
 
+func test_query_meter_records_the_delta() -> void:
+	QueryMeter.reset()
+	QueryMeter.begin("probe")
+	PLDatabase.rows("SELECT 1;")
+	PLDatabase.rows("SELECT 2;")
+	assert_eq(QueryMeter.end("probe"), 2, "the meter missed a query")
+	assert_eq(QueryMeter.measured("probe"), 2, "the meter did not store the surface")
+	QueryMeter.reset()
+
+
 func test_batch_doors_accept_empty_input() -> void:
 	assert_eq(PLRepository.shared().clubs_by_ids([]).size(), 0, "empty clubs batch is not empty")
 	assert_eq(PLRepository.shared().club_names_by_ids([""]).size(), 0, "blank id produced a name")

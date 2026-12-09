@@ -17,6 +17,8 @@ static var _tables_key := ""
 static var write_stamp := 0
 static var db_epoch := 0
 static var query_count := 0
+static var trace_enabled := false
+static var trace_log := []
 
 const BATCH_LIMIT := 500
 
@@ -139,6 +141,8 @@ static func rows(sql: String, bindings: Array = []) -> Array:
 	if db == null:
 		return []
 	query_count += 1
+	if trace_enabled:
+		trace_log.append(sql)
 	var ok: bool = db.query(sql) if bindings.is_empty() else db.query_with_bindings(sql, bindings)
 	if not ok:
 		push_error("seed query failed: %s (%s)" % [sql, db.error_message])
@@ -161,12 +165,20 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	if db == null:
 		return false
 	query_count += 1
+	if trace_enabled:
+		trace_log.append(sql)
 	if not db.query_with_bindings(sql, bindings):
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false
 	write_stamp += 1
 	EntitySearch.invalidate()
 	return true
+
+static func record_external_query(sql := "") -> void:
+	query_count += 1
+	if trace_enabled:
+		trace_log.append(sql)
+
 
 static func insert_many(table: String, columns: Array, rows: Array,
 		conflict_mode := "") -> bool:
