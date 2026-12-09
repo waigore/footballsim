@@ -2201,6 +2201,23 @@ domain = "development"
 match = "scripts/data/pl_repository.gd*"
 domain = "development"
 
+# Babysit #1383: the one-line country-name maps in job_mint and youth_intake
+# ride only the intake suite, not the six-suite development or four-suite jobs
+# groups, so a nation add stays inside the tier-1 five-minute wall. job_mint is
+# covered at tier 2.
+[domains.country_names]
+suites = [
+  "test_youth_intake.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/job_mint.gd*"
+domain = "country_names"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "country_names"
+
 [[rules]]
 match = "scripts/sim/market/youth_intake.gd*"
 domain = "development"
@@ -2414,6 +2431,125 @@ domain = "entity_doors"
 [[rules]]
 match = "scripts/ui/league_jobs_sheet.gd*"
 domain = "entity_doors"
+
+# The Belgian pair (#1383): the Challenger four-club two-leg bracket, the U23
+# promotion block and cohabitation drop, the Croky Cup / Belgian Super Cup pools
+# and the UEFA rank-8 access edits. Kept to the four core suites so tier 1 holds
+# the five-minute wall; the geometry, UEFA and season suites cover it at tier 2.
+[domains.belgium]
+suites = [
+  "test_belgium_pyramid.gd",
+  "test_belgium_cups.gd",
+  "test_pl_seed.gd",
+  "test_league_rules.gd",
+]
+
+# The shared reserve-side drop lane. Belgium's suite covers the no-refill path
+# in tier 1; the Portuguese refill path is unchanged upstream behaviour and its
+# heavier pyramid suite runs at tier 2.
+[domains.reserve_teams]
+suites = [
+  "test_belgium_pyramid.gd",
+  "test_reserve_teams.gd",
+]
+
+# The playable-club list drops stub rows so a U23 that leaves the pyramid stops
+# being selectable. The seed and Belgium suites cover it, not the team_data group.
+[domains.playable_clubs]
+suites = [
+  "test_pl_seed.gd",
+  "test_belgium_pyramid.gd",
+]
+
+[[rules]]
+match = "scripts/data/pl_repository_catalogue.gd*"
+domain = "playable_clubs"
+
+# The Belgian pair's own modules and seed data peel onto the belgium domain ahead
+# of the portugal / spain_lower / french / save wildcards so a bracket or U23
+# edit runs its own suites without pulling the forty-suite league group.
+[[rules]]
+match = "scripts/sim/league/belgium_playoff.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/belgium_b_teams.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/reserve_b_teams.gd*"
+domain = "reserve_teams"
+
+[[rules]]
+match = "scripts/sim/league/geometry_league_scopes.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "tools/seed/belgium_seed.py*"
+domain = "belgium"
+
+[[rules]]
+match = "tests/test_belgium_pyramid.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "tests/test_belgium_cups.gd*"
+domain = "belgium"
+
+# Belgium shares the league, cup and Europe paths with Portugal. First-match
+# peel them onto the Belgian pair so the tier-1 union does not add the Portugal
+# cup suite; the Portugal suites still cover these paths at tier 2.
+[[rules]]
+match = "scripts/sim/league/league_cup*.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_*.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/geometry_pyramid_scopes.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/portugal_b_teams.gd*"
+domain = "reserve_teams"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
+domain = "belgium"
 
 # The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
 # map to the portugal domain so a ladder or filial edit runs its own suites.

@@ -35,6 +35,10 @@
   "POR": {
    "code": "FPF",
    "name": "Portugal"
+  },
+  "BEL": {
+   "code": "RBFA",
+   "name": "Belgium"
   }
  },
  "defaults": [
@@ -149,6 +153,20 @@
    ]
   },
   "POR": {
+   "2026-27": [
+    {
+     "close": "2026-09-01",
+     "id": "summer",
+     "open": "2026-06-10"
+    },
+    {
+     "close": "2027-02-02",
+     "id": "winter",
+     "open": "2027-01-01"
+    }
+   ]
+  },
+  "BEL": {
    "2026-27": [
     {
      "close": "2026-09-01",

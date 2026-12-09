@@ -21,7 +21,7 @@ static func active_leagues() -> Array:
 
 static func clubs_in(competition_id: String) -> int:
 	return int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ? AND stub = 0;",
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ?;",
 		[competition_id]).get("n", 0))
 
 

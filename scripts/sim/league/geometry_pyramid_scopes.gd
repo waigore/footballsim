@@ -16,7 +16,7 @@ static func balance_breaches(active_leagues: Array) -> Array:
 		var down := int(top_rules.get("relegation_places", 0)) \
 			* maxi(int(top_rules.get("groups", 1)), 1)
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
-				or PortugalPlayoff.format(lower):
+				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
@@ -59,7 +59,7 @@ static func spain_breaches(active_leagues: Array) -> Array:
 static func filial_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
-			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '';", []):
+			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '' AND stub = 0;", []):
 		var filial := str(row["id"])
 		var tier := str(row["competition_id"])
 		if not active_leagues.has(tier):
