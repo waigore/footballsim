@@ -26,7 +26,7 @@
     "match-movement",
     "season-advance",
     "live-attrs",
-    "development"
+    "player-interest"
   ],
   "facts": [
     {
@@ -342,41 +342,6 @@
     {
       "id": "C-DEAL-03",
       "owner": "market",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-01",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-02",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-03",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-04",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-05",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-06",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
-      "id": "C-DEV-07",
-      "owner": "development",
       "cited_by": []
     },
     {
@@ -1215,6 +1180,11 @@
       "cited_by": []
     },
     {
+      "id": "C-PRIZE-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-PHASE-27",
       "owner": "match-phase",
       "cited_by": []
@@ -1247,11 +1217,6 @@
     {
       "id": "C-PHASE-33",
       "owner": "match-phase",
-      "cited_by": []
-    },
-    {
-      "id": "C-PRIZE-01",
-      "owner": "market",
       "cited_by": []
     },
     {
@@ -1478,6 +1443,41 @@
     {
       "id": "C-WAGE-03",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-01",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-02",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-03",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-04",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-05",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-06",
+      "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-PINT-07",
+      "owner": "player-interest",
       "cited_by": []
     }
   ]

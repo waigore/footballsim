@@ -54,6 +54,8 @@ DOMAINS = {
                      "oracle": "scripts/sim/league/match_report_constraints.gd"},
     "interest": {"slug": "interest", "family": "INT",
                  "oracle": "scripts/sim/league/interest_constraints.gd"},
+    "player-interest": {"slug": "player_interest", "family": "PINT",
+                        "oracle": "scripts/sim/league/player_interest_constraints.gd"},
     "knockout": {"slug": "knockout", "family": "KO",
                  "oracle": "scripts/sim/league/knockout_constraints.gd"},
     "match-phase": {"slug": "match_phase", "family": "PHASE",
@@ -86,8 +88,6 @@ DOMAINS = {
                        "oracle": "scripts/sim/match_engine/match_movement_constraints.gd"},
     "live-attrs": {"slug": "live_attrs", "family": "ATTR",
                    "oracle": "scripts/sim/match_engine/attr_live_constraints.gd"},
-    "development": {"slug": "development", "family": "DEV",
-                    "oracle": "scripts/sim/development/development_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
