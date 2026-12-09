@@ -87,6 +87,10 @@ match = "scripts/ui/league_screen_boot.gd*"
 domain = "player_name_holds"
 
 [[rules]]
+match = "scripts/ui/wiki_interest.gd*"
+domain = "player_name_holds"
+
+[[rules]]
 match = "scripts/ui/wiki_header.gd*"
 domain = "player_name_holds"
 
