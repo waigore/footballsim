@@ -3,6 +3,8 @@ extends RefCounted
 
 
 static func paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	panel.position = rect.position
+	panel.size = rect.size
 	var kind := str(item.get("kind", ""))
 	panel.get_node("Accent").visible = kind == "eu_row"
 	if kind == "eu_row":
