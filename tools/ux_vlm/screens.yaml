@@ -353,6 +353,10 @@ screens:
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/europe_stage_table_view.gd
   - scripts/ui/europe_stage_tie_view.gd
+  - scripts/ui/europe_stage_pill_view.gd
+  - scripts/ui/europe_stage_text_view.gd
+  - scripts/ui/europe_stage_entrant_view.gd
+  - scripts/ui/europe_stage_rank_view.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
