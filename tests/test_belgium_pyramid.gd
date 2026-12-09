@@ -163,22 +163,53 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 	var current := _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("CPL"):
-		if BelgiumBTeams.is_filial(str(club_id)):
+		if ReserveBTeams.is_filial(str(club_id)):
 			filial = str(club_id)
 			break
 	assert_true(filial != "", "the seed ships no Belgian U23 side")
-	var senior := BelgiumBTeams.senior_of(filial)
+	var senior := ReserveBTeams.senior_of(filial)
 	assert_true(senior != "", "the U23 has no senior")
-	assert_eq(BelgiumBTeams.resolve(current).size(), 0, "a clean Belgian pair raised a clash")
+	assert_eq(ReserveBTeams.resolve(current, BelgiumBTeams.SECOND,
+		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON).size(), 0,
+		"a clean Belgian pair raised a clash")
 	LeaguePyramid.move_club(senior, "CPL")
 	PLRepository.shared().invalidate()
-	var found := BelgiumBTeams.resolve(current)
+	var found := ReserveBTeams.resolve(current, BelgiumBTeams.SECOND,
+		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	assert_true(found.size() > 0, "a senior in the U23's tier did not clash")
-	assert_true(BelgiumBTeams.dropped(current.save, filial), "the U23 was not recorded")
-	assert_eq(BelgiumBTeams.reason(current.save, filial), "SENIOR ARRIVES",
-		"the drop reason is not named")
+	assert_true(ReserveBTeams.dropped(current.save, filial, BelgiumBTeams.META),
+		"the U23 was not recorded")
+	assert_eq(ReserveBTeams.reason(current.save, filial, BelgiumBTeams.META,
+		BelgiumBTeams.DROP_REASON), "SENIOR ARRIVES", "the drop reason is not named")
 	LeaguePyramid.move_club(senior, "JP")
 	PLRepository.shared().invalidate()
+	current.close()
+
+
+func test_the_reserve_helpers_refuse_null_and_foreign_inputs() -> void:
+	assert_false(ReserveBTeams.dropped(null, "BEL-CLN1", BelgiumBTeams.META),
+		"a null save read dropped")
+	assert_false(ReserveBTeams.dropped(LeagueSave.current, "BEL-CLU1", BelgiumBTeams.META),
+		"a senior read dropped")
+	assert_eq(ReserveBTeams.reason(null, "BEL-CLN1", BelgiumBTeams.META,
+		BelgiumBTeams.DROP_REASON), "", "a null save carried a reason")
+	assert_eq(ReserveBTeams.clashes([], BelgiumBTeams.SECOND,
+		BelgiumBTeams.DROP_REASON).size(), 0, "no active CPL still clashed")
+	assert_eq(ReserveBTeams.resolve(null, BelgiumBTeams.SECOND, BelgiumBTeams.META,
+		BelgiumBTeams.DROP_REASON).size(), 0, "a null season resolved a clash")
+
+
+func test_the_playoff_guards_refuse_what_is_not_a_finished_pair() -> void:
+	var current := _fresh()
+	assert_false(BelgiumPlayoff.runs(null, "CPL"), "a null season ran the play-off")
+	assert_false(BelgiumPlayoff.runs(current, "JP"), "the play-off ran off the Pro League")
+	assert_false(BelgiumPlayoff.format({"playoff_format": "portugal_playoff"}),
+		"the format guard read another ladder")
+	assert_true(BelgiumPlayoff.format({"playoff_format": "belgium_playoff"}),
+		"the format guard dropped its own ladder")
+	assert_true(BelgiumPlayoff.build(current, "CPL",
+		{"playoff_format": "portugal_playoff"}).is_empty(),
+		"the build ran on another format")
 	current.close()
 
 

@@ -154,7 +154,7 @@ static func _belgium(played_index: int, winners: Dictionary, runners: Dictionary
 	for club_id in _stubs("CC"):
 		rows.append(_row("CC", club_id, "R1", "STUB SLOT"))
 	for club_id in _tier("CPL", played_index):
-		if BelgiumBTeams.is_filial(club_id):
+		if ReserveBTeams.is_filial(club_id):
 			continue
 		rows.append(_row("CC", club_id, "R1", "CHALLENGER PRO LEAGUE"))
 	var jp := _tier("JP", played_index)

@@ -33,7 +33,8 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	var por_drop := PortugalBTeams.resolve(season)
 	if not por_drop.is_empty():
 		payload["por_b_drop"] = por_drop
-	var bel_drop := BelgiumBTeams.resolve(season)
+	var bel_drop := ReserveBTeams.resolve(season, BelgiumBTeams.SECOND,
+		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	if not bel_drop.is_empty():
 		payload["bel_b_drop"] = bel_drop
 	BanScope.rescope_leagues_all()

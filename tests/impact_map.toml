@@ -2412,6 +2412,14 @@ suites = [
   "test_league_rules.gd",
 ]
 
+# The shared reserve-side drop lane used by Portugal and Belgium: both pyramid
+# suites cover it, so a change runs both without dragging the whole league group.
+[domains.reserve_teams]
+suites = [
+  "test_belgium_pyramid.gd",
+  "test_portugal_pyramid.gd",
+]
+
 # The Belgian pair's own modules and seed data peel onto the belgium domain ahead
 # of the portugal / spain_lower / french / save wildcards so a bracket or U23
 # edit runs its own suites without pulling the forty-suite league group.
@@ -2422,6 +2430,10 @@ domain = "belgium"
 [[rules]]
 match = "scripts/sim/league/belgium_b_teams.gd*"
 domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/reserve_b_teams.gd*"
+domain = "reserve_teams"
 
 [[rules]]
 match = "tools/seed/belgium_seed.py*"
