@@ -868,6 +868,16 @@ suites = [
   "test_market_sandbox_fixture.gd",
 ]
 
+# The starred-row pin and page helper (#1381): pure ordering shared by every
+# market band, the day digest and the player-interest oracle. Its own domain so
+# an ordering edit runs the pin, digest and hub suites, not the league group.
+[domains.market_pin]
+suites = [
+  "test_market_pin.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+]
+
 # Multi-season amortisation (#588): the schedule table, the slices posted at
 # each season boundary, the disposal write-off and the isolated walk. Kept
 # narrow because the finance and FFP suites already pin the money and the
@@ -5947,6 +5957,12 @@ domain = "market_constraints"
 [[rules]]
 match = "scripts/sim/market/subsequent_registration.gd*"
 domain = "squad_list"
+
+# The starred-row pin helper (#1381) rides its own domain ahead of the market
+# catch-all so an ordering change stays inside the five-minute tier-1 wall.
+[[rules]]
+match = "scripts/sim/market/market_pin.gd*"
+domain = "market_pin"
 
 [[rules]]
 match = "scripts/sim/market/**"
