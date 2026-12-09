@@ -324,6 +324,12 @@ func test_doors_list_the_field_clear_collapse_chips_and_rows() -> void:
 	assert_true(bare.has("search:door"), "a pateless phone lost its door")
 	assert_false(bare.has("search:field"), "a pateless phone painted a field")
 	assert_eq(overlay.list_rect(), Rect2(), "a closed list kept a rect")
+	state.expanded = true
+	overlay.settle(state, Vector2(1600, 900), true, Rect2(24, 64, 1552, 48), -1.0, Rect2())
+	var hidden: Array = []
+	for item in overlay.doors():
+		hidden.append(str(item["id"]))
+	assert_false(hidden.has("search:door"), "a hidden magnifier still answers taps")
 	box.queue_free()
 
 

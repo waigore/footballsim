@@ -131,7 +131,7 @@ func doors() -> Array:
 	var out: Array = []
 	if not visible or state == null:
 		return out
-	if _door != null and Rect2(_door.position, _door.size) != Rect2():
+	if _door != null and _door.visible and Rect2(_door.position, _door.size) != Rect2():
 		out.append({"id": "search:door", "kind": "search",
 			"rect": Rect2(_door.position, _door.size)})
 	if _field != null:
