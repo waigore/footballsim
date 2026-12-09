@@ -130,6 +130,52 @@ func test_player_and_manager_name_batches_match_single() -> void:
 		"the manager batch did not warm the single-id cache")
 
 
+func _scratch_table() -> void:
+	PLDatabase.execute(
+		"CREATE TABLE IF NOT EXISTS batch_probe (id TEXT PRIMARY KEY, n INTEGER);")
+	PLDatabase.execute("DELETE FROM batch_probe;")
+
+
+func test_insert_many_writes_rows() -> void:
+	_scratch_table()
+	assert_true(PLDatabase.insert_many("batch_probe", ["id", "n"],
+		[["a", 1], ["b", 2]]), "insert_many failed")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM batch_probe;").get("n", 0)), 2, "insert_many lost rows")
+
+
+func test_insert_many_conflict_mode_replaces() -> void:
+	_scratch_table()
+	PLDatabase.insert_many("batch_probe", ["id", "n"], [["a", 1]])
+	PLDatabase.insert_many("batch_probe", ["id", "n"], [["a", 9]], "REPLACE")
+	assert_eq(int(PLDatabase.row(
+		"SELECT n FROM batch_probe WHERE id = 'a';").get("n", 0)), 9,
+		"insert_many did not replace the row")
+
+
+func test_select_in_returns_matching_rows() -> void:
+	_scratch_table()
+	var rows: Array = []
+	for i in range(3):
+		rows.append(["k%d" % i, i])
+	PLDatabase.insert_many("batch_probe", ["id", "n"], rows)
+	var found := PLDatabase.select_in(
+		"SELECT id, n FROM batch_probe WHERE", "id", ["k0", "k2", "nope"])
+	assert_eq(found.size(), 2, "select_in missed or invented rows")
+
+
+func test_update_many_applies_each_binding() -> void:
+	_scratch_table()
+	PLDatabase.insert_many("batch_probe", ["id", "n"], [["a", 1], ["b", 2]])
+	assert_true(PLDatabase.update_many(
+		"UPDATE batch_probe SET n = ? WHERE id = ?;", [[10, "a"], [20, "b"]]),
+		"update_many failed")
+	assert_eq(int(PLDatabase.row(
+		"SELECT n FROM batch_probe WHERE id = 'a';").get("n", 0)), 10, "row a not updated")
+	assert_eq(int(PLDatabase.row(
+		"SELECT n FROM batch_probe WHERE id = 'b';").get("n", 0)), 20, "row b not updated")
+
+
 func test_batch_doors_accept_empty_input() -> void:
 	assert_eq(PLRepository.shared().clubs_by_ids([]).size(), 0, "empty clubs batch is not empty")
 	assert_eq(PLRepository.shared().club_names_by_ids([""]).size(), 0, "blank id produced a name")
