@@ -219,7 +219,12 @@
       "players": false
     },
     {
-      "path": "ui/components/wiki_row.gd",
+      "path": "ui/components/wiki_row_table_view.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "ui/components/wiki_row_door_view.gd",
       "clubs": true,
       "players": false
     },
