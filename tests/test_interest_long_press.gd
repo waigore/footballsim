@@ -529,6 +529,20 @@ func test_the_team_page_title_is_a_name_and_follows_gold() -> void:
 	screen.queue_free()
 
 
+func test_the_player_page_title_is_a_player_name_zone() -> void:
+	_fresh()
+	var screen := _wiki()
+	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
+	screen.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	var title_kind := ""
+	for zone in screen.names.zones:
+		if str(zone.get("id", "")) == player_id:
+			title_kind = str(zone.get("kind", ""))
+	assert_eq(title_kind, InterestNames.PLAYER, "the player title was not a player name zone")
+	screen.queue_free()
+
+
 func test_a_player_menu_carries_the_star_copy() -> void:
 	var menu := InterestMenu.new()
 	menu.show_player("P-1", "Marcus Rashford", "ST · 82", false, Vector2(400, 300))
