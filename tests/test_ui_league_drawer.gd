@@ -402,7 +402,7 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
 	var rows := PLRepository.shared().competitions()
-	assert_eq(rows.size(), 44, "the shipped seed carries every competition")
+	assert_eq(rows.size(), 49, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueChromePicker.competition_chip_label(row, 66.0)
