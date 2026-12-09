@@ -7,7 +7,7 @@ const MODES := {
 		"chrome": "draw_hub_chrome", "layer_fn": "", "reading": "hub", "primary": true},
 	LeagueScreen.MODE_WIZARD: {"sheet": "start", "layout": "wizard_layout", "layer": "",
 		"chrome": "draw_wizard_chrome", "layer_fn": "start_layer", "reading": "",
-		"primary": true},
+		"primary": true, "cue": true},
 	LeagueScreen.MODE_LOAD: {"sheet": "load", "layout": "load_layout", "layer": "",
 		"chrome": "draw_load_chrome", "layer_fn": "start_layer", "reading": "",
 		"primary": false},
@@ -38,7 +38,7 @@ const MODES := {
 		"primary": false},
 	LeagueScreen.MODE_EUROPE: {"sheet": "europe", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "europe_layer", "reading": "europe",
-		"primary": false},
+		"primary": false, "cue": true},
 	LeagueScreen.MODE_EUROPE_STAGE: {"sheet": "europe_stage", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "stage_layer", "reading": "europe",
 		"primary": false},
@@ -118,6 +118,10 @@ static func pose(mode: String) -> Array:
 
 static func header_primary(mode: String) -> bool:
 	return bool(_row(mode).get("primary", false))
+
+
+static func scroll_cue(mode: String) -> bool:
+	return bool(_row(mode).get("cue", false))
 
 
 static func panel_reading(mode: String) -> String:
