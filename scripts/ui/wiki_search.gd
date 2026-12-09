@@ -3,12 +3,15 @@ extends RefCounted
 
 
 static func right(screen: WikiScreen) -> float:
-	if screen.touch:
-		return 68.0 + 12.0
 	var top: Dictionary = screen.current()
-	if WikiInterest.target(top, screen.season) == "":
+	var has := WikiInterest.target(top, screen.season) != ""
+	var compact := HudLayout.is_compact(screen.design_vp())
+	if screen.touch:
+		var base := 68.0 + 12.0
+		return base + (WikiInterest.width(compact) + WikiInterest.GAP if has else 0.0)
+	if not has:
 		return 0.0
-	return WikiInterest.W + WikiInterest.GAP + 12.0
+	return WikiInterest.width(compact) + WikiInterest.GAP + 12.0
 
 
 static func pick(screen: WikiScreen, hit: Dictionary) -> bool:

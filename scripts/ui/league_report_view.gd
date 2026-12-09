@@ -18,6 +18,7 @@ static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 		if kick > last:
 			last = kick
 	return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
+		"player_interests": state.get("player_interests", []),
 		"filters": screen.state.report_filter, "day": day, "day_end": last,
 		"touch": bool(screen.touch)}
 
@@ -40,6 +41,8 @@ static func _card(screen: Object, state: Dictionary) -> Dictionary:
 		"fixture": card.get("fixture", {}), "events": card.get("events", []),
 		"highlights": card.get("highlights", []),
 		"day": str((card.get("fixture", {}) as Dictionary).get("kickoff", "")),
-		"interests": state.get("interests", []), "touch": bool(screen.touch),
+		"interests": state.get("interests", []),
+		"player_interests": state.get("player_interests", []),
+		"touch": bool(screen.touch),
 		"clip_loading": bool(screen.clip_loading),
 	}

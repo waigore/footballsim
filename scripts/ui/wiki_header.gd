@@ -102,10 +102,11 @@ static func paint(screen: WikiScreen) -> void:
 	_door(screen, "back", back_rect)
 	view.button(close_rect, "✕", 13, close_rect.has_point(screen.mouse), false)
 	_door(screen, "close", close_rect)
-	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect, close_rect)
+	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect,
+		close_rect, is_phone)
 	if not follow.is_empty():
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
-			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse))
+			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse), is_phone)
 		_door(screen, str(follow["id"]), follow["rect"])
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0

@@ -123,6 +123,8 @@ func settle(items: Array, vp: Vector2) -> void:
 	if names != null:
 		for zone in strip.name_zones():
 			names.add(zone["rect"] as Rect2, str(zone["club_id"]))
+		for zone in strip.player_zones():
+			names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
 
 
 func _hide_header() -> void:
@@ -141,7 +143,14 @@ func _line_ink(item: Dictionary) -> Color:
 	var event: Dictionary = item.get("event", {})
 	if LeagueRoundup.is_goal(event):
 		return UiTheme.color(&"gold")
+	var player_id := str(event.get("player_id", ""))
+	if player_id != "" and _player_interest().has(player_id):
+		return UiTheme.color(&"gold")
 	return LeagueInterestMark.ink(_interest(), str(event.get("club_id", "")))
+
+
+func _player_interest() -> Dictionary:
+	return LeagueInterestMark.set_of(view.get("player_interests", []))
 
 
 func _event_room(rect: Rect2, doors: Array) -> float:

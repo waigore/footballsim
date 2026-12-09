@@ -26,7 +26,7 @@ func _summary() -> Dictionary:
 				{"position": 9, "club": "Unlisted", "zone": "Not in the table"}],
 			"table": [{"club_id": "Arsenal", "points": 88}, {"club_id": "Tottenham", "points": 66}],
 			"relegated": [{"position": 18, "club": "Burnley"}],
-			"top_scorers": [{"name": "Haaland", "goals": 31}],
+			"top_scorers": [{"player_id": "P-9", "name": "Haaland", "goals": 31}],
 			"rules": {"ucl_places": 4, "uel_places": 1, "uecl_places": 1, "clubs": 20},
 			"prize": 5000000,
 		}],
@@ -111,6 +111,20 @@ func test_the_podium_names_its_honours() -> void:
 	assert_true(joined.contains("PLAY-OFFS"), "the podium lost the play-off note")
 	assert_true(joined.contains("PLAY-OUT"), "the podium lost the play-out note")
 	assert_true(joined.contains("RELEGATION"), "the podium lost the relegation tie")
+
+
+func test_the_top_scorer_line_publishes_a_player_name_zone() -> void:
+	sheet.names = InterestNames.new()
+	sheet.layout(DESKTOP, _view())
+	var zones: Array = []
+	for zone in sheet.names.zones:
+		if str(zone["kind"]) == InterestNames.PLAYER:
+			zones.append(zone)
+	assert_eq(zones.size(), 1, "the top scorer published no name zone")
+	assert_eq(str((zones[0] as Dictionary)["id"]), "P-9", "the scorer zone lost its player")
+	var rect: Rect2 = (zones[0] as Dictionary)["rect"]
+	assert_true(rect.position.y >= LeaguePodiumSheet.HEADER, "the scorer zone sits under the header")
+	assert_gt(rect.size.x, 0.0, "the scorer zone collapsed")
 
 
 func test_the_podium_rows_carry_zone_bars() -> void:

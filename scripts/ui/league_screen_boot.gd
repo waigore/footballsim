@@ -41,8 +41,10 @@ static func setup(screen: LeagueScreen) -> void:
 				p + Vector2(screen.body.hscroll, screen.body.scroll))
 			if not found.is_empty():
 				return found
-		var held: String = SearchHold.club_at(screen, p)
-		return {"kind": InterestNames.CLUB, "id": held} if held != "" else {}
+		var hit: Dictionary = SearchHold.entity_at(screen, p)
+		if hit.is_empty():
+			return {}
+		return {"kind": str(hit.get("kind", InterestNames.CLUB)), "id": str(hit.get("id", ""))}
 	screen.interest.season_of = func(): return screen.season
 	screen.interest.on_changed = screen.refresh
 	screen.menu_layer = InterestLayer.new()

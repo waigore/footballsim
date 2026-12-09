@@ -54,6 +54,18 @@ func set_ink(ink: Color) -> void:
 	detail.add_theme_color_override("font_color", ink)
 
 
+func name_zone(player_id: String, event: Dictionary) -> Dictionary:
+	if player_id == "":
+		return {}
+	var label := player_of(event)
+	var px: int = detail.get_theme_font_size("font_size")
+	var font: Font = detail.get_theme_font("font")
+	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+		if font != null else 0.0
+	var x: float = EDGE + MARK_BOX + MARK_GAP + minute.custom_minimum_size.x + MARK_GAP
+	return {"player_id": player_id, "rect": Rect2(x, 0.0, maxf(w, 12.0), size.y)}
+
+
 func settle(room: float) -> void:
 	var height: float = maxf(float(MARK_PX) * 1.4, MARK_BOX)
 	size = Vector2(maxf(room, 0.0) + EDGE * 2.0, height)

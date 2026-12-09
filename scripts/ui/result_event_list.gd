@@ -11,6 +11,7 @@ const COMMENT_INSET := 14.0
 var _cards: Array = []
 var _lines: Array = []
 var _comments: Array = []
+var _event_zones: Array = []
 var _note: Label = null
 
 
@@ -35,6 +36,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 	var cards := 0
 	var lines := 0
 	var comments := 0
+	_event_zones = []
 	var noted := false
 	var lead := LeaguePlanRows.list_lead(_list_fixtures(items))
 	var trail := LeaguePlanRows.chip_trail()
@@ -51,6 +53,11 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 				var event: Dictionary = item.get("event", {})
 				line.show_event(event, maxf(room, 0.0))
 				line.set_ink(item.get("ink", UiTheme.color(&"text")))
+				var zone := line.name_zone(str(event.get("player_id", "")), event)
+				if not zone.is_empty():
+					var local: Rect2 = zone["rect"]
+					_event_zones.append({"player_id": str(zone["player_id"]),
+						"rect": Rect2(line.position + local.position, local.size)})
 				if not clip.is_empty():
 					_comment_at(comments, str(clip.get("commentary", "")), rect, room)
 					comments += 1
@@ -76,6 +83,10 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 	BoardPool.hide_tail(_cards, cards)
 	BoardPool.hide_tail(_lines, lines)
 	BoardPool.hide_tail(_comments, comments)
+
+
+func player_zones() -> Array:
+	return _event_zones
 
 
 func name_zones() -> Array:

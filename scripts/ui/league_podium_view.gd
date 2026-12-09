@@ -7,4 +7,5 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 		"season": state.get("season_label", ""),
 		"table": state.get("table", []), "rules": state.get("rules", rules),
 		"continental": state.get("continental", []),
+		"player_interests": state.get("player_interests", []),
 		"touch": bool(screen.touch)}

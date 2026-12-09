@@ -23,7 +23,7 @@ func _view(extra: Dictionary = {}) -> Dictionary:
 		"filters": {"league": "", "month": "", "stat": "goals", "team": ""},
 		"reports": [{"date": "2026-08-15", "label": "SAT 15 AUG", "played": 10,
 			"matchday": 1, "leagues": ["PL"]}],
-		"leaders": [{"name": "Ada Striker", "club_name": "Arsenal",
+		"leaders": [{"player_id": "P-1", "name": "Ada Striker", "club_name": "Arsenal",
 			"competition_id": "PL", "stat_value": 7}]}
 	view.merge(extra, true)
 	return view
@@ -153,6 +153,20 @@ func test_a_leader_row_names_rank_name_club_and_value() -> void:
 	assert_eq((leader["value"] as Label).text, "7", "the leader lost its stat value")
 
 
+func test_a_leader_row_publishes_the_player_name_zone() -> void:
+	var items := _open(DESKTOP, _view())
+	var box: Rect2 = (_of_kind(items, "leader")[0] as Dictionary)["rect"]
+	assert_eq(sheet.names.zones.size(), 1, "the leader published no name zone")
+	var zone: Dictionary = sheet.names.zones[0]
+	assert_eq(str(zone["kind"]), InterestNames.PLAYER, "the leader zone is not a player")
+	assert_eq(str(zone["id"]), "P-1", "the leader zone lost its player")
+	var rect: Rect2 = zone["rect"]
+	assert_true(rect.position.x >= box.position.x and rect.end.x <= box.end.x,
+		"the leader name zone escaped its row")
+	assert_eq(str(sheet.names.entity_at(rect.get_center()).get("id", "")), "P-1",
+		"the leader name zone did not read back")
+
+
 func test_a_note_arrives_when_no_matchday_matches_the_filters() -> void:
 	var items := _open(DESKTOP, _view({"reports": [], "leaders": [], "played": 2}))
 	var notes := _of_kind(items, "note")
@@ -190,3 +204,13 @@ func test_a_complete_board_offers_the_podium_door() -> void:
 		"the secondary door left its panel fill")
 	assert_eq((podium.get_node("Text") as Label).get_theme_color("font_color"),
 		UiTheme.color(&"text"), "the secondary door left its text ink")
+
+
+func test_a_starred_leader_reads_gold() -> void:
+	_open(DESKTOP, _view({"player_interests": ["P-1"]}))
+	var leader: Dictionary = sheet.strip._leaders[0]
+	assert_eq((leader["name"] as Label).get_theme_color("font_color"), UiTheme.color(&"gold"),
+		"a starred leader did not turn gold")
+	_open(DESKTOP, _view())
+	assert_eq((leader["name"] as Label).get_theme_color("font_color"), UiTheme.color(&"text"),
+		"an unstarred leader stayed gold")

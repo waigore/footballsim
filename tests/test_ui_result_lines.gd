@@ -194,6 +194,23 @@ func test_a_goal_reads_gold_and_a_card_reads_its_club_ink() -> void:
 		"a followed club's card lost its ink")
 
 
+func test_each_event_line_publishes_the_player_name_zone() -> void:
+	var view := _report_view(true)
+	for event in view["events"]:
+		event["player_id"] = "P-%d" % int(event["minute"])
+	view["events"] = view["fixture"]["events"]
+	report.layout(DESKTOP, view)
+	var players: Array = []
+	for zone in report.names.zones:
+		if str(zone["kind"]) == InterestNames.PLAYER:
+			players.append(str(zone["id"]))
+	for minute in [12, 30, 61]:
+		assert_true(players.has("P-%d" % minute), "the %d' line has no player zone" % minute)
+	assert_eq(report.strip.player_zones().size(), 3, "the strip lost an event name zone")
+	var line_rect: Rect2 = report.strip.player_zones()[0]["rect"]
+	assert_gt(line_rect.size.x, 0.0, "the event name zone collapsed")
+
+
 func test_report_rows_name_both_clubs_for_the_interest_zones() -> void:
 	report.layout(DESKTOP, _report_view(true))
 	var clubs: Array = []
@@ -353,3 +370,18 @@ func test_a_forfeit_result_card_names_the_forfeit() -> void:
 	assert_eq((plain._kick as Label).text, "FT", "a normal result lost its whistle label")
 	card.queue_free()
 	plain.queue_free()
+
+
+func test_a_starred_player_card_reads_gold() -> void:
+	var view := _report_view(true)
+	for event in view["events"]:
+		if int(event.get("minute", 0)) == 30:
+			event["player_id"] = "P-30"
+	view["player_interests"] = ["P-30"]
+	report.layout(DESKTOP, view)
+	assert_eq(_ink_at(report.strip, "30'"), UiTheme.color(&"gold"),
+		"a starred player's card lost its gold")
+	view["player_interests"] = []
+	report.layout(DESKTOP, view)
+	assert_eq(_ink_at(report.strip, "30'"), UiTheme.color(&"text"),
+		"an unstarred player's card kept the gold")
