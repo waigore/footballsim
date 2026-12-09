@@ -1791,6 +1791,25 @@ domain = "wiki_player_star"
 match = "scripts/ui/wiki_screen.gd*"
 domain = "wiki_player_star"
 
+# The player-interest constraint domain (#1382): oracle, registry, plants and
+# prose mirror. Its own domain so a predicate edit runs the player suites ahead
+# of the constraint seam and league catch-alls.
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "scripts/sim/league/player_interest_constraints.gd*"
+domain = "player_interest"
+
+[[rules]]
+match = "data/player_interest_constraints.*"
+domain = "player_interest"
+
+[[rules]]
+match = "data/player_interest_plants.json"
+domain = "player_interest"
+
 # Babysit #1418: academy stack wiki/prefs/registry peels onto development ahead of
 # entity_doors / search / match_hud / wiki_data_doors / confirm_flow / live_attrs /
 # season_clock / player_interest_settle expanders so tip stays under the 5m wall.
@@ -3918,8 +3937,8 @@ suites = [
 suites = [
   "test_league_player_interest.gd",
   "test_player_form.gd",
+  "test_player_interest_constraints.gd",
   "test_league_interest.gd",
-  "test_league_save.gd",
 ]
 
 [[rules]]
