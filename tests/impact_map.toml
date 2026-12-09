@@ -1255,6 +1255,18 @@ suites = [
   "test_chrome_density.gd",
 ]
 
+# Long-press star across player names (#1380): the shared hold/menu/zone
+# helper, the in-match focused card, wiki rows and the roster. Its own domain
+# so a hold-grammar edit runs the long-press and page suites, not the HUD/wiki
+# groups.
+[domains.interest_long_press]
+suites = [
+  "test_interest_long_press.gd",
+  "test_wiki_season.gd",
+  "test_chrome_density.gd",
+  "test_ui_interest_board.gd",
+]
+
 # League rules templates/store/facade: kept off the full league domain so a
 # rules-module edit stays inside the tier-1 five-minute budget.
 [domains.league_rules]
@@ -1940,6 +1952,54 @@ domain = "player_interest"
 [[rules]]
 match = "scripts/ui/state/league_ui_state.gd*"
 domain = "player_interest"
+
+
+# Player-name long-press and gold ink (#1380). The shared hold/menu/zone helper
+# and every surface that registers a player name peel onto the long-press
+# suites ahead of the HUD, wiki and league expanders.
+[[rules]]
+match = "scripts/ui/interest_hold.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/interest_menu.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/interest_names.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/hud.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/league_screen_boot.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/wiki_body.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/wiki_body_layout.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/wiki_header.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_sync.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "scripts/ui/wiki_team_roster.gd*"
+domain = "interest_long_press"
+
+[[rules]]
+match = "ui/components/interest_card.gd*"
+domain = "interest_long_press"
 
 # Babysit #1418: academy stack wiki/prefs/registry peels onto development ahead of
 # entity_doors / search / match_hud / wiki_data_doors / confirm_flow / live_attrs /
