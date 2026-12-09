@@ -321,6 +321,21 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+- id: league-player-interest
+  title: Players of interest
+  kind: browse
+  scripts:
+  - scripts/ui/league_player_interest_sheet.gd
+  - scripts/ui/interest_sheet.gd
+  - scripts/ui/interest_board.gd
+  - scripts/ui/interest_rows.gd
+  - scripts/ui/league_player_interest_view.gd
+  - scripts/ui/league_players.gd
+  - scripts/ui/league_player_brief.gd
+  - scripts/ui/league_player_brief_view.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
 - id: league-europe
   title: Europe
   kind: browse

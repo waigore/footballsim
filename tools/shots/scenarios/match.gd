@@ -1156,7 +1156,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-hub", "league-table", "league-calendar", "new-league", "load-league",
 			"match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
-			"league-transfers", "league-jobs", "league-news",
+			"league-transfers", "league-jobs", "league-news", "league-player-interest",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1202,6 +1202,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-interest", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "interest")
 			await _catalogue_shot("league-interest"))
+		await _maybe("league-player-interest", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "player_interest")
+			await _catalogue_shot("league-player-interest"))
 		await _maybe("league-europe", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "europe")
 			await _catalogue_shot("league-europe"))
