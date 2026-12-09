@@ -475,6 +475,26 @@ func test_the_continental_table_head_sticks_when_the_rows_scroll() -> void:
 	fake.season.close()
 
 
+func test_the_phone_europe_hub_says_more_lies_below() -> void:
+	var fake := _screen(false)
+	fake.touch = true
+	var view: Dictionary = LeagueEuropeView.hub(fake)
+	view["touch"] = true
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueEuropeSheet.new().layout(vp, view)
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	body.cue = LeagueView.scroll_cue(LeagueScreen.MODE_EUROPE)
+	assert_true(body.can_scroll(), "the phone Europe hub fits without scrolling")
+	assert_true(body.more_below(), "the phone Europe hub drew no MORE BELOW cue")
+	assert_true(LeagueView.scroll_cue(LeagueScreen.MODE_WIZARD),
+		"the wizard lost its scroll cue")
+	assert_false(LeagueView.scroll_cue(LeagueScreen.MODE_HUB),
+		"the day board claimed a scroll cue")
+	body.free()
+	fake.season.close()
+
+
 func test_europe_actions_open_stage_draw_and_tick() -> void:
 	var fake := _screen(false)
 	LeagueEuropeActions.open(fake)

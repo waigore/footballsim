@@ -1558,6 +1558,42 @@ func test_a_phone_header_hangs_the_drawer_door_beside_back() -> void:
 		"a desktop header made room for a door it does not paint")
 
 
+func test_a_phone_header_starts_after_the_magnifier() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	for vp in [Vector2(913, 411), Vector2(730, 411), Vector2(640, 360)]:
+		var door := LeagueExtra.search_door_rect(vp)
+		assert_false(door == Rect2(), "the phone magnifier laid out no lane at %s" % vp)
+		assert_gte(LeagueExtra.title_x(vp, true, true), door.end.x + 12.0,
+			"the sheet title started on the magnifier at %s" % vp)
+		assert_gte(LeagueExtra.title_x(vp, true, false), door.end.x + 12.0,
+			"a wizard title started on the magnifier at %s" % vp)
+		var cont := LeagueExtra.primary_rect(vp, LeagueStartSheet.CREATE_W, true)
+		var band := LeagueExtra.header_band(vp, bold, "NEW LEAGUE", "", cont.size.x + 12.0,
+			true, true, false)
+		assert_eq(str(band["title"]), "NEW LEAGUE",
+			"the wizard title was eaten by the magnifier at %s" % vp)
+		assert_gte((band["title_rect"] as Rect2).position.x, door.end.x,
+			"the wizard title painted under the magnifier at %s" % vp)
+
+
+func test_a_phone_sheet_keeps_its_title_beside_the_magnifier() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	for vp in [Vector2(913, 411), Vector2(730, 411)]:
+		var door := LeagueExtra.search_door_rect(vp)
+		assert_false(door == Rect2(), "no magnifier lane at %s" % vp)
+		var cont := LeagueExtra.primary_rect(vp, 140.0, true)
+		LeagueExtra.band_door = door
+		LeagueExtra.band_field = Rect2()
+		var band := LeagueExtra.search_lanes(vp, bold, "TABLES", "", cont.size.x + 12.0, true, true)
+		LeagueExtra.release()
+		var title: Rect2 = band["title_rect"]
+		assert_eq(str(band["title"]), "TABLES",
+			"the phone sheet dropped its title at %s" % vp)
+		assert_gte(title.position.x, door.end.x,
+			"the sheet title started on the magnifier at %s" % vp)
+		assert_lte(title.end.x, cont.position.x, "the title ran under CONTINUE at %s" % vp)
+
+
 func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for vp in [Vector2(411, 914), Vector2(375, 812), Vector2(320, 480)]:
