@@ -39,7 +39,7 @@ player, holds one keeper, compares the saved XI with the picked one
 
 The pick composes through `LineupSelection` (`lineup_selection.gd`) with the
 same stubbornness bar; `C-LINEUP-09`'s 50% bottom rate and whole-family-out case
-stay deferred, unfiled ([`deferred.md`](deferred.md) rank 7).
+stay deferred, unfiled ([`deferred.md`](deferred.md) rank 4).
 
 ## Checker
 
