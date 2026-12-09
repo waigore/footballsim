@@ -5,7 +5,9 @@ description: |-
   Evidence plus merged implementation against the issue expected outcome,
   then either close with a brief note or send it back to todo with a concise
   comment (≤150 plain-English words either way). Skip and wait if fix PRs
-  are not merged. One issue per run. Ask the user only on true blockers.
+  are not merged. Containers stay open while any sub-issue is open —
+  verified containers return to todo instead. One issue per run. Ask the
+  user only on true blockers.
   Safe for continuous/hourly dispatch with no user message. Use when the
   user or automation asks to review a resolved issue, verify issue evidence,
   or run the review-issue agent.
