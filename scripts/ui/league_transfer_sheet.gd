@@ -40,15 +40,18 @@ func _interest(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	lane.caption(items, "LIVE INTEREST")
 	for item in live_wars:
 		var row: Dictionary = item
-		lane.row(items, {"id": "war:" + str(row.get("id", "")), "kind": "war",
+		var live_box := lane.row(items, {"id": "war:" + str(row.get("id", "")), "kind": "war",
 			"row": row, "flag": EntityLabel.flag(str(row.get("seller_country", ""))),
 			"pinned": starred.has(str(row.get("player_id", "")))})
+		name_lead(live_box, str(row.get("player_name", "")), str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("wars_page", {}), "tpage:wars",
 		bool(view.get("touch", false)))
 	for item in recent:
 		var row: Dictionary = item
-		lane.row(items, {"id": "war:" + str(row.get("id", "")), "kind": "war_closed",
-			"row": row, "pinned": starred.has(str(row.get("player_id", "")))})
+		var closed_box := lane.row(items, {"id": "war:" + str(row.get("id", "")),
+			"kind": "war_closed", "row": row,
+			"pinned": starred.has(str(row.get("player_id", "")))})
+		name_lead(closed_box, str(row.get("player_name", "")), str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("recent_page", {}), "tpage:recent",
 		bool(view.get("touch", false)))
 	lane.skip(6.0)
@@ -67,6 +70,7 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 			"kind": "loan", "row": loan,
 			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
 			"selected": str(loan.get("id", "")) == picked})
+		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
 		var club := str(loan.get("loanee_club_id", ""))
 		if club != "":
 			items.append({"id": "club:" + club, "kind": "",
@@ -97,8 +101,10 @@ func _news(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void
 	var starred: Dictionary = (view.get("news_page", {}) as Dictionary).get("starred", {})
 	for item in news:
 		var row: Dictionary = item
-		lane.row(items, {"id": LeagueMarketView.news_door(row), "kind": "market_row",
-			"row": row, "pinned": starred.has(str(row.get("player_id", "")))})
+		var news_box := lane.row(items, {"id": LeagueMarketView.news_door(row),
+			"kind": "market_row", "row": row,
+			"pinned": starred.has(str(row.get("player_id", "")))})
+		name_lead(news_box, str(row.get("player_name", "")), str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("news_page", {}), "tpage:news", touch)
 
 
@@ -110,8 +116,10 @@ func _free_agents(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var starred: Dictionary = (view.get("free_page", {}) as Dictionary).get("starred", {})
 	for item in rows:
 		var row: Dictionary = item
-		lane.row(items, {"id": "player:" + str(row.get("id", "")), "kind": "free_agent",
-			"row": row, "pinned": starred.has(str(row.get("id", "")))})
+		var box := lane.row(items, {"id": "player:" + str(row.get("id", "")),
+			"kind": "free_agent", "row": row,
+			"pinned": starred.has(str(row.get("id", "")))})
+		name_lead(box, str(row.get("name", "")), str(row.get("id", "")), 12)
 	LeagueMarketPager.band(items, lane, view.get("free_page", {}), "tpage:free",
 		bool(view.get("touch", false)))
 	lane.skip(6.0)
@@ -125,9 +133,12 @@ func _movers(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var starred: Dictionary = (view.get("movers_page", {}) as Dictionary).get("starred", {})
 	for item in rows:
 		var row: Dictionary = item
-		lane.row(items, {"id": "deal:" + str(row.get("id", "")), "kind": "mover",
+		var box := lane.row(items, {"id": "deal:" + str(row.get("id", "")), "kind": "mover",
 			"row": row, "flag": EntityLabel.flag(str(row.get("to_country", ""))),
 			"pinned": starred.has(str(row.get("player_id", "")))})
+		var tail := "%s · %s" % [str(row.get("player_name", "")),
+			MarketCurrency.format(int(row.get("fee", 0)))]
+		name_trail(box, tail, str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("movers_page", {}), "tpage:movers",
 		bool(view.get("touch", false)))
 

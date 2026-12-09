@@ -16,6 +16,7 @@ static func empty_note(touch: bool) -> String:
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	live = str(view.get("focus", "")) == LeagueFieldFocus.PLAYER_INTEREST
+	names.clear()
 	var items: Array = row_lane(vp, view, "player_interest:search", "SEARCH PLAYERS")
 	var row_h: float = 48.0 if touch else ROW_H
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
@@ -35,6 +36,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	for player in players:
 		var box := lane.row(items, {"id": EntityLabel.player_door(str(player["id"])),
 			"kind": "player", "player": player}, player_h)
+		var head := "%s · %s · %s" % [str(player.get("name", "")),
+			str(player.get("pos", "")), str(player.get("ovr", ""))]
+		names.add_player(InterestNames.lead(box, UiTheme.bold(), head,
+			InterestRows.PLAYER_NAME_SIZE, InterestRows.NAME_INSET), str(player["id"]))
 		items.append({"id": "pint:remove:" + str(player["id"]), "kind": "remove",
 			"rect": remove_rect(box, player_h, touch)})
 	items.append_array(_pager(items, lane, view, touch))

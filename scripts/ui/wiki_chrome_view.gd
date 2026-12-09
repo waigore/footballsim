@@ -45,6 +45,10 @@ func end() -> void:
 
 
 func flag(rect: Rect2, tex: Texture2D) -> void:
+	icon(rect, tex)
+
+
+func icon(rect: Rect2, tex: Texture2D, tint: Color = Color.WHITE) -> void:
 	if tex == null:
 		return
 	while _flags.size() <= _g:
@@ -58,6 +62,7 @@ func flag(rect: Rect2, tex: Texture2D) -> void:
 	var shown := _flags[_g] as TextureRect
 	_g += 1
 	shown.texture = tex
+	shown.modulate = tint
 	shown.position = rect.position
 	shown.size = rect.size
 	shown.visible = true

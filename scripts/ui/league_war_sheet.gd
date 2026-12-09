@@ -23,8 +23,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, "That negotiation has closed.")
 		return
 	var player_id := str(view.get("player_id", ""))
-	lane.row(items, {"id": "player:" + player_id if player_id != "" else "", "kind": "title",
-		"label": str(view.get("player_name", ""))}, 24.0, 4.0)
+	var title := lane.row(items, {"id": "player:" + player_id if player_id != "" else "",
+		"kind": "title", "label": str(view.get("player_name", ""))}, 24.0, 4.0)
+	name_lead(title, str(view.get("player_name", "")), player_id, 16)
 	lane.note(items, _state_line(view), 18.0, 8.0)
 	var wide := vp.x >= WIDE_AT
 	var seller_h: float = UiChrome.tap_h(SELLER_H, touch)

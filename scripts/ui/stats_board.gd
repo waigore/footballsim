@@ -194,6 +194,8 @@ func _leader_at(leader: Dictionary, rect: Rect2, row: Dictionary, rank: int) -> 
 	WikiText.fill(rank_label, "%d" % rank, Vector2(0.0, 15.0), 24.0)
 	var name_label: Label = leader["name"]
 	WikiText.fill(name_label, str(row.get("name", "")), Vector2(24.0, 15.0), 236.0)
+	WikiText.fill_color(name_label,
+		UiTheme.color(&"gold") if bool(row.get("starred", false)) else UiTheme.color(&"text"))
 	var club_line := "%s  ·  %s" % [str(row.get("club_name", row.get("abbr", ""))),
 		competition_short(str(row.get("competition_id", "")))]
 	var club_x := 260.0

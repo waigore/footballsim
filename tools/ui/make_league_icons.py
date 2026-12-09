@@ -20,7 +20,7 @@ SS = 4  # supersampling factor
 OUT = Path("assets/ui/league")
 EXTRA_OUT = Path("assets/icons/league")
 ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system",
-         "player_interest")
+         "player_interest", "star")
 EXTRA_ICONS = ("conmebol",)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
@@ -81,6 +81,20 @@ def _draw_interest(d: ImageDraw.ImageDraw) -> None:
     for i in range(10):
         a = math.radians(-90 + i * 36)
         r = (32 if i % 2 == 0 else 13) * s
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    d.polygon(pts, fill=WHITE)
+
+
+def _draw_star(d: ImageDraw.ImageDraw) -> None:
+    """A filled five-point star: the player shortlist toggle."""
+    import math
+
+    s = SS
+    cx = cy = 48 * s
+    pts = []
+    for i in range(10):
+        a = math.radians(-90 + i * 36)
+        r = (34 if i % 2 == 0 else 14) * s
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
     d.polygon(pts, fill=WHITE)
 
