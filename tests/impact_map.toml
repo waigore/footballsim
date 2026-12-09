@@ -2186,6 +2186,23 @@ domain = "development"
 match = "scripts/data/pl_repository.gd*"
 domain = "development"
 
+# Babysit #1383: the one-line country-name maps in job_mint and youth_intake
+# ride only the two name suites, not the six-suite development or four-suite
+# jobs groups, so a nation add stays inside the tier-1 five-minute wall.
+[domains.country_names]
+suites = [
+  "test_youth_intake.gd",
+  "test_jobs.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/job_mint.gd*"
+domain = "country_names"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "country_names"
+
 [[rules]]
 match = "scripts/sim/market/youth_intake.gd*"
 domain = "development"
