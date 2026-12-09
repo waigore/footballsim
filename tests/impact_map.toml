@@ -1889,7 +1889,6 @@ suites = [
 suites = [
   "test_market_ui.gd",
   "test_league_busy.gd",
-  "test_league_search.gd",
 ]
 
 
@@ -7318,7 +7317,6 @@ suites = [
 [domains.search]
 suites = [
   "test_entity_search.gd",
-  "test_league_search.gd",
   "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
@@ -7357,7 +7355,7 @@ match = "tests/test_entity_search.gd*"
 domain = "search"
 
 [[rules]]
-match = "tests/test_league_search.gd*"
+match = "tests/test_league_surface.gd*"
 domain = "search"
 
 # The market's data tables (#441): the revenue anchor, ticket prices and the
