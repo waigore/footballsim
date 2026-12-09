@@ -68,6 +68,6 @@ func club_ids(competition_id: String = "") -> Array:
 		ids.sort()
 		return ids
 	for row in PLDatabase.rows(
-		"SELECT id FROM club WHERE competition_id = ? ORDER BY name;", [competition_id]):
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY name;", [competition_id]):
 		ids.append(str(row["id"]))
 	return ids

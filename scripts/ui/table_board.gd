@@ -12,6 +12,9 @@ var _rows: Array = []
 var _heads: Array = []
 var _captions: Array = []
 var _chips: Array = []
+var _scroll: Control = null
+var _fixed: Control = null
+var _band: ColorRect = null
 
 
 func _init() -> void:
@@ -19,11 +22,42 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_scroll = _layer("Scrolling")
+	_fixed = _layer("Heads")
+	_band = ColorRect.new()
+	_band.name = "Band"
+	_band.color = UiChrome.C_BG
+	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_band.visible = false
+	_fixed.add_child(_band)
+
+
+func _layer(node_name: String) -> Control:
+	var node := Control.new()
+	node.name = node_name
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(node)
+	return node
+
+
+func sync_sticky(scroll: float, hscroll: float) -> void:
+	_fixed.position = Vector2(-hscroll, scroll)
+
+
+func sticky_rects() -> Array:
+	var out: Array = []
+	for head in _heads:
+		var node := head as Control
+		if node.visible:
+			out.append(Rect2(node.position + _fixed.position, node.size))
+	return out
 
 
 func settle(items: Array, reading: String) -> void:
 	var used := {"row": 0, "head": 0, "caption": 0, "chip": 0}
 	var compact: bool = reading == LeagueTableLayout.COMPACT
+	var band := Rect2()
 	for item in items:
 		var kind := str(item.get("kind", ""))
 		var rect: Rect2 = item["rect"]
@@ -41,18 +75,25 @@ func settle(items: Array, reading: String) -> void:
 				head.position = rect.position
 				head.size = rect.size
 				_show_head(head, item, compact)
+				band = band.merge(rect) if band.size != Vector2.ZERO else rect
 			"caption":
 				var caption: Label = _caption(used["caption"])
 				used["caption"] += 1
 				_show_caption(caption, rect, item)
+				band = band.merge(rect) if band.size != Vector2.ZERO else rect
 			"chip":
 				var chip: Panel = _chip(used["chip"])
 				used["chip"] += 1
 				_show_chip(chip, rect, item)
+				band = band.merge(rect) if band.size != Vector2.ZERO else rect
 	BoardPool.hide_tail(_rows, used["row"])
 	BoardPool.hide_tail(_heads, used["head"])
 	BoardPool.hide_tail(_captions, used["caption"])
 	BoardPool.hide_tail(_chips, used["chip"])
+	_band.visible = band.size != Vector2.ZERO
+	if _band.visible:
+		_band.position = Vector2(20.0, band.position.y - 2.0)
+		_band.size = Vector2(maxf(band.end.x - 20.0 + 24.0, 0.0), band.size.y + 4.0)
 
 
 func name_zones() -> Array:
@@ -129,7 +170,7 @@ func _row(index: int) -> TableRow:
 	while _rows.size() <= index:
 		var row := TableRow.new()
 		row.name = "Row%d" % _rows.size()
-		add_child(row)
+		_scroll.add_child(row)
 		_rows.append(row)
 	return _rows[index] as TableRow
 
@@ -153,7 +194,7 @@ func _head(index: int) -> Control:
 		rule.color = UiTheme.color(&"gold")
 		rule.visible = false
 		head.add_child(rule)
-		add_child(head)
+		_fixed.add_child(head)
 		_heads.append(head)
 	return _heads[index] as Control
 
@@ -168,7 +209,7 @@ func _caption(index: int) -> Label:
 		label.add_theme_font_override("font", UiTheme.bold())
 		label.add_theme_constant_override("line_spacing", 0)
 		label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-		add_child(label)
+		_fixed.add_child(label)
 		_captions.append(label)
 	return _captions[index] as Label
 
@@ -186,6 +227,6 @@ func _chip(index: int) -> Panel:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", UiTheme.bold())
 		panel.add_child(label)
-		add_child(panel)
+		_fixed.add_child(panel)
 		_chips.append(panel)
 	return _chips[index] as Panel

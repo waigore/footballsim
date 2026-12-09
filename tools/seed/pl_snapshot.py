@@ -75,6 +75,10 @@ from portugal_seed import (  # noqa: E402
     LP2 as PORTUGAL_LP2, RESERVE_OF as PORTUGAL_RESERVE_OF,
     PORTUGUESE_STUBS,
 )
+from belgium_seed import (  # noqa: E402
+    JP as BELGIUM_JP, CPL as BELGIUM_CPL, RESERVE_OF as BELGIUM_RESERVE_OF,
+    BELGIAN_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -106,7 +110,7 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
-                "Portugal": "POR"}
+                "Portugal": "POR", "Belgium": "BEL"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -124,6 +128,7 @@ RESERVE_OF = {
     "LL3": dict(SPAIN_LOWER_RESERVE_OF.get("LL3", {})),
     "LL4": dict(SPAIN_LOWER_RESERVE_OF.get("LL4", {})),
     "LP2": dict(PORTUGAL_RESERVE_OF),
+    "CPL": dict(BELGIUM_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -741,6 +746,49 @@ COMPETITIONS = {
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-08", "season_end": "2027-05-17",
             "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Belgian pair (#1383): the Pro League returns to an 18-club classic
+    # season (34 matchdays) and the Challenger Pro League ships a house 16-club
+    # field (30 matchdays) with one automatic promotion and a 2nd-5th two-leg
+    # bracket for the second. The bottom two Pro League clubs go down and the
+    # Challenger floor reads RELEGATED (the national division is out of scope).
+    # The four U23 sides ship `reserve_of` and can never take a promotion,
+    # play-off or Croky Cup place. Both tiers ship curated: ESPN has no usable
+    # `bel.1` / `bel.2` feed for this window. Belgian ids carry `BEL-`.
+    "JP": {
+        "espn": "",
+        "source": "belgium",
+        "name": "Belgian Pro League",
+        "short_name": "PRO LEAGUE",
+        "country": "Belgium",
+        "strength": (78.0, 64.0),
+        "capacity": (29000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 2, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "season_start": "2026-08-07", "season_end": "2027-05-23",
+            "weekend_bias": 0.88, "midweek_matchdays": 0,
+        },
+    },
+    "CPL": {
+        "espn": "",
+        "source": "belgium",
+        "name": "Challenger Pro League",
+        "short_name": "CHALLENGER PRO LEAGUE",
+        "country": "Belgium",
+        "strength": (70.0, 58.0),
+        "capacity": (16000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 1, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "belgium_playoff",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-14", "season_end": "2027-05-02",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
@@ -1998,8 +2046,10 @@ def reserve_senior(snapshot: dict, competition_id: str, abbr: str, club_id: str)
     same = [c for c in snapshot.get("clubs", [])
             if str(c.get("abbr", "")) == want and str(c.get("id", "")) != club_id
             and not int(c.get("stub", 0))]
-    above = [c for c in same if str(c.get("competition_id", "")) != competition_id]
-    for club in above or same:
+    country = club_country(competition_id, abbr)
+    local = [c for c in same if str(c.get("country", "")) == country]
+    above = [c for c in (local or same) if str(c.get("competition_id", "")) != competition_id]
+    for club in above or local or same:
         return str(club["id"])
     return ""
 
@@ -2173,6 +2223,71 @@ def seed_portugal_lower(competition_id: str, snapshot: dict) -> None:
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
+def seed_belgium_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed the Belgian Pro League or Challenger Pro League from curated rows.
+
+    ESPN publishes no usable `bel.1` / `bel.2` feed for this window, so the
+    clubs are the real identities `tools/seed/belgium_seed.py` carries (name,
+    ground, capacity) and the squads are synthesised like a cup stub's. Table
+    rows start level and the fixtures are a full double round robin, so `verify`
+    sees a complete field. The four Challenger U23 sides ship `reserve_of`
+    pointing at their Pro League seniors; the season refuses them a promotion or
+    play-off place and keeps them out of the Croky Cup.
+    """
+    spec = spec_for(competition_id)
+    rows = BELGIUM_JP if competition_id == "JP" else BELGIUM_CPL
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Belgium", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Belgium",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
     """A full double round robin per group, unplayed, dated like the calendar.
@@ -2321,6 +2436,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Netherlands", "KNVB", DUTCH_STUBS),
         ("France", "CDF", FRENCH_STUBS),
         ("Portugal", "TDP", PORTUGUESE_STUBS),
+        ("Belgium", "CC", BELGIAN_STUBS),
     ]
 
 
@@ -2461,6 +2577,25 @@ def _entry_members(snapshot: dict) -> list[dict]:
 
     for name in PRIORS["SCO"]["entrants"]:
         add("SCO", club_of("LP1", name), "F")
+
+    ## Croky Cup: the 18 lower-tier stubs plus the 12 non-reserve Challenger Pro
+    ## League clubs and the two Pro League clubs the prior sends early enter
+    ## round one; the other 16 Pro League clubs enter round two. The U23 sides
+    ## are excluded by real law, so no reserve side takes a cup place.
+    for club_row in by_comp.get("CC", []):
+        add("CC", club_row, "R1")
+    for club_row in by_comp.get("CPL", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("CC", club_row, "R1")
+    for name in PRIORS["CC"]["early"]:
+        add("CC", club_of("JP", name), "R1")
+    for club_row in by_comp.get("JP", []):
+        if str(club_row["name"]) in PRIORS["CC"]["early"]:
+            continue
+        add("CC", club_row, "R2")
+    for name in PRIORS["BSC"]["entrants"]:
+        add("BSC", club_of("JP", name), "F")
     return members
 
 
@@ -2508,7 +2643,13 @@ def seed_cups(snapshot: dict) -> dict:
         for name, abbr, city, tier, region, band in rows:
             if name in present:
                 continue
-            snapshot["clubs"].append(_stub_club(cup_id, country, name, abbr, city, tier, region, band))
+            club = _stub_club(cup_id, country, name, abbr, city, tier, region, band)
+            if not str(club.get("preferred_formation", "")):
+                club["preferred_formation"] = DEFAULT_FORMATION
+                club["second_formation"] = ""
+                club["formation_source"] = "stub"
+                club["formation_profile"] = {}
+            snapshot["clubs"].append(club)
             present.add(name)
 
     ## The domestic pools are rebuilt from scratch; every other membership
@@ -2679,6 +2820,10 @@ def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: s
     club["country"] = iso
     club["stadium"] = f"{city} Stadium"
     club["capacity"] = 8000 + (int(hashlib.sha1(name.encode()).hexdigest()[:4], 16) % 24) * 1000
+    club["preferred_formation"] = DEFAULT_FORMATION
+    club["second_formation"] = ""
+    club["formation_source"] = "stub"
+    club["formation_profile"] = {}
     for player in club["players"]:
         player["nationality"] = iso
     return club
@@ -3119,6 +3264,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_spanish_lower(cid, snapshot)
         elif spec.get("source") == "portugal":
             seed_portugal_lower(cid, snapshot)
+        elif spec.get("source") == "belgium":
+            seed_belgium_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         print(f"seeded {cid}: {len(comp_clubs(snapshot, cid))} clubs")

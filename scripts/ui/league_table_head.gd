@@ -63,6 +63,7 @@ static func captions(places: Dictionary, y: float) -> Array:
 			bands[bands.size() - 1]["right"] = float(col["right"])
 	for band in bands:
 		out.append({"id": "", "kind": "caption", "label": str(band["label"]),
+			"sticky": true,
 			"rect": Rect2(float(band["left"]), y, float(band["right"]) - float(band["left"]),
 				groups_h())})
 	return out
@@ -71,5 +72,5 @@ static func cell(y: float, x: float, w: float, label: String, key: String,
 		right_align: bool, sort: String, band_h: float, touch: bool) -> Dictionary:
 	var id: String = "" if key == "" else "tbl:sort:" + key
 	return {"id": id, "kind": "head", "label": label, "align_right": right_align,
-		"sorted": key != "" and key == sort, "touch": touch,
+		"sorted": key != "" and key == sort, "touch": touch, "sticky": true,
 		"rect": Rect2(x, y, w, band_h)}

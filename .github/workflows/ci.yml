@@ -102,6 +102,12 @@ jobs:
       - name: Lint entity doors on the listing surfaces
         run: python tools/lint/lint_entity_doors.py
 
+      - name: Prove the sticky-head rules catch their samples
+        run: python tools/lint/lint_sticky_heads.py --self-test
+
+      - name: Lint sticky column heads and the MORE BELOW cue
+        run: python tools/lint/lint_sticky_heads.py
+
       - name: Verify the shipped seed's id shapes
         run: python tools/seed/seed.py pl-snapshot verify
 
