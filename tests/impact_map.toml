@@ -1231,6 +1231,18 @@ suites = [
   "test_market_contracts.gd",
 ]
 
+# The Player Wiki star toggle and FORM block (#1380). Its own domain so a
+# player-page edit runs the page suites without the market-deal group the
+# broader wiki_player domain carries.
+[domains.wiki_player_star]
+suites = [
+  "test_ui_wiki_player_interest.gd",
+  "test_wiki_screen.gd",
+  "test_wiki_entry.gd",
+  "test_wiki_model.gd",
+  "test_chrome_density.gd",
+]
+
 # League rules templates/store/facade: kept off the full league domain so a
 # rules-module edit stays inside the tier-1 five-minute budget.
 [domains.league_rules]
@@ -1755,6 +1767,29 @@ suites = [
   "test_impact_map.gd",
 ]
 
+
+# Player Wiki star and FORM (#1380): the header toggle, the FORM block and the
+# page/chrome plumbing. Peel onto the player-page suites ahead of the broader
+# wiki and market expanders so tier 1 holds five minutes.
+[[rules]]
+match = "scripts/ui/wiki_doors.gd*"
+domain = "wiki_player_star"
+
+[[rules]]
+match = "scripts/ui/wiki_host.gd*"
+domain = "wiki_player_star"
+
+[[rules]]
+match = "scripts/ui/wiki_interest.gd*"
+domain = "wiki_player_star"
+
+[[rules]]
+match = "scripts/ui/wiki_player.gd*"
+domain = "wiki_player_star"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "wiki_player_star"
 
 # Babysit #1418: academy stack wiki/prefs/registry peels onto development ahead of
 # entity_doors / search / match_hud / wiki_data_doors / confirm_flow / live_attrs /

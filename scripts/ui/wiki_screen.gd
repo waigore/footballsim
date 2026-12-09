@@ -7,6 +7,9 @@ signal closed()
 
 signal interest_toggled(club_id: String)
 
+
+signal player_interest_toggled(player_id: String)
+
 var ui_scale := 1.0
 var touch := false
 var mouse := Vector2(-1000, -1000)
