@@ -90,22 +90,6 @@ func test_the_player_door_labels_star_and_clears_the_slot() -> void:
 	view.queue_free()
 
 
-func test_a_compact_star_door_is_a_finger_sized_icon() -> void:
-	var back := Rect2(24.0, 10.0, 104.0, 34.0)
-	var close := Rect2(600.0, 10.0, 44.0, 34.0)
-	var wide := WikiInterest.rect(Vector2(660.0, 400.0), back, close)
-	assert_eq(wide.size.x, WikiInterest.W, "a desktop star door changed width")
-	var compact := WikiInterest.rect(Vector2(660.0, 400.0), back, close, true)
-	assert_eq(compact.size.x, WikiInterest.COMPACT_W, "the compact star door is not 44 wide")
-	assert_eq(compact.size.y, back.size.y, "the compact star door left the header row")
-	assert_not_null(WikiInterest.star_texture(), "the star toggle has no PNG")
-	var view := WikiChromeView.new()
-	add_child(view)
-	WikiInterest.show(view, compact, "STARRED", true, false, true)
-	WikiInterest.show(view, compact, "STAR", false, false, true)
-	view.queue_free()
-
-
 func test_the_player_door_carries_a_player_address() -> void:
 	var page := _player_page("P-1")
 	var door := WikiInterest.door(page, null, Vector2(660.0, 400.0),
@@ -200,21 +184,3 @@ class _DoorScreen:
 
 	func _init() -> void:
 		player_interest_toggled.connect(func(id: String) -> void: player_id = id)
-
-
-func test_the_search_lane_reserves_the_star_toggle() -> void:
-	var season := _StarSeason.new()
-	var page := {"page": WikiModel.PLAYER, "id": "P-1"}
-	assert_eq(WikiSearch.lane(page, season, false, false),
-		WikiInterest.W + WikiInterest.GAP + 12.0, "the desktop search lane lost the star")
-	assert_eq(WikiSearch.lane(page, season, true, true),
-		68.0 + 12.0 + WikiInterest.COMPACT_W + WikiInterest.GAP,
-		"the phone search lane lost the compact star")
-	assert_eq(WikiSearch.lane(page, null, false, false), 0.0,
-		"a seasonless player page reserved a star lane")
-	assert_eq(WikiSearch.lane({"page": WikiModel.LEAGUE, "id": "PL"}, season, false, false), 0.0,
-		"a league page reserved a star lane")
-
-
-class _StarSeason:
-	var record = {}

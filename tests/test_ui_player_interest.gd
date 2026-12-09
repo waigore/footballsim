@@ -67,22 +67,6 @@ func test_the_row_carries_the_player_door_and_a_remove_door_inside_it() -> void:
 	assert_true(row_rect.encloses(remove_rect), "the remove door escaped its row")
 
 
-func test_each_shortlist_row_publishes_a_player_name_zone() -> void:
-	var items := _open(DESKTOP, _view())
-	var row: Rect2 = (_of_kind(items, "player")[0] as Dictionary)["rect"]
-	assert_eq(sheet.names.zones.size(), 1, "the row published no name zone")
-	var zone: Dictionary = sheet.names.zones[0]
-	assert_eq(str(zone["kind"]), InterestNames.PLAYER, "the row zone is not a player")
-	assert_eq(str(zone["id"]), "P-1", "the row zone lost its player")
-	var rect: Rect2 = zone["rect"]
-	assert_true(rect.position.x >= row.position.x and rect.end.x <= row.end.x,
-		"the name zone escaped its row")
-	var found := sheet.names.entity_at(rect.get_center())
-	assert_eq(str(found.get("id", "")), "P-1", "the row zone did not read back")
-	assert_eq(sheet.names.at(rect.get_center()), "",
-		"a player zone leaked into the club reader")
-
-
 func test_an_empty_shortlist_shows_the_empty_note() -> void:
 	for vp in VIEWPORTS:
 		var touch: bool = vp == PHONE

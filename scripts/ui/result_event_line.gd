@@ -12,6 +12,7 @@ const MARK_GAP := 4.0
 var mark: ResultMark = null
 var minute: Label = null
 var detail: Label = null
+var event: Dictionary = {}
 
 
 func _init() -> void:
@@ -39,7 +40,8 @@ func _build() -> void:
 	add_child(detail)
 
 
-func show_event(event: Dictionary, room: float) -> void:
+func show_event(line_event: Dictionary, room: float) -> void:
+	event = line_event
 	mark.show_event(event)
 	minute.text = "%d'" % int(event.get("minute", 0))
 	var bold := UiTheme.bold()
@@ -54,10 +56,14 @@ func set_ink(ink: Color) -> void:
 	detail.add_theme_color_override("font_color", ink)
 
 
-func name_zone(player_id: String, event: Dictionary) -> Dictionary:
+func player_zone() -> Dictionary:
+	return name_zone(str(event.get("player_id", "")), event)
+
+
+func name_zone(player_id: String, line_event: Dictionary) -> Dictionary:
 	if player_id == "":
 		return {}
-	var label := player_of(event)
+	var label := player_of(line_event)
 	var px: int = detail.get_theme_font_size("font_size")
 	var font: Font = detail.get_theme_font("font")
 	var w: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
