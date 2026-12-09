@@ -15,6 +15,8 @@ static var _tables := {}
 static var _tables_key := ""
 
 static var write_stamp := 0
+static var db_epoch := 0
+static var query_count := 0
 
 
 static func cache_directory() -> String:
@@ -109,6 +111,7 @@ static func close() -> void:
 		_db.close_db()
 	_db = null
 	_open_path = ""
+	db_epoch += 1
 	forget_tables()
 
 
@@ -125,6 +128,7 @@ static func open_path(path: String) -> bool:
 		return false
 	_db = db
 	_open_path = path
+	db_epoch += 1
 	return true
 
 
@@ -132,6 +136,7 @@ static func rows(sql: String, bindings: Array = []) -> Array:
 	var db := get_db()
 	if db == null:
 		return []
+	query_count += 1
 	var ok: bool = db.query(sql) if bindings.is_empty() else db.query_with_bindings(sql, bindings)
 	if not ok:
 		push_error("seed query failed: %s (%s)" % [sql, db.error_message])
@@ -153,6 +158,7 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 	var db := get_db()
 	if db == null:
 		return false
+	query_count += 1
 	if not db.query_with_bindings(sql, bindings):
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false

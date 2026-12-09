@@ -44,7 +44,7 @@ CASH_WRITE_RE = re.compile(
     r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
 )
 # REQ-P3-01 — one door resolves a club's competition.
-CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository.gd"})
+CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository_doors.gd"})
 CLUB_COMPETITION_SQL_RE = re.compile(
     r"(?i)select\s+competition_id\s+from\s+club\s+where\s+id\s*=\s*\?;"
 )
