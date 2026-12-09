@@ -1746,6 +1746,89 @@ suites = [
 ]
 
 
+# Babysit #1418: academy stack wiki/prefs/registry peels onto development ahead of
+# entity_doors / search / match_hud / wiki_data_doors / confirm_flow / live_attrs /
+# season_clock / player_interest_settle expanders so tip stays under the 5m wall.
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_body.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_body_layout.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_doors.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_player.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_promote.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_screen.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_sync.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "development"
+
+[[rules]]
+match = "ui/components/wiki_row.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "development"
+
+[[rules]]
+match = "tools/constraints/constraints_registry.py"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/market_deal_copy.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_constraints.gd*"
+domain = "development"
+
 # Babysit #1354: chrome-rows peel onto chrome_rows ahead of shell / floor_reads /
 # interest_ui / start_ui expanders so the tip stays inside the five-minute wall.
 [[rules]]
