@@ -58,6 +58,17 @@ domain = "sticky_heads"
 match = "scripts/ui/europe_stage_board.gd*"
 domain = "sticky_heads"
 
+# The stage board's tie/table views are Europe chrome (#1418). Ahead of the
+# broad entity-doors wall at their old position so a view edit stays inside the
+# tier-1 budget.
+[[rules]]
+match = "scripts/ui/europe_stage_tie_view.gd*"
+domain = "europe"
+
+[[rules]]
+match = "scripts/ui/europe_stage_table_view.gd*"
+domain = "europe"
+
 [[rules]]
 match = "scripts/ui/league_europe_table.gd*"
 domain = "sticky_heads"
@@ -5603,14 +5614,6 @@ domain = "europe"
 # pooled pills, columns, ties, entrants, table rows, pots and draw rows.
 [[rules]]
 match = "scripts/ui/europe_chrome_parts.gd*"
-domain = "europe"
-
-[[rules]]
-match = "scripts/ui/europe_stage_tie_view.gd*"
-domain = "europe"
-
-[[rules]]
-match = "scripts/ui/europe_stage_table_view.gd*"
 domain = "europe"
 
 # The stage board's remaining painters, split into sibling views (#1418): the
