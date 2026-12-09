@@ -26,7 +26,7 @@
 | Rank | Gap | Notes |
 |------|-----|-------|
 | 1 | Belgium: JP/CPL, CC/BSC, UEFA live access | Container #1383 |
-| 2 | Development academies: curve UI, academy hub, formal | #1356; curve + wiki/DR live (#1388, DR-20261208-07); roster/promotion via #1358; #1362 formal open; UI #1359/#1360 |
+| 2 | Development academies: formal verification | #1356; curve + wiki/DR live (#1388, DR-20261208-07); roster/promotion + UI via #1358/#1359/#1360; #1362 formal open |
 | 3 | Players of Interest: panel, hub pin, wiki/DR, formal | Container #1377; shortlist + form live (#1379/#1400); #1378, #1380..1382 open |
 | 4 | Native match hot loop | DR-20261123-02 |
 | 5 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
@@ -36,8 +36,7 @@
 Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152) until tier
 promotion. Cup gap is per-tie `WATCH`. France and Portugal keep house tiebreak
 and yellow table. DR-20261128-25 is superseded by DR-20261208-07; #1358 lands
-roster/promotion and the constraint plants, leaving #1362 formal and the curve
-UI / academy hub (#1359/#1360) open.
+roster/promotion with the #1359/#1360 UI stack, leaving #1362 formal open.
 
 ## Next pick
 
