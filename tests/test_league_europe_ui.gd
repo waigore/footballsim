@@ -437,6 +437,45 @@ func test_the_stage_reads_its_table_qualifying_and_bracket() -> void:
 	fake.season.close()
 
 
+func test_the_draw_action_keeps_the_header_and_never_covers_a_tie() -> void:
+	var fake := _screen(false)
+	fake.state.europe_draw["revealed"] = 9
+	var draw := LeagueEuropeDraw.new()
+	for touch in [false, true]:
+		fake.touch = touch
+		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
+		fake.state.europe_draw["done"] = false
+		var items: Array = draw.layout(vp, LeagueEuropeView.draw(fake))
+		var action: Dictionary = {}
+		var rows: Array = []
+		for item in items:
+			if str(item["id"]) == "europe:draw:skip":
+				action = item
+			elif str(item["kind"]) == "draw_row":
+				rows.append(item["rect"])
+		assert_false(action.is_empty(), "the draw lost SKIP at %s" % vp)
+		assert_eq(action["rect"], LeagueExtra.primary_rect(vp, LeagueEuropeDraw.ACTION_W, touch),
+			"SKIP is not in the header primary slot at %s" % vp)
+		assert_lte((action["rect"] as Rect2).end.y, LeagueChrome.HEADER,
+			"SKIP left the header band at %s" % vp)
+		assert_gt(rows.size(), 0, "the draw laid out no ties at %s" % vp)
+		for row in rows:
+			assert_false((action["rect"] as Rect2).intersects(row),
+				"SKIP still covers a tie at %s" % vp)
+		fake.state.europe_draw["done"] = true
+		var settled: Array = draw.layout(vp, LeagueEuropeView.draw(fake))
+		var open: Dictionary = {}
+		for item in settled:
+			if str(item["id"]) == "europe:draw:open":
+				open = item
+		assert_false(open.is_empty(), "a settled draw lost OPEN at %s" % vp)
+		assert_eq(open["rect"], LeagueExtra.primary_rect(vp, LeagueEuropeDraw.ACTION_W, touch),
+			"OPEN is not in the header primary slot at %s" % vp)
+	assert_true(LeagueView.header_primary(LeagueScreen.MODE_EUROPE_DRAW),
+		"the draw does not reserve its header action lane")
+	fake.season.close()
+
+
 func test_europe_actions_open_stage_draw_and_tick() -> void:
 	var fake := _screen(false)
 	LeagueEuropeActions.open(fake)
