@@ -234,6 +234,13 @@ func test_a_starred_player_leads_the_digest_and_keeps_peer_order() -> void:
 	assert_eq(peers, ["P-B", "P-A"], "the non-starred peers lost their newest-first order")
 
 
+func test_newest_first_breaks_a_date_tie_by_id() -> void:
+	assert_true(MarketNewsFeed.newest_first({"date": DATE, "id": 2}, {"date": DATE, "id": 1}),
+		"a newer id did not lead a same-day tie")
+	assert_false(MarketNewsFeed.newest_first({"date": DATE, "id": 1}, {"date": DATE, "id": 2}),
+		"an older id led a same-day tie")
+
+
 func test_the_digest_expands_past_its_cap_for_every_starred_item() -> void:
 	_fresh("News Star Expand")
 	var starred := {}
