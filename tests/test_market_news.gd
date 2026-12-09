@@ -218,6 +218,42 @@ func test_the_day_digest_lives_on_the_transfer_hub_not_results() -> void:
 	assert_gt(news_rows, 0, "the transfer hub drew no news")
 
 
+func test_a_starred_player_leads_the_digest_and_keeps_peer_order() -> void:
+	_fresh("News Star Digest")
+	for row in [["star:1", "P-A"], ["star:2", "P-B"], ["star:3", "P-C"]]:
+		MarketNews.create(MarketNews.SIGNED, {"id": str(row[0]), "season_index": 0,
+			"player_id": str(row[1]), "to_club_id": "c"}, DATE)
+	var digest := MarketNews.digest(DATE, {"P-C": true})
+	assert_eq(str((digest[0] as Dictionary).get("player_id", "")), "P-C",
+		"a starred player did not lead the digest")
+	var peers: Array = []
+	for item in digest:
+		var player_id := str((item as Dictionary).get("player_id", ""))
+		if player_id != "P-C":
+			peers.append(player_id)
+	assert_eq(peers, ["P-B", "P-A"], "the non-starred peers lost their newest-first order")
+
+
+func test_newest_first_breaks_a_date_tie_by_id() -> void:
+	assert_true(MarketNewsFeed.newest_first({"date": DATE, "id": 2}, {"date": DATE, "id": 1}),
+		"a newer id did not lead a same-day tie")
+	assert_false(MarketNewsFeed.newest_first({"date": DATE, "id": 1}, {"date": DATE, "id": 2}),
+		"an older id led a same-day tie")
+
+
+func test_the_digest_expands_past_its_cap_for_every_starred_item() -> void:
+	_fresh("News Star Expand")
+	var starred := {}
+	for i in range(MarketNews.DIGEST_ROWS + 1):
+		var player_id := "PX-%d" % i
+		starred[player_id] = true
+		MarketNews.create(MarketNews.SIGNED, {"id": "expand:%d" % i, "season_index": 0,
+			"player_id": player_id, "to_club_id": "c"}, DATE)
+	var digest := MarketNews.digest(DATE, starred)
+	assert_eq(digest.size(), MarketNews.DIGEST_ROWS + 1,
+		"the digest dropped a starred item past its cap")
+
+
 func test_the_isolated_news_run_builds_every_kind_and_repeats() -> void:
 	var script: Script = load("res://tools/market_sim/news.gd")
 	var first: Dictionary = script.run({"deals": "20", "inject": "blocked", "seed": "7061"})

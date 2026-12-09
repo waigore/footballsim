@@ -395,6 +395,7 @@ screens:
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_view.gd
   - scripts/ui/league_market_doors.gd
+  - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
   - scripts/ui/market_board_rows.gd
@@ -430,6 +431,7 @@ screens:
   scripts:
   - scripts/ui/league_news_sheet.gd
   - scripts/ui/league_board_sheet.gd
+  - scripts/ui/league_market_pager.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg

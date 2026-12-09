@@ -878,6 +878,18 @@ suites = [
   "test_market_ui.gd",
 ]
 
+# The starred-first hub bands, digest and page controls (#1381). Kept separate
+# from the wider market_board domain so a paging edit does not drag the whole
+# deal/war group past the five-minute tier-1 wall.
+[domains.market_star]
+suites = [
+  "test_market_pin.gd",
+  "test_market_news.gd",
+  "test_market_ui.gd",
+  "test_market_wars.gd",
+  "test_ui_state.gd",
+]
+
 # Multi-season amortisation (#588): the schedule table, the slices posted at
 # each season boundary, the disposal write-off and the isolated walk. Kept
 # narrow because the finance and FFP suites already pin the money and the
@@ -1809,6 +1821,45 @@ domain = "player_interest"
 [[rules]]
 match = "data/player_interest_plants.json"
 domain = "player_interest"
+
+# Starred-row pin and band paging (#1381). The digest and every hub band share
+# MarketPin, so keep the sim and market-sheet edit on the star-pin suites ahead
+# of the league catch-all; tier 1 stays inside five minutes.
+[[rules]]
+match = "scripts/sim/market/market_news.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/sim/market/market_news_feed.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/league_market_pager.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/league_market_view.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/league_market_doors.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/league_news_sheet.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/league_transfer_sheet.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/market_board_rows.gd*"
+domain = "market_star"
+
+[[rules]]
+match = "scripts/ui/state/league_ui_state.gd*"
+domain = "market_star"
 
 # Players-of-interest sheet and season brief (#1380). The sheet opens through the
 # shared league screen/panel/door wiring, so peel every touched surface onto the

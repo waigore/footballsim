@@ -12,10 +12,12 @@ static func count(season_index: int = -1) -> int:
 		[season_index]).get("n", 0))
 
 
-static func digest(date: String) -> Array:
+static func digest(date: String, starred: Dictionary = {}) -> Array:
 	if date == "" or not MarketNews.available():
 		return []
-	var out := feed(-1, MarketNews.DIGEST_ROWS, date)
+	var wide := starred.is_empty()
+	var fetch: int = MarketNews.DIGEST_ROWS if wide else maxi(MarketNews.DIGEST_ROWS, 200)
+	var out := feed(-1, fetch, date)
 	var seen := {}
 	for item in out:
 		var war_id := str((item as Dictionary).get("war_id", ""))
@@ -23,6 +25,16 @@ static func digest(date: String) -> Array:
 			seen[war_id] = true
 	out.append_array(live(date, seen))
 	out.sort_custom(newest_first)
+	if not starred.is_empty():
+		var pinned := 0
+		for item in out:
+			if starred.has(str((item as Dictionary).get("player_id", ""))):
+				pinned += 1
+		out = MarketPin.partition(out, starred, "player_id")
+		var keep: int = maxi(MarketNews.DIGEST_ROWS, pinned)
+		if out.size() > keep:
+			out.resize(keep)
+		return out
 	if out.size() > MarketNews.DIGEST_ROWS:
 		out.resize(MarketNews.DIGEST_ROWS)
 	return out

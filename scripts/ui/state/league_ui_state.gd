@@ -37,6 +37,7 @@ var load_from := "menu"
 var sys := {"status": "", "error": "", "naming": false, "name": ""}
 var report_back := "hub"
 var market_menu := ""
+var market_pages := {}
 var war_pick := ""
 var war_more := false
 var loan_pick := ""
@@ -44,6 +45,7 @@ var loan_pick := ""
 
 func clear_market() -> void:
 	market_menu = ""
+	market_pages = {}
 	war_pick = ""
 	war_more = false
 	loan_pick = ""
