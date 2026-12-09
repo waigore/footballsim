@@ -26,6 +26,7 @@
     "match-movement",
     "season-advance",
     "live-attrs",
+    "development",
     "player-interest"
   ],
   "facts": [
@@ -342,6 +343,41 @@
     {
       "id": "C-DEAL-03",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-01",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-02",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-03",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-04",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-05",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-06",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEV-07",
+      "owner": "development",
       "cited_by": []
     },
     {

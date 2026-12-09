@@ -119,6 +119,17 @@ def cross_self_test() -> int:
     if not any("repeats across" in p for p in _cross_run(repeated)):
         problems.append("self-test: an id repeated across registries was not caught")
 
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        (root / "data").mkdir(parents=True)
+        (root / "data" / "lineup_constraints.json").write_text("{}", encoding="utf-8")
+        if registry.orphan_registries(root):
+            problems.append("self-test: a landed registry was flagged orphan")
+        (root / "data" / "ghost_constraints.json").write_text("{}", encoding="utf-8")
+        if not any("ghost_constraints.json" in p
+                   for p in registry.orphan_registries(root)):
+            problems.append("self-test: an orphan registry was not caught")
+
     pending = _cross_fixture()
     pending["domains"] = ["lineup", "fixtures", "availability"]
     pending["facts"].append({"id": "C-AVAIL-01", "owner": "availability", "cited_by": ["lineup"]})
@@ -132,8 +143,8 @@ def cross_self_test() -> int:
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("self-test: the five cross-domain failures were caught and pending citations "
-          "pass unless --strict")
+    print("self-test: the cross-domain failures were caught, an orphan registry is "
+          "flagged, and pending citations pass unless --strict")
     return 0
 
 
@@ -178,6 +189,7 @@ def cross_main(argv: list[str] | None = None) -> int:
     ownership = registry.load_ownership()
     problems, pending, counts = registry.check_cross_domain(ownership, args.strict)
     problems.extend(registry.commit_lint())
+    problems.extend(registry.orphan_registries())
     for raw_id in pending:
         print(f"PENDING {raw_id}: the owner registry has not landed")
     for problem in problems:

@@ -88,6 +88,8 @@ DOMAINS = {
                        "oracle": "scripts/sim/match_engine/match_movement_constraints.gd"},
     "live-attrs": {"slug": "live_attrs", "family": "ATTR",
                    "oracle": "scripts/sim/match_engine/attr_live_constraints.gd"},
+    "development": {"slug": "development", "family": "DEV",
+                    "oracle": "scripts/sim/development/development_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
@@ -618,6 +620,18 @@ def check_cross_domain(ownership: dict, strict: bool = False,
         problems.extend(f"{raw_id}: citation is pending (owner registry has not landed)"
                         for raw_id in pending)
     return problems, pending, counts
+
+
+def orphan_registries(root: Path = ROOT) -> list[str]:
+    """Every ``data/<slug>_constraints.json`` must map to a registered domain."""
+    slugs = {meta["slug"] for meta in DOMAINS.values()}
+    problems: list[str] = []
+    for path in sorted((root / "data").glob("*_constraints.json")):
+        slug = path.name[: -len("_constraints.json")]
+        if slug not in slugs:
+            problems.append(
+                f"{path.name}: the registry has no domain (slug {slug!r} is not in DOMAINS)")
+    return problems
 
 
 def commit_lint(root: Path = ROOT) -> list[str]:
