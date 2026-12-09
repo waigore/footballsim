@@ -503,8 +503,7 @@ static func _terms(player: String, rng: RandomNumberGenerator, huge: bool) -> Di
 static func _pick_player(club_id: String, used: Dictionary,
 		rng: RandomNumberGenerator) -> String:
 	var pool: Array = []
-	for row in PLDatabase.rows(
-			"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id;",
+	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY id;",
 			[club_id]):
 		var player_id := str(row.get("id", ""))
 		if player_id != "" and not used.has(player_id):

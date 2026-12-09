@@ -408,14 +408,14 @@ func _competition(club_id: String) -> String:
 
 func _player_at(club_id: String) -> String:
 	return str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
-		+ "ORDER BY ovr DESC, id LIMIT 1;", [club_id]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
+		[club_id]).get("id", ""))
 
 
 func _outsider(club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND age >= 21 " +
-		"AND roster = 'senior' ORDER BY ovr DESC, id LIMIT 1;", [club_id]).get("id", ""))
+		"ORDER BY ovr DESC, id LIMIT 1;", [club_id]).get("id", ""))
 
 
 func _count(sql: String, bindings: Array = []) -> int:

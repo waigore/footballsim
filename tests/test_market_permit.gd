@@ -56,8 +56,7 @@ func _set_nationality(player_id: String, nationality: String) -> void:
 func _outside_player(club_id: String, ovr_cap: int) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND ovr < ? "
-		+ "AND age >= 21 AND roster = 'senior' ORDER BY ovr DESC LIMIT 1;",
-		[club_id, ovr_cap]).get("id", ""))
+		+ "AND age >= 21 ORDER BY ovr DESC LIMIT 1;", [club_id, ovr_cap]).get("id", ""))
 
 
 func test_the_table_agrees_on_a_full_name_and_its_code() -> void:
@@ -218,7 +217,7 @@ func test_a_non_eu_player_over_the_bar_is_registered() -> void:
 		"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", ""))
 	var strong := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND ovr >= 82 "
-		+ "AND roster = 'senior' ORDER BY ovr DESC LIMIT 1;", [club_id]).get("id", ""))
+		+ "ORDER BY ovr DESC LIMIT 1;", [club_id]).get("id", ""))
 	assert_true(strong != "", "the seed has no strong outsider")
 	_set_nationality(strong, "Brazil")
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
@@ -250,8 +249,7 @@ func test_a_deal_is_never_refused_for_permit() -> void:
 	var to := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr LIMIT 1;",
-		[from]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [from]).get("id", ""))
 	_set_nationality(player, "Brazil")
 	PLDatabase.execute("UPDATE player SET ovr = 50, homegrown_club_id = '' WHERE id = ?;",
 		[player])
@@ -342,8 +340,7 @@ func test_the_inspector_previews_the_permit_before_the_deal() -> void:
 	var to := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr LIMIT 1;",
-		[from]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [from]).get("id", ""))
 	_set_nationality(player, "Brazil")
 	PLDatabase.execute("UPDATE player SET ovr = 50 WHERE id = ?;", [player])
 	var verdict := MarketRegistrationGate.permit(player, to)
