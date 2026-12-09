@@ -2437,6 +2437,18 @@ suites = [
   "test_portugal_pyramid.gd",
 ]
 
+# The playable-club list drops stub rows so a U23 that leaves the pyramid stops
+# being selectable. The seed and Belgium suites cover it, not the team_data group.
+[domains.playable_clubs]
+suites = [
+  "test_pl_seed.gd",
+  "test_belgium_pyramid.gd",
+]
+
+[[rules]]
+match = "scripts/data/pl_repository_catalogue.gd*"
+domain = "playable_clubs"
+
 # The Belgian pair's own modules and seed data peel onto the belgium domain ahead
 # of the portugal / spain_lower / french / save wildcards so a bracket or U23
 # edit runs its own suites without pulling the forty-suite league group.
@@ -2451,6 +2463,10 @@ domain = "belgium"
 [[rules]]
 match = "scripts/sim/league/reserve_b_teams.gd*"
 domain = "reserve_teams"
+
+[[rules]]
+match = "scripts/sim/league/geometry_league_scopes.gd*"
+domain = "belgium"
 
 [[rules]]
 match = "tools/seed/belgium_seed.py*"

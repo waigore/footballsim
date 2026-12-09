@@ -116,5 +116,29 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 			BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 		if bel_reason != "":
 			row["reason"] = bel_reason
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = ? AND stub = 1 "
+			+ "AND reserve_of <> '' ORDER BY name;", [competition_id]):
+		var club_id := str(row["id"])
+		var already := false
+		for existing in relegated:
+			if str((existing as Dictionary).get("club_id", "")) == club_id:
+				already = true
+				break
+		if already:
+			continue
+		var drop_reason := PortugalBTeams.reason(season.save, club_id)
+		if drop_reason == "":
+			drop_reason = ReserveBTeams.reason(season.save, club_id, BelgiumBTeams.META,
+				BelgiumBTeams.DROP_REASON)
+		if drop_reason == "":
+			continue
+		var position := 0
+		for table_row in rows:
+			if str((table_row as Dictionary).get("club_id", "")) == club_id:
+				position = int((table_row as Dictionary).get("position", 0))
+				break
+		relegated.append({"position": position, "club": str(row["name"]),
+			"club_id": club_id, "reason": drop_reason})
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out

@@ -181,8 +181,20 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 		"the U23 was not recorded")
 	assert_eq(ReserveBTeams.reason(current.save, filial, BelgiumBTeams.META,
 		BelgiumBTeams.DROP_REASON), "SENIOR ARRIVES", "the drop reason is not named")
+	var stored := PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [filial])
+	assert_eq(int(stored.get("stub", -1)), 1, "the U23 stub flag did not persist")
+	assert_false(TeamData.team_ids("CPL").has(filial), "the U23 is still playable in CPL")
 	LeaguePyramid.move_club(senior, "JP")
 	PLRepository.shared().invalidate()
+	assert_eq(TeamData.team_ids("CPL").size(), 15, "the Challenger did not run one smaller")
+	var section := LeagueSeasonSummary._section(current, "CPL")
+	var stamped := false
+	for row in (section.get("relegated", []) as Array):
+		if str((row as Dictionary).get("club_id", "")) == filial:
+			assert_eq(str((row as Dictionary).get("reason", "")), "SENIOR ARRIVES",
+				"the dropped U23 carries no reason")
+			stamped = true
+	assert_true(stamped, "the dropped U23 is not stamped RELEGATED")
 	current.close()
 
 

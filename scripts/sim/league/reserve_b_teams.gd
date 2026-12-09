@@ -45,7 +45,7 @@ static func clashes(actives: Array, second: String, label: String) -> Array:
 
 static func resolve(season: LeagueSeason, second: String, meta_key: String,
 		label: String) -> Array:
-	if season == null or season.save == null:
+	if season == null or season.save == null or not season.save.ensure_open():
 		return []
 	var actives: Array = season.save.actives
 	if not actives.has(second):
@@ -59,5 +59,7 @@ static func resolve(season: LeagueSeason, second: String, meta_key: String,
 		var filial := str((clash as Dictionary)["filial"])
 		if not names.has(filial):
 			names.append(filial)
+		PLDatabase.execute("UPDATE club SET stub = 1 WHERE id = ?;", [filial])
 	season.save.put_meta(meta_key, ",".join(PackedStringArray(names)))
+	PLRepository.shared().invalidate()
 	return found

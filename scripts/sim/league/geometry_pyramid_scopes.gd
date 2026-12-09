@@ -59,7 +59,7 @@ static func spain_breaches(active_leagues: Array) -> Array:
 static func filial_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
-			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '';", []):
+			"SELECT id, competition_id, reserve_of FROM club WHERE reserve_of <> '' AND stub = 0;", []):
 		var filial := str(row["id"])
 		var tier := str(row["competition_id"])
 		if not active_leagues.has(tier):
