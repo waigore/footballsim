@@ -78,6 +78,14 @@ func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
 	assert_false(bool(unknown.get("ok", true)), "an unknown scope passed")
 
 
+func test_the_rollover_commit_scans_development() -> void:
+	_fresh("Dev Rollover Dispatch")
+	assert_true((ConstraintOracles.REGISTRY["rollover"] as Array).has("development"),
+		"the rollover commit does not list development")
+	var report := ConstraintOracles._scan("development", {})
+	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
+
+
 func test_the_registry_reads_seven_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
 	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
