@@ -5,6 +5,9 @@ extends RefCounted
 const DROP_REASON := "SENIOR ENTERED THE TIER"
 const SECOND := "LP2"
 const META := "por_dropped"
+const LOWER := "TDP"
+const LOWER_TIER := 3
+const SENIOR_LEAGUE := "LP1"
 
 
 static func is_filial(club_id: String) -> bool:
@@ -32,4 +35,5 @@ static func clashes(actives: Array) -> Array:
 
 
 static func resolve(season: LeagueSeason) -> Array:
-	return ReserveBTeams.resolve(season, SECOND, META, DROP_REASON)
+	return ReserveBTeams.resolve(season, SECOND, META, DROP_REASON, LOWER, LOWER_TIER,
+		SENIOR_LEAGUE)
