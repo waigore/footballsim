@@ -2400,6 +2400,41 @@ domain = "entity_doors"
 match = "scripts/ui/league_jobs_sheet.gd*"
 domain = "entity_doors"
 
+# The Belgian pair (#1383): the Challenger four-club two-leg bracket, the U23
+# promotion block and cohabitation drop, the Croky Cup / Belgian Super Cup pools
+# and the UEFA rank-8 access edits. Kept to the four core suites so tier 1 holds
+# the five-minute wall; the geometry, UEFA and season suites cover it at tier 2.
+[domains.belgium]
+suites = [
+  "test_belgium_pyramid.gd",
+  "test_belgium_cups.gd",
+  "test_pl_seed.gd",
+  "test_league_rules.gd",
+]
+
+# The Belgian pair's own modules and seed data peel onto the belgium domain ahead
+# of the portugal / spain_lower / french / save wildcards so a bracket or U23
+# edit runs its own suites without pulling the forty-suite league group.
+[[rules]]
+match = "scripts/sim/league/belgium_playoff.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/belgium_b_teams.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "tools/seed/belgium_seed.py*"
+domain = "belgium"
+
+[[rules]]
+match = "tests/test_belgium_pyramid.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "tests/test_belgium_cups.gd*"
+domain = "belgium"
+
 # The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
 # map to the portugal domain so a ladder or filial edit runs its own suites.
 [[rules]]

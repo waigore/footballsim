@@ -59,7 +59,7 @@
     },
     {
       "id": "C-UEFA-09",
-      "text": "The seeded priors, run through the rank table, reproduce the shipped 2026/27 season-one shape exactly.",
+      "text": "The seeded priors, run through the rank table, reproduce the shipped 2026/27 season-one shape exactly, including the Belgian rank-8 bundle.",
       "tiers": ["A", "B", "C"],
       "scope": "priors",
       "owner": "uefa-access"

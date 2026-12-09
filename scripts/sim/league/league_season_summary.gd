@@ -112,5 +112,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		var reason := PortugalBTeams.reason(season.save, str(row.get("club_id", "")))
 		if reason != "":
 			row["reason"] = reason
+		var bel_reason := BelgiumBTeams.reason(season.save, str(row.get("club_id", "")))
+		if bel_reason != "":
+			row["reason"] = bel_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	return out
