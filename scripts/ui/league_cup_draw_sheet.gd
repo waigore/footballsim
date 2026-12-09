@@ -21,6 +21,8 @@ var board := CupDrawBoard.new()
 
 var _settled := ""
 
+var _pairs := 0
+
 
 func settle(items: Array, vp: Vector2) -> void:
 	hints.clear()
@@ -42,7 +44,7 @@ static func settled(screen: LeagueScreen, view: Dictionary) -> bool:
 
 static func tick(screen: LeagueScreen, delta: float) -> bool:
 	var state: Dictionary = screen.state.draw_state
-	var pairs := (screen.current_view().get("pairs", []) as Array).size()
+	var pairs: int = screen.sheet_cup_draw._pairs
 	if int(state.get("shown", 0)) >= pairs:
 		return false
 	state["clock"] = float(state.get("clock", 0.0)) + delta
@@ -54,8 +56,7 @@ static func tick(screen: LeagueScreen, delta: float) -> bool:
 
 
 static func settle_all(screen: LeagueScreen) -> void:
-	var pairs := (screen.current_view().get("pairs", []) as Array).size()
-	screen.state.draw_state["shown"] = pairs
+	screen.state.draw_state["shown"] = screen.sheet_cup_draw._pairs
 	screen.state.draw_state["clock"] = 0.0
 
 
@@ -88,6 +89,7 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 	var w := vp.x - 48.0
 	var row_h: float = UiChrome.tap_h(ROW_H, touch)
 	var pairs: Array = view.get("pairs", [])
+	_pairs = pairs.size()
 	var pot_row: Array = pots(view, shown)
 	var y := HEADER + 44.0
 	var pot_rect := Rect2(24.0, HEADER + 12.0, w, POT_H)

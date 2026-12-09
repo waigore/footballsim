@@ -4,83 +4,89 @@ extends RefCounted
 
 const MODES := {
 	LeagueScreen.MODE_HUB: {"sheet": "hub", "layout": "hub_layout", "layer": "",
-		"chrome": "draw_hub_chrome", "layer_fn": "", "reading": "hub", "primary": true},
+		"chrome": "draw_hub_chrome", "layer_fn": "", "reading": "hub", "primary": true,
+		"build": "hub"},
 	LeagueScreen.MODE_WIZARD: {"sheet": "start", "layout": "wizard_layout", "layer": "",
 		"chrome": "draw_wizard_chrome", "layer_fn": "start_layer", "reading": "",
-		"primary": true, "cue": true},
+		"primary": true, "cue": true, "build": "wizard"},
 	LeagueScreen.MODE_LOAD: {"sheet": "load", "layout": "load_layout", "layer": "",
 		"chrome": "draw_load_chrome", "layer_fn": "start_layer", "reading": "",
-		"primary": false},
+		"primary": false, "build": "load"},
 	LeagueScreen.MODE_TABLE: {"sheet": "book", "layout": "table_layout", "layer": "",
 		"chrome": "draw_table_chrome", "layer_fn": "table_layer", "reading": "table",
-		"primary": true},
+		"primary": true, "build": "table"},
 	LeagueScreen.MODE_CALENDAR: {"sheet": "book", "layout": "calendar_layout", "layer": "",
 		"chrome": "draw_calendar_chrome", "layer_fn": "calendar_layer", "reading": "calendar",
-		"primary": true},
+		"primary": true, "build": "calendar"},
 	LeagueScreen.MODE_REPORT: {"sheet": "book", "layout": "report_layout", "layer": "",
 		"chrome": "draw_report_chrome", "layer_fn": "report_layer", "reading": "hub",
-		"primary": true},
+		"primary": true, "build": "report"},
 	LeagueScreen.MODE_PODIUM: {"sheet": "book", "layout": "podium_layout", "layer": "",
 		"chrome": "draw_podium_chrome", "layer_fn": "podium_layer", "reading": "stats",
-		"primary": false},
+		"primary": false, "build": "podium"},
 	LeagueScreen.MODE_SYSTEM: {"sheet": "system", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "system_layer", "reading": "system",
-		"primary": false},
+		"primary": false, "build": "system"},
 	LeagueScreen.MODE_STATS: {"sheet": "stats", "layout": "layout", "layer": "",
-		"chrome": "draw_chrome", "layer_fn": "", "reading": "stats", "primary": false},
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "stats", "primary": false,
+		"build": "stats"},
 	LeagueScreen.MODE_INTEREST: {"sheet": "interest", "layout": "layout", "layer": "",
-		"chrome": "draw_chrome", "layer_fn": "", "reading": "interest", "primary": false},
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "interest", "primary": false,
+		"build": "interest"},
 	LeagueScreen.MODE_PLAYER_INTEREST: {"sheet": "player_interest", "layout": "layout",
 		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
-		"primary": false},
+		"primary": false, "build": "player_interest"},
 	LeagueScreen.MODE_PLAYER_BRIEF: {"sheet": "player_brief", "layout": "layout",
 		"layer": "", "chrome": "draw_chrome", "layer_fn": "", "reading": "player_interest",
-		"primary": false},
+		"primary": false, "build": "player_brief"},
 	LeagueScreen.MODE_EUROPE: {"sheet": "europe", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "europe_layer", "reading": "europe",
-		"primary": false, "cue": true},
+		"primary": false, "cue": true, "build": "europe_hub"},
 	LeagueScreen.MODE_EUROPE_STAGE: {"sheet": "europe_stage", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "stage_layer", "reading": "europe",
-		"primary": false},
+		"primary": false, "build": "europe_stage"},
 	LeagueScreen.MODE_EUROPE_DRAW: {"sheet": "europe_draw", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "draw_layer", "reading": "europe",
-		"primary": false},
+		"primary": false, "build": "europe_draw"},
 	LeagueScreen.MODE_CONMEBOL: {"sheet": "conmebol", "layout": "hub_layout", "layer": "",
 		"chrome": "draw_hub_chrome", "layer_fn": "conmebol_layer", "reading": "conmebol",
-		"primary": false},
+		"primary": false, "build": "conmebol_hub"},
 	LeagueScreen.MODE_CONMEBOL_STAGE: {"sheet": "conmebol", "layout": "stage_layout",
 		"layer": "", "chrome": "draw_stage_chrome", "layer_fn": "conmebol_layer",
-		"reading": "conmebol", "primary": false},
+		"reading": "conmebol", "primary": false, "build": "conmebol_stage"},
 	LeagueScreen.MODE_CUPS: {"sheet": "cups", "layout": "cups_layout", "layer": "",
-		"chrome": "draw_cups_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+		"chrome": "draw_cups_chrome", "layer_fn": "", "reading": "cups", "primary": false,
+		"build": "cups"},
 	LeagueScreen.MODE_CUP: {"sheet": "cup", "layout": "cup_layout", "layer": "",
-		"chrome": "draw_cup_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+		"chrome": "draw_cup_chrome", "layer_fn": "", "reading": "cups", "primary": false,
+		"build": "cup"},
 	LeagueScreen.MODE_BRACKET: {"sheet": "bracket", "layout": "bracket_layout", "layer": "",
-		"chrome": "draw_chrome", "layer_fn": "", "reading": "cups", "primary": false},
+		"chrome": "draw_chrome", "layer_fn": "", "reading": "cups", "primary": false,
+		"build": "cup"},
 	LeagueScreen.MODE_CUP_DRAW: {"sheet": "draw", "layout": "draw_layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "cups",
-		"primary": false},
+		"primary": false, "build": "cup_draw"},
 	LeagueScreen.MODE_TRANSFERS: {"sheet": "transfers", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
-		"primary": false},
+		"primary": false, "build": "market_hub"},
 	LeagueScreen.MODE_DEAL: {"sheet": "deal", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
-		"primary": false},
+		"primary": false, "build": "market_deal"},
 	LeagueScreen.MODE_WAR: {"sheet": "war", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
-		"primary": false},
+		"primary": false, "build": "market_war"},
 	LeagueScreen.MODE_NEWS: {"sheet": "news", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "transfers",
-		"primary": false},
+		"primary": false, "build": "market_news"},
 	LeagueScreen.MODE_JOBS: {"sheet": "jobs", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
-		"primary": false},
+		"primary": false, "build": "jobs"},
 	LeagueScreen.MODE_JOB: {"sheet": "job", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
-		"primary": false},
+		"primary": false, "build": "job"},
 	LeagueScreen.MODE_JOB_PICK: {"sheet": "job_pick", "layout": "layout", "layer": "",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
-		"primary": false},
+		"primary": false, "build": "job_pick"},
 }
 
 
@@ -129,94 +135,10 @@ static func panel_reading(mode: String) -> String:
 
 
 static func build(screen) -> Dictionary:
-	var mode: String = str(screen.mode)
-	if mode == LeagueScreen.MODE_WIZARD or mode == LeagueScreen.MODE_LOAD:
-		if mode == LeagueScreen.MODE_LOAD:
-			return {"saves": screen.state.saves, "touch": bool(screen.touch)}
-
-		var wiz: Dictionary = screen.state.wizard.duplicate()
-		wiz["focus"] = str(screen.focus.kind)
-		wiz["touch"] = bool(screen.touch)
-		wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
-		wiz["cups_on"] = LeagueWizardActions.cups_on(screen)
-		return wiz
-	var season = screen.season
-	var rules: Dictionary = season.rules if season != null else LeagueRules.defaults()
-	var state: Dictionary = season.state() if season != null else {"rules": rules}
-	if mode == LeagueScreen.MODE_CUPS:
-		return {"cups": LeagueCupView.cups(screen.season), "touch": bool(screen.touch),
-			"name": str(state.get("name", ""))}
-	if mode == LeagueScreen.MODE_CUP or mode == LeagueScreen.MODE_BRACKET:
-		return LeagueCupView.cup(screen.season, str(screen.state.cup_focus), str(screen.state.cups_round))
-	if mode == LeagueScreen.MODE_CUP_DRAW:
-		var drawn := LeagueCupView.draw(screen.season, str(screen.state.cup_focus),
-			str(screen.state.cups_round))
-		drawn["shown"] = int((screen.state.draw_state as Dictionary).get("shown", 0))
-		drawn["touch"] = bool(screen.touch)
-		return drawn
-	if mode == LeagueScreen.MODE_SYSTEM:
-		return LeagueSystemActions.view(screen)
-	if mode == LeagueScreen.MODE_TRANSFERS:
-		return LeagueMarketView.hub(screen)
-	if mode == LeagueScreen.MODE_DEAL:
-		return LeagueMarketView.deal(screen)
-	if mode == LeagueScreen.MODE_WAR:
-		return LeagueMarketView.war(screen)
-	if mode == LeagueScreen.MODE_NEWS:
-		return LeagueMarketView.news(screen)
-	if mode == LeagueScreen.MODE_JOBS:
-		return JobView.hub(screen)
-	if mode == LeagueScreen.MODE_JOB:
-		return JobView.episode(screen)
-	if mode == LeagueScreen.MODE_JOB_PICK:
-		return JobView.pick(screen)
-	if mode == LeagueScreen.MODE_EUROPE:
-		return LeagueEuropeView.hub(screen)
-	if mode == LeagueScreen.MODE_CONMEBOL:
-		return LeagueConmebolView.hub(screen)
-	if mode == LeagueScreen.MODE_CONMEBOL_STAGE:
-		return LeagueConmebolView.stage(screen)
-	if mode == LeagueScreen.MODE_EUROPE_STAGE:
-		return LeagueEuropeView.stage(screen)
-	if mode == LeagueScreen.MODE_EUROPE_DRAW:
-		return LeagueEuropeView.draw(screen)
-
-
-	if mode == LeagueScreen.MODE_STATS:
-		return LeagueStatsView.build(screen, state)
-	if mode == LeagueScreen.MODE_INTEREST:
-		return LeagueInterestView.build(screen, state, season)
-	if mode == LeagueScreen.MODE_PLAYER_INTEREST:
-		return LeaguePlayerInterestView.build(screen, state, season)
-	if mode == LeagueScreen.MODE_PLAYER_BRIEF:
-		return LeaguePlayerBriefView.build(screen, season)
-	if mode == LeagueScreen.MODE_TABLE:
-		return LeagueTableViewBuilder.build(screen, state, rules)
-	if mode == LeagueScreen.MODE_CALENDAR:
-		var calendar := LeagueCalendarViewBuilder.build(screen, state, season)
-		calendar["can_advance"] = LeagueCalendarView.can_advance(state,
-			str(screen.state.day), season)
-		calendar["advance_target"] = str(screen.state.advance_target)
-		calendar["advance_notice"] = str(screen.state.advance_notice)
-		calendar["advance"] = LeagueBusy.advance_state(screen)
-		return calendar
-	if mode == LeagueScreen.MODE_REPORT:
-		return LeagueReportView.build(screen, state)
-	if mode == LeagueScreen.MODE_PODIUM:
-		return LeaguePodiumView.build(screen, state, rules)
-	var view: Dictionary = state.duplicate()
-
-
-	view["touch"] = bool(screen.touch)
-	if season != null:
-		view["plan"] = season.plan()
-		view["can_suggest"] = bool(view.get("can_suggest", false))
-		view["settling"] = season.finishing
-	else:
-		view["plan"] = []
-	if mode == LeagueScreen.MODE_HUB:
-		LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
-		view["filters"] = screen.state.hub_filter
-		view["hub_scroll"] = float(screen.state.hub_scroll)
-	view["screen"] = mode
-	return view
+	var mode := str(screen.mode)
+	var builder := str(_row(mode).get("build", ""))
+	if builder == "" or not LeagueViewBuilders.BUILDERS.has(builder):
+		return {}
+	var made: Dictionary = (LeagueViewBuilders.BUILDERS[builder] as Callable).call(screen)
+	made["screen"] = mode
+	return made

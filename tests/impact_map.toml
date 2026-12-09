@@ -7729,6 +7729,13 @@ domain = "league_ui"
 match = "scripts/ui/league_view.gd*"
 domain = "league_ui"
 
+# One builder per mode family: the view registry and its builder modules carry
+# the hub, cup, Europe and market shapes the league suites prove, so they ride
+# the thin league_ui wiring set instead of the broad league group.
+[[rules]]
+match = "scripts/ui/league_view_*builders.gd*"
+domain = "league_ui"
+
 # The hub's fixture rows, result blocks and AUTO/WATCH chips as Controls
 # (#514). Screen wiring only, so it rides the strip's own thin domain rather
 # than the broad league catch-all.

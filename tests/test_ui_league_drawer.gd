@@ -161,6 +161,12 @@ func test_every_screen_mode_rides_one_pose_registry() -> void:
 		var pose := LeagueView.pose(mode)
 		assert_false(pose.is_empty(), "%s has no pose" % name)
 		assert_true(LeagueView.sheets().has(mode), "%s is missing from sheets()" % name)
+		var row: Dictionary = LeagueView.MODES[mode]
+		var build := str(row.get("build", ""))
+		assert_true(LeagueViewBuilders.BUILDERS.has(build),
+			"%s names no view builder" % name)
+		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
+			"%s builder is not callable" % name)
 		var owned: RefCounted = pages.sheet(pose)
 		assert_not_null(owned, "%s resolves no sheet" % name)
 		assert_true(owned.has_method(str(pose[1])), "%s names a missing layout" % name)
