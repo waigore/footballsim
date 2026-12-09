@@ -6,13 +6,13 @@ the wiki page of the same name.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
-| C-DEV-01 | The monthly tick is deterministic for a fixed state, seed and month key, and a repeat month key is a no-op. | A, B |
-| C-DEV-02 | Every sub-stat stays an integer in 1..99, outfield gloves stay frozen, and no upward tick passes the stored ceiling. | A, B |
+| C-DEV-01 | The monthly tick is deterministic for a fixed state, seed and month key, and a repeat month key is a no-op. | A, B, C |
+| C-DEV-02 | Every sub-stat stays an integer in 1..99, outfield gloves stay frozen, and no upward tick passes the stored ceiling. | A, B, C |
 | C-DEV-03 | Stored face bars and overall equal `FCRatings.card` after every tick. | A, B |
-| C-DEV-04 | Peak ages and club grades sit inside their bands, and the 34 sub-stats partition into five families. | A, B |
-| C-DEV-05 | No academy player touches a senior XI, squad, registration, 25 slot, contract or shortlist. | A, B |
-| C-DEV-06 | Promotion flips membership atomically once, with a contract and registration, and refuses a re-promotion. | A, B |
-| C-DEV-07 | Youth intake writes academy staging, homegrown provenance and a development row, with no senior paperwork. | A, B |
+| C-DEV-04 | Peak ages and club grades sit inside their bands, and the 34 sub-stats partition into five families. | A, B, C |
+| C-DEV-05 | No academy player touches a senior XI, squad, registration, 25 slot, contract or shortlist. | A, B, C |
+| C-DEV-06 | Promotion flips membership atomically once, with a contract and registration, and refuses a re-promotion. | A, B, C |
+| C-DEV-07 | Youth intake writes academy staging, homegrown provenance and a development row, with no senior paperwork. | A, B, C |
 
 ## Checker
 
@@ -24,7 +24,12 @@ python tools/constraints/check.py --domain development --oracle scripts/sim/deve
 
 `DevelopmentTick.month` scans `tick` and `promote` after every month;
 `ConstraintOracles` runs `world` on `rollover`. The seeded corpus is
-`data/development_plants.json`; it holds a must-miss control. Tier C (Alloy) is
-deferred; no model is declared.
+`data/development_plants.json`; it holds a must-miss control.
+
+Tier C is `tools/formal/development/model.als` with one broken variant per
+modelled predicate under `tools/formal/development/broken/`. C-DEV-03 stays on
+Tiers A + B: it is a numeric identity over `FCRatings.card`, not a structural
+fact. Run `python tools/formal/alloy_check.py --model
+tools/formal/development/model.als --broken-from data/development_plants.json`.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.
