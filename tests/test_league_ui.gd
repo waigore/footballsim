@@ -984,7 +984,7 @@ func test_the_table_remembers_its_mode_in_the_save() -> void:
 	_open_scroll_hub()
 	var slug := str(LeagueSeason.active.save.slug)
 	press_id("table")
-	var view = screen().book.table
+	var view = screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.FULL, "a desktop sheet did not open the full table")
 	var heads := 0
 	for item in screen().buttons:
@@ -1041,8 +1041,8 @@ func test_a_table_header_sorts_and_keeps_the_official_place() -> void:
 	assert_eq(str(stored.get("table_dir", "")), "desc", "the direction was not written to the save")
 	press_id("back")
 	press_id("table")
-	assert_eq(screen().book.table.order.key, "club", "the table forgot its sort")
-	assert_eq(screen().book.table.order.dir, -1, "the table forgot its direction")
+	assert_eq(screen().sheets.book.table.order.key, "club", "the table forgot its sort")
+	assert_eq(screen().sheets.book.table.order.dir, -1, "the table forgot its direction")
 	press_id("back")
 	_leave_season()
 
@@ -1052,7 +1052,7 @@ func test_the_full_table_pans_sideways_on_a_phone() -> void:
 	var saved: float = screen().ui_scale
 	_phone_scale()
 	press_id("table")
-	var view = screen().book.table
+	var view = screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.COMPACT, "a phone did not open the compact table")
 	press_id("tbl:mode:full")
 	assert_eq(view.mode, LeagueTableView.FULL, "the mode door did not switch to full")

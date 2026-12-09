@@ -175,7 +175,7 @@ class new_league_bar_shots extends "res://tools/shots/scenario.gd":
 			var rect: Rect2 = item["rect"]
 			rows.append("%s@%.0f..%.0f" % [id.substr(8), rect.position.y, rect.end.y])
 		print("N899 %s leagues %s" % [label, ",".join(PackedStringArray(rows))])
-		var board: StartBoard = screen.start.wizard_board
+		var board: StartBoard = screen.sheets.start.wizard_board
 		var shown := 0
 		for node in board._choices:
 			if (node as Control).visible:
@@ -206,7 +206,7 @@ class new_league_region_shots extends "res://tools/shots/scenario.gd":
 		await _refresh()
 		_report("desktop")
 		await _shot("n1027_wizard_desktop", 4)
-		scene.menus.league.screen.start.wizard_layout(scene.menus.league.screen.design_vp(),
+		scene.menus.league.screen.sheets.start.wizard_layout(scene.menus.league.screen.design_vp(),
 			scene.menus.league.screen.current_view())
 		LeagueDoors.press(scene.menus.league.screen, "wfloor:England")
 		await _frames(3)

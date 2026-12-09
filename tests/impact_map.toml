@@ -4083,6 +4083,10 @@ suites = [
   "test_jobs_ui.gd",
 ]
 
+[[rules]]
+match = "scripts/ui/league_sheets.gd*"
+domain = "league_wiring"
+
 # Search mounts on the hub / wiki hosts (#1097 / #1120 babysit): peel the
 # incidental wiring off league_wiring / market_ffp / save_layer / league_ui so
 # tier-1 stays inside the five-minute wall instead of ~67 suites.

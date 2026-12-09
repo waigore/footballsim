@@ -888,7 +888,7 @@ class report_event_lines_shots extends "res://tools/shots/scenario.gd":
 		scene._sync_overlay_scale()
 
 	func _report(name: String) -> void:
-		var board: Control = league.screen.book.report_layer()
+		var board: Control = league.screen.sheets.book.report_layer()
 		var strip := board.get_node("Results") as ResultEventList
 		var score := board.get_node("Score") as Label
 		var out: Array = ["vp=%s" % league.screen.design_vp()]
