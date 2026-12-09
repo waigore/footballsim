@@ -144,7 +144,7 @@
       "players": false
     },
     {
-      "path": "scripts/ui/europe_stage_board.gd",
+      "path": "scripts/ui/europe_stage_entrant_view.gd",
       "clubs": true,
       "players": false
     },
@@ -169,9 +169,14 @@
       "players": false
     },
     {
+      "path": "scripts/ui/league_player_interest_sheet.gd",
+      "clubs": false,
+      "players": true
+    },
+    {
       "path": "scripts/ui/interest_rows.gd",
       "clubs": true,
-      "players": false
+      "players": true
     },
     {
       "path": "ui/components/picker_card.gd",

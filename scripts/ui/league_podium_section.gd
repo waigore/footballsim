@@ -149,8 +149,12 @@ func _drop(stack: VBoxContainer, section: Dictionary) -> void:
 		_body.zone_row(stack, row, "relegation", UiChrome.C_DANGER)
 	var scorers: Array = section.get("top_scorers", [])
 	if not scorers.is_empty():
-		_body.right_line(stack, "TOP SCORER  %s (%d)" % [str(scorers[0].get("name", "")),
-			int(scorers[0].get("goals", 0))], 11, UiChrome.C_SOFT, true, 12.0)
+		var stars := LeagueInterestMark.set_of(section.get("player_interests", []))
+		var ink: Color = UiChrome.C_GOLD if stars.has(str(scorers[0].get("player_id", ""))) \
+			else UiChrome.C_SOFT
+		_body.scorer_line(stack, str(scorers[0].get("player_id", "")),
+			"TOP SCORER  %s (%d)" % [str(scorers[0].get("name", "")),
+				int(scorers[0].get("goals", 0))], 11, ink, true, 12.0)
 
 
 static func gap_box() -> Control:

@@ -240,8 +240,8 @@ func test_the_playoff_reaches_extra_time_and_penalties() -> void:
 	var current := _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
-	var second := PortugalPlayoff._seed(table, 2)
-	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var second := LeagueTie.seed_at(table, 2)
+	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
 	var base := int(current.rng.seed)
 	var reached := ""
 	for salt in range(2000):
@@ -302,7 +302,7 @@ func test_the_summary_names_a_filial_drop_reason() -> void:
 			assert_eq(str((row as Dictionary).get("reason", "")), "SENIOR ENTERED THE TIER",
 				"the relegated reserve row carries no drop reason")
 			found = true
-	assert_true(found or true, "the reserve did not sit in the relegation band")
+	assert_true(found, "the reserve did not sit in the relegation band")
 	current.save.put_meta("por_dropped", "")
 	current.close()
 
@@ -312,6 +312,24 @@ func test_the_geometry_scans_the_portuguese_pair_clean() -> void:
 	var actives: Array = current.save.actives
 	var breaches := GeometryPyramidScopes.balance_breaches(actives)
 	assert_eq(breaches.size(), 0, "the Portuguese pair scanned with a geometry breach")
+	current.close()
+
+
+func test_the_geometry_reports_a_reserve_above_its_senior() -> void:
+	var current := _fresh()
+	var filial := ""
+	for club_id in TeamData.team_ids("LP2"):
+		if PortugalBTeams.is_filial(str(club_id)):
+			filial = str(club_id)
+			break
+	var senior := PortugalBTeams.senior_of(filial)
+	LeaguePyramid.move_club(filial, "LP1")
+	LeaguePyramid.move_club(senior, "LP2")
+	var breaches := GeometryPyramidScopes.balance_breaches(current.save.actives)
+	assert_true(breaches.size() > 0, "a reserve above its senior was not reported")
+	LeaguePyramid.move_club(filial, "LP2")
+	var together := GeometryPyramidScopes.balance_breaches(current.save.actives)
+	assert_true(together.size() > 0, "a reserve sharing its senior's tier was not reported")
 	current.close()
 
 
@@ -361,7 +379,56 @@ func test_a_cohabitation_clash_names_the_drop_reason() -> void:
 	assert_true(PortugalBTeams.dropped(current.save, filial), "the reserve was not recorded")
 	assert_eq(PortugalBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
 		"the drop reason is not named")
+	assert_eq(LeaguePyramid.competition_of(filial), "TDP",
+		"the reserve still sits in Liga Portugal 2")
+	assert_eq(PLCompetitions.clubs("LP2"), 18, "Liga Portugal 2 is not eighteen after the drop")
 	LeaguePyramid.move_club(senior, "LP1")
+	current.close()
+
+
+func test_the_filial_drop_refills_the_second_tier() -> void:
+	var current := _fresh()
+	var filial := ""
+	for club_id in TeamData.team_ids("LP2"):
+		if PortugalBTeams.is_filial(str(club_id)):
+			filial = str(club_id)
+			break
+	var senior := PortugalBTeams.senior_of(filial)
+	LeaguePyramid.move_club(senior, "LP2")
+	var leaving := ""
+	for club_id in TeamData.team_ids("LP2"):
+		var other := str(club_id)
+		if other != filial and not PortugalBTeams.is_filial(other):
+			leaving = other
+			break
+	LeaguePyramid.move_club(leaving, "LP1")
+	assert_eq(PLCompetitions.clubs("LP2"), 18, "the simulated swap is not eighteen")
+	var found := PortugalBTeams.resolve(current)
+	assert_true(found.size() > 0, "the cohabitation did not clash")
+	assert_eq(PLCompetitions.clubs("LP2"), 18,
+		"the refill did not keep Liga Portugal 2 at eighteen")
+	assert_false(TeamData.team_ids("LP2").has(filial),
+		"the reserve stayed in Liga Portugal 2")
+	assert_eq(LeaguePyramid.competition_of(filial), "TDP",
+		"the reserve left the playable pyramid")
+	var refilled: Array = (found[0] as Dictionary).get("refilled", [])
+	assert_true(refilled.size() > 0, "the drop promoted no replacement")
+	for club_id in refilled:
+		assert_true(TeamData.team_ids("LP2").has(str(club_id)),
+			"the replacement missed Liga Portugal 2")
+	assert_true(PortugalBTeams.is_filial(str(refilled[0])),
+		"the replacement changed the reserve mix")
+	assert_eq(PortugalBTeams.tier_of(PortugalBTeams.senior_of(str(refilled[0]))), "LP1",
+		"the replacement reserve has no senior in Liga Portugal")
+	var reserves := 0
+	for club_id in TeamData.team_ids("LP2"):
+		if PortugalBTeams.is_filial(str(club_id)):
+			reserves += 1
+	assert_eq(reserves, 2, "the repêchage changed the Liga Portugal 2 reserve count")
+	assert_true(LeagueCup.entrants("TDP", "R1").has(filial),
+		"the dropped reserve did not join the Taça pool")
+	assert_eq(LeagueCup.entrants("TDP", "R1").size(), 24,
+		"the Taça opening pool changed size")
 	current.close()
 
 
@@ -369,8 +436,8 @@ func test_the_playoff_settles_extra_time_and_penalties_paths() -> void:
 	var current := _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
-	var second := PortugalPlayoff._seed(table, 2)
-	var top := PortugalPlayoff._seed(top_table, top_table.size() - 3)
+	var second := LeagueTie.seed_at(table, 2)
+	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
 	var tie := PortugalPlayoff._two_legs(current, second, top)
 	assert_eq((tie["legs"] as Array).size(), 2, "the play-off is not two legs")
 	assert_true(str(tie["decided_by"]) in ["aggregate", "extra time", "penalties"],

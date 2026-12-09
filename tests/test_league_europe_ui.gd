@@ -437,6 +437,101 @@ func test_the_stage_reads_its_table_qualifying_and_bracket() -> void:
 	fake.season.close()
 
 
+func test_the_continental_table_head_sticks_when_the_rows_scroll() -> void:
+	var fake := _screen(false)
+	_run_to(fake.season, "UCL", "LP")
+	fake.state.europe["tab"] = "table"
+	var view: Dictionary = LeagueEuropeView.stage(fake)
+	view["tab"] = "table"
+	view["touch"] = true
+	fake.touch = true
+	var stage := LeagueEuropeStage.new()
+	var vp := Vector2(913, 411)
+	var items: Array = stage.layout(vp, view)
+	var head: Dictionary = {}
+	for item in items:
+		if str(item["kind"]) == "eu_head":
+			head = item
+	assert_false(head.is_empty(), "the stage table lost its head")
+	assert_true(bool(head.get("sticky", false)), "the stage head is not sticky")
+	assert_gt(float(head.get("table_end", 0.0)), (head["rect"] as Rect2).end.y,
+		"the stage head names no table end")
+	var body := LeagueBody.new()
+	body.position = Vector2(0.0, LeagueChrome.HEADER)
+	body.size = Vector2(vp.x, vp.y - LeagueChrome.HEADER)
+	body.attach_layer(stage.board)
+	body.set_sheet(items, vp, true)
+	assert_gt(body.max_scroll(), 400.0, "the phone stage table never overflowed")
+	body.scroll_to(400.0)
+	var heads: Array = stage.board.sticky_rects()
+	assert_gte(heads.size(), 1, "no sticky head survived the settle")
+	assert_almost_eq((heads[0] as Rect2).position.y - body.scroll, LeagueChrome.HEADER, 0.5,
+		"the table head did not stick at the clip top")
+	body.scroll_to(body.max_scroll())
+	heads = stage.board.sticky_rects()
+	assert_lte((heads[0] as Rect2).end.y - body.scroll, float(head["table_end"]) - body.scroll + 0.5,
+		"the head outlived its table")
+	body.free()
+	fake.season.close()
+
+
+func test_the_draw_action_keeps_the_header_and_never_covers_a_tie() -> void:
+	var fake := _screen(false)
+	fake.state.europe_draw["revealed"] = 9
+	var draw := LeagueEuropeDraw.new()
+	for touch in [false, true]:
+		fake.touch = touch
+		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
+		fake.state.europe_draw["done"] = false
+		var items: Array = draw.layout(vp, LeagueEuropeView.draw(fake))
+		var action: Dictionary = {}
+		var rows: Array = []
+		for item in items:
+			if str(item["id"]) == "europe:draw:skip":
+				action = item
+			elif str(item["kind"]) == "draw_row":
+				rows.append(item["rect"])
+		assert_false(action.is_empty(), "the draw lost SKIP at %s" % vp)
+		assert_eq(action["rect"], LeagueExtra.primary_rect(vp, LeagueEuropeDraw.ACTION_W, touch),
+			"SKIP is not in the header primary slot at %s" % vp)
+		assert_lte((action["rect"] as Rect2).end.y, LeagueChrome.HEADER,
+			"SKIP left the header band at %s" % vp)
+		assert_gt(rows.size(), 0, "the draw laid out no ties at %s" % vp)
+		for row in rows:
+			assert_false((action["rect"] as Rect2).intersects(row),
+				"SKIP still covers a tie at %s" % vp)
+		fake.state.europe_draw["done"] = true
+		var settled: Array = draw.layout(vp, LeagueEuropeView.draw(fake))
+		var open: Dictionary = {}
+		for item in settled:
+			if str(item["id"]) == "europe:draw:open":
+				open = item
+		assert_false(open.is_empty(), "a settled draw lost OPEN at %s" % vp)
+		assert_eq(open["rect"], LeagueExtra.primary_rect(vp, LeagueEuropeDraw.ACTION_W, touch),
+			"OPEN is not in the header primary slot at %s" % vp)
+	fake.season.close()
+
+
+func test_the_phone_europe_hub_says_more_lies_below() -> void:
+	var fake := _screen(false)
+	fake.touch = true
+	var view: Dictionary = LeagueEuropeView.hub(fake)
+	view["touch"] = true
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueEuropeSheet.new().layout(vp, view)
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, 0.0)
+	body.cue = LeagueView.scroll_cue(LeagueScreen.MODE_EUROPE)
+	assert_true(body.can_scroll(), "the phone Europe hub fits without scrolling")
+	assert_true(body.more_below(), "the phone Europe hub drew no MORE BELOW cue")
+	assert_true(LeagueView.scroll_cue(LeagueScreen.MODE_WIZARD),
+		"the wizard lost its scroll cue")
+	assert_false(LeagueView.scroll_cue(LeagueScreen.MODE_HUB),
+		"the day board claimed a scroll cue")
+	body.free()
+	fake.season.close()
+
+
 func test_europe_actions_open_stage_draw_and_tick() -> void:
 	var fake := _screen(false)
 	LeagueEuropeActions.open(fake)

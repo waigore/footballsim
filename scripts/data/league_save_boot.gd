@@ -63,6 +63,13 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		return null
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")
+	var start := str(primary_rules.get("season_start", ""))
+	var intake := YouthIntake.apply(save, 0, start if start != "" else save.current_date(),
+		save.actives)
+	if not bool(intake.get("ok", false)):
+		LeagueSave.last_error = "the academy intake could not be written"
+		_discard(save.path)
+		return null
 	var development := DevelopmentBootstrap.ensure(save)
 	if not bool(development.get("ok", false)):
 		LeagueSave.last_error = "the player development could not be written"
@@ -125,6 +132,7 @@ static func open(slug_or_path: String) -> LeagueSave:
 	save.rules = save.rules_by.get(str(save.actives[0]),
 		LeagueRules.read(str(save.actives[0])))
 	LeagueSaveSchema.ensure_schema(save)
+	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
 	LeaguePlayerInterest.sweep_orphans_static()
 	PlayerForm.scrub_retired()
 	LeagueSave.current = save

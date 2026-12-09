@@ -183,11 +183,11 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BRAZIL", "ARGENTINA"], "the nations are not in the authored order")
+		"PORTUGAL", "BELGIUM", "BRAZIL", "ARGENTINA"], "the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
-		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Brazil",
-		"wfloor:Argentina"],
+		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
+		"wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
@@ -920,7 +920,13 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 		body.set_sheet(table, vp, true, LeagueChrome.BAR_H)
 		var window := Rect2(body.position, body.size)
 		assert_eq(window.end.y, vp.y - LeagueChrome.BAR_H, "the wrong band is clipped at %s" % vp)
-		assert_eq(body.pinned.size(), 4, "the table lost a pinned door at %s" % vp)
+		var sticky := 0
+		for item in table:
+			if bool(item.get("sticky", false)):
+				sticky += 1
+		assert_gt(sticky, 8, "the table laid out no sticky head at %s" % vp)
+		assert_eq(body.pinned.size(), 4 + sticky,
+			"the table did not pin its sticky stack at %s" % vp)
 		assert_gte(reading.position.y, window.end.y, "FULL is inside the scrolling band at %s" % vp)
 		var form: Rect2 = _item_rect(table, "tbl:mode:form")
 		assert_gte(form.position.y, window.end.y, "FORM is inside the scrolling band at %s" % vp)
@@ -1550,6 +1556,42 @@ func test_a_phone_header_hangs_the_drawer_door_beside_back() -> void:
 		152.0, false, false)
 	assert_almost_eq((desk_hub["title_rect"] as Rect2).position.x, LeagueExtra.TITLE_X, 0.01,
 		"a desktop header made room for a door it does not paint")
+
+
+func test_a_phone_header_starts_after_the_magnifier() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	for vp in [Vector2(913, 411), Vector2(730, 411), Vector2(640, 360)]:
+		var door := LeagueExtra.search_door_rect(vp)
+		assert_false(door == Rect2(), "the phone magnifier laid out no lane at %s" % vp)
+		assert_gte(LeagueExtra.title_x(vp, true, true), door.end.x + 12.0,
+			"the sheet title started on the magnifier at %s" % vp)
+		assert_gte(LeagueExtra.title_x(vp, true, false), door.end.x + 12.0,
+			"a wizard title started on the magnifier at %s" % vp)
+		var cont := LeagueExtra.primary_rect(vp, LeagueStartSheet.CREATE_W, true)
+		var band := LeagueExtra.header_band(vp, bold, "NEW LEAGUE", "", cont.size.x + 12.0,
+			true, true, false)
+		assert_eq(str(band["title"]), "NEW LEAGUE",
+			"the wizard title was eaten by the magnifier at %s" % vp)
+		assert_gte((band["title_rect"] as Rect2).position.x, door.end.x,
+			"the wizard title painted under the magnifier at %s" % vp)
+
+
+func test_a_phone_sheet_keeps_its_title_beside_the_magnifier() -> void:
+	var bold: Font = UiChrome.fonts()["bold"]
+	for vp in [Vector2(913, 411), Vector2(730, 411)]:
+		var door := LeagueExtra.search_door_rect(vp)
+		assert_false(door == Rect2(), "no magnifier lane at %s" % vp)
+		var cont := LeagueExtra.primary_rect(vp, 140.0, true)
+		LeagueExtra.band_door = door
+		LeagueExtra.band_field = Rect2()
+		var band := LeagueExtra.search_lanes(vp, bold, "TABLES", "", cont.size.x + 12.0, true, true)
+		LeagueExtra.release()
+		var title: Rect2 = band["title_rect"]
+		assert_eq(str(band["title"]), "TABLES",
+			"the phone sheet dropped its title at %s" % vp)
+		assert_gte(title.position.x, door.end.x,
+			"the sheet title started on the magnifier at %s" % vp)
+		assert_lte(title.end.x, cont.position.x, "the title ran under CONTINUE at %s" % vp)
 
 
 func test_a_header_that_cannot_hold_its_title_shortens_or_drops_it() -> void:
@@ -2662,6 +2704,33 @@ func test_a_touch_table_lays_finger_sized_rows_and_headers() -> void:
 	assert_gt(body.max_scroll(), 0.0, "the touch table does not scroll its rows")
 	body.free()
 
+func test_the_season_table_head_stays_put_while_the_clubs_scroll() -> void:
+	var view := LeagueTableView.new()
+	view.mode = LeagueTableView.COMPACT
+	var vp := Vector2(913, 411)
+	var items: Array = view.layout(vp, {"table": _chrome_table(),
+		"rules": LeagueRules.defaults(), "touch": true})
+	var body := _body(vp)
+	body.attach_layer(view.board)
+	body.set_sheet(items, vp, true, LeagueChrome.BAR_H)
+	assert_gt(body.max_scroll(), 0.0, "the phone table never overflowed")
+	var heads: Array = view.board.sticky_rects()
+	assert_gt(heads.size(), 8, "the table kept no sticky head")
+	var at_rest: Array = heads.duplicate()
+	body.scroll_to(body.max_scroll())
+	var scrolled: Array = view.board.sticky_rects()
+	for i in range(at_rest.size()):
+		assert_almost_eq((scrolled[i] as Rect2).position.y - body.scroll,
+			(at_rest[i] as Rect2).position.y, 0.01,
+			"head %d scrolled away with the clubs" % i)
+	var points := _item_rect(items, "tbl:sort:points")
+	var at := Vector2(points.get_center().x, points.position.y + 6.0)
+	assert_eq(body.hit(at), "tbl:sort:points", "a sort tap left the pinned head")
+	assert_eq(body.pinned_hit(at), "",
+		"a market-menu tap still hit a sticky head")
+	body.free()
+
+
 func test_a_touch_header_press_still_sorts_while_it_sits_above_its_rows() -> void:
 	var view := LeagueTableView.new()
 	view.mode = LeagueTableView.FULL
@@ -2744,7 +2813,12 @@ func test_a_retina_desktop_lifts_the_header_bands_to_its_type() -> void:
 	var heads := 0
 	var painted_caption_bottom := -1.0
 	var painted_head_top := 100000.0
-	for child in board.get_children():
+	var head_layer := board.get_node_or_null("Heads") as Control
+	assert_not_null(head_layer, "the table lost its sticky head layer")
+	if head_layer == null:
+		board.free()
+		return
+	for child in head_layer.get_children():
 		if not (child as Control).visible:
 			continue
 		var node_name := str(child.name)

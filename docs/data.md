@@ -1,7 +1,6 @@
 # Data — multi-competition snapshot
 
-Clubs and players ship as one SQLite database that the engine, picker and
-encyclopedia all read, so a squad change lands everywhere.
+One SQLite database feeds the engine, picker and encyclopedia.
 
 ## Files
 
@@ -18,23 +17,24 @@ A `db_version` bump replaces the cache and clears in-sim stats.
 
 ## Competitions
 
-Twenty-three leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
+Twenty-five leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
 (`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
-Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Brazil's
-`BSA`/`BSB`, Argentina's `APD`/`APN` (580 clubs). Club ids country-stable
-(`ENG-MUN1`), player ids UUIDs. Wiki:
+Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
+`JP`/`CPL`, Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (614 clubs). Club ids
+country-stable (`ENG-MUN1`), player ids UUIDs. Wiki:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-LP1 pulls from ESPN `por.1`; ESPN has no `por.2`, so LP2 ships curated from
-`tools/seed/portugal_seed.py`, Benfica B and Porto B linked by `reserve_of`.
+LP1 pulls from ESPN `por.1`; LP2 ships curated (`portugal_seed.py`), Benfica B
+and Porto B linked by `reserve_of`. Belgium's `JP`/`CPL` ship curated
+(`belgium_seed.py`), the four U23 sides linked by `reserve_of`.
 
-Twenty cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`, `SCE`,
-`DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`, `SCO`,
-`CDB`, `SCB`, `CAR`, `SCA`; wiki
+Twenty-two cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`,
+`SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
+`SCO`, `CC`, `BSC`, `CDB`, `SCB`, `CAR`, `SCA`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Pools need **stub** clubs; the Copa's tier-3/4 stubs gave way to real
-`LL2`/`LL3`/`LL4` clubs in round 1.
+Pools need **stub** clubs; the Copa's tier-3/4 stubs gave way to real lower-tier
+clubs in round 1.
 
 ## Tool
 

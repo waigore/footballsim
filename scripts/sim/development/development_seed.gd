@@ -32,6 +32,16 @@ static func potential(ovr: int, peak_age: float, age: float, seed: int,
 	return clampi(ovr + int(round(room * 1.1 * u)), ovr, FCRatings.MAX)
 
 
+static func youth_potential(ovr: int, facilities: int, coaching: int, seed: int,
+		player_id: String) -> int:
+	var room := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
+	var base := 8.0 + room * 14.0
+	var gap := int(round(base + MarketSeed.unit(seed, "youth_potential|" + player_id, 117) * 4.0))
+	if MarketSeed.mix(seed, "wonderkid|" + player_id, 119) % 25 == 0:
+		gap += 6
+	return clampi(ovr + gap, ovr, FCRatings.MAX)
+
+
 static func fallback_dob(player_id: String, age: int, seed: int, anchor: String,
 		fallback_age: int = 24) -> String:
 	var years := age if age > 0 else fallback_age

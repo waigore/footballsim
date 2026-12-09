@@ -129,7 +129,8 @@ static func _median(competition_id: String) -> int:
 		return int(_medians[key])
 	var rows := PLDatabase.rows(
 		"SELECT p.ovr FROM player p JOIN club cl ON cl.id = p.club_id "
-		+ "WHERE cl.competition_id = ? ORDER BY p.ovr;", [competition_id])
+		+ "WHERE cl.competition_id = ?" + PlayerRoster.senior() + " ORDER BY p.ovr;",
+		[competition_id])
 	var value := 0
 	if not rows.is_empty():
 		value = int(rows[int(rows.size() / 2)].get("ovr", 0))
@@ -140,6 +141,7 @@ static func _median(competition_id: String) -> int:
 static func _xi_ids(club_id: String) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
-			"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 11;", [club_id]):
+			"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+		+ " ORDER BY ovr DESC, id LIMIT 11;", [club_id]):
 		out.append(str(row["id"]))
 	return out

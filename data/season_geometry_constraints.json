@@ -24,7 +24,7 @@
     },
     {
       "id": "C-GEOM-03",
-      "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier.",
+      "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. The Portuguese reserve side sent out of the closed LP2 floor is the named exception: it reads RELEGATED and lives in the lower-tier cup pool.",
       "tiers": [
         "A",
         "B",
@@ -35,7 +35,7 @@
     },
     {
       "id": "C-GEOM-04",
-      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, and the Portuguese two-leg 16th-vs-eligible-LP2 play-off are the conditional cases).",
+      "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, and the Belgian Challenger Pro League two-leg semi-finals plus two-leg final are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES).",
       "tiers": [
         "A",
         "C"
@@ -45,7 +45,7 @@
     },
     {
       "id": "C-GEOM-05",
-      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, and the Trophée des Champions, Supertaça and Taça da Liga eight-club fields are such pools).",
+      "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
       "tiers": [
         "A",
         "C"
@@ -75,7 +75,7 @@
     },
     {
       "id": "C-GEOM-08",
-      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+      "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 or Belgian rank-8 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
       "tiers": [
         "A"
       ],
@@ -95,7 +95,7 @@
     },
     {
       "id": "C-GEOM-10",
-      "text": "A Spanish filial never shares its senior's tier, never holds a promotion or play-off place, never enters La Liga, and is auto-dropped one tier when its senior is relocated into the filial's tier.",
+      "text": "A reserve side never shares its senior's tier and never holds a promotion or play-off place: Spain auto-drops its filial one tier when the senior enters it (and no filial enters La Liga); Portugal sends the filial out of the closed LP2 floor as RELEGATED with the reason SENIOR ENTERED THE TIER and refills the tier from below so it keeps its declared size; Belgium sends the U23 out of the playable CPL as RELEGATED with the reason SENIOR ARRIVES and runs the tier one club smaller, with no refill (and no U23 enters the Croky Cup).",
       "tiers": [
         "A"
       ],

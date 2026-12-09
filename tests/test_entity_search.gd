@@ -343,3 +343,15 @@ func test_the_clear_door_wins_over_the_field() -> void:
 	assert_eq(overlay.button_at(clear.get_center()), "search:clear",
 		"a press on the clear glyph focused the field instead")
 	box.queue_free()
+
+
+func test_player_search_offers_typed_rows_and_honours_exclude() -> void:
+	var rows := EntitySearch.players("haaland")
+	assert_false(rows.is_empty(), "the player search found nobody")
+	var first := rows[0] as Dictionary
+	assert_ne(str(first.get("name", "")), "", "a player hit lost its name")
+	assert_true(first.has("abbr") and first.has("caption"), "a player hit lost its row fields")
+	var excluded := EntitySearch.players("haaland", [str(first["id"])])
+	for row in excluded:
+		assert_ne(str((row as Dictionary)["id"]), str(first["id"]), "the excluded player returned")
+	assert_true(EntitySearch.players("zzzzzz").is_empty(), "a nonsense query found a player")

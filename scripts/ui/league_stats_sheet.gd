@@ -17,11 +17,14 @@ const STAT_GAP := 8.0
 
 var strip := StatsBoard.new()
 
+var names := InterestNames.new()
+
 var hints := DateHints.new()
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
+	names.clear()
 	var items: Array = []
 	items.append(LeagueExtra.back_item(touch))
 	var lane := _filters(items, vp, view, touch)
@@ -100,12 +103,17 @@ func _leaders(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		return
 	var filters: Dictionary = view.get("filters", {})
 	lane.caption(items, "LEADERS  ·  %s" % str(filters.get("stat", "goals")).to_upper())
+	var stars := LeagueInterestMark.set_of(view.get("player_interests", []))
 	for i in range(leaders.size()):
 		var row: Dictionary = leaders[i]
 		var player_id := str(row.get("player_id", ""))
+		row["starred"] = stars.has(player_id)
 		var club_id := str(row.get("club_id", ""))
 		var box := lane.row(items, {"id": EntityLabel.player_door(player_id), "kind": "leader",
 			"row": row, "rank": i + 1}, 23.0, 1.0)
+		if player_id != "":
+			names.add_player(Rect2(box.position.x + 24.0, box.position.y,
+				minf(236.0, maxf(box.size.x - 24.0, 0.0)), box.size.y), player_id)
 		if club_id != "":
 			items.append({"id": EntityLabel.club_door(club_id), "kind": "",
 				"rect": Rect2(box.position.x + 260.0, box.position.y,

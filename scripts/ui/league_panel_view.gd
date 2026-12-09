@@ -23,8 +23,8 @@ var _icons := {}
 
 
 static func footer_hint(touch: bool) -> String:
-	return "LONG-PRESS A TEAM NAME TO MARK IT" if touch \
-		else "HOLD A TEAM NAME TO MARK IT"
+	return "LONG-PRESS A TEAM OR PLAYER NAME TO MARK IT" if touch \
+		else "HOLD A TEAM OR PLAYER NAME TO MARK IT"
 
 
 func _init() -> void:

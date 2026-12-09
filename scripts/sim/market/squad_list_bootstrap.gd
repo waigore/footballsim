@@ -89,10 +89,12 @@ static func _squad_for(club_id: String) -> Array:
 	var out: Array = []
 	if int(club.get("stub", 0)) == 1:
 		for row in PLDatabase.rows(
-				"SELECT id FROM player WHERE club_id = ? ORDER BY squad = 'starter' DESC, ord, id "
-				+ "LIMIT 11;", [club_id]):
+				"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+				+ " ORDER BY squad = 'starter' DESC, ord, id LIMIT 11;", [club_id]):
 			out.append(str(row["id"]))
 		return out
-	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club_id]):
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
+			+ " ORDER BY ord;", [club_id]):
 		out.append(str(row["id"]))
 	return out

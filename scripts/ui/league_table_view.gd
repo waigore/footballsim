@@ -117,7 +117,7 @@ static func group_tabs(groups: Array, vp: Vector2, offset: float, current: Strin
 	for group in groups:
 		items.append({"id": "tbl:group:" + str(group), "kind": "chip",
 			"label": "GROUP " + str(group).replace("Group ", "").to_upper(),
-			"selected": str(group) == current,
+			"selected": str(group) == current, "sticky": true,
 			"rect": Rect2(x, LeagueChrome.HEADER + 2.0 + offset, w, 24.0)})
 		x += w + gap
 	return items

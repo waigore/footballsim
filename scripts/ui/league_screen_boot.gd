@@ -34,6 +34,17 @@ static func setup(screen: LeagueScreen) -> void:
 		if not Rect2(screen.body.position, screen.body.size).has_point(p):
 			return ""
 		return screen.rows_names.at(p + Vector2(screen.body.hscroll, screen.body.scroll))
+	screen.interest.entity_at = func(p: Vector2) -> Dictionary:
+		if screen.rows_names != null and screen.body != null \
+				and Rect2(screen.body.position, screen.body.size).has_point(p):
+			var found: Dictionary = screen.rows_names.entity_at(
+				p + Vector2(screen.body.hscroll, screen.body.scroll))
+			if not found.is_empty():
+				return found
+		var hit: Dictionary = SearchHold.entity_at(screen, p)
+		if hit.is_empty():
+			return {}
+		return {"kind": str(hit.get("kind", InterestNames.CLUB)), "id": str(hit.get("id", ""))}
 	screen.interest.season_of = func(): return screen.season
 	screen.interest.on_changed = screen.refresh
 	screen.menu_layer = InterestLayer.new()

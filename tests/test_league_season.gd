@@ -481,6 +481,27 @@ func test_the_rank_order_reads_points_goals_and_the_last_word() -> void:
 		"the goal difference was not derived from goals")
 
 
+func test_the_outcome_classifies_a_result_once() -> void:
+	assert_eq(int(LeagueStandings.outcome(2, 1)["won"]), 1, "a win was not read as a win")
+	assert_eq(int(LeagueStandings.outcome(2, 1)["drawn"]), 0, "a win was read as a draw")
+	assert_eq(int(LeagueStandings.outcome(1, 1)["drawn"]), 1, "a draw was not read as a draw")
+	assert_eq(int(LeagueStandings.outcome(0, 3)["lost"]), 1, "a loss was not read as a loss")
+
+
+func test_the_table_builder_tallies_fixtures_once() -> void:
+	var rules := LeagueRules.defaults()
+	var rows := LeagueStandings.table_from_fixtures(["A", "B", "C"], [
+		{"home_club_id": "A", "away_club_id": "B", "home_goals": 2, "away_goals": 1},
+		{"home_club_id": "B", "away_club_id": "A", "home_goals": 0, "away_goals": 0},
+		{"home_club_id": "A", "away_club_id": "ZZ", "home_goals": 9, "away_goals": 0},
+	], rules, false, LeagueStandings.by_club_id)
+	assert_eq(rows.size(), 3, "the builder invented or dropped a club")
+	assert_eq(str(rows[0]["club_id"]), "A", "the builder did not rank the leader first")
+	assert_eq(int(rows[0]["points"]), 4, "the builder lost the leader's points")
+	assert_eq(int(rows[0]["played"]), 2, "the builder counted an unknown club's fixture")
+	assert_eq(int(rows[2]["position"]), 3, "the builder did not number the tail last")
+
+
 func test_the_shared_tally_keeps_total_and_side_records() -> void:
 	var rules := LeagueRules.defaults()
 	var acc := {"A": {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,

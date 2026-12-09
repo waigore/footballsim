@@ -61,6 +61,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		bars.append([str(pair[1]), float(club.get("style", {}).get(pair[0], 0.5))])
 	out["blocks"].append({"k": "bars", "items": bars})
 	WikiTeamRoster.append_squad(out, club_id, mode, club)
+	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
 	out["blocks"].append_array(WikiHistory.club_transfer_blocks(club_id))

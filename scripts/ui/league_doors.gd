@@ -63,6 +63,9 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_INTEREST:
 		return _type_query(screen, "interest_query", code, ch)
 
+	if screen.mode == screen.MODE_PLAYER_INTEREST:
+		return _type_query(screen, "player_interest_query", code, ch)
+
 	if screen.mode == screen.MODE_JOB_PICK:
 		return _type_query(screen, "job_query", code, ch)
 

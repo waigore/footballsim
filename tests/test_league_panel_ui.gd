@@ -225,7 +225,8 @@ func test_the_panel_slides_open_navigates_and_closes() -> void:
 func test_every_panel_destination_opens() -> void:
 	new_season()
 	for pair in [["nav:table", "table"], ["nav:calendar", "calendar"], ["nav:interest", "interest"],
-			["nav:stats", "stats"], ["nav:system", "system"], ["nav:fixtures", "hub"]]:
+			["nav:player_interest", "player_interest"], ["nav:stats", "stats"],
+			["nav:system", "system"], ["nav:fixtures", "hub"]]:
 		press_nav(str(pair[0]))
 		assert_eq(screen().mode, str(pair[1]), "the panel did not open %s" % pair[1])
 		screen().queue_redraw()
@@ -242,7 +243,7 @@ func test_the_panel_icons_are_distinct_assets() -> void:
 		assert_true(ResourceLoader.exists(path), "no icon for %s" % name)
 		assert_false(seen.has(path), "two panel rows share an icon")
 		seen[path] = true
-	for name in ["fixtures", "table", "calendar", "interest", "stats", "system"]:
+	for name in ["fixtures", "table", "calendar", "interest", "player_interest", "stats", "system"]:
 		var image := Image.new()
 		assert_eq(image.load("res://assets/ui/league/%s.png" % name), OK, "%s icon did not load" % name)
 		assert_eq(image.get_format(), Image.FORMAT_RGBA8, "%s icon is not RGBA" % name)
