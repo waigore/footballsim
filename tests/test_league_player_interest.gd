@@ -191,3 +191,118 @@ func test_an_older_save_opens_with_empty_tables() -> void:
 		assert_true(PLDatabase.table_exists(table), "%s is missing" % table)
 		assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM %s;" % table).get("n", 0)), 0,
 			"%s is not empty on a fresh save" % table)
+
+
+func _a_club_with_fixture() -> String:
+	var day := str(season.save.current_date())
+	var row := PLDatabase.row(
+		"SELECT home_club_id FROM league_fixture WHERE status <> 'played' "
+		+ "AND kickoff >= ? ORDER BY kickoff, id LIMIT 1;", [day])
+	return str(row.get("home_club_id", ""))
+
+
+func test_the_next_fixture_reads_a_real_fixture_and_rejects_empty_inputs() -> void:
+	assert_eq(LeaguePlayers.next_fixture("", season), "—", "an empty club had a fixture")
+	assert_eq(LeaguePlayers.next_fixture("ENG-MUN1", null), "—", "a seasonless row had a fixture")
+	var club_id := _a_club_with_fixture()
+	assert_ne(club_id, "", "the seed has no upcoming fixture")
+	var text := LeaguePlayers.next_fixture(club_id, season)
+	assert_ne(text, "—", "the real fixture was not named")
+	assert_true(text.begins_with("v ") or text.begins_with("@ "),
+		"the fixture lost its home/away mark: %s" % text)
+	assert_eq(LeaguePlayers.next_fixture("NOPE", season), "—", "an unknown club had a fixture")
+
+
+func test_the_shortlist_interest_queries_name_the_next_fixture_and_bids() -> void:
+	var day := str(season.save.current_date())
+	var club_id := _a_club_with_fixture()
+	var row := season.record.player_interest.next_fixture(club_id, day)
+	assert_false(row.is_empty(), "the shortlist fixture query lost a real fixture")
+	assert_true(season.record.player_interest.next_fixture("", day).is_empty(),
+		"an empty club returned a fixture")
+	assert_eq(season.record.player_interest.active_bids(""), 0, "an empty war had bids")
+	assert_eq(season.record.player_interest.active_bids("NOPE"), 0, "an unknown war had bids")
+
+
+func test_a_player_row_names_its_club_fixture_and_status() -> void:
+	var player_id := _a_player("ENG-MUN1")
+	var row := LeaguePlayers.one(player_id, season)
+	assert_eq(str(row["id"]), player_id, "the row lost its id")
+	assert_ne(str(row["name"]), "", "the row lost its name")
+	assert_eq(str(row["club"]), "Manchester United", "the row lost its club")
+	assert_ne(str(row["status"]), "", "the row lost its transfer status")
+	assert_true(LeaguePlayers.one("", season).is_empty(), "an empty id made a row")
+	assert_true(LeaguePlayers.one("NOPE", season).is_empty(), "an unknown id made a row")
+	assert_eq(LeaguePlayers.rows([player_id, "NOPE"], season).size(), 1,
+		"the row list kept an unknown id")
+	assert_eq(LeaguePlayers.club_name(""), "FREE AGENT", "an empty club id lost FREE AGENT")
+	assert_eq(LeaguePlayers.club_name("NOPE"), "NOPE", "an unknown club lost its id")
+
+
+func test_a_free_agent_row_carries_the_free_agent_status() -> void:
+	var player_id := _a_player("ENG-MUN1")
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player_id])
+	PLRepository.shared().invalidate()
+	var row := LeaguePlayers.one(player_id, season)
+	assert_eq(str(row["club"]), "FREE AGENT", "a free agent lost its club label")
+	assert_eq(str(row["status"]), "FREE AGENT", "a free agent lost its status")
+	assert_eq(str(row["next"]), "—", "a free agent invented a fixture")
+
+
+func test_player_search_returns_rows_and_skips_the_excluded() -> void:
+	var player_id := _a_player("ENG-MUN1")
+	var name := PLRepository.shared().player_name(player_id)
+	var rows := LeaguePlayers.search(name.left(4), [], season)
+	assert_false(rows.is_empty(), "the player search found nobody")
+	var first_id := str((rows[0] as Dictionary)["id"])
+	for row in LeaguePlayers.search(name.left(4), [first_id], season):
+		assert_ne(str((row as Dictionary)["id"]), first_id, "the excluded player returned")
+
+
+func test_the_player_view_slices_and_clamps_its_page() -> void:
+	var player_id := _a_player()
+	season.set_player_interest(player_id, true)
+	var screen := _Screen.new()
+	var view := LeaguePlayerInterestView.build(screen, season.state(), season)
+	assert_eq(int(view["total"]), 1, "the view lost the shortlist total")
+	assert_eq(int(view["pages"]), 1, "one player did not fit one page")
+	assert_eq((view["players"] as Array).size(), 1, "the view lost the player row")
+	screen.state.player_interest_page = 9
+	var clamped := LeaguePlayerInterestView.build(screen, season.state(), season)
+	assert_eq(int(clamped["page"]), 0, "a page past the end did not clamp")
+	assert_eq(LeaguePlayerInterestView.page_of("oops", 3), 0, "a non-numeric page did not clamp")
+
+
+func test_the_brief_only_opens_when_a_starred_player_retired() -> void:
+	assert_false(LeaguePlayerBrief.has_updates(null), "a null season opened the brief")
+	assert_false(LeaguePlayerBrief.has_updates(season), "a quiet season opened the brief")
+	var player_id := _a_player()
+	season.set_player_interest(player_id, true)
+	SeasonAgeing.release(player_id, "ENG-MUN1", season.save.season_index(),
+		season.save.current_date())
+	assert_true(LeaguePlayerBrief.has_updates(season), "a retirement did not open the brief")
+	var screen := _Screen.new()
+	var view := LeaguePlayerBriefView.build(screen, season)
+	assert_eq((view["updates"] as Array).size(), 1, "the brief lost the retirement row")
+	assert_false(bool(view["touch"]), "a desktop brief read as touch")
+	assert_true((LeaguePlayerBriefView.build(screen, null)["updates"] as Array).is_empty(),
+		"a null season built brief rows")
+
+
+func test_day_month_keeps_a_two_part_date_and_rejects_a_bad_one() -> void:
+	assert_eq(LeaguePlayers.day_month("2026-08-12"), "12/AUG", "a real date lost its day/month")
+	assert_eq(LeaguePlayers.day_month(""), "—", "a bad date made a day/month")
+
+
+class _Focus:
+	var kind := ""
+
+
+class _Screen:
+	var state := LeagueUiState.new()
+	var focus := _Focus.new()
+	var touch := false
+	var refreshed := 0
+
+	func refresh() -> void:
+		refreshed += 1
