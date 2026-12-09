@@ -170,12 +170,19 @@ func test_a_real_club_reads_a_twenty_five_slot_list() -> void:
 func test_an_under_21_player_takes_no_slot() -> void:
 	var season := _europe("List U21")
 	var club := _real_entrant("UCL")
-	var youth := ""
-	for row in PLDatabase.rows(
-			"SELECT id FROM player WHERE club_id = ? AND age > 0 AND age < 21 ORDER BY id;",
-			[club]):
-		youth = str(row["id"])
-		break
+	var youth := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND age > 0 AND age < 21 "
+		+ "AND roster = 'senior' ORDER BY id LIMIT 1;", [club]).get("id", ""))
+	if youth == "":
+		var academy := str(PLDatabase.row(
+			"SELECT id FROM player WHERE club_id = ? AND roster = 'academy' "
+			+ "ORDER BY id LIMIT 1;", [club]).get("id", ""))
+		assert_ne(academy, "", "the entrant has no under-21 player")
+		PLDatabase.execute("UPDATE player SET age = 17, date_of_birth = '' WHERE id = ?;",
+			[academy])
+		assert_true(bool(AcademyPromotion.promote(academy, DATE, "god").get("ok", false)),
+			"the probe could not promote an under-21 player")
+		youth = academy
 	assert_true(youth != "", "the entrant has no under-21 player")
 	assert_true(SquadListEligibility.exempt(youth), "an under-21 player was counted")
 	var before := SquadListEligibility.slots_used(club, "UCL")

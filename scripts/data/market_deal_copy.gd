@@ -39,6 +39,7 @@ const REASONS := {
 	"keeper_min": "THE TWO-KEEPER FLOOR",
 	"no_clearance": "NO CLEARANCE",
 	"god_blocked": "BLOCKED BY GOD",
+	"academy_player": "HE IS IN THE ACADEMY",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
 

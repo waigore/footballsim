@@ -29,7 +29,8 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 	for club in clubs:
 		var club_id := str(club["id"])
 		var squad := PLDatabase.rows(
-			"SELECT id, ovr FROM player WHERE club_id = ? ORDER BY id;", [club_id])
+			"SELECT id, ovr FROM player WHERE club_id = ?" + PlayerRoster.senior()
+			+ " ORDER BY id;", [club_id])
 		if squad.is_empty():
 			continue
 		var wages := MarketWages.allocate(squad, MarketWages.wage_budget(club))
@@ -45,7 +46,8 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 			+ "kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id) "
 			+ "SELECT p.id, c.competition_id, p.club_id, 'permanent', 'registered', '', '', ?, "
 			+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
-			+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?;",
+			+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?"
+			+ PlayerRoster.senior() + ";",
 			[save.season_index(), str(cid)])
 	MarketFinance.invalidate()
 	return {"ok": true, "skipped": false, "contracts": count, "clubs": filled, "start": start}
@@ -114,7 +116,8 @@ static func free_agents(limit: int = 40) -> Array:
 		return []
 	return PLDatabase.rows(
 		"SELECT p.id, p.club_id, p.name, p.pos, p.ovr FROM player p "
-		+ "WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		+ "WHERE 1" + PlayerRoster.senior()
+		+ " AND NOT EXISTS (SELECT 1 FROM player_contract c "
 		+ "WHERE c.player_id = p.id AND c.status = 'active') ORDER BY p.ovr DESC LIMIT ?;",
 		[maxi(limit, 1)])
 
@@ -123,7 +126,8 @@ static func free_agent_count() -> int:
 	if not available():
 		return 0
 	return int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM player p WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		"SELECT COUNT(*) AS n FROM player p WHERE 1" + PlayerRoster.senior()
+		+ " AND NOT EXISTS (SELECT 1 FROM player_contract c "
 		+ "WHERE c.player_id = p.id AND c.status = 'active');").get("n", 0))
 
 

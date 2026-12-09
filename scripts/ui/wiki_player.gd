@@ -11,6 +11,8 @@ static func page(player_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	var out := _frame(p, player_id, club, view)
 	_summary(out, p, player_id)
 	_attributes(out, p, view, club)
+	out["blocks"].append_array(WikiPlayerDevelopment.blocks(player_id, str(p.get("club_id", "")),
+		Prefs.load_dev_view(), club))
 	_deals(out, p, player_id, _club_name(club))
 	_form(out, player_id)
 	_stats(out, p)
@@ -49,13 +51,23 @@ static func _identity(p: Dictionary, club_name: String) -> String:
 	return line + "  ·  " + "  ·  ".join(PackedStringArray(extra))
 
 
+static func _squad_label(p: Dictionary) -> String:
+	if str(p.get("roster", "senior")) == PlayerRoster.ACADEMY:
+		return "ACADEMY"
+	if str(p.get("club_id", "")) == "":
+		return "FREE AGENT"
+	if str(p.get("squad", "")) in ["starter", "starters"]:
+		return "STARTING XI"
+	return "BENCH"
+
+
 static func _summary(out: Dictionary, p: Dictionary, player_id: String) -> void:
 	var items: Array = [
 		["OVERALL", str(int(p["ovr"])), true],
 		["POSITION", str(p["pos"]), false],
 		["ROLE", str(p["role"]), false],
 		["HEIGHT", "%d CM" % int(p["height"]), false],
-		["SQUAD", "STARTING XI" if str(p["squad"]) == "starter" else "BENCH", false],
+		["SQUAD", _squad_label(p), false],
 	]
 	if SeasonCondition.enabled():
 		var condition := SeasonCondition.read(player_id)

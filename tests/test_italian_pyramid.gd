@@ -564,3 +564,55 @@ func test_the_tie_side_reads_the_bracket() -> void:
 		"the side of a tie is not its winner")
 	var sides := LeagueTie.higher(pair[1], pair[0])
 	assert_eq(sides[0], pair[0], "the higher seed was not seated first")
+
+
+func test_the_two_leg_lane_is_the_aggregate_reader() -> void:
+	var pair := _tie_pair("SB")
+	var lane := LeagueTie.two_legs(season, "SB", "SEMI-FINAL 1", pair[0], pair[1])
+	var aggregate := LeagueTie.aggregate(season, "SB", "SEMI-FINAL 1", pair[0], pair[1], 2)
+	assert_eq(lane, aggregate, "the two-leg lane drifted from the aggregate reader")
+	assert_eq((lane["legs"] as Array).size(), 2, "the two-leg lane played the wrong legs")
+	assert_eq(str(lane["conditions_key"]), "playoffs|SB|SEMI-FINAL 1|%s|%s" % [
+		str((pair[0] as Dictionary)["club_id"]), str((pair[1] as Dictionary)["club_id"])],
+		"the two-leg lane lost the shared weather key")
+
+
+func test_the_two_leg_lane_can_open_at_the_higher_place() -> void:
+	var pair := _tie_pair("SB")
+	var lane := LeagueTie.two_legs(season, "SB", "SEMI-FINAL 1", pair[0], pair[1],
+		{"high_hosts_first": true})
+	var legs: Array = lane["legs"]
+	assert_eq(str(legs[0]["home"]), str((pair[0] as Dictionary)["club_id"]),
+		"the higher place did not open the tie")
+	assert_eq(str(legs[1]["home"]), str((pair[1] as Dictionary)["club_id"]),
+		"the lower place did not close the tie")
+
+
+func test_the_two_leg_lane_can_arm_penalties_without_a_points_law() -> void:
+	var pair := _tie_pair("SB")
+	var base := int(season.rng.seed)
+	var level := ""
+	var shootout := ""
+	for salt in range(4000):
+		season.rng.seed = base + salt * 7919
+		var plain := LeagueTie.two_legs(season, "SB", "SEMI-FINAL 1", pair[0], pair[1])
+		if str(plain["decided_by"]) == "higher place":
+			level = "higher place"
+			var armed := LeagueTie.two_legs(season, "SB", "SEMI-FINAL 1", pair[0], pair[1],
+				{"penalties": true})
+			shootout = str(armed["decided_by"])
+			break
+	season.rng.seed = base
+	assert_eq(level, "higher place", "no seed produced a level two-leg tie")
+	assert_eq(shootout, "penalties", "the penalties option left the tie on the higher place")
+
+
+func test_the_seed_row_reads_and_clamps_a_table_line() -> void:
+	var table := [
+		{"club_id": "A", "club_name": "Alpha", "points": 3},
+		{"club_id": "B", "club_name": "Beta", "points": 1},
+	]
+	assert_eq(LeagueTie.seed_row(table, 1), {"club_id": "B", "name": "Beta",
+		"position": 2, "points": 1}, "the seed row lost a table reading")
+	assert_eq(str(LeagueTie.seed_row(table, 99)["club_id"]), "B",
+		"the seed row did not clamp past the table")

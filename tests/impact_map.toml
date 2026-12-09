@@ -833,9 +833,11 @@ suites = [
 [domains.development]
 suites = [
   "test_development_tick.gd",
+  "test_development_constraints.gd",
+  "test_academy_promotion.gd",
+  "test_wiki_development.gd",
+  "test_academy_ui.gd",
   "test_youth_intake.gd",
-  "test_season_rollover.gd",
-  "test_pl_seed.gd",
 ]
 
 # Youth intake (#451): the generated class only. Rollover keeps its own suite.
@@ -1810,6 +1812,69 @@ domain = "player_interest"
 match = "tests/test_ui_player_interest.gd*"
 domain = "player_interest"
 
+# Academy stack wiki/prefs/registry peels onto development ahead of
+# entity_doors / search / match_hud / wiki_data_doors / confirm_flow / live_attrs /
+# season_clock / player_interest_settle expanders so tip stays under the 5m wall.
+[[rules]]
+match = "scripts/data/prefs.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_promote.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_screen_input.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_team.gd*"
+domain = "development"
+
+[[rules]]
+match = "ui/components/wiki_row.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "development"
+
+[[rules]]
+match = "tools/constraints/constraints_registry.py"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/market_deal_copy.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/development/development_constraints.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/league_save_ddl_development.gd*"
+domain = "development"
+
 # Babysit #1354: chrome-rows peel onto chrome_rows ahead of shell / floor_reads /
 # interest_ui / start_ui expanders so the tip stays inside the five-minute wall.
 [[rules]]
@@ -2271,6 +2336,18 @@ match = "scripts/ui/wiki_ffp_clear.gd*"
 domain = "confirm_flow"
 
 [[rules]]
+match = "scripts/ui/wiki_promote.gd*"
+domain = "confirm_flow"
+
+[[rules]]
+match = "scripts/ui/wiki_player_development.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/ui/wiki_team_academy.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/ui/league_war_sheet.gd*"
 domain = "market_board"
 
@@ -2623,6 +2700,74 @@ domain = "wiki_data_doors"
 [[rules]]
 match = "scripts/sim/league/league_cup_state.gd*"
 domain = "wiki_data_doors"
+
+[[rules]]
+match = "scripts/sim/league/constraint_oracles.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_eligibility.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/data/pl_repository.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/academy_promotion.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_needs.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_contracts.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_rules.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_loan_rules.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_shortlist.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_completeness.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_contract_review.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/squad_list_bootstrap.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_registration_boot.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_repair_release.gd*"
+domain = "development"
+
+[[rules]]
+match = "scripts/sim/market/market_deal_records.gd*"
+domain = "development"
 
 [[rules]]
 match = "scripts/sim/market/market_wars.gd*"
@@ -5374,10 +5519,6 @@ match = "scripts/sim/market/market_completeness.gd*"
 domain = "market_arrears"
 
 [[rules]]
-match = "scripts/data/market_deal_copy.gd*"
-domain = "market_arrears"
-
-[[rules]]
 match = "scripts/sim/market/market_loan*.gd*"
 domain = "market_arrears"
 
@@ -6663,6 +6804,10 @@ domain = "position_race"
 # shares the same suites; the old per-shard rules are gone because the shards
 # are gone.
 [[rules]]
+match = "scripts/data/development_view.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/data/**"
 domain = "pl_data"
 
@@ -7612,9 +7757,21 @@ match = "scripts/sim/development/**"
 domain = "development"
 
 [[rules]]
+match = "scripts/sim/shared/player_roster.gd*"
+domain = "development"
+
+[[rules]]
 match = "scripts/data/league_save_ddl_development.gd*"
 domain = "development"
 
 [[rules]]
 match = "tests/test_development_tick.gd*"
+domain = "development"
+
+[[rules]]
+match = "data/development_*"
+domain = "development"
+
+[[rules]]
+match = "tests/test_development_constraints.gd*"
 domain = "development"

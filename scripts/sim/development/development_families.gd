@@ -38,11 +38,15 @@ const LABEL := {
 }
 
 
+static var _family_of: Dictionary = {}
+
+
 static func family_of(key: String) -> String:
-	for family in ORDER:
-		if (MEMBERS[family] as Array).has(key):
-			return str(family)
-	return ""
+	if _family_of.is_empty():
+		for family in ORDER:
+			for member in MEMBERS[family]:
+				_family_of[str(member)] = str(family)
+	return str(_family_of.get(key, ""))
 
 
 static func keys() -> Array:
