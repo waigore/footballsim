@@ -19,26 +19,26 @@
 | Global search; one movement model; day-by-day clock | DR-20261204-02; 20261205-01; 20261206-01 |
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
 | Player development: curves, academies, promotion, grades, formal A+B+C; wiki + DR | #1357–#1362, #1451; DR-20261208-07 |
-| Players of Interest shortlist + match form | #1379/#1400; `league_player_interest.gd`, `player_form.gd` |
+| Players of Interest: shortlist, form, panel, hub pin, wiki/DR, formal | #1377–#1382; DR-20261209-01; `league_player_interest_*`, `player_form.gd` |
 
 ## Gaps (impact order)
 
 | Rank | Gap | Notes |
 |------|-----|-------|
-| 1 | Players of Interest: panel, hub pin, wiki/DR, formal | Container #1377; shortlist + form live (#1379/#1400); #1378, #1380..1382 open |
-| 2 | Native match hot loop | DR-20261123-02 |
-| 3 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
-| 4 | Cup page per-tie `WATCH` | `FOLLOWED` on ties |
-| 5 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
+| 1 | Native match hot loop | DR-20261123-02; DR-20261125-11 |
+| 2 | Jobs Tier C Alloy | `docs/jobs-constraints.md`; unfiled |
+| 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
+| 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
-Footnotes: `C-MOVE-05..10` stay registry-deferred (#1149/#1152) until tier
-promotion. Cup gap is per-tie `WATCH`. France, Portugal and Belgium keep house
-tiebreak and yellow table. DR-20261128-25 is superseded by DR-20261208-07;
-development Tiers A+B+C, the academy stack and the wiki/DR are live.
+Footnotes: `C-MOVE-05..10` stay registry-deferred after the hills evaluator
+landed (#1149/#1152), pending tier promotion. Cup gap is per-tie `WATCH`.
+France, Portugal and Belgium keep house tiebreak and yellow table.
+DR-20261128-25 is superseded by DR-20261208-07; development Tiers A+B+C, the
+academy stack and the wiki/DR are live.
 
 ## Next pick
 
-**Players of Interest panel (#1377).**
+**Native match hot loop (DR-20261125-11).**
 
 ## Out of scope
 
