@@ -8084,6 +8084,13 @@ domain = "interest_ui"
 match = "scripts/ui/league_overwrite.gd*"
 domain = "league_surface"
 
+# The drawer's page pose registry (#1480). One pose per screen mode, proven by
+# the drawer, sheet and surface suites, so a pose edit rides league_ui instead
+# of the 42-suite league wall and stays inside the tier-1 five minutes.
+[[rules]]
+match = "scripts/ui/league_pose*.gd*"
+domain = "league_ui"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
