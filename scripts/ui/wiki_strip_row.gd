@@ -25,7 +25,7 @@ func settle(rects: Array, chips: Array, short: bool, scroll: float, view_w: floa
 		var rect := Rect2(left, local.position.y, local.size.x, local.size.y)
 		var chip: Dictionary = chips[i]
 		var accent := Color(str(chip["accent"])) if str(chip.get("accent", "")) != "" \
-			else Color(0.35, 0.45, 0.5)
+			else UiTheme.color(&"chip_accent")
 		var inside: bool = view_w < 0.0 or (left >= 0.0 and left + local.size.x <= view_w)
 		var label := WikiChrome.fit(font, str(chip.get("short" if short else "text", "")),
 			WikiPageStrip.SIZE, rect.size.x - WikiPageStrip.PAD + 4.0)

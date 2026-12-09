@@ -2,9 +2,6 @@ class_name WikiRowInk
 extends RefCounted
 
 
-const CHIP := Color(0.35, 0.45, 0.5)
-
-
 static func accent(row: Dictionary, fallback: Color) -> Color:
 	var raw := str(row.get("accent", ""))
 	return Color(raw) if raw != "" else fallback
@@ -12,6 +9,10 @@ static func accent(row: Dictionary, fallback: Color) -> Color:
 
 static func fill() -> Color:
 	return UiTheme.color(&"uecl")
+
+
+static func chip_accent() -> Color:
+	return UiTheme.color(&"chip_accent")
 
 
 static func chip(dim: Variant) -> Color:

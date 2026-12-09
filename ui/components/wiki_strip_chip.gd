@@ -3,7 +3,7 @@ extends Control
 
 
 var label := ""
-var accent := Color(0.35, 0.45, 0.5)
+var accent := UiTheme.color(&"chip_accent")
 var gold := false
 var hovered := false
 

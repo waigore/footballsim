@@ -69,7 +69,7 @@ static func _bar(parent: Control, row: Dictionary) -> void:
 
 static func _chip(parent: Control, row: Dictionary, hovered: bool,
 		followed: Dictionary) -> void:
-	var accent := WikiRowInk.accent(row, WikiRowInk.CHIP)
+	var accent := WikiRowInk.accent(row, WikiRowInk.chip_accent())
 	WikiText.block(parent, "Bg", WikiRowInk.chip(hovered), Vector2.ZERO, parent.size)
 	WikiText.block(parent, "Stripe", accent, Vector2.ZERO, Vector2(4.0, parent.size.y))
 	var chip_id := str((row.get("target", {}) as Dictionary).get("id", ""))
