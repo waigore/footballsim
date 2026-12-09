@@ -8,6 +8,8 @@ var _doors: Array = []
 
 var _pinned_doors: Array = []
 
+var pan := 0.0
+
 
 func _init() -> void:
 	name = "Doors"
@@ -20,6 +22,7 @@ func _init() -> void:
 
 
 func sync(scroll: float, hscroll: float, top: float) -> void:
+	pan = hscroll
 	layer.position = Vector2(-hscroll, -top - scroll)
 
 
@@ -57,7 +60,7 @@ func entries(origin: Vector2) -> Array:
 		var node := door as Control
 		if not node.visible:
 			continue
-		out.append(_entry(node, Rect2(node.position + origin, node.size)))
+		out.append(_entry(node, _pinned_rect(node, origin)))
 	return out
 
 
@@ -67,10 +70,19 @@ static func _entry(node: Control, rect: Rect2) -> Dictionary:
 	return entry
 
 
-func pinned_hit(at: Vector2) -> String:
+func _pinned_rect(door: Control, origin: Vector2 = Vector2.ZERO) -> Rect2:
+	var rect := Rect2(door.position + origin, door.size)
+	if bool((door.get_meta(&"door") as Dictionary).get("sticky", false)):
+		rect.position.x -= pan
+	return rect
+
+
+func pinned_hit(at: Vector2, plain: bool = true) -> String:
 	for i in range(_pinned_doors.size() - 1, -1, -1):
 		var door := _pinned_doors[i] as Control
-		if not door.visible or not Rect2(door.position, door.size).has_point(at):
+		if not door.visible or not _pinned_rect(door).has_point(at):
+			continue
+		if plain and bool((door.get_meta(&"door") as Dictionary).get("sticky", false)):
 			continue
 		var found := str((door.get_meta(&"door") as Dictionary).get("id", ""))
 		if found != "":
@@ -81,7 +93,7 @@ func pinned_hit(at: Vector2) -> String:
 func hit(at: Vector2, window: Rect2) -> String:
 	for i in range(_pinned_doors.size() - 1, -1, -1):
 		var door := _pinned_doors[i] as Control
-		if not door.visible or not Rect2(door.position, door.size).has_point(at):
+		if not door.visible or not _pinned_rect(door).has_point(at):
 			continue
 		var found := str((door.get_meta(&"door") as Dictionary).get("id", ""))
 		if found != "":

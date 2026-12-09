@@ -348,6 +348,7 @@ screens:
   - scripts/ui/league_europe_actions.gd
   - scripts/ui/league_europe_body.gd
   - scripts/ui/europe_stage_board.gd
+  - scripts/ui/sticky_band.gd
   - scripts/ui/europe_draw_board.gd
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/europe_stage_table_view.gd
@@ -364,6 +365,8 @@ screens:
   - scripts/ui/league_conmebol_view.gd
   - scripts/ui/league_conmebol_actions.gd
   - scripts/ui/league_europe_body.gd
+  - scripts/ui/europe_stage_board.gd
+  - scripts/ui/sticky_band.gd
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd

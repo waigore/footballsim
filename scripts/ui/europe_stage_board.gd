@@ -14,6 +14,8 @@ var _ties: Array = []
 var _entrants: Array = []
 var _table: Array = []
 var _ranks: Array = []
+var sticky: StickyBand = null
+var _scroll: Control = null
 
 
 func _init() -> void:
@@ -21,9 +23,24 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_scroll = Control.new()
+	_scroll.name = "Scrolling"
+	_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(_scroll)
+	sticky = StickyBand.new(self)
+
+
+func sync_sticky(scroll: float, hscroll: float) -> void:
+	sticky.sync(scroll, hscroll, LeagueChrome.HEADER)
+
+
+func sticky_rects() -> Array:
+	return sticky.rects()
 
 
 func settle(items: Array) -> void:
+	sticky.clear()
 	var used := {"chip": 0, "tab": 0, "col": 0, "group": 0, "note": 0, "tie": 0,
 		"entrant": 0, "table": 0, "rank": 0}
 	for item in items:
@@ -33,6 +50,10 @@ func settle(items: Array) -> void:
 			if kind == "eu_legend":
 				_legend_at(used["note"], rect, item)
 				used["note"] += 1
+				continue
+			if kind == "eu_head" and bool(item.get("sticky", false)):
+				var panel := sticky.place(rect, float(item.get("table_end", rect.end.y)))
+				EuropeStageTableView.paint(panel, rect, item)
 				continue
 			_table_at(used["table"], rect, item)
 			used["table"] += 1
@@ -50,7 +71,7 @@ func settle(items: Array) -> void:
 			"eu_group":
 				_group_at(used["group"], rect, item)
 				used["group"] += 1
-			"eu_caption":
+			"eu_caption", "caption":
 				_caption_at(used["note"], rect, item)
 				used["note"] += 1
 			"note":
@@ -74,6 +95,7 @@ func settle(items: Array) -> void:
 	WikiNodePool.hide_tail(_entrants, used["entrant"])
 	WikiNodePool.hide_tail(_table, used["table"])
 	WikiNodePool.hide_tail(_ranks, used["rank"])
+	sticky.settle()
 
 
 func _chip_at(index: int, rect: Rect2, item: Dictionary) -> void:
@@ -240,41 +262,41 @@ func _rank_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 
 func _chip(index: int) -> Panel:
-	return WikiNodePool.borrow(_chips, self, "Chip", index, EuropeChromeParts.chip) as Panel
+	return WikiNodePool.borrow(_chips, _scroll, "Chip", index, EuropeChromeParts.chip) as Panel
 
 
 func _tab(index: int) -> Panel:
-	return WikiNodePool.borrow(_tabs, self, "Tab", index, EuropeChromeParts.tab) as Panel
+	return WikiNodePool.borrow(_tabs, _scroll, "Tab", index, EuropeChromeParts.tab) as Panel
 
 
 func _col(index: int) -> Control:
-	return WikiNodePool.borrow(_cols, self, "Col", index, EuropeChromeParts.col) as Control
+	return WikiNodePool.borrow(_cols, _scroll, "Col", index, EuropeChromeParts.col) as Control
 
 
 func _group(index: int) -> Label:
-	return WikiNodePool.borrow(_groups, self, "Group", index, EuropeChromeParts.group) as Label
+	return WikiNodePool.borrow(_groups, _scroll, "Group", index, EuropeChromeParts.group) as Label
 
 
 func _note(index: int) -> Label:
-	return WikiNodePool.borrow(_notes, self, "Note", index, EuropeChromeParts.note) as Label
+	return WikiNodePool.borrow(_notes, _scroll, "Note", index, EuropeChromeParts.note) as Label
 
 
 func _tie(index: int) -> Panel:
-	return WikiNodePool.borrow(_ties, self, "Tie", index, EuropeChromeParts.tie) as Panel
+	return WikiNodePool.borrow(_ties, _scroll, "Tie", index, EuropeChromeParts.tie) as Panel
 
 
 func _entrant(index: int) -> Control:
-	return WikiNodePool.borrow(_entrants, self, "Entrant", index,
+	return WikiNodePool.borrow(_entrants, _scroll, "Entrant", index,
 		EuropeChromeParts.entrant) as Control
 
 
 func _table_row(index: int) -> Panel:
-	return WikiNodePool.borrow(_table, self, "Table", index,
+	return WikiNodePool.borrow(_table, _scroll, "Table", index,
 		EuropeChromeParts.table_row) as Panel
 
 
 func _rank(index: int) -> Control:
-	return WikiNodePool.borrow(_ranks, self, "Rank", index, EuropeChromeParts.rank) as Control
+	return WikiNodePool.borrow(_ranks, _scroll, "Rank", index, EuropeChromeParts.rank) as Control
 
 
 func _rank_cell(root: Control, index: int) -> Label:

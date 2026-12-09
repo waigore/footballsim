@@ -405,10 +405,21 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 		"touch": false, "interests": []}
 	var items: Array = sheet.stage_layout(Vector2(1280, 720), view)
 	var captions := 0
+	var heads := 0
+	var row_count := 0
 	for item in items:
-		if str(item.get("kind", "")) == "caption" and str(item.get("label", "")).begins_with("GROUP "):
+		var kind := str(item.get("kind", ""))
+		if kind == "caption" and str(item.get("label", "")).begins_with("GROUP "):
 			captions += 1
+		elif kind == "eu_head":
+			heads += 1
+			assert_true(bool(item.get("sticky", false)), "a group head is not sticky")
+		elif kind == "eu_row":
+			row_count += 1
 	assert_eq(captions, 8, "the board lost a group caption")
+	assert_eq(heads, 8, "the board lost a group column head")
+	assert_eq(row_count, 32, "the board lost a group row")
+	assert_not_null(sheet.stage_layer(), "the stage lost its board layer")
 	var undrawn: Array = sheet.stage_layout(Vector2(1280, 720),
 		{"comp": "LIB", "tabs": view["tabs"], "groups": [], "touch": false, "interests": []})
 	var note := false
