@@ -1828,6 +1828,10 @@ domain = "development"
 match = "scripts/sim/development/development_constraints.gd*"
 domain = "development"
 
+[[rules]]
+match = "scripts/data/league_save_ddl_development.gd*"
+domain = "development"
+
 # Babysit #1354: chrome-rows peel onto chrome_rows ahead of shell / floor_reads /
 # interest_ui / start_ui expanders so the tip stays inside the five-minute wall.
 [[rules]]
