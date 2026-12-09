@@ -14,6 +14,7 @@ static func ensure(save: LeagueSave) -> Dictionary:
 		return {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}
 	if not PLDatabase.table_exists("club_academy"):
 		return {"ok": false, "reason": "no_tables", "clubs": 0, "players": 0}
+	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
 	var seed := int(str(save.meta.get("seed", "0")))
 	var clubs := _seed_academy(save, seed)
 	var players := _seed_players(save, seed)
