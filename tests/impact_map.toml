@@ -2429,12 +2429,12 @@ suites = [
   "test_league_rules.gd",
 ]
 
-# The shared reserve-side drop lane used by Portugal and Belgium: both pyramid
-# suites cover it, so a change runs both without dragging the whole league group.
+# The shared reserve-side drop lane. Belgium's suite covers the no-refill path
+# in tier 1; the Portuguese refill path is unchanged upstream behaviour and its
+# heavier pyramid suite runs at tier 2.
 [domains.reserve_teams]
 suites = [
   "test_belgium_pyramid.gd",
-  "test_portugal_pyramid.gd",
 ]
 
 # The playable-club list drops stub rows so a U23 that leaves the pyramid stops
