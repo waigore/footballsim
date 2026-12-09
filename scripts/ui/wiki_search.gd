@@ -7,7 +7,7 @@ static func right(screen: WikiScreen) -> float:
 		HudLayout.is_compact(screen.design_vp()))
 
 
-static func lane(top: Dictionary, season, touch: bool, compact: bool) -> float:
+static func lane(top: Dictionary, season: Object, touch: bool, compact: bool) -> float:
 	var has := WikiInterest.target(top, season) != ""
 	if touch:
 		var base := 68.0 + 12.0
