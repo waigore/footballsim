@@ -65,4 +65,4 @@ static func _single(season: LeagueSeason, label: String, high: Dictionary,
 
 
 static func _barrage(season: LeagueSeason, second: Dictionary, top: Dictionary) -> Dictionary:
-	return LeagueTie.knockout_legs(season, SECOND, "BARRAGE", top, second, 2, true)
+	return LeagueTie.two_legs(season, SECOND, "BARRAGE", top, second, {"penalties": true})

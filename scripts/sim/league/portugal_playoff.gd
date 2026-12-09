@@ -65,13 +65,12 @@ static func _next_eligible(table: Array, start: int) -> Dictionary:
 
 
 static func _two_legs(season: LeagueSeason, second: Dictionary, top: Dictionary) -> Dictionary:
-	var second_id := str(second["club_id"])
-	var seed := LeagueTie.seed_for(season, SECOND, "PLAY-OFF", str(top["club_id"]),
-		second_id)
+	var high_id := str(top["club_id"])
+	var low_id := str(second["club_id"])
+	var seed := LeagueTie.seed_for(season, SECOND, "PLAY-OFF", high_id, low_id)
 	var second_hosts_first := _drawn_order(season, seed)
-	var first_home := second_id if second_hosts_first else str(top["club_id"])
-	var tie := LeagueTie.knockout_legs(season, SECOND, "PLAY-OFF", top, second, 2, true,
-		first_home)
+	var tie := LeagueTie.two_legs(season, SECOND, "PLAY-OFF", top, second,
+		{"high_hosts_first": not second_hosts_first, "penalties": true})
 	tie["leg_order"] = "LP2 HOSTS LEG ONE" if second_hosts_first else "LP1 HOSTS LEG ONE"
 	return tie
 
