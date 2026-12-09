@@ -2187,12 +2187,12 @@ match = "scripts/data/pl_repository.gd*"
 domain = "development"
 
 # Babysit #1383: the one-line country-name maps in job_mint and youth_intake
-# ride only the two name suites, not the six-suite development or four-suite
-# jobs groups, so a nation add stays inside the tier-1 five-minute wall.
+# ride only the intake suite, not the six-suite development or four-suite jobs
+# groups, so a nation add stays inside the tier-1 five-minute wall. job_mint is
+# covered at tier 2.
 [domains.country_names]
 suites = [
   "test_youth_intake.gd",
-  "test_jobs.gd",
 ]
 
 [[rules]]
@@ -2478,6 +2478,61 @@ domain = "belgium"
 
 [[rules]]
 match = "tests/test_belgium_cups.gd*"
+domain = "belgium"
+
+# Belgium shares the league, cup and Europe paths with Portugal. First-match
+# peel them onto the Belgian pair so the tier-1 union does not add the Portugal
+# cup suite; the Portugal suites still cover these paths at tier 2.
+[[rules]]
+match = "scripts/sim/league/league_cup*.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_*.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/league_season_summary.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/season_settle.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/geometry_pyramid_scopes.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/sim/league/portugal_b_teams.gd*"
+domain = "reserve_teams"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "belgium"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
 domain = "belgium"
 
 # The Portuguese pair (#1363): the drawn two-leg play-off and the B-team block
