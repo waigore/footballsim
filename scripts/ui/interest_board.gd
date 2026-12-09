@@ -15,6 +15,7 @@ var _notes: Array = []
 var _rows := InterestRows.new()
 var _results: Array = _rows.controls("result")
 var _clubs: Array = _rows.controls("club")
+var _players: Array = _rows.controls("player")
 var _removes: Array = _rows.controls("remove")
 
 
@@ -39,6 +40,7 @@ func settle(items: Array, live: bool) -> void:
 	var notes := 0
 	var results := 0
 	var clubs := 0
+	var players := 0
 	var removes := 0
 	var fielded := false
 	for item in items:
@@ -46,7 +48,8 @@ func settle(items: Array, live: bool) -> void:
 		match str(item.get("kind", "")):
 			"field":
 				fielded = true
-				_field_at(rect, str(item.get("value", "")), live)
+				_field_at(rect, str(item.get("value", "")), live,
+					str(item.get("placeholder", "SEARCH CLUBS")))
 			"caption":
 				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
 					true, &"dim")
@@ -61,9 +64,15 @@ func settle(items: Array, live: bool) -> void:
 			"result":
 				_rows.result_at(self, results, rect, item["club"] as Dictionary)
 				results += 1
+			"player_result":
+				_rows.player_result_at(self, results, rect, item["player"] as Dictionary)
+				results += 1
 			"club":
 				_rows.club_at(self, clubs, rect, item["club"] as Dictionary)
 				clubs += 1
+			"player":
+				_rows.player_at(self, players, rect, item["player"] as Dictionary)
+				players += 1
 			"remove":
 				_rows.remove_at(self, removes, rect)
 				removes += 1
@@ -72,15 +81,16 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_notes, notes)
 	BoardPool.hide_tail(_results, results)
 	BoardPool.hide_tail(_clubs, clubs)
+	BoardPool.hide_tail(_players, players)
 	BoardPool.hide_tail(_removes, removes)
 
 
-func _field_at(rect: Rect2, value: String, live: bool) -> void:
+func _field_at(rect: Rect2, value: String, live: bool, placeholder: String = "SEARCH CLUBS") -> void:
 	_field.position = rect.position
 	_field.size = rect.size
 	_field.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
-	_search.text = value if value != "" else "SEARCH CLUBS"
+	_search.text = value if value != "" else placeholder
 	_search.position = Vector2(12.0, 0.0)
 	_search.size = Vector2(maxf(rect.size.x - 24.0, 0.0), rect.size.y)
 	_search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

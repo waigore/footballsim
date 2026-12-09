@@ -5,6 +5,7 @@ extends RefCounted
 const WIZARD := "wizard"
 const SYSTEM := "system"
 const INTEREST := "interest"
+const PLAYER_INTEREST := "player_interest"
 const JOB_FILTER := "job_filter"
 const SEARCH := "search"
 
@@ -19,6 +20,8 @@ static func kind_of(id: String) -> String:
 		return SYSTEM
 	if id == "interest:search":
 		return INTEREST
+	if id == "player_interest:search":
+		return PLAYER_INTEREST
 	if id == "jobpick:filter":
 		return JOB_FILTER
 	return ""
@@ -38,6 +41,8 @@ static func field_text(screen, want: String) -> String:
 		return str(screen.state.sys.get("name", ""))
 	if want == JOB_FILTER:
 		return str(screen.state.job_query)
+	if want == PLAYER_INTEREST:
+		return str(screen.state.player_interest_query)
 	return str(screen.state.interest_query)
 
 
@@ -75,6 +80,10 @@ static func field_rect(screen, want: String) -> Rect2:
 		return _find(screen.system.layout(vp, screen.current_view()), "sys:name")
 	if want == INTEREST and str(screen.mode) == LeagueScreen.MODE_INTEREST:
 		return _find(screen.sheet_interest.layout(vp, screen.current_view()), "interest:search")
+	if want == PLAYER_INTEREST \
+			and str(screen.mode) == LeagueScreen.MODE_PLAYER_INTEREST:
+		return _find(screen.sheet_player_interest.layout(vp, screen.current_view()),
+			"player_interest:search")
 	if want == JOB_FILTER and str(screen.mode) == LeagueScreen.MODE_JOB_PICK:
 		return _find(screen.sheet_job_pick.layout(vp, screen.current_view()), "jobpick:filter")
 	return Rect2()
