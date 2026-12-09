@@ -51,6 +51,8 @@ CLUB_COMPETITION_SQL_RE = re.compile(
 AUTOLOAD_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_autoload_allowlist.txt"
 AUTOLOAD_CONSUMERS_PATH = ROOT / "tools" / "arch" / "arch_autoload_consumers.txt"
 UI_ICONS_PATH = ROOT / "tools" / "arch" / "arch_ui_icons.txt"
+UI_SQLITE_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_ui_sqlite_allowlist.txt"
+UI_SQLITE_ALLOWLIST_CAP = 2
 PROJECT_GODOT = ROOT / "project.godot"
 
 # Presentation / scene paths sim+data must not load (RUB-P3-03).
@@ -582,24 +584,120 @@ def check_layer_imports(failures: list[str]) -> None:
             )
 
 
-UI_PLDB_RE = re.compile(r"\bPLDatabase\s*\.")
+# RUB-P3-03: presentation scripts read through data doors, never SQLite.
+UI_DOOR_ROOTS = ("scripts/ui/", "scripts/view/", "ui/")
+UI_SQLITE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bPLDatabase\b"), "PLDatabase"),
+    (re.compile(r"res://scripts/data/pl_db\.gd"), "pl_db.gd"),
+    (re.compile(r"\bSQLite\b"), "SQLite"),
+    (re.compile(r"\.open_db\s*\("), ".open_db("),
+    (re.compile(r"\.query_with_bindings\s*\("), ".query_with_bindings("),
+)
 
 
-def check_ui_data_doors(failures: list[str]) -> None:
-    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
-    for path in iter_game_gd():
-        rel = path.relative_to(ROOT).as_posix()
-        if not rel.startswith("scripts/ui/"):
-            continue
-        raw = path.read_text(encoding="utf-8")
-        for match in UI_PLDB_RE.finditer(raw):
+def ui_sqlite_hits(raw: str) -> list[tuple[int, str]]:
+    """Return (line, label) for each direct SQLite / PLDatabase use, ignoring comments."""
+    hits: list[tuple[int, str]] = []
+    for pattern, label in UI_SQLITE_PATTERNS:
+        for match in pattern.finditer(raw):
             line_start = raw.rfind("\n", 0, match.start()) + 1
             if "#" in raw[line_start : match.start()]:
                 continue
+            hits.append((_line_of(raw, match.start()), label))
+    return hits
+
+
+def load_ui_sqlite_allowlist() -> set[str]:
+    if not UI_SQLITE_ALLOWLIST_PATH.is_file():
+        return set()
+    entries: set[str] = set()
+    for raw in UI_SQLITE_ALLOWLIST_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        entries.add(line)
+    return entries
+
+
+def load_ui_sqlite_allowlist_at_ref(base_ref: str) -> set[str] | None:
+    rel = UI_SQLITE_ALLOWLIST_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    entries: set[str] = set()
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        entries.add(line)
+    return entries
+
+
+def check_ui_sqlite_allowlist_policy(
+    failures: list[str], allowlist: set[str], base_ref: str
+) -> None:
+    rel = UI_SQLITE_ALLOWLIST_PATH.relative_to(ROOT).as_posix()
+    if len(allowlist) > UI_SQLITE_ALLOWLIST_CAP:
+        failures.append(
+            f"{rel}:1: RUB-P3-03 UI SQLite allowlist has {len(allowlist)} entries "
+            f"(max {UI_SQLITE_ALLOWLIST_CAP}); remove direct SQLite use instead"
+        )
+    baseline = load_ui_sqlite_allowlist_at_ref(base_ref)
+    if baseline is None:
+        return
+    for entry in sorted(allowlist - baseline):
+        failures.append(
+            f"{rel}:1: RUB-P3-03 UI SQLite allowlist grew ({entry!r} not at "
+            f"{base_ref}); the ratchet is shrink-only"
+        )
+
+
+def check_ui_data_doors(
+    failures: list[str], allowlist: set[str] | None = None
+) -> None:
+    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
+    allowed = load_ui_sqlite_allowlist() if allowlist is None else allowlist
+    for path in iter_game_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if not any(rel.startswith(root) for root in UI_DOOR_ROOTS):
+            continue
+        if rel in allowed:
+            continue
+        raw = path.read_text(encoding="utf-8")
+        for line, label in ui_sqlite_hits(raw):
             failures.append(
-                f"{rel}:{_line_of(raw, match.start())}: RUB-P3-03 UI must read "
-                f"through a data door, not PLDatabase"
+                f"{rel}:{line}: RUB-P3-03 UI must read through a data door, "
+                f"not {label}"
             )
+
+
+def self_test_ui_data_doors() -> int:
+    """Prove bad samples fail in every UI root, and safe/allowlisted pass."""
+    allow = {"scripts/view/profile_scenario.gd", "scripts/view/profile_scenario_runs.gd"}
+    cases: list[tuple[str, str, bool]] = [
+        ("scripts/ui/sample.gd", 'var a := PLDatabase.row("SELECT 1;")', True),
+        ("scripts/view/sample.gd", 'var s := "res://scripts/data/pl_db.gd"', True),
+        ("ui/sample.gd", "var db := SQLite.new()", True),
+        ("scripts/ui/sample.gd", "db.open_db()", True),
+        ("scripts/ui/sample.gd", 'db.query_with_bindings("SELECT 1;", [])', True),
+        ("scripts/ui/search_state.gd", 'if state.query != "":', False),
+        ("scripts/view/profile_scenario.gd", "PLDatabase.reset()", False),
+        ("scripts/ui/sample.gd", "# PLDatabase in a comment", False),
+    ]
+    failed = 0
+    for rel, raw, want in cases:
+        got = rel not in allow and bool(ui_sqlite_hits(raw))
+        if got != want:
+            failed += 1
+            print(
+                f"self-test FAIL {rel}: expected flagged={want}, got={got}",
+                file=sys.stderr,
+            )
+    if failed:
+        print(f"self-test: {failed} case(s) wrong", file=sys.stderr)
+        return 1
+    print("arch-lint self-test OK (UI SQLite door ban).")
+    return 0
 
 
 def load_sim_packages() -> dict:
@@ -1259,13 +1357,22 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Git ref for pairing/typed diff (default: GITHUB_BASE_REF or origin/main).",
     )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Prove the UI SQLite door ban catches its samples, then exit.",
+    )
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test_ui_data_doors()
 
     failures: list[str] = []
     try:
         size_allowlist = load_size_allowlist()
         autoload_allowlist = load_autoload_allowlist()
         autoload_consumers = load_autoload_consumers()
+        ui_sqlite_allowlist = load_ui_sqlite_allowlist()
         sim_packages = load_sim_packages()
     except ValueError as exc:
         print(f"Allowlist error: {exc}", file=sys.stderr)
@@ -1280,7 +1387,8 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
-    check_ui_data_doors(failures)
+    check_ui_data_doors(failures, ui_sqlite_allowlist)
+    check_ui_sqlite_allowlist_policy(failures, ui_sqlite_allowlist, base_ref)
     check_money_writers(failures)
     check_club_competition_door(failures)
     check_sim_packages(failures, sim_packages)

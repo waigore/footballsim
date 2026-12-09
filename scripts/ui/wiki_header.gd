@@ -67,6 +67,14 @@ static func body_for(screen: WikiScreen) -> Rect2:
 		not screen.strip.chips.is_empty())
 
 
+static func reading_left(vp: Vector2, back: Rect2) -> float:
+	var left: float = back.end.x + BAND_LEAD
+	var door: Rect2 = SearchBand.door_rect(vp)
+	if door.size.x > 0.0:
+		left = maxf(left, door.end.x + BAND_LEAD)
+	return left
+
+
 static func _door(screen: WikiScreen, id: String, r: Rect2) -> void:
 	screen.buttons.append({"id": id, "rect": r})
 
@@ -118,7 +126,7 @@ static func paint(screen: WikiScreen) -> void:
 				band.size.x):
 			_door(screen, str(door["id"]), door["rect"])
 	else:
-		_reading(screen, view, back_rect.end.x + 12.0, reading_right,
+		_reading(screen, view, reading_left(vp, back_rect), reading_right,
 			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
 	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
 	view.line(Vector2(br.position.x, br.position.y - 6.0),
