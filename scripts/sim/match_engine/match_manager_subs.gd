@@ -60,3 +60,10 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, re
 		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")])
 	return ok
 
+
+
+static func replace_injured(m: MatchManager, p: Variant) -> bool:
+	if m == null or m.e == null or p == null or p.sent_off:
+		return false
+	m.e._injure(p)
+	return bool(p.sent_off)
