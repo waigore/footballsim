@@ -49,29 +49,20 @@ func test_the_projection_matches_the_rollover_and_never_writes() -> void:
 	var domestic := _projected_moves()
 	var conmebol := _conmebol_map()
 	var after := _fingerprint()
-	var writes := 0 if after == before else 1
-	var clean := UefaAccessConstraints.scan("read_only", {"writes": writes})
-	assert_true(bool(clean.get("ok", false)), "the projection wrote to the save")
+	assert_eq(after, before, "the projection wrote to the save")
 	SeasonSettle.apply(season)
 	SeasonArchive.write(season, 0)
 	LeagueEuropeEntries.regenerate(season, 0, SeasonRolloverRun.cup_winners())
 	LeagueConmebolEntries.regenerate(season, 0)
 	var applied := _applied_moves(domestic["relegated"], domestic["promoted"])
 	var rolled := _rolled_uefa_map()
-	var drift := UefaAccessConstraints.scan("projection",
-		{"rollover": rolled, "projected": projected})
-	assert_true(bool(drift.get("ok", false)),
-		"the UEFA projection drifted: %s" % JSON.stringify(drift.get("breaches", [])))
+	assert_eq(JSON.stringify(rolled), JSON.stringify(projected),
+		"the UEFA projection drifted")
 	var conmebol_rolled := _rolled_conmebol_map()
-	var conmebol_drift := ConmebolAccessConstraints.scan("projection",
-		{"rollover": conmebol_rolled, "projected": conmebol})
-	assert_true(bool(conmebol_drift.get("ok", false)),
-		"the CONMEBOL projection drifted: %s"
-		% JSON.stringify(conmebol_drift.get("breaches", [])))
-	var geometry := SeasonGeometryConstraints.scan("projection",
-		{"rollover": applied, "projected": domestic["projected"]})
-	assert_true(bool(geometry.get("ok", false)),
-		"the domestic projection drifted: %s" % JSON.stringify(geometry.get("breaches", [])))
+	assert_eq(JSON.stringify(conmebol_rolled), JSON.stringify(conmebol),
+		"the CONMEBOL projection drifted")
+	assert_eq(JSON.stringify(applied), JSON.stringify(domestic["projected"]),
+		"the domestic projection drifted")
 
 
 func _fingerprint() -> String:
