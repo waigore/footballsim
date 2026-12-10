@@ -1580,6 +1580,7 @@ suites = [
 [domains.substitutions_constraints]
 suites = [
   "test_substitutions_constraints.gd",
+  "test_injury_replacement.gd",
   "test_engine_rules.gd",
   "test_match_engine_fuzz.gd",
   "test_match_laws.gd",
@@ -5660,6 +5661,10 @@ domain = "match_engine"
 [[rules]]
 match = "scripts/sim/match_engine/match_engine_rules.gd*"
 domain = "goal_clips"
+
+[[rules]]
+match = "scripts/sim/match_engine/substitution_picker.gd*"
+domain = "substitutions_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
