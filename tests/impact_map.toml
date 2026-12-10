@@ -375,13 +375,17 @@ domain = "season_misc_loops"
 match = "scripts/sim/league/geometry_cup_scopes.gd*"
 domain = "season_misc_loops"
 
-# Batch calendar loop (#1456). Fires at the season boundary, so it rides the
-# core rollover suite.
+# Batch ageing/calendar loops (#1456). Fires at the season boundary, so it
+# rides the core rollover suite (the role test covers retire_clubs).
 [domains.season_rollover_loops]
 suites = [
   "test_season_rollover.gd",
   "test_impact_map.gd",
 ]
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "season_rollover_loops"
 
 [[rules]]
 match = "scripts/sim/league/season_calendar.gd*"
