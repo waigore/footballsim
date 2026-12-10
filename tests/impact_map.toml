@@ -8512,6 +8512,10 @@ match = "tools/ci/select_impacted_tests.py"
 domain = "impact_map"
 
 [[rules]]
+match = "tools/ci/dep_graph.py"
+domain = "impact_map"
+
+[[rules]]
 match = "tools/lint/lint_arch.py"
 domain = "misc"
 

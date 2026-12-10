@@ -103,7 +103,7 @@ def _git_diff_names(base_ref: str) -> list[str]:
 def in_scope(path: str) -> bool:
     if path in IN_SCOPE_FILES:
         return True
-    if path == "tools/ci/select_impacted_tests.py":
+    if path in ("tools/ci/select_impacted_tests.py", "tools/ci/dep_graph.py"):
         return True
     return any(path.startswith(prefix) for prefix in IN_SCOPE_PREFIXES)
 
