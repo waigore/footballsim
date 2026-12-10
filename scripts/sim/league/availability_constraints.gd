@@ -76,6 +76,8 @@ static func _skipped(scope: String) -> Dictionary:
 
 
 static func _collect(scope: String, club_id: String) -> Array:
+	if scope == "injury_row":
+		return AvailabilityLedgerScopes.injury_row_breaches()
 	return AvailabilityConstraintScopes.collect(scope, club_id)
 
 
