@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dictionary:
-	var tab := str(screen.book.table.league_tab)
+	var tab := str(screen.sheets.book.table.league_tab)
 	var comps: Array = state.get("competitions", [])
 	if tab == "" or not has_comp(comps, tab):
 		tab = str(state.get("primary", "PL"))

@@ -118,7 +118,7 @@ prove them in CI or the documented harness — see
 market pattern. New domains: smallest registry + checker + model/oracle stubs
 that match the issue acceptance.
 
-Prove with the narrowest required tests ([`docs/testing.md`](../../../docs/testing.md)). Open or update PR; cite with `Refs #N` / `Links #N` / `Part of #N` only — **never** `Fixes`/`Closes`/`Resolves` (or variants) + `#N` in title or body (`pr-closing-keywords` CI hard-bans them). Do not use the Development sidebar link for auto-close. `review-issue-agent` closes.
+Prove with the narrowest required tests ([`docs/testing.md`](../../../docs/testing.md)). Before opening/updating a PR, run `python tools/lint/lint_pr_size.py --base origin/main --estimate`; over cap → split stacked PRs or remap (do not shoehorn). Cite with `Refs #N` / `Links #N` / `Part of #N` only — **never** `Fixes`/`Closes`/`Resolves` (or variants) + `#N` in title or body (`pr-closing-keywords` CI hard-bans them). Do not use the Development sidebar link for auto-close. `review-issue-agent` closes.
 
 Arm squash auto-merge when eligible (`gh pr merge --squash --auto`). Optionally unblock via babysit patterns; do not force-push.
 

@@ -167,6 +167,11 @@ func test_every_screen_mode_rides_one_pose_registry() -> void:
 		if pose.layer.is_valid():
 			assert_true(pose.sheet.has_method(pose.layer.get_method()),
 				"%s names a missing layer" % name)
+		var build := LeaguePose.build_of(mode)
+		assert_true(LeagueViewBuilders.BUILDERS.has(build),
+			"%s names no view builder" % name)
+		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
+			"%s builder is not callable" % name)
 		var reading := LeagueView.panel_reading(mode)
 		assert_eq(pose.reading(), reading, "%s reading drifted out of the pose" % name)
 		assert_true(LeaguePose.METADATA.has(mode), "%s left the metadata table" % name)
@@ -253,7 +258,7 @@ class Fake extends Control:
 
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	var mode := LeagueScreen.MODE_HUB
-	var hub := LeagueSheet.new()
+	var sheets := LeagueSheets.new()
 	var state := LeagueUiState.new()
 	var touch := false
 	var refreshes := 0
@@ -403,7 +408,7 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
 	var rows := PLRepository.shared().competitions()
-	assert_eq(rows.size(), 49, "the shipped seed carries every competition")
+	assert_eq(rows.size(), 53, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueChromePicker.competition_chip_label(row, 66.0)
@@ -520,8 +525,8 @@ func test_a_wipe_resets_the_filter_and_the_strip_scroll() -> void:
 
 func test_the_input_swipes_the_strip_only_inside_its_band() -> void:
 	var fake := Fake.new()
-	fake.hub.filter_max = 200.0
-	fake.hub.filter_band = Rect2(24.0, LeagueChrome.HEADER, 300.0, 46.0)
+	fake.sheets.hub.filter_max = 200.0
+	fake.sheets.hub.filter_band = Rect2(24.0, LeagueChrome.HEADER, 300.0, 46.0)
 	var input := LeagueScreenInput.new(fake)
 	fake.drag_from = Vector2(100.0, LeagueChrome.HEADER + 10.0)
 	input.scroll_by(0.0, 80.0)

@@ -157,6 +157,7 @@ screens:
   scripts:
   - scripts/ui/league_screen.gd
   - scripts/ui/league_screen_pages.gd
+  - scripts/ui/league_sheets.gd
   - scripts/ui/league_screen_input.gd
   - scripts/ui/league_screen_boot.gd
   - scripts/ui/league_host.gd
@@ -170,6 +171,9 @@ screens:
   - scripts/ui/league_view.gd
   - scripts/ui/league_pose.gd
   - scripts/ui/league_poses.gd
+  - scripts/ui/league_view_builders.gd
+  - scripts/ui/league_view_club_builders.gd
+  - scripts/ui/league_view_page_builders.gd
   - scripts/ui/league_chrome.gd
   - scripts/ui/league_chrome_view.gd
   - scripts/ui/league_chrome_picker.gd
@@ -444,6 +448,17 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-rules
+  title: Competition rules and qualification
+  kind: browse
+  scripts:
+  - scripts/ui/league_rules_sheet.gd
+  - scripts/ui/league_rules_doors.gd
+  - scripts/ui/rules_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_rhythm.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261210-rules-1600.png
 - id: league-table
   title: League table
   kind: browse

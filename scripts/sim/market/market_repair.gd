@@ -130,14 +130,18 @@ static func relist(club_id: String, competition_id: String, date: String = "",
 		if not MarketEligibility.admits(competition_id, str(counts_now.get("association_code", "")),
 				counts_now, incoming).is_empty():
 			continue
-		PLDatabase.execute(
-			"UPDATE player_registration SET state = ?, reason = '' "
-			+ "WHERE club_id = ? AND player_id = ? AND competition_id = ?;",
-			[MarketRegistration.REGISTERED, club_id, str(row.get("player_id", "")), competition_id])
+		_relist_one(club_id, str(row.get("player_id", "")), competition_id)
 		MarketRepairMarks.unmark_available(str(row.get("player_id", "")))
 		MarketNews.listing(MarketNews.RELISTED, club_id, str(row.get("player_id", "")), competition_id, date, "")
 		listed += 1
 	return listed
+
+
+static func _relist_one(club_id: String, player_id: String, competition_id: String) -> void:
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = ?, reason = '' "
+		+ "WHERE club_id = ? AND player_id = ? AND competition_id = ?;",
+		[MarketRegistration.REGISTERED, club_id, player_id, competition_id])
 
 
 static func row_of(club_id: String, competition_id: String, player_id: String) -> Dictionary:

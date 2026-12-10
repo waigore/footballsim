@@ -12,6 +12,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "ci"))
+import dep_graph  # noqa: E402
 
 SOFT_MAX_LINES = 400
 SOFT_MAX_METHODS = 25
@@ -33,6 +35,19 @@ ALLOWED_GD_PREFIXES = (
 
 SIZE_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_size_allowlist.txt"
 SIM_PACKAGES_PATH = ROOT / "tools" / "arch" / "arch_sim_packages.toml"
+LAYER_DEBT_PATH = ROOT / "tools" / "arch" / "arch_layer_debt.toml"
+LAYER_DEBT_SECTIONS = {
+    "sim->ui": "sim_to_ui",
+    "data->ui": "data_to_ui",
+    "view->ui": "view_to_ui",
+    "data->sim": "data_to_sim",
+}
+LAYER_DEBT_CAPS = {
+    "sim_to_ui": 0,
+    "data_to_ui": 0,
+    "view_to_ui": 8,
+    "data_to_sim": 24,
+}
 
 # REQ-P3-01 / RUB-P3-07 — club_finance.cash has exactly one pair of writers.
 MONEY_WRITERS = (
@@ -44,7 +59,7 @@ CASH_WRITE_RE = re.compile(
     r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
 )
 # REQ-P3-01 — one door resolves a club's competition.
-CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository.gd"})
+CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository_doors.gd"})
 CLUB_COMPETITION_SQL_RE = re.compile(
     r"(?i)select\s+competition_id\s+from\s+club\s+where\s+id\s*=\s*\?;"
 )
@@ -582,6 +597,109 @@ def check_layer_imports(failures: list[str]) -> None:
                 f"{rel}:{line}: RUB-P3-03 layer ban {src} must not extend "
                 f"{tlayer} ({target})"
             )
+
+
+def load_layer_debt() -> dict[str, set[str]]:
+    debt: dict[str, set[str]] = {section: set() for section in LAYER_DEBT_CAPS}
+    if not LAYER_DEBT_PATH.is_file():
+        return debt
+    data = tomllib.loads(LAYER_DEBT_PATH.read_text(encoding="utf-8"))
+    for section in LAYER_DEBT_CAPS:
+        entries = (data.get(section) or {}).get("entries") or []
+        debt[section] = {str(entry).strip() for entry in entries}
+    return debt
+
+
+def load_layer_debt_at_ref(base_ref: str) -> dict[str, set[str]] | None:
+    rel = LAYER_DEBT_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    debt: dict[str, set[str]] = {section: set() for section in LAYER_DEBT_CAPS}
+    for section in LAYER_DEBT_CAPS:
+        entries = (data.get(section) or {}).get("entries") or []
+        debt[section] = {str(entry).strip() for entry in entries}
+    return debt
+
+
+def layer_edge_key(src: str, dst: str) -> str:
+    return f"{src} -> {dst}"
+
+
+def check_layer_graph(failures: list[str], base_ref: str) -> None:
+    """RUB-P3-03: class_name/path edges obey layer bans, shrink-only debt."""
+    graph = dep_graph.build_graph()
+    present = {
+        section: set()
+        for section in LAYER_DEBT_CAPS
+    }
+    for src, dst, ban in dep_graph.layer_edges(graph):
+        present[LAYER_DEBT_SECTIONS[ban]].add(layer_edge_key(src, dst))
+
+    debt = load_layer_debt()
+    rel = LAYER_DEBT_PATH.relative_to(ROOT).as_posix()
+    for section, entries in present.items():
+        if len(debt[section]) > LAYER_DEBT_CAPS[section]:
+            failures.append(
+                f"{rel}:1: RUB-P3-03 {section} debt has {len(debt[section])} "
+                f"entries (max {LAYER_DEBT_CAPS[section]}); cut the edge instead"
+            )
+        for key in sorted(entries - debt[section]):
+            src, dst = key.split(" -> ", 1)
+            failures.append(
+                f"{src}:1: RUB-P3-03 layer ban {section.replace('_', '->')}: "
+                f"{src} depends on {dst} (class_name or path); cut the bridge "
+                f"instead of expanding {rel}"
+            )
+        for key in sorted(debt[section] - entries):
+            failures.append(
+                f"{rel}:1: RUB-P3-03 stale {section} debt entry {key!r}; "
+                f"delete it (the ratchet is shrink-only)"
+            )
+
+    baseline = load_layer_debt_at_ref(base_ref)
+    if baseline is None:
+        return
+    for section, entries in debt.items():
+        for key in sorted(entries - baseline[section]):
+            failures.append(
+                f"{rel}:1: RUB-P3-03 {section} debt grew ({key!r} not at "
+                f"{base_ref}); the ratchet is shrink-only"
+            )
+
+
+def self_test_layer_graph() -> int:
+    """Prove class_name/path layer bans flag the four debts and allow shared."""
+    cases = [
+        ({"forward": {"scripts/sim/x.gd": {"scripts/ui/y.gd"}}}, "sim->ui"),
+        ({"forward": {"scripts/data/x.gd": {"scripts/ui/y.gd"}}}, "data->ui"),
+        ({"forward": {"scripts/view/x.gd": {"scripts/ui/y.gd"}}}, "view->ui"),
+        ({"forward": {"scripts/data/x.gd": {"scripts/sim/z.gd"}}}, "data->sim"),
+    ]
+    failed = 0
+    for graph, ban in cases:
+        got = [found_ban for _s, _d, found_ban in dep_graph.layer_edges(graph)]
+        if got != [ban]:
+            failed += 1
+            print(
+                f"self-test FAIL: expected {ban}, got {got}",
+                file=sys.stderr,
+            )
+    shared = {
+        "forward": {"scripts/data/x.gd": {"scripts/sim/shared/ok.gd"}},
+    }
+    if dep_graph.layer_edges(shared):
+        failed += 1
+        print("self-test FAIL: data -> sim/shared must be allowed", file=sys.stderr)
+    if failed:
+        print(f"self-test: {failed} layer case(s) wrong", file=sys.stderr)
+        return 1
+    print("arch-lint self-test OK (layer graph bans).")
+    return 0
 
 
 # RUB-P3-03: presentation scripts read through data doors, never SQLite.
@@ -1365,7 +1483,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.self_test:
-        return self_test_ui_data_doors()
+        return self_test_ui_data_doors() | self_test_layer_graph()
 
     failures: list[str] = []
     try:
@@ -1387,6 +1505,7 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
+    check_layer_graph(failures, base_ref)
     check_ui_data_doors(failures, ui_sqlite_allowlist)
     check_ui_sqlite_allowlist_policy(failures, ui_sqlite_allowlist, base_ref)
     check_money_writers(failures)

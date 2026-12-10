@@ -16,6 +16,7 @@ func open_wizard() -> void:
 	screen.visible = true
 	screen.refresh()
 
+
 func open_load() -> void:
 	screen.mode = LeagueScreen.MODE_LOAD
 	screen.delete.clear()
@@ -91,6 +92,8 @@ static func has_cups(screen: LeagueScreen) -> bool:
 
 
 func refresh() -> void:
+	var surface := "league:%s" % str(screen.mode)
+	QueryMeter.begin(surface)
 	var vp: Vector2 = screen.design_vp()
 	var view: Dictionary = LeagueView.build(screen)
 
@@ -98,6 +101,7 @@ func refresh() -> void:
 		screen.delete.clear()
 	var pose: LeaguePose = screen.poses.of(screen.mode)
 	if screen.body == null or pose == null:
+		QueryMeter.end(surface)
 		return
 	var owned: RefCounted = pose.sheet
 	screen.rows_hints = owned.hints
@@ -106,7 +110,7 @@ func refresh() -> void:
 	if screen.mode != screen._last_mode:
 		screen.interest.close()
 	var items: Array = pose.layout_items(vp, view)
-	screen.start.create_list = items
+	screen.sheets.start.create_list = items
 
 
 	var can_back: bool = LeagueDoors.can_back(screen)
@@ -128,7 +132,7 @@ func refresh() -> void:
 	_add_layer_doors(screen, layer)
 	screen.body.attach_layer(layer)
 	screen.pinned.fonts = fonts
-	screen.pinned.cache = screen.hub.cache
+	screen.pinned.cache = screen.sheets.hub.cache
 	screen.pinned.size = vp
 	screen.pinned.strip.settle(screen.body.pinned, vp)
 	_sync_list(screen, items,
@@ -155,7 +159,8 @@ func refresh() -> void:
 	screen.focus.sync(screen)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
-	paint(vp)
+	paint(vp, view)
+	QueryMeter.end(surface)
 
 
 static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:
@@ -178,7 +183,7 @@ static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
 	screen.body.add_doors(EntityLabel.club_doors(zones))
 
 
-func paint(vp: Vector2) -> void:
+func paint(vp: Vector2, view: Dictionary) -> void:
 	var chrome: LeagueChromeView = screen.chrome_view
 	if chrome == null or vp.x <= 1.0 or vp.y <= 1.0:
 		return
@@ -192,7 +197,7 @@ func paint(vp: Vector2) -> void:
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
 	_reserve_search(screen)
-	pose.paint_chrome(chrome, vp, fonts, LeagueView.build(screen), screen.hints)
+	pose.paint_chrome(chrome, vp, fonts, view, screen.hints)
 	LeagueExtra.release()
 	chrome.end()
 	screen.search.settle()

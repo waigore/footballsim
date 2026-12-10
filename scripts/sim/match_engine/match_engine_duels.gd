@@ -188,7 +188,7 @@ func _award_foul(fouler, victim) -> void:
 	_flash(0.4)
 
 	if rng.randf() < 0.05:
-		_injure(victim)
+		_injure(victim, "foul")
 
 
 func _award_handball(q) -> void:

@@ -21,6 +21,7 @@ except ModuleNotFoundError:  # Python < 3.11
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP_PATH = ROOT / "tests" / "impact_map.toml"
+MAX_DOMAIN_SUITES = 15
 IN_SCOPE_PREFIXES = (
     "scenes/",
     "scripts/",
@@ -65,7 +66,7 @@ def _git_diff_names(base_ref: str) -> list[str]:
 
     Skip near-identical renames (R90+): a package-layout move with only
     path/extends churn does not change behaviour, and expanding every
-    destination domain would blow the tier-1 5 min budget.
+    destination domain would blow the tier-1 8 min budget.
     """
     paths: set[str] = set()
     try:
@@ -102,7 +103,7 @@ def _git_diff_names(base_ref: str) -> list[str]:
 def in_scope(path: str) -> bool:
     if path in IN_SCOPE_FILES:
         return True
-    if path == "tools/ci/select_impacted_tests.py":
+    if path in ("tools/ci/select_impacted_tests.py", "tools/ci/dep_graph.py"):
         return True
     return any(path.startswith(prefix) for prefix in IN_SCOPE_PREFIXES)
 
@@ -127,7 +128,7 @@ def _domain_suites(domain: str, mapping: dict) -> set[str]:
 def resolve_path(path: str, mapping: dict) -> tuple[str, set[str] | None]:
     """Return ('full', None) | ('domain', suites) | ('unmapped', None)."""
     # Suite edits select that suite only so adapting one test cannot pull a
-    # whole domain past the tier-1 5 min budget (docs/testing.md). Production
+    # whole domain past the tier-1 8 min budget (docs/testing.md). Production
     # paths still expand through domain rules below.
     # .uid companions match the same tests/test_foo.gd* rules as the script;
     # without this, a Godot-written .uid would expand the whole domain.
@@ -207,6 +208,31 @@ def iter_production_gd() -> list[str]:
     return files
 
 
+def check_domain_width(mapping: dict) -> list[str]:
+    """Fail duplicate or oversized domain suite lists (issue #1514).
+
+    Domain width, not GDScript file size, drives tier-1 fan-out: a domain at
+    the cap leaves room for a PR to touch a theme without breaching the
+    8 min wall. `lint_pr_size.py` still owns the PR-union cap.
+    """
+    errors: list[str] = []
+    for domain, body in mapping["domains"].items():
+        names = list(body.get("suites") or [])
+        unique = sorted(set(names))
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            errors.append(
+                f"duplicate suite entries in domain {domain}: "
+                + ", ".join(duplicates)
+            )
+        if len(unique) > MAX_DOMAIN_SUITES:
+            errors.append(
+                f"domain {domain} lists {len(unique)} unique suites "
+                f"(max {MAX_DOMAIN_SUITES})"
+            )
+    return errors
+
+
 def check_complete(mapping: dict) -> list[str]:
     missing: list[str] = []
     for path in iter_production_gd():
@@ -219,7 +245,35 @@ def check_complete(mapping: dict) -> list[str]:
             suite = ROOT / "tests" / name
             if not suite.is_file():
                 missing.append(f"missing suite for domain {domain}: tests/{name}")
+    missing.extend(check_domain_width(mapping))
     return missing
+
+
+def self_test() -> int:
+    """Prove the domain-width and duplicate gates without touching the map."""
+    def mapping(suites: list[str]) -> dict:
+        return {"domains": {"clean": {"suites": suites}}, "rules": []}
+
+    failures: list[str] = []
+    at_cap = [f"test_{i}.gd" for i in range(MAX_DOMAIN_SUITES)]
+    if check_domain_width(mapping(at_cap)):
+        failures.append("a domain at the cap must pass")
+    over = [f"test_{i}.gd" for i in range(MAX_DOMAIN_SUITES + 1)]
+    if not check_domain_width(mapping(over)):
+        failures.append("a domain over the cap must fail")
+    dup = ["test_a.gd", "test_b.gd", "test_b.gd"]
+    if not check_domain_width(mapping(dup)):
+        failures.append("duplicate suite entries must fail")
+    if failures:
+        print("self-test failed:", file=sys.stderr)
+        for line in failures:
+            print(f"  {line}", file=sys.stderr)
+        return 1
+    print(
+        f"self-test passed (max {MAX_DOMAIN_SUITES} unique suites/domain, "
+        "duplicates rejected)"
+    )
+    return 0
 
 
 def write_github_output(full: bool, suites: list[str]) -> None:
@@ -250,7 +304,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check-complete",
         action="store_true",
-        help="Fail if any in-repo .gd path is unmapped",
+        help=(
+            "Fail if any in-repo .gd path is unmapped, or a domain exceeds "
+            f"{MAX_DOMAIN_SUITES} unique suites, or lists duplicates"
+        ),
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Prove the domain-width and duplicate gates",
     )
     parser.add_argument(
         "--github-output",
@@ -268,12 +330,16 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional explicit paths (skip git diff when given)",
     )
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+
     mapping = load_map(args.map)
 
     if args.check_complete:
         missing = check_complete(mapping)
         if missing:
-            print("Unmapped in-scope paths (strict impact map):", file=sys.stderr)
+            print("Impact map errors (strict):", file=sys.stderr)
             for path in missing:
                 print(f"  {path}", file=sys.stderr)
             return 2

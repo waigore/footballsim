@@ -176,11 +176,11 @@ static func _seed(season: LeagueSeason, competition_id: String) -> int:
 static func _install_table(competition_id: String, clubs: Array, season_index: int) -> void:
 	PLDatabase.execute(
 		"DELETE FROM league_table WHERE competition_id = ?;", [competition_id])
+	var rows: Array = []
 	for club_id in clubs:
-		PLDatabase.execute(
-			"INSERT OR IGNORE INTO league_table (club_id, competition_id, season_index) "
-			+ "VALUES (?, ?, ?);",
-			[str(club_id), competition_id, season_index])
+		rows.append([str(club_id), competition_id, season_index])
+	PLDatabase.insert_many("league_table", ["club_id", "competition_id", "season_index"],
+		rows, "IGNORE")
 
 
 static func _install_fixtures(competition_id: String, ranked: Array, pairs: Array,
@@ -191,17 +191,19 @@ static func _install_fixtures(competition_id: String, ranked: Array, pairs: Arra
 	var anchor := str(LeagueUefa.round_rule(competition_id, LeagueUefa.LEAGUE_STAGE).get("date", ""))
 	var dates := _matchdays(matches, anchor)
 	var per := maxi(int(ceil(float(pairs.size()) / float(maxi(matches, 1)))), 1)
+	var rows: Array = []
 	for i in range(pairs.size()):
 		var pair: Dictionary = pairs[i]
 		var matchday := mini(i / per + 1, matches)
 		var date: String = dates[mini(matchday - 1, dates.size() - 1)]
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
-			+ "kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, "
-			+ "leg, season_index) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?, 0, ?);",
-			["uefa-%s-lp-%03d" % [competition_id, i], competition_id, matchday, date,
-			 FixtureCalendar.KICKOFF_TIMES[i % FixtureCalendar.KICKOFF_TIMES.size()],
-			 str(pair["home"]), str(pair["away"]), LeagueUefa.LEAGUE_STAGE, season_index])
+		rows.append(["uefa-%s-lp-%03d" % [competition_id, i], competition_id, matchday, date,
+			FixtureCalendar.KICKOFF_TIMES[i % FixtureCalendar.KICKOFF_TIMES.size()],
+			str(pair["home"]), str(pair["away"]), "pending", 0, 0,
+			LeagueUefa.LEAGUE_STAGE, 0, season_index])
+	PLDatabase.insert_many("league_fixture",
+		["id", "competition_id", "matchday", "kickoff", "kickoff_time", "home_club_id",
+		"away_club_id", "status", "watched", "suggested", "stage", "leg", "season_index"],
+		rows, "REPLACE")
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
 	FixtureScheduler.apply(LeagueSave.current)

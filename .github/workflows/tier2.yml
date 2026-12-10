@@ -558,10 +558,150 @@ jobs:
             shots/ux_vlm/
           if-no-files-found: ignore
 
+  # Tier-2 only (#1456): the whole sim/data tree must not run SQL inside a loop.
+  # A PR gate cannot carry this yet because the refactor lands here; once green
+  # on main it stays enforced on every tier-2 run.
+  sql-loops:
+    name: sql-loops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the SQL-in-loop scan catches its samples
+        run: python tools/lint/lint_sql_loops.py --self-test
+
+      - name: Scan sim and data for SQL inside loops
+        run: python tools/lint/lint_sql_loops.py
+
+  # Tier-2 only (#1457): every product surface gets an absolute cold-open query
+  # ceiling. The sweep resets the data caches before each surface, fails on
+  # growth or a skipped recorded surface, and writes a ratcheted candidate when
+  # a surface gets cheaper or a new surface appears.
+  query-ceilings:
+    name: query-ceilings
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        run: godot --headless --path . --import --quit
+
+      - name: Sweep cold-open query counts for every product surface
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          godot --headless --path . --script res://tools/profile/query_ceiling_run.gd \
+            -- --out=.gd-tools/query_ceilings_measured.json --trace
+
+      - name: Enforce cold-open query ceilings
+        run: |
+          set -euo pipefail
+          python tools/lint/lint_query_ceilings.py \
+            --measured .gd-tools/query_ceilings_measured.json \
+            --write-candidate .gd-tools/query_ceilings_candidate.json
+
+      - name: Upload query ceiling reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: query-ceilings
+          path: |
+            .gd-tools/query_ceilings_measured.json
+            .gd-tools/query_ceilings_candidate.json
+          if-no-files-found: ignore
+
+      - name: Open or refresh the ceiling ratchet issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          candidate_path = Path(".gd-tools/query_ceilings_candidate.json")
+          store_path = Path("tools/arch/query_ceilings.json")
+          if not candidate_path.is_file() or not store_path.is_file():
+              print("No ratchet candidate.")
+              raise SystemExit(0)
+
+          def surfaces(path):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              return {str(k): int(v) for k, v in data.get("surfaces", {}).items()}
+
+          stored = surfaces(store_path)
+          candidate = surfaces(candidate_path)
+          lines = []
+          for surface in sorted(candidate):
+              if surface not in stored:
+                  lines.append(f"- `{surface}`: new surface -> {candidate[surface]}")
+              elif candidate[surface] < stored[surface]:
+                  lines.append(
+                      f"- `{surface}`: {stored[surface]} -> {candidate[surface]}"
+                  )
+          if not lines:
+              print("Candidate matches the store.")
+              raise SystemExit(0)
+
+          subprocess.run(
+              ["gh", "label", "create", "query-ceilings", "--color", "0E8A16",
+               "--description", "Cold-open query ceiling ratchet for agents"],
+              check=False,
+          )
+          body = "\n".join([
+              "Tier 2 measured cheaper cold-open query counts. Land the ratchet in a small PR:",
+              "",
+              *lines,
+              "",
+              "Copy `.gd-tools/query_ceilings_candidate.json` over `tools/arch/query_ceilings.json`",
+              "and cite DR-20261209-03. Do not raise a ceiling without a Design Record.",
+          ])
+          open_issues = subprocess.run(
+              ["gh", "issue", "list", "--label", "query-ceilings", "--state", "open",
+               "--limit", "1", "--json", "number", "--jq", ".[].number"],
+              text=True, capture_output=True, check=False,
+          ).stdout.strip().splitlines()
+          if open_issues:
+              issue = open_issues[0]
+              subprocess.run(["gh", "issue", "comment", issue, "--body", body], check=False)
+              subprocess.run(
+                  ["gh", "issue", "edit", issue, "--add-label", "todo"], check=False
+              )
+              print(f"Refreshed ratchet issue #{issue}")
+          else:
+              subprocess.run(
+                  ["gh", "issue", "create", "--title", "chore(perf): ratchet query ceilings",
+                   "--label", "query-ceilings", "--label", "todo", "--body", body],
+                  check=False,
+              )
+          PY
+
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -644,7 +784,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C)
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

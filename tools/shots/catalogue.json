@@ -545,6 +545,12 @@
       "kind": "capture",
       "group": "wizard",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "injury_change_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
     }
   ]
 }

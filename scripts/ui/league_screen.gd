@@ -51,6 +51,8 @@ const MODE_JOBS := "jobs"
 const MODE_JOB := "job"
 const MODE_JOB_PICK := "job_pick"
 
+const MODE_RULES := "rules"
+
 
 var ui_scale := 1.0
 var touch := false
@@ -103,39 +105,12 @@ var body: LeagueBody = null
 
 var chrome_view: LeagueChromeView = null
 var pinned: LeaguePinned = null
-var hub: LeagueSheet = LeagueSheet.new()
+var sheets := LeagueSheets.new()
 
-var start := LeagueStartSheet.new()
-var load_sheet := LeagueLoadSheet.new()
-var book: LeagueBook = LeagueBook.new()
-
-var system := LeagueSystemSheet.new()
-
-var sheet_stats := LeagueStatsSheet.new()
-var sheet_interest := LeagueInterestSheet.new()
-var sheet_player_interest := LeaguePlayerInterestSheet.new()
-var sheet_player_brief := LeaguePlayerBrief.new()
-var sheet_europe := LeagueEuropeSheet.new()
-var sheet_europe_stage := LeagueEuropeStage.new()
-var sheet_europe_draw := LeagueEuropeDraw.new()
-var sheet_conmebol := LeagueConmebolSheet.new()
-
-var sheet_cups := LeagueCupsSheet.new()
-var sheet_cup := LeagueCupSheet.new()
-var sheet_bracket := LeagueCupBracket.new()
-var sheet_cup_draw := LeagueCupDrawSheet.new()
-
-var sheet_transfers := LeagueTransferSheet.new()
-var sheet_deal := LeagueDealSheet.new()
-var sheet_war := LeagueWarSheet.new()
-var sheet_news := LeagueNewsSheet.new()
 var deal_id := ""
 var war_id := ""
 var market_view := ""
 
-var sheet_jobs := LeagueJobsSheet.new()
-var sheet_job := LeagueJobSheet.new()
-var sheet_job_pick := LeagueJobPickSheet.new()
 var job_id := ""
 var job_pick_club := ""
 

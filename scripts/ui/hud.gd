@@ -113,6 +113,13 @@ func _process(d: float) -> void:
 
 
 func set_hud_visible(on: bool, from_pref := false) -> void:
+	var surface := "match:hud"
+	QueryMeter.begin(surface)
+	_set_hud_visible(on, from_pref)
+	QueryMeter.end(surface)
+
+
+func _set_hud_visible(on: bool, from_pref: bool) -> void:
 	hud_visible = on
 	if from_pref:
 		slide = 1.0 if on else 0.0

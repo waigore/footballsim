@@ -288,17 +288,18 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 
 
-func test_the_registry_counts_the_seven_predicates() -> void:
+func test_the_registry_counts_the_eight_predicates() -> void:
 	var counts := ConstraintRegistry.counts("conmebol_access")
-	assert_eq(int(counts["total"]), 7, "the conmebol-access registry should hold seven predicates")
-	assert_eq(int(counts["checked"]), 7, "every tiered conmebol-access predicate is checked")
+	assert_eq(int(counts["total"]), 8, "the conmebol-access registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every tiered conmebol-access predicate is checked")
 	assert_eq(int(counts["deferred"]), 0, "no conmebol-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
-	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism"]:
+	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism",
+			"projection"]:
 		assert_true(ConmebolAccessConstraints.SCOPES.has(scope), "%s is not an oracle scope" % scope)
-	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 6, "the oracle names six scopes")
+	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 7, "the oracle names seven scopes")
 
 
 func test_the_seeded_field_satisfies_every_scope() -> void:
@@ -364,6 +365,12 @@ func test_the_oracle_covers_pots_recopa_and_determinism() -> void:
 			"PAR": 4, "PER": 4, "URU": 4, "VEN": 4},
 		"title_holder": {"BRA": true}})
 	assert_true(bool(places.get("ok", false)), "authored places with a title holder should pass")
+	var projected := ConmebolAccessConstraints.scan("projection", {"enabled": true,
+		"rollover": ["BRA-FLA1|LIB|F3"], "projected": ["BRA-FLA1|SUD|F1"]})
+	var projection_ids: Array = []
+	for breach in (projected.get("breaches", []) as Array):
+		projection_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(projection_ids.has("C-CONM-08"), "a drifted CONMEBOL projection was not caught")
 	var ctx := ConmebolAccessConstraints.context(null, 0)
 	assert_true(ctx is Dictionary, "context should return a dictionary")
 
@@ -461,3 +468,13 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_eq(off.mode, LeagueScreen.MODE_HUB, "an off save should not open CONMEBOL")
 	var empty_hub: Dictionary = LeagueConmebolView.hub(off)
 	assert_eq((empty_hub.get("cards", []) as Array).size(), 0, "an off save should have no cards")
+
+
+func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
+	var fake := Fake.new()
+	fake.season = _fresh("conmebol_ui_builders")
+	for mode in [LeagueScreen.MODE_CONMEBOL, LeagueScreen.MODE_CONMEBOL_STAGE]:
+		fake.mode = mode
+		var view: Dictionary = LeagueView.build(fake)
+		assert_false(view.is_empty(), "%s built no view" % mode)
+		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)

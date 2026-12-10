@@ -396,9 +396,10 @@ func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
 	if pose == null:
 		screen.free()
 		return
-	assert_is(pose.sheet, screen.load_sheet,
+	assert_is(pose.sheet, screen.sheets.load_sheet,
 		"the load pose went back to borrowing the wizard sheet")
-	assert_false(screen.load_sheet == screen.start, "load and wizard share one sheet again")
+	assert_false(screen.sheets.load_sheet == screen.sheets.start,
+		"load and wizard share one sheet again")
 	screen.free()
 
 
