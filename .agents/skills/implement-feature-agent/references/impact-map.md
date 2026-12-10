@@ -1,6 +1,6 @@
 # Impact map + tier-1 budget
 
-Tier 1 selects suites from [`tests/impact_map.toml`](../../../../tests/impact_map.toml) via `tools/ci/select_impacted_tests.py`. Budgets: unit+coverage **≤5 min**; smoke **≤2 min** ([`docs/testing.md`](../../../../docs/testing.md)).
+Tier 1 selects suites from [`tests/impact_map.toml`](../../../../tests/impact_map.toml) via `tools/ci/select_impacted_tests.py`. Budgets: unit+coverage **≤8 min**; smoke **≤2 min** ([`docs/testing.md`](../../../../docs/testing.md)).
 
 ## Map every new file (required domains only)
 
@@ -35,10 +35,17 @@ gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 |------|-----|
 | Unmapped path / `--check-complete` | Add a narrow `[[rules]]` (+ suite list if needed) |
 | Selection prints `ALL` / `full` | Remap off `full`; split or tighten domains |
-| Selected run **>5 min** wall | Too-wide domain — remap, split domain, or shrink suites; do not open PR |
+| `lint_pr_size` over files/churn/suites | Split stacked PRs or remap; do not open |
+| Selected run **>8 min** wall | Too-wide domain — remap, split domain, or shrink suites; do not open PR |
 | Patch coverage under 80% | Add/adjust tests; do not weaken the gate |
 
-Do not ship a feature PR whose impacted set is known-wide.
+Before coding the full slice, estimate from the planned paths:
+
+```bash
+python tools/lint/lint_pr_size.py --base origin/main --estimate
+```
+
+Caps: **≤64** files, **≤2880** churn, **≤38** suites (`ALL` fails). Do not ship a feature PR whose impacted set is known-wide.
 
 ## Suite structuring
 
