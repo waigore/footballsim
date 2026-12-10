@@ -7,14 +7,13 @@ Edges come from `class_name` identifier use (comments/strings stripped),
 data strings are not edges because only stripped source is scanned for
 identifiers and only load/preload/extends call shapes yield path edges.
 
-Report mode compares the winning `tests/impact_map.toml` domain with direct
-(1-hop), 2-hop, and hub-stopped nearest-non-empty suite sets.
+Report mode compares direct (1-hop), 2-hop, and hub-stopped nearest-non-empty
+suite sets.
 """
 
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import re
 import sys
 from pathlib import Path
@@ -23,6 +22,7 @@ try:
     import tomllib
 except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib  # type: ignore
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -348,27 +348,6 @@ def hub_stopped_bfs(
     return set(), set(), None
 
 
-def _load_impact_map() -> dict:
-    path = ROOT / "tests" / "impact_map.toml"
-    if not path.is_file():
-        return {"domains": {}, "rules": []}
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    return {"domains": data.get("domains") or {}, "rules": data.get("rules") or []}
-
-
-def impact_domain(path: str, mapping: dict) -> str:
-    """Winning domain for a path (first match), or '-' when unmapped."""
-    for rule in mapping.get("rules") or []:
-        pattern = rule.get("match")
-        if not isinstance(pattern, str) or not fnmatch.fnmatchcase(path, pattern):
-            continue
-        if rule.get("full"):
-            return "ALL"
-        domain = rule.get("domain")
-        return domain if isinstance(domain, str) else "-"
-    return "-"
-
-
 def _fmt(names: set[str], limit: int = 6) -> str:
     ordered = sorted(names)
     if len(ordered) <= limit:
@@ -398,25 +377,18 @@ def report_impact(args: argparse.Namespace) -> int:
     direct = direct_suite_consumers(graph)
     hub_paths = {rel for rel, count in fan_out(graph) if count > MAX_FILE_SUITES}
     hubs = {rel: set() for rel in hub_paths}
-    if args.hub_list:
-        if args.hub_list.is_file():
-            for raw in args.hub_list.read_text(encoding="utf-8").splitlines():
-                line = raw.strip()
-                if not line or line.startswith("#"):
-                    continue
-                parts = line.split("=", 1)
-                hub = parts[0].strip()
-                pinned = parts[1].split() if len(parts) > 1 else []
-                hubs[hub] = {f"tests/{name}" for name in pinned}
-    mapping = _load_impact_map()
+    if args.hub_list and args.hub_list.is_file():
+        data = tomllib.loads(args.hub_list.read_text(encoding="utf-8"))
+        for hub, names in (data.get("hubs") or {}).items():
+            hubs[str(hub)] = {f"tests/{name}" for name in names}
     paths = args.paths or _default_report_paths(graph, hubs)
-    print(f"{'file':58} {'domain':18} {'1-hop':5} {'2-hop':5} {'hub-bfs':8} depth")
+    print(f"{'file':58} {'1-hop':5} {'2-hop':5} {'hub-bfs':8} depth")
     for path in paths:
         one = direct.get(path, set())
         two = suites_within(graph["reverse"], path, suites, 2)
         best, hit, depth = hub_stopped_bfs(graph["reverse"], path, suites, hubs)
         print(
-            f"{path:58} {impact_domain(path, mapping):18} "
+            f"{path:58} "
             f"{len(one):5d} {len(two):5d} {len(best):8d} "
             f"{'-' if depth is None else depth}"
             + (f" hubs={_fmt(hit)}" if hit else "")
