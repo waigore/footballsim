@@ -278,7 +278,7 @@ func _sweep_teardown() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
 
 
-func _sweep_sweep_frames(count: int) -> void:
+func _sweep_frames(count: int) -> void:
 	for i in range(count):
 		await process_frame
 
