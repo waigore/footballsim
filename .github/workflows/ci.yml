@@ -84,9 +84,15 @@ jobs:
 
       - name: Guard query ceilings against unjustified raises
         if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/lint/lint_query_ceilings.py --base-ref "origin/${{ github.base_ref }}"
+          gh pr view "${{ github.event.pull_request.number }}" --json body \
+            --jq .body > /tmp/pr_body.md
+          python tools/lint/lint_query_ceilings.py \
+            --base-ref "origin/${{ github.base_ref }}" --body @/tmp/pr_body.md
 
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:

@@ -19,6 +19,7 @@ suites = [
   "test_wiki_screen.gd",
   "test_market_ffp.gd",
   "test_impact_map.gd",
+  "test_query_ceilings.gd",
 ]
 
 [[rules]]
@@ -63,6 +64,10 @@ domain = "data_doors"
 
 [[rules]]
 match = "tests/test_market_ffp.gd*"
+domain = "data_doors"
+
+[[rules]]
+match = "tests/test_query_ceilings.gd*"
 domain = "data_doors"
 
 # Market constraint oracles (#1456): the amort/FFP/permit/prize checks batch
