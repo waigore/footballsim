@@ -17,7 +17,7 @@ description: |-
 
 # Refactor code agent
 
-One **PR-sized architecture theme** per run. Deliverable: an open PR on a branch. Do not merge, babysit checks, or force-push.
+One **PR-sized architecture theme** per run. Deliverable: an open PR on a branch. Before `gh pr create`, run `python tools/lint/lint_pr_size.py --base origin/main --estimate` — over cap → split the theme; do not shoehorn. Do not merge, babysit checks, or force-push.
 
 Aggressive is intentional: prefer decisive structural cleanup over tiny cosmetic diffs. Still **preserve observable behavior** unless an existing test already encodes a fix you must keep green.
 

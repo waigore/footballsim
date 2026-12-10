@@ -2,7 +2,7 @@
 name: optimize-tests-agent
 description: |-
   Autonomously profile and aggressively speed up Footballsim tests
-  so the coverage suite stays ≤5 min and e2e smoke ≤2 min (docs/testing.md),
+  so the coverage suite stays ≤8 min and e2e smoke ≤2 min (docs/testing.md),
   without weakening the 80% coverage gate or meaningful asserts. Prefer
   shared fixtures, before_all caches, smaller maps, and CI --parallel.
   Open one themed PR; stop. Ask the user only on true blockers. Use when
