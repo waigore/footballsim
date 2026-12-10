@@ -69,10 +69,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
-	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 10,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -82,8 +82,15 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 10, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 11, "the %s scan did not run every predicate"
 			% str(scope))
+
+
+func test_a_drifted_domestic_projection_is_caught() -> void:
+	var report := SeasonGeometryConstraints.scan("projection", {
+		"rollover": ["PLACEHOLDER-CLUB|CH"], "projected": ["PLACEHOLDER-CLUB|PL"]})
+	assert_false(bool(report.get("ok", true)), "a drifted domestic projection read green")
+	assert_eq(int(report.get("count", 0)), 2, "the drift did not report both sides")
 
 
 func test_a_moved_league_member_trips_the_membership_count() -> void:
