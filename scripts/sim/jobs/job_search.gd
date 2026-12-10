@@ -43,13 +43,13 @@ static func advance_day(save: LeagueSave, day: String) -> Dictionary:
 static func refresh_shortlist(club_id: String, day: String) -> Array:
 	var rows := candidates(club_id, day)
 	PLDatabase.execute("DELETE FROM job_shortlist WHERE club_id = ?;", [club_id])
+	var inserts: Array = []
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO job_shortlist (club_id, manager_id, rank, fit, state, "
-			+ "updated_on) VALUES (?, ?, ?, ?, 'listed', ?);",
-			[club_id, str(row.get("manager_id", "")), i + 1,
-				float(row.get("fit", 0.0)), day])
+		inserts.append([club_id, str(row.get("manager_id", "")), i + 1,
+			float(row.get("fit", 0.0)), "listed", day])
+	PLDatabase.insert_many("job_shortlist", ["club_id", "manager_id", "rank", "fit", "state",
+		"updated_on"], inserts, "REPLACE")
 	return rows
 
 

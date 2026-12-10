@@ -29,16 +29,16 @@ static func settle(save: LeagueSave, competition_id: String, season_index: int) 
 	_finish_bonus(competition_id, rows)
 	_knockout_bonus(competition_id, rows)
 	_minimum(competition_id, rows)
+	var binds: Array = []
 	for club_id in rows.keys():
 		var row: Dictionary = rows[club_id]
-		if not PLDatabase.execute(
-				"INSERT OR REPLACE INTO uefa_club_coefficient (season_index, club_id, association, "
-				+ "match_points, bonus, minimum, total) VALUES (?, ?, ?, ?, ?, ?, ?);",
-				[season_index, str(club_id), str(row["association"]),
-				 snappedf(float(row["match_points"]), 0.001), snappedf(float(row["bonus"]), 0.001),
-				 snappedf(float(row["minimum"]), 0.001), snappedf(float(row["total"]), 0.001)]):
-			continue
-		out["written"] = int(out["written"]) + 1
+		binds.append([season_index, str(club_id), str(row["association"]),
+			snappedf(float(row["match_points"]), 0.001), snappedf(float(row["bonus"]), 0.001),
+			snappedf(float(row["minimum"]), 0.001), snappedf(float(row["total"]), 0.001)])
+	if PLDatabase.update_many(
+			"INSERT OR REPLACE INTO uefa_club_coefficient (season_index, club_id, association, "
+			+ "match_points, bonus, minimum, total) VALUES (?, ?, ?, ?, ?, ?, ?);", binds):
+		out["written"] = binds.size()
 	out["clubs"] = rows.size()
 	_write_association(season_index)
 	return out
@@ -160,24 +160,25 @@ static func _write_association(season_index: int) -> void:
 		entry["points"] = float(entry["points"]) + float(row["total"])
 		(entry["clubs"] as Dictionary)[str(row["club_id"])] = true
 		acc[iso] = entry
+	var binds: Array = []
 	for iso in acc.keys():
 		var entry: Dictionary = acc[iso]
 		var count := maxi((entry["clubs"] as Dictionary).size(), 1)
 		var coefficient := snappedf(float(entry["points"]) / float(count), 0.001)
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO uefa_association_coefficient (season_index, association, "
-			+ "club_points, clubs_entered, coefficient) VALUES (?, ?, ?, ?, ?);",
-			[season_index, str(iso), snappedf(float(entry["points"]), 0.001), count, coefficient])
+		binds.append([season_index, str(iso), snappedf(float(entry["points"]), 0.001), count,
+			coefficient])
+	PLDatabase.update_many(
+		"INSERT OR REPLACE INTO uefa_association_coefficient (season_index, association, "
+		+ "club_points, clubs_entered, coefficient) VALUES (?, ?, ?, ?, ?);", binds)
 
 
 static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
 	var out: Dictionary = {}
+	var by_season := _association_window(season_index)
 	for offset in range(WINDOW + 1):
-		for row in PLDatabase.rows(
-				"SELECT association, coefficient FROM uefa_association_coefficient "
-				+ "WHERE season_index = ?;", [season_index - offset]):
+		for row in (by_season.get(season_index - offset, []) as Array):
 			var iso := str(row["association"])
 			out[iso] = snappedf(float(out.get(iso, 0.0)) + float(row["coefficient"]), 0.001)
 	for row in PLDatabase.rows(
@@ -189,14 +190,37 @@ static func five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	return out
 
 
+static func _association_window(season_index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row in PLDatabase.rows(
+			"SELECT season_index, association, coefficient FROM uefa_association_coefficient "
+			+ "WHERE season_index BETWEEN ? AND ?;", [season_index - WINDOW, season_index]):
+		var at := int(row["season_index"])
+		var bucket: Array = out.get(at, [])
+		bucket.append(row)
+		out[at] = bucket
+	return out
+
+
+static func _club_window(season_index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row in PLDatabase.rows(
+			"SELECT season_index, club_id, total FROM uefa_club_coefficient "
+			+ "WHERE season_index BETWEEN ? AND ?;", [season_index - WINDOW, season_index]):
+		var at := int(row["season_index"])
+		var bucket: Array = out.get(at, [])
+		bucket.append(row)
+		out[at] = bucket
+	return out
+
+
 static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
 	var out: Dictionary = {}
+	var by_season := _club_window(season_index)
 	for offset in range(WINDOW + 1):
-		for row in PLDatabase.rows(
-				"SELECT club_id, total FROM uefa_club_coefficient WHERE season_index = ?;",
-				[season_index - offset]):
+		for row in (by_season.get(season_index - offset, []) as Array):
 			var club_id := str(row["club_id"])
 			out[club_id] = snappedf(float(out.get(club_id, 0.0)) + float(row["total"]), 0.001)
 	for row in PLDatabase.rows(
