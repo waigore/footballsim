@@ -2251,9 +2251,26 @@ domain = "development"
 match = "scripts/ui/wiki_team.gd*"
 domain = "development"
 
+# The encyclopedia row and its per-kind views (#1479): the row suite, the club
+# page that mounts the position chart and the development page whose curve and
+# promote badge ride the table view. Their own domain so a row edit stays inside
+# the tier-1 five minutes instead of pulling the development band plus the whole
+# encyclopedia pack.
+[domains.wiki_row]
+suites = [
+  "test_ui_wiki_row.gd",
+  "test_ui_wiki_body.gd",
+  "test_academy_ui.gd",
+  "test_wiki_development.gd",
+]
+
 [[rules]]
-match = "ui/components/wiki_row.gd*"
-domain = "development"
+match = "ui/components/wiki_row*.gd*"
+domain = "wiki_row"
+
+[[rules]]
+match = "tests/test_ui_wiki_row.gd*"
+domain = "wiki_row"
 
 [[rules]]
 match = "scripts/data/pl_repository.gd*"

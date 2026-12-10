@@ -96,6 +96,12 @@ jobs:
       - name: Lint data-access indirection
         run: python tools/lint/lint_data_ids.py
 
+      - name: Prove the market-row pairing rules catch their samples
+        run: python tools/lint/lint_market_rows.py --self-test
+
+      - name: Lint seeded competitions against their market rows
+        run: python tools/lint/lint_market_rows.py
+
       - name: Prove the entity-door rules catch their samples
         run: python tools/lint/lint_entity_doors.py --self-test
 
