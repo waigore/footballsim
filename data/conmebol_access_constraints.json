@@ -1,55 +1,90 @@
 {
-  "version": 1,
-  "predicates": [
-    {
-      "id": "C-CONM-01",
-      "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), and a title holder from an association grants an extra Libertadores berth without taking a domestic league place.",
-      "tiers": ["A", "B", "C"],
-      "scope": "access",
-      "owner": "conmebol-access",
-      "cites": ["C-GEOM-02"]
-    },
-    {
-      "id": "C-CONM-02",
-      "text": "Libertadores composes to exact stage fields: F1 = 6, F2 = 16 (3 F1 winners + 13 entrants), F3 = 8, Group Stage = 32 (28 direct + 4 F3 winners in 8 groups of 4), R16 = 16, with every qualifying and knockout round even.",
-      "tiers": ["A", "B", "C"],
-      "scope": "composition",
-      "owner": "conmebol-access"
-    },
-    {
-      "id": "C-CONM-03",
-      "text": "Sudamericana composes to exact stage fields: F1 = 32 (4 per non-BRA/ARG nation, intra-country pairs), Group Stage = 32 (16 F1 winners + 6 BRA + 6 ARG + 4 LIB F3 losers in 8 groups of 4), KOPO = 16 (8 SUD runners-up v 8 LIB group third-place clubs), R16 = 16.",
-      "tiers": ["A", "B", "C"],
-      "scope": "composition",
-      "owner": "conmebol-access"
-    },
-    {
-      "id": "C-CONM-04",
-      "text": "The group draw honours pot seeding (the Libertadores title holder is pot one seed one) and same-association group protection, except a Libertadores Stage 3 qualifier in pot four.",
-      "tiers": ["A", "B"],
-      "scope": "pots",
-      "owner": "conmebol-access"
-    },
-    {
-      "id": "C-CONM-05",
-      "text": "Recopa Sudamericana pairs exactly the previous Libertadores champion against the previous Sudamericana champion, two distinct clubs, with the Libertadores champion hosting leg 2.",
-      "tiers": ["A", "C"],
-      "scope": "recopa",
-      "owner": "conmebol-access"
-    },
-    {
-      "id": "C-CONM-06",
-      "text": "No active CONMEBOL association exceeds its seeded stub reserve and no club is minted at runtime.",
-      "tiers": ["A", "C"],
-      "scope": "reserve",
-      "owner": "conmebol-access"
-    },
-    {
-      "id": "C-CONM-07",
-      "text": "Determinism: the same save seed and season index reproduce identical draws, groups and knockout brackets on reload.",
-      "tiers": ["A", "B"],
-      "scope": "determinism",
-      "owner": "conmebol-access"
-    }
-  ]
+ "version": 1,
+ "predicates": [
+  {
+   "id": "C-CONM-01",
+   "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), and a title holder from an association grants an extra Libertadores berth without taking a domestic league place.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "access",
+   "owner": "conmebol-access",
+   "cites": [
+    "C-GEOM-02"
+   ]
+  },
+  {
+   "id": "C-CONM-02",
+   "text": "Libertadores composes to exact stage fields: F1 = 6, F2 = 16 (3 F1 winners + 13 entrants), F3 = 8, Group Stage = 32 (28 direct + 4 F3 winners in 8 groups of 4), R16 = 16, with every qualifying and knockout round even.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "composition",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-03",
+   "text": "Sudamericana composes to exact stage fields: F1 = 32 (4 per non-BRA/ARG nation, intra-country pairs), Group Stage = 32 (16 F1 winners + 6 BRA + 6 ARG + 4 LIB F3 losers in 8 groups of 4), KOPO = 16 (8 SUD runners-up v 8 LIB group third-place clubs), R16 = 16.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "composition",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-04",
+   "text": "The group draw honours pot seeding (the Libertadores title holder is pot one seed one) and same-association group protection, except a Libertadores Stage 3 qualifier in pot four.",
+   "tiers": [
+    "A",
+    "B"
+   ],
+   "scope": "pots",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-05",
+   "text": "Recopa Sudamericana pairs exactly the previous Libertadores champion against the previous Sudamericana champion, two distinct clubs, with the Libertadores champion hosting leg 2.",
+   "tiers": [
+    "A",
+    "C"
+   ],
+   "scope": "recopa",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-06",
+   "text": "No active CONMEBOL association exceeds its seeded stub reserve and no club is minted at runtime.",
+   "tiers": [
+    "A",
+    "C"
+   ],
+   "scope": "reserve",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-07",
+   "text": "Determinism: the same save seed and season index reproduce identical draws, groups and knockout brackets on reload.",
+   "tiers": [
+    "A",
+    "B"
+   ],
+   "scope": "determinism",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-08",
+   "text": "Projecting CONMEBOL with final standings and empty overrides matches LeagueConmebolEntries.regenerate identically and is strictly read-only.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "projection",
+   "owner": "conmebol-access"
+  }
+ ]
 }

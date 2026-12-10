@@ -61,3 +61,4 @@ a `drop:` row in the competition below, so only non-drop rows count (`C-GEOM-02`
   scripts/sim/league/geometry_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.
+| C-GEOM-11 | Domestic projection for final standings matches `LeaguePyramid`, `LeagueDirectSwap`, `LeaguePromotion` and `LeagueSpainPyramid` automatic movers, filial skips and cohabitation drops with zero mutation. | A |

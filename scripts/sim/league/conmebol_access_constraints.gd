@@ -3,7 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["access", "composition", "pots", "recopa", "reserve", "determinism"]
+const SCOPES := ["access", "composition", "pots", "recopa", "reserve", "determinism",
+	"projection"]
 const DOMAIN := "conmebol-access"
 
 const ID_PLACES := "C-CONM-01"
@@ -13,6 +14,7 @@ const ID_POTS := "C-CONM-04"
 const ID_RECOPA := "C-CONM-05"
 const ID_RESERVE := "C-CONM-06"
 const ID_DETERMINISM := "C-CONM-07"
+const ID_PROJECTION := "C-CONM-08"
 
 const BASE_ACCESS := {"BRA": [7, 6], "ARG": [6, 6],
 	"BOL": [4, 4], "CHI": [4, 4], "COL": [4, 4], "ECU": [4, 4],
@@ -42,6 +44,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_reserve(ctx))
 		"determinism":
 			found.append_array(_check_determinism(ctx))
+		"projection":
+			found.append_array(_check_projection(ctx))
 	return _finish(scope, found)
 
 
@@ -193,6 +197,25 @@ static func _check_determinism(ctx: Dictionary) -> Array:
 	return found
 
 
+static func _check_projection(ctx: Dictionary) -> Array:
+	var expected: Variant = ctx.get("rollover", [])
+	var projected: Variant = ctx.get("projected", [])
+	if not (expected is Array) or not (projected is Array):
+		return []
+	var found: Array = []
+	for entry in (expected as Array):
+		if not (projected as Array).has(str(entry)):
+			found.append(breach(ID_PROJECTION,
+				"the rollover writes %s, the projection does not" % str(entry)))
+	for entry in (projected as Array):
+		if not (expected as Array).has(str(entry)):
+			found.append(breach(ID_PROJECTION,
+				"the projection adds %s, the rollover does not" % str(entry)))
+		if found.size() >= 8:
+			break
+	return found
+
+
 static func checked_ids() -> Array:
 	return SCOPES.map(func(scope: String) -> String:
 		match scope:
@@ -206,6 +229,8 @@ static func checked_ids() -> Array:
 				return ID_RESERVE
 			"determinism":
 				return ID_DETERMINISM
+			"projection":
+				return ID_PROJECTION
 		return ID_LIB)
 
 
