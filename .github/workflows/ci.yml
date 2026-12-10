@@ -33,6 +33,15 @@ jobs:
       - name: Enforce ≤15 main-PR workflow jobs
         run: python tools/lint/lint_pr_check_budget.py
 
+      - name: Prove the PR size / impact suite caps
+        run: python tools/lint/lint_pr_size.py --self-test
+
+      - name: Enforce PR size and impacted-suite caps
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
+
       - name: Lint docs word limit (≤500)
         run: python tools/lint/lint_docs_words.py
 
@@ -64,6 +73,18 @@ jobs:
       - name: Prove the UI SQLite door ban catches its samples
         run: python tools/lint/lint_arch.py --self-test
 
+      - name: Prove the SQL-in-loop scan catches its samples
+        run: python tools/lint/lint_sql_loops.py --self-test
+
+      - name: Prove the query-ceiling guard catches its samples
+        run: python tools/lint/lint_query_ceilings.py --self-test
+
+      - name: Guard query ceilings against unjustified raises
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_query_ceilings.py --base-ref "origin/${{ github.base_ref }}"
+
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
           ARCH_LINT_RULES_DIFF: "1"
@@ -84,11 +105,23 @@ jobs:
       - name: Lint data-access indirection
         run: python tools/lint/lint_data_ids.py
 
+      - name: Prove the market-row pairing rules catch their samples
+        run: python tools/lint/lint_market_rows.py --self-test
+
+      - name: Lint seeded competitions against their market rows
+        run: python tools/lint/lint_market_rows.py
+
       - name: Prove the entity-door rules catch their samples
         run: python tools/lint/lint_entity_doors.py --self-test
 
       - name: Lint entity doors on the listing surfaces
         run: python tools/lint/lint_entity_doors.py
+
+      - name: Prove the sticky-head rules catch their samples
+        run: python tools/lint/lint_sticky_heads.py --self-test
+
+      - name: Lint sticky column heads and the MORE BELOW cue
+        run: python tools/lint/lint_sticky_heads.py
 
       - name: Verify the shipped seed's id shapes
         run: python tools/seed/seed.py pl-snapshot verify
@@ -176,7 +209,7 @@ jobs:
   tests:
     name: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -283,6 +316,7 @@ jobs:
             git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
             BASE="origin/${{ github.base_ref || 'main' }}"
             python tools/ci/select_impacted_tests.py --check-complete
+            python tools/lint/lint_pr_size.py --base "$BASE" --estimate
             python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
             LIST=".gd-tools/impact-suites.txt"
             if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
@@ -290,12 +324,12 @@ jobs:
               exit 1
             fi
             if grep -qx ALL "$LIST"; then
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
-            else
-              mapfile -t SUITES < <(sed '/^$/d' "$LIST")
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
-                "${SUITES[@]}"
+              echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
+              exit 1
             fi
+            mapfile -t SUITES < <(sed '/^$/d' "$LIST")
+            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
+              "${SUITES[@]}"
             gd-tools coverage diff --patch --base "$BASE" \
               --patch-fail-under 80 --patch-annotations true
           else

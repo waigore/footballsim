@@ -1049,7 +1049,7 @@ class negotiation_shots extends "res://tools/shots/scenario.gd":
 
 	func _bubbles() -> Array:
 		var out: Array = []
-		for item in league.screen.sheet_war.layout(league.screen.design_vp(),
+		for item in league.screen.sheets.war.layout(league.screen.design_vp(),
 				LeagueView.build(league.screen)):
 			if str(item.get("kind", "")) == "bubble":
 				out.append(str((item.get("row", {}) as Dictionary).get("id", "")))

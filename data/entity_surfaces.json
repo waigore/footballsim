@@ -144,7 +144,7 @@
       "players": false
     },
     {
-      "path": "scripts/ui/europe_stage_board.gd",
+      "path": "scripts/ui/europe_stage_entrant_view.gd",
       "clubs": true,
       "players": false
     },
@@ -219,7 +219,12 @@
       "players": false
     },
     {
-      "path": "ui/components/wiki_row.gd",
+      "path": "ui/components/wiki_row_chrome.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
+      "path": "ui/components/wiki_row_table.gd",
       "clubs": true,
       "players": false
     },

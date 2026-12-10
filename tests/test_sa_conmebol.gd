@@ -288,17 +288,18 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 
 
-func test_the_registry_counts_the_seven_predicates() -> void:
+func test_the_registry_counts_the_eight_predicates() -> void:
 	var counts := ConstraintRegistry.counts("conmebol_access")
-	assert_eq(int(counts["total"]), 7, "the conmebol-access registry should hold seven predicates")
-	assert_eq(int(counts["checked"]), 7, "every tiered conmebol-access predicate is checked")
+	assert_eq(int(counts["total"]), 8, "the conmebol-access registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every tiered conmebol-access predicate is checked")
 	assert_eq(int(counts["deferred"]), 0, "no conmebol-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
-	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism"]:
+	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism",
+			"projection"]:
 		assert_true(ConmebolAccessConstraints.SCOPES.has(scope), "%s is not an oracle scope" % scope)
-	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 6, "the oracle names six scopes")
+	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 7, "the oracle names seven scopes")
 
 
 func test_the_seeded_field_satisfies_every_scope() -> void:
@@ -364,6 +365,12 @@ func test_the_oracle_covers_pots_recopa_and_determinism() -> void:
 			"PAR": 4, "PER": 4, "URU": 4, "VEN": 4},
 		"title_holder": {"BRA": true}})
 	assert_true(bool(places.get("ok", false)), "authored places with a title holder should pass")
+	var projected := ConmebolAccessConstraints.scan("projection", {"enabled": true,
+		"rollover": ["BRA-FLA1|LIB|F3"], "projected": ["BRA-FLA1|SUD|F1"]})
+	var projection_ids: Array = []
+	for breach in (projected.get("breaches", []) as Array):
+		projection_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(projection_ids.has("C-CONM-08"), "a drifted CONMEBOL projection was not caught")
 	var ctx := ConmebolAccessConstraints.context(null, 0)
 	assert_true(ctx is Dictionary, "context should return a dictionary")
 
@@ -405,10 +412,21 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 		"touch": false, "interests": []}
 	var items: Array = sheet.stage_layout(Vector2(1280, 720), view)
 	var captions := 0
+	var heads := 0
+	var row_count := 0
 	for item in items:
-		if str(item.get("kind", "")) == "caption" and str(item.get("label", "")).begins_with("GROUP "):
+		var kind := str(item.get("kind", ""))
+		if kind == "caption" and str(item.get("label", "")).begins_with("GROUP "):
 			captions += 1
+		elif kind == "eu_head":
+			heads += 1
+			assert_true(bool(item.get("sticky", false)), "a group head is not sticky")
+		elif kind == "eu_row":
+			row_count += 1
 	assert_eq(captions, 8, "the board lost a group caption")
+	assert_eq(heads, 8, "the board lost a group column head")
+	assert_eq(row_count, 32, "the board lost a group row")
+	assert_not_null(sheet.stage_layer(), "the stage lost its board layer")
 	var undrawn: Array = sheet.stage_layout(Vector2(1280, 720),
 		{"comp": "LIB", "tabs": view["tabs"], "groups": [], "touch": false, "interests": []})
 	var note := false

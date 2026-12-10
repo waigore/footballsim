@@ -23,6 +23,7 @@ const NARROW_LABELS := {
 	"APD": "APD", "APN": "APN", "LIB": "LIB", "SUD": "SUD", "REC": "REC",
 	"CDB": "CDB", "SCB": "SCB", "CAR": "CAR", "SCA": "SCA",
 	"LP1": "POR", "LP2": "POR2", "TDP": "TDP", "TDL": "TDL", "SCO": "SCO",
+	"JP": "BEL", "CPL": "BEL2", "CC": "CC", "BSC": "BSC",
 }
 
 

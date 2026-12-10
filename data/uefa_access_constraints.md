@@ -23,7 +23,7 @@ composition and the pots; it does not own the writers. It cites
 | C-UEFA-06 | The base access list lags two seasons (N to N+2) and EPS and title holders lag one (N to N+1); a reload reproduces the same ledger, binding and draw. | A, B |
 | C-UEFA-07 | Every qualifying round's field is even and each league phase composes to exactly 1 UCL TH + 1 UEL TH + 2 EPS + rank places + qualifying winners = 36. | A, B, C |
 | C-UEFA-08 | No active association exceeds its seeded stub reserve: a gained place always resolves to an authored club, and no club is minted at runtime. | A, C |
-| C-UEFA-09 | The seeded priors, run through the rank table, reproduce the shipped 2026/27 season-one shape exactly. | A, B, C |
+| C-UEFA-09 | The seeded priors, run through the rank table, reproduce the shipped 2026/27 season-one shape exactly, including the Belgian rank-8 bundle. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -61,3 +61,5 @@ that falls releases it.
   scripts/sim/league/uefa_access_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.
+| C-UEFA-10 | Projecting with final standings, final cup winners and empty overrides reproduces the exact (club to competition, round, kind) mapping of `LeagueEuropeEntries.regenerate` across every active shipped UEFA association. | A |
+| C-UEFA-11 | Calling `describe` or `project` performs zero writes to SQLite, `LeagueSave` or `SeasonArchive`. | A |

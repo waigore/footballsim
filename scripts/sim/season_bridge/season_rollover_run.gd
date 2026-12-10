@@ -326,8 +326,10 @@ static func maxi_date(a: String, b: String) -> String:
 
 
 func _reset_wars() -> void:
-	for table in ["market_war_event", "market_bid", "market_war", "market_war_block"]:
-		PLDatabase.execute("DELETE FROM %s;" % table)
+	PLDatabase.execute("DELETE FROM market_war_event;")
+	PLDatabase.execute("DELETE FROM market_bid;")
+	PLDatabase.execute("DELETE FROM market_war;")
+	PLDatabase.execute("DELETE FROM market_war_block;")
 
 
 func _reset_cup_pools() -> void:

@@ -350,6 +350,50 @@ SUPERTACA = {
     },
 }
 
+## The Croky Cup of the 2026/27 house cut: the 18 lower-tier stubs, the 12
+## non-reserve Challenger Pro League clubs and the two Pro League clubs the prior
+## sends early enter the early professional round (32 clubs, 16 ties); the other
+## 16 Pro League clubs join at the round of 32. The U23 sides do not enter (real
+## 2026/27 law). The quarter-finals are single leg, the semi-finals two legs and
+## the final is neutral at the Koning Boudewijnstadion. Every seeded round plays
+## extra time then penalties; the winner takes the UEL play-off place.
+CROKY_CUP = {
+    "id": "CC", "name": "Croky Cup", "short_name": "CROKY CUP",
+    "country": "Belgium", "prefix": "CC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-07-25", "season_end": "2027-05-16",
+        "entrants": {"R1": 32, "R2": 16},
+        "rounds": [
+            {"id": "R1", "name": "Early professional round", "date": "2026-07-25", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "Round of 32", "date": "2026-10-28", "ties": 16, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-12-02", "ties": 8, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-01-13", "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-03", "second_leg": "2027-04-07", "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-16", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Koning Boudewijnstadion", "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "PO"},
+    },
+}
+
+## The Belgian Super Cup: the Pro League champion against the Croky Cup winner
+## at the champion's ground (a double sends the cup runner-up, a named Belgian
+## exception). A level 90 minutes goes straight to penalties, no extra time.
+## The seed freezes season one's pair; the rollover writes the venue from the host.
+BELGIAN_SUPER_CUP = {
+    "id": "BSC", "name": "Belgian Super Cup", "short_name": "BELGIAN SUPER CUP",
+    "country": "Belgium", "prefix": "BSC-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
+        "season_start": "2026-07-31", "season_end": "2026-07-31",
+        "entrants": {"F": 2},
+        "rounds": [{"id": "F", "name": "Final", "date": "2026-07-31", "ties": 1, "legs": 1, "extra_time": False, "host": "draw", "regional": False}],
+        "europe": {},
+    },
+}
+
 ## The 74 lower-tier clubs that fill the Coupe de France's Round 8 alongside the
 ## 18 Ligue 2 sides. The seed ships no French third tier, so each is an identity
 ## and a rating band only. Tiers: 3 (National) through 6 (regional), evenly split
@@ -435,7 +479,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
                              TROPHEE_DES_CHAMPIONS, TACA_DE_PORTUGAL, TACA_DA_LIGA,
-                             SUPERTACA)}
+                             SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -455,6 +499,8 @@ PRIORS = {
     "SCO": {"entrants": ["Sporting CP", "Benfica"], "host": "Sporting CP"},
     "TDL": {"entrants": ["Sporting CP", "Benfica", "FC Porto", "Braga", "Vitória de Guimaraes",
                          "Santa Clara", "Torreense", "Vizela"]},
+    "CC": {"early": ["Kortrijk", "Lommel"]},
+    "BSC": {"entrants": ["Club Brugge", "Union Saint-Gilloise"], "host": "Club Brugge"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -694,6 +740,10 @@ NAME_POOLS = {
     "Portugal": {
         "first": ["A.", "J.", "M.", "R.", "D.", "P.", "L.", "S.", "N.", "F.", "G.", "T.", "C.", "B.", "E.", "V."],
         "last": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Jesus", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Alves", "Almeida", "Ribeiro", "Pinto", "Carvalho", "Teixeira", "Moreira", "Correia", "Mendes"],
+    },
+    "Belgium": {
+        "first": ["A.", "J.", "M.", "L.", "D.", "S.", "T.", "R.", "K.", "N.", "P.", "W.", "G.", "H.", "B.", "V."],
+        "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "De Clercq", "Dubois", "Lambert", "Dupont", "Martens", "De Wit", "Segers", "Van Damme", "Verhoeven", "De Vos", "Aerts", "Cools", "Hermans", "Michiels"],
     },
 }
 

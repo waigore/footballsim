@@ -33,3 +33,4 @@ python tools/constraints/check.py --oracle scripts/sim/league/conmebol_access_co
 - Cites `C-GEOM-02` (one live continental entry per confederation, `drop:` the
   exception).
 - Do not carry IDs in `.gd` comments; this registry is the machine view.
+| C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically and is strictly read-only. | A |

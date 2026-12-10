@@ -71,24 +71,33 @@ func _base() -> Dictionary:
 		"injuries": 0, "injury_subs": 0, "players_on": 11,
 		"emergency_gk_window": false, "concussion_extra": false,
 		"keeper_on": true, "cover_kind": "", "cover_changes": 0, "cover_windows": 0,
+		"pick_for_gk": false, "pick_family_matched": true, "pick_rank_ok": true,
+		"pick_reentered": false, "pick_unused_outfield": false, "pick_off_role": "",
+		"injury_cause": "", "injury_replaced": false, "injury_changes": 0,
+		"injury_windows": 0, "injury_open_play": false, "injury_token_advanced": false,
+		"injury_keeper": false, "injury_cover_kind": "", "injury_same_group_empty": false,
+		"injury_unused_outfield": false, "injury_played_short": false,
+		"injury_stand_in_possible": false, "fatigue_open_play": true,
+		"fatigue_picked_keeper": false, "foul_victim_matches": true,
 	}
 
 
-func test_the_clean_registry_reads_seven_predicates() -> void:
+func test_the_clean_registry_reads_nine_predicates() -> void:
 	var counts := SubstitutionsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
-	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
+	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SubstitutionsConstraints.checked_ids().size(), 7,
+	assert_eq(SubstitutionsConstraints.checked_ids().size(), 9,
 		"every tiered predicate needs a check")
 
 
 func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
-	for scope in ["kickoff", "full_time", "et_start", "removal"]:
+	for scope in ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
+			"injury_cause"]:
 		var report := SubstitutionsConstraints.audit(scope, _base())
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 7, "%s did not run every predicate" % scope)
+		assert_eq(int(report.get("checked", 0)), 9, "%s did not run every predicate" % scope)
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -108,7 +117,10 @@ func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
 func test_a_planted_counter_breach_trips_its_predicate() -> void:
 	for name in ["bench_over_cap", "sixth_change", "extra_window", "double_window_stoppage",
 			"injury_left_on", "et_grant_too_big", "emergency_gk_window", "keeperless_goal",
-			"stand_in_change", "bench_keeper_window"]:
+			"stand_in_change", "bench_keeper_window", "injury_short_with_bench",
+			"open_play_knock_reuses_stoppage", "keeper_injury_spends_window",
+			"bench_pick_reentry", "bench_pick_rank_inverted", "fatigue_in_closed_play",
+			"fatigue_keeps_keeper", "foul_hits_wrong_player"]:
 		_probe(name)
 
 

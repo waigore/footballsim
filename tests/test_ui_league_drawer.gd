@@ -136,8 +136,8 @@ func test_every_page_reads_a_row_the_drawer_paints() -> void:
 	var poses := {}
 	for item in LeaguePanel.ITEMS:
 		poses[str(item["pose"])] = true
-	for mode in LeagueView.pose_names():
-		var reading := LeagueView.panel_reading(mode)
+	for mode in LeagueView.MODES:
+		var reading := LeagueView.panel_reading(str(mode))
 		if reading == "":
 			continue
 		assert_true(poses.has(reading),
@@ -158,18 +158,19 @@ func test_every_screen_mode_rides_one_pose_registry() -> void:
 			continue
 		modes += 1
 		var mode := str(consts[name])
-		var pose := LeagueView.pose(mode)
+		var pose: Dictionary = LeagueView.pose(mode)
 		assert_false(pose.is_empty(), "%s has no pose" % name)
-		assert_true(LeagueView.sheets().has(mode), "%s is missing from sheets()" % name)
+		assert_true(screen.sheets.has_sheet(str(pose.get("sheet", ""))),
+			"%s names a sheet the registry does not own" % name)
 		var owned: RefCounted = pages.sheet(pose)
 		assert_not_null(owned, "%s resolves no sheet" % name)
-		assert_true(owned.has_method(str(pose[1])), "%s names a missing layout" % name)
-		assert_true(owned.has_method(str(pose[3])), "%s names a missing chrome" % name)
-		if pose.size() > 4:
-			assert_true(owned.has_method(str(pose[4])), "%s names a missing layer" % name)
-		var reading := LeagueView.panel_reading(mode)
-		assert_eq(LeagueView.pose_names().has(mode), reading != "",
-			"%s reading drifted out of pose_names()" % name)
+		assert_true(screen.sheets.get_sheet(str(pose["sheet"])) == owned,
+			"%s resolves a sheet the pose did not name" % name)
+		assert_true(owned.has_method(str(pose["layout"])), "%s names a missing layout" % name)
+		assert_true(owned.has_method(str(pose["chrome"])), "%s names a missing chrome" % name)
+		var layer_fn := str(pose.get("layer_fn", ""))
+		if layer_fn != "":
+			assert_true(owned.has_method(layer_fn), "%s names a missing layer" % name)
 	assert_eq(modes, LeagueView.MODES.size(), "a screen mode left the pose registry")
 	assert_true(LeagueView.pose("").is_empty(), "an unknown mode minted a pose")
 	assert_eq(LeagueView.panel_reading(""), "", "an unknown mode named a drawer row")
@@ -253,7 +254,7 @@ class Fake extends Control:
 
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	var mode := LeagueScreen.MODE_HUB
-	var hub := LeagueSheet.new()
+	var sheets := LeagueSheets.new()
 	var state := LeagueUiState.new()
 	var touch := false
 	var refreshes := 0
@@ -403,7 +404,7 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
 	var rows := PLRepository.shared().competitions()
-	assert_eq(rows.size(), 49, "the shipped seed carries every competition")
+	assert_eq(rows.size(), 53, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueChromePicker.competition_chip_label(row, 66.0)
@@ -520,8 +521,8 @@ func test_a_wipe_resets_the_filter_and_the_strip_scroll() -> void:
 
 func test_the_input_swipes_the_strip_only_inside_its_band() -> void:
 	var fake := Fake.new()
-	fake.hub.filter_max = 200.0
-	fake.hub.filter_band = Rect2(24.0, LeagueChrome.HEADER, 300.0, 46.0)
+	fake.sheets.hub.filter_max = 200.0
+	fake.sheets.hub.filter_band = Rect2(24.0, LeagueChrome.HEADER, 300.0, 46.0)
 	var input := LeagueScreenInput.new(fake)
 	fake.drag_from = Vector2(100.0, LeagueChrome.HEADER + 10.0)
 	input.scroll_by(0.0, 80.0)

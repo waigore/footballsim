@@ -4,7 +4,7 @@ extends RefCounted
 
 const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
-	"Netherlands": "ER", "France": "FL", "Portugal": "LP1"}
+	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP"}
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,
@@ -91,12 +91,14 @@ static func _write(rows: Array) -> void:
 	var cups := {}
 	for row in rows:
 		cups[str(row["comp"])] = true
+	var drops: Array = []
 	for cid in cups.keys():
-		PLDatabase.execute(
-			"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club';",
-			[str(cid)])
+		drops.append([str(cid)])
+	PLDatabase.update_many(
+		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club';",
+		drops)
+	var inserts: Array = []
 	for row in rows:
-		PLDatabase.execute(
-			"INSERT OR IGNORE INTO competition_member (competition_id, member_kind, member_id, role) "
-			+ "VALUES (?, 'club', ?, ?);",
-			[str(row["comp"]), str(row["club"]), str(row["role"])])
+		inserts.append([str(row["comp"]), "club", str(row["club"]), str(row["role"])])
+	PLDatabase.insert_many("competition_member",
+		["competition_id", "member_kind", "member_id", "role"], inserts, "IGNORE")
