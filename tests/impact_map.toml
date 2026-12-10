@@ -8237,6 +8237,24 @@ domain = "interest_ui"
 match = "scripts/ui/league_overwrite.gd*"
 domain = "league_surface"
 
+# The rules reading (#1490, #1492): its own sheet, doors and board ride a narrow
+# domain so a copy or chip edit stays inside the tier-1 wall instead of dragging
+# the 35-suite league group.
+[domains.rules_sheet]
+suites = [
+  "test_league_rules_ui.gd",
+  "test_league_sheets.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_rules_*.gd*"
+domain = "rules_sheet"
+
+[[rules]]
+match = "scripts/ui/rules_board.gd*"
+domain = "rules_sheet"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
