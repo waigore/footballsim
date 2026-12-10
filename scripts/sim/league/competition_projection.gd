@@ -1,9 +1,9 @@
 class_name CompetitionProjection
 extends RefCounted
 
+
 const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL", "BL2",
-	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "SPL", "SCH",
-	"BSA", "BSB", "APD", "APN"]
+	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "BSA", "BSB", "APD", "APN"]
 const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const EXCLUDED := ["RUS"]
