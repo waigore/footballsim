@@ -189,7 +189,7 @@ func test_the_family_counts_a_clean_registry() -> void:
 
 func test_every_family_shares_one_count() -> void:
 	var expected := {
-		"availability": 13, "fixtures": 2, "interest": 3, "knockout": 7,
+		"availability": 14, "fixtures": 2, "interest": 3, "knockout": 7,
 		"lineup": 11, "market": 71, "match_clock": 4, "match_phase": 33,
 		"match_report": 28, "rollover": 2, "season_geometry": 10, "substitutions": 9,
 		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 9, "match_shape": 5,

@@ -21,17 +21,16 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
   self-citation is a failure. Citations resolve against
   `data/constraint_ownership.json` (#676); a missing owner is `pending`.
 
-The domain has thirteen predicates: a suspension is competition-scoped
-(`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows
-that apply (`C-AVAIL-03`), AUTO and WATCH settle identically (`C-AVAIL-04`), the
-boundary keeps bans and open injuries and clears discipline (citing `C-ROLL-02`,
-`C-AVAIL-05`), only a domestic league thresholds on yellows (`C-AVAIL-06`), each
-clamps the cut-offs to its own length (`C-AVAIL-07`), a ban is re-scoped or
-lapsed rather than stranded (`C-AVAIL-08`), it keeps its booked count
-(`C-AVAIL-09`), the BAN line matches the pitch (`C-AVAIL-10`), and an
-accumulation ban stays in its association while a red or second-yellow may cross
-one (`C-AVAIL-11`). Every advance heals an injury by elapsed days × its rate
-(`C-AVAIL-12`), and the return date follows the days left (`C-AVAIL-13`).
+The domain holds fourteen predicates: competition-scoped bans (`C-AVAIL-01`),
+body-wide injuries (`C-AVAIL-02`), the OUT list as the applicable rows
+(`C-AVAIL-03`), AUTO/WATCH settle parity (`C-AVAIL-04`), the boundary
+(`C-AVAIL-05`, citing `C-ROLL-02`), league-only yellow thresholds clamped to
+their own length (`C-AVAIL-06`, `C-AVAIL-07`), re-scoped or lapsed bans that
+keep their booked count (`C-AVAIL-08`, `C-AVAIL-09`), print parity
+(`C-AVAIL-10`), association-crossing reds and second yellows (`C-AVAIL-11`),
+healing by elapsed days × rate (`C-AVAIL-12`), the live return date
+(`C-AVAIL-13`), and one stored injury row per player per fixture, drawn inside
+its grade from the fixture seed (`C-AVAIL-14`).
 
 ## Tiers
 

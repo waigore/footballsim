@@ -16,6 +16,8 @@ at `tools/formal/availability/`, and runs on CI tier 2 only.
 | C-AVAIL-07 | `avail07`, `C_AVAIL_07` |
 | C-AVAIL-12 | `heal12`, `C_AVAIL_12` |
 | C-AVAIL-13 | `heal13`, `C_AVAIL_13` |
+| C-AVAIL-14 | `avail14`, `C_AVAIL_14` |
+
 
 Signatures: `Absence` (kind, one-competition-or-none, pending), `Briefing`
 (competition and listed rows), `Settle` (auto and watch row sets), `Boundary`
@@ -46,6 +48,8 @@ counterexample fails the job.
 | `broken/ban_print_mismatch.als` | C-AVAIL-10 |
 | `broken/heal_skips_same_month.als` | C-AVAIL-12 |
 | `broken/due_date_skewed.als` | C-AVAIL-13 |
+| `broken/injury_row_duplicate.als` | C-AVAIL-14 |
+
 
 The `Boundary` signature keeps a row set through the boundary, so
 `boundary_wipes_injury.als` drops an open injury from the survivors and forces a
