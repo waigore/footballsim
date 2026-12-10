@@ -83,15 +83,21 @@ static func _appointments() -> Array:
 
 static func _retired() -> Array:
 	var found: Array = []
-	for row in PLDatabase.rows("SELECT manager_id FROM manager WHERE status = 'retired';"):
+	var retired := PLDatabase.rows("SELECT manager_id FROM manager WHERE status = 'retired';")
+	var ids: Array = []
+	for row in retired:
+		ids.append(str(row.get("manager_id", "")))
+	var shortlisted := {}
+	for row in PLDatabase.select_in("SELECT manager_id FROM job_shortlist WHERE",
+			"manager_id", ids):
+		shortlisted[str(row.get("manager_id", ""))] = true
+	for row in retired:
 		var manager_id := str(row.get("manager_id", ""))
 		if not JobPeople.active_contracts(manager_id).is_empty():
 			found.append(breach(ID_RETIRED, "%s retired with a live contract" % manager_id))
 		if JobSeat.club_of(manager_id) != "":
 			found.append(breach(ID_RETIRED, "%s retired but still holds a seat" % manager_id))
-		if not PLDatabase.row(
-				"SELECT manager_id FROM job_shortlist WHERE manager_id = ?;",
-				[manager_id]).is_empty():
+		if shortlisted.has(manager_id):
 			found.append(breach(ID_RETIRED, "%s retired but is still shortlisted" % manager_id))
 	return found
 
