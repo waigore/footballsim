@@ -24,6 +24,8 @@ static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
 
 
 static func _serve(club_id: String, competition_id: String) -> void:
+	var drops: Array = []
+	var updates: Array = []
 	for row in PLDatabase.rows(
 			"SELECT player_id, matches_left FROM league_absence WHERE club_id = ? AND kind = ? "
 			+ "AND competition_id = ?;",
@@ -31,13 +33,14 @@ static func _serve(club_id: String, competition_id: String) -> void:
 		var left := int(row["matches_left"]) - 1
 		var id := str(row["player_id"])
 		if left <= 0:
-			PLDatabase.execute(
-				"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;",
-				[id, competition_id])
+			drops.append([id, competition_id])
 		else:
-			PLDatabase.execute(
-				"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
-				+ "AND competition_id = ?;", [left, id, competition_id])
+			updates.append([left, id, competition_id])
+	PLDatabase.update_many(
+		"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;", drops)
+	PLDatabase.update_many(
+		"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
+		+ "AND competition_id = ?;", updates)
 
 
 static func discipline_grade(yellow: int, red: int) -> String:
