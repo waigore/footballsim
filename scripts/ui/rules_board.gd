@@ -4,7 +4,6 @@ extends Control
 
 const ROW_RADIUS := 7
 const CHIP_RADIUS := 6
-const DOOR_RADIUS := 7
 const POS_SIZE := 10
 const CLUB_SIZE := 11
 const DEST_SIZE := 10
@@ -22,7 +21,6 @@ const CLUB_X := 34.0
 var _rows: Array = []
 var _heads: Array = []
 var _chips: Array = []
-var _doors: Array = []
 var _captions: Array = []
 var _notes: Array = []
 var _flags := 0
@@ -41,7 +39,6 @@ func settle(items: Array) -> void:
 	var rows := 0
 	var heads := 0
 	var chips := 0
-	var doors := 0
 	var captions := 0
 	var notes := 0
 	_flags = 0
@@ -61,9 +58,6 @@ func settle(items: Array) -> void:
 				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
 					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
 				chips += 1
-			"button", "door":
-				_door_at(_door(doors), rect, item)
-				doors += 1
 			"caption":
 				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
 					true, &"dim")
@@ -77,7 +71,6 @@ func settle(items: Array) -> void:
 					Vector2(rect.position.x, rect.position.y + 13.0), rect.size.x)
 	EntityLabel.settle_flags(self, _flags)
 	BoardPool.hide_tail(_chips, chips)
-	BoardPool.hide_tail(_doors, doors)
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
 	for index in range(rows, _rows.size()):
@@ -93,18 +86,6 @@ func name_zones() -> Array:
 func chip_labels() -> Array:
 	var out: Array = []
 	for panel in _chips:
-		var node := panel as Panel
-		if node == null or not node.visible:
-			continue
-		for child in node.get_children():
-			if child is Label:
-				out.append((child as Label).text)
-	return out
-
-
-func door_labels() -> Array:
-	var out: Array = []
-	for panel in _doors:
 		var node := panel as Panel
 		if node == null or not node.visible:
 			continue
@@ -256,31 +237,3 @@ func _place_head(head: Dictionary, rect: Rect2) -> void:
 	WikiText.fill(head["club"] as Label, "CLUB", Vector2(rect.position.x + CLUB_X, base), 160.0)
 	WikiText.right(head["dest"] as Label, "PROJECTED DESTINATION",
 		rect.end.x - INSET, base)
-
-
-func _door(index: int) -> Panel:
-	while _doors.size() <= index:
-		var panel := Panel.new()
-		panel.name = "Door%d" % _doors.size()
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := WikiText.label(panel, "Text", 15, true, UiTheme.color(&"ink"))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(panel)
-		_doors.append(panel)
-	return _doors[index] as Panel
-
-
-func _door_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	panel.visible = true
-	panel.position = rect.position
-	panel.size = rect.size
-	var primary := bool(item.get("primary", false))
-	panel.add_theme_stylebox_override("panel", BoardPool.plate(
-		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), DOOR_RADIUS,
-		UiTheme.color(&"gold") if primary else UiTheme.color(&"border")))
-	var label := panel.get_node("Text") as Label
-	label.text = str(item.get("label", ""))
-	label.position = Vector2.ZERO
-	label.size = rect.size
-	WikiText.fill_color(label, UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
