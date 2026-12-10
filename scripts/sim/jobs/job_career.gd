@@ -47,13 +47,18 @@ static func award_trophies(save: LeagueSave, played_index: int, date: String) ->
 	if save == null or not JobPeople.available():
 		return 0
 	var awarded := 0
+	var champions := {}
+	for row in PLDatabase.rows(
+			"SELECT club_id, competition_id FROM season_archive "
+			+ "WHERE season_index = ? AND position = 1;", [played_index]):
+		var key := str(row.get("competition_id", ""))
+		if not champions.has(key):
+			champions[key] = str(row.get("club_id", ""))
 	for competition_id in save.actives:
 		var cid := str(competition_id)
-		var champion := PLDatabase.row(
-			"SELECT club_id FROM season_archive WHERE season_index = ? AND competition_id = ? "
-			+ "AND position = 1 LIMIT 1;", [played_index, cid])
-		if not champion.is_empty():
-			awarded += _award(str(champion.get("club_id", "")), cid, played_index, date)
+		var club_id := str(champions.get(cid, ""))
+		if club_id != "":
+			awarded += _award(club_id, cid, played_index, date)
 	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
 		var cid := str(row.get("competition_id", ""))
 		var winner := cup_winner(cid)
