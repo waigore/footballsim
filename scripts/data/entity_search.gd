@@ -78,6 +78,14 @@ static func matches(haystacks: Array, query: String) -> bool:
 
 
 static func run(query: String, type_filter: String = ALL, cap: int = CAP) -> Array:
+	var surface := "overlay:search"
+	QueryMeter.begin(surface)
+	var out := _run(query, type_filter, cap)
+	QueryMeter.end(surface)
+	return out
+
+
+static func _run(query: String, type_filter: String, cap: int) -> Array:
 	ensure()
 	if cap <= 0:
 		return []
