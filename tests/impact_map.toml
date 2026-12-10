@@ -375,6 +375,18 @@ domain = "season_misc_loops"
 match = "scripts/sim/league/geometry_cup_scopes.gd*"
 domain = "season_misc_loops"
 
+# Batch calendar loop (#1456). Fires at the season boundary, so it rides the
+# core rollover suite.
+[domains.season_rollover_loops]
+suites = [
+  "test_season_rollover.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/season_calendar.gd*"
+domain = "season_rollover_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
