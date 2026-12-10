@@ -13,6 +13,14 @@ const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WI
 
 
 static func describe(season: LeagueSeason, target_id: String) -> Dictionary:
+	var key := CompetitionProjectionMemo.key(season, target_id.to_upper())
+	var found := CompetitionProjectionMemo.hit("describe", key)
+	if not found.is_empty():
+		return found
+	return CompetitionProjectionMemo.keep("describe", key, _read(season, target_id))
+
+
+static func _read(season: LeagueSeason, target_id: String) -> Dictionary:
 	var target := target_id.to_upper()
 	if CompetitionProjection.DOMESTIC.has(target):
 		return domestic(season, target)
@@ -153,8 +161,7 @@ static func continental_conmebol(season: LeagueSeason, competition_id: String) -
 		"title": str(labels.get(competition_id, competition_id)),
 		"subtitle": "CONMEBOL", "status": "active" if CompetitionProjectionConmebol.runs(season) \
 			else "off", "points": {"win": 3, "draw": 1}, "tiebreakers": TIEBREAKERS,
-		"structure": {"clubs": LeagueConmebol.group_count(competition_id)
-			* LeagueConmebol.group_size(competition_id), "matchdays": 6, "groups": 8},
+		"structure": _conmebol_shape(competition_id),
 		"places": {}, "special": CompetitionProjectionConmebol.notes(season, competition_id),
 		"continental": {}, "conmebol": {}, "rounds": rounds, "banners": [], "lines": [],
 	}
@@ -181,6 +188,14 @@ static func rules_summary(rules: Dictionary) -> Dictionary:
 		"uecl_places": int(rules.get("uecl_places", 0)),
 		"europe_playoff_places": int(rules.get("europe_playoff_places", 0)),
 	}
+
+
+static func _conmebol_shape(competition_id: String) -> Dictionary:
+	if competition_id == "REC":
+		return {"clubs": 2, "matchdays": 1, "groups": 0}
+	return {"clubs": LeagueConmebol.group_count(competition_id)
+		* LeagueConmebol.group_size(competition_id), "matchdays": 6,
+		"groups": LeagueConmebol.group_count(competition_id)}
 
 
 static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:

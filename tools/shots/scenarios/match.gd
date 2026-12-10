@@ -1190,8 +1190,22 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.open_table(league.screen)
 			await _frames(2)
 			league.screen.click("rules:open")
+			await _catalogue_shot("league-rules")
+			var state: Dictionary = league.screen.state.rules
+			league.screen.mode = LeagueScreen.MODE_RULES
+			await _frames(1)
+			var rows: Array = CompetitionProjection.project(league.screen.season, "PL").get(
+				"rows", [])
+			state["target"] = "PL"
+			state["cups"] = {"FAC": "focus"}
+			if rows.size() > 3:
+				state["club_id"] = str((rows[3] as Dictionary).get("club_id", ""))
+				state["rank"] = int((rows[3] as Dictionary).get("position", 4))
+			state["playoff"] = ""
+			league.screen.refresh()
 			await _frames(2)
-			await _catalogue_shot("league-rules"))
+			await _shot("league_rules_what_if")
+			await _frames(1))
 		await _maybe("league-calendar", func() -> void:
 			LeagueDoors.open_calendar(league.screen)
 			await _catalogue_shot("league-calendar"))

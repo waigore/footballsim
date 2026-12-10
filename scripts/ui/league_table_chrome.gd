@@ -102,7 +102,9 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		bool(view.get("touch", false)))
 	var touch := bool(view.get("touch", false))
 	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, 96.0, touch)
-	UiChrome.button(c, {}, rules_box, "RULES", fonts["bold"], false)
+	UiChrome.panel(c, {}, rules_box, UiChrome.C_PANEL_LIGHT, 7)
+	UiChrome.text_c(c, rules_box.get_center().x, rules_box.position.y + rules_box.size.y * 0.5 + 5.0,
+		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])
 	if date != "":
 		hints.add(DateHints.strip_right(fonts["bold"], label, vp.x - 24.0, 34.0, 10), date)
 	var spot := legend_rect(vp)

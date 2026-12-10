@@ -8,11 +8,18 @@ const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const EXCLUDED := ["RUS"]
 
-static var _table_key := ""
-static var _table: Array = []
-
-
 static func project(season: LeagueSeason, competition_id: String,
+		overrides: Dictionary = {}) -> Dictionary:
+	var key := CompetitionProjectionMemo.key(season,
+		"%s|%s" % [competition_id, str(overrides)])
+	var found := CompetitionProjectionMemo.hit("project", key)
+	if not found.is_empty():
+		return found
+	return CompetitionProjectionMemo.keep("project", key,
+		_read(season, competition_id, overrides))
+
+
+static func _read(season: LeagueSeason, competition_id: String,
 		overrides: Dictionary = {}) -> Dictionary:
 	var out := {
 		"ok": false, "target": competition_id, "competition": competition_id,
@@ -187,18 +194,16 @@ static func flatten_conmebol(entries: Dictionary, by_comp: Dictionary) -> Dictio
 static func table(season: LeagueSeason, competition_id: String) -> Array:
 	if season == null or season.save == null:
 		return []
-	var key := "%s|%s|%d|%d" % [season.save.path, competition_id,
-		season.save.season_index(), PLDatabase.write_stamp]
-	if key == _table_key:
-		return _table
+	var key := CompetitionProjectionMemo.key(season, "%s|table" % competition_id)
+	var found := CompetitionProjectionMemo.hit("table", key)
+	if not found.is_empty():
+		return found["rows"] as Array
 	var out: Array = []
 	if season.record != null:
 		out = season.record.standings.table(competition_id)
 	if out.is_empty():
 		out = SeasonArchive.table(season.save.season_index(), competition_id)
-	_table_key = key
-	_table = out
-	return out
+	return CompetitionProjectionMemo.keep("table", key, {"rows": out})["rows"] as Array
 
 
 static func association_places(season: LeagueSeason, iso: String, overrides: Dictionary) -> Array:
