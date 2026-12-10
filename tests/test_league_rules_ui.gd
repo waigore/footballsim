@@ -38,9 +38,17 @@ func _season() -> LeagueSeason:
 class StubScreen extends Node:
 	var state := LeagueUiState.new()
 	var refreshed := 0
+	const MODE_TABLE := "table"
+	const MODE_RULES := "rules"
+	const MODE_EUROPE := "europe"
+	const MODE_EUROPE_STAGE := "europe_stage"
+	const MODE_CONMEBOL := "conmebol"
+	const MODE_CONMEBOL_STAGE := "conmebol_stage"
+
 	var season: LeagueSeason = null
-	var mode := ""
+	var mode := "rules"
 	var book = null
+	var save = null
 	var touch := false
 
 	func refresh() -> void:
@@ -233,6 +241,32 @@ func test_the_focus_and_the_stepper_move_inside_the_group() -> void:
 	assert_eq(int(screen.state.rules["rank"]), 1, "the stepper did not step back")
 	assert_gte(screen.refreshed, 3, "the doors did not refresh the screen")
 	screen.free()
+
+
+func test_the_open_doors_name_their_competition() -> void:
+	var screen := StubScreen.new()
+	assert_true(LeagueRulesDoors.press(screen, "europe:rank:IT1"), "the rank row did not answer")
+	assert_eq(str(screen.state.rules["target"]), "IT1", "the rank row opened another association")
+	assert_true(LeagueRulesDoors.press(screen, "rules:competition:UCL"), "the chip did not answer")
+	assert_eq(str(screen.state.rules["target"]), "UCL", "the chip opened another competition")
+	screen.state.rules["cups"] = {"FAC": "focus"}
+	assert_true(LeagueRulesDoors.press(screen, "rules:open"), "the open door did not answer")
+	assert_eq(str(screen.state.rules["target"]), "PL", "the open door did not fall back to the save")
+	assert_true((screen.state.rules["cups"] as Dictionary).is_empty(),
+		"a re-open kept the old cup state")
+	screen.free()
+
+
+func test_the_board_paints_every_kind_of_row() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var view := _view(false, {"FAC": "focus"})
+	view["playoff"] = "focus"
+	(view.get("projected", {}) as Dictionary)["notes"] = ["ENTRY ROUNDS COME FROM THE BINDING",
+		"UEFA OFF IN THIS SAVE"]
+	(view.get("projected", {}) as Dictionary)["banners"] = ["WHAT-IF ACTIVE"]
+	sheet.layout(Vector2(1280, 720), view)
+	assert_gte(sheet.rules_layer().chip_labels().size(), 2, "the chips did not paint")
+	assert_true(sheet.rules_layer().head_labels().has("CLUB"), "the band lost its columns")
 
 
 func test_an_unknown_door_is_left_to_the_other_owners() -> void:

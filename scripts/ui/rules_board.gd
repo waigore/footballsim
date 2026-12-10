@@ -90,6 +90,30 @@ func name_zones() -> Array:
 	return _zones.duplicate()
 
 
+func chip_labels() -> Array:
+	var out: Array = []
+	for panel in _chips:
+		var node := panel as Panel
+		if node == null or not node.visible:
+			continue
+		for child in node.get_children():
+			if child is Label:
+				out.append((child as Label).text)
+	return out
+
+
+func door_labels() -> Array:
+	var out: Array = []
+	for panel in _doors:
+		var node := panel as Panel
+		if node == null or not node.visible:
+			continue
+		for child in node.get_children():
+			if child is Label:
+				out.append((child as Label).text)
+	return out
+
+
 func head_labels() -> Array:
 	for head in _heads:
 		var panel: Panel = head["panel"]
