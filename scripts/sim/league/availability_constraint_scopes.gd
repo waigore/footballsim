@@ -20,4 +20,7 @@ static func collect(scope: String, club_id: String) -> Array:
 			return AvailabilityYellow.breaches()
 		"rehome":
 			return AvailabilityMovementScopes.rehome_breaches()
+		"injury_row":
+			return AvailabilityLedgerScopes.injury_row_breaches()
 	return []
+

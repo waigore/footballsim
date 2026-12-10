@@ -31,6 +31,27 @@ static func ban_breaches(club_id: String) -> Array:
 	return found
 
 
+static func injury_row_breaches() -> Array:
+	var found: Array = []
+	var per_player := {}
+	for row in rows(""):
+		if str(row.get("kind", "")) != AvailabilityConstraints.KIND_INJURY:
+			continue
+		var player_id := str(row.get("player_id", ""))
+		per_player[player_id] = int(per_player.get(player_id, 0)) + 1
+		var rate := float(row.get("rate", 1.0))
+		if rate < SeasonAvailability.RATE_MIN or rate > SeasonAvailability.RATE_MAX:
+			found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_INJURY_ROW,
+				"%s's injury rate %.2f sits outside %.2f-%.2f"
+				% [player_id, rate, SeasonAvailability.RATE_MIN, SeasonAvailability.RATE_MAX]))
+	for player_id in per_player:
+		if int(per_player[player_id]) <= 1:
+			continue
+		found.append(AvailabilityConstraints.breach(AvailabilityConstraints.ID_INJURY_ROW,
+			"%s holds %d stored injury rows" % [str(player_id), int(per_player[player_id])]))
+	return found
+
+
 static func injury_breaches(club_id: String) -> Array:
 	var found: Array = []
 	var actual := {}
