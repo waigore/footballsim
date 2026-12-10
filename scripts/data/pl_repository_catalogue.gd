@@ -1,7 +1,4 @@
-extends "res://scripts/data/pl_repository_season.gd"
-
-
-var _competitions := []
+extends "res://scripts/data/pl_repository_doors.gd"
 
 
 func competitions() -> Array:
