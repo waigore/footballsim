@@ -6,26 +6,11 @@ const CANONICAL_ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "C
 
 static var _shared: PLRepository = null
 
-var _teams := {}
-var _players := {}
-var _clubs := {}
-var _player_names := {}
-var _club_names := {}
 
 static func shared() -> PLRepository:
 	if _shared == null:
 		_shared = PLRepository.new()
 	return _shared
-
-
-func invalidate() -> void:
-	_teams.clear()
-	_players.clear()
-	_clubs.clear()
-	_competitions.clear()
-	_player_names.clear()
-	_club_names.clear()
-	PLDatabase.forget_tables()
 
 
 func meta() -> Dictionary:
@@ -35,110 +20,12 @@ func meta() -> Dictionary:
 	return out
 
 
-func player_name(player_id: String) -> String:
-	if player_id == "":
-		return ""
-	if _player_names.has(player_id):
-		return str(_player_names[player_id])
-	var found := str(PLDatabase.row(
-		"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
-	if found != "":
-		_player_names[player_id] = found
-	return found
-
-
-func club_name(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	if _club_names.has(club_id):
-		return str(_club_names[club_id])
-	var found := str(PLDatabase.row(
-		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
-	if found != "":
-		_club_names[club_id] = found
-	return found
-
-
-func manager_name(manager_id: String) -> String:
-	if manager_id == "":
-		return ""
-	return str(PLDatabase.row(
-		"SELECT name FROM manager WHERE manager_id = ?;",
-		[manager_id]).get("name", ""))
-
-
 static func competition_of(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-	return str(row.get("competition_id", ""))
-
-
-func club(club_id: String) -> Dictionary:
-	if _clubs.has(club_id):
-		return _clubs[club_id]
-	var row := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
-	if row.is_empty():
-		return {}
-	var competition_id := str(row.get("competition_id", ""))
-	var competition := PLDatabase.row(
-		"SELECT name, short_name FROM competition WHERE id = ?;", [competition_id])
-
-
-	var table: Dictionary = LeagueLedger.club_record(club_id) \
-		if PLCompetitions.season_owns(competition_id) \
-		else PLDatabase.row("SELECT * FROM table_row WHERE club_id = ?;", [club_id])
-	var style := {}
-	for key in ["possession", "tempo", "press", "line", "width", "directness", "crossing", "aggression"]:
-		style[key] = float(row.get("style_" + key, 0.5))
-	var seat := _seat(club_id)
-	var manager_id := str(seat.get("manager_id", ""))
-	if manager_id == "" and str(seat.get("state", "")) == "vacant":
-		manager_id = str(seat.get("caretaker_id", ""))
-	var seat_manager := str(row["manager"])
-	if manager_id != "":
-		var found_manager := manager_name(manager_id)
-		if found_manager != "":
-			seat_manager = found_manager
-	var out := {
-		"id": str(row["id"]),
-		"competition_id": str(row.get("competition_id", "")),
-		"country": str(row.get("country", "")),
-		"name": str(row["name"]),
-		"short": str(row["short"]),
-		"abbr": str(row["abbr"]),
-		"nickname": str(row["nickname"]),
-		"competition": competition_id,
-		"competition_short": str(competition.get("short_name", competition_id)),
-		"competition_name": str(competition.get("name", competition_id)),
-		"manager": seat_manager,
-		"manager_id": manager_id,
-		"seat_state": str(seat.get("state", "seated")),
-		"caretaker_id": str(seat.get("caretaker_id", "")),
-		"stadium": str(row["stadium"]),
-		"city": str(row["city"]),
-		"capacity": int(row["capacity"]),
-		"formation": str(row["formation"]),
-		"preferred_formation": str(row.get("preferred_formation", "")),
-		"second_formation": str(row.get("second_formation", "")),
-		"formation_source": str(row.get("formation_source", "")),
-		"formation_note": str(row.get("formation_note", "")),
-		"formation_profile": _json_field(row.get("formation_profile")),
-		"color": Color(str(row["color"])),
-		"color_dark": Color(str(row["color_dark"])),
-		"color_light": Color(str(row["color_light"])),
-		"shorts": Color(str(row["shorts"])),
-		"gk_color": Color(str(row["gk_color"])),
-		"text": Color(str(row["text_color"])),
-		"style": style,
-		"table": table,
-		"reserve_of": str(row.get("reserve_of", "")),
-	}
-	_clubs[club_id] = out
-	return out
+	return shared()._cached_competition_of(club_id)
 
 
 func team(club_id: String) -> Dictionary:
+	_sync_epoch()
 	if _teams.has(club_id):
 		return _teams[club_id]
 	var base := club(club_id)
@@ -211,26 +98,8 @@ func _player_row(row: Dictionary) -> Dictionary:
 	}
 
 
-func _seat(club_id: String) -> Dictionary:
-	if not _seats_available():
-		return {}
-	return PLDatabase.row("SELECT * FROM club_seat WHERE club_id = ?;", [club_id])
-
-
-static func _seats_available() -> bool:
-	return PLDatabase.table_exists("club_seat")
-
-
-static func _json_field(raw: Variant) -> Dictionary:
-	if raw is Dictionary:
-		return raw
-	if raw == null or str(raw) == "":
-		return {}
-	var parsed: Variant = JSON.parse_string(str(raw))
-	return parsed if parsed is Dictionary else {}
-
-
 func player(player_id: String) -> Dictionary:
+	_sync_epoch()
 	if _players.has(player_id):
 		return _players[player_id]
 	var row := PLDatabase.row("SELECT * FROM player WHERE id = ?;", [player_id])

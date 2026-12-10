@@ -39,7 +39,7 @@ func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
 	assert_ne(_selection("tests/support/chrome_host.gd"), "ALL",
 		"a chrome_host edit rode the support catch-all")
 	var chrome_host := _lines(_selection("tests/support/chrome_host.gd"))
-	assert_eq(chrome_host, ["tests/test_chrome_density.gd"],
+	assert_eq(chrome_host, ["tests/test_ui_state.gd"],
 		"a chrome_host edit lost its narrow peel: %s" % JSON.stringify(chrome_host))
 
 
@@ -47,6 +47,25 @@ func test_a_suite_edit_runs_only_that_suite() -> void:
 	var suites := _lines(_selection("tests/test_league_save.gd"))
 	assert_eq(suites, ["tests/test_league_save.gd"],
 		"editing one suite pulled in more: %s" % JSON.stringify(suites))
+
+
+func test_a_family_shell_edit_stays_on_its_own_oracles() -> void:
+	var availability := _lines(_selection("scripts/sim/league/availability_constraints.gd"))
+	assert_true(availability.has("tests/test_availability_constraints.gd"),
+		"a family shell edit lost its own oracle: %s" % JSON.stringify(availability))
+	assert_true(availability.has("tests/test_conditions_constraints.gd"),
+		"a family shell edit lost the shared family count: %s" % JSON.stringify(availability))
+	assert_false(availability.has("tests/test_market_constraints.gd"),
+		"a family shell edit dragged another family: %s" % JSON.stringify(availability))
+	assert_true(availability.size() <= 4,
+		"a family shell edit expanded to %d suites" % availability.size())
+	var subs := _lines(_selection("scripts/sim/match_engine/substitutions_constraints.gd"))
+	assert_true(subs.has("tests/test_substitutions_constraints.gd"),
+		"a substitutions shell edit lost its own oracle: %s" % JSON.stringify(subs))
+	assert_false(subs.has("tests/test_market_constraints.gd"),
+		"a substitutions shell edit dragged another family: %s" % JSON.stringify(subs))
+	assert_true(subs.size() <= 6,
+		"a substitutions shell edit expanded to %d suites" % subs.size())
 
 
 func test_the_amortisation_module_stays_on_its_own_suite() -> void:
@@ -421,11 +440,11 @@ func _is_branch_header(line: String) -> bool:
 
 func test_a_chrome_density_edit_reaches_the_scale_and_paint_suite() -> void:
 	var suites := _lines(_selection("scripts/ui/chrome_density.gd"))
-	assert_true(suites.has("tests/test_chrome_density.gd"),
+	assert_true(suites.has("tests/test_ui_state.gd"),
 		"a chrome-density edit lost the scale and paint suite: %s" % JSON.stringify(suites))
 
 
 func test_an_encyclopedia_edit_reaches_the_scale_and_paint_suite() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_host.gd"))
-	assert_true(suites.has("tests/test_chrome_density.gd"),
+	assert_true(suites.has("tests/test_ui_state.gd"),
 		"an encyclopedia edit lost the scale and paint suite: %s" % JSON.stringify(suites))

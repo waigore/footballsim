@@ -9,6 +9,12 @@ one sig NoCover extends Cover {}
 one sig StandIn extends Cover {}
 one sig BenchKeeper extends Cover {}
 
+abstract sig Role {}
+one sig Goalkeeper, CentreBack, HoldingMid, RightBack, LeftBack, Striker extends Role {}
+
+abstract sig Cause {}
+one sig NoCause, Fatigue, Foul extends Cause {}
+
 sig Team {
   bench_named: one Int,
   named_cap: one Int,
@@ -24,6 +30,45 @@ sig Team {
   cover_changes: one Int,
   cover_windows: one Int
 }
+
+sig Candidate {
+  role: one Role,
+  score: one Int,
+  number: one Int,
+  appeared: one Bool
+}
+
+sig Bench {
+  want: one Role,
+  same_group_available: one Bool,
+  chosen: one Candidate,
+  offered: set Candidate
+}
+
+sig Injury {
+  replaced: one Bool,
+  changes: one Int,
+  windows: one Int,
+  open_play: one Bool,
+  token_advanced: one Bool,
+  keeper: one Bool,
+  cover: one Cover,
+  same_group_empty: one Bool,
+  unused_outfield: one Bool,
+  played_short: one Bool
+}
+
+sig Side {
+  cause: one Cause,
+  open_play: one Bool,
+  picked_keeper: one Bool,
+  foul_victim: one Bool
+}
+
+fact someWorld { some t: Team | t.keeper_on = True }
+fact someBench { some b: Bench | some b.offered }
+fact someInjury { some i: Injury | i.replaced = True }
+fact someSide { some s: Side | s.cause = Fatigue }
 
 fact sub01 {
   all t: Team | t.bench_named <= t.named_cap
@@ -53,6 +98,33 @@ fact sub05 {
     (t.et_granted = 1 implies (t.extra_time = True and t.et_allowed = True))
 }
 
+fact sub04injury {
+  all i: Injury |
+    (i.replaced = True implies (i.changes = 1 and i.windows <= 1)) and
+    (i.replaced = False implies (i.changes = 0 and i.windows = 0)) and
+    ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
+    (i.keeper = True implies
+      (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
+    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
+}
+
+fact sub08pick {
+  all b: Bench |
+    b.chosen in b.offered and
+    b.chosen.appeared = False and
+    (b.same_group_available = True implies b.chosen.role = b.want) and
+    (all c: b.offered - b.chosen |
+      (c.appeared = False and (b.same_group_available = False or c.role = b.want))
+        implies (c.score < b.chosen.score or
+          (c.score = b.chosen.score and c.number > b.chosen.number)))
+}
+
+fact sub09cause {
+  all s: Side |
+    (s.cause = Fatigue implies (s.open_play = True and s.picked_keeper = False)) and
+    (s.cause = Foul implies s.foul_victim = True)
+}
+
 // C-SUB-01
 assert C_SUB_01 {
   all t: Team | t.bench_named <= t.named_cap
@@ -71,6 +143,13 @@ assert C_SUB_03 {
 // C-SUB-04
 assert C_SUB_04 {
   all t: Team | t.changes_made <= t.change_limit and t.windows_used <= t.window_limit
+  all i: Injury |
+    (i.replaced = True implies (i.changes = 1 and i.windows <= 1)) and
+    (i.replaced = False implies (i.changes = 0 and i.windows = 0)) and
+    ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
+    (i.keeper = True implies
+      (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
+    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
 }
 
 // C-SUB-05
@@ -91,11 +170,32 @@ assert C_SUB_07 {
     (t.cover_kind = BenchKeeper implies (t.cover_changes = 1 and t.cover_windows = 0))
 }
 
-check C_SUB_01 for 3 Team
-check C_SUB_02 for 3 Team
-check C_SUB_03 for 3 Team
-check C_SUB_04 for 3 Team
-check C_SUB_05 for 3 Team
-check C_SUB_06 for 3 Team
-check C_SUB_07 for 3 Team
-run sanity { } for 3 Team
+// C-SUB-08
+assert C_SUB_08 {
+  all b: Bench |
+    b.chosen in b.offered and
+    b.chosen.appeared = False and
+    (b.same_group_available = True implies b.chosen.role = b.want) and
+    (all c: b.offered - b.chosen |
+      (c.appeared = False and (b.same_group_available = False or c.role = b.want))
+        implies (c.score < b.chosen.score or
+          (c.score = b.chosen.score and c.number > b.chosen.number)))
+}
+
+// C-SUB-09
+assert C_SUB_09 {
+  all s: Side |
+    (s.cause = Fatigue implies (s.open_play = True and s.picked_keeper = False)) and
+    (s.cause = Foul implies s.foul_victim = True)
+}
+
+check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_04 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_05 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_06 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_07 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_08 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side

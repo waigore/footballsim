@@ -24,6 +24,8 @@ static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
 
 
 static func _serve(club_id: String, competition_id: String) -> void:
+	var drops: Array = []
+	var updates: Array = []
 	for row in PLDatabase.rows(
 			"SELECT player_id, matches_left FROM league_absence WHERE club_id = ? AND kind = ? "
 			+ "AND competition_id = ?;",
@@ -31,13 +33,14 @@ static func _serve(club_id: String, competition_id: String) -> void:
 		var left := int(row["matches_left"]) - 1
 		var id := str(row["player_id"])
 		if left <= 0:
-			PLDatabase.execute(
-				"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;",
-				[id, competition_id])
+			drops.append([id, competition_id])
 		else:
-			PLDatabase.execute(
-				"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
-				+ "AND competition_id = ?;", [left, id, competition_id])
+			updates.append([left, id, competition_id])
+	PLDatabase.update_many(
+		"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;", drops)
+	PLDatabase.update_many(
+		"UPDATE league_absence SET matches_left = ? WHERE player_id = ? "
+		+ "AND competition_id = ?;", updates)
 
 
 static func discipline_grade(yellow: int, red: int) -> String:
@@ -142,17 +145,59 @@ static func _set_mark(player_id: String, club_id: String, competition_id: String
 
 
 static func _injuries(club_id: String, events: Array, date: String, seed: int) -> void:
+	var ids := _injury_ids(events)
+	if ids.is_empty():
+		return
+	var held := _injury_rows(ids)
+	for id in ids:
+		var rows_before := int(held.get(id, 0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _seed(seed, id)
+		var again := RandomNumberGenerator.new()
+		again.seed = _seed(seed, id)
+		var drawn := SeasonAvailability.roll(rng)
+		var check := SeasonAvailability.roll(again)
+		var deterministic: bool = str(drawn["grade"]) == str(check["grade"]) \
+			and int(drawn["days"]) == int(check["days"]) \
+			and absf(float(drawn["rate"]) - float(check["rate"])) < 0.0001
+		SeasonAvailability.injure(id, club_id, date, str(drawn["grade"]), int(drawn["days"]),
+			float(drawn["rate"]))
+		var span: Array = SeasonAvailability.GRADE_DAYS.get(str(drawn["grade"]),
+			SeasonAvailability.GRADE_DAYS["knock"])
+		AvailabilityConstraints.audit_injury_row({
+			"player_id": id, "club_id": club_id, "grade": str(drawn["grade"]),
+			"days": int(drawn["days"]), "span_low": int(span[0]),
+			"span_high": int(span[1]), "rate": float(drawn["rate"]),
+			"rows_before": rows_before, "rows_after": maxi(rows_before, 1),
+			"duplicate": false, "deterministic": deterministic,
+		})
+
+
+static func _injury_ids(events: Array) -> Array:
+	var seen := {}
+	var out: Array = []
 	for e in events:
 		if str(e.get("kind", "")) != SeasonAvailability.KIND_INJURY:
 			continue
 		var id := str(e.get("player_id", ""))
-		if id == "":
+		if id == "" or seen.has(id):
 			continue
-		var rng := RandomNumberGenerator.new()
-		rng.seed = _seed(seed, id)
-		var drawn := SeasonAvailability.roll(rng)
-		SeasonAvailability.injure(id, club_id, date, str(drawn["grade"]), int(drawn["days"]),
-			float(drawn["rate"]))
+		seen[id] = true
+		out.append(id)
+	return out
+
+
+static func _injury_rows(player_ids: Array) -> Dictionary:
+	var marks := ConstraintCommon.marks(player_ids.size())
+	var binds: Array = [SeasonAvailability.KIND_INJURY]
+	binds.append_array(player_ids)
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT player_id, COUNT(*) AS n FROM league_absence WHERE kind = ? "
+			+ "AND player_id IN (" + marks + ") GROUP BY player_id;", binds):
+		out[str(row.get("player_id", ""))] = int(row.get("n", 0))
+	return out
+
 
 
 static func _seed(seed: int, player_id: String) -> int:

@@ -92,6 +92,7 @@ deferred table may only name them.
 | C-PERMIT-02 | Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality. | A |
 | C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2) and per association otherwise (Spain 3, Italy 2, Germany 0). | A |
 | C-PERMIT-04 | No deal is refused for `permit`; the inspector's preview equals the commit's verdict. | A |
+| C-DATA-01 | Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. None falls silently to a default. | A |
 
 ## Plant corpus
 

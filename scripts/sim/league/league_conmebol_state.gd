@@ -88,12 +88,13 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 	if season == null or season.save == null:
 		return false
 	if round_id == LeagueConmebol.GROUP_STAGE:
+		var binds: Array = []
 		for club in pool:
-			PLDatabase.execute(
-				"INSERT INTO competition_member (competition_id, member_kind, member_id, role) "
-				+ "VALUES (?, 'club', ?, ?) ON CONFLICT(competition_id, member_kind, member_id) "
-				+ "DO UPDATE SET role = excluded.role;",
-				[competition_id, str(club), LeagueConmebol.GROUP_STAGE])
+			binds.append([competition_id, str(club), LeagueConmebol.GROUP_STAGE])
+		PLDatabase.update_many(
+			"INSERT INTO competition_member (competition_id, member_kind, member_id, role) "
+			+ "VALUES (?, 'club', ?, ?) ON CONFLICT(competition_id, member_kind, member_id) "
+			+ "DO UPDATE SET role = excluded.role;", binds)
 		return LeagueGroupStage.draw(season, competition_id)
 	return LeagueEuropeDraws.draw_stage(season, competition_id, round_id, pool)
 

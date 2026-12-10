@@ -118,6 +118,20 @@ func test_age_comes_from_the_date_of_birth() -> void:
 	assert_eq(int(row.get("age", 0)), 27, "a birth date of 2000 read as another age")
 
 
+func test_retire_clubs_prefetches_each_competition_once() -> void:
+	var season := _open("Club Ageing")
+	assert_not_null(season, "the ageing save was not created")
+	var comp := str(PLDatabase.row(
+		"SELECT competition_id FROM club ORDER BY id LIMIT 1;").get("competition_id", ""))
+	assert_ne(comp, "", "the save has no club competition")
+	PLDatabase.execute(
+		"UPDATE player SET age = 40, date_of_birth = '' WHERE id = ("
+		+ "SELECT id FROM player WHERE club_id IN "
+		+ "(SELECT id FROM club WHERE competition_id = ?) ORDER BY id LIMIT 1);", [comp])
+	var retired := SeasonAgeing.retire_clubs(season, 1, "2027-07-01", [comp, comp])
+	assert_gte(retired, 1, "retire_clubs missed the forty-year-old")
+
+
 func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 	var season := _finished("Season Two")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])

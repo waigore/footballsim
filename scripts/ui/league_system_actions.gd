@@ -163,7 +163,7 @@ static func leave(screen) -> void:
 
 
 static func unload(screen) -> void:
-	screen.book.table.attach(null)
+	screen.sheets.book.table.attach(null)
 	screen.nav.clear()
 	screen.state.report = {}
 	screen.state.roundup = []
