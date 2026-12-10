@@ -78,30 +78,28 @@ static func record(summary: Dictionary) -> bool:
 	var stamp := Time.get_datetime_string_from_system(true, true)
 	if not PLDatabase.transaction("BEGIN TRANSACTION;"):
 		return false
+	var player_binds: Array = []
 	for line in players:
-		PLDatabase.execute(
-			PLAYER_UPSERT,
-			[
-				str(line.get("player_id", "")), 1, int(line.get("minutes", 90)),
-				int(line.get("goals", 0)), int(line.get("assists", 0)), int(line.get("shots", 0)),
-				int(line.get("passes", 0)), int(line.get("passes_ok", 0)),
-				int(line.get("tackles", 0)), int(line.get("saves", 0)),
-				int(line.get("yellow", 0)), int(line.get("red", 0)),
-				float(line.get("rating", 6.0)), stamp,
-			],
-		)
+		player_binds.append([
+			str(line.get("player_id", "")), 1, int(line.get("minutes", 90)),
+			int(line.get("goals", 0)), int(line.get("assists", 0)), int(line.get("shots", 0)),
+			int(line.get("passes", 0)), int(line.get("passes_ok", 0)),
+			int(line.get("tackles", 0)), int(line.get("saves", 0)),
+			int(line.get("yellow", 0)), int(line.get("red", 0)),
+			float(line.get("rating", 6.0)), stamp,
+		])
+	PLDatabase.update_many(PLAYER_UPSERT, player_binds)
+	var club_binds: Array = []
 	for side in [[summary.get("home", ""), 0], [summary.get("away", ""), 1]]:
 		var club_id := str(side[0])
 		var goals := int(summary.get("score", [0, 0])[int(side[1])])
 		var other := int(summary.get("score", [0, 0])[1 - int(side[1])])
-		PLDatabase.execute(
-			CLUB_UPSERT,
-			[
-				club_id, 1, 1 if goals > other else 0, 1 if goals == other else 0,
-				1 if goals < other else 0, goals, other, 3 if goals > other else (1 if goals == other else 0),
-				stamp,
-			],
-		)
+		club_binds.append([
+			club_id, 1, 1 if goals > other else 0, 1 if goals == other else 0,
+			1 if goals < other else 0, goals, other, 3 if goals > other else (1 if goals == other else 0),
+			stamp,
+		])
+	PLDatabase.update_many(CLUB_UPSERT, club_binds)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	return true
