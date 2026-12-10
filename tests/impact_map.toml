@@ -287,8 +287,6 @@ domain = "conmebol_loops"
 suites = [
   "test_season_rollover_cups.gd",
   "test_league_europe_ui.gd",
-  "test_belgium_cups.gd",
-  "test_league_cups.gd",
   "test_impact_map.gd",
 ]
 
