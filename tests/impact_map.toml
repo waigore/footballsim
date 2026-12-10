@@ -65,6 +65,30 @@ domain = "data_doors"
 match = "tests/test_market_ffp.gd*"
 domain = "data_doors"
 
+# Market constraint oracles (#1456): the amort/FFP/permit/prize checks batch
+# their SQL. They are proven by the constraint suite alone; pinning them here
+# also keeps the sim change paired with a tests/ diff for RUB-P3-04.
+[domains.market_constraint_loops]
+suites = [
+  "test_market_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_amort.gd*"
+domain = "market_constraint_loops"
+
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_ffp.gd*"
+domain = "market_constraint_loops"
+
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_permit.gd*"
+domain = "market_constraint_loops"
+
+[[rules]]
+match = "scripts/sim/market/constraints/constraint_prize.gd*"
+domain = "market_constraint_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
