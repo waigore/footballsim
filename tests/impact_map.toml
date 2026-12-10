@@ -122,6 +122,39 @@ domain = "data_loops"
 match = "scripts/data/position_race.gd*"
 domain = "data_loops"
 
+# Batch market writes (#1456): contracts, registration, finance flows, review
+# and repair. Kept off the development/rollover wall (slow) so tier 1 fits.
+[domains.market_write_loops]
+suites = [
+  "test_market_contracts.gd",
+  "test_market_finance.gd",
+  "test_market_registration.gd",
+  "test_market_prize.gd",
+  "test_squad_quota.gd",
+  "test_squad_list.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/market/market_contract_review.gd*"
+domain = "market_write_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_contracts.gd*"
+domain = "market_write_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_finance_flows.gd*"
+domain = "market_write_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_registration.gd*"
+domain = "market_write_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_repair.gd*"
+domain = "market_write_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
