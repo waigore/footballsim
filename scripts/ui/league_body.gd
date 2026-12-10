@@ -6,7 +6,7 @@ const TOP := LeagueChrome.HEADER
 
 const BAR := LeagueChrome.BAR_H
 
-const STICKY_KINDS := ["head", "eu_head"]
+const STICKY_KINDS := ["head", "eu_head", "rules_head"]
 
 var scroll := 0.0
 
