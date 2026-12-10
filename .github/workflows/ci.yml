@@ -36,6 +36,12 @@ jobs:
       - name: Prove the PR size / impact suite caps
         run: python tools/lint/lint_pr_size.py --self-test
 
+      - name: Prove the dependency graph scanner
+        run: python tools/ci/dep_graph.py --self-test
+
+      - name: Report dependency fan-out (measured hubs)
+        run: python tools/ci/dep_graph.py --fan-out --threshold 16
+
       - name: Prove the impact-map domain-width gate
         run: python tools/ci/select_impacted_tests.py --self-test
 
@@ -154,6 +160,7 @@ jobs:
               - 'icon.svg'
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
             skills:
               - '.agents/skills/**'
               - '.cursor/skills/**'
@@ -260,6 +267,7 @@ jobs:
               - 'icon.svg'
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
 
       - name: Skip suite (no project or no code/test changes)
         if: >-
