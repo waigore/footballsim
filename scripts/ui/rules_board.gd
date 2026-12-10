@@ -13,7 +13,7 @@ const TAG_SIZE := 8
 const CHIP_SIZE := 10
 const CAPTION_SIZE := 10
 const NOTE_SIZE := 10
-const HEAD_SIZE := 8
+const HEAD_SIZE := 11
 const BAND_W := 3.0
 const INSET := 12.0
 const POS_X := 12.0
@@ -27,6 +27,7 @@ var _captions: Array = []
 var _notes: Array = []
 var _flags := 0
 var _zones: Array = []
+var _head_y := 0.0
 
 
 func _init() -> void:
@@ -87,6 +88,39 @@ func settle(items: Array) -> void:
 
 func name_zones() -> Array:
 	return _zones.duplicate()
+
+
+func head_labels() -> Array:
+	for head in _heads:
+		var panel: Panel = head["panel"]
+		if not panel.visible:
+			continue
+		var out: Array = []
+		for key in ["pos", "club", "dest"]:
+			var label: Label = head[key]
+			if label.visible:
+				out.append(label.text)
+		return out
+	return []
+
+
+func head_rect() -> Rect2:
+	for head in _heads:
+		var panel: Panel = head["panel"]
+		if panel.visible:
+			return Rect2(panel.position, panel.size)
+	return Rect2()
+
+
+var _head_rect := Rect2()
+
+
+func sync_sticky(scroll: float, _hscroll: float) -> void:
+	for head in _heads:
+		var panel: Panel = head["panel"]
+		if not panel.visible:
+			continue
+		_place_head(head, Rect2(_head_rect.position + Vector2(0.0, scroll), _head_rect.size))
 
 
 func _row(index: int, height: float) -> Dictionary:
@@ -166,28 +200,38 @@ func _head(index: int) -> Dictionary:
 		panel.name = "Head%d" % _heads.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(panel)
-		_heads.append({
-			"panel": panel,
-			"pos": WikiText.label(panel, "Pos", HEAD_SIZE, true, UiTheme.color(&"dim")),
-			"club": WikiText.label(panel, "Club", HEAD_SIZE, true, UiTheme.color(&"dim")),
-			"dest": WikiText.label(panel, "Dest", HEAD_SIZE, true, UiTheme.color(&"dim")),
-			"why": WikiText.label(panel, "Why", HEAD_SIZE, true, UiTheme.color(&"dim")),
-		})
+		var pos := WikiText.label(self, "HeadPos%d" % _heads.size(), HEAD_SIZE, true,
+			UiTheme.color(&"soft"))
+		var club := WikiText.label(self, "HeadClub%d" % _heads.size(), HEAD_SIZE, true,
+			UiTheme.color(&"soft"))
+		var dest := WikiText.label(self, "HeadDest%d" % _heads.size(), HEAD_SIZE, true,
+			UiTheme.color(&"soft"))
+		panel.z_index = 1
+		pos.z_index = 2
+		club.z_index = 2
+		dest.z_index = 2
+		_heads.append({"panel": panel, "pos": pos, "club": club, "dest": dest})
 	return _heads[index] as Dictionary
 
 
 func _head_at(head: Dictionary, rect: Rect2) -> void:
+	_head_rect = rect
+	_place_head(head, rect)
+
+
+func _place_head(head: Dictionary, rect: Rect2) -> void:
 	var panel: Panel = head["panel"]
 	panel.visible = true
 	panel.position = rect.position
 	panel.size = rect.size
+	_head_y = rect.position.y
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), 4, UiTheme.color(&"border")))
-	var base := rect.size.y - 5.0
-	WikiText.fill(head["pos"] as Label, "#", Vector2(POS_X, base), 26.0)
-	WikiText.fill(head["club"] as Label, "CLUB", Vector2(CLUB_X, base), 160.0)
-	WikiText.fill(head["why"] as Label, "WHY", Vector2(CLUB_X, base), 160.0)
-	WikiText.right(head["dest"] as Label, "PROJECTED DESTINATION", rect.size.x - INSET, base)
+	var base := rect.position.y + rect.size.y - 6.0
+	WikiText.fill(head["pos"] as Label, "#", Vector2(rect.position.x + POS_X, base), 26.0)
+	WikiText.fill(head["club"] as Label, "CLUB", Vector2(rect.position.x + CLUB_X, base), 160.0)
+	WikiText.right(head["dest"] as Label, "PROJECTED DESTINATION",
+		rect.end.x - INSET, base)
 
 
 func _door(index: int) -> Panel:

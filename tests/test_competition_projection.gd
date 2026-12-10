@@ -243,6 +243,20 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
+func test_a_describe_and_project_read_stays_in_memory() -> void:
+	var start := Time.get_ticks_usec()
+	for index in range(12):
+		CompetitionProjectionRules.describe(season, "PL")
+	var described := float(Time.get_ticks_usec() - start) / 12.0
+	start = Time.get_ticks_usec()
+	for index in range(12):
+		CompetitionProjection.project(season, "PL")
+	var projected := float(Time.get_ticks_usec() - start) / 12.0
+	print("projection read: describe %.0f us, project %.0f us" % [described, projected])
+	assert_lt(described, 5000.0, "a describe took %.0f us" % described)
+	assert_lt(projected, 5000.0, "a project took %.0f us" % projected)
+
+
 func test_the_continental_readings_name_their_rounds() -> void:
 	for competition_id in ["UCL", "UEL", "UECL"]:
 		var described := CompetitionProjectionRules.describe(season, str(competition_id))

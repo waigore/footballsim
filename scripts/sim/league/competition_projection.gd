@@ -8,6 +8,9 @@ const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const EXCLUDED := ["RUS"]
 
+static var _table_key := ""
+static var _table: Array = []
+
 
 static func project(season: LeagueSeason, competition_id: String,
 		overrides: Dictionary = {}) -> Dictionary:
@@ -30,7 +33,7 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	var save := season.save
 	var rules := save.rules_for(competition_id)
 	var cups := cup_winners(season, overrides)
-	var provisional := cups_provisional(season, overrides)
+	var provisional := cups_provisional(season, overrides, cups)
 	var rows := ordered(season, competition_id, overrides)
 	var outcomes := CompetitionProjectionDomestic.outcomes(season, competition_id, rules, rows)
 	var notes: Array = CompetitionProjectionDomestic.notes(competition_id, rules)
@@ -46,7 +49,7 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 		entries = flatten_conmebol(entries, CompetitionProjectionConmebol.entries(season, overrides))
 		notes.append_array(CompetitionProjectionConmebol.notes(season, competition_id))
 	if UFA_domestic(competition_id):
-		notes.append_array(cup_notes(season, overrides, provisional))
+		notes.append_array(cup_notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):
 		notes.append(CompetitionProjectionDomestic.LADDER_NOTE)
 		banners.append("WHAT-IF ACTIVE")
@@ -72,7 +75,7 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	out["notes"] = dedupe(notes)
 	out["banners"] = dedupe(banners)
 	out["provisional"] = provisional
-	out["rules"] = rules_summary(rules)
+	out["rules"] = CompetitionProjectionRules.rules_summary(rules)
 	return out
 
 
@@ -95,7 +98,7 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 		out["ok"] = true
 		return out
 	var cups := cup_winners(season, overrides)
-	var provisional := cups_provisional(season, overrides)
+	var provisional := cups_provisional(season, overrides, cups)
 	var by_comp := _uefa_entries(season, overrides, cups, provisional)
 	var rows: Array = []
 	var by_club: Dictionary = by_comp.get(competition_id, {})
@@ -182,15 +185,20 @@ static func flatten_conmebol(entries: Dictionary, by_comp: Dictionary) -> Dictio
 
 
 static func table(season: LeagueSeason, competition_id: String) -> Array:
-	if season == null:
+	if season == null or season.save == null:
 		return []
+	var key := "%s|%s|%d|%d" % [season.save.path, competition_id,
+		season.save.season_index(), PLDatabase.write_stamp]
+	if key == _table_key:
+		return _table
+	var out: Array = []
 	if season.record != null:
-		var live: Array = season.record.standings.table(competition_id)
-		if not live.is_empty():
-			return live
-	if season.save == null:
-		return []
-	return SeasonArchive.table(season.save.season_index(), competition_id)
+		out = season.record.standings.table(competition_id)
+	if out.is_empty():
+		out = SeasonArchive.table(season.save.season_index(), competition_id)
+	_table_key = key
+	_table = out
+	return out
 
 
 static func association_places(season: LeagueSeason, iso: String, overrides: Dictionary) -> Array:
@@ -308,7 +316,8 @@ static func outside_winner(season: LeagueSeason, iso: String, focus: String) -> 
 	return ""
 
 
-static func cups_provisional(season: LeagueSeason, overrides: Dictionary) -> bool:
+static func cups_provisional(season: LeagueSeason, overrides: Dictionary,
+		cups: Dictionary) -> bool:
 	var active := LeagueCup.active_ids(season.save)
 	var modes: Variant = overrides.get("cups", {})
 	for iso in LeagueEuropePicks.CUP_BY_ASSOCIATION.keys():
@@ -320,12 +329,13 @@ static func cups_provisional(season: LeagueSeason, overrides: Dictionary) -> boo
 				mode = str((modes as Dictionary).get(cup, ""))
 			if mode != "":
 				continue
-			if active.has(cup) and LeagueCupState.winner(cup) == "":
+			if active.has(cup) and str(cups.get(cup, "")) == "":
 				return true
 	return false
 
 
-static func cup_notes(season: LeagueSeason, overrides: Dictionary, provisional: bool) -> Array:
+static func cup_notes(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
+		provisional: bool) -> Array:
 	var out: Array = []
 	var active := LeagueCup.active_ids(season.save)
 	var modes: Variant = overrides.get("cups", {})
@@ -337,7 +347,7 @@ static func cup_notes(season: LeagueSeason, overrides: Dictionary, provisional: 
 		var mode := ""
 		if modes is Dictionary:
 			mode = str((modes as Dictionary).get(cup, ""))
-		if provisional and mode == "" and LeagueCupState.winner(str(cup)) == "":
+		if provisional and mode == "" and str(cups.get(cup, "")) == "":
 			out.append("IF %s WINNER IS ALREADY IN THE TOP SPOTS" % name)
 	return out
 
@@ -353,29 +363,6 @@ static func cup_off_notes(competition_id: String) -> Array:
 			out.append("%s OFF · LEAGUE PLACE"
 				% str(LeagueEuropePicks.CUP_NAMES.get(cup, cup)))
 	return out
-
-
-static func rules_summary(rules: Dictionary) -> Dictionary:
-	return {
-		"win_points": int(rules.get("win_points", 3)),
-		"draw_points": int(rules.get("draw_points", 1)),
-		"clubs": int(rules.get("clubs", 0)),
-		"matchdays": int(rules.get("matchdays", 0)),
-		"groups": int(rules.get("groups", 1)),
-		"wins_before_gd": bool(rules.get("wins_before_gd", false)),
-		"playoff_format": str(rules.get("playoff_format", "")),
-		"promotion_places": int(rules.get("promotion_places", 0)),
-		"promotion_playoff_places": int(rules.get("promotion_playoff_places", 0)),
-		"relegation_places": int(rules.get("relegation_places", 0)),
-		"relegation_playoff_places": int(rules.get("relegation_playoff_places", 0)),
-		"playout_places": int(rules.get("playout_places", 0)),
-		"floor_places": int(rules.get("floor_places", 0)),
-		"permanence_places": int(rules.get("permanence_places", 0)),
-		"ucl_places": int(rules.get("ucl_places", 0)),
-		"uel_places": int(rules.get("uel_places", 0)),
-		"uecl_places": int(rules.get("uecl_places", 0)),
-		"europe_playoff_places": int(rules.get("europe_playoff_places", 0)),
-	}
 
 
 static func iso_of(competition_id: String) -> String:

@@ -2,13 +2,24 @@ class_name CompetitionProjectionAccess
 extends RefCounted
 
 
+static var _bound_key := ""
+static var _bound: Dictionary = {}
+static var _table_key := ""
+static var _table: Dictionary = {}
+
+
 static func binding(save: LeagueSave, effective_season: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	var bound := LeagueUefaAccess.binding(save, effective_season)
-	if not bound.is_empty():
-		return bound
-	return rank_binding(save)
+	var key := "%s|%d|%d" % [save.path, effective_season, PLDatabase.write_stamp]
+	if key == _bound_key:
+		return _bound
+	var out := LeagueUefaAccess.binding(save, effective_season)
+	if out.is_empty():
+		out = rank_binding(save)
+	_bound_key = key
+	_bound = out
+	return out
 
 
 static func rank_binding(save: LeagueSave) -> Dictionary:
@@ -43,6 +54,9 @@ static func rank_binding(save: LeagueSave) -> Dictionary:
 
 
 static func rank_table() -> Dictionary:
+	var stamp := str(PLDatabase.write_stamp)
+	if stamp == _table_key:
+		return _table
 	var out: Dictionary = {}
 	for row in PLDatabase.rows(
 			"SELECT rank, competition_id, round_id, slot_kind, COUNT(*) AS slots "
@@ -57,6 +71,8 @@ static func rank_table() -> Dictionary:
 			per_comp[cid] = {}
 		var key := "%s|%s" % [str(row["round_id"]), str(row["slot_kind"])]
 		(per_comp[cid] as Dictionary)[key] = int(row["slots"])
+	_table_key = stamp
+	_table = out
 	return out
 
 

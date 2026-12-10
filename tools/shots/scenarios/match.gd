@@ -1190,6 +1190,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.open_table(league.screen)
 			await _frames(2)
 			league.screen.click("rules:open")
+			await _frames(2)
 			await _catalogue_shot("league-rules"))
 		await _maybe("league-calendar", func() -> void:
 			LeagueDoors.open_calendar(league.screen)

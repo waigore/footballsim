@@ -48,6 +48,13 @@ class league_shots extends "res://tools/shots/scenario.gd":
 		league.screen.click("rules:rank:up")
 		league.screen.click("rules:cup:FAC")
 		await _shot("league_rules_what_if")
+		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+		scene._sync_overlay_scale()
+		league.screen.refresh()
+		await _shot("league_rules_phone")
+		scene.dev.ui_scale = 0.0
+		scene._sync_overlay_scale()
+		league.screen.refresh()
 		league.screen.click("back")
 		LeagueBusy.tick(league.screen)
 		league.screen.click("calendar")

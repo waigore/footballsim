@@ -4,17 +4,19 @@ extends RefCounted
 
 const HEADER := LeagueChrome.HEADER
 const CAPTION_H := 22.0
-const ROW_H := 46.0
-const ROW_TOUCH_H := 62.0
-const HEAD_H := 20.0
+const ROW_H := 42.0
+const ROW_TOUCH_H := 58.0
+const HEAD_H := 24.0
 const CHIP_H := 28.0
 const STEP_W := 44.0
+const WIDE := 820.0
+const COL_GAP := 28.0
 
 var hints := DateHints.new()
 var board := RulesBoard.new()
 
 
-func view(screen) -> Dictionary:
+func view(screen: LeagueScreen) -> Dictionary:
 	var state: Dictionary = screen.state.rules
 	var target := str(state.get("target", ""))
 	if target == "" and screen.season != null and screen.season.save != null:
@@ -22,23 +24,23 @@ func view(screen) -> Dictionary:
 			else "PL"
 	var described: Dictionary = CompetitionProjectionRules.describe(screen.season, target)
 	var overrides := _overrides(state)
-	var projected: Dictionary = CompetitionProjection.project(screen.season, target, overrides)
 	return {
 		"described": described,
-		"projected": projected,
+		"projected": CompetitionProjection.project(screen.season, target, overrides),
 		"target": target,
 		"focus": str(state.get("club_id", "")),
 		"rank": int(state.get("rank", 0)),
+		"active": not overrides.is_empty(),
 		"cups": (state.get("cups", {}) as Dictionary).duplicate(),
 		"playoff": str(state.get("playoff", "")),
-		"what_if": not overrides.is_empty(),
 		"touch": bool(screen.touch),
 	}
 
 
 func _overrides(state: Dictionary) -> Dictionary:
 	var out := {}
-	if str(state.get("club_id", "")) != "" and int(state.get("rank", 0)) > 0:
+	if bool(state.get("active", false)) and str(state.get("club_id", "")) != "" \
+			and int(state.get("rank", 0)) > 0:
 		out["club_id"] = str(state["club_id"])
 		out["rank"] = int(state["rank"])
 	if not (state.get("cups", {}) as Dictionary).is_empty():
@@ -56,75 +58,94 @@ func layout(vp: Vector2, view_data: Dictionary) -> Array:
 	var items: Array = []
 	items.append(LeagueExtra.back_item(touch))
 	var y := HEADER + 10.0
-	items.append(_caption("RULES & BERTHS", width, y))
-	y += CAPTION_H
-	y = _rules_lines(items, described, width, y)
-	y += 6.0
-	y = _berths(items, described, width, y, view_data)
-	y += 6.0
+	if width >= WIDE:
+		var col_w := floorf((width - COL_GAP) * 0.5)
+		var left := _rules_block(items, described, 24.0, col_w, y)
+		var right := _berths(items, described, 24.0 + col_w + COL_GAP, col_w, y)
+		y = maxf(left, right) + 6.0
+	else:
+		y = _rules_block(items, described, 24.0, width, y)
+		y = _berths(items, described, 24.0, width, y) + 6.0
 	y = _what_if(items, view_data, width, y, touch)
 	y = _outcomes(items, projected, width, y, view_data, touch)
 	if bool(projected.get("ok", false)) == false:
 		items.append({"id": "", "kind": "empty",
 			"label": "NO TABLE TO PROJECT FOR THIS COMPETITION",
 			"rect": Rect2(24.0, y, width, 20.0)})
+	board.size = Vector2(vp.x, maxf(vp.y, 1.0))
+	board.settle(items)
 	return items
 
 
-func _caption(label: String, width: float, y: float) -> Dictionary:
-	return {"id": "", "kind": "caption", "label": label, "rect": Rect2(24.0, y, width, 16.0)}
+func rules_layer() -> Control:
+	return board
 
 
-func _note(items: Array, label: String, width: float, y: float) -> float:
-	items.append({"id": "", "kind": "note", "label": label, "rect": Rect2(24.0, y, width, 16.0)})
+func settle(_items: Array, _vp: Vector2) -> void:
+	pass
+
+
+func _caption(label: String, x: float, width: float, y: float) -> Dictionary:
+	return {"id": "", "kind": "caption", "label": label, "rect": Rect2(x, y, width, 16.0)}
+
+
+func _note(items: Array, label: String, x: float, width: float, y: float) -> float:
+	items.append({"id": "", "kind": "note", "label": label, "rect": Rect2(x, y, width, 16.0)})
 	return y + 15.0
 
 
-func _rules_lines(items: Array, described: Dictionary, width: float, y: float) -> float:
+func _rules_block(items: Array, described: Dictionary, x: float, width: float,
+		y: float) -> float:
+	items.append(_caption("RULES & BERTHS", x, width, y))
+	y += CAPTION_H
 	var points: Dictionary = described.get("points", {})
-	y = _note(items, "WIN %d · DRAW %d" % [int(points.get("win", 3)), int(points.get("draw", 1))],
-		width, y)
+	y = _note(items, "WIN %d · DRAW %d · %s" % [int(points.get("win", 3)),
+		int(points.get("draw", 1)), _structure(described)], x, width, y)
 	var chain: Array = described.get("tiebreakers", [])
-	y = _note(items, "TIEBREAK · " + " › ".join(PackedStringArray(chain)), width, y)
+	y = _note(items, "TIEBREAK · " + " › ".join(PackedStringArray(chain)), x, width, y)
+	for line in described.get("special", []):
+		y = _note(items, str(line), x, width, y)
+	for banner in described.get("banners", []):
+		y = _note(items, "BANNER · " + str(banner), x, width, y)
+	return y
+
+
+func _structure(described: Dictionary) -> String:
 	var structure: Dictionary = described.get("structure", {})
 	var shape := "%d CLUBS · %d MATCHDAYS" % [int(structure.get("clubs", 0)),
 		int(structure.get("matchdays", 0))]
 	if int(structure.get("groups", 1)) > 1:
 		shape += " · %d GROUPS" % int(structure.get("groups", 1))
-	y = _note(items, shape, width, y)
-	for line in described.get("special", []):
-		y = _note(items, str(line), width, y)
-	for banner in described.get("banners", []):
-		y = _note(items, "BANNER · " + str(banner), width, y)
-	return y
+	return shape
 
 
-func _berths(items: Array, described: Dictionary, width: float, y: float,
-		view_data: Dictionary) -> float:
+func _berths(items: Array, described: Dictionary, x: float, width: float,
+		y: float) -> float:
 	var continental: Dictionary = described.get("continental", {})
 	var conmebol: Dictionary = described.get("conmebol", {})
 	var slots: Array = continental.get("slots", [])
+	var entrants: Array = described.get("entrants", [])
 	if not slots.is_empty():
-		items.append(_caption("CONTINENTAL SLOTS · SEASON +%d" % int(continental.get("effective", 1)),
-			width, y))
+		items.append(_caption("CONTINENTAL SLOTS · SEASON +%d"
+			% int(continental.get("effective", 1)), x, width, y))
 		y += CAPTION_H
 		for slot in slots:
-			y = _note(items, str(slot), width, y)
+			y = _note(items, str(slot), x, width, y)
 		for note in continental.get("notes", []):
-			y = _note(items, str(note), width, y)
+			y = _note(items, str(note), x, width, y)
 	if not conmebol.is_empty():
-		items.append(_caption("CONMEBOL", width, y))
+		items.append(_caption("CONMEBOL", x, width, y))
 		y += CAPTION_H
 		for note in conmebol.get("notes", []):
-			y = _note(items, str(note), width, y)
-	var entrants: Array = described.get("entrants", [])
+			y = _note(items, str(note), x, width, y)
 	if not entrants.is_empty():
-		items.append(_caption("CURRENT ENTRANTS", width, y))
+		items.append(_caption("CARRIED OVER ENTRANTS", x, width, y))
 		y += CAPTION_H
 		for row in entrants:
 			var entry: Dictionary = row
 			y = _note(items, "%s · %s · %s" % [str(entry.get("name", "")),
-				str(entry.get("competition", "")), str(entry.get("round_label", ""))], width, y)
+				str(entry.get("competition", "")), str(entry.get("round_label", ""))],
+				x, width, y)
 	return y
 
 
@@ -132,10 +153,13 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 		touch: bool) -> float:
 	var focus := str(view_data.get("focus", ""))
 	var rank := int(view_data.get("rank", 0))
+	var active := bool(view_data.get("active", false))
 	var label := "AS IT STANDS"
-	if focus != "":
-		label = "WHAT-IF · %s AT %d" % [LeagueUefa.club_name(focus), rank]
-	items.append(_caption(label, width, y))
+	if active and focus != "":
+		label = "WHAT-IF · %s AT %d" % [LeagueUefa.club_name(focus), maxi(rank, 1)]
+	elif focus != "":
+		label = "AS IT STANDS · FOCUS %s" % LeagueUefa.club_name(focus)
+	items.append(_caption(label, 24.0, width, y))
 	y += CAPTION_H
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var x := 24.0
@@ -143,20 +167,20 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 		"rect": Rect2(x, y, STEP_W, chip_h)})
 	x += STEP_W + 4.0
 	items.append({"id": "", "kind": "chip", "label": "FINISH %d" % maxi(rank, 1),
-		"selected": true, "rect": Rect2(x, y, 108.0, chip_h)})
+		"selected": active, "rect": Rect2(x, y, 108.0, chip_h)})
 	x += 108.0 + 4.0
 	items.append({"id": "rules:rank:up", "kind": "chip", "label": "+",
 		"rect": Rect2(x, y, STEP_W, chip_h)})
 	x += STEP_W + 10.0
-	items.append({"id": "rules:reset", "kind": "chip", "label": "RESET",
-		"selected": bool(view_data.get("what_if", false)),
+	items.append({"id": "rules:reset", "kind": "chip", "label": "RESET", "selected": active,
 		"rect": Rect2(x, y, minf(90.0, maxf(width - (x - 24.0), 50.0)), chip_h)})
 	y += chip_h + 6.0
 	y = _cup_chips(items, view_data, width, y, touch)
 	if focus == "":
-		y = _note(items, "TAP A CLUB ROW TO FOCUS IT", width, y)
+		y = _note(items, "TAP A CLUB ROW TO FOCUS IT", 24.0, width, y)
 	else:
-		y = _note(items, "TAP A CLUB ROW TO FOCUS · THE RANK STEPS INSIDE ITS GROUP", width, y)
+		y = _note(items, "TAP A CLUB ROW TO FOCUS · THE RANK STEPS INSIDE ITS GROUP",
+			24.0, width, y)
 	return y + 2.0
 
 
@@ -204,7 +228,7 @@ func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,
 func _outcomes(items: Array, projected: Dictionary, width: float, y: float,
 		view_data: Dictionary, touch: bool) -> float:
 	var rows: Array = projected.get("rows", [])
-	items.append(_caption("PROJECTED OUTCOMES", width, y))
+	items.append(_caption("PROJECTED OUTCOMES", 24.0, width, y))
 	y += CAPTION_H - 2.0
 	items.append({"id": "", "kind": "rules_head", "sticky": true,
 		"rect": Rect2(24.0, y, width, HEAD_H)})
@@ -220,21 +244,11 @@ func _outcomes(items: Array, projected: Dictionary, width: float, y: float,
 			"focused": str(entry.get("club_id", "")) == focus,
 			"rect": Rect2(24.0, y, width, row_h - 2.0)})
 		y += row_h
-	var notes: Array = projected.get("notes", [])
-	for note in notes:
-		y = _note(items, str(note), width, y + 2.0)
+	for note in projected.get("notes", []):
+		y = _note(items, str(note), 24.0, width, y + 2.0)
 	for banner in projected.get("banners", []):
-		y = _note(items, "BANNER · " + str(banner), width, y)
+		y = _note(items, "BANNER · " + str(banner), 24.0, width, y)
 	return y
-
-
-func rules_layer() -> Control:
-	return board
-
-
-func settle(items: Array, vp: Vector2) -> void:
-	board.size = Vector2(vp.x, maxf(vp.y, 1.0))
-	board.settle(items)
 
 # gd-tools: no cover start
 

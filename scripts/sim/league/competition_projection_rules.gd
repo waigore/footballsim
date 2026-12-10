@@ -42,7 +42,7 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 			"draw": int(rules.get("draw_points", 1))},
 		"tiebreakers": tiebreakers(competition_id, rules),
 		"structure": structure(rules),
-		"places": CompetitionProjection.rules_summary(rules),
+		"places": rules_summary(rules),
 		"special": CompetitionProjectionDomestic.notes(competition_id, rules),
 		"continental": {},
 		"conmebol": {},
@@ -157,6 +157,29 @@ static func continental_conmebol(season: LeagueSeason, competition_id: String) -
 			* LeagueConmebol.group_size(competition_id), "matchdays": 6, "groups": 8},
 		"places": {}, "special": CompetitionProjectionConmebol.notes(season, competition_id),
 		"continental": {}, "conmebol": {}, "rounds": rounds, "banners": [], "lines": [],
+	}
+
+
+static func rules_summary(rules: Dictionary) -> Dictionary:
+	return {
+		"win_points": int(rules.get("win_points", 3)),
+		"draw_points": int(rules.get("draw_points", 1)),
+		"clubs": int(rules.get("clubs", 0)),
+		"matchdays": int(rules.get("matchdays", 0)),
+		"groups": int(rules.get("groups", 1)),
+		"wins_before_gd": bool(rules.get("wins_before_gd", false)),
+		"playoff_format": str(rules.get("playoff_format", "")),
+		"promotion_places": int(rules.get("promotion_places", 0)),
+		"promotion_playoff_places": int(rules.get("promotion_playoff_places", 0)),
+		"relegation_places": int(rules.get("relegation_places", 0)),
+		"relegation_playoff_places": int(rules.get("relegation_playoff_places", 0)),
+		"playout_places": int(rules.get("playout_places", 0)),
+		"floor_places": int(rules.get("floor_places", 0)),
+		"permanence_places": int(rules.get("permanence_places", 0)),
+		"ucl_places": int(rules.get("ucl_places", 0)),
+		"uel_places": int(rules.get("uel_places", 0)),
+		"uecl_places": int(rules.get("uecl_places", 0)),
+		"europe_playoff_places": int(rules.get("europe_playoff_places", 0)),
 	}
 
 

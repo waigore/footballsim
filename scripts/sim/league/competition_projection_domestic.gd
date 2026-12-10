@@ -36,6 +36,11 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 	var lower := LeagueTiers.below(competition_id)
 	var linked: bool = lower != "" and season != null and season.save != null \
 		and season.save.actives.has(lower)
+	var above := LeagueTiers.above(competition_id)
+	var above_table: Array = []
+	if above != "" and season != null and season.save != null \
+			and season.save.actives.has(above):
+		above_table = CompetitionProjection.table(season, above)
 	var out: Array = []
 	for index in range(size):
 		var row: Dictionary = rows[index]
@@ -81,7 +86,8 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 		elif barrage > 0 and at > size - down - barrage:
 			fill(entry, "barrage", "RELEGATION BARRAGE",
 				"%d-PLACE BARRAGE, PROJECTED AS ENTRY ONLY" % barrage)
-		var drop := cohabitation(season, competition_id, row)
+		var drop := cohabitation(row, above, above_table,
+			int(rules.get("relegation_places", 0)))
 		if drop != "":
 			fill(entry, "cohabitation", "COHABITATION DROP",
 				"SENIOR CLUB %s IS IN THE RELEGATION ZONE ABOVE" % drop)
@@ -159,19 +165,10 @@ static func entry_label(rules: Dictionary) -> String:
 	return str(PLAYOFF_ENTRY.get(format, "BRACKET"))
 
 
-static func cohabitation(season: LeagueSeason, competition_id: String, row: Dictionary) -> String:
-	if season == null or season.record == null:
-		return ""
+static func cohabitation(row: Dictionary, above: String, table: Array, down: int) -> String:
 	var senior := str(row.get("club_reserve_of", ""))
-	if senior == "":
+	if senior == "" or above == "" or down <= 0 or table.is_empty():
 		return ""
-	var above := LeagueTiers.above(competition_id)
-	if above == "" or season.save == null or not season.save.actives.has(above):
-		return ""
-	var down := int(season.save.rules_for(above).get("relegation_places", 0))
-	if down <= 0:
-		return ""
-	var table: Array = CompetitionProjection.table(season, above)
 	for index in range(maxi(0, table.size() - down), table.size()):
 		if str((table[index] as Dictionary).get("club_id", "")) == senior:
 			return LeagueUefa.club_name(senior)

@@ -112,6 +112,22 @@ func test_the_board_paints_a_zone_for_every_club_name() -> void:
 		assert_true(str((zone as Dictionary).get("club_id", "")) != "", "a zone lost its club")
 
 
+func test_the_column_band_paints_and_stays_while_the_rows_move() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var vp := Vector2(1280, 760)
+	sheet.layout(vp, _view(false))
+	var board := sheet.rules_layer()
+	var head: Rect2 = board.head_rect()
+	assert_true(head.size.x > 0.0, "the column band painted nothing")
+	print("HEAD LABELS: ", board.head_labels(), " rect ", board.head_rect())
+	assert_has(board.head_labels(), "CLUB", "the column band lost its CLUB label")
+	assert_has(board.head_labels(), "PROJECTED DESTINATION",
+		"the column band lost its destination label")
+	board.sync_sticky(140.0, 0.0)
+	assert_almost_eq(board.head_rect().position.y, head.position.y + 140.0, 0.01,
+		"the column band did not stick to the clip top")
+
+
 func test_the_cup_chip_cycles_through_its_three_states() -> void:
 	var screen := StubScreen.new()
 	var cup := "rules:cup:FAC"
