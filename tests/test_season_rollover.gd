@@ -142,27 +142,54 @@ func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 
 func test_a_loan_returns_to_the_parent_before_the_new_season() -> void:
 	var season := _finished("Loan Rollover")
-	var parent := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
-	var loanee := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get(
-		"id", ""))
+	_loan_between_league_clubs(season)
+	var clubs := _league_clubs(2)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [parent]).get(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
 		"id", ""))
-	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
-	var proposed := MarketLoans.propose(season, parent, loanee, player, {
-		"wage": wage, "wage_loanee": wage, "start_date": str(season.save.current_date()),
-		"end_date": "2027-05-31"}, str(season.save.current_date()))
-	assert_eq(str(MarketLoans.seal(str(proposed.get("loan", "")),
-		str(season.save.current_date())).get("state", "")), MarketLoanRecords.ACTIVE,
-		"the loan did not seal")
-	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
-		[player]).get("club_id", "")), loanee, "the loan did not move the player")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
-		[player]).get("club_id", "")), parent, "the loan did not return at the rollover")
+		[player]).get("club_id", "")), clubs[0], "the loan did not return at the rollover")
+
+
+func test_a_loan_cancelled_before_the_rollover_leaves_the_loanee() -> void:
+	var season := _finished("Loan Ended")
+	var loan_id := _loan_between_league_clubs(season)
+	var clubs := _league_clubs(2)
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[1]]).get(
+		"id", ""))
+	MarketLoanRecords.update(loan_id, {"status": MarketLoanRecords.RETURNED})
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+		[player]).get("club_id", "")), clubs[1], "an unwound loan still sent the player home")
+
+
+func _league_clubs(count: int) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT ?;", [count]):
+		out.append(str(row["id"]))
+	return out
+
+
+func _loan_between_league_clubs(season: LeagueSeason) -> String:
+	var clubs := _league_clubs(2)
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
+		"id", ""))
+	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var day := str(season.save.current_date())
+	var proposed := MarketLoans.propose(season, clubs[0], clubs[1], player, {
+		"wage": wage, "wage_loanee": wage, "start_date": day, "end_date": "2027-05-31"}, day)
+	var loan_id := str(proposed.get("loan", ""))
+	assert_eq(str(MarketLoans.seal(loan_id, day).get("state", "")), MarketLoanRecords.ACTIVE,
+		"the loan did not seal")
+	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+		[player]).get("club_id", "")), clubs[1], "the loan did not move the player")
+	return loan_id
 
 
 func test_an_unserved_ban_carries_into_the_next_season() -> void:
@@ -346,6 +373,12 @@ func test_an_unfinished_season_cannot_roll_over() -> void:
 	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named no reason")
 	assert_eq(season.save.season_index(), 0, "the refused rollover moved the season")
 	assert_eq(FileAccess.get_md5(season.save.path), before, "the refused rollover wrote to the save")
+
+
+func test_a_null_season_is_refused_and_rolls_nothing() -> void:
+	var result := SeasonRollover.apply(null)
+	assert_false(bool(result.get("ok", true)), "a null season rolled over")
+	assert_eq(str(result.get("reason", "")), "no_season", "the null refusal named no reason")
 
 
 func test_cups_off_leave_the_seeded_pools_alone() -> void:
