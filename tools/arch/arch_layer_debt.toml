@@ -8,9 +8,7 @@
 # Caps mirror today's measured debt; they only shrink.
 
 [sim_to_ui]
-entries = [
-  "scripts/sim/league/league_europe_ties.gd -> scripts/ui/league_interest_mark.gd",
-]
+entries = []
 
 [data_to_ui]
 entries = []
@@ -42,15 +40,6 @@ entries = [
   "scripts/data/league_floors.gd -> scripts/sim/league/league_cup.gd",
   "scripts/data/league_report.gd -> scripts/sim/market/cup_tied.gd",
   "scripts/data/league_report.gd -> scripts/sim/match_engine/match_engine.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/development/development_bootstrap.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/jobs/job_bootstrap.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/jobs/job_tick.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_constraints.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_contracts.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_finance.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_shortlist.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_tick.gd",
-  "scripts/data/league_save_boot.gd -> scripts/sim/market/youth_intake.gd",
   "scripts/data/league_standings.gd -> scripts/sim/league/league_groups.gd",
   "scripts/data/league_standings.gd -> scripts/sim/league/league_uefa.gd",
   "scripts/data/league_standings.gd -> scripts/sim/league/tie_reports.gd",

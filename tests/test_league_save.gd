@@ -11,7 +11,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var seed_save := LeagueSave.create("Pristine", LeagueRules.defaults())
+	var seed_save := SeasonBootstrap.create("Pristine", LeagueRules.defaults())
 	assert_not_null(seed_save, "the pristine save was not created: %s" % LeagueSave.last_error)
 	_snapshot(seed_save)
 	var path := seed_save.path

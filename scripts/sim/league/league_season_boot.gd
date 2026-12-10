@@ -83,7 +83,7 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
-	var save := LeagueSaveBoot.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
+	var save := SeasonBootstrap.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
 		ctx["wanted"], "building")
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
@@ -256,6 +256,7 @@ static func open(slug: String) -> LeagueSeason:
 	var save := LeagueSave.open(slug)
 	if save == null:
 		return null
+	SeasonBootstrap.resume(save)
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
