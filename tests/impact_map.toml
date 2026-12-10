@@ -326,6 +326,33 @@ domain = "cup_loops"
 match = "scripts/sim/league/league_tie_store.gd*"
 domain = "cup_loops"
 
+# Batch availability / condition loops (#1456). Proven by the availability,
+# condition and stamina suites.
+[domains.availability_loops]
+suites = [
+  "test_availability_constraints.gd",
+  "test_season_availability.gd",
+  "test_conditions_constraints.gd",
+  "test_stamina_law.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/availability_apply.gd*"
+domain = "availability_loops"
+
+[[rules]]
+match = "scripts/sim/league/availability_boundary_snapshot.gd*"
+domain = "availability_loops"
+
+[[rules]]
+match = "scripts/sim/league/season_availability.gd*"
+domain = "availability_loops"
+
+[[rules]]
+match = "scripts/sim/league/season_condition.gd*"
+domain = "availability_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
