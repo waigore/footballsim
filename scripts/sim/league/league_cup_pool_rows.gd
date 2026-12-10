@@ -285,11 +285,18 @@ static func _carabao_bye(played_index: int) -> Dictionary:
 
 static func _europe_pl() -> Array:
 	var out: Array = []
+	var by_comp: Dictionary = {}
+	for row in PLDatabase.select_in(
+			"SELECT competition_id, member_id FROM competition_member WHERE",
+			"competition_id", UEFA,
+			" AND member_kind = 'club' AND role NOT LIKE 'drop:%';"):
+		var key := str(row["competition_id"])
+		var bucket: Array = by_comp.get(key, [])
+		bucket.append(str(row["member_id"]))
+		by_comp[key] = bucket
 	for cid in UEFA:
-		for row in PLDatabase.rows(
-				"SELECT member_id FROM competition_member WHERE competition_id = ? "
-				+ "AND member_kind = 'club' AND role NOT LIKE 'drop:%';", [cid]):
-			var club_id := str(row["member_id"])
+		for member_id in (by_comp.get(str(cid), []) as Array):
+			var club_id := str(member_id)
 			if LeagueUefa.association_of(club_id) != "ENG":
 				continue
 			if LeaguePyramid.competition_of(club_id) != "PL":
