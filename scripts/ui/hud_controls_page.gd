@@ -5,8 +5,8 @@ extends RefCounted
 const W := 108.0
 const GAP := 6.0
 const H := 46.0
-const COUNT := 8
-const COUNT_TOUCH := 9
+const COUNT := 9
+const COUNT_TOUCH := 10
 
 
 static func count(vp: Vector2, touch := false) -> int:

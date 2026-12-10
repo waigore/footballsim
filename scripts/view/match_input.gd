@@ -7,6 +7,7 @@ var game = null
 
 var held_by = null
 var held_at := Vector2(-1, -1)
+var dugout_drag := Vector2(-1, -1)
 
 func _init(host) -> void:
 	game = host
@@ -31,6 +32,11 @@ func handle(event: InputEvent) -> bool:
 		return true
 	if event is InputEventMouseMotion:
 		game.mouse = event.position
+		if dugout_drag.y >= 0.0:
+			var dy: float = event.position.y - dugout_drag.y
+			if absf(dy) >= 18.0:
+				game.hud.scroll_dugout(-1 if dy > 0.0 else 1)
+				dugout_drag = event.position
 		game.view.hover(game.mouse)
 	elif event is InputEventMouseButton:
 		_pointer(event)
@@ -64,15 +70,27 @@ func _select(event: InputEvent) -> void:
 		SheetPointer.key_press(sheet, event.keycode, event.shift_pressed)
 
 func _pointer(event: InputEventMouseButton) -> void:
+	var dugout_open: bool = game.hud != null and game.hud.dugout != null \
+		and game.hud.dugout.visible()
 	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-		game.zoom_scale = clampf(game.zoom_scale * 1.08, 0.65, 2.4)
-		game._apply_camera(true)
+		if dugout_open:
+			game.hud.scroll_dugout(-1)
+		else:
+			game.zoom_scale = clampf(game.zoom_scale * 1.08, 0.65, 2.4)
+			game._apply_camera(true)
 	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		game.zoom_scale = clampf(game.zoom_scale / 1.08, 0.65, 2.4)
-		game._apply_camera(true)
+		if dugout_open:
+			game.hud.scroll_dugout(1)
+		else:
+			game.zoom_scale = clampf(game.zoom_scale / 1.08, 0.65, 2.4)
+			game._apply_camera(true)
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		game.mouse = event.position
 		if event.pressed:
+			if game.hud != null and game.hud.dugout != null and game.hud.dugout.visible() \
+					and game.hud.dugout.box.has_point(game.view.design(event.position)):
+				dugout_drag = event.position
+				return
 
 			if game.hud != null and game.hud.interest.press_at(game.view.design(event.position)):
 				held_by = game.hud.interest
@@ -89,6 +107,7 @@ func _pointer(event: InputEventMouseButton) -> void:
 
 
 func _release(screen_point: Vector2) -> void:
+	dugout_drag = Vector2(-1, -1)
 	if held_by == null:
 		return
 	var hold = held_by
@@ -148,6 +167,15 @@ func click(p: Vector2) -> void:
 		game.hud.scroll_stats(1)
 	elif b == "manager_card":
 		game.hud.manager_card.dismiss()
+		game.hud.open_dugout()
+	elif b == "dugout":
+		game.hud.toggle_dugout()
+	elif b == "dugout:close":
+		game.hud.close_dugout()
+	elif b == "dugout:up":
+		game.hud.scroll_dugout(-1)
+	elif b == "dugout:down":
+		game.hud.scroll_dugout(1)
 	elif b == "restart":
 		if not MatchBilling.league_watch(game):
 			game.new_match(game.seeded + randi_range(0, 9999))
@@ -194,6 +222,8 @@ func _key(k: int) -> void:
 		game.camera_follow = not game.camera_follow
 	elif k == KEY_U:
 		game.hud.toggle_hud()
+	elif k == KEY_D:
+		game.hud.toggle_dugout()
 	elif k == KEY_M:
 		game.menus.open_menu()
 	elif k == KEY_T:

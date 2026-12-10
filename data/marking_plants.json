@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "man_marks_at_zonal_band",
+      "expected": ["C-MARK-01"],
+      "scope": "band",
+      "overrides": {"marking": "man", "band": 26.0}
+    },
+    {
+      "name": "zonal_marks_at_man_band",
+      "expected": ["C-MARK-01"],
+      "scope": "band",
+      "overrides": {"marking": "zonal", "band": 30.0}
+    },
+    {
+      "name": "high_without_travel_bonus",
+      "expected": ["C-MARK-02"],
+      "scope": "press",
+      "overrides": {"style": {"press": 0.5, "press_trigger": "high"}, "ball_depth": 40.0, "travel": 11.5}
+    },
+    {
+      "name": "high_budget_in_own_third",
+      "expected": ["C-MARK-02"],
+      "scope": "press",
+      "overrides": {"style": {"press": 0.5, "press_trigger": "high"}, "ball_depth": 20.0, "budget": 2}
+    },
+    {
+      "name": "high_shades_short_ball",
+      "expected": ["C-MARK-02"],
+      "scope": "press",
+      "overrides": {"style": {"press": 0.5, "press_trigger": "high"}, "ball_depth": 50.0, "shading": true}
+    },
+    {
+      "name": "invalid_instruction_applied",
+      "expected": ["C-MARK-03"],
+      "scope": "contract",
+      "overrides": {"press_trigger": "trigger", "marking": "sweeper", "labels": ["opposition trigger"]}
+    },
+    {
+      "name": "dugout_emits_open_value",
+      "expected": ["C-MARK-04"],
+      "scope": "wiring",
+      "overrides": {"teams": [{"press_trigger": "trigger", "marking": "man", "changes": 1}]}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-MARK-01"],
+      "scope": "band",
+      "miss": true,
+      "overrides": {"marking": "man", "band": 30.0}
+    }
+  ]
+}

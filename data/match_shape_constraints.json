@@ -27,7 +27,8 @@
       "text": "Outside the defending penalty area every back who is not the presser or the cover targets a depth within 3 m of the held line, marking included, so the line's spread is at most 6 m.",
       "tiers": ["A", "B"],
       "scope": "shape",
-      "owner": "match-shape"
+      "owner": "match-shape",
+      "cites": ["C-MARK-01"]
     },
     {
       "id": "C-SHAPE-05",

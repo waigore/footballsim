@@ -825,7 +825,7 @@ func test_a_held_league_result_leaves_no_live_door_on_the_bar() -> void:
 	for spec in friendly:
 		if bool(spec[3]):
 			live.append(str(spec[0]))
-	assert_eq(live, ["mode", "camera", "league", "restart", "menu"],
+	assert_eq(live, ["mode", "camera", "league", "restart", "menu", "dugout"],
 		"a friendly's whistle lost a door: %s" % str(live))
 
 	var restart: Array = []
@@ -1070,7 +1070,7 @@ func test_desktop_metrics_are_the_shipped_ones() -> void:
 
 	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudStatsPage.MOMENTUM_H), "desktop stats card moved")
 
-	assert_eq(HudControlsPage.rect(vp), Rect2(347.0, 834.0, 906.0, 46.0), "desktop control bar moved")
+	assert_eq(HudControlsPage.rect(vp), Rect2(290.0, 834.0, 1020.0, 46.0), "desktop control bar moved")
 	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 774.0, 620.0, 52.0), "desktop ticker moved")
 	assert_false(HudLayout.is_compact(vp), "the desktop viewport must not switch to phone metrics")
 
