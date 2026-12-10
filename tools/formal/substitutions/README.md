@@ -10,10 +10,13 @@ and runs on CI tier 2 only.
 | C-SUB-01 | `sub01`, `C_SUB_01` |
 | C-SUB-02 | `sub02`, `C_SUB_02` |
 | C-SUB-03 | `sub03`, `C_SUB_03` |
-| C-SUB-04 | `C_SUB_04` |
+| C-SUB-04 | `C_SUB_04` (injury: spend only when a body comes on, own stoppage, keeper cover) |
 | C-SUB-05 | `sub05`, `C_SUB_05` |
 | C-SUB-06 | `sub06`, `C_SUB_06` |
 | C-SUB-07 | `sub07`, `C_SUB_07` |
+| C-SUB-08 | `sub08pick`, `C_SUB_08` (condition-adjusted order, job group, no re-entry) |
+| C-SUB-09 | `sub09cause`, `C_SUB_09` (open-play fatigue, keeper exclusion, foul victim) |
+
 
 `Team` carries the named-bench, change and window counters, the extra-time
 grant, the keeper-slot flag and the keeper-cover counters. `Bool` distinguishes
@@ -29,6 +32,12 @@ extra time from its grant; `Cover` names which body filled the gloves.
 | `broken/et_grant_too_big.als` | C-SUB-05 |
 | `broken/keeperless.als` | C-SUB-06 |
 | `broken/cover_spend.als` | C-SUB-07 |
+| `broken/injury_short_with_bench.als` | C-SUB-04 |
+| `broken/injury_shared_stoppage.als` | C-SUB-04 |
+| `broken/keeper_injury_window.als` | C-SUB-04 |
+| `broken/selection_reentry.als` | C-SUB-08 |
+| `broken/fatigue_closed_play.als` | C-SUB-09 |
+
 
 ## Run
 
