@@ -629,6 +629,14 @@
         "A"
       ],
       "scope": "permit"
+    },
+    {
+      "id": "C-DATA-01",
+      "text": "Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. None falls silently to a default.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "bootstrap"
     }
   ]
 }
