@@ -281,6 +281,42 @@ domain = "conmebol_loops"
 match = "scripts/sim/league/league_group_fixtures.gd*"
 domain = "conmebol_loops"
 
+# Batch cup / Europe-tie / tie-store loops (#1456). Proven by the cup, Europe
+# and knockout suites; kept off the pyramid/engine walls.
+[domains.cup_loops]
+suites = [
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_knockout_constraints.gd",
+  "test_league_cup_ui.gd",
+  "test_belgium_cups.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_ties.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "cup_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
