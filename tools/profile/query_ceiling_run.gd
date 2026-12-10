@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Cold-open query ceiling sweep (tier 2, #1457).
 ##
-##   godot --headless --path . --script res://tools/profile/query_ceiling_sweep.gd \
+##   godot --headless --path . --script res://tools/profile/query_ceiling_run.gd \
 ##     -- --out=.gd-tools/query_ceilings_measured.json
 ##
 ## Boots the real main scene headless, builds one fixed-seed season and drives
