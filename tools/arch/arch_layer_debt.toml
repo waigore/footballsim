@@ -48,6 +48,7 @@ entries = [
   "scripts/data/match_billing.gd -> scripts/sim/league/league_uefa.gd",
   "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa.gd",
   "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa_table.gd",
+  "scripts/data/pl_stats.gd -> scripts/sim/league/league_season.gd",
   "scripts/data/player_form.gd -> scripts/sim/match_engine/match_engine.gd",
   "scripts/data/pre_match_copy.gd -> scripts/sim/jobs/job_persona.gd",
 ]

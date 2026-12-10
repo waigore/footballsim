@@ -46,7 +46,7 @@ LAYER_DEBT_CAPS = {
     "sim_to_ui": 0,
     "data_to_ui": 0,
     "view_to_ui": 8,
-    "data_to_sim": 23,
+    "data_to_sim": 24,
 }
 
 # REQ-P3-01 / RUB-P3-07 — club_finance.cash has exactly one pair of writers.

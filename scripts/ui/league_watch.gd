@@ -84,7 +84,7 @@ func tick() -> void:
 	var done = engine
 	engine = null
 	if not match_port.result_recorded():
-		match_port.set_result_recorded(LeagueSeason.record_match(done))
+		match_port.set_result_recorded(PLSimStats.record_match(done))
 	season.record_engine(done)
 
 

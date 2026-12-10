@@ -48,7 +48,7 @@ func tick(delta: float) -> void:
 		if game.highlights.flush():
 			return
 		if not game.result_recorded:
-			game.result_recorded = LeagueSeason.record_match(game.engine)
+			game.result_recorded = PLSimStats.record_match(game.engine)
 		return
 	if game.engine.phase == "half_time" or game.engine.phase == "et_break":
 		game.skip_armed = false

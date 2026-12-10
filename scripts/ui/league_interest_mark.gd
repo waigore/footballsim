@@ -3,15 +3,18 @@ extends RefCounted
 
 
 static func set_of(ids: Array) -> Dictionary:
-	return InterestSet.set_of(ids)
-
-
-static func follows(interest: Dictionary, fx: Dictionary) -> bool:
-	return InterestSet.follows(interest, fx)
+	var out := {}
+	for id in ids:
+		out[str(id)] = true
+	return out
 
 
 static func ink(interest: Dictionary, club_id: String) -> Color:
 	return UiChrome.C_GOLD if interest.has(club_id) else UiChrome.C_TEXT
+
+
+static func follows(interest: Dictionary, fx: Dictionary) -> bool:
+	return interest.has(str(fx.get("home_club_id", ""))) or interest.has(str(fx.get("away_club_id", "")))
 
 # gd-tools: no cover start
 
