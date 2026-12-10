@@ -24,7 +24,7 @@ func _offside(p, _reason: String = "play") -> void:
 # gd-tools: no cover end
 
 
-func _injure(p) -> void:
+func _injure(p, _cause: String = "") -> void:
 	pass
 
 func _vlog(msg: String) -> void:
