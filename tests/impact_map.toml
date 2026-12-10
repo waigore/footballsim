@@ -1463,6 +1463,7 @@ suites = [
 [domains.market_constraints]
 suites = [
   "test_market_constraints.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The lineup constraint domain (#671): the XI composition oracle, its plants and
@@ -1475,6 +1476,7 @@ suites = [
   "test_match_laws.gd",
   "test_goal_highlights.gd",
   "test_match_floor.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The season-geometry constraint domain (#672): the membership, European access,
@@ -1551,6 +1553,7 @@ suites = [
   "test_season_rollover.gd",
   "test_player_form.gd",
   "test_league_player_interest.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The substitutions domain (#674): the bench/change/window counters and the
@@ -1562,6 +1565,7 @@ suites = [
   "test_engine_rules.gd",
   "test_match_engine_fuzz.gd",
   "test_match_laws.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The fixtures domain (#675): the unique key, the save-wide date exclusivity
@@ -1574,7 +1578,7 @@ suites = [
   # The cup-tie legs install here and carry the extra-time book (#690/#691).
   "test_match_report_constraints.gd",
   # The season-scoped scheduler that postpones a colliding league fixture (#985).
-  "test_fixture_scheduler.gd",
+  "test_fixture_scheduler.gd",  "test_conditions_constraints.gd",
 ]
 
 # The availability constraint domain (#670): the suspension-scope, body-wide
@@ -1584,6 +1588,7 @@ suites = [
 suites = [
   "test_availability_constraints.gd",
   "test_season_availability.gd",
+  "test_conditions_constraints.gd",
 ]
 
 # The match-report constraint domain (#690/#691/#692): the AUTO report oracle,
@@ -1602,7 +1607,7 @@ suites = [
   "test_italian_pyramid.gd",
   # Fixture queries hide TIE-stage legs from the calendar and matchday counts.
   "test_fixture_calendar.gd",
-  "test_fixtures_constraints.gd",
+  "test_fixtures_constraints.gd",  "test_conditions_constraints.gd",
 ]
 
 # Per-goal clip packs (#781): the pack, the vignette, the store and the replay
@@ -1620,7 +1625,7 @@ suites = [
 [domains.interest_constraints]
 suites = [
   "test_interest_constraints.gd",
-  "test_league_interest.gd",
+  "test_league_interest.gd",  "test_conditions_constraints.gd",
 ]
 
 # The knockout domain (#702): the watched decider's engine, its tie and fixture
@@ -5003,14 +5008,15 @@ match = "data/lineup_constraints.md"
 domain = "lineup_constraints"
 
 # Family oracle shells (#861): first so a registry-helper extract beats every
-# domain wildcard and stays on the lean constraints_seam suite set.
+# domain wildcard. Each shell edits its own predicates, so it rides its own
+# family suites plus the shared family-count suite instead of every oracle.
 [[rules]]
 match = "scripts/sim/league/availability_constraints.gd*"
-domain = "constraints_seam"
+domain = "availability_constraints"
 
 [[rules]]
 match = "scripts/sim/league/fixtures_constraints.gd*"
-domain = "constraints_seam"
+domain = "fixtures_constraints"
 
 [[rules]]
 match = "scripts/sim/league/geometry_constraints.gd*"
@@ -5018,7 +5024,7 @@ domain = "constraint_registry"
 
 [[rules]]
 match = "scripts/sim/league/interest_constraints.gd*"
-domain = "constraints_seam"
+domain = "interest_constraints"
 
 [[rules]]
 match = "scripts/sim/league/knockout_constraints.gd*"
@@ -5026,23 +5032,23 @@ domain = "knockout_constraints"
 
 [[rules]]
 match = "scripts/sim/league/lineup_constraints.gd*"
-domain = "constraints_seam"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/league/lineup_eligibility.gd*"
-domain = "constraints_seam"
+domain = "lineup_constraints"
 
 [[rules]]
 match = "scripts/sim/league/match_report_constraints.gd*"
-domain = "constraints_seam"
+domain = "match_report_constraints"
 
 [[rules]]
 match = "scripts/sim/league/rollover_constraints.gd*"
-domain = "constraints_seam"
+domain = "rollover_constraints"
 
 [[rules]]
 match = "scripts/sim/market/market_constraints.gd*"
-domain = "constraints_seam"
+domain = "market_constraints"
 
 [[rules]]
 match = "scripts/sim/match_engine/match_phase_constraints.gd*"
@@ -5112,7 +5118,7 @@ domain = "match_movement_fuzz"
 
 [[rules]]
 match = "scripts/sim/match_engine/substitutions_constraints.gd*"
-domain = "constraints_seam"
+domain = "substitutions_constraints"
 
 [[rules]]
 match = "tests/test_added_time_constraints.gd*"
@@ -5128,7 +5134,7 @@ domain = "foul_and_handball_constraints"
 
 [[rules]]
 match = "tests/test_conditions_constraints.gd*"
-domain = "constraints_seam"
+domain = "conditions_constraints"
 
 # FA Cup first-ball home + named neutrals (#843): peel hosting, venue, HUD and
 # engine home-edge edits off the league / wiki / match_engine / market_ffp
