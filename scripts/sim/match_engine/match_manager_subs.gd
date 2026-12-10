@@ -57,7 +57,7 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, re
 	var ok: bool = m.e._bring_on(t, off, false, at_half_time, meta)
 	if ok:
 		m.last_sub[t] = m.e.clock
-		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")])
+		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")], reason)
 	return ok
 
 

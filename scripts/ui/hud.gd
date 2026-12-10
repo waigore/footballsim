@@ -45,6 +45,7 @@ var stats_scroll := 0
 
 var ticker: HudCommentary = null
 var manager_card: HudManagers = null
+var dugout: HudDugout = null
 var card: HudPlayerCard = null
 
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 	f_body = load("res://fonts/Inter-Regular.ttf")
 	ticker = HudCommentary.new(C_PANEL, C_GOLD, C_TEXT, C_DIM)
 	manager_card = HudManagers.new(C_PANEL, C_GOLD, C_TEXT, C_DIM)
+	dugout = HudDugout.new(C_GOLD, C_TEXT, C_DIM)
 	card = HudPlayerCard.new(C_PANEL, C_GOLD, C_TEXT, C_DIM)
 
 
@@ -121,6 +123,8 @@ func set_hud_visible(on: bool, from_pref := false) -> void:
 
 func _set_hud_visible(on: bool, from_pref: bool) -> void:
 	hud_visible = on
+	if not on and dugout != null:
+		dugout.dismiss()
 	if from_pref:
 		slide = 1.0 if on else 0.0
 	queue_redraw()
@@ -129,6 +133,36 @@ func _set_hud_visible(on: bool, from_pref: bool) -> void:
 
 func toggle_hud() -> void:
 	set_hud_visible(not hud_visible)
+
+
+func toggle_dugout() -> void:
+	if dugout == null:
+		return
+	dugout.toggle()
+	hud_visible = true
+	queue_redraw()
+
+
+func open_dugout() -> void:
+	if dugout == null:
+		return
+	dugout.show()
+	hud_visible = true
+	queue_redraw()
+
+
+func close_dugout() -> void:
+	if dugout == null:
+		return
+	dugout.dismiss()
+	queue_redraw()
+
+
+func scroll_dugout(delta: int) -> void:
+	if dugout == null:
+		return
+	dugout.scroll_by(delta, engine, design_vp())
+	queue_redraw()
 
 
 func scroll_stats(delta: int) -> void:
@@ -186,8 +220,10 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0.0, -HudLayout.HUD_SLIDE_TOP * lift))
 		top_band.meta(p, self, engine, model, touch, mouse, f_bold, f_med)
 		roster_band.stats(p, self, engine, f_bold, f_med, stats_scroll)
-		if manager_card != null:
+		if manager_card != null and (dugout == null or not dugout.visible()):
 			manager_card.draw(self, vp, f_bold, f_med, engine)
+		if dugout != null:
+			dugout.draw(p, self, vp, f_bold, f_med, engine, touch)
 		draw_set_transform(Vector2(0.0, HudLayout.HUD_SLIDE_BOTTOM * lift))
 		controls_band.controls(p, self, game, touch, mouse, f_bold, f_med, str(engine.phase))
 		if ticker != null:
@@ -255,6 +291,11 @@ func button_at(p: Vector2) -> String:
 
 	if interest.is_open():
 		return interest.menu.hit(p, design_vp())
-	if hud_visible and manager_card != null and manager_card.button_at(p):
+	if hud_visible and dugout != null and dugout.visible():
+		var hit := chrome.button_at(p)
+		if hit.begins_with("dugout:"):
+			return hit
+	if hud_visible and manager_card != null and manager_card.button_at(p) \
+			and (dugout == null or not dugout.visible()):
 		return "manager_card"
 	return chrome.button_at(p)

@@ -180,7 +180,7 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,
 			ink if i < rows.size() - 1 else dim, f_med)
 		y += LINE_H
-	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP TO DISMISS", 9, dim, f_med)
+	_label(c, Vector2(box.position.x + PAD, box.position.y + h - 8), "TAP FOR DUGOUT", 9, dim, f_med)
 
 func _label(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
 	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

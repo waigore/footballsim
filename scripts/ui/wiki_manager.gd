@@ -11,6 +11,7 @@ const LEVER_LABELS := {
 	"mentality": "MENTALITY", "press": "PRESS", "formation": "FORMATION",
 	"width": "WIDTH", "tempo": "TEMPO", "line": "LINE",
 	"set_piece": "SET PIECES", "time_wasting": "TIME-WASTING",
+	"press_trigger": "PRESS TRIGGER", "marking": "MARKING",
 }
 
 const GAMES_PER_SEASON := 38
