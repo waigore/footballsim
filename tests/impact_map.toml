@@ -353,6 +353,44 @@ domain = "availability_loops"
 match = "scripts/sim/league/season_condition.gd*"
 domain = "availability_loops"
 
+# Batch season-misc loops (#1456): lineup, report checks and cup geometry.
+# Ageing/calendar ride the rollover suites in their own change.
+[domains.season_misc_loops]
+suites = [
+  "test_lineup_constraints.gd",
+  "test_match_report_constraints.gd",
+  "test_season_geometry_constraints.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/lineup_selection.gd*"
+domain = "season_misc_loops"
+
+[[rules]]
+match = "scripts/sim/league/match_report_event_checks.gd*"
+domain = "season_misc_loops"
+
+[[rules]]
+match = "scripts/sim/league/geometry_cup_scopes.gd*"
+domain = "season_misc_loops"
+
+# Batch ageing/calendar loops (#1456). Fires at the season boundary, so it
+# rides the core rollover suite (the role test covers retire_clubs).
+[domains.season_rollover_loops]
+suites = [
+  "test_season_rollover.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "season_rollover_loops"
+
+[[rules]]
+match = "scripts/sim/league/season_calendar.gd*"
+domain = "season_rollover_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.

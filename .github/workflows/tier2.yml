@@ -558,10 +558,32 @@ jobs:
             shots/ux_vlm/
           if-no-files-found: ignore
 
+  # Tier-2 only (#1456): the whole sim/data tree must not run SQL inside a loop.
+  # A PR gate cannot carry this yet because the refactor lands here; once green
+  # on main it stays enforced on every tier-2 run.
+  sql-loops:
+    name: sql-loops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the SQL-in-loop scan catches its samples
+        run: python tools/lint/lint_sql_loops.py --self-test
+
+      - name: Scan sim and data for SQL inside loops
+        run: python tools/lint/lint_sql_loops.py
+
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
