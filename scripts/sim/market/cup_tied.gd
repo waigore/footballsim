@@ -109,9 +109,9 @@ static func out_rows(club_id: String, competition_id: String, stage: String = ""
 	if club_id == "" or family == "":
 		return out
 	var flagged := ids(club_id, competition_id, stage)
+	var by_id := _players_by_id(flagged.keys())
 	for player_id in flagged:
-		var player := PLDatabase.row(
-			"SELECT id, name, number, pos FROM player WHERE id = ?;", [str(player_id)])
+		var player: Dictionary = by_id.get(str(player_id), {})
 		if player.is_empty():
 			continue
 		out.append({
@@ -122,6 +122,14 @@ static func out_rows(club_id: String, competition_id: String, stage: String = ""
 			"competition_id": competition_id,
 			"label": label_for(competition_id),
 		})
+	return out
+
+
+static func _players_by_id(ids_in: Array) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.select_in("SELECT id, name, number, pos FROM player WHERE", "id",
+			ids_in):
+		out[str(row.get("id", ""))] = row
 	return out
 
 
