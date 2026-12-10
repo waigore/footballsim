@@ -375,6 +375,23 @@ domain = "season_misc_loops"
 match = "scripts/sim/league/geometry_cup_scopes.gd*"
 domain = "season_misc_loops"
 
+# Batch ageing/calendar loops (#1456). These only run at the season boundary,
+# so they ride the core rollover suite (plus the player-form writer).
+[domains.season_rollover_loops]
+suites = [
+  "test_season_rollover.gd",
+  "test_player_form.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/season_ageing.gd*"
+domain = "season_rollover_loops"
+
+[[rules]]
+match = "scripts/sim/league/season_calendar.gd*"
+domain = "season_rollover_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
