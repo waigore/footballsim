@@ -1,0 +1,65 @@
+# Shrink-only layer debt for class_name + path dependency edges (#1530).
+#
+# Each `src -> dst` entry is a banned edge that still exists in the tree.
+# lint_arch.py fails when a new banned edge appears (zero expansion vs
+# origin/main) and when an entry here no longer matches a real edge (delete
+# it). Cut the bridge instead of adding a line.
+#
+# Caps mirror today's measured debt; they only shrink.
+
+[sim_to_ui]
+entries = [
+  "scripts/sim/league/league_europe_ties.gd -> scripts/ui/league_interest_mark.gd",
+]
+
+[data_to_ui]
+entries = []
+
+[view_to_ui]
+entries = [
+  "scripts/view/match_camera.gd -> scripts/ui/hud_layout.gd",
+  "scripts/view/match_input.gd -> scripts/ui/sheet_pointer.gd",
+  "scripts/view/match_input.gd -> scripts/ui/wiki_model.gd",
+  "scripts/view/match_view.gd -> scripts/ui/chrome_density.gd",
+  "scripts/view/match_view.gd -> scripts/ui/hud_layout.gd",
+  "scripts/view/match_view.gd -> scripts/ui/type_density.gd",
+  "scripts/view/profile_scenario_hud.gd -> scripts/ui/ui_theme.gd",
+  "scripts/view/profile_scenario_runs.gd -> scripts/ui/league_host.gd",
+]
+
+[data_to_sim]
+entries = [
+  "scripts/data/entity_search_index.gd -> scripts/sim/jobs/job_people.gd",
+  "scripts/data/league_clips.gd -> scripts/sim/goal/goal_clip_build.gd",
+  "scripts/data/league_clips.gd -> scripts/sim/goal/goal_highlight.gd",
+  "scripts/data/league_clips.gd -> scripts/sim/league/constraint_oracles.gd",
+  "scripts/data/league_clips.gd -> scripts/sim/league/league_highlights.gd",
+  "scripts/data/league_clips.gd -> scripts/sim/league/lineup_selection.gd",
+  "scripts/data/league_fixtures.gd -> scripts/sim/league/fixture_scheduler.gd",
+  "scripts/data/league_fixtures.gd -> scripts/sim/league/fixtures_constraints.gd",
+  "scripts/data/league_fixtures.gd -> scripts/sim/league/league_cup.gd",
+  "scripts/data/league_fixtures.gd -> scripts/sim/league/tie_reports.gd",
+  "scripts/data/league_floors.gd -> scripts/sim/league/league_cup.gd",
+  "scripts/data/league_report.gd -> scripts/sim/market/cup_tied.gd",
+  "scripts/data/league_report.gd -> scripts/sim/match_engine/match_engine.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/development/development_bootstrap.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/jobs/job_bootstrap.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/jobs/job_tick.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_constraints.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_contracts.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_finance.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_shortlist.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/market_tick.gd",
+  "scripts/data/league_save_boot.gd -> scripts/sim/market/youth_intake.gd",
+  "scripts/data/league_standings.gd -> scripts/sim/league/league_groups.gd",
+  "scripts/data/league_standings.gd -> scripts/sim/league/league_uefa.gd",
+  "scripts/data/league_standings.gd -> scripts/sim/league/tie_reports.gd",
+  "scripts/data/match_billing.gd -> scripts/sim/league/league_cup.gd",
+  "scripts/data/match_billing.gd -> scripts/sim/league/league_europe.gd",
+  "scripts/data/match_billing.gd -> scripts/sim/league/league_uefa.gd",
+  "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa.gd",
+  "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa_table.gd",
+  "scripts/data/pl_stats.gd -> scripts/sim/league/league_season.gd",
+  "scripts/data/player_form.gd -> scripts/sim/match_engine/match_engine.gd",
+  "scripts/data/pre_match_copy.gd -> scripts/sim/jobs/job_persona.gd",
+]
