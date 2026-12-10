@@ -30,6 +30,7 @@ static var BUILDERS := {
 	"europe_draw": Callable(LeagueViewClubBuilders, "europe_draw"),
 	"conmebol_hub": Callable(LeagueViewClubBuilders, "conmebol_hub"),
 	"conmebol_stage": Callable(LeagueViewClubBuilders, "conmebol_stage"),
+	"rules": Callable(LeagueViewBuilders, "rules"),
 }
 
 
@@ -69,3 +70,7 @@ static func wizard(screen: Object) -> Dictionary:
 
 static func load(screen: Object) -> Dictionary:
 	return {"saves": screen.state.saves, "touch": bool(screen.touch)}
+
+
+static func rules(screen: Object) -> Dictionary:
+	return screen.sheets.rules.view(screen)

@@ -44,7 +44,7 @@ static func settled(screen: LeagueScreen, view: Dictionary) -> bool:
 
 static func tick(screen: LeagueScreen, delta: float) -> bool:
 	var state: Dictionary = screen.state.draw_state
-	var pairs: int = screen.sheet_cup_draw._pairs
+	var pairs: int = screen.sheets.cup_draw._pairs
 	if int(state.get("shown", 0)) >= pairs:
 		return false
 	state["clock"] = float(state.get("clock", 0.0)) + delta
@@ -56,7 +56,7 @@ static func tick(screen: LeagueScreen, delta: float) -> bool:
 
 
 static func settle_all(screen: LeagueScreen) -> void:
-	screen.state.draw_state["shown"] = screen.sheet_cup_draw._pairs
+	screen.state.draw_state["shown"] = screen.sheets.cup_draw._pairs
 	screen.state.draw_state["clock"] = 0.0
 
 

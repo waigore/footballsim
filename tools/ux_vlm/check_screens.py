@@ -56,7 +56,7 @@ DEFAULT_BASE_URL = "https://api.cheaperinference.com/v1"
 DEFAULT_MODEL = "qwen3.5-flash"
 # Raised with the expanded catalogue (every player-facing surface). Shared-path
 # PRs grade the full set, so the cap must be ≥ len(screens).
-MAX_PR_IMAGES = 25
+MAX_PR_IMAGES = 26
 # Seven rubric rows with short reasons fit under 400; busy screens (match-hud)
 # still truncate there and fall through to "unparseable verdict", so the cap
 # carries the extra `density` row (DR-20261202-02) with headroom.

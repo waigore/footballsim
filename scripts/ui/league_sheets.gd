@@ -26,6 +26,7 @@ var news := LeagueNewsSheet.new()
 var jobs := LeagueJobsSheet.new()
 var job := LeagueJobSheet.new()
 var job_pick := LeagueJobPickSheet.new()
+var rules := LeagueRulesSheet.new()
 
 var _by_name: Dictionary = {}
 
@@ -56,6 +57,7 @@ func _init() -> void:
 		"jobs": jobs,
 		"job": job,
 		"job_pick": job_pick,
+		"rules": rules,
 	}
 
 

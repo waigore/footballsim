@@ -446,6 +446,17 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-rules
+  title: Competition rules and qualification
+  kind: browse
+  scripts:
+  - scripts/ui/league_rules_sheet.gd
+  - scripts/ui/league_rules_doors.gd
+  - scripts/ui/rules_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_rhythm.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261210-rules-1600.png
 - id: league-table
   title: League table
   kind: browse

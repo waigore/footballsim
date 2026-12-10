@@ -51,6 +51,8 @@ const MODE_JOBS := "jobs"
 const MODE_JOB := "job"
 const MODE_JOB_PICK := "job_pick"
 
+const MODE_RULES := "rules"
+
 
 var ui_scale := 1.0
 var touch := false

@@ -87,6 +87,9 @@ const MODES := {
 	LeagueScreen.MODE_JOB_PICK: {"sheet": "job_pick", "layout": "layout",
 		"chrome": "draw_chrome", "layer_fn": "body_board", "reading": "jobs",
 		"primary": false, "build": "job_pick"},
+	LeagueScreen.MODE_RULES: {"sheet": "rules", "layout": "layout",
+		"chrome": "draw_chrome", "layer_fn": "rules_layer", "reading": "",
+		"primary": false, "cue": true, "build": "rules"},
 }
 
 
