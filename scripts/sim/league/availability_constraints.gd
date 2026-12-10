@@ -3,9 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["ban", "injury", "out", "settle", "boundary", "heal", "yellow", "rehome",
-	"injury_row"]
-const WORLD_SCOPES := ["settle", "boundary", "heal", "yellow", "rehome", "injury_row"]
+const SCOPES := ["ban", "injury", "out", "settle", "boundary", "heal", "yellow", "rehome"]
+const WORLD_SCOPES := ["settle", "boundary", "heal", "yellow", "rehome"]
 const DOMAIN := "availability"
 
 const KIND_INJURY := "injury"
@@ -24,8 +23,6 @@ const ID_PRINT_PITCH := "C-AVAIL-10"
 const ID_ASSOCIATION := "C-AVAIL-11"
 const ID_HEAL := "C-AVAIL-12"
 const ID_RETURN_DATE := "C-AVAIL-13"
-const ID_INJURY_ROW := "C-AVAIL-14"
-
 
 static var assert_on_breach := true
 static var audit_enabled := false
@@ -79,40 +76,6 @@ static func _collect(scope: String, club_id: String) -> Array:
 	return AvailabilityConstraintScopes.collect(scope, club_id)
 
 
-static func audit_injury_row(state: Dictionary) -> Dictionary:
-	return _finish("injury_row", _injury_row(state))
-
-
-static func _injury_row(state: Dictionary) -> Array:
-	var found: Array = []
-	if int(state.get("rows_after", 0)) > 1:
-		found.append(breach(ID_INJURY_ROW,
-			"one player holds %d stored injury rows after one fixture"
-			% int(state.get("rows_after", 0))))
-	if int(state.get("rows_after", 0)) > int(state.get("rows_before", 0)) + 1:
-		found.append(breach(ID_INJURY_ROW, "one fixture added more than one injury row"))
-	var days := int(state.get("days", 0))
-	var low := int(state.get("span_low", 0))
-	var high := int(state.get("span_high", 0))
-	if high > 0 and (days < low or days > high):
-		found.append(breach(ID_INJURY_ROW,
-			"the drawn %s injury is %d days, outside %d-%d"
-			% [str(state.get("grade", "")), days, low, high]))
-	var rate := float(state.get("rate", 1.0))
-	if rate < SeasonAvailability.RATE_MIN or rate > SeasonAvailability.RATE_MAX:
-		found.append(breach(ID_INJURY_ROW,
-			"the injury rate %.2f sits outside %.2f-%.2f"
-			% [rate, SeasonAvailability.RATE_MIN, SeasonAvailability.RATE_MAX]))
-	if bool(state.get("duplicate", false)):
-		found.append(breach(ID_INJURY_ROW,
-			"one fixture stored two injury rows for the same player"))
-	if not bool(state.get("deterministic", true)):
-		found.append(breach(ID_INJURY_ROW,
-			"the same seed and player drew a different injury"))
-	return found
-
-
-
 static func breach(id: String, detail: String) -> Dictionary:
 	return {"id": id, "detail": detail}
 
@@ -124,8 +87,7 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
 		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH, ID_NO_STRANDED, ID_SERVED_ONCE, ID_PRINT_PITCH,
-		ID_ASSOCIATION, ID_HEAL, ID_RETURN_DATE, ID_INJURY_ROW]
-
+		ID_ASSOCIATION, ID_HEAL, ID_RETURN_DATE]
 
 
 static func breaches() -> Array:

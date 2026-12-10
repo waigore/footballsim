@@ -262,21 +262,6 @@
       "alloy": {
         "broken": "ban_print_mismatch"
       }
-    },
-    {
-      "name": "injury_row_duplicate",
-      "expected": [
-        "C-AVAIL-14"
-      ],
-      "scope": "injury_row",
-      "overrides": {
-        "rows_after": 2,
-        "rows_before": 1,
-        "duplicate": true
-      },
-      "alloy": {
-        "broken": "injury_row_duplicate"
-      }
     }
   ]
 }

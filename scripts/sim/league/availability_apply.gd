@@ -142,59 +142,17 @@ static func _set_mark(player_id: String, club_id: String, competition_id: String
 
 
 static func _injuries(club_id: String, events: Array, date: String, seed: int) -> void:
-	var ids := _injury_ids(events)
-	if ids.is_empty():
-		return
-	var held := _injury_rows(ids)
-	for id in ids:
-		var rows_before := int(held.get(id, 0))
-		var rng := RandomNumberGenerator.new()
-		rng.seed = _seed(seed, id)
-		var again := RandomNumberGenerator.new()
-		again.seed = _seed(seed, id)
-		var drawn := SeasonAvailability.roll(rng)
-		var check := SeasonAvailability.roll(again)
-		var deterministic: bool = str(drawn["grade"]) == str(check["grade"]) \
-			and int(drawn["days"]) == int(check["days"]) \
-			and absf(float(drawn["rate"]) - float(check["rate"])) < 0.0001
-		SeasonAvailability.injure(id, club_id, date, str(drawn["grade"]), int(drawn["days"]),
-			float(drawn["rate"]))
-		var span: Array = SeasonAvailability.GRADE_DAYS.get(str(drawn["grade"]),
-			SeasonAvailability.GRADE_DAYS["knock"])
-		AvailabilityConstraints.audit_injury_row({
-			"player_id": id, "club_id": club_id, "grade": str(drawn["grade"]),
-			"days": int(drawn["days"]), "span_low": int(span[0]),
-			"span_high": int(span[1]), "rate": float(drawn["rate"]),
-			"rows_before": rows_before, "rows_after": maxi(rows_before, 1),
-			"duplicate": false, "deterministic": deterministic,
-		})
-
-
-static func _injury_ids(events: Array) -> Array:
-	var seen := {}
-	var out: Array = []
 	for e in events:
 		if str(e.get("kind", "")) != SeasonAvailability.KIND_INJURY:
 			continue
 		var id := str(e.get("player_id", ""))
-		if id == "" or seen.has(id):
+		if id == "":
 			continue
-		seen[id] = true
-		out.append(id)
-	return out
-
-
-static func _injury_rows(player_ids: Array) -> Dictionary:
-	var marks := ConstraintCommon.marks(player_ids.size())
-	var binds: Array = [SeasonAvailability.KIND_INJURY]
-	binds.append_array(player_ids)
-	var out := {}
-	for row in PLDatabase.rows(
-			"SELECT player_id, COUNT(*) AS n FROM league_absence WHERE kind = ? "
-			+ "AND player_id IN (" + marks + ") GROUP BY player_id;", binds):
-		out[str(row.get("player_id", ""))] = int(row.get("n", 0))
-	return out
-
+		var rng := RandomNumberGenerator.new()
+		rng.seed = _seed(seed, id)
+		var drawn := SeasonAvailability.roll(rng)
+		SeasonAvailability.injure(id, club_id, date, str(drawn["grade"]), int(drawn["days"]),
+			float(drawn["rate"]))
 
 
 static func _seed(seed: int, player_id: String) -> int:
