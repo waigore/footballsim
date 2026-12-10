@@ -397,89 +397,7 @@ class keeper_stand_in_shots extends "res://tools/shots/scenario.gd":
 			str(scene.prematch.screen.view.get("kick", "")) if scene.prematch.screen != null else ""])
 		await _shot_to("keeper_stand_in_prematch", OUT, 6)
 
-class injury_change_shots extends "res://tools/shots/scenario.gd":
-
-	## Evidence capture for #919: the live dugout card and commentary carry the
-	## injury change, and an unreplaced knock states the real reason without
-	## spending a window.
-	##
-	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=injury_change_shots
-
-
-	const OUT := "res://shots"
-	const PHONE := Vector2i(913, 411)
-
-
-	func _initialize() -> void:
-		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-		root.size = Vector2i(1600, 900)
-		boot()
-		await _frames(4)
-		scene.menus.close()
-		scene.hud_layer.visible = true
-		scene.fixture.start("ENG-MUN1", "ENG-MCI1")
-		await _frames(3)
-		scene.set_process(false)
-		var eng = scene.engine
-		eng.half = 2
-		eng.phase = "restart"
-		eng.clock = 63.0 * 60.0
-		eng.stoppage_seq += 1
-		var hurt = _outfield(eng, 0)
-		eng._injure(hurt)
-		_print_events(eng, "replaced")
-		scene.hud.manager_card.tick(0.016, eng, scene)
-		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
-		scene.hud.queue_redraw()
-		await _shot_to("injury_change_desktop", OUT, 6)
-		eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
-		eng.teams[0]["window_token"] = eng.stoppage_seq
-		var hurt2 = _outfield(eng, 0)
-		eng._injure(hurt2)
-		_print_events(eng, "no_window")
-		scene.hud.manager_card.tick(0.016, eng, scene)
-		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
-		scene.hud.queue_redraw()
-		await _shot_to("injury_no_window_desktop", OUT, 6)
-		_phone_window()
-		scene.touch = true
-		scene.hud.touch = true
-		scene.hud.queue_redraw()
-		await _shot_to("injury_change_phone", OUT, 6)
-		print("EXIT done")
-		quit()
-
-
-	func _phone_window() -> void:
-		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-		root.size = PHONE * 2
-		DisplayServer.window_set_size(PHONE * 2)
-		scene.hud_scale = 2.0
-		scene.hud.ui_scale = 2.0
-		scene.hud.touch = true
-		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
-		print("PHONE size=%s design=%s hud_scale=%.2f touch=%s" % [str(root.size),
-			str(root.get_visible_rect().size / 2.0), float(scene.hud_scale), str(scene.hud.touch)])
-
-
-	func _outfield(eng, t: int):
-		for p in eng.players:
-			if p.team == t and not p.is_gk and not p.sent_off and p.id < 200:
-				return p
-		return null
-
-
-	func _print_events(eng, label: String) -> void:
-		for e in eng.events:
-			var kind := str(e.get("type", ""))
-			if kind != "injury" and kind != "substitution":
-				continue
-			print("%s %s reason=%s headcount=%d text=%s" % [label, kind.to_upper(),
-				str(e.get("reason", "")), int(e.get("headcount", 0)), str(e.get("text", ""))])
-
-
 class match_mode_shots extends "res://tools/shots/scenario.gd":
-
 
 	## Evidence capture for issue #164 (sub-issues #165/#166): the third match view.
 	##
@@ -1235,8 +1153,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
-			"league-hub", "league-table", "league-calendar", "new-league", "load-league",
-			"match-report", "league-podium", "league-system", "league-stats",
+			"league-hub", "league-table", "league-rules", "league-calendar", "new-league",
+			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
 		]:
@@ -1268,6 +1186,26 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-table", func() -> void:
 			LeagueDoors.open_table(league.screen)
 			await _catalogue_shot("league-table"))
+		await _maybe("league-rules", func() -> void:
+			LeagueDoors.open_table(league.screen)
+			await _frames(2)
+			league.screen.click("rules:open")
+			await _catalogue_shot("league-rules")
+			var state: Dictionary = league.screen.state.rules
+			league.screen.mode = LeagueScreen.MODE_RULES
+			await _frames(1)
+			var rows: Array = CompetitionProjection.project(league.screen.season, "PL").get(
+				"rows", [])
+			state["target"] = "PL"
+			state["cups"] = {"FAC": "focus"}
+			if rows.size() > 3:
+				state["club_id"] = str((rows[3] as Dictionary).get("club_id", ""))
+				state["rank"] = int((rows[3] as Dictionary).get("position", 4))
+			state["playoff"] = ""
+			league.screen.refresh()
+			await _frames(2)
+			await _shot("league_rules_what_if")
+			await _frames(1))
 		await _maybe("league-calendar", func() -> void:
 			LeagueDoors.open_calendar(league.screen)
 			await _catalogue_shot("league-calendar"))

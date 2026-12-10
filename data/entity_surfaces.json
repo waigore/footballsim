@@ -169,6 +169,11 @@
       "players": false
     },
     {
+      "path": "scripts/ui/league_rules_sheet.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
       "path": "scripts/ui/league_player_interest_sheet.gd",
       "clubs": false,
       "players": true
