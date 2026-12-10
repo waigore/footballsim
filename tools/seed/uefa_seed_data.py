@@ -135,12 +135,22 @@ ACCESS = {
         "UEL": {"PO": [("cup", "CC")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 4)]},
     },
+    # Scotland at frozen rank 14 (#1485): 1st to the UCL play-off (champions
+    # path), 2nd to UCL Q2 league path, the Scottish Cup winner to UEL Q3 main
+    # path, 3rd and 4th to UECL Q2 main path. No `playoff` slot: a league place
+    # fills every non-cup slot, so a live move reads the SPL table, never the
+    # Dutch play-off.
+    "SCO": {
+        "UCL": {"POCH": [("place", 1)], "Q2LP": [("place", 2)]},
+        "UEL": {"Q3MP": [("cup", "SCUP")]},
+        "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-                      "FRA": "FL", "POR": "LP1", "BEL": "JP"}
+                      "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -172,7 +182,6 @@ STUBS = [
     ("Viking", "VIK", "Viking", 69, "NOR"),
     ("AEK Athens", "AA", "AEK Athens", 69, "GRE"),
     ("LASK", "LAS", "LASK", 69, "AUT"),
-    ("Celtic", "CEL", "Celtic", 69, "SCO"),
     ("Union Saint-Gilloise", "USG", "Union Saint-Gilloise", 71, "BEL"),
     ("Sparta Prague", "SP2", "Sparta Prague", 71, "CZE"),
     ("Bodø/Glimt", "BG", "Bodø/Glimt", 69, "NOR"),
@@ -189,7 +198,6 @@ STUBS = [
     ("Celje", "CEL", "Celje", 65, "SVN"),
     ("Fenerbahçe", "FEN", "Fenerbahçe", 71, "TUR"),
     ("Sturm Graz", "SG", "Sturm Graz", 69, "AUT"),
-    ("Heart of Midlothian", "HOM", "Heart of Midlothian", 69, "SCO"),
     ("Górnik Zabrze", "GZ", "Górnik Zabrze", 69, "POL"),
     ("ETO Győr", "EGR", "ETO Győr", 65, "HUN"),
     ("Universitatea Craiova", "UC", "Universitatea Craiova", 65, "ROU"),
@@ -226,7 +234,6 @@ STUBS = [
     ("Lillestrøm", "LIL", "Lillestrøm", 69, "NOR"),
     ("OFI", "OFI", "OFI", 69, "GRE"),
     ("Red Bull Salzburg", "RBS", "Red Bull Salzburg", 69, "AUT"),
-    ("Rangers", "RAN", "Rangers", 69, "SCO"),
     ("Jagiellonia Białystok", "JBY", "Jagiellonia Białystok", 69, "POL"),
     ("Benfica", "BEN", "Benfica", 71, "POR"),
     ("Anderlecht", "AND", "Anderlecht", 71, "BEL"),
@@ -259,8 +266,6 @@ STUBS = [
     ("Panathinaikos", "PAN", "Panathinaikos", 69, "GRE"),
     ("Austria Wien", "AW", "Austria Wien", 69, "AUT"),
     ("Rapid Wien", "RW", "Rapid Wien", 69, "AUT"),
-    ("Motherwell", "MOT", "Motherwell", 69, "SCO"),
-    ("Hibernian", "HIB", "Hibernian", 69, "SCO"),
     ("Raków Częstochowa", "RCS", "Raków Częstochowa", 69, "POL"),
     ("GKS Katowice", "GK", "GKS Katowice", 69, "POL"),
     ("Nordsjælland", "NOR", "Nordsjælland", 67, "DEN"),
