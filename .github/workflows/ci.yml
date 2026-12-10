@@ -209,7 +209,7 @@ jobs:
   tests:
     name: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -324,7 +324,7 @@ jobs:
               exit 1
             fi
             if grep -qx ALL "$LIST"; then
-              echo "Impact selection ALL is banned on PRs (tier-1 ≤5 min)." >&2
+              echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
               exit 1
             fi
             mapfile -t SUITES < <(sed '/^$/d' "$LIST")

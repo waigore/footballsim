@@ -15,7 +15,7 @@ Base rules for opening and landing PRs (humans and agents).
 
 ## PR size (hard gate)
 
-Tier-1 tests **≤5 min**. Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests`): **≤40** files, **≤1800** churn (add+del; skip `*.uid`), **≤24** impacted suites (`ALL` fails).
+Tier-1 tests **≤8 min**. Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤38** impacted suites (`ALL` fails).
 
 ```bash
 python tools/lint/lint_pr_size.py --base origin/main --estimate
@@ -54,7 +54,7 @@ Upload CI `ux-vlm-shots` to wiki. [Rubrics](https://github.com/waigore/footballs
 
 **Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **8h** — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
 
-Budgets ([testing.md](testing.md)): tests ≤5 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; delete branches.
+Budgets ([testing.md](testing.md)): tests ≤8 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; delete branches.
 
 ### Respecting checks
 

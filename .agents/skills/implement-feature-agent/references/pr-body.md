@@ -18,7 +18,7 @@ Notes: <brief>
 
 ## Test plan
 - [ ] `python tools/ci/select_impacted_tests.py --check-complete` (if code/tests touched)
-- [ ] Impacted `gd-tools test --coverage` via `--print-command` (≤5 min; not ALL/wide)
+- [ ] Impacted `gd-tools test --coverage` via `--print-command` (≤8 min; not ALL/wide)
 - [ ] `gd-tools coverage diff --patch --base origin/main --patch-fail-under 80`
 - [ ] `python tools/lint/lint_docs_words.py` (if docs touched)
 - [ ] `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd` (if smoke/main-scene; ≤2 min)

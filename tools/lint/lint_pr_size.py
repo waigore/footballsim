@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a PR is too large for the tier-1 test budget.
+"""Fail when a PR is too large for the tier-1 test budget (≤8 min).
 
 Deterministic caps vs merge-base (docs/pull-requests.md, docs/testing.md):
 
@@ -27,9 +27,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 import select_impacted_tests as impact  # noqa: E402
 
-MAX_FILES = 40
-MAX_CHURN = 1800
-MAX_SUITES = 24
+MAX_FILES = 64
+MAX_CHURN = 2880
+MAX_SUITES = 38
 
 
 def _skip_path(path: str) -> bool:

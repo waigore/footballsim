@@ -29,7 +29,7 @@ Largest change that stays **desktop + mobile** playable; reuse existing patterns
 | [`docs/rubric.md`](../../../docs/rubric.md) | `RUB-*` |
 | [`AGENTS.md`](../../../AGENTS.md) | Conventions |
 | [`docs/pull-requests.md`](../../../docs/pull-requests.md) | PR / checks |
-| [`references/impact-map.md`](references/impact-map.md) | Domain map + ≤5 min gate |
+| [`references/impact-map.md`](references/impact-map.md) | Domain map + ≤8 min gate |
 | [`references/e2e-smoke.md`](references/e2e-smoke.md) | Smoke ≤2 min |
 
 Unclear wiki → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (files a `question` issue; product review via [`clarify-github-issue`](../clarify-github-issue/SKILL.md); implement via [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md)). Small data choices on an otherwise clear feature: wiki Design Record (`dr-YYYYMMDD-NN` + index + changelog) with the code.
@@ -48,7 +48,7 @@ Wiki: full clone `footballsim.wiki.git` (not `--depth 1`); push `master`. **DR i
 2. **Select** — Cited wiki/`REQ-*` → that concern. Else largest clear gap (≥1 pillar; prefer P2). Announce briefly; continue.
 3. **Map REQ/RUB** — Touched pillars + every applicable `RUB-*` (N/A ≠ pass). Plan tests from docs; do not invent bars.
 4. **Implement** — `feat/…` or `fix/…` from `main`. Match wiki + `AGENTS.md`. Full coherent slice, not a stub. Wiki with the change when write works; else **release-blocking** follow-up in the PR. No skill-tree edits in a code PR.
-5. **Test** — Follow [`references/impact-map.md`](references/impact-map.md): map every new `.gd` to the **narrowest required domain(s)** only; `--check-complete` + impacted run; **wide / `ALL` / over 5 min = fail** (remap/split before PR). Suite structuring: [`docs/testing.md`](../../../docs/testing.md). Extend smoke when the mini-flow can hit the path ([e2e-smoke.md](references/e2e-smoke.md)).
+5. **Test** — Follow [`references/impact-map.md`](references/impact-map.md): map every new `.gd` to the **narrowest required domain(s)** only; `--check-complete` + impacted run; **wide / `ALL` / over 8 min = fail** (remap/split before PR). Suite structuring: [`docs/testing.md`](../../../docs/testing.md). Extend smoke when the mini-flow can hit the path ([e2e-smoke.md](references/e2e-smoke.md)).
 6. **Score** — Decision record ([pr-body.md](references/pr-body.md)). Overall PASS (applicable ≥2, none 0) or fix.
 7. **PR + stop** — Run `python tools/lint/lint_pr_size.py --base origin/main --estimate` first; over cap → split/remap, do not open. Why-focused commit; `gh` PR citing `REQ-*`/`RUB-*`/wiki. Stop at PR URL.
 
