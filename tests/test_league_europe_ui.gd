@@ -668,3 +668,14 @@ func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 	assert_eq(str(fake.state.calendar_filter), "UEL", "cal: did not set the calendar filter")
 	fake.season.close()
 
+
+
+func test_every_europe_mode_builds_through_the_mode_table() -> void:
+	var fake := _screen(false, "Europe Builders")
+	for mode in [LeagueScreen.MODE_EUROPE, LeagueScreen.MODE_EUROPE_STAGE,
+			LeagueScreen.MODE_EUROPE_DRAW]:
+		fake.mode = mode
+		var view: Dictionary = LeagueView.build(fake)
+		assert_false(view.is_empty(), "%s built no view" % mode)
+		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
+	fake.season.close()

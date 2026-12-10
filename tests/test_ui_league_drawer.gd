@@ -162,6 +162,11 @@ func test_every_screen_mode_rides_one_pose_registry() -> void:
 		assert_false(pose.is_empty(), "%s has no pose" % name)
 		assert_true(screen.sheets.has_sheet(str(pose.get("sheet", ""))),
 			"%s names a sheet the registry does not own" % name)
+		var build := str(pose.get("build", ""))
+		assert_true(LeagueViewBuilders.BUILDERS.has(build),
+			"%s names no view builder" % name)
+		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
+			"%s builder is not callable" % name)
 		var owned: RefCounted = pages.sheet(pose)
 		assert_not_null(owned, "%s resolves no sheet" % name)
 		assert_true(screen.sheets.get_sheet(str(pose["sheet"])) == owned,
