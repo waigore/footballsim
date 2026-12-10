@@ -12,6 +12,7 @@ const FALLBACK := {
 	&"text": Color(0.92, 0.95, 0.96),
 	&"dim": Color(0.55, 0.64, 0.69),
 	&"soft": Color(0.66, 0.73, 0.77),
+	&"chip_accent": Color(0.35, 0.45, 0.5),
 	&"gold": Color(0.96, 0.78, 0.30),
 	&"live": Color(0.62, 0.88, 0.66),
 	&"danger": Color(0.78, 0.26, 0.22),

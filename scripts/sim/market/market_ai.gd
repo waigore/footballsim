@@ -71,9 +71,13 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 
 
 static func _accept_shed_offer(club_id: String, _day: String) -> void:
-	for player_id in MarketRepairMarks.shed_marked(club_id):
-		var at := str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
-			[str(player_id)]).get("club_id", ""))
+	var marked := MarketRepairMarks.shed_marked(club_id)
+	var ids: Array = marked.keys()
+	var at_by_id := {}
+	for row in PLDatabase.select_in("SELECT id, club_id FROM player WHERE", "id", ids):
+		at_by_id[str(row.get("id", ""))] = str(row.get("club_id", ""))
+	for player_id in ids:
+		var at := str(at_by_id.get(str(player_id), ""))
 		if at != club_id:
 			MarketRepairMarks.unmark_available(str(player_id))
 

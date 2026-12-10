@@ -6,11 +6,14 @@ static func rehome_player(player_id: String, club_id: String) -> int:
 	if player_id == "" or club_id == "" or not BanScope.available():
 		return 0
 	var moved := 0
-	for table in ["league_absence", "league_discipline"]:
-		moved += PLDatabase.rows(
-			"SELECT player_id FROM %s WHERE player_id = ?;" % table, [player_id]).size()
-		PLDatabase.execute(
-			"UPDATE %s SET club_id = ? WHERE player_id = ?;" % table, [club_id, player_id])
+	moved += PLDatabase.rows(
+		"SELECT player_id FROM league_absence WHERE player_id = ?;", [player_id]).size()
+	moved += PLDatabase.rows(
+		"SELECT player_id FROM league_discipline WHERE player_id = ?;", [player_id]).size()
+	PLDatabase.execute(
+		"UPDATE league_absence SET club_id = ? WHERE player_id = ?;", [club_id, player_id])
+	PLDatabase.execute(
+		"UPDATE league_discipline SET club_id = ? WHERE player_id = ?;", [club_id, player_id])
 	rescope_player_at(player_id, club_id, false)
 	return moved
 

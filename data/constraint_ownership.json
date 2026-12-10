@@ -221,6 +221,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DATA-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-CASH-01",
       "owner": "market",
       "cited_by": []
@@ -1514,6 +1519,21 @@
     {
       "id": "C-PINT-07",
       "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-14",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-08",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-09",
+      "owner": "substitutions",
       "cited_by": []
     }
   ]
