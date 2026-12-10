@@ -22,7 +22,7 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | Doc | Purpose |
 |-----|---------|
 | [pull-requests.md](pull-requests.md) | PR rules: `gh`, required checks, merge |
-| [testing.md](testing.md) | Test + e2e budgets (≤5 min / ≤4 min) |
+| [testing.md](testing.md) | Test + e2e budgets (≤8 min / ≤4 min) |
 | [market-sim.md](market-sim.md) | Market sandbox: one verb, one subsystem, headless |
 | [market-constraints.md](market-constraints.md) | Predicate registry + checker |
 | [jobs-constraints.md](jobs-constraints.md) | Jobs predicate registry + checker |
