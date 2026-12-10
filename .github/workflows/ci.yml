@@ -36,6 +36,12 @@ jobs:
       - name: Prove the PR size / impact suite caps
         run: python tools/lint/lint_pr_size.py --self-test
 
+      - name: Prove the dependency graph scanner
+        run: python tools/ci/dep_graph.py --self-test
+
+      - name: Report dependency fan-out (measured hubs)
+        run: python tools/ci/dep_graph.py --fan-out --threshold 16
+
       - name: Prove the impact-map domain-width gate
         run: python tools/ci/select_impacted_tests.py --self-test
 
@@ -84,9 +90,15 @@ jobs:
 
       - name: Guard query ceilings against unjustified raises
         if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/lint/lint_query_ceilings.py --base-ref "origin/${{ github.base_ref }}"
+          gh pr view "${{ github.event.pull_request.number }}" --json body \
+            --jq .body > /tmp/pr_body.md
+          python tools/lint/lint_query_ceilings.py \
+            --base-ref "origin/${{ github.base_ref }}" --body @/tmp/pr_body.md
 
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
@@ -148,6 +160,7 @@ jobs:
               - 'icon.svg'
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
             skills:
               - '.agents/skills/**'
               - '.cursor/skills/**'
@@ -254,6 +267,7 @@ jobs:
               - 'icon.svg'
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
 
       - name: Skip suite (no project or no code/test changes)
         if: >-

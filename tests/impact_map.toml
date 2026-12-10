@@ -178,6 +178,7 @@ suites = [
   "test_wiki_screen.gd",
   "test_market_ffp.gd",
   "test_impact_map.gd",
+  "test_query_ceilings.gd",
 ]
 
 [[rules]]
@@ -222,6 +223,10 @@ domain = "data_doors"
 
 [[rules]]
 match = "tests/test_market_ffp.gd*"
+domain = "data_doors"
+
+[[rules]]
+match = "tests/test_query_ceilings.gd*"
 domain = "data_doors"
 
 # Market constraint oracles (#1456): the amort/FFP/permit/prize checks batch
@@ -3182,13 +3187,9 @@ domain = "entity_doors"
 # domains.impact_map rule already selects test_impact_map only. The early
 # entity_doors pin blew tip impact to ~30 suites and cancelled the 5m wall.
 
-# #1310-#1313: the shared entity label, the overflow menu and the god confirm
-# are the market boards' own furniture, so they ride the market suites (ahead of
-# the league/ui catch-alls that would otherwise drag the whole league domain in).
-[[rules]]
-match = "scripts/ui/entity_label.gd*"
-domain = "entity_doors"
-
+# #1310-#1313: the overflow menu and the god confirm are the market boards' own
+# furniture, so they ride the market suites (ahead of the league/ui catch-alls
+# that would otherwise drag the whole league domain in).
 [[rules]]
 match = "scripts/ui/market_menu.gd*"
 domain = "market_board"
@@ -8670,6 +8671,10 @@ match = "tools/ci/select_impacted_tests.py"
 domain = "impact_map"
 
 [[rules]]
+match = "tools/ci/dep_graph.py"
+domain = "impact_map"
+
+[[rules]]
 match = "tools/lint/lint_arch.py"
 domain = "misc"
 
@@ -8735,3 +8740,20 @@ suites = [
 [[rules]]
 match = "scripts/sim/league/competition_projection*.gd*"
 domain = "competition_projection"
+
+# The rules reading (#1490, #1492): its own sheet, doors and board ride a narrow
+# domain so a copy edit stays inside the tier-1 wall.
+[domains.rules_sheet]
+suites = [
+  "test_league_rules_ui.gd",
+  "test_league_sheets.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_rules_*.gd*"
+domain = "rules_sheet"
+
+[[rules]]
+match = "scripts/ui/rules_board.gd*"
+domain = "rules_sheet"
