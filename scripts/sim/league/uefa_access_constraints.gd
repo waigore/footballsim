@@ -3,7 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["access", "composition", "pots", "ledger", "lag", "reserve", "priors"]
+const SCOPES := ["access", "composition", "pots", "ledger", "lag", "reserve", "priors",
+	"projection", "read_only"]
 const DOMAIN := "uefa-access"
 
 const ID_PLACES := "C-UEFA-01"
@@ -15,6 +16,8 @@ const ID_LAG := "C-UEFA-06"
 const ID_CLOSURE := "C-UEFA-07"
 const ID_RESERVE := "C-UEFA-08"
 const ID_PRIORS := "C-UEFA-09"
+const ID_PROJECTION := "C-UEFA-10"
+const ID_READ_ONLY := "C-UEFA-11"
 
 static var assert_on_breach := true
 
@@ -42,6 +45,10 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_reserve(ctx))
 		"priors":
 			found.append_array(_check_priors(ctx))
+		"projection":
+			found.append_array(_check_projection(ctx))
+		"read_only":
+			found.append_array(_check_read_only(ctx))
 	return _finish(scope, found)
 
 
@@ -161,9 +168,39 @@ static func _check_priors(ctx: Dictionary) -> Array:
 	return found
 
 
+static func _check_projection(ctx: Dictionary) -> Array:
+	var expected: Variant = ctx.get("rollover", {})
+	var projected: Variant = ctx.get("projected", {})
+	if not (expected is Dictionary) or not (projected is Dictionary):
+		return []
+	var keys: Array = (expected as Dictionary).keys()
+	for key in (projected as Dictionary).keys():
+		if not keys.has(key):
+			keys.append(key)
+	var found: Array = []
+	for key in keys:
+		var want := str((expected as Dictionary).get(key, ""))
+		var got := str((projected as Dictionary).get(key, ""))
+		if want == got:
+			continue
+		found.append(breach(ID_PROJECTION, "%s projects %s, the rollover writes %s"
+			% [str(key), got if got != "" else "nothing",
+				want if want != "" else "nothing"]))
+		if found.size() >= 8:
+			break
+	return found
+
+
+static func _check_read_only(ctx: Dictionary) -> Array:
+	var writes := int(ctx.get("writes", 0))
+	if writes <= 0:
+		return []
+	return [breach(ID_READ_ONLY, "the projection wrote %d rows to the save" % writes)]
+
+
 static func checked_ids() -> Array:
 	return [ID_PLACES, ID_EPS, ID_HOLDERS, ID_POTS, ID_ASSOCIATION, ID_LAG,
-		ID_CLOSURE, ID_RESERVE, ID_PRIORS]
+		ID_CLOSURE, ID_RESERVE, ID_PRIORS, ID_PROJECTION, ID_READ_ONLY]
 
 
 static func context(save: LeagueSave, played_season: int) -> Dictionary:
