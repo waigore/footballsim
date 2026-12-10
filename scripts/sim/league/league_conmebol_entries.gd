@@ -71,14 +71,14 @@ static func _recopa(season: LeagueSeason) -> Array:
 
 
 static func _write(competition_id: String, clubs: Array) -> int:
-	var first := LeagueConmebol.first_round(competition_id)
 	PLDatabase.execute(
 		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
-		+ "AND role = ?;", [competition_id, first])
-	var rows: Array = []
+		+ "AND role = ?;", [competition_id, LeagueConmebol.first_round(competition_id)])
+	var written := 0
 	for club in clubs:
-		rows.append([competition_id, "club", str(club), first])
-	var ok := PLDatabase.insert_many(
-		"competition_member", ["competition_id", "member_kind", "member_id", "role"],
-		rows, "REPLACE")
-	return clubs.size() if ok else 0
+		var ok := PLDatabase.execute(
+			"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, "
+			+ "role) VALUES (?, 'club', ?, ?);",
+			[competition_id, str(club), LeagueConmebol.first_round(competition_id)])
+		written += 1 if ok else 0
+	return written

@@ -126,10 +126,8 @@ static func reset_all() -> void:
 static func reset_all_for(comps: Array) -> void:
 	if not enabled() or comps.is_empty():
 		return
-	var binds: Array = []
 	for cid in comps:
-		binds.append([str(cid)])
-	PLDatabase.update_many(
-		"DELETE FROM player_condition WHERE player_id IN "
-		+ "(SELECT p.id FROM player p JOIN club c ON c.id = p.club_id "
-		+ "WHERE c.competition_id = ?);", binds)
+		PLDatabase.execute(
+			"DELETE FROM player_condition WHERE player_id IN "
+			+ "(SELECT p.id FROM player p JOIN club c ON c.id = p.club_id "
+			+ "WHERE c.competition_id = ?);", [str(cid)])

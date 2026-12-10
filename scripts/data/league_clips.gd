@@ -10,12 +10,23 @@ func _init(owner: LeagueSave) -> void:
 
 func add(rows: Array) -> void:
 	save.ensure_open()
-	var binds: Array = []
 	for row in rows:
 		var fixture_id := str(row.get("fixture_id", ""))
 		if fixture_id == "":
 			continue
-		binds.append(
+		PLDatabase.execute(
+			"INSERT INTO goal_highlight (fixture_id, goal_index, match_event_id, minute, "
+			+ "club_id, scorer_id, scorer_name, assist_id, assist_name, commentary, source, "
+			+ "codec, version, home_club_id, away_club_id, bytes, penalty, own_goal) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+			+ "ON CONFLICT(fixture_id, goal_index) DO UPDATE SET "
+			+ "match_event_id = excluded.match_event_id, minute = excluded.minute, "
+			+ "club_id = excluded.club_id, scorer_id = excluded.scorer_id, "
+			+ "scorer_name = excluded.scorer_name, assist_id = excluded.assist_id, "
+			+ "assist_name = excluded.assist_name, commentary = excluded.commentary, "
+			+ "source = excluded.source, codec = excluded.codec, version = excluded.version, "
+			+ "home_club_id = excluded.home_club_id, away_club_id = excluded.away_club_id, "
+			+ "bytes = excluded.bytes, penalty = excluded.penalty, own_goal = excluded.own_goal;",
 			[
 				fixture_id, int(row.get("goal_index", 0)), int(row.get("match_event_id", 0)),
 				int(row.get("minute", 0)), str(row.get("club_id", "")),
@@ -29,21 +40,6 @@ func add(rows: Array) -> void:
 				1 if bool(row.get("own_goal", false)) else 0,
 			],
 		)
-	PLDatabase.update_many(
-		"INSERT INTO goal_highlight (fixture_id, goal_index, match_event_id, minute, "
-		+ "club_id, scorer_id, scorer_name, assist_id, assist_name, commentary, source, "
-		+ "codec, version, home_club_id, away_club_id, bytes, penalty, own_goal) "
-		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-		+ "ON CONFLICT(fixture_id, goal_index) DO UPDATE SET "
-		+ "match_event_id = excluded.match_event_id, minute = excluded.minute, "
-		+ "club_id = excluded.club_id, scorer_id = excluded.scorer_id, "
-		+ "scorer_name = excluded.scorer_name, assist_id = excluded.assist_id, "
-		+ "assist_name = excluded.assist_name, commentary = excluded.commentary, "
-		+ "source = excluded.source, codec = excluded.codec, version = excluded.version, "
-		+ "home_club_id = excluded.home_club_id, away_club_id = excluded.away_club_id, "
-		+ "bytes = excluded.bytes, penalty = excluded.penalty, own_goal = excluded.own_goal;",
-		binds,
-	)
 
 
 func list(fixture_id: String) -> Array:

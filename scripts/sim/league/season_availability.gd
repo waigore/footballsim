@@ -154,20 +154,17 @@ static func day_tick(from_date: String, to_date: String) -> int:
 	if from_date != "":
 		elapsed = maxi(FixtureCalendar.days_from(to_date) - FixtureCalendar.days_from(from_date), 0)
 	var healed := 0
-	var drops: Array = []
-	var updates: Array = []
 	for row in PLDatabase.rows("SELECT * FROM league_absence WHERE kind = ?;", [KIND_INJURY]):
 		var id := str(row["player_id"])
-		var competition_id := str(row.get("competition_id", ""))
 		var left := int(row["days_left"]) - int(round(float(elapsed) * float(row.get("rate", 1.0))))
 		if left <= 0:
-			drops.append([id, competition_id])
+			PLDatabase.execute(
+				"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;",
+				[id, str(row.get("competition_id", ""))])
 			healed += 1
 			continue
-		updates.append([left, FixtureCalendar.add_days(to_date, left), id, competition_id])
-	PLDatabase.update_many(
-		"DELETE FROM league_absence WHERE player_id = ? AND competition_id = ?;", drops)
-	PLDatabase.update_many(
-		"UPDATE league_absence SET days_left = ?, due_on = ? WHERE player_id = ? "
-		+ "AND competition_id = ?;", updates)
+		PLDatabase.execute(
+			"UPDATE league_absence SET days_left = ?, due_on = ? WHERE player_id = ? "
+			+ "AND competition_id = ?;",
+			[left, FixtureCalendar.add_days(to_date, left), id, str(row.get("competition_id", ""))])
 	return healed

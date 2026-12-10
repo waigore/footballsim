@@ -104,8 +104,8 @@ static func _expire(row: Dictionary, season_index: int) -> void:
 		+ "kind, from_date, to_date) VALUES (?, ?, ?, ?, 'spell', ?, ?);",
 		[player_id, season_index, club_id, competition_id, str(row["start_date"]),
 			str(row["end_date"])])
-	PLDatabase.execute("DELETE FROM league_absence WHERE player_id = ?;", [player_id])
-	PLDatabase.execute("DELETE FROM league_discipline WHERE player_id = ?;", [player_id])
+	for table in ["league_absence", "league_discipline"]:
+		PLDatabase.execute("DELETE FROM %s WHERE player_id = ?;" % table, [player_id])
 
 
 static func _forget_missing() -> int:

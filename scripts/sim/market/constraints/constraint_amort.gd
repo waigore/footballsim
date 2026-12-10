@@ -109,27 +109,20 @@ static func _measure(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var window := int(ctx.get("window", MarketFFPMeasure.window_years()))
 	var held: Dictionary = ctx.get("amort_sum", {})
-	var last := MarketFFPMeasure.season_index()
-	var first := maxi(last - window + 1, 0)
-	var sums := _amort_sums(first, last)
 	for club_id in _clubs(ctx):
-		var sum := absi(int(sums.get(str(club_id), 0)))
+		var last := MarketFFPMeasure.season_index()
+		var first := maxi(last - window + 1, 0)
+		var row := PLDatabase.row(
+			"SELECT COALESCE(SUM(amount), 0) AS n FROM club_ledger WHERE club_id = ? "
+			+ "AND kind = ? AND season_index >= ? AND season_index <= ?;",
+			[club_id, MarketFinance.KIND_AMORTISATION, first, last])
+		var sum := absi(int(row.get("n", 0)))
 		if held.has(club_id):
 			sum = int(held[club_id])
 		var measure := int(MarketFFPMeasure.measure(club_id).get("amortisation", 0))
 		if sum != measure:
 			out.append(ConstraintCommon.breach("C-AMORT-02",
 				"the measure reads %d, the ledger holds %d at %s" % [measure, sum, club_id]))
-	return out
-
-
-static func _amort_sums(first: int, last: int) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows(
-			"SELECT club_id, COALESCE(SUM(amount), 0) AS n FROM club_ledger WHERE kind = ? "
-			+ "AND season_index >= ? AND season_index <= ? GROUP BY club_id;",
-			[MarketFinance.KIND_AMORTISATION, first, last]):
-		out[str(row.get("club_id", ""))] = int(row.get("n", 0))
 	return out
 
 
@@ -140,13 +133,7 @@ static func _disposal(_ctx: Dictionary) -> Array:
 	sql += "(SELECT COALESCE(SUM(l.amount), 0) FROM club_ledger l WHERE l.deal_id = s.deal_id "
 	sql += "AND l.kind = ?) AS posted FROM amort_schedule s JOIN deal d ON d.id = s.deal_id "
 	sql += "GROUP BY s.deal_id LIMIT 400;"
-	var found := PLDatabase.rows(sql, [MarketFinance.KIND_AMORTISATION])
-	var wanted := {}
-	for row in found:
-		if int(row.get("live", 0)) > 0:
-			wanted[str(row.get("player_id", ""))] = true
-	var clubs := _player_clubs(wanted.keys())
-	for row in found:
+	for row in PLDatabase.rows(sql, [MarketFinance.KIND_AMORTISATION]):
 		var deal_id := str(row.get("deal_id", ""))
 		var fee := int(row.get("fee", 0))
 		var live := int(row.get("live", 0))
@@ -156,16 +143,11 @@ static func _disposal(_ctx: Dictionary) -> Array:
 				deal_id))
 		if live <= 0:
 			continue
-		if str(clubs.get(str(row.get("player_id", "")), "")) != str(row.get("to_club_id", "")):
+		var player := PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",
+			[str(row.get("player_id", ""))])
+		if str(player.get("club_id", "")) != str(row.get("to_club_id", "")):
 			out.append(ConstraintCommon.breach("C-AMORT-03",
 				"%d of book value rides a player who has left" % live, deal_id))
-	return out
-
-
-static func _player_clubs(ids_in: Array) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.select_in("SELECT id, club_id FROM player WHERE", "id", ids_in):
-		out[str(row.get("id", ""))] = str(row.get("club_id", ""))
 	return out
 
 

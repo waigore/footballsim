@@ -88,27 +88,12 @@ static func tonight_for(save: LeagueSave, ids: Array) -> Array:
 	if save == null:
 		return []
 	var out: Array = []
-	var wanted: Array = []
 	for cid in ids:
-		if not wanted.has(str(cid)):
-			wanted.append(str(cid))
-	if wanted.is_empty():
-		return out
-	var marks := ",".join(PackedStringArray(wanted.map(func(x): return "?")))
-	var binds: Array = wanted.duplicate()
-	binds.append(save.current_date())
-	var by_comp: Dictionary = {}
-	for fx in PLDatabase.rows(
-			"SELECT f.*, h.name AS home_name, h.abbr AS home_abbr, a.name AS away_name, "
-			+ "a.abbr AS away_abbr FROM league_fixture f JOIN club h ON h.id = f.home_club_id "
-			+ "JOIN club a ON a.id = f.away_club_id WHERE f.competition_id IN (" + marks
-			+ ") AND f.kickoff = ? ORDER BY f.kickoff_time, f.id;", binds):
-		var key := str((fx as Dictionary).get("competition_id", ""))
-		var bucket: Array = by_comp.get(key, [])
-		bucket.append(fx)
-		by_comp[key] = bucket
-	for cid in ids:
-		for fx in (by_comp.get(str(cid), []) as Array):
+		for fx in PLDatabase.rows(
+				"SELECT f.*, h.name AS home_name, h.abbr AS home_abbr, a.name AS away_name, "
+				+ "a.abbr AS away_abbr FROM league_fixture f JOIN club h ON h.id = f.home_club_id "
+				+ "JOIN club a ON a.id = f.away_club_id WHERE f.competition_id = ? AND f.kickoff = ? "
+				+ "ORDER BY f.kickoff_time, f.id;", [str(cid), save.current_date()]):
 			out.append(fx)
 	return out
 

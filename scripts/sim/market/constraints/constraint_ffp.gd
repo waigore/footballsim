@@ -163,9 +163,7 @@ static func _same_measure(ctx: Dictionary) -> Array:
 
 static func _projection(ctx: Dictionary) -> Array:
 	var out: Array = []
-	var deals := ConstraintCommon.deals(ctx, " AND kind IN ('permanent', 'loan_converted')")
-	var ledger := _ledger_by_deal(deals)
-	for deal in deals:
+	for deal in ConstraintCommon.deals(ctx, " AND kind IN ('permanent', 'loan_converted')"):
 		var deal_id := str(deal.get("id", ""))
 		var fee := int(deal.get("fee", 0))
 		var years := maxi(int(deal.get("years", 1)), 1)
@@ -180,26 +178,8 @@ static func _projection(ctx: Dictionary) -> Array:
 		if projected != documented:
 			out.append(ConstraintCommon.breach("C-FFP-02",
 				"the projection reads %d, the deal costs %d" % [projected, documented], deal_id))
-		out.append_array(_posted(deal, ledger.get(deal_id, [])))
-	return out
-
-
-static func _ledger_by_deal(deals: Array) -> Dictionary:
-	var out := {}
-	var wanted := {}
-	var ids: Array = []
-	for deal in deals:
-		var deal_id := str((deal as Dictionary).get("id", ""))
-		if deal_id == "" or wanted.has(deal_id):
-			continue
-		wanted[deal_id] = true
-		ids.append(deal_id)
-	for row in PLDatabase.select_in(
-			"SELECT deal_id, kind, amount, date, club_id FROM club_ledger WHERE", "deal_id", ids):
-		var deal_id := str(row.get("deal_id", ""))
-		if not out.has(deal_id):
-			out[deal_id] = []
-		(out[deal_id] as Array).append(row)
+		out.append_array(_posted(deal, PLDatabase.rows(
+			"SELECT kind, amount, date, club_id FROM club_ledger WHERE deal_id = ?;", [deal_id])))
 	return out
 
 

@@ -180,7 +180,7 @@ static func _eps(save: LeagueSave, played_season: int) -> Array:
 static func capture_honours(save: LeagueSave, played_season: int) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {}
-	var binds: Array = []
+	var written := 0
 	for cid in LeagueUefa.IDS:
 		var competition_id := str(cid)
 		var tie := LeagueCupState.final(competition_id)
@@ -190,10 +190,9 @@ static func capture_honours(save: LeagueSave, played_season: int) -> Dictionary:
 		var home := str(tie.get("home_club_id", ""))
 		var runner := str(tie.get("away_club_id", "")) if winner == home \
 			else str(tie.get("home_club_id", ""))
-		binds.append([played_season, competition_id, winner, runner])
-	var written := 0
-	if PLDatabase.update_many(
-			"INSERT OR REPLACE INTO uefa_honours (season_index, competition_id, "
-			+ "winner_club_id, runner_up_club_id) VALUES (?, ?, ?, ?);", binds):
-		written = binds.size()
+		if PLDatabase.execute(
+				"INSERT OR REPLACE INTO uefa_honours (season_index, competition_id, "
+				+ "winner_club_id, runner_up_club_id) VALUES (?, ?, ?, ?);",
+				[played_season, competition_id, winner, runner]):
+			written += 1
 	return {"written": written}

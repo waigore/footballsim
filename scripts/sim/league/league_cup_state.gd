@@ -68,14 +68,6 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 
 static func bracket(competition_id: String) -> Array:
 	var out: Array = []
-	var by_round: Dictionary = {}
-	for tie in PLDatabase.rows(
-			"SELECT * FROM cup_tie WHERE competition_id = ? ORDER BY round_id, tie_index;",
-			[competition_id]):
-		var key := str(tie["round_id"])
-		var bucket: Array = by_round.get(key, [])
-		bucket.append(tie)
-		by_round[key] = bucket
 	for row in LeagueCup.rounds(competition_id):
 		var rule: Dictionary = row
 		var round_id := str(rule.get("id", ""))
@@ -83,7 +75,9 @@ static func bracket(competition_id: String) -> Array:
 		if str(rule.get("host", "draw")) == "neutral":
 			round_venue = str(rule.get("venue", ""))
 		var ties: Array = []
-		for tie in (by_round.get(round_id, []) as Array):
+		for tie in PLDatabase.rows(
+				"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? "
+				+ "ORDER BY tie_index;", [competition_id, round_id]):
 			ties.append({
 				"home": str(tie["home_club_id"]),
 				"away": str(tie["away_club_id"]),

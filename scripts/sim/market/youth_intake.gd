@@ -6,10 +6,6 @@ const NAMES_PATH := "res://data/youth_names.json"
 const ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 const ROLE_POOL := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST",
 	"RCB", "LCB", "RDM", "LDM", "CAM", "RW", "LW", "ST", "ST"]
-const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac",
-	"sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
-	"gk_spd", "squad", "ord", "espn_id", "age", "nationality", "date_of_birth", "subs",
-	"extras", "ratings_matched", "homegrown_club_id", "roster"]
 
 static var _names: Dictionary = {}
 
@@ -87,14 +83,9 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 		[club_id])
 	var ord := int(ord_row.get("n", -1))
 	var made := 0
-	var candidate_ids: Array = []
 	for n in range(count):
-		candidate_ids.append("Y%d-%s-%02d" % [season_index, club_id, n + 1])
-	var taken := _taken(candidate_ids)
-	var values: Array = []
-	for n in range(count):
-		var id := str(candidate_ids[n])
-		if taken.has(id):
+		var id := "Y%d-%s-%02d" % [season_index, club_id, n + 1]
+		if not PLDatabase.row("SELECT id FROM player WHERE id = ?;", [id]).is_empty():
 			continue
 		var salt := season_index * 101 + n
 		var age := 16 + MarketSeed.mix(seed, id, salt) % 3
@@ -109,22 +100,20 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 		ovr = int(FCRatings.card(attrs["subs"], role, 1)["ovr"])
 		var dob := _dob(date, age, seed, id, salt)
 		ord += 1
-		values.append([id, club_id, name, 0, role, role, ovr, attrs["pac"], attrs["sho"],
-			attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
-			attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
-			attrs["gk"][4], "academy", ord, "", age, nationality, dob,
-			JSON.stringify(attrs["subs"]), JSON.stringify({"potential": ovr}), 0, club_id,
-			"academy"])
-	if not values.is_empty() and PLDatabase.insert_many("player", PLAYER_COLUMNS, values):
-		made = values.size()
+		if not PLDatabase.execute(
+				"INSERT INTO player (id, club_id, name, number, role, pos, ovr, pac, sho, pas, "
+				+ "dri, def, phy, height, gk_div, gk_han, gk_kic, gk_ref, gk_spd, squad, ord, "
+				+ "espn_id, age, nationality, date_of_birth, subs, extras, ratings_matched, "
+				+ "homegrown_club_id, roster) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+				+ "?, ?, ?, ?, 'academy', ?, '', ?, ?, ?, ?, ?, 0, ?, 'academy');",
+				[id, club_id, name, role, role, ovr, attrs["pac"], attrs["sho"],
+				 attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
+				 attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
+				 attrs["gk"][4], ord, age, nationality, dob, JSON.stringify(attrs["subs"]),
+				 JSON.stringify({"potential": ovr}), club_id]):
+			continue
+		made += 1
 	return made
-
-
-static func _taken(ids_in: Array) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.select_in("SELECT id FROM player WHERE", "id", ids_in):
-		out[str(row.get("id", ""))] = true
-	return out
 
 
 static func _nationality(club: Dictionary) -> String:

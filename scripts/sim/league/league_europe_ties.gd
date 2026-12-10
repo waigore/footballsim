@@ -90,15 +90,9 @@ static func agg(home: String, away: String, home_goals: int, away_goals: int,
 
 static func legs(competition_id: String, round_id: String, tie_index: int) -> Array:
 	var out: Array = []
-	var ids: Array = []
 	for leg in range(1, 3):
-		ids.append("uefa-%s-%s-%02d-%d" % [competition_id, round_id, tie_index, leg])
-	var found: Dictionary = {}
-	for row in PLDatabase.select_in("SELECT * FROM league_fixture WHERE", "id", ids):
-		found[str(row["id"])] = row
-	for leg in range(1, 3):
-		var fixture_id := str(ids[leg - 1])
-		var row: Dictionary = found.get(fixture_id, {})
+		var fixture_id := "uefa-%s-%s-%02d-%d" % [competition_id, round_id, tie_index, leg]
+		var row := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [fixture_id])
 		if row.is_empty():
 			continue
 		out.append({"id": fixture_id, "home": str(row["home_club_id"]),

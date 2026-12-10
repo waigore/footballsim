@@ -28,12 +28,11 @@ static func install(competition_id: String, groups: Array, fixtures: Array) -> v
 			"INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, "
 			+ "home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) "
 			+ "VALUES " + ", ".join(values) + ";", bindings)
-	var group_rows: Array = []
 	for g in range(groups.size()):
 		for club in (groups[g] as Array):
-			group_rows.append([competition_id, LeagueGroups.letter(g), str(club)])
-	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
-		group_rows, "REPLACE")
+			PLDatabase.execute(
+				"INSERT OR REPLACE INTO group_member (competition_id, group_id, club_id) "
+				+ "VALUES (?, ?, ?);", [competition_id, LeagueGroups.letter(g), str(club)])
 	PLDatabase.transaction("COMMIT;")
 	LeagueInterest.note_install()
 	LeagueInterest.resync()

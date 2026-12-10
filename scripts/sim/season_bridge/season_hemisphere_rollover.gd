@@ -28,29 +28,26 @@ static func set_season(save: LeagueSave, hemisphere: String, index: int, label: 
 static func archive(season: LeagueSeason, hemisphere: String, played_index: int) -> int:
 	var comps := SeasonHemisphere.competitions(season, hemisphere)
 	var written := 0
-	var rows: Array = []
 	for row in season.record.standings.table():
 		var cid := str(row.get("competition_id", ""))
 		if not comps.has(cid):
 			continue
-		rows.append([played_index, cid, str(row.get("club_id", "")),
-			str(row.get("club_name", "")), int(row.get("position", 0)),
-			int(row.get("played", 0)), int(row.get("won", 0)), int(row.get("drawn", 0)),
-			int(row.get("lost", 0)), int(row.get("gf", 0)), int(row.get("ga", 0)),
-			int(row.get("points", 0))])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, played, won, drawn, lost, gf, ga, points) "
+			+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+			[played_index, cid, str(row.get("club_id", "")), str(row.get("club_name", "")),
+			 int(row.get("position", 0)), int(row.get("played", 0)), int(row.get("won", 0)),
+			 int(row.get("drawn", 0)), int(row.get("lost", 0)), int(row.get("gf", 0)),
+			 int(row.get("ga", 0)), int(row.get("points", 0))])
 		written += 1
-	PLDatabase.insert_many("season_archive", ["season_index", "competition_id", "club_id",
-		"club_name", "position", "played", "won", "drawn", "lost", "gf", "ga", "points"],
-		rows, "REPLACE")
 	return written
 
 
 static func clear_fixtures(hemisphere_comps: Array) -> void:
-	var binds: Array = []
 	for cid in hemisphere_comps:
-		binds.append([str(cid)])
-	PLDatabase.update_many("DELETE FROM league_fixture WHERE competition_id = ?;", binds)
-	PLDatabase.update_many("DELETE FROM league_table WHERE competition_id = ?;", binds)
+		PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = ?;", [str(cid)])
+		PLDatabase.execute("DELETE FROM league_table WHERE competition_id = ?;", [str(cid)])
 
 
 static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, index: int) -> int:

@@ -27,13 +27,12 @@ static func schedule(deal: Dictionary, date: String) -> int:
 	if deal_id == "" or club_id == "" or parts.is_empty():
 		return 0
 	var written := 0
-	var rows: Array = []
 	for offset in range(parts.size()):
-		rows.append([deal_id, club_id, player_id, first + offset, int(parts[offset]), 0, 0])
-	if not rows.is_empty() and PLDatabase.insert_many(TABLE,
-			["deal_id", "club_id", "player_id", "season_index", "amount", "posted", "voided"],
-			rows, "REPLACE"):
-		written = rows.size()
+		if PLDatabase.execute(
+				"INSERT OR REPLACE INTO amort_schedule (deal_id, club_id, player_id, "
+				+ "season_index, amount, posted, voided) VALUES (?, ?, ?, ?, ?, 0, 0);",
+				[deal_id, club_id, player_id, first + offset, int(parts[offset])]):
+			written += 1
 	post_due(club_id, first, date, deal_id)
 	return written
 

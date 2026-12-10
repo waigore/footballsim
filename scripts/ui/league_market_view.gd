@@ -84,18 +84,8 @@ static func hub(screen: Object) -> Dictionary:
 static func all_loans() -> Array:
 	if not MarketLoans.available():
 		return []
-	var records := MarketLoanRecords.all_active()
-	var players: Array = []
-	var clubs: Array = []
-	for row in records:
-		players.append(str(row.get("player_id", "")))
-		clubs.append(str(row.get("parent_club_id", "")))
-		clubs.append(str(row.get("loanee_club_id", "")))
-	PLRepository.shared().player_names_by_ids(players)
-	PLRepository.shared().club_names_by_ids(clubs)
-	PLRepository.shared().club_countries_by_ids(clubs)
 	var out: Array = []
-	for row in records:
+	for row in MarketLoanRecords.all_active():
 		var item: Dictionary = row
 		item["player_name"] = player_name(str(row.get("player_id", "")))
 		item["parent_name"] = club_name(str(row.get("parent_club_id", "")))
@@ -113,13 +103,8 @@ static func all_loans() -> Array:
 static func wars(index: int, limit: int) -> Array:
 	if not MarketWars.available():
 		return []
-	var records := MarketWarRecords.open_board(index, limit)
-	var clubs: Array = []
-	for row in records:
-		clubs.append(str(row.get("from_club_id", "")))
-	PLRepository.shared().club_countries_by_ids(clubs)
 	var out: Array = []
-	for row in records:
+	for row in MarketWarRecords.open_board(index, limit):
 		var item: Dictionary = row
 		item["lead"] = int(row.get("lead", 0))
 		item["bidders"] = int(row.get("bidders", 0))
@@ -309,13 +294,8 @@ static func _cup_tied_note(deal: Dictionary) -> String:
 
 
 static func free_agents(limit: int) -> Array:
-	var records := MarketDealRecords.free_agents(limit)
-	var clubs: Array = []
-	for row in records:
-		clubs.append(str(row.get("last_club", "")))
-	PLRepository.shared().club_names_by_ids(clubs)
 	var out: Array = []
-	for row in records:
+	for row in MarketDealRecords.free_agents(limit):
 		out.append({"id": str(row["id"]), "name": str(row.get("name", "")),
 			"pos": str(row.get("pos", "")), "ovr": int(row.get("ovr", 0)),
 			"last_club": club_name(str(row.get("last_club", "")))})
@@ -323,13 +303,8 @@ static func free_agents(limit: int) -> Array:
 
 
 static func movers(index: int, limit: int) -> Array:
-	var records := MarketDealRecords.signed_movers(index, limit)
-	var clubs: Array = []
-	for row in records:
-		clubs.append(str(row.get("to_club_id", "")))
-	PLRepository.shared().club_countries_by_ids(clubs)
 	var out: Array = []
-	for row in records:
+	for row in MarketDealRecords.signed_movers(index, limit):
 		var item: Dictionary = row
 		item["to_country"] = EntityLabel.club_country(str(row.get("to_club_id", "")))
 		out.append(item)

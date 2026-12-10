@@ -84,11 +84,7 @@ static func _own_goal_persisted() -> Array:
 	sql += "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
 	sql += "LEFT JOIN player p ON p.id = e.player_id "
 	sql += "WHERE e.kind = 'goal' AND e.own_goal = 1 LIMIT 4000;"
-	var rows := PLDatabase.rows(sql)
-	var totals := _defender_goals(rows)
-	var open_goals := _defender_open_goals(rows)
-	var assists := _assist_by_slot(rows)
-	for row in rows:
+	for row in PLDatabase.rows(sql):
 		var fixture := str(row.get("fixture_id", ""))
 		var club := str(row.get("club_id", ""))
 		var home := str(row.get("home_club_id", ""))
@@ -107,75 +103,27 @@ static func _own_goal_persisted() -> Array:
 				"a stored own goal names a player off the conceding side (%s)" % fixture))
 			continue
 		var comp := str(row.get("competition_id", ""))
-		var key := _slot_key(player, conceding, comp)
-		var goals := int(totals.get(key, 0))
-		var open := int(open_goals.get(key, 0))
-		if goals != open:
+		var goals := int(PLDatabase.row(
+			"SELECT COALESCE(SUM(goals), 0) AS goals FROM league_player_stat "
+			+ "WHERE player_id = ? AND club_id = ? AND competition_id = ?;",
+			[player, conceding, comp]).get("goals", 0))
+		var open_goals := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM match_event e "
+			+ "JOIN league_fixture f ON f.id = e.fixture_id "
+			+ "WHERE e.kind = 'goal' AND e.own_goal = 0 AND e.player_id = ? "
+			+ "AND e.club_id = ? AND f.competition_id = ?;",
+			[player, conceding, comp]).get("n", 0))
+		if goals != open_goals:
 			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
 				"a stored own goal reached the defender's goals tally (%s)" % fixture))
-		var slot := _slot_key(fixture, str(int(row.get("minute", 0))), club)
-		var helper := str(assists.get(slot, ""))
-		if helper != "" and helper == player:
+		var helper := PLDatabase.row(
+			"SELECT player_id FROM match_event WHERE fixture_id = ? AND minute = ? "
+			+ "AND club_id = ? AND kind = 'assist' LIMIT 1;",
+			[fixture, int(row.get("minute", 0)), club])
+		if not helper.is_empty() and str(helper.get("player_id", "")) == player:
 			found.append(breach(MatchReportConstraints.ID_OWN_GOAL_ROW,
 				"a stored own goal's assist is the defender (%s)" % fixture))
 	return found
-
-
-static func _slot_key(first: String, second: String, third: String) -> String:
-	return first + "\u001f" + second + "\u001f" + third
-
-
-static func _row_ids(rows: Array, column: String) -> Array:
-	var out: Array = []
-	for row in rows:
-		var value := str(row.get(column, ""))
-		if value != "" and not out.has(value):
-			out.append(value)
-	return out
-
-
-static func _defender_goals(rows: Array) -> Dictionary:
-	var out: Dictionary = {}
-	var players := _row_ids(rows, "player_id")
-	if players.is_empty():
-		return out
-	for row in PLDatabase.select_in(
-			"SELECT player_id, club_id, competition_id, COALESCE(SUM(goals), 0) AS goals "
-			+ "FROM league_player_stat WHERE", "player_id", players,
-			" GROUP BY player_id, club_id, competition_id"):
-		out[_slot_key(str(row["player_id"]), str(row["club_id"]),
-			str(row["competition_id"]))] = int(row["goals"])
-	return out
-
-
-static func _defender_open_goals(rows: Array) -> Dictionary:
-	var out: Dictionary = {}
-	var players := _row_ids(rows, "player_id")
-	if players.is_empty():
-		return out
-	for row in PLDatabase.select_in(
-			"SELECT e.player_id, e.club_id, f.competition_id, COUNT(*) AS n FROM match_event e "
-			+ "JOIN league_fixture f ON f.id = e.fixture_id WHERE", "e.player_id", players,
-			" AND e.kind = 'goal' AND e.own_goal = 0 "
-			+ "GROUP BY e.player_id, e.club_id, f.competition_id"):
-		out[_slot_key(str(row["player_id"]), str(row["club_id"]),
-			str(row["competition_id"]))] = int(row["n"])
-	return out
-
-
-static func _assist_by_slot(rows: Array) -> Dictionary:
-	var out: Dictionary = {}
-	var fixtures := _row_ids(rows, "fixture_id")
-	if fixtures.is_empty():
-		return out
-	for row in PLDatabase.select_in(
-			"SELECT fixture_id, minute, club_id, player_id FROM match_event WHERE",
-			"fixture_id", fixtures, " AND kind = 'assist'"):
-		var key := _slot_key(str(row["fixture_id"]), str(int(row["minute"])),
-			str(row["club_id"]))
-		if not out.has(key):
-			out[key] = str(row["player_id"])
-	return out
 
 
 static func _goal_count() -> Array:

@@ -15,7 +15,6 @@ static func shift(season: LeagueSeason, years: int) -> int:
 		return 0
 	var label := next_label(season.save.season_label())
 	var touched := 0
-	var label_binds: Array = []
 	for cid in season.save.actives:
 		var rules: Dictionary = season.save.rules_for(str(cid)).duplicate(true)
 		rules["season_start"] = FixtureCalendar.add_years(str(rules.get("season_start", "")), years)
@@ -23,8 +22,7 @@ static func shift(season: LeagueSeason, years: int) -> int:
 		if LeagueRules.write(str(cid), rules):
 			touched += 1
 		season.save.rules_by[str(cid)] = LeagueRules.normalize(rules)
-		label_binds.append([label, str(cid)])
-	PLDatabase.update_many("UPDATE competition SET season_label = ? WHERE id = ?;", label_binds)
+		PLDatabase.execute("UPDATE competition SET season_label = ? WHERE id = ?;", [label, str(cid)])
 	var cups: Array = LeagueCup.active_ids(season.save)
 	for cid in LeagueUefa.active_ids(season.save):
 		if not cups.has(str(cid)):

@@ -436,7 +436,6 @@ func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
 	assert_eq(str(MarketFFPSanctions.pending_for(club_id, 2).get("competition_id", "")),
 		competition_id, "the settle did not book against the club's league")
 	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [club_id])
-	PLRepository.shared().invalidate()
 	season.save.set_season(2, "2028-29")
 	MarketFFPSanctions.apply_all(season.save)
 	var row := PLDatabase.row(
@@ -446,7 +445,6 @@ func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
 		"the applied row did not follow the club into its new league")
 	assert_eq(int(row.get("applied", 0)), 1, "the moved row did not apply")
 	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;", [club_id])
-	PLRepository.shared().invalidate()
 	season.save.set_season(0, "2026-27")
 
 

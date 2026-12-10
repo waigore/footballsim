@@ -57,8 +57,12 @@ static func band(save: LeagueSave, competition_id: String, season_index: int,
 static func _ucl_title_holder(save: LeagueSave, season_index: int) -> String:
 	if save == null or not save.ensure_open():
 		return ""
-	var row := PLDatabase.row(
-		"SELECT winner_club_id FROM uefa_honours WHERE season_index <= ? AND season_index >= ? "
-		+ "AND competition_id = 'UCL' AND winner_club_id <> '' "
-		+ "ORDER BY season_index DESC LIMIT 1;", [season_index - 1, -5])
-	return str(row.get("winner_club_id", ""))
+	var at := season_index - 1
+	while at >= -5:
+		var row := PLDatabase.row(
+			"SELECT winner_club_id FROM uefa_honours WHERE season_index = ? "
+			+ "AND competition_id = 'UCL';", [at])
+		if not row.is_empty() and str(row.get("winner_club_id", "")) != "":
+			return str(row["winner_club_id"])
+		at -= 1
+	return ""

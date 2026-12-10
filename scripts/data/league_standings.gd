@@ -82,18 +82,17 @@ func recompute() -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
 	var season_index := save.season_index()
-	var insert_rows: Array = []
 	for cid in comps:
 		for club_id in _table_clubs(str(cid)):
-			insert_rows.append([str(club_id), str(cid), season_index])
-	PLDatabase.insert_many("league_table", ["club_id", "competition_id", "season_index"],
-		insert_rows)
+			PLDatabase.execute(
+				"INSERT INTO league_table (club_id, competition_id, season_index) "
+				+ "VALUES (?, ?, ?);",
+				[str(club_id), str(cid), season_index])
 	var sets: Array = []
 	for key in TABLE_FIELDS:
 		sets.append(key + " = ?")
 	var sql := ("UPDATE league_table SET " + ", ".join(sets)
 		+ " WHERE club_id = ? AND competition_id = ?;")
-	var update_binds: Array = []
 	for key in acc.keys():
 		var parts := str(key).split("|", true, 1)
 		var s: Dictionary = acc[key]
@@ -102,8 +101,7 @@ func recompute() -> void:
 			bindings.append(int(s[field]))
 		bindings.append(str(parts[0]))
 		bindings.append(str(parts[1]) if parts.size() > 1 else "")
-		update_binds.append(bindings)
-	PLDatabase.update_many(sql, update_binds)
+		PLDatabase.execute(sql, bindings)
 	PLDatabase.transaction("COMMIT;")
 	_apply_penalties(season_index)
 
@@ -111,18 +109,14 @@ func recompute() -> void:
 func _apply_penalties(season_index: int) -> void:
 	if not PLDatabase.table_exists("season_penalty"):
 		return
-	var binds: Array = []
 	for penalty in PLDatabase.rows(
 			"SELECT SUM(points) AS points, club_id, competition_id FROM season_penalty "
 			+ "WHERE season_index = ? AND applied = 1 GROUP BY club_id, competition_id;",
 			[season_index]):
-		binds.append([
-			int(penalty.get("points", 0)), str(penalty["club_id"]),
-			str(penalty["competition_id"]),
-		])
-	PLDatabase.update_many(
-		"UPDATE league_table SET points = points - ? WHERE club_id = ? AND competition_id = ?;",
-		binds)
+		PLDatabase.execute(
+			"UPDATE league_table SET points = points - ? WHERE club_id = ? AND competition_id = ?;",
+			[int(penalty.get("points", 0)), str(penalty["club_id"]),
+			 str(penalty["competition_id"])])
 
 
 func _table_clubs(competition_id: String) -> Array:

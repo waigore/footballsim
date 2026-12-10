@@ -34,35 +34,26 @@ static func carried_breaches() -> Array:
 	if from != "" and today != "":
 		elapsed = maxi(FixtureCalendar.days_from(today) - FixtureCalendar.days_from(from), 0)
 	var found: Array = []
-	var open := {}
-	for row in PLDatabase.rows(
-			"SELECT player_id, days_left FROM league_absence WHERE kind = ?;",
-			[AvailabilityConstraints.KIND_INJURY]):
-		open[str(row.get("player_id", ""))] = int(row.get("days_left", 0))
-	var rostered := {}
-	for row in PLDatabase.select_in("SELECT id, club_id FROM player WHERE", "id", prior.keys()):
-		rostered[str(row["id"])] = str(row.get("club_id", ""))
 	for player_id in prior:
 		var record: Dictionary = prior[player_id]
 		var left := int(record.get("days", 0)) \
 			- int(round(float(elapsed) * float(record.get("rate", 1.0))))
 		if left <= 0:
 			continue
-		if not rostered.has(str(player_id)):
+		if not still_rostered(str(player_id), str(record.get("club", ""))):
 			continue
-		var club := str(rostered[str(player_id)])
-		var want_club := str(record.get("club", ""))
-		if not (want_club == "" or club == want_club):
-			continue
-		if not open.has(str(player_id)):
+		var row := PLDatabase.row(
+			"SELECT days_left FROM league_absence WHERE player_id = ? AND kind = ?;",
+			[str(player_id), AvailabilityConstraints.KIND_INJURY])
+		if row.is_empty():
 			found.append(_breach(
 				"%s's open injury (%d days left) was wiped at the boundary"
 				% [str(player_id), left]))
 			continue
-		if int(open[str(player_id)]) != left:
+		if int(row.get("days_left", -1)) != left:
 			found.append(_breach(
 				"%s's carried injury holds %d days, not the %d the crossing tick leaves"
-				% [str(player_id), int(open[str(player_id)]), left]))
+				% [str(player_id), int(row.get("days_left", -1)), left]))
 	return found
 
 

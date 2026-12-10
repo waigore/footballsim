@@ -62,15 +62,15 @@ static func apply_at_table_start(competition_id: String, season: int = -1) -> in
 	var index := season
 	if index < 0:
 		index = MarketFFPMeasure.season_index()
-	var binds: Array = []
+	var applied := 0
 	for row in PLDatabase.rows(
 			"SELECT * FROM season_penalty WHERE competition_id = ? AND season_index = ? "
 			+ "AND applied = 0 AND voided = 0 ORDER BY club_id;", [competition_id, index]):
-		binds.append([str(row["club_id"]), competition_id, index])
-	PLDatabase.update_many(
-		"UPDATE season_penalty SET applied = 1 WHERE club_id = ? AND competition_id = ? "
-		+ "AND season_index = ?;", binds)
-	return binds.size()
+		PLDatabase.execute(
+			"UPDATE season_penalty SET applied = 1 WHERE club_id = ? AND competition_id = ? "
+			+ "AND season_index = ?;", [str(row["club_id"]), competition_id, index])
+		applied += 1
+	return applied
 
 
 static func apply_all(save: LeagueSave) -> int:
@@ -93,41 +93,24 @@ static func apply_all(save: LeagueSave) -> int:
 
 static func _apply_club(club_id: String, competition_id: String, index: int) -> int:
 	var applied := 0
-	var mismatched: Array = []
-	var found := PLDatabase.rows(
-		"SELECT * FROM season_penalty WHERE club_id = ? AND season_index = ? "
-		+ "AND voided = 0 ORDER BY rowid;", [club_id, index])
-	for row in found:
-		if int(row.get("applied", 0)) == 0:
-			applied += 1
+	for row in PLDatabase.rows(
+			"SELECT * FROM season_penalty WHERE club_id = ? AND season_index = ? "
+			+ "AND voided = 0 ORDER BY rowid;", [club_id, index]):
 		var row_competition := str(row.get("competition_id", ""))
 		if row_competition != competition_id:
-			mismatched.append(row_competition)
-	if found.is_empty():
-		return applied
-	if not mismatched.is_empty():
-		var last_comp := str(mismatched[mismatched.size() - 1])
-		var last_unique := mismatched.count(last_comp) == 1
-		var drop: Array = [competition_id]
-		for comp in mismatched:
-			if last_unique and str(comp) == last_comp:
-				continue
-			if not drop.has(str(comp)):
-				drop.append(str(comp))
-		var binds: Array = [club_id, index]
-		binds.append_array(drop)
-		PLDatabase.execute(
-			"DELETE FROM season_penalty WHERE club_id = ? AND season_index = ? "
-			+ "AND competition_id IN (" + ",".join(MarketPurse.marks(drop.size())) + ");",
-			binds)
-		if last_unique:
 			PLDatabase.execute(
-				"UPDATE season_penalty SET competition_id = ? WHERE club_id = ? "
-				+ "AND competition_id = ? AND season_index = ?;",
-				[competition_id, club_id, last_comp, index])
-	PLDatabase.execute(
-		"UPDATE season_penalty SET applied = 1 WHERE club_id = ? AND competition_id = ? "
-		+ "AND season_index = ?;", [club_id, competition_id, index])
+				"DELETE FROM season_penalty WHERE club_id = ? AND competition_id = ? "
+				+ "AND season_index = ?;", [club_id, competition_id, index])
+			PLDatabase.execute(
+				"UPDATE season_penalty SET competition_id = ? "
+				+ "WHERE club_id = ? AND competition_id = ? AND season_index = ?;",
+				[competition_id, club_id, row_competition, index])
+		var was := int(row.get("applied", 0)) != 0
+		PLDatabase.execute(
+			"UPDATE season_penalty SET applied = 1 WHERE club_id = ? AND competition_id = ? "
+			+ "AND season_index = ?;", [club_id, competition_id, index])
+		if not was:
+			applied += 1
 	return applied
 
 
@@ -139,12 +122,14 @@ static func settle(save: LeagueSave, date: String) -> Dictionary:
 	var points := MarketFFPMeasure.deduction_points()
 	var booked := 0
 	var voided := 0
-	var by_competition := _club_ids_by_competition(save.actives)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for competition_id in save.actives:
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
-		for club_id in (by_competition.get(str(competition_id), []) as Array):
+		for row in PLDatabase.rows(
+				"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
+				[str(competition_id)]):
+			var club_id := str(row["id"])
 			var league := PLRepository.competition_of(club_id)
 			if MarketFFPMeasure.sanctioned(club_id, played) and league != "":
 				if book(club_id, league, points, MarketFFP.BREACH, date, target):
@@ -188,12 +173,13 @@ static func tick(save: LeagueSave, date: String) -> Dictionary:
 	if MarketFFPMeasure.monitored(index):
 		return {"embargoed": 0, "announced": 0, "monitored": true}
 	var embargoed := 0
-	var by_competition := _club_ids_by_competition(save.actives)
 	for competition_id in save.actives:
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
-		for club_id in (by_competition.get(str(competition_id), []) as Array):
-			if MarketFFPMeasure.sanctioned(club_id, index):
+		for row in PLDatabase.rows(
+				"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;",
+				[str(competition_id)]):
+			if MarketFFPMeasure.sanctioned(str(row["id"]), index):
 				embargoed += 1
 	var announced := sync_state(save, index, date)
 	return {"embargoed": embargoed, "announced": announced}
@@ -203,54 +189,25 @@ static func sync_state(save: LeagueSave, season: int, date: String) -> int:
 	if save == null:
 		return 0
 	var announced := 0
-	var by_competition := _state_rows_by_competition(save.actives)
-	var binds: Array = []
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for competition_id in save.actives:
 		if not MarketEligibility.is_domestic(str(competition_id)):
 			continue
-		for row in (by_competition.get(str(competition_id), []) as Array):
+		for row in PLDatabase.rows(
+				"SELECT c.id AS id, COALESCE(f.ffp_state, '') AS ffp_state FROM club c "
+				+ "LEFT JOIN club_finance f ON f.club_id = c.id "
+				+ "WHERE c.competition_id = ? AND c.stub = 0 ORDER BY c.id;",
+				[str(competition_id)]):
 			var club_id := str(row.get("id", ""))
 			var state := derived_state(club_id, season)
 			var previous := _token(str(row.get("ffp_state", "")))
 			if previous != state:
 				announced += _announce(club_id, previous, state, date, season)
-			binds.append(["%d:%s" % [season, state], club_id])
-	PLDatabase.update_many(
-		"UPDATE club_finance SET ffp_state = ? WHERE club_id = ?;", binds)
+			PLDatabase.execute(
+				"UPDATE club_finance SET ffp_state = ? WHERE club_id = ?;",
+				["%d:%s" % [season, state], club_id])
 	PLDatabase.transaction("COMMIT;")
 	return announced
-
-
-static func _club_ids_by_competition(competitions: Array) -> Dictionary:
-	var out := {}
-	var ids: Array = []
-	for competition_id in competitions:
-		ids.append(str(competition_id))
-	for row in PLDatabase.select_in("SELECT id, competition_id FROM club WHERE",
-			"competition_id", ids, " AND stub = 0 ORDER BY id"):
-		var cid := str(row.get("competition_id", ""))
-		if not out.has(cid):
-			out[cid] = []
-		(out[cid] as Array).append(str(row.get("id", "")))
-	return out
-
-
-static func _state_rows_by_competition(competitions: Array) -> Dictionary:
-	var out := {}
-	var ids: Array = []
-	for competition_id in competitions:
-		ids.append(str(competition_id))
-	for row in PLDatabase.select_in(
-			"SELECT c.id AS id, c.competition_id AS competition_id, "
-			+ "COALESCE(f.ffp_state, '') AS ffp_state FROM club c "
-			+ "LEFT JOIN club_finance f ON f.club_id = c.id WHERE",
-			"c.competition_id", ids, " AND c.stub = 0 ORDER BY c.id"):
-		var cid := str(row.get("competition_id", ""))
-		if not out.has(cid):
-			out[cid] = []
-		(out[cid] as Array).append(row)
-	return out
 
 
 static func _announce(club_id: String, previous: String, state: String, date: String,

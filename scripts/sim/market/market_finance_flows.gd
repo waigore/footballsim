@@ -162,36 +162,22 @@ static func season_end(season: LeagueSave, played_index: int) -> int:
 static func roll(season: LeagueSave, start: String) -> int:
 	if season == null or not MarketFinance.available():
 		return 0
-	var archived := _archived_positions(season.season_index() - 1)
-	var binds: Array = []
+	var updated := 0
 	for club in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var club_id := str(club["id"])
 		var cid := str(club.get("competition_id", ""))
 		if not season.actives.has(cid):
 			continue
-		var position := int(archived.get(club_id, 0))
+		var archived := PLDatabase.row(
+			"SELECT position FROM season_archive WHERE season_index = ? AND club_id = ?;",
+			[season.season_index() - 1, club_id])
 		var clubs := int(season.rules_for(cid).get("clubs", 20))
 		var revenue := MarketWages.revenue_anchor(club)
-		binds.append([revenue, MarketWages.wage_budget(club),
-			MarketPurse.reputation(revenue, position, clubs), start,
-			season.season_index(), club_id])
-	if binds.is_empty():
-		return 0
-	if not PLDatabase.update_many(
+		updated += 1 if PLDatabase.execute(
 			"UPDATE club_finance SET revenue_base = ?, wage_budget = ?, reputation = ?, "
-			+ "updated_on = ?, season_index = ? WHERE club_id = ?;", binds):
-		return 0
-	return binds.size()
-
-
-static func _archived_positions(season_index: int) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows(
-			"SELECT club_id, position FROM season_archive WHERE season_index = ?;",
-			[season_index]):
-		var club_id := str(row.get("club_id", ""))
-		if out.has(club_id):
-			continue
-		out[club_id] = int(row.get("position", 0))
-	return out
+			+ "updated_on = ?, season_index = ? WHERE club_id = ?;",
+			[revenue, MarketWages.wage_budget(club),
+			 MarketPurse.reputation(revenue, int(archived.get("position", 0)), clubs), start,
+			 season.season_index(), club_id]) else 0
+	return updated
 

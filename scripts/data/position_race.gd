@@ -44,19 +44,13 @@ static func _clubs(competition: String) -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows("SELECT id, name FROM club WHERE competition_id = ?;", [competition]):
 		out[str(row["id"])] = str(row["name"])
-	var missing: Array = []
-	for fx in _played(competition):
+	for row in _played(competition):
 		for key in ["home_club_id", "away_club_id"]:
-			var id := str(fx[key])
-			if out.has(id) or missing.has(id):
+			var id := str(row[key])
+			if out.has(id):
 				continue
-			missing.append(id)
-	if not missing.is_empty():
-		var found := {}
-		for row in PLDatabase.select_in("SELECT id, name FROM club WHERE", "id", missing):
-			found[str(row["id"])] = str(row["name"])
-		for id in missing:
-			out[id] = str(found.get(id, id))
+			var named := PLDatabase.row("SELECT name FROM club WHERE id = ?;", [id])
+			out[id] = str(named.get("name", id))
 	return out
 
 

@@ -86,20 +86,19 @@ static func install_round(competition_id: String, round_id: String, position: in
 	var first_date := str(rule.get("date", ""))
 	var second_date := str(rule.get("second_leg", ""))
 	var legs := int(rule.get("legs", 1))
-	var rows: Array = []
 	for i in range(pairs.size()):
 		var pair: Dictionary = pairs[i]
 		var home := str(pair["home"])
 		var away := str(pair["away"])
-		rows.append([competition_id, round_id, i, home, away, "", 0, 0, -1, -1, 0,
-			season_index])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
+			+ "home_club_id, away_club_id, winner_club_id, home_goals, away_goals, "
+			+ "pens_home, pens_away, extra_time, season_index) "
+			+ "VALUES (?, ?, ?, ?, ?, '', 0, 0, -1, -1, 0, ?);",
+			[competition_id, round_id, i, home, away, season_index])
 		for leg in range(1, legs + 1):
 			_install_leg(competition_id, round_id, position, i, leg, home, away,
 				first_date, second_date, id_prefix, season_index)
-	PLDatabase.insert_many("cup_tie",
-		["competition_id", "round_id", "tie_index", "home_club_id", "away_club_id",
-		"winner_club_id", "home_goals", "away_goals", "pens_home", "pens_away",
-		"extra_time", "season_index"], rows, "REPLACE")
 	LeagueInterest.note_install()
 	LeagueInterest.resync()
 	FixtureScheduler.apply(LeagueSave.current)

@@ -59,13 +59,9 @@ func clear() -> void:
 	if save == null or not save.ensure_open():
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
-	PLDatabase.execute("DELETE FROM league_fixture;")
-	PLDatabase.execute("DELETE FROM league_table;")
-	PLDatabase.execute("DELETE FROM league_player_stat;")
-	PLDatabase.execute("DELETE FROM match_event;")
-	PLDatabase.execute("DELETE FROM league_absence;")
-	PLDatabase.execute("DELETE FROM league_discipline;")
-	PLDatabase.execute("DELETE FROM goal_highlight;")
+	for table in ["league_fixture", "league_table", "league_player_stat", "match_event",
+			"league_absence", "league_discipline", "goal_highlight"]:
+		PLDatabase.execute("DELETE FROM %s;" % table)
 	PLDatabase.transaction("COMMIT;")
 
 
@@ -213,10 +209,8 @@ func clear_suggestions() -> void:
 
 func suggest(fixture_ids: Array) -> void:
 	clear_suggestions()
-	var binds: Array = []
 	for id in fixture_ids:
-		binds.append([str(id)])
-	PLDatabase.update_many("UPDATE league_fixture SET suggested = 1 WHERE id = ?;", binds)
+		PLDatabase.execute("UPDATE league_fixture SET suggested = 1 WHERE id = ?;", [str(id)])
 
 
 func competition_ids() -> Array:

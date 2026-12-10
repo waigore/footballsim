@@ -88,23 +88,16 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
 		[club_id])
 	var association := MarketEligibility.association_of_club(club)
-	var listed := rows_of(club_id, competition_id)
-	var blanks: Array = []
-	for found in listed:
-		if str(found.get("state", "")) == UNLISTED:
-			continue
-		if str(found.get("homegrown_club_id", "")) == "":
-			var untrained := str(found.get("player_id", ""))
-			if untrained != "" and not blanks.has(untrained):
-				blanks.append(untrained)
-	var homes := _homegrown_by_id(blanks)
 	var players: Array = []
-	for found in listed:
+	for found in rows_of(club_id, competition_id):
 		if str(found.get("state", "")) == UNLISTED:
 			continue
 		var trained := str(found.get("homegrown_club_id", ""))
 		if trained == "":
-			trained = str(homes.get(str(found.get("player_id", "")), ""))
+			var player := PLDatabase.row(
+				"SELECT homegrown_club_id FROM player WHERE id = ?;",
+				[str(found.get("player_id", ""))])
+			trained = str(player.get("homegrown_club_id", ""))
 		players.append({
 			"nationality": str(found.get("nationality", "")),
 			"age": int(found.get("age", 0)),
@@ -115,14 +108,6 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 	var out := MarketEligibility.tally(players, club_id, competition_id, association)
 	out["association_code"] = association
 	out["competition_id"] = competition_id
-	return out
-
-
-static func _homegrown_by_id(ids_in: Array) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.select_in(
-			"SELECT id, homegrown_club_id FROM player WHERE", "id", ids_in):
-		out[str(row.get("id", ""))] = str(row.get("homegrown_club_id", ""))
 	return out
 
 
