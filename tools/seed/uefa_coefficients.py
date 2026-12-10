@@ -126,8 +126,33 @@ def access() -> dict[int, dict[str, dict[str, list]]]:
                 bundle[cid][rid] = [_slot(iso, cid, rid, i) for i in range(count)]
         if iso in CUP_ONLY:
             bundle = _cup_only(bundle)
+        elif rank >= 9:
+            bundle = _cup_covered(bundle)
         table[rank] = bundle
     return table
+
+
+def _cup_covered(bundle: dict[str, dict[str, list]]) -> dict[str, dict[str, list]]:
+    """Mark one Europa League slot as a cup-winner slot on a cup-bearing rank.
+
+    The access list is keyed by rank, so a moved association inherits the bundle
+    of the rank it reaches. A live national cup must never fall out of Europe
+    because its new rank was authored from an association whose bundle named no
+    cup slot; marking the first UEL slot as `cup` keeps the domestic-cup winner
+    in every rank bundle below the frozen top eight. The detail stays empty so
+    the sim fills it from the moving association's own cup.
+    """
+    uel = bundle.get("UEL", {})
+    if not uel:
+        return bundle
+    for slots in uel.values():
+        for kind, _detail in slots:
+            if kind == "cup":
+                return bundle
+    round_id = next(iter(uel))
+    if uel[round_id]:
+        uel[round_id][0] = ("cup", "")
+    return bundle
 
 
 def _cup_only(bundle: dict[str, dict[str, list]]) -> dict[str, dict[str, list]]:

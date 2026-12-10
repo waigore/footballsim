@@ -83,7 +83,7 @@ func test_every_shipped_league_describes_its_rules() -> void:
 		var points: Dictionary = described.get("points", {})
 		assert_eq(int(points.get("win", 0)), 3, "%s does not pay three" % str(competition_id))
 		seen += 1
-	assert_eq(seen, 25, "the shipped league set changed shape")
+	assert_eq(seen, 27, "the shipped league set changed shape")
 
 
 func test_the_domestic_table_names_a_destination_for_every_club() -> void:

@@ -31,6 +31,10 @@
     "first": ["Lucas", "Noah", "Arthur", "Louis", "Milan", "Jules", "Victor", "Thibault", "Wout", "Arne", "Senne", "Matteo", "Brent", "Jelle", "Robbe"],
     "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "De Clercq", "Martens", "Segers", "Cools", "Hermans"]
   },
+  "Scotland": {
+    "first": ["Callum", "Fraser", "Lewis", "Ross", "Euan", "Kieran", "Scott", "Grant", "Blair", "Craig", "Duncan", "Malcolm", "Stuart", "Rory", "Angus"],
+    "last": ["MacLeod", "Campbell", "Stewart", "Robertson", "Fraser", "Murray", "Sinclair", "Hamilton", "Douglas", "Wallace", "Buchanan", "Ferguson", "Mackenzie", "Cameron", "Grant"]
+  },
   "Brazil": {
     "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan"],
     "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo"]

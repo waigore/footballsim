@@ -394,6 +394,57 @@ BELGIAN_SUPER_CUP = {
     },
 }
 
+## The Scottish Cup of the 2026/27 house cut: the 30 lower-tier stubs and the 10
+## Championship clubs enter round one; the 12 Premiership clubs join at the round
+## of 32. Six single-leg rounds, an open draw through the quarter-finals, neutral
+## Hampden Park semi-finals and final, extra time then penalties throughout. The
+## winner takes the UEL Q3 main-path place.
+SCOTTISH_CUP = {
+    "id": "SCUP", "name": "Scottish Cup", "short_name": "SCOTTISH CUP",
+    "country": "Scotland", "prefix": "SCUP-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-11-28", "season_end": "2027-05-22",
+        "entrants": {"R1": 40, "R32": 12},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-11-28", "ties": 20, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2027-01-16", "ties": 16, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2027-02-13", "ties": 8, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-03-06", "ties": 4, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-17", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Hampden Park", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-22", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Hampden Park", "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q3MP"},
+    },
+}
+
+## The Scottish League Cup of the 2026/27 house cut: the five tier-3 stubs the
+## Scottish Cup pool already carries, the 10 Championship clubs and the seven
+## non-UEFA Premiership clubs enter round one; the five UEFA-qualified
+## Premiership clubs join at the round of 16. Five single-leg rounds, an open
+## draw through the quarter-finals, neutral Hampden Park semi-finals and final,
+## extra time then penalties throughout. No European slot; the group stage is
+## deferred.
+SCOTTISH_LEAGUE_CUP = {
+    "id": "SLC", "name": "Scottish League Cup", "short_name": "SCOTTISH LEAGUE CUP",
+    "country": "Scotland", "prefix": "SLC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-07-25", "season_end": "2026-12-13",
+        "entrants": {"R1": 22, "R16": 5},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-07-25", "ties": 11, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-08-15", "ties": 8, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-09-23", "ties": 4, "legs": 1, "extra_time": True, "host": "draw", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2026-11-07", "ties": 2, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Hampden Park", "regional": False},
+            {"id": "F", "name": "Final", "date": "2026-12-13", "ties": 1, "legs": 1, "extra_time": True, "host": "neutral", "venue": "Hampden Park", "regional": False},
+        ],
+        "europe": {},
+    },
+}
+
 ## The 74 lower-tier clubs that fill the Coupe de France's Round 8 alongside the
 ## 18 Ligue 2 sides. The seed ships no French third tier, so each is an identity
 ## and a rating band only. Tiers: 3 (National) through 6 (regional), evenly split
@@ -479,7 +530,8 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
                              TROPHEE_DES_CHAMPIONS, TACA_DE_PORTUGAL, TACA_DA_LIGA,
-                             SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP)}
+                             SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
+                             SCOTTISH_LEAGUE_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -744,6 +796,10 @@ NAME_POOLS = {
     "Belgium": {
         "first": ["A.", "J.", "M.", "L.", "D.", "S.", "T.", "R.", "K.", "N.", "P.", "W.", "G.", "H.", "B.", "V."],
         "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "De Clercq", "Dubois", "Lambert", "Dupont", "Martens", "De Wit", "Segers", "Van Damme", "Verhoeven", "De Vos", "Aerts", "Cools", "Hermans", "Michiels"],
+    },
+    "Scotland": {
+        "first": ["C.", "F.", "L.", "R.", "E.", "K.", "S.", "G.", "B.", "D.", "M.", "A.", "I.", "N.", "P.", "T."],
+        "last": ["MacLeod", "Campbell", "Stewart", "Robertson", "Fraser", "Murray", "Sinclair", "Hamilton", "Douglas", "Wallace", "Buchanan", "Ferguson", "Mackenzie", "Cameron", "Grant", "Burns", "Morrison", "Paterson", "Reid", "Ross", "Henderson", "Munro", "Currie", "Dunbar"],
     },
 }
 
