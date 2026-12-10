@@ -257,7 +257,7 @@ func table(competition_id: String = "") -> Array:
 			[competition_id])
 	var grouped := competition_id != "" and _grouped(competition_id)
 	if not grouped and competition_id != "":
-		var lock := ScottishSplit.locked(save, competition_id)
+		var lock := _split_lock(competition_id)
 		if not lock.is_empty():
 			rows = _half_locked(competition_id, rows, lock)
 	var place := 0
@@ -275,6 +275,13 @@ func table(competition_id: String = "") -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _split_lock(competition_id: String) -> Dictionary:
+	if save == null or competition_id != "SPL":
+		return {}
+	var parsed: Variant = JSON.parse_string(str(save.meta.get("spl_split_lock", "{}")))
+	return parsed if parsed is Dictionary else {}
 
 
 func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
