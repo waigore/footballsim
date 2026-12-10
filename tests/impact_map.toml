@@ -2189,7 +2189,6 @@ suites = [
 suites = [
   "test_market_ui.gd",
   "test_league_busy.gd",
-  "test_league_search.gd",
 ]
 
 
@@ -3024,13 +3023,9 @@ domain = "entity_doors"
 # domains.impact_map rule already selects test_impact_map only. The early
 # entity_doors pin blew tip impact to ~30 suites and cancelled the 5m wall.
 
-# #1310-#1313: the shared entity label, the overflow menu and the god confirm
-# are the market boards' own furniture, so they ride the market suites (ahead of
-# the league/ui catch-alls that would otherwise drag the whole league domain in).
-[[rules]]
-match = "scripts/ui/entity_label.gd*"
-domain = "entity_doors"
-
+# #1310-#1313: the overflow menu and the god confirm are the market boards' own
+# furniture, so they ride the market suites (ahead of the league/ui catch-alls
+# that would otherwise drag the whole league domain in).
 [[rules]]
 match = "scripts/ui/market_menu.gd*"
 domain = "market_board"
@@ -7541,7 +7536,6 @@ suites = [
 [domains.search]
 suites = [
   "test_entity_search.gd",
-  "test_league_search.gd",
   "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
@@ -7580,7 +7574,7 @@ match = "tests/test_entity_search.gd*"
 domain = "search"
 
 [[rules]]
-match = "tests/test_league_search.gd*"
+match = "tests/test_league_surface.gd*"
 domain = "search"
 
 # The club page's position race: positions recomputed from the days the ledger

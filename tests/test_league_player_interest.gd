@@ -257,6 +257,10 @@ func test_player_search_returns_rows_and_skips_the_excluded() -> void:
 	var first_id := str((rows[0] as Dictionary)["id"])
 	for row in LeaguePlayers.search(name.left(4), [first_id], season):
 		assert_ne(str((row as Dictionary)["id"]), first_id, "the excluded player returned")
+	assert_true(LeaguePlayers.search("zzzznobody", [], season).is_empty(),
+		"a search miss invented a row")
+	assert_eq(LeaguePlayers.search(name.left(4), [], null).size(), rows.size(),
+		"a seasonless search dropped the rows it already found")
 
 
 func test_the_player_view_slices_and_clamps_its_page() -> void:
