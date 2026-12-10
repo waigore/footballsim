@@ -482,3 +482,14 @@ func test_the_control_plant_is_never_mistaken_for_a_catch() -> void:
 	var report := JobsConstraints.scan("seated", {})
 	assert_true(bool(report.get("ok", false)),
 		"the control plant tripped %s" % JSON.stringify(_ids(report)))
+
+
+func test_a_scottish_manager_reads_the_scotland_pool() -> void:
+	var pool: Dictionary = JobMint.names().get("Scotland", {})
+	assert_false(pool.is_empty(), "the name table carries no Scotland pool")
+	var made := JobMint.name_for("SCO", "scotland-manager")
+	var matched := false
+	for surname in (pool.get("last", []) as Array):
+		if made.ends_with(str(surname)):
+			matched = true
+	assert_true(matched, "%s is not from the Scotland pool" % made)
