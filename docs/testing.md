@@ -17,6 +17,7 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 
 - First match wins: a broad rule above a narrow swallows it (#621).
 - `full = true` only for `tests/support/**`; widely opened modules get a named domain.
+- Domains cap at **≤15 suites** (oversize/duplicates fail `--check-complete`). This width, not file size, is the tier-1 lever; `lint_pr_size.py` caps PR suites at **≤38**; `SOFT_MAX_LINES` is maintainability, not CI speed.
 - [`test_impact_map.gd`](../tests/test_impact_map.gd) pins folders and rules.
 
 ## E2E smoke (tier 1)

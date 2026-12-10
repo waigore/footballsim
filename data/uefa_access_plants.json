@@ -1,79 +1,144 @@
 {
-  "version": 1,
-  "plants": [
+ "version": 1,
+ "plants": [
+  {
+   "name": "rank_bundle_drifted",
+   "expected": [
+    "C-UEFA-01"
+   ],
+   "scope": "access",
+   "sql": [
     {
-      "name": "rank_bundle_drifted",
-      "expected": ["C-UEFA-01"],
-      "scope": "access",
-      "sql": [
-        {
-          "sql": "INSERT OR REPLACE INTO uefa_access_binding (effective_season, competition_id, association, round_id, slots, source, slot_kind) VALUES (1, 'UCL', 'ENG', 'LP', 99, 'base', 'place');"
-        }
-      ],
-      "alloy": {"broken": "unmatched_rank_table"}
-    },
-    {
-      "name": "third_eps_awarded",
-      "expected": ["C-UEFA-02"],
-      "scope": "access",
-      "sql": [],
-      "alloy": {"broken": "three_eps"}
-    },
-    {
-      "name": "title_holder_vacancy_doubled",
-      "expected": ["C-UEFA-03"],
-      "scope": "composition",
-      "sql": [],
-      "alloy": {"broken": "two_holders"}
-    },
-    {
-      "name": "pot_order_inverted",
-      "expected": ["C-UEFA-04"],
-      "scope": "pots",
-      "sql": [],
-      "alloy": {"broken": "pot_order_inverted"}
-    },
-    {
-      "name": "club_seeded_twice",
-      "expected": ["C-UEFA-05"],
-      "scope": "ledger",
-      "sql": [],
-      "alloy": {"broken": "double_seeded_club"}
-    },
-    {
-      "name": "association_two_ranks",
-      "expected": ["C-UEFA-06"],
-      "scope": "lag",
-      "sql": [],
-      "alloy": {"broken": "two_ranks"}
-    },
-    {
-      "name": "club_without_association",
-      "expected": ["C-UEFA-07"],
-      "scope": "composition",
-      "sql": [],
-      "alloy": {"broken": "club_without_association"}
-    },
-    {
-      "name": "reserve_short_of_places",
-      "expected": ["C-UEFA-08"],
-      "scope": "reserve",
-      "sql": [],
-      "alloy": {"broken": "place_from_another"}
-    },
-    {
-      "name": "prior_without_rank",
-      "expected": ["C-UEFA-09"],
-      "scope": "priors",
-      "sql": [],
-      "alloy": {"broken": "rankless_prior"}
-    },
-    {
-      "name": "clean_control",
-      "expected": ["C-UEFA-01"],
-      "scope": "access",
-      "miss": true,
-      "sql": []
+     "sql": "INSERT OR REPLACE INTO uefa_access_binding (effective_season, competition_id, association, round_id, slots, source, slot_kind) VALUES (1, 'UCL', 'ENG', 'LP', 99, 'base', 'place');"
     }
-  ]
+   ],
+   "alloy": {
+    "broken": "unmatched_rank_table"
+   }
+  },
+  {
+   "name": "third_eps_awarded",
+   "expected": [
+    "C-UEFA-02"
+   ],
+   "scope": "access",
+   "sql": [],
+   "alloy": {
+    "broken": "three_eps"
+   }
+  },
+  {
+   "name": "title_holder_vacancy_doubled",
+   "expected": [
+    "C-UEFA-03"
+   ],
+   "scope": "composition",
+   "sql": [],
+   "alloy": {
+    "broken": "two_holders"
+   }
+  },
+  {
+   "name": "pot_order_inverted",
+   "expected": [
+    "C-UEFA-04"
+   ],
+   "scope": "pots",
+   "sql": [],
+   "alloy": {
+    "broken": "pot_order_inverted"
+   }
+  },
+  {
+   "name": "club_seeded_twice",
+   "expected": [
+    "C-UEFA-05"
+   ],
+   "scope": "ledger",
+   "sql": [],
+   "alloy": {
+    "broken": "double_seeded_club"
+   }
+  },
+  {
+   "name": "association_two_ranks",
+   "expected": [
+    "C-UEFA-06"
+   ],
+   "scope": "lag",
+   "sql": [],
+   "alloy": {
+    "broken": "two_ranks"
+   }
+  },
+  {
+   "name": "club_without_association",
+   "expected": [
+    "C-UEFA-07"
+   ],
+   "scope": "composition",
+   "sql": [],
+   "alloy": {
+    "broken": "club_without_association"
+   }
+  },
+  {
+   "name": "reserve_short_of_places",
+   "expected": [
+    "C-UEFA-08"
+   ],
+   "scope": "reserve",
+   "sql": [],
+   "alloy": {
+    "broken": "place_from_another"
+   }
+  },
+  {
+   "name": "prior_without_rank",
+   "expected": [
+    "C-UEFA-09"
+   ],
+   "scope": "priors",
+   "sql": [],
+   "alloy": {
+    "broken": "rankless_prior"
+   }
+  },
+  {
+   "name": "clean_control",
+   "expected": [
+    "C-UEFA-01"
+   ],
+   "scope": "access",
+   "miss": true,
+   "sql": []
+  },
+  {
+   "name": "projection_drifts_from_rollover",
+   "expected": [
+    "C-UEFA-10"
+   ],
+   "scope": "projection",
+   "sql": [],
+   "overrides": {
+    "projected": {
+     "PLACEHOLDER-CLUB": "UEL|LP|cup"
+    },
+    "rollover": {
+     "PLACEHOLDER-CLUB": "UCL|LP|place"
+    }
+   }
+  },
+  {
+   "name": "projection_writes_the_save",
+   "expected": [
+    "C-UEFA-11"
+   ],
+   "scope": "read_only",
+   "sql": [],
+   "overrides": {
+    "writes": 1
+   }
+  }
+ ]
 }

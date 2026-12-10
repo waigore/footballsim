@@ -163,7 +163,7 @@ class league_table_shots extends "res://tools/shots/scenario.gd":
 	## The table pose's numbers: what a player can see without swiping.
 	func _print_geometry(league: LeagueHost, label: String) -> void:
 		var screen: LeagueScreen = league.screen
-		var view = screen.book.table
+		var view = screen.sheets.book.table
 		var widest := 0.0
 		for item in screen.buttons:
 			if str(item["kind"]) == "table_row":
@@ -188,8 +188,8 @@ class league_table_shots extends "res://tools/shots/scenario.gd":
 
 	func _print_table(league: LeagueHost, label: String) -> void:
 		var screen: LeagueScreen = league.screen
-		print("TABLE ", label, " mode=", screen.book.table.mode, " sort=", screen.book.table.order.key,
-			" dir=", screen.book.table.order.dir)
+		print("TABLE ", label, " mode=", screen.sheets.book.table.mode, " sort=", screen.sheets.book.table.order.key,
+			" dir=", screen.sheets.book.table.order.dir)
 		var lines: Array = []
 		for item in screen.buttons:
 			if str(item["kind"]) != "table_row":
@@ -645,7 +645,7 @@ class league_compact_shots extends "res://tools/shots/scenario.gd":
 		await _width(league, 1280.0)
 		league.screen.click("tbl:sort:gf")
 		await _shot("issue102_compact_sorted_by_gf", 4)
-		print("SORTED heads=", _heads(league.screen), " sort=", league.screen.book.table.order.key)
+		print("SORTED heads=", _heads(league.screen), " sort=", league.screen.sheets.book.table.order.key)
 		print("EXIT season=", season.save.slug)
 		quit()
 
@@ -661,7 +661,7 @@ class league_compact_shots extends "res://tools/shots/scenario.gd":
 
 	func _print_geometry(league: LeagueHost, label: String) -> void:
 		var screen: LeagueScreen = league.screen
-		var view = screen.book.table
+		var view = screen.sheets.book.table
 		var widest := 0.0
 		for item in screen.buttons:
 			if str(item["kind"]) == "table_row":
@@ -814,7 +814,7 @@ class league_form_shots extends "res://tools/shots/scenario.gd":
 					names.append("%s %s" % [str((item["row"] as Dictionary).get("club_abbr", "")),
 						LeagueFormGuide.label(item.get("form", []))])
 		print("FORM %s vp=%s mode=%s rows=%d heads=%s lanes=%s hscroll=%.0f of %.0f" % [
-			name, str(vp), screen.book.table.mode, rows, str(heads), str(lanes),
+			name, str(vp), screen.sheets.book.table.mode, rows, str(heads), str(lanes),
 			screen.body.hscroll, screen.body.max_hscroll()])
 		print("FORM marks ", str(names))
 
@@ -1742,7 +1742,7 @@ class europe_hub_shots extends "res://tools/shots/scenario.gd":
 			if str(item.get("id", "")) != "":
 				ids.append(str(item["id"]))
 		print("DOORS ", ", ".join(PackedStringArray(ids)))
-		var body = screen.sheet_europe.europe_layer()
+		var body = screen.sheets.europe.europe_layer()
 		print("BODY cards=", body._cards.size(), " captions=", body._captions.size(),
 			" chips=", body._chips.size(), " notes=", body._notes.size(),
 			" rows=", body.strip._rows.size())
@@ -2214,7 +2214,7 @@ class english_pyramid_shots extends "res://tools/shots/scenario.gd":
 			return
 		league.show_season(season)
 		league.screen.mode = LeagueScreen.MODE_TABLE
-		league.screen.book.table.league_tab = "CH"
+		league.screen.sheets.book.table.league_tab = "CH"
 		league.screen.refresh()
 		await _shot("issue260_table_championship")
 		league.screen.mode = LeagueScreen.MODE_PODIUM
@@ -2282,7 +2282,7 @@ class italian_pyramid_shots extends "res://tools/shots/scenario.gd":
 		league.screen.click("tbl:league:SB")
 		await _shot("issue420_table_serie_b", 4)
 		print("TABLE tab=%s bands=%s labels=%s" % [
-			str(league.screen.book.table.league_tab),
+			str(league.screen.sheets.book.table.league_tab),
 			str(LeagueTableChrome.bands_for(season.save.rules_for("SB"))),
 			str(LeagueTableChrome.labels_for(
 				LeagueTableChrome.bands_for(season.save.rules_for("SB")), true))])
@@ -2342,7 +2342,7 @@ class spanish_pyramid_shots extends "res://tools/shots/scenario.gd":
 		await _shot("issue499_table_ll2", 4)
 		var rules := season.save.rules_for("LL2")
 		print("TABLE tab=%s bands=%s labels=%s" % [
-			str(league.screen.book.table.league_tab),
+			str(league.screen.sheets.book.table.league_tab),
 			str(LeagueTableChrome.bands_for(rules)),
 			str(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(rules), true))])
 		var filial := ""
@@ -2459,8 +2459,8 @@ class spain_lower_shots extends "res://tools/shots/scenario.gd":
 		await _frames(3)
 
 	func _select(screen, league: String, group: String) -> void:
-		screen.book.table.league_tab = league
-		screen.book.table.group_tab = group
+		screen.sheets.book.table.league_tab = league
+		screen.sheets.book.table.group_tab = group
 		screen.refresh()
 		await _frames(3)
 
@@ -2661,7 +2661,7 @@ class gutter_shots extends "res://tools/shots/scenario.gd":
 		return best
 
 	func _measure(league: LeagueHost, tag: String) -> void:
-		var strip: PlanRowStrip = league.screen.hub.strip
+		var strip: PlanRowStrip = league.screen.sheets.hub.strip
 		print("MEASURE ", tag, " vp=", league.screen.design_vp(), " lead=", strip._lead,
 			" trail=", strip._trail)
 		for i in range(strip._rows.size()):
@@ -2682,7 +2682,7 @@ class gutter_shots extends "res://tools/shots/scenario.gd":
 			break
 
 	func _measure_europe(league: LeagueHost) -> void:
-		var strip: PlanRowStrip = league.screen.sheet_europe.body.strip
+		var strip: PlanRowStrip = league.screen.sheets.europe.body.strip
 		print("EUROPE vp=", league.screen.design_vp(), " lead=", strip._lead)
 		for i in range(strip._rows.size()):
 			var row := strip._rows[i] as PlanRow
@@ -2993,7 +2993,7 @@ class stats_board_shots extends "res://tools/shots/scenario.gd":
 			if str(item.get("id", "")) != "":
 				ids.append(str(item["id"]))
 		print("DOORS ", ", ".join(PackedStringArray(ids)))
-		var strip = screen.sheet_stats.strip
+		var strip = screen.sheets.stats.strip
 		print("STRIP nodes=", strip.get_child_count(), " size=", strip.size)
 
 	func _parse_args() -> void:
@@ -3177,7 +3177,7 @@ class league_save_shots extends "res://tools/shots/scenario.gd":
 
 	func _print_rows(host: LeagueHost) -> void:
 		var rows: Array = []
-		for panel in host.screen.load_sheet.board.controls("save_row"):
+		for panel in host.screen.sheets.load_sheet.board.controls("save_row"):
 			if not (panel as Control).visible:
 				continue
 			var painted := panel as Control
@@ -3264,7 +3264,7 @@ class player_interest_shots extends "res://tools/shots/scenario.gd":
 		return str(row.get("id", ""))
 
 	func _print_strip(label: String) -> void:
-		var strip: InterestBoard = league.screen.sheet_player_interest.strip
+		var strip: InterestBoard = league.screen.sheets.player_interest.strip
 		var shown := 0
 		for node in strip._players:
 			if (node as Control).visible:

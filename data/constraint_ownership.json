@@ -336,6 +336,11 @@
       "cited_by": []
     },
     {
+      "id": "C-CONM-08",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
       "id": "C-DEAL-01",
       "owner": "market",
       "cited_by": []
@@ -630,6 +635,11 @@
     },
     {
       "id": "C-GEOM-10",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-11",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1468,6 +1478,16 @@
     },
     {
       "id": "C-UEFA-09",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-11",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-10",
       "owner": "uefa-access",
       "cited_by": []
     },
