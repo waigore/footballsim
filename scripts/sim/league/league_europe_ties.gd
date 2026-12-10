@@ -36,7 +36,7 @@ static func bracket(competition_id: String, interests: Array = []) -> Array:
 
 static func rows(competition_id: String, round_id: String, drops: Dictionary,
 		arrivals_by_club: Dictionary, interests: Array = []) -> Array:
-	var followed := LeagueInterestMark.set_of(interests)
+	var followed := InterestSet.set_of(interests)
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index;",

@@ -1,3 +1,33 @@
+[domains.bridge_cuts]
+suites = [
+  "test_league_save.gd",
+  "test_market_contracts.gd",
+  "test_market_constraints.gd",
+  "test_goal_highlights.gd",
+  "test_league_season.gd",
+  "test_interest_constraints.gd",
+]
+
+[[rules]]
+match = "scripts/data/league_save_boot.gd*"
+domain = "bridge_cuts"
+
+[[rules]]
+match = "scripts/sim/league/season_bootstrap.gd*"
+domain = "bridge_cuts"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "bridge_cuts"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_ties.gd*"
+domain = "bridge_cuts"
+
+[[rules]]
+match = "scripts/sim/shared/interest_set.gd*"
+domain = "bridge_cuts"
+
 # Domain → suite mapping for tier-1 PR CI (docs/testing.md).
 # Convention: path globs → domain; domains expand to suites. `full = true`
 # runs every suite. Unmapped in-scope paths fail strict selection.
