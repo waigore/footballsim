@@ -51,7 +51,7 @@ func _initialize() -> void:
 
 	game = load(MAIN_SCENE).instantiate()
 	root.add_child(game)
-	await _frames(4)
+	await _sweep_frames(4)
 	game.menus.close()
 
 	season = LeagueSeason.create("Ceiling Sweep", "generated", "fixture_days", SEED,
@@ -62,7 +62,7 @@ func _initialize() -> void:
 	for i in range(DAYS):
 		season.advance()
 	game.menus.league.show_season(season)
-	await _frames(2)
+	await _sweep_frames(2)
 	league = game.menus.league
 	screen = league.screen
 	screen.set_process(false)
@@ -253,17 +253,17 @@ func _sweep_done() -> void:
 	out.close()
 	var wall := float(Time.get_ticks_msec() - started) / 1000.0
 	print("SWEEP OK surfaces=%d wall=%.1fs out=%s" % [results.size(), wall, out_path])
-	_clean()
+	_sweep_teardown()
 	quit(0)
 
 
 func _fail(reason: String) -> void:
 	printerr("SWEEP FAIL " + reason)
-	_clean()
+	_sweep_teardown()
 	quit(1)
 
 
-func _clean() -> void:
+func _sweep_teardown() -> void:
 	if season != null:
 		season.close()
 		season = null
@@ -278,7 +278,7 @@ func _clean() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder.path_join(name)))
 
 
-func _frames(count: int) -> void:
+func _sweep_sweep_frames(count: int) -> void:
 	for i in range(count):
 		await process_frame
 
