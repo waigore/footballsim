@@ -1,9 +1,47 @@
 extends GdToolsTest
 
 
+var SAVE_DIR := TestScratch.dir("saves_rules_ui_1490")
+var CACHE_DIR := TestScratch.dir("cache_rules_ui_1490")
+
+var _the_season: LeagueSeason = null
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	LeagueSave.dir = SAVE_DIR
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func after_all() -> void:
+	if _the_season != null:
+		_the_season.close()
+		_the_season = null
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+
+
+func _season() -> LeagueSeason:
+	if _the_season == null:
+		_the_season = LeagueSeason.create("_rules_1490", "generated", "fixture_days", 9107,
+			["PL"], true, [], true)
+	return _the_season
+
+
 class StubScreen extends Node:
 	var state := LeagueUiState.new()
 	var refreshed := 0
+	var season: LeagueSeason = null
+	var mode := ""
+	var book = null
+	var touch := false
 
 	func refresh() -> void:
 		refreshed += 1
@@ -154,6 +192,46 @@ func test_the_playoff_chip_and_the_reset_clear_the_what_if() -> void:
 	screen.state.rules["cups"] = {"FAC": "outside"}
 	assert_true(LeagueRulesDoors.press(screen, "rules:reset"), "the reset chip did not answer")
 	assert_true((screen.state.rules["cups"] as Dictionary).is_empty(), "reset kept the cup mode")
+	screen.free()
+
+
+func test_the_reading_builds_from_the_live_projection() -> void:
+	var screen: LeagueScreen = null
+	var season := _season()
+	if season == null:
+		return
+	screen = LeagueScreen.new()
+	screen.season = season
+	screen.state.rules = {"target": "PL", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
+	var view := LeagueRulesSheet.new().view(screen)
+	var described: Dictionary = view.get("described", {})
+	assert_true(bool(described.get("ok", false)), "the reading did not describe the league")
+	assert_true(str(described.get("title", "")).to_upper().contains("PREMIER"),
+		"the reading named another league: %s" % str(described.get("title", "")))
+	var rows: Array = (view.get("projected", {}) as Dictionary).get("rows", [])
+	assert_gte(rows.size(), 20, "the reading projected fewer than every club")
+	screen.free()
+
+
+func test_the_focus_and_the_stepper_move_inside_the_group() -> void:
+	var season := _season()
+	if season == null:
+		return
+	var rows: Array = CompetitionProjection.project(season, "PL").get("rows", [])
+	if rows.is_empty():
+		return
+	var first := str((rows[0] as Dictionary).get("club_id", ""))
+	var screen := StubScreen.new()
+	screen.season = season
+	screen.state.rules = {"target": "PL", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
+	assert_true(LeagueRulesDoors.press(screen, "rules:focus:" + first), "the focus door did not answer")
+	assert_eq(str(screen.state.rules["club_id"]), first, "the focus door named another club")
+	assert_eq(int(screen.state.rules["rank"]), 1, "the focus door left the rank alone")
+	assert_true(LeagueRulesDoors.press(screen, "rules:rank:up"), "the stepper did not answer")
+	assert_eq(int(screen.state.rules["rank"]), 2, "the stepper did not step")
+	LeagueRulesDoors.press(screen, "rules:rank:down")
+	assert_eq(int(screen.state.rules["rank"]), 1, "the stepper did not step back")
+	assert_gte(screen.refreshed, 3, "the doors did not refresh the screen")
 	screen.free()
 
 
