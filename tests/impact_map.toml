@@ -791,6 +791,16 @@ suites = [
   "test_wiki_model.gd",
 ]
 
+# The manager decision log (#972): the reason field the live feed reads. Kept
+# off the broad jobs-bridge wall so a log edit runs the manager, dugout and
+# marking suites only.
+[domains.manager_decisions]
+suites = [
+  "test_managers.gd",
+  "test_hud_dugout.gd",
+  "test_marking_constraints.gd",
+]
+
 # The live dugout window (#972): both boards, the call feed and the HUD doors
 # that open it. Kept narrow so a window edit runs the HUD, input and tactics
 # suites without the whole interest tree.
@@ -821,6 +831,10 @@ domain = "manager_identity"
 [[rules]]
 match = "scripts/ui/wiki_manager.gd*"
 domain = "manager_identity"
+
+[[rules]]
+match = "scripts/sim/match_engine/match_manager.gd*"
+domain = "manager_decisions"
 
 # Match HUD fold / passes / dispossession (#1264): the chrome, toggle, stats and
 # input suites that pin the live line. Kept off hud_chrome / prefs / match_input

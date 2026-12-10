@@ -86,7 +86,7 @@ func test_club_kickoff_defaults_are_closed_and_follow_identity() -> void:
 			"%s opened on an open press trigger" % id)
 		assert_true(Tactics.MARKING_MODES.has(str(style["marking"])),
 			"%s opened on an open marking value" % id)
-	var press := Tactics.defending_defaults({"style": {"press": 0.72, "aggression": 0.60}})
+	var press := Tactics.defending_defaults({"style": {"press": 0.72, "aggression": 0.62}})
 	assert_eq(press["press"], "high", "a high-pressing club did not open high")
 	assert_eq(press["marking"], "man", "a high-aggression club did not open man")
 	var calm := Tactics.defending_defaults({"style": {"press": 0.50, "aggression": 0.50}})

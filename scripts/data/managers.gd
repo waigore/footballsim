@@ -69,7 +69,7 @@ const PROFILES := {
 		"trait": "young legs, high energy"},
 	"ENG-TOT1": {"reactive": 0.62, "stubborn": 0.44, "risk": 0.56, "patience": 0.48, "sub_style": 0.58,
 		"levers": ["set_piece", "press", "formation", "press_trigger"], "formation": "4-2-3-1", "mentality": "positive",
-		"trait": "set-piece coach, front-foot", "press_trigger": "high"},
+		"trait": "set-piece coach, front-foot", "press_trigger": "high", "marking": "man"},
 	"ENG-HUL1": {"reactive": 0.46, "stubborn": 0.56, "risk": 0.46, "patience": 0.58, "sub_style": 0.48,
 		"levers": ["press", "formation", "set_piece"], "formation": "4-2-3-1", "mentality": "balanced",
 		"trait": "physical, presses in bursts"},

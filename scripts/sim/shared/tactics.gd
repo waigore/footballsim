@@ -22,7 +22,7 @@ const FREE_KICK_ROUTINES := ["direct", "worked"]
 const PRESS_TRIGGERS := ["standard", "high"]
 const MARKING_MODES := ["zonal", "man"]
 const HIGH_PRESS_FLOOR := 0.72
-const TIGHT_MARK_FLOOR := 0.60
+const TIGHT_MARK_FLOOR := 0.62
 
 var base := {}
 var formation := "4-2-3-1"
