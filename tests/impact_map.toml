@@ -8237,6 +8237,17 @@ domain = "interest_ui"
 match = "scripts/ui/league_overwrite.gd*"
 domain = "league_surface"
 
+# The rules reading (#1490): its own sheet, doors and board ride the projection
+# domain, not the 35-suite league group, so a copy or chip edit stays inside the
+# tier-1 wall. Ordered before the league_* catch-all (first match wins).
+[[rules]]
+match = "scripts/ui/league_rules_*.gd*"
+domain = "competition_projection"
+
+[[rules]]
+match = "scripts/ui/rules_board.gd*"
+domain = "competition_projection"
+
 [[rules]]
 match = "scripts/ui/league_*.gd*"
 domain = "league"
