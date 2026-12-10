@@ -49,6 +49,25 @@ func test_a_suite_edit_runs_only_that_suite() -> void:
 		"editing one suite pulled in more: %s" % JSON.stringify(suites))
 
 
+func test_a_family_shell_edit_stays_on_its_own_oracles() -> void:
+	var availability := _lines(_selection("scripts/sim/league/availability_constraints.gd"))
+	assert_true(availability.has("tests/test_availability_constraints.gd"),
+		"a family shell edit lost its own oracle: %s" % JSON.stringify(availability))
+	assert_true(availability.has("tests/test_conditions_constraints.gd"),
+		"a family shell edit lost the shared family count: %s" % JSON.stringify(availability))
+	assert_false(availability.has("tests/test_market_constraints.gd"),
+		"a family shell edit dragged another family: %s" % JSON.stringify(availability))
+	assert_true(availability.size() <= 4,
+		"a family shell edit expanded to %d suites" % availability.size())
+	var subs := _lines(_selection("scripts/sim/match_engine/substitutions_constraints.gd"))
+	assert_true(subs.has("tests/test_substitutions_constraints.gd"),
+		"a substitutions shell edit lost its own oracle: %s" % JSON.stringify(subs))
+	assert_false(subs.has("tests/test_market_constraints.gd"),
+		"a substitutions shell edit dragged another family: %s" % JSON.stringify(subs))
+	assert_true(subs.size() <= 6,
+		"a substitutions shell edit expanded to %d suites" % subs.size())
+
+
 func test_the_amortisation_module_stays_on_its_own_suite() -> void:
 	var suites := _lines(_selection("scripts/sim/market/market_amortisation.gd"))
 	assert_eq(suites, ["tests/test_market_amortisation.gd"],
