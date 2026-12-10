@@ -2446,12 +2446,12 @@ domain = "player_interest"
 match = "scripts/ui/league_screen.gd*"
 domain = "player_interest"
 
-[[rules]]
 # The drawer's page pose registry (#1480).
 [[rules]]
 match = "scripts/ui/league_pose*.gd*"
 domain = "league_ui"
 
+[[rules]]
 match = "scripts/ui/league_view.gd*"
 domain = "player_interest"
 
