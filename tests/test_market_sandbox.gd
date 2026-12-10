@@ -7,6 +7,7 @@ const VERBS := ["ai", "amort", "clauses", "clearance", "constraints", "contracts
 const SINGLE_BUDGET_MS := 2000
 const WORLD_BUDGET_MS := 10000
 const AI_BUDGET_MS := 20000
+const SHARED_SEED := "7043"
 const UI_FORBIDDEN := ["res://scenes", "res://scripts/view", "res://scripts/ui",
 	"res://ui", "MatchEngine", "PitchView", "MatchView"]
 
@@ -75,14 +76,14 @@ func test_no_verb_can_select_the_retired_advance_mode() -> void:
 
 
 func test_the_deal_verb_is_deterministic() -> void:
-	_repeats("deal", {"seed": "7043"})
+	_repeats("deal", {"seed": SHARED_SEED})
 
 
 func test_the_deal_verb_proves_the_wage_budget_and_the_override() -> void:
-	var first := MarketSandbox.transcript("deal", {"wage": "1", "seed": "7043"})
-	var second := MarketSandbox.transcript("deal", {"wage": "1", "seed": "7043"})
+	var first := MarketSandbox.transcript("deal", {"wage": "1", "seed": SHARED_SEED})
+	var second := MarketSandbox.transcript("deal", {"wage": "1", "seed": SHARED_SEED})
 	assert_eq(first, second, "the wage probe changed its transcript between runs")
-	var out := MarketSandbox.run("deal", {"wage": "1", "seed": "7043"})
+	var out := MarketSandbox.run("deal", {"wage": "1", "seed": SHARED_SEED})
 	assert_true(bool(out.get("ok", false)), "the wage probe failed: %s" % JSON.stringify(out))
 	assert_eq(str(out.get("refused", "")), MarketDealRules.WAGE_BUDGET,
 		"the probe refused with the wrong code")
@@ -125,30 +126,33 @@ func test_the_windows_verb_is_deterministic_and_isolated() -> void:
 
 func test_the_register_verb_forces_every_list_failure() -> void:
 	for inject in ["permit", "list_full", "homegrown_min", "non_eu_cap"]:
-		var out: Dictionary = MarketSandbox.run("register", {"competition": "PL", "inject": inject})
+		var out: Dictionary = MarketSandbox.run("register",
+			{"competition": "PL", "inject": inject, "seed": SHARED_SEED})
 		assert_true(bool(out.get("ok", false)),
 			"the register injection %s did not land: %s" % [inject, JSON.stringify(out)])
 		assert_true(MarketSandbox.is_failure_inject(inject), "%s is not a failure inject" % inject)
-	var u21: Dictionary = MarketSandbox.run("register", {"competition": "PL", "inject": "u21"})
+	var u21: Dictionary = MarketSandbox.run("register",
+		{"competition": "PL", "inject": "u21", "seed": SHARED_SEED})
 	assert_true(bool(u21.get("ok", false)), "the U21 exemption check did not hold")
 
 
 func test_the_ffp_verb_forces_an_embargo_and_a_deduction() -> void:
 	for inject in ["embargo", "deduction"]:
-		var out: Dictionary = MarketSandbox.run("ffp", {"inject": inject})
+		var out: Dictionary = MarketSandbox.run("ffp", {"inject": inject, "seed": SHARED_SEED})
 		assert_true(bool(out.get("ok", false)),
 			"the ffp injection %s did not land: %s" % [inject, JSON.stringify(out)])
 		assert_eq(str(out.get("injected", "")), inject, "the ffp verb lost its injection name")
 
 
 func test_the_clearance_verb_forces_a_failed_clearance() -> void:
-	var out: Dictionary = MarketSandbox.run("clearance", {"inject": "clearance"})
+	var out: Dictionary = MarketSandbox.run("clearance",
+		{"inject": "clearance", "seed": SHARED_SEED})
 	assert_true(MarketSandbox.is_failure_inject("clearance"), "clearance is not a failure inject")
 	assert_eq(str(out.get("injected", "")), "clearance", "clearance lost its injection name")
 
 
 func test_the_move_verb_keeps_both_clubs_lines_with_no_ai_or_news_loaded() -> void:
-	var out: Dictionary = MarketSandbox.run("move", {})
+	var out: Dictionary = MarketSandbox.run("move", {"seed": SHARED_SEED})
 	assert_true(bool(out.get("ok", false)), "the move verb did not settle: %s" % JSON.stringify(out))
 	var clubs: Array = out.get("clubs", [])
 	assert_true(clubs.has(str(out.get("from", ""))), "the move dropped the old club's line")
@@ -265,22 +269,23 @@ func _repeats(verb: String, options: Dictionary) -> void:
 func _fast_options(verb: String) -> Dictionary:
 	match verb:
 		"ai":
-			return {"clubs": "6", "days": "5"}
+			return {"clubs": "6", "days": "5", "seed": SHARED_SEED}
 		"season":
-			return {"seasons": "1"}
+			return {"seasons": "1", "seed": SHARED_SEED}
 		"youth":
-			return {"seasons": "1", "clubs": "6"}
+			return {"seasons": "1", "clubs": "6", "seed": SHARED_SEED}
 		"contracts":
-			return {"clubs": "6", "days": "5"}
+			return {"clubs": "6", "days": "5", "seed": SHARED_SEED}
 		"news":
-			return {"deals": "6"}
+			return {"deals": "6", "seed": SHARED_SEED}
 		"move":
-			return {"clubs": "6"}
+			return {"clubs": "6", "seed": SHARED_SEED}
 		"ui-fixture":
-			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite"}
+			return {"deals": "2", "out": "user://market_sandbox_budget.sqlite",
+				"seed": SHARED_SEED}
 		"fuzz":
 			return _plan_options("fuzz")
-	return {}
+	return {"seed": SHARED_SEED}
 
 
 func _plan_options(verb: String) -> Dictionary:
