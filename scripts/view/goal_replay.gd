@@ -26,7 +26,7 @@ static func open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
 	return replay
 
 
-static func _open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
+static func _open(host_in: Object, clip: Dictionary, done := Callable()) -> GoalReplay:
 	if clip.is_empty() or host_in == null:
 		return null
 	var replay := GoalReplay.new()
