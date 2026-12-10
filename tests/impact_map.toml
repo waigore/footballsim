@@ -285,7 +285,7 @@ domain = "conmebol_loops"
 # Europe UI suite exercise the pool and entry writers.
 [domains.cup_pool_loops]
 suites = [
-  "test_season_rollover_cups.gd",
+  "test_season_rollover.gd",
   "test_league_europe_ui.gd",
   "test_impact_map.gd",
 ]
