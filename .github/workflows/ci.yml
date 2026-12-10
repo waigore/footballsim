@@ -64,6 +64,18 @@ jobs:
       - name: Prove the UI SQLite door ban catches its samples
         run: python tools/lint/lint_arch.py --self-test
 
+      - name: Prove the SQL-in-loop scan catches its samples
+        run: python tools/lint/lint_sql_loops.py --self-test
+
+      - name: Prove the query-ceiling guard catches its samples
+        run: python tools/lint/lint_query_ceilings.py --self-test
+
+      - name: Guard query ceilings against unjustified raises
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_query_ceilings.py --base-ref "origin/${{ github.base_ref }}"
+
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
           ARCH_LINT_RULES_DIFF: "1"

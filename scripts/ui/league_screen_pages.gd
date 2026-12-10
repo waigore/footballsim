@@ -144,6 +144,8 @@ func sheet(pose: Array) -> RefCounted:
 
 
 func refresh() -> void:
+	var surface := "league:%s" % str(screen.mode)
+	QueryMeter.begin(surface)
 	var vp: Vector2 = screen.design_vp()
 	var view: Dictionary = LeagueView.build(screen)
 
@@ -151,6 +153,7 @@ func refresh() -> void:
 		screen.delete.clear()
 	var pose: Array = LeagueView.pose(screen.mode)
 	if screen.body == null or pose.is_empty():
+		QueryMeter.end(surface)
 		return
 	var owned: RefCounted = sheet(pose)
 	screen.rows_hints = owned.hints
@@ -208,7 +211,8 @@ func refresh() -> void:
 	screen.focus.sync(screen)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
-	paint(vp)
+	paint(vp, view)
+	QueryMeter.end(surface)
 
 
 static func _sync_list(screen: LeagueScreen, items: Array, open: String) -> void:
@@ -238,7 +242,7 @@ static func _layer(owned: RefCounted, pose: Array) -> Control:
 	return strip as Control if strip is Control else null
 
 
-func paint(vp: Vector2) -> void:
+func paint(vp: Vector2, view: Dictionary) -> void:
 	var chrome: LeagueChromeView = screen.chrome_view
 	if chrome == null or vp.x <= 1.0 or vp.y <= 1.0:
 		return
@@ -253,7 +257,7 @@ func paint(vp: Vector2) -> void:
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
 	_reserve_search(screen)
-	Callable(owned, str(pose[3])).call(chrome, vp, fonts, LeagueView.build(screen), screen.hints)
+	Callable(owned, str(pose[3])).call(chrome, vp, fonts, view, screen.hints)
 	LeagueExtra.release()
 	chrome.end()
 	screen.search.settle()

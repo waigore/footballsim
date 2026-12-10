@@ -22,7 +22,6 @@ const COUNTRY_FLAGS := {
 }
 
 static var _textures := {}
-static var _countries := {}
 
 
 static func slug(country: String) -> String:
@@ -46,12 +45,7 @@ static func flag(country: String) -> Texture2D:
 static func club_country(club_id: String) -> String:
 	if club_id == "":
 		return ""
-	if _countries.has(club_id):
-		return str(_countries[club_id])
-	var country: String = str(PLRepository.shared().club(club_id).get("country", ""))
-	if country != "":
-		_countries[club_id] = country
-	return country
+	return PLRepository.shared().club_country(club_id)
 
 
 static func club(club_id: String, name: String) -> Dictionary:
@@ -149,4 +143,3 @@ static func settle_flags(parent: Control, used: int) -> void:
 
 static func clear_cache() -> void:
 	_textures.clear()
-	_countries.clear()

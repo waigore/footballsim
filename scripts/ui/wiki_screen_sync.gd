@@ -45,6 +45,8 @@ func on_state_changed(scope: String) -> void:
 func refresh() -> void:
 	var top: Dictionary = screen.current()
 	var page := str(top.get("page", WikiModel.LEAGUE))
+	var surface := "wiki:%s" % page
+	QueryMeter.begin(surface)
 	var mode := ""
 	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
 		mode = Prefs.load_attrs()
@@ -62,6 +64,7 @@ func refresh() -> void:
 	if screen.chrome != null and screen.is_open():
 		WikiHeader.paint(screen)
 	screen.queue_redraw()
+	QueryMeter.end(surface)
 
 
 func set_attr_view(mode: String) -> bool:
