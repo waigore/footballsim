@@ -7,7 +7,7 @@ const NAMES_PATH := "res://data/youth_names.json"
 const COUNTRY_KEYS := {
 	"ENG": "England", "ESP": "Spain", "GER": "Germany", "ITA": "Italy",
 	"FRA": "France", "NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
-	"BEL": "Belgium", "SCO": "Scotland",
+	"BEL": "Belgium",
 }
 
 const FORMATIONS := [

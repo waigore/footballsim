@@ -130,7 +130,7 @@ static func _taken(ids_in: Array) -> Dictionary:
 static func _nationality(club: Dictionary) -> String:
 	var code := MarketWindows.country_of_club(club)
 	var by_code := {
-		"ENG": "England", "WAL": "England", "SCO": "Scotland", "NIR": "England",
+		"ENG": "England", "WAL": "England", "SCO": "England", "NIR": "England",
 		"ESP": "Spain", "GER": "Germany", "ITA": "Italy", "FRA": "France",
 		"NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
 		"BEL": "Belgium",
