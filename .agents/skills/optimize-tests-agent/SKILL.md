@@ -2,7 +2,7 @@
 name: optimize-tests-agent
 description: |-
   Autonomously profile and aggressively speed up Footballsim tests
-  so the coverage suite stays ≤5 min and e2e smoke ≤2 min (docs/testing.md),
+  so the coverage suite stays ≤8 min and e2e smoke ≤2 min (docs/testing.md),
   without weakening the 80% coverage gate or meaningful asserts. Prefer
   shared fixtures, before_all caches, smaller maps, and CI --parallel.
   Open one themed PR; stop. Ask the user only on true blockers. Use when
@@ -23,7 +23,7 @@ Budgets are hard ([`docs/testing.md`](../../../docs/testing.md)):
 
 | Suite | Budget |
 |-------|--------|
-| Tier 1 / PR: impacted `gd-tools test --coverage` (+ patch 80%) | **≤ 5 min** |
+| Tier 1 / PR: impacted `gd-tools test --coverage` (+ patch 80%) | **≤ 8 min** |
 | `godot --headless --path . --script res://tools/e2e/e2e_smoke.gd` | **≤ 2 min** |
 | Tier 2 trunk (CI): 4× `--shard K/4`, then merged `coverage show --min 80` | shard **≤ 20 min**; gate **≤ 10 min** |
 
@@ -108,7 +108,7 @@ If budgets, commands, or speed rules changed, keep [`docs/testing.md`](../../../
 
 ### 6. Open PR and stop
 
-Commit with a why-focused message (time saved / budget enforced). Push and create the PR with `gh` (template: [`references/pr-body.md`](references/pr-body.md)). Include before/after timings in the body.
+Run `python tools/lint/lint_pr_size.py --base origin/main --estimate` first; over cap → split, do not shoehorn. Commit with a why-focused message (time saved / budget enforced). Push and create the PR with `gh` (template: [`references/pr-body.md`](references/pr-body.md)). Include before/after timings in the body.
 
 **Stop** after the PR URL exists. Do not auto-merge or babysit unless asked.
 
