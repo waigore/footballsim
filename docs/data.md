@@ -1,13 +1,13 @@
 # Data — multi-competition snapshot
 
-One SQLite database feeds the engine, picker and encyclopedia.
+One SQLite database feeds it.
 
 ## Files
 
 | Path | Role |
 |------|------|
 | `data/pl_snapshot.json` | Competitions, clubs, players, tables, fixtures, `db_version` |
-| `data/pl_seed.sqlite` | Shipped seed built from the JSON; `res://`, read-only |
+| `data/pl_seed.sqlite` | Seed built from the JSON; `res://`, read-only |
 | `data/fc_sheet.csv` | Sofifa EA FC 26 sub-stats and card extras |
 | `data/fc_ratings.json` | Face/positional weights and synthesis |
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
@@ -21,23 +21,21 @@ Twenty-seven leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's fou
 (`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
 Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
 `JP`/`CPL`, Scotland's `SPL`/`SCH`, Brazil's `BSA`/`BSB`, Argentina's
-`APD`/`APN` (636 clubs). Club ids country-stable (`ENG-MUN1`), player ids UUIDs.
+`APD`/`APN` (636 clubs). Club ids are country-stable, player ids UUIDs.
 Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-LP1 pulls from ESPN `por.1`; LP2 ships curated (`portugal_seed.py`), Benfica B
-and Porto B linked by `reserve_of`. Belgium's `JP`/`CPL` ship curated
-(`belgium_seed.py`), the four U23 sides linked by `reserve_of`. Scotland's
-`SPL`/`SCH` ship from ESPN `sco.1`/`sco.2`; the seed holds the 198 pre-split
-`SPL` fixtures and the game generates the five split rounds from the locked MD 33
-table, while `SCH` plays a 36-matchday quadruple round robin.
+LP1 pulls from ESPN `por.1`; LP2 ships curated with Benfica B and Porto B
+linked by `reserve_of`. Belgium's `JP`/`CPL` ship curated with the four U23
+sides linked by `reserve_of`. Scotland ships from ESPN `sco.1`/`sco.2`. The seed holds the 198 pre-split
+`SPL` fixtures; the split rounds come from the locked MD 33 table. `SCH` plays 36
+matchdays.
 
 Twenty-four cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`,
 `SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
 `SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Pools need **stub** clubs; the Copa's tier-3/4 stubs gave way to real lower-tier
-clubs in round 1.
+Pools need **stub** clubs.
 
 ## Tool
 
@@ -95,8 +93,7 @@ godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
 | `season_stat`, `career_stat` | Real figures (`-1` = absent) |
 | `sim_player_stat`, `sim_club_stat` | The sim's own record, written after full time |
 
-Reads go through `PLRepository` (stable ids); `TeamData` is the engine-facing
-facade, so the sim never talks SQL. Every card re-derives from its `subs` through
-`FCRatings`; wiki
+Reads go through `PLRepository`; `TeamData` is the engine-facing facade. Every
+card re-derives from its `subs`; wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
 is the SoT.
