@@ -18,7 +18,7 @@ static func press(screen: Object, id: String) -> bool:
 		stats(screen, id)
 		return true
 	if id.begins_with("tbl:"):
-		if screen.season != null and screen.book.table.press(id, screen.season.save):
+		if screen.season != null and screen.sheets.book.table.press(id, screen.season.save):
 			screen.refresh()
 		return true
 	if id.begins_with("interest:add:"):
@@ -104,4 +104,4 @@ static func stats(screen, id: String) -> void:
 
 
 static func attach_table(screen) -> void:
-	screen.book.table.attach(screen.season.save if screen.season != null else null)
+	screen.sheets.book.table.attach(screen.season.save if screen.season != null else null)

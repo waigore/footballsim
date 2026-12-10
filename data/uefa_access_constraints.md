@@ -61,3 +61,5 @@ that falls releases it.
   scripts/sim/league/uefa_access_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.
+| C-UEFA-10 | Projecting with final standings, final cup winners and empty overrides reproduces the exact (club to competition, round, kind) mapping of `LeagueEuropeEntries.regenerate` across every active shipped UEFA association. | A |
+| C-UEFA-11 | Calling `describe` or `project` performs zero writes to SQLite, `LeagueSave` or `SeasonArchive`. | A |

@@ -92,6 +92,13 @@
       "tiers": ["A", "B", "C"],
       "scope": "heal",
       "owner": "availability"
+    },
+    {
+      "id": "C-AVAIL-14",
+      "text": "At most one injury row is stored per player per fixture, its drawn days sit inside the drawn grade's range, and the same fixture seed and player identity draw the same injury.",
+      "tiers": ["A", "B", "C"],
+      "scope": "injury_row",
+      "owner": "availability"
     }
   ]
 }

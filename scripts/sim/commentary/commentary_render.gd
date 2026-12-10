@@ -69,9 +69,10 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 		"substitution":
 			return B.substitution(rng, str(f.get("team_short", "")),
 				str(f.get("on_name", "")), str(f.get("off_name", "")),
-				str(f.get("manager", "")))
+				str(f.get("manager", "")), str(f.get("reason", "")))
 		"injury":
-			return B.injury(rng, str(f.get("player", "")), bool(f.get("continues", false)))
+			return B.injury(rng, str(f.get("player", "")), bool(f.get("continues", false)),
+				str(f.get("reason", "")), int(f.get("headcount", 0)))
 		"tactics":
 			return B.tactics(rng, str(f.get("manager", "")), str(f.get("team_short", "")),
 				f.get("changes", []))

@@ -6,7 +6,7 @@ Tests and headless e2e smoke; two tiers, hard budgets.
 
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
-| **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; e2e smoke; UX VLM (complete + live + SHA-256) | tests **≤5 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
+| **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
 | **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/4`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
@@ -17,6 +17,7 @@ Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + 
 
 - First match wins: a broad rule above a narrow swallows it (#621).
 - `full = true` only for `tests/support/**`; widely opened modules get a named domain.
+- Domains cap at **≤15 suites** (oversize/duplicates fail `--check-complete`). This width, not file size, is the tier-1 lever; `lint_pr_size.py` caps PR suites at **≤38**; `SOFT_MAX_LINES` is maintainability, not CI speed.
 - [`test_impact_map.gd`](../tests/test_impact_map.gd) pins folders and rules.
 
 ## E2E smoke (tier 1)
@@ -70,17 +71,12 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 
 ## Speed rules
 
-- Prefer pure fixtures over full UI mounts.
-- Cache shared state in `before_all`; boots re-instrument measured files, so fold leaf suites.
-- Reuse models: one `PoissonModel` per fixture, not per season.
-- Negative shapes: lone tiers and unfinished seasons prune a restored snapshot; never mint a season inside a test.
-- Point save/cache dirs at `TestScratch`; heavy suites `release()` in `after_all`.
-- Mint through `TestPristineSeasons`: it caches minted saves per process so later suites copy them.
-- Keep `test_season_rollover_shapes.gd` tier-2 only.
-- Keep PR suites under 5 min; profile with `--durations`.
-- Import once before local suites (`godot --headless --path . --import --quit`); CI does.
-- Tier 2 shards 4×; `coverage-gate` merges coverage by path
-  (`tools/ci/merge_coverage_shards.py`) then enforces 90%.
+- Prefer pure fixtures over full UI mounts; cache in `before_all`; one `PoissonModel` per fixture.
+- Negative shapes prune a restored snapshot; never mint a season inside a test.
+- Point save/cache at `TestScratch`; heavy suites `release()` in `after_all`.
+- Mint through `TestPristineSeasons` (per-process cache). Rollover shapes: tier-2 only.
+- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤38 suites; `ALL` fails) — [pull-requests.md](pull-requests.md).
+- Import once before local suites; CI does. Tier 2 shards 4×; `coverage-gate` merges by path then 90%.
 
 ## Related
 

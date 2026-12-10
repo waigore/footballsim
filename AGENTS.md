@@ -25,7 +25,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 
 - Engine: Godot 4.7.x · typed GDScript
 - Scenes: `.tscn` + scripts; logic in scripts / sim modules, composition in scenes
-- Tests: [`gd-tools`](https://github.com/mansyar/gd-tools) (`GdToolsTest`); PR **tier 1** impacted + **80%** patch (**≤5 min**); **tier 2** every 8h full + 90%; e2e smoke **≤4 min** — [`docs/testing.md`](docs/testing.md).
+- Tests: [`gd-tools`](https://github.com/mansyar/gd-tools) (`GdToolsTest`); PR **tier 1** impacted + **80%** patch (**≤8 min**); **tier 2** every 8h full + 90%; e2e smoke **≤4 min** — [`docs/testing.md`](docs/testing.md).
 
 ## Layout
 
