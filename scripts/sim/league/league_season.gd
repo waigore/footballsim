@@ -49,6 +49,13 @@ static func engine_finished(engine) -> void:
 	if active != null:
 		active.record_engine(engine)
 
+
+static func record_match(engine: MatchEngine) -> bool:
+	var ok := PLSimStats.record_match(engine)
+	if ok:
+		engine_finished(engine)
+	return ok
+
 func close() -> void:
 	if active == self:
 		active = null

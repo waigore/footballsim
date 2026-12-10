@@ -121,7 +121,7 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_false(engine.run_to_full_time(0), "a zero budget played the rest out")
 	assert_true(engine.run_to_full_time(), "the rest of the match was not played out")
 	assert_eq(engine.phase, "full_time", "the engine never reached full time")
-	PLSimStats.record_match(engine)
+	LeagueSeason.record_match(engine)
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the left-behind watch was not saved")
 	assert_eq(int((stored["score"] as Array)[0]), int(engine.score[0]), "the saved score is not the engine's")
@@ -244,7 +244,7 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	for i in range(650):
 		engine._emit("pass", "pass %d" % i, 0, engine.players[0])
 	assert_true(engine.run_to_full_time(), "the fast skip never reached full time")
-	PLSimStats.record_match(engine)
+	LeagueSeason.record_match(engine)
 	var report := season.report(held)
 	var stored: Array = report["score"]
 	var goals: Array = []

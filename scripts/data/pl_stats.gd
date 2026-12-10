@@ -64,10 +64,6 @@ static func record_match(engine) -> bool:
 		"score": [engine.score[0], engine.score[1]],
 		"players": lines,
 	})
-
-
-	if ok and LeagueSeason.active != null:
-		LeagueSeason.engine_finished(engine)
 	return ok
 
 
