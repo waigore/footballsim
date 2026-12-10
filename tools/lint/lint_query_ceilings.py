@@ -228,7 +228,6 @@ def main(argv: list[str] | None = None) -> int:
         body_path = Path(args.body[1:] if args.body.startswith("@") else args.body)
         if body_path.is_file():
             body = body_path.read_text(encoding="utf-8")
-    body += head_text
 
     failures = check(base, head, body)
     if failures:
