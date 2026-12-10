@@ -47,6 +47,13 @@ func is_open() -> bool:
 
 
 func ask(req: Dictionary, kick: Callable, back: Callable) -> void:
+	var surface := "match:pre-match"
+	QueryMeter.begin(surface)
+	_ask(req, kick, back)
+	QueryMeter.end(surface)
+
+
+func _ask(req: Dictionary, kick: Callable, back: Callable) -> void:
 	if req.is_empty():
 		if kick.is_valid():
 			kick.call()
