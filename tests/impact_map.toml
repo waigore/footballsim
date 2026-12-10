@@ -285,7 +285,7 @@ domain = "conmebol_loops"
 # Europe UI suite exercise the pool and entry writers.
 [domains.cup_pool_loops]
 suites = [
-  "test_season_rollover.gd",
+  "test_season_rollover_cups.gd",
   "test_league_europe_ui.gd",
   "test_impact_map.gd",
 ]
@@ -5891,6 +5891,10 @@ domain = "youth_intake"
 
 [[rules]]
 match = "tests/test_season_rollover_shapes.gd*"
+domain = "youth_intake"
+
+[[rules]]
+match = "tests/test_season_rollover_cups.gd*"
 domain = "youth_intake"
 
 # UEFA list bootstrap (#448): before the league_* catch-all so boot stays on
