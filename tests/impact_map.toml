@@ -254,6 +254,33 @@ domain = "uefa_loops"
 match = "scripts/sim/league/league_uefa_pots.gd*"
 domain = "uefa_loops"
 
+# Batch CONMEBOL / continental / group-fixture loops (#1456). Proven by the
+# South-America and cup suites; kept off the fixture/engine walls.
+[domains.conmebol_loops]
+suites = [
+  "test_sa_conmebol.gd",
+  "test_sa_season.gd",
+  "test_league_cups.gd",
+  "test_fixtures_constraints.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol_entries.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol_state.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_continental.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_group_fixtures.gd*"
+domain = "conmebol_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
