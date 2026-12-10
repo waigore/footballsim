@@ -74,6 +74,7 @@ static func _peek(file: String) -> Dictionary:
 	db.path = file
 	if not db.open_db():
 		return {}
+	PLDatabase.record_external_query("save_meta peek: " + file.get_file())
 	var out := {}
 	if db.query("SELECT key, value FROM save_meta;"):
 		for row in db.query_result:

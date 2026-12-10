@@ -1,0 +1,4 @@
+{
+  "_note": "surface_id -> max cold-open SQLite queries. 0 stays 0; otherwise target = measured + 2. Shrink-only; a raise needs a cited Design Record. See DR-20261209-03.",
+  "surfaces": {}
+}
