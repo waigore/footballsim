@@ -1,7 +1,5 @@
 # Testing
 
-Tests and headless e2e smoke; two tiers, hard budgets.
-
 ## Tiers
 
 | Tier | When | Command / gate | Budget |
@@ -11,14 +9,16 @@ Tests and headless e2e smoke; two tiers, hard budgets.
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 
-## Impact map
+## Impact selection
 
-Tier 1 selects suites via [`tests/impact_map.toml`](../tests/impact_map.toml) + `tools/ci/select_impacted_tests.py`; unmapped in-scope paths fail. Tier 2 runs all.
+Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 runs all.
 
-- First match wins: a broad rule above a narrow swallows it (#621).
-- `full = true` only for `tests/support/**`; widely opened modules get a named domain.
-- Domains cap at **≤15 suites** (oversize/duplicates fail `--check-complete`). This width, not file size, is the tier-1 lever; `lint_pr_size.py` caps PR suites at **≤38**; `SOFT_MAX_LINES` is maintainability, not CI speed.
-- [`test_impact_map.gd`](../tests/test_impact_map.gd) pins folders and rules.
+- A suite edit runs that suite only.
+- Production `.gd` and `tests/support/*.gd` walk reverse edges outward to the first depth with a suite, stopping at allowlisted hubs.
+- A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or more than 15 suites, fails closed.
+- `--check-complete` scans every non-hub file on every PR, so a new 16th consumer fails immediately.
+- Hub pins are shrink-only; arch-lint enforces ≤400/25, no size exception, and non-growing public methods. Target: fewer than five foundation hubs.
+- ≤15 suites/file, ≤38 suites/PR and the 8 min wall are decomposition gates. [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
 
 ## E2E smoke (tier 1)
 
@@ -50,7 +50,7 @@ CENSUS_REQUIRE=1 gd-tools test playtests/census/test_census_aggregate.gd
 python tools/ci/select_impacted_tests.py --check-complete
 python tools/ci/select_impacted_tests.py --base origin/main --print-command
 gd-tools test --coverage --timeout 240 --parallel 4 $(
-  python tools/ci/select_impacted_tests.py --base origin/main | grep -v '^ALL$' | grep -v '^NONE$'
+  python tools/ci/select_impacted_tests.py --base origin/main
 )
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
@@ -75,10 +75,4 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 - Negative shapes prune a restored snapshot; never mint a season inside a test.
 - Point save/cache at `TestScratch`; heavy suites `release()` in `after_all`.
 - Mint through `TestPristineSeasons` (per-process cache). Rollover shapes: tier-2 only.
-- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤38 suites; `ALL` fails) — [pull-requests.md](pull-requests.md).
-- Import once before local suites; CI does. Tier 2 shards 4×; `coverage-gate` merges by path then 90%.
-
-## Related
-
-- PR checks: [`pull-requests.md`](pull-requests.md)
-- Coverage / suite tooling: gd-tools
+- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤38 suites) — [pull-requests.md](pull-requests.md).

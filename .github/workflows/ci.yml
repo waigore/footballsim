@@ -329,7 +329,7 @@ jobs:
           (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         run: |
           set -euo pipefail
-          if [ -f tools/ci/select_impacted_tests.py ] && [ -f tests/impact_map.toml ]; then
+          if [ -f tools/ci/select_impacted_tests.py ]; then
             git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
             BASE="origin/${{ github.base_ref || 'main' }}"
             python tools/ci/select_impacted_tests.py --check-complete
@@ -350,7 +350,7 @@ jobs:
             gd-tools coverage diff --patch --base "$BASE" \
               --patch-fail-under 80 --patch-annotations true
           else
-            echo "Impact map / select_impacted_tests missing — run full suite."
+            echo "select_impacted_tests missing — run full suite."
             gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
           fi
 

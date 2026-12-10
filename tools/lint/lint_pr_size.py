@@ -5,9 +5,9 @@ Deterministic caps vs merge-base (docs/pull-requests.md, docs/testing.md):
 
 - changed files (skip ``*.uid``)
 - diff churn (additions + deletions; skip ``*.uid``)
-- impacted suite count from ``tests/impact_map.toml`` (``ALL`` always fails)
+- impacted suite count from the dependency graph (`ALL` is never selected)
 
-Agents must run this before opening a PR and split or remap when it fails.
+Agents must run this before opening a PR and split or shrink fan-in when it fails.
 
 Usage:
     python tools/lint/lint_pr_size.py --base origin/main
@@ -92,8 +92,9 @@ def _git_numstat(base_ref: str) -> list[tuple[int, int, str]]:
     return rows
 
 
-def measure(base_ref: str, mapping: dict | None = None) -> dict:
-    mapping = mapping if mapping is not None else impact.load_map()
+def measure(base_ref: str) -> dict:
+    hubs = impact.load_hubs()
+    graph = impact.dep_graph.build_graph()
     rows = _git_numstat(base_ref)
     files: set[str] = set()
     churn = 0
@@ -103,12 +104,11 @@ def measure(base_ref: str, mapping: dict | None = None) -> dict:
         files.add(path)
         churn += add_n + del_n
     impact_paths = impact._git_diff_names(base_ref)
-    full, suites, unmapped = impact.select(impact_paths, mapping)
+    suites, unmapped = impact.select(impact_paths, graph, hubs)
     return {
         "files": len(files),
         "churn": churn,
-        "full": full,
-        "suites": 0 if full else len(suites),
+        "suites": len(suites),
         "unmapped": unmapped,
         "paths": sorted(files),
         "suite_list": suites,
@@ -122,14 +122,10 @@ def evaluate(stats: dict,
     problems: list[str] = []
     if stats["unmapped"]:
         problems.append(
-            "impact map has unmapped changed paths — add a narrow rule before sizing"
+            "graph selection failed for changed paths — fix the module shape "
+            "before sizing"
         )
         return problems
-    if stats["full"]:
-        problems.append(
-            f"impact selection is ALL (cap {max_suites} suites) — remap off full=true "
-            "or split the PR"
-        )
     if stats["files"] > max_files:
         problems.append(
             f"{stats['files']} changed files (max {max_files}) — split the PR"
@@ -138,10 +134,10 @@ def evaluate(stats: dict,
         problems.append(
             f"{stats['churn']} lines changed (max {max_churn}) — split the PR"
         )
-    if not stats["full"] and stats["suites"] > max_suites:
+    if stats["suites"] > max_suites:
         problems.append(
-            f"{stats['suites']} impacted suites (max {max_suites}) — narrow the "
-            "impact map or split the PR"
+            f"{stats['suites']} impacted suites (max {max_suites}) — split the PR "
+            "or shrink the module's fan-in"
         )
     return problems
 
@@ -150,17 +146,16 @@ def format_summary(stats: dict,
                     max_files: int = MAX_FILES,
                     max_churn: int = MAX_CHURN,
                     max_suites: int = MAX_SUITES) -> str:
-    suite_part = "ALL" if stats["full"] else str(stats["suites"])
     return (
         f"PR size: {stats['files']} files (max {max_files}), "
         f"{stats['churn']} churn (max {max_churn}), "
-        f"{suite_part} suites (max {max_suites})"
+        f"{stats['suites']} suites (max {max_suites})"
     )
 
 
 def self_test() -> int:
     problems: list[str] = []
-    clean = {"files": 3, "churn": 40, "full": False, "suites": 5, "unmapped": []}
+    clean = {"files": 3, "churn": 40, "suites": 5, "unmapped": []}
     if evaluate(clean):
         problems.append("self-test: clean stats should pass")
     big_files = {**clean, "files": MAX_FILES + 1}
@@ -172,24 +167,23 @@ def self_test() -> int:
     big_suites = {**clean, "suites": MAX_SUITES + 1}
     if not any("suites" in p for p in evaluate(big_suites)):
         problems.append("self-test: over-suite cap not caught")
-    full = {**clean, "full": True, "suites": 0}
-    if not any("ALL" in p for p in evaluate(full)):
-        problems.append("self-test: ALL selection not caught")
+    broken = {**clean, "unmapped": ["scripts/data/orphan.gd: no suite"]}
+    if not any("graph selection failed" in p for p in evaluate(broken)):
+        problems.append("self-test: a selection failure must be reported")
     if _skip_path("scripts/foo.gd.uid") is not True:
         problems.append("self-test: .uid should be skipped")
     if _skip_path("scripts/foo.gd") is not False:
         problems.append("self-test: .gd must count")
-    # Import / mapping still loads.
     try:
-        impact.load_map()
-    except Exception as error:  # noqa: BLE001
-        problems.append(f"self-test: impact map failed to load ({error})")
+        impact.load_hubs()
+    except SystemExit as error:
+        problems.append(f"self-test: hub allowlist failed to load ({error})")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
     print(
         f"self-test: PR size caps files≤{MAX_FILES} churn≤{MAX_CHURN} "
-        f"suites≤{MAX_SUITES}; ALL fails"
+        f"suites≤{MAX_SUITES}"
     )
     return 0
 
@@ -221,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
 
     stats = measure(base)
     print(format_summary(stats, args.max_files, args.max_churn, args.max_suites))
-    if args.estimate and not stats["full"] and stats["suite_list"]:
+    if args.estimate and stats["suite_list"]:
         preview = stats["suite_list"][:8]
         more = len(stats["suite_list"]) - len(preview)
         print("suites: " + ", ".join(preview) + (f" (+{more} more)" if more > 0 else ""))
