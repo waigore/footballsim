@@ -4,51 +4,94 @@
     {
       "id": "C-SUB-01",
       "text": "The named bench never exceeds the competition's named cap.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "kickoff",
       "owner": "substitutions"
     },
     {
       "id": "C-SUB-02",
       "text": "Changes never exceed the change limit and subs_left is never negative.",
-      "tiers": ["A"],
+      "tiers": [
+        "A"
+      ],
       "scope": "full_time",
       "owner": "substitutions"
     },
     {
       "id": "C-SUB-03",
       "text": "Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "full_time",
       "owner": "substitutions"
     },
     {
       "id": "C-SUB-04",
-      "text": "An injury substitution spends one change and one window; with either exhausted the injured player leaves and the side plays short.",
-      "tiers": ["A"],
+      "text": "An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused; an injured keeper uses the window-exempt keeper cover path.",
+      "tiers": [
+        "A"
+      ],
       "scope": "full_time",
       "owner": "substitutions"
     },
     {
       "id": "C-SUB-05",
       "text": "The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "et_start",
       "owner": "substitutions"
     },
     {
       "id": "C-SUB-06",
       "text": "At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "removal",
       "owner": "substitutions",
-      "cites": ["C-LINEUP-03", "C-LINEUP-04"]
+      "cites": [
+        "C-LINEUP-03",
+        "C-LINEUP-04"
+      ]
     },
     {
       "id": "C-SUB-07",
       "text": "A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window.",
-      "tiers": ["A", "C"],
+      "tiers": [
+        "A",
+        "C"
+      ],
       "scope": "removal",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-08",
+      "text": "A bench pick is the highest condition-adjusted unused body in the injured player's job group, or the highest-scoring unused outfield body when that group is empty; ties break by lower shirt number then earlier named-bench order; nobody who already appeared is selected again.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "selection",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-09",
+      "text": "A fatigue injury rolls only in open play and never selects the keeper slot; a foul injury targets the fouled player.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "injury_cause",
       "owner": "substitutions"
     }
   ]

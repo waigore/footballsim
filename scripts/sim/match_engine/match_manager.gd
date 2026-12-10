@@ -85,10 +85,6 @@ func on_extra_time_break() -> void:
 func on_second_half() -> void:
 	pass
 
-func replace_injured(p) -> bool:
-	return MatchManagerSubs.replace_injured(self, p)
-
-
 func demo() -> void:
 	if e == null:
 		return

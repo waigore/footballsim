@@ -4,6 +4,7 @@ extends RefCounted
 
 const HOLD_TACTICS := 7.5
 const HOLD_SUB := 6.0
+const HOLD_INJURY := 8.0
 const WIDTH := 332.0
 const TOP := 140.0
 const PAD := 16.0
@@ -49,10 +50,15 @@ func tick(d: float, engine, game) -> void:
 		return
 	ev_id = eid
 	var kind: String = str(ev.get("type", ""))
-	if kind != "tactics" and kind != "substitution":
+	if kind != "tactics" and kind != "substitution" and kind != "injury":
 		return
 	card = ev.duplicate(true)
-	hold = HOLD_TACTICS if kind == "tactics" else HOLD_SUB
+	if kind == "tactics":
+		hold = HOLD_TACTICS
+	elif kind == "injury":
+		hold = HOLD_INJURY
+	else:
+		hold = HOLD_SUB
 
 func visible() -> bool:
 	return not card.is_empty()
@@ -73,6 +79,10 @@ func _lines(engine) -> Array:
 		for i in range(mini(3, changes.size())):
 			out.append(str(changes[i]))
 		out.append("now %s · %s" % [str(card.get("formation", "")), str(card.get("mentality", "")).replace("_", " ")])
+	elif kind == "injury":
+		out.append(str(card.get("text", "")))
+		out.append("%d on the pitch · %s" % [int(card.get("headcount", 0)),
+			_reason_label(str(card.get("reason", "")))])
 	else:
 		var team: int = int(card.get("team", 0))
 		var changes: int = int(engine.teams[team].get("sub_limit", MatchEngine.SUB_LIMIT))
@@ -85,6 +95,29 @@ func _lines(engine) -> Array:
 			int(engine.teams[team]["subs_made"]), changes,
 			int(card.get("window", 0)), windows, where])
 	return out
+
+
+func _reason_label(reason: String) -> String:
+	match reason:
+		"no_change":
+			return "no change left"
+		"no_window":
+			return "no stoppage left"
+		"no_bench":
+			return "no eligible substitute left"
+	return "injury"
+
+
+func _heading() -> String:
+	var kind := str(card.get("type", ""))
+	if kind == "tactics":
+		return "TACTICS"
+	if kind == "injury":
+		return "INJURY"
+	if str(card.get("reason", "")) == "injury":
+		return "INJURY CHANGE"
+	return "CHANGE"
+
 
 static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 	var out: Array = []
@@ -136,9 +169,12 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	c.draw_rect(Rect2(box.position.x + 1, box.position.y + 8, 3, box.size.y - 16), team_col)
 	var short: String = str(engine.teams[team]["data"]["short"])
 	var minute: int = int(card.get("minute", 0))
-	var kind: String = "TACTICS" if str(card.get("type", "")) == "tactics" else "CHANGE"
+	var kind: String = _heading()
 	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), str(card.get("manager", "")).to_upper(), 15, ink, f_bold)
+	var subject := str(card.get("manager", ""))
+	if subject == "" and str(card.get("type", "")) == "injury":
+		subject = str(engine.teams[team]["data"]["name"])
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), 15, ink, f_bold)
 	var y := box.position.y + 56.0
 	for i in range(rows.size()):
 		_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), TEXT_PX,

@@ -187,7 +187,6 @@ func tick() -> void:
 		_move_players(DT)
 		_ball_physics(DT)
 		_update_trails(DT)
-		_tick_injuries(DT)
 		return
 
 
