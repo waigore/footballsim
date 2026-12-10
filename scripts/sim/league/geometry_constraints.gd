@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league", "europe", "pyramid", "cup"]
+const SCOPES := ["league", "europe", "pyramid", "cup", "projection"]
 const DOMAIN := "season-geometry"
 
 const ID_MEMBERSHIP := "C-GEOM-01"
@@ -16,6 +16,7 @@ const ID_PERIODS := "C-GEOM-07"
 const ID_ACCESS := "C-GEOM-08"
 const ID_SPAIN := "C-GEOM-09"
 const ID_FILIAL := "C-GEOM-10"
+const ID_PROJECTION := "C-GEOM-11"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -23,9 +24,11 @@ static var assert_on_breach := true
 static var audit_enabled := false
 
 
-static func scan(scope: String) -> Dictionary:
+static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	if scope == "projection":
+		return _finish(scope, _check_projection(ctx))
 	return _finish(scope, _collect(scope))
 
 
@@ -49,7 +52,26 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
-		ID_ACCESS, ID_SPAIN, ID_FILIAL]
+		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION]
+
+
+static func _check_projection(ctx: Dictionary) -> Array:
+	var expected: Variant = ctx.get("rollover", [])
+	var projected: Variant = ctx.get("projected", [])
+	if not (expected is Array) or not (projected is Array):
+		return []
+	var found: Array = []
+	for entry in (expected as Array):
+		if not (projected as Array).has(str(entry)):
+			found.append(breach(ID_PROJECTION,
+				"the pyramid moves %s, the projection does not" % str(entry)))
+	for entry in (projected as Array):
+		if not (expected as Array).has(str(entry)):
+			found.append(breach(ID_PROJECTION,
+				"the projection adds %s, the pyramid does not" % str(entry)))
+		if found.size() >= 8:
+			break
+	return found
 
 
 static func breaches() -> Array:

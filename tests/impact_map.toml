@@ -8733,6 +8733,9 @@ domain = "development"
 suites = [
   "test_competition_projection.gd",
   "test_competition_projection_rollover.gd",
+  "test_uefa_live_access.gd",
+  "test_sa_conmebol.gd",
+  "test_season_geometry_constraints.gd",
   "test_impact_map.gd",
 ]
 
