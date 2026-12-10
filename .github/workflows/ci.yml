@@ -36,6 +36,9 @@ jobs:
       - name: Prove the PR size / impact suite caps
         run: python tools/lint/lint_pr_size.py --self-test
 
+      - name: Prove the impact-map domain-width gate
+        run: python tools/ci/select_impacted_tests.py --self-test
+
       - name: Enforce PR size and impacted-suite caps
         if: github.event_name == 'pull_request'
         run: |
