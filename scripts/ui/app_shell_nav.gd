@@ -20,6 +20,13 @@ func relayout() -> void:
 
 
 func open_menu(has_match_now: bool, has_season_now: bool = false) -> void:
+	var surface := "shell:menu"
+	QueryMeter.begin(surface)
+	_open_menu(has_match_now, has_season_now)
+	QueryMeter.end(surface)
+
+
+func _open_menu(has_match_now: bool, has_season_now: bool) -> void:
 	shell.has_match = has_match_now
 	shell.has_season = has_season_now
 	shell.screen = AppShell.SCREEN_MENU
@@ -38,6 +45,13 @@ func open_menu(has_match_now: bool, has_season_now: bool = false) -> void:
 
 
 func open_settings() -> void:
+	var surface := "shell:settings"
+	QueryMeter.begin(surface)
+	_open_settings()
+	QueryMeter.end(surface)
+
+
+func _open_settings() -> void:
 	shell.screen = AppShell.SCREEN_SETTINGS
 	shell.prev_screen = AppShell.SCREEN_NONE
 	if shell.menu != null:
@@ -66,6 +80,13 @@ func show_settings() -> void:
 
 
 func open_quit_confirm() -> void:
+	var surface := "shell:confirm"
+	QueryMeter.begin(surface)
+	_open_quit_confirm()
+	QueryMeter.end(surface)
+
+
+func _open_quit_confirm() -> void:
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return
 	shell.prev_screen = shell.screen
@@ -78,6 +99,13 @@ func open_quit_confirm() -> void:
 
 
 func open_new_league_confirm() -> void:
+	var surface := "shell:confirm"
+	QueryMeter.begin(surface)
+	_open_new_league_confirm()
+	QueryMeter.end(surface)
+
+
+func _open_new_league_confirm() -> void:
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return
 	shell.prev_screen = shell.screen
