@@ -166,7 +166,7 @@ class club_name_shots extends "res://tools/shots/scenario.gd":
 			league.show_season(season)
 			await _frames(2)
 			LeagueDoors.open_table(league.screen)
-			league.screen.book.table.mode = LeagueTableView.COMPACT
+			league.screen.sheets.book.table.mode = LeagueTableView.COMPACT
 			league.screen.refresh()
 			await _shot("issue407_table_phone", 5)
 			league.close()
@@ -188,10 +188,10 @@ class club_name_shots extends "res://tools/shots/scenario.gd":
 		league.show_season(season)
 		await _shot("issue407_hub", 5)
 		LeagueDoors.open_table(league.screen)
-		league.screen.book.table.mode = LeagueTableView.FULL
+		league.screen.sheets.book.table.mode = LeagueTableView.FULL
 		league.screen.refresh()
 		await _shot("issue407_table_full", 5)
-		league.screen.book.table.mode = LeagueTableView.COMPACT
+		league.screen.sheets.book.table.mode = LeagueTableView.COMPACT
 		league.screen.refresh()
 		await _shot("issue407_table_compact", 5)
 		LeagueDoors.open_calendar(league.screen)
@@ -277,7 +277,7 @@ class interest_board_shots extends "res://tools/shots/scenario.gd":
 		await _frames(2)
 
 	func _print_strip(label: String) -> void:
-		var strip: InterestBoard = league.screen.sheet_interest.strip
+		var strip: InterestBoard = league.screen.sheets.interest.strip
 		var shown := 0
 		for node in strip._results:
 			if (node as Control).visible:
@@ -599,7 +599,7 @@ class calendar_chips_shots extends "res://tools/shots/scenario.gd":
 	func _report() -> void:
 		var vp: Vector2 = screen.design_vp()
 		var view: Dictionary = LeagueView.build(screen)
-		var board := screen.book.calendar.board
+		var board := screen.sheets.book.calendar.board
 		var cells: Array = board._cells
 		var first := Rect2()
 		if not cells.is_empty():
@@ -756,7 +756,7 @@ class calendar_marks_shots extends "res://tools/shots/scenario.gd":
 		print("POSE vp=%s touch=%s month=%s day=%s" % [str(vp), str(screen.touch),
 			str(view.get("month", "")), str(view.get("day", ""))])
 		print("LEGEND %s" % str(legend.get("text", "(none)")))
-		var board := screen.book.calendar.board
+		var board := screen.sheets.book.calendar.board
 		for cell in board._cells:
 			if not (cell["panel"] as Panel).visible:
 				continue
