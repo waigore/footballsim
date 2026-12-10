@@ -1498,3 +1498,58 @@ class ux_desktop_shots extends "res://tools/shots/scenario.gd":
 		await _frames(2)
 		print("EXIT vp=%s" % scene.get_viewport().get_visible_rect().size)
 		quit()
+
+
+class dugout_shots extends "res://tools/shots/scenario.gd":
+
+	const OUT := "res://shots"
+	const PHONE := Vector2i(913, 411)
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = Vector2i(1600, 900)
+		boot()
+		await _frames(4)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.screen.click("kick")
+			await _frames(3)
+		scene.set_process(false)
+		var eng = scene.engine
+		eng.phase = "play"
+		eng.half = 2
+		eng.clock = 63.0 * 60.0
+		eng.score[0] = 1
+		eng.score[1] = 1
+		MatchManagerTactics.apply(eng.manager, 0,
+			{"opposition": {"press": "high", "marking": "man"}, "line_delta": 0.05}, "chasing")
+		MatchManagerTactics.apply(eng.manager, 1,
+			{"opposition": {"press": "standard", "marking": "zonal"}, "press_delta": -0.05}, "fatigue")
+		scene.hud.open_dugout()
+		scene.hud.queue_redraw()
+		await _frames(6)
+		for t in range(2):
+			print("BOARD %d %s" % [t, str(HudDugout.board_lines(eng, t))])
+		print("FEED %s" % str(HudDugout.feed_rows(eng)))
+		print("GEOMETRY desktop window=%s controls=%s" % [
+			str(HudDugout.rect(scene.get_viewport_rect().size / scene.hud_scale, scene.hud.touch)),
+			str(HudControlsPage.rect(scene.get_viewport_rect().size / scene.hud_scale, scene.hud.touch))])
+		await _shot_to("dugout_desktop", OUT, 8)
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = PHONE * 2
+		DisplayServer.window_set_size(PHONE * 2)
+		scene.hud_scale = 2.0
+		scene.hud.ui_scale = 2.0
+		scene.hud.touch = true
+		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
+		scene.hud.queue_redraw()
+		await _frames(6)
+		print("GEOMETRY phone window=%s controls=%s" % [
+			str(HudDugout.rect(scene.get_viewport_rect().size / 2.0, true)),
+			str(HudControlsPage.rect(scene.get_viewport_rect().size / 2.0, true))])
+		await _shot_to("dugout_phone", OUT, 8)
+		print("EXIT")
+		quit()

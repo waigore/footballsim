@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-MARK-01",
+      "text": "The marking pickup radius is 30 m when the defending side's own marking instruction is man and 26 m otherwise, including when the value is missing or unknown.",
+      "tiers": ["A", "B"],
+      "scope": "band",
+      "owner": "marking",
+      "cites": ["C-SHAPE-04"]
+    },
+    {
+      "id": "C-MARK-02",
+      "text": "A high press trigger adds 4 m of press travel, sets the press budget to two away from the own third (ball depth at least 35 m), and enables cover shading in the opponent's build-up third (ball depth above 60 m); standard behaves identically to an absent value.",
+      "tiers": ["A", "B"],
+      "scope": "press",
+      "owner": "marking",
+      "cites": ["C-SHAPE-02", "C-SHAPE-03"]
+    },
+    {
+      "id": "C-MARK-03",
+      "text": "The live style exposes the board's defending instructions, invalid and no-op writes are rejected cleanly on apply, and both survive a save and load round trip.",
+      "tiers": ["A", "B"],
+      "scope": "contract",
+      "owner": "marking"
+    },
+    {
+      "id": "C-MARK-04",
+      "text": "Every club kickoff board and dugout-emitted defending instruction uses only standard or high for press trigger and zonal or man for marking, stays within the three-change cap, and reproduces under the same match seed.",
+      "tiers": ["A", "B"],
+      "scope": "wiring",
+      "owner": "marking"
+    }
+  ]
+}

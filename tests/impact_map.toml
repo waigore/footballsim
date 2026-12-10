@@ -778,6 +778,50 @@ suites = [
   "test_hud_chrome.gd",
 ]
 
+# Manager identity and lever labels (#972): the shipped profiles, the minted
+# lever pool, the persona bridge and the encyclopedia labels. Kept off the broad
+# pl_data / wiki / jobs walls so a label edit stays inside tier 1.
+[domains.manager_identity]
+suites = [
+  "test_managers.gd",
+  "test_tactics.gd",
+  "test_marking_constraints.gd",
+  "test_jobs.gd",
+  "test_jobs_ui.gd",
+  "test_wiki_model.gd",
+]
+
+# The live dugout window (#972): both boards, the call feed and the HUD doors
+# that open it. Kept narrow so a window edit runs the HUD, input and tactics
+# suites without the whole interest tree.
+[domains.match_dugout]
+suites = [
+  "test_hud_chrome.gd",
+  "test_hud_dugout.gd",
+  "test_match_input.gd",
+  "test_touch_flow.gd",
+  "test_tactics.gd",
+  "test_managers.gd",
+  "test_marking_constraints.gd",
+  "test_interest_long_press.gd",
+]
+
+[[rules]]
+match = "scripts/data/managers.gd*"
+domain = "manager_identity"
+
+[[rules]]
+match = "scripts/sim/jobs/job_mint.gd*"
+domain = "manager_identity"
+
+[[rules]]
+match = "scripts/sim/jobs/job_persona.gd*"
+domain = "manager_identity"
+
+[[rules]]
+match = "scripts/ui/wiki_manager.gd*"
+domain = "manager_identity"
+
 # Match HUD fold / passes / dispossession (#1264): the chrome, toggle, stats and
 # input suites that pin the live line. Kept off hud_chrome / prefs / match_input
 # catch-alls so tier 1 stays inside five minutes.
@@ -794,6 +838,7 @@ suites = [
 [domains.hud_chrome]
 suites = [
   "test_hud_chrome.gd",
+  "test_hud_dugout.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
   "test_wiki_entry.gd",
@@ -868,6 +913,7 @@ suites = [
 [domains.match_input]
 suites = [
   "test_match_input.gd",
+  "test_hud_dugout.gd",
   "test_touch_flow.gd",
   "test_menu_nav.gd",
   "test_league_ui.gd",
@@ -1276,6 +1322,20 @@ suites = [
   "test_match_ai_choices.gd",
   "test_engine_rules.gd",
   "test_match_oop_block.gd",
+  "test_marking_constraints.gd",
+  "test_marking_fuzz.gd",
+]
+
+# The defending instructions' own domain (#972): the band, press effects,
+# validation and wired dugout. Its own registry, plants, oracle and fuzz.
+[domains.marking_constraints]
+suites = [
+  "test_marking_constraints.gd",
+  "test_marking_fuzz.gd",
+  "test_tactics.gd",
+  "test_managers.gd",
+  "test_match_shape_constraints.gd",
+  "test_match_movement_fuzz.gd",
 ]
 
 # The movement and shape Tier B fuzz (#1033, #1148): one boot proves the seeded
@@ -2498,9 +2558,15 @@ domain = "interest_long_press"
 match = "scripts/ui/interest_names.gd*"
 domain = "interest_long_press"
 
+# The live dugout window (#972) rides its own domain ahead of the broad HUD
+# rules, so the window, the toast door and the controls bar are proven together.
 [[rules]]
 match = "scripts/ui/hud.gd*"
-domain = "interest_long_press"
+domain = "match_dugout"
+
+[[rules]]
+match = "scripts/ui/hud_dugout.gd*"
+domain = "match_dugout"
 
 [[rules]]
 match = "scripts/ui/league_screen_boot.gd*"
@@ -5719,6 +5785,12 @@ domain = "match_movement_constraints"
 [[rules]]
 match = "scripts/sim/match_engine/match_movement_constraints.gd*"
 domain = "match_movement_constraints"
+
+# The defending instruction oracle (#972): the marking band, the high press
+# trigger's three effects and the wired club/dugout contract.
+[[rules]]
+match = "scripts/sim/shared/marking_constraints.gd*"
+domain = "marking_constraints"
 
 # The window metric sampler the hills evaluator reads (#1149).
 [[rules]]

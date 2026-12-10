@@ -1,0 +1,142 @@
+extends GdToolsTest
+
+
+func _restore() -> void:
+	MarkingConstraints.enabled = false
+	MarkingConstraints.assert_on_breach = false
+	MarkingConstraints.clear()
+
+
+func test_the_pickup_band_belongs_to_the_marking_side() -> void:
+	assert_almost_eq(MatchMarking.band({"marking": "man"}), 30.0, 0.001, "man marking lost its band")
+	assert_almost_eq(MatchMarking.band({"marking": "zonal"}), 26.0, 0.001, "zonal marking lost its band")
+	assert_almost_eq(MatchMarking.band({}), 26.0, 0.001, "a missing instruction did not read as zonal")
+	assert_almost_eq(MatchMarking.band({"marking": "trigger"}), 26.0, 0.001,
+		"an unknown instruction did not read as zonal")
+	MarkingConstraints.enabled = true
+	MarkingConstraints.clear()
+	assert_true(MarkingConstraints.audit("band", {"marking": "man", "band": 30.0})["ok"],
+		"the oracle rejected a correct man band")
+	assert_true(MarkingConstraints.audit("band", {"marking": "zonal", "band": 26.0})["ok"],
+		"the oracle rejected a correct zonal band")
+	assert_false(MarkingConstraints.audit("band", {"marking": "man", "band": 26.0})["ok"],
+		"the oracle accepted a man side on the zonal band")
+	_restore()
+
+
+func test_the_high_trigger_changes_travel_budget_and_shade() -> void:
+	var standard := {"press": 0.5, "press_trigger": "standard"}
+	var high := {"press": 0.5, "press_trigger": "high"}
+	assert_almost_eq(MarkingConstraints.expected_travel(standard), 11.5, 0.001,
+		"standard travel drifted")
+	assert_almost_eq(MarkingConstraints.expected_travel(high), 15.5, 0.001,
+		"high did not add four metres")
+	assert_eq(MarkingConstraints.expected_budget(high, 40.0, false), 2,
+		"high did not buy a second presser away from the own third")
+	assert_eq(MarkingConstraints.expected_budget(high, 20.0, false), 1,
+		"high sent a second presser in the own third")
+	assert_eq(MarkingConstraints.expected_budget(standard, 40.0, true), 2,
+		"a live press cue did not buy the second presser")
+	assert_eq(MarkingConstraints.expected_budget(standard, 40.0, false), 1,
+		"a quiet standard press sent two")
+	assert_false(MarkingConstraints.expected_shading(high, 60.0), "shading began on the boundary")
+	assert_true(MarkingConstraints.expected_shading(high, 61.0), "high never shaded the outlet")
+	assert_false(MarkingConstraints.expected_shading(standard, 61.0), "standard shaded an outlet")
+	MarkingConstraints.enabled = true
+	MarkingConstraints.clear()
+	assert_true(MarkingConstraints.audit("press", {"style": high, "ball_depth": 40.0,
+		"travel": 15.5, "budget": 2})["ok"], "the oracle rejected the high press")
+	assert_false(MarkingConstraints.audit("press", {"style": high, "ball_depth": 20.0,
+		"budget": 2})["ok"], "the oracle accepted two pressers in the own third")
+	_restore()
+
+
+func test_apply_rejects_invalid_and_noop_writes() -> void:
+	var t := Tactics.new()
+	assert_eq(t.apply({"opposition": {"press": "trigger"}}).size(), 0,
+		"the inert trigger value was accepted")
+	assert_eq(t.apply({"opposition": {"marking": "sweeper"}}).size(), 0,
+		"an unknown marking value was accepted")
+	var labels: Array = t.apply({"opposition": {"press": "high", "marking": "man"}})
+	assert_true(labels.has("high press trigger"), "the high trigger label is missing: %s" % str(labels))
+	assert_true(labels.has("man marking"), "the man marking label is missing: %s" % str(labels))
+	assert_false(str(labels).contains("opposition"), "apply emitted a raw key: %s" % str(labels))
+	assert_eq(t.apply({"opposition": {"press": "high", "marking": "man"}}).size(), 0,
+		"a no-op defending write emitted a label")
+	assert_eq(t.style()["press_trigger"], "high", "the press trigger never reached the style")
+	assert_eq(t.style()["marking"], "man", "the marking never reached the style")
+	var summary: Array = t.describe()
+	assert_true(summary.has("high press trigger"), "describe lost the high trigger")
+	assert_true(summary.has("man marking"), "describe lost man marking")
+	var restored := Tactics.new()
+	restored.from_dict(t.to_dict())
+	assert_eq(restored.style()["press_trigger"], "high", "the trigger did not round-trip")
+	assert_eq(restored.style()["marking"], "man", "the marking did not round-trip")
+	var invalid := Tactics.new()
+	invalid.from_dict({"opposition": {"press": "trigger", "marking": "sweeper"}})
+	assert_eq(invalid.style()["press_trigger"], "standard", "an invalid snapshot value stayed live")
+	assert_eq(invalid.style()["marking"], "zonal", "an invalid snapshot marking stayed live")
+
+
+func test_club_kickoff_defaults_are_closed_and_follow_identity() -> void:
+	for id in TeamData.team_ids():
+		var t := Tactics.from_team(TeamData.get_team(id), ManagerData.profile(id))
+		var style: Dictionary = t.style()
+		assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
+			"%s opened on an open press trigger" % id)
+		assert_true(Tactics.MARKING_MODES.has(str(style["marking"])),
+			"%s opened on an open marking value" % id)
+	var press := Tactics.defending_defaults({"style": {"press": 0.72, "aggression": 0.60}})
+	assert_eq(press["press"], "high", "a high-pressing club did not open high")
+	assert_eq(press["marking"], "man", "a high-aggression club did not open man")
+	var calm := Tactics.defending_defaults({"style": {"press": 0.50, "aggression": 0.50}})
+	assert_eq(calm["press"], "standard", "a calm club opened high")
+	assert_eq(calm["marking"], "zonal", "a calm club opened man")
+	var bou := Tactics.from_team(TeamData.get_team("ENG-BOU1"), ManagerData.profile("ENG-BOU1"))
+	assert_eq(bou.style()["press_trigger"], "high", "the relentless presser lost his trigger")
+	assert_eq(bou.style()["marking"], "man", "the relentless presser lost his marking")
+
+
+func test_the_dugout_emits_closed_values_within_the_cap() -> void:
+	MarkingConstraints.enabled = true
+	MarkingConstraints.clear()
+	for seed_value in range(16):
+		var eng := MatchEngine.new(2000 + seed_value)
+		eng.phase = "play"
+		for minute in [12, 31, 55, 72, 86]:
+			eng.clock = float(minute) * 60.0
+			eng.manager.on_event("goal", {"team": seed_value % 2})
+			eng.manager.on_event("card", {"team": 1 - seed_value % 2, "red": minute == 72})
+			eng.manager.tick(60.0)
+		for t in range(2):
+			var style: Dictionary = eng.style_of(t)
+			assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
+				"seed %d emitted an open press trigger" % seed_value)
+			assert_true(Tactics.MARKING_MODES.has(str(style["marking"])),
+				"seed %d emitted an open marking value" % seed_value)
+			assert_lte(int(eng.manager.changes[t]), MatchManager.TACTICS_CAP,
+				"seed %d broke the change cap" % seed_value)
+	assert_true(MarkingConstraints.breaches().is_empty(),
+		"the wired dugout broke a marking invariant: %s" % str(MarkingConstraints.breaches()))
+	_restore()
+
+
+func test_the_same_seed_replays_the_same_boards() -> void:
+	var first := _replay(3100)
+	var second := _replay(3100)
+	assert_eq(str(first), str(second), "the same seed produced different defending boards")
+
+
+func _replay(seed_value: int) -> Array:
+	var eng := MatchEngine.new(seed_value)
+	eng.phase = "play"
+	for minute in [8, 19, 34, 47, 63, 78, 88]:
+		eng.clock = float(minute) * 60.0
+		eng.manager.on_event("goal", {"team": minute % 2})
+		eng.manager.tick(60.0)
+	var out: Array = []
+	for t in range(2):
+		var board: Dictionary = eng.manager.tactics_for(t).to_dict()
+		out.append(board["opposition"])
+		out.append(int(eng.manager.changes[t]))
+	return out
