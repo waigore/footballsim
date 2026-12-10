@@ -155,6 +155,177 @@ domain = "market_write_loops"
 match = "scripts/sim/market/market_repair.gd*"
 domain = "market_write_loops"
 
+# Batch FFP / AI / cup-tied / youth loops (#1456). Amortisation keeps its own
+# pinned suite; the rest ride the market domain here.
+[domains.market_ffp_loops]
+suites = [
+  "test_market_ffp.gd",
+  "test_market_ai.gd",
+  "test_cup_tied.gd",
+  "test_youth_intake.gd",
+  "test_market_amortisation.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_sanctions.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_ai.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/cup_tied.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "market_ffp_loops"
+
+# Batch jobs / rollover / ban-rescope loops (#1456). Kept off the development
+# wall so the tier-1 job stays light; jobs, rollover and availability suites
+# prove the change.
+[domains.jobs_bridge_loops]
+suites = [
+  "test_jobs.gd",
+  "test_jobs_ui.gd",
+  "test_rollover_constraints.gd",
+  "test_sa_season.gd",
+  "test_player_form.gd",
+  "test_availability_constraints.gd",
+  "test_season_availability.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/jobs/job_career.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/jobs/job_search.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/jobs/job_view.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/jobs/jobs_constraints.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_hemisphere_rollover.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "jobs_bridge_loops"
+
+[[rules]]
+match = "scripts/sim/shared/ban_scope_rescope.gd*"
+domain = "jobs_bridge_loops"
+
+# Batch UEFA loops (#1456): coefficients, access, league phase and pots. Proven
+# by the UEFA and Europe suites; kept off the cup/fixture walls.
+[domains.uefa_loops]
+suites = [
+  "test_uefa_coefficients.gd",
+  "test_uefa_live_access.gd",
+  "test_uefa_season.gd",
+  "test_league_europe.gd",
+  "test_europe_stage_board.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_access.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_league_phase.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_pots.gd*"
+domain = "uefa_loops"
+
+# Batch CONMEBOL / continental / group-fixture loops (#1456). Proven by the
+# South-America and cup suites; kept off the fixture/engine walls.
+[domains.conmebol_loops]
+suites = [
+  "test_sa_conmebol.gd",
+  "test_sa_season.gd",
+  "test_league_cups.gd",
+  "test_fixtures_constraints.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol_entries.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_conmebol_state.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_continental.gd*"
+domain = "conmebol_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_group_fixtures.gd*"
+domain = "conmebol_loops"
+
+# Batch cup pool/rows + Europe entries (#1456). The rollover cup drive and the
+# Europe UI suite exercise the pool and entry writers.
+[domains.cup_pool_loops]
+suites = [
+  "test_season_rollover_cups.gd",
+  "test_league_europe_ui.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "cup_pool_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "cup_pool_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "cup_pool_loops"
+
+# Batch cup / Europe-tie / tie-store loops (#1456). Proven by the cup, Europe
+# and knockout suites; kept off the pyramid/engine walls.
+[domains.cup_loops]
+suites = [
+  "test_league_cups.gd",
+  "test_league_europe.gd",
+  "test_knockout_constraints.gd",
+  "test_league_cup_ui.gd",
+  "test_belgium_cups.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_cup_state.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_ties.gd*"
+domain = "cup_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_tie_store.gd*"
+domain = "cup_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
