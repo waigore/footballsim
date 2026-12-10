@@ -97,10 +97,14 @@ static func plan(engine: RefCounted, t: int) -> Dictionary:
 	if count > 0:
 		mean_x /= float(count)
 	var held := held_depth(style, ball_depth)
-	var budget: int = MatchPressBudget.of(style, ball_depth,
-		MatchPressBudget.triggered(engine, t))
+	var trigger := MatchPressBudget.triggered(engine, t)
+	var budget: int = MatchPressBudget.of(style, ball_depth, trigger)
+	var travel := press_travel(style)
+	if MarkingConstraints.enabled:
+		MarkingConstraints.audit("press", {"style": style, "ball_depth": ball_depth,
+			"travel": travel, "budget": budget, "triggered": trigger})
 	return {"held": held, "mean_base_x": mean_x,
-		"travel": press_travel(style), "ball_depth": ball_depth,
+		"travel": travel, "ball_depth": ball_depth,
 		"in_box": in_box(engine, t, engine.ball.pos),
 		"budget": budget,
 		"line_of": formation_lines(engine, t),

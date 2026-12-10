@@ -44,6 +44,10 @@ static func _from_manager(manager: Dictionary, club: Dictionary) -> Dictionary:
 	out["formation"] = str(manager.get("formation", "4-2-3-1"))
 	out["mentality"] = str(manager.get("mentality", "balanced"))
 	out["trait"] = str(manager.get("trait", ""))
+	if manager.has("press_trigger"):
+		out["press_trigger"] = str(manager.get("press_trigger", ""))
+	if manager.has("marking"):
+		out["marking"] = str(manager.get("marking", ""))
 	out["name"] = str(manager.get("name", "The manager"))
 	out["club"] = str(club.get("short", ""))
 	out["preferred_formation"] = str(manager.get("preferred_formation", ""))
