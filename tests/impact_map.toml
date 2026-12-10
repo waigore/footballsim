@@ -226,6 +226,34 @@ domain = "jobs_bridge_loops"
 match = "scripts/sim/shared/ban_scope_rescope.gd*"
 domain = "jobs_bridge_loops"
 
+# Batch UEFA loops (#1456): coefficients, access, league phase and pots. Proven
+# by the UEFA and Europe suites; kept off the cup/fixture walls.
+[domains.uefa_loops]
+suites = [
+  "test_uefa_coefficients.gd",
+  "test_uefa_live_access.gd",
+  "test_uefa_season.gd",
+  "test_league_europe.gd",
+  "test_europe_stage_board.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_access.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_coefficients.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_league_phase.gd*"
+domain = "uefa_loops"
+
+[[rules]]
+match = "scripts/sim/league/league_uefa_pots.gd*"
+domain = "uefa_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
