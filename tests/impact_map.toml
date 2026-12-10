@@ -7,6 +7,165 @@
 # reads. Proven by the door, entity, save and league-mount suites; kept off the
 # broad entity-door / player-interest / pl_data / pyramid walls so the tier-1
 # job stays inside five minutes. pl_db.gd keeps its own `save` peel.
+# The Scottish pair (#1485): the shared league, cup, Europe, standings, seed,
+# UI and season paths this nation add edits are peeled onto the scotland domain
+# ahead of the broad league / spain_lower / data_doors / cup_ui catch-alls, the
+# same way the Belgian and Portuguese nation adds keep tier 1 inside its wall.
+[domains.scotland]
+suites = [
+  "test_scotland_pyramid.gd",
+  "test_scotland_cups.gd",
+  "test_pl_seed.gd",
+  "test_league_rules.gd",
+  "test_season_geometry_constraints.gd",
+  "test_uefa_live_access.gd",
+  "test_league_season.gd",
+  "test_league_sheets.gd",
+  "test_multi_ui.gd",
+  "test_ui_table_board.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/scottish_*.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/geometry_split_scopes.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/geometry_europe_scopes.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/geometry_pyramid_scopes.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/geometry_constraints.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/geometry_constraint_scopes.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_season.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_season_boot.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_season_watch.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_cup.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pools.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_cup_pool_rows.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_entries.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_europe_picks.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_playoffs.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/league_pyramid.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/league/season_archive.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/season_bridge/season_rollover_run.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/data/league_tiers.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/data/league_rules_templates.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/data/league_standings.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/ui/table_board.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/ui/league_table_view.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/ui/league_table_layout.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/ui/league_chrome_picker.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/ui/wiki_competitions.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "scripts/sim/jobs/job_mint.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "tools/seed/pl_snapshot.py*"
+domain = "scotland"
+
+[[rules]]
+match = "tools/seed/cup_seed_data.py*"
+domain = "scotland"
+
+[[rules]]
+match = "tools/seed/uefa_seed_data.py*"
+domain = "scotland"
+
+[[rules]]
+match = "tools/seed/uefa_coefficients.py*"
+domain = "scotland"
+
+[[rules]]
+match = "tools/seed/scotland_seed.py*"
+domain = "scotland"
+
+[[rules]]
+match = "tests/test_scotland_*.gd*"
+domain = "scotland"
+
+[[rules]]
+match = "tests/impact_map.toml"
+domain = "scotland"
+
 [domains.data_doors]
 suites = [
   "test_repository_doors.gd",

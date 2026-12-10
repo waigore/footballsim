@@ -17,21 +17,24 @@ A `db_version` bump replaces the cache and clears in-sim stats.
 
 ## Competitions
 
-Twenty-five leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
+Twenty-seven leagues: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
 (`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
 Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
-`JP`/`CPL`, Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (614 clubs). Club ids
-country-stable (`ENG-MUN1`), player ids UUIDs. Wiki:
-[DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
+`JP`/`CPL`, Scotland's `SPL`/`SCH`, Brazil's `BSA`/`BSB`, Argentina's
+`APD`/`APN` (636 clubs). Club ids country-stable (`ENG-MUN1`), player ids UUIDs.
+Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
 LP1 pulls from ESPN `por.1`; LP2 ships curated (`portugal_seed.py`), Benfica B
 and Porto B linked by `reserve_of`. Belgium's `JP`/`CPL` ship curated
-(`belgium_seed.py`), the four U23 sides linked by `reserve_of`.
+(`belgium_seed.py`), the four U23 sides linked by `reserve_of`. Scotland's
+`SPL`/`SCH` ship from ESPN `sco.1`/`sco.2`; the seed holds the 198 pre-split
+`SPL` fixtures and the game generates the five split rounds from the locked MD 33
+table, while `SCH` plays a 36-matchday quadruple round robin.
 
-Twenty-two cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`,
+Twenty-four cups and supercups ship beside them (`FAC`, `EFLC`, `CS`, `CDR`,
 `SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
-`SCO`, `CC`, `BSC`, `CDB`, `SCB`, `CAR`, `SCA`; wiki
+`SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
 Pools need **stub** clubs; the Copa's tier-3/4 stubs gave way to real lower-tier
 clubs in round 1.

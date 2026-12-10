@@ -75,7 +75,7 @@
   },
   {
    "id": "C-GEOM-08",
-   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 or Belgian rank-8 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6, Belgian rank-8 or Scottish live-rank fill reads the league table), each association reads its own cup, the UEL cup slot is unique per association (so every shipped nation's cup winner holds one slot), and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
    "tiers": [
     "A"
    ],
@@ -109,6 +109,17 @@
     "A"
    ],
    "scope": "projection",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-12",
+   "text": "A split league partitions its locked table into two halves of six: every pre-split fixture has played, the halves are disjoint and exhaustive, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "split",
    "owner": "season-geometry"
   }
  ]

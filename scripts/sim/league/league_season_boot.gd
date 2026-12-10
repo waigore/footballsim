@@ -73,6 +73,8 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
+	if ScottishSchedule.handles(competition_id):
+		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
@@ -263,6 +265,9 @@ static func open(slug: String) -> LeagueSeason:
 
 
 	season.record.standings.recompute()
+
+
+	ScottishSplit.recover(season)
 
 
 	season.record.interest.force_watch()

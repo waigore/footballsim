@@ -256,6 +256,10 @@ func table(competition_id: String = "") -> Array:
 			sql + " WHERE t.competition_id = ? ORDER BY " + _order(competition_id) + ";",
 			[competition_id])
 	var grouped := competition_id != "" and _grouped(competition_id)
+	if not grouped and competition_id != "":
+		var lock := ScottishSplit.locked(save, competition_id)
+		if not lock.is_empty():
+			rows = _half_locked(competition_id, rows, lock)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -271,6 +275,25 @@ func table(competition_id: String = "") -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
+	var half := {}
+	for club_id in (lock.get("top", []) as Array):
+		half[str(club_id)] = 0
+	for club_id in (lock.get("bottom", []) as Array):
+		half[str(club_id)] = 1
+	var cmp := rank_order(wins_before_gd(competition_id))
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ha := int(half.get(str(a.get("club_id", "")), 2))
+		var hb := int(half.get(str(b.get("club_id", "")), 2))
+		if ha != hb:
+			return ha < hb
+		return bool(cmp.call(a, b))
+	)
+	for i in range(rows.size()):
+		(rows[i] as Dictionary)["position"] = i + 1
+	return rows
 
 
 func _regroup(competition_id: String, rows: Array) -> Array:

@@ -35,6 +35,8 @@ sig Link { top: one League, bottom: one League, promotes: set Club, relegates: s
 
 sig SpainLink extends Link { perGroup: lone Int }
 
+sig SplitLeague extends League { topHalf: set Club, bottomHalf: set Club }
+
 fact populated { some l: League | l.active = True }
 
 // C-GEOM-01
@@ -60,6 +62,13 @@ fact ge05 {
     (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants
 }
 
+// C-GEOM-12
+fact ge12 {
+  all s: SplitLeague |
+    s.active = True implies
+      (s.topHalf + s.bottomHalf = s.members and no (s.topHalf & s.bottomHalf))
+}
+
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
 
@@ -81,11 +90,19 @@ assert C_GEOM_05 {
     (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants
 }
 
+// C-GEOM-12
+assert C_GEOM_12 {
+  all s: SplitLeague |
+    s.active = True implies
+      (s.topHalf + s.bottomHalf = s.members and no (s.topHalf & s.bottomHalf))
+}
+
 check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link
 check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link
 check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link
 check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link
 check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link
 check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link
+check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link
 
 run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link
