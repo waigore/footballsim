@@ -64,6 +64,7 @@ static func choose(m: MatchManager, t: int, trigger: String) -> Dictionary:
 			change = {"mentality_shift": 1 if margin < 0 else -1, "press_delta": 0.03}
 		_:
 			change = {"mentality_shift": -1 if margin > 0 else 1}
+	_add_defending(m, t, trigger, margin, late, risk, levers, change)
 	if levers.has("set_piece") and trigger in ["goal_against", "chasing"]:
 		change["corner"] = "near_post"
 	if levers.has("width") and trigger == "chasing":
@@ -75,6 +76,48 @@ static func choose(m: MatchManager, t: int, trigger: String) -> Dictionary:
 	return change
 
 
+static func _add_defending(m: MatchManager, t: int, trigger: String, margin: int,
+		late: bool, risk: float, levers: Array, change: Dictionary) -> void:
+	var press := ""
+	var marking := ""
+	match trigger:
+		"goal_against":
+			press = "high" if late or risk > 0.55 else ""
+			marking = "man" if risk > 0.55 else ""
+		"goal_for":
+			press = "standard"
+			marking = "man" if late and margin > 0 else ""
+		"red_against":
+			press = "standard"
+			marking = "man"
+		"red_for":
+			press = "high"
+			marking = "man"
+		"chasing":
+			press = "high"
+			marking = "zonal"
+		"fatigue":
+			press = "standard"
+			marking = "zonal"
+		"opponent_change":
+			marking = "man" if risk > 0.45 else "zonal"
+			press = "high" if risk > 0.55 else ""
+		"half_time":
+			press = "standard" if margin > 0 else "high"
+			marking = "man" if margin > 0 else "zonal"
+		"phase":
+			press = "high" if margin < 0 else "standard"
+			marking = "zonal" if margin < 0 else "man"
+	var opp := {}
+	if press != "" and (levers.has("press_trigger") or press == "standard") \
+			and press != m.tactics[t].active_press_trigger():
+		opp["press"] = press
+	if marking != "" and (levers.has("marking") or marking == "zonal") \
+			and marking != m.tactics[t].active_marking():
+		opp["marking"] = marking
+	if not opp.is_empty():
+		change["opposition"] = opp
+
 static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -> bool:
 	var labels: Array = m.tactics[t].apply(change)
 	if labels.is_empty():
@@ -84,13 +127,19 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 	if change.has("formation"):
 		_reseat(m, t)
 	m.e.live_style[t] = m.tactics[t].style()
+	if MarkingConstraints.enabled:
+		MarkingConstraints.audit("wiring", {"teams": [{
+			"press_trigger": m.tactics[t].active_press_trigger(),
+			"marking": m.tactics[t].active_marking(), "changes": m.changes[t]}]})
 	var short: String = str(m.e.teams[t]["data"]["short"])
 	var text: String = m.e._narrate("tactics", {"manager": m.manager_name(t), "team_short": short, "changes": labels})
 	m.e._emit("tactics", text, t, null, {
 		"manager": m.manager_name(t), "changes": labels, "formation": m.tactics[t].formation,
 		"mentality": m.tactics[t].mentality, "reason": reason, "count": m.changes[t],
+		"press_trigger": m.tactics[t].active_press_trigger(),
+		"marking": m.tactics[t].active_marking(),
 	})
-	m._record(t, "tactics", MatchManager._join(labels))
+	m._record(t, "tactics", MatchManager._join(labels), reason)
 	react_to(m, t)
 	return true
 

@@ -122,7 +122,11 @@ func _cover_shading(t: int, plan: Dictionary) -> bool:
 	var press := float(style.get("press", 0.5))
 	var trig := str(style.get("press_trigger", "standard"))
 	var depth: float = float(plan.get("ball_depth", 0.0))
-	return (press > 0.65 or trig == "high") and depth > SHADE_DEPTH
+	var shade := (press > 0.65 or trig == "high") and depth > SHADE_DEPTH
+	if MarkingConstraints.enabled:
+		MarkingConstraints.audit("press", {"style": style, "ball_depth": depth,
+			"shading": shade})
+	return shade
 
 
 func _lateral_outlet(t: int, carrier: Variant) -> Variant:

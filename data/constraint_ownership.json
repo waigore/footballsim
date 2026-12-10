@@ -23,6 +23,7 @@
     "uefa-access",
     "conmebol-access",
     "match-shape",
+    "marking",
     "match-movement",
     "season-advance",
     "live-attrs",
@@ -986,6 +987,28 @@
       "cited_by": []
     },
     {
+      "id": "C-MARK-01",
+      "owner": "marking",
+      "cited_by": [
+        "match-shape"
+      ]
+    },
+    {
+      "id": "C-MARK-02",
+      "owner": "marking",
+      "cited_by": []
+    },
+    {
+      "id": "C-MARK-03",
+      "owner": "marking",
+      "cited_by": []
+    },
+    {
+      "id": "C-MARK-04",
+      "owner": "marking",
+      "cited_by": []
+    },
+    {
       "id": "C-MONEY-01",
       "owner": "market",
       "cited_by": []
@@ -1328,18 +1351,23 @@
     {
       "id": "C-SHAPE-02",
       "owner": "match-shape",
-      "cited_by": []
+      "cited_by": [
+        "marking"
+      ]
     },
     {
       "id": "C-SHAPE-03",
       "owner": "match-shape",
-      "cited_by": []
+      "cited_by": [
+        "marking"
+      ]
     },
     {
       "id": "C-SHAPE-04",
       "owner": "match-shape",
       "cited_by": [
-        "match-movement"
+        "match-movement",
+        "marking"
       ]
     },
     {

@@ -17,7 +17,7 @@ const FORMATIONS := [
 
 const MENTALITIES := ["cautious", "balanced", "positive"]
 const LEVERS := ["mentality", "press", "formation", "width", "tempo", "line",
-	"set_piece", "time_wasting"]
+	"set_piece", "time_wasting", "press_trigger", "marking"]
 const TRAITS := [
 	"front-foot, switches shape early", "compact, waits for his moment",
 	"controls tempo, hates losing control", "relentless presser",
