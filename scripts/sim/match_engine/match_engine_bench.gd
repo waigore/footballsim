@@ -290,8 +290,8 @@ func _injure(p, cause: String = "") -> void:
 	var cover_kind := ""
 	if not plan.is_empty():
 		_emit("injury", _narrate("injury", {"player": p.name, "continues": false,
-			"reason": "replaced", "headcount": headcount}), t, p,
-			{"reason": "replaced", "headcount": headcount})
+			"reason": "replaced", "headcount": team_players(t).size()}), t, p,
+			{"reason": "replaced", "headcount": team_players(t).size()})
 		if _bring_on(t, p, keeper, at_break,
 				{"reason": "injury", "injury": true, "cause": cause}, plan):
 			replaced = true

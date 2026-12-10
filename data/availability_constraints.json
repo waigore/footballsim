@@ -4,154 +4,99 @@
     {
       "id": "C-AVAIL-01",
       "text": "A suspension is competition-scoped: it makes the player unavailable only for the competition it names, and only a fixture in that competition serves it.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "ban",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-02",
       "text": "An injury is body-wide: an injured player is unavailable in every competition.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "injury",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-03",
       "text": "The OUT list equals the rows that apply: every applicable injury or competition ban appears once, and nothing else is listed.",
-      "tiers": [
-        "A",
-        "B"
-      ],
+      "tiers": ["A", "B"],
       "scope": "out",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-04",
       "text": "AUTO and WATCH settle the same event set through one settle function, so the same well-formed absence rows result.",
-      "tiers": [
-        "A"
-      ],
+      "tiers": ["A"],
       "scope": "settle",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-05",
       "text": "After a season boundary, suspension rows survive with their matches left, injury rows survive with their remaining days, and league_discipline is empty.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "boundary",
       "owner": "availability",
-      "cites": [
-        "C-ROLL-02"
-      ]
+      "cites": ["C-ROLL-02"]
     },
     {
       "id": "C-AVAIL-06",
       "text": "Only a domestic league applies the yellow accumulation table: a yellow-total ban is booked in a domestic league, never in a domestic cup, supercup or UEFA competition.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "yellow",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-07",
       "text": "Every domestic league reads the house yellow cut-offs against its own length: the fifteen-card cut-off is that league's last scheduled matchday, and no earlier cut-off passes it.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "yellow",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-08",
       "text": "No stranded ban: every pending suspension row names a competition the player's club plays, or is due to lapse at the next boundary; no row survives a boundary that no fixture can serve.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-09",
       "text": "A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-10",
       "text": "Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-11",
       "text": "An accumulation ban stays in its association; a red or second-yellow ban may cross one.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-12",
       "text": "Every calendar advance heals each open injury by the elapsed days times its recovery rate, including a tick whose span crosses a season boundary, and deletes a row whose remaining days reach zero in that same tick.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "heal",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-13",
       "text": "An injury's live return date is the save date plus its remaining days, and the player is available again once a heal tick reaches that return date.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "heal",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-14",
       "text": "At most one injury row is stored per player per fixture, its drawn days sit inside the drawn grade's range, and the same fixture seed and player identity draw the same injury.",
-      "tiers": [
-        "A",
-        "B",
-        "C"
-      ],
+      "tiers": ["A", "B", "C"],
       "scope": "injury_row",
       "owner": "availability"
     }

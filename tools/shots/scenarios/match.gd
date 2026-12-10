@@ -407,6 +407,7 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 
 
 	const OUT := "res://shots"
+	const PHONE := Vector2i(913, 411)
 
 
 	func _initialize() -> void:
@@ -416,10 +417,11 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 		await _frames(4)
 		scene.menus.close()
 		scene.hud_layer.visible = true
-		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		scene.fixture.start("ENG-MUN1", "ENG-MCI1")
 		await _frames(3)
-		scene.paused = true
+		scene.set_process(false)
 		var eng = scene.engine
+		eng.half = 2
 		eng.phase = "restart"
 		eng.clock = 63.0 * 60.0
 		eng.stoppage_seq += 1
@@ -427,6 +429,7 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 		eng._injure(hurt)
 		_print_events(eng, "replaced")
 		scene.hud.manager_card.tick(0.016, eng, scene)
+		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
 		scene.hud.queue_redraw()
 		await _shot_to("injury_change_desktop", OUT, 6)
 		eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
@@ -435,14 +438,28 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 		eng._injure(hurt2)
 		_print_events(eng, "no_window")
 		scene.hud.manager_card.tick(0.016, eng, scene)
+		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
 		scene.hud.queue_redraw()
 		await _shot_to("injury_no_window_desktop", OUT, 6)
-		scene.dev.ui_scale = 2.2
-		scene._sync_overlay_scale()
+		_phone_window()
+		scene.touch = true
+		scene.hud.touch = true
 		scene.hud.queue_redraw()
 		await _shot_to("injury_change_phone", OUT, 6)
 		print("EXIT done")
 		quit()
+
+
+	func _phone_window() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = PHONE * 2
+		DisplayServer.window_set_size(PHONE * 2)
+		scene.hud_scale = 2.0
+		scene.hud.ui_scale = 2.0
+		scene.hud.touch = true
+		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
+		print("PHONE size=%s design=%s hud_scale=%.2f touch=%s" % [str(root.size),
+			str(root.get_visible_rect().size / 2.0), float(scene.hud_scale), str(scene.hud.touch)])
 
 
 	func _outfield(eng, t: int):

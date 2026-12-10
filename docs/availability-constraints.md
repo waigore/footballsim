@@ -21,7 +21,7 @@ the wiki: `data/availability_constraints.md`. Both move in the same change.
   self-citation is a failure. Citations resolve against
   `data/constraint_ownership.json` (#676); a missing owner is `pending`.
 
-The domain has thirteen predicates: a suspension is competition-scoped
+The domain has fourteen predicates: a suspension is competition-scoped
 (`C-AVAIL-01`), an injury is body-wide (`C-AVAIL-02`), the OUT list is the rows
 that apply (`C-AVAIL-03`), AUTO and WATCH settle identically (`C-AVAIL-04`), the
 boundary keeps bans and open injuries and clears discipline (citing `C-ROLL-02`,
@@ -31,7 +31,9 @@ lapsed rather than stranded (`C-AVAIL-08`), it keeps its booked count
 (`C-AVAIL-09`), the BAN line matches the pitch (`C-AVAIL-10`), and an
 accumulation ban stays in its association while a red or second-yellow may cross
 one (`C-AVAIL-11`). Every advance heals an injury by elapsed days × its rate
-(`C-AVAIL-12`), and the return date follows the days left (`C-AVAIL-13`).
+(`C-AVAIL-12`), the return date follows the days left (`C-AVAIL-13`), and one
+fixture stores at most one injury row per player, drawn inside its grade from the
+fixture seed (`C-AVAIL-14`).
 
 ## Tiers
 
