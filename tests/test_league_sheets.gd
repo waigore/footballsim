@@ -925,8 +925,12 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 			if bool(item.get("sticky", false)):
 				sticky += 1
 		assert_gt(sticky, 8, "the table laid out no sticky head at %s" % vp)
-		assert_eq(body.pinned.size(), 4 + sticky,
-			"the table did not pin its sticky stack at %s" % vp)
+		var doors := 0
+		for item in table:
+			if bool(item.get("pinned", false)) and not bool(item.get("sticky", false)):
+				doors += 1
+		assert_eq(body.pinned.size(), doors + sticky,
+			"the table did not pin its sticky stack and its %d doors at %s" % [doors, vp])
 		assert_gte(reading.position.y, window.end.y, "FULL is inside the scrolling band at %s" % vp)
 		var form: Rect2 = _item_rect(table, "tbl:mode:form")
 		assert_gte(form.position.y, window.end.y, "FORM is inside the scrolling band at %s" % vp)

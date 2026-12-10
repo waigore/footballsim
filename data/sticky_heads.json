@@ -1,5 +1,5 @@
 {
-  "kinds": ["head", "eu_head", "caption"],
+  "kinds": ["head", "eu_head", "caption", "rules_head"],
   "exempt": ["col_head", "round_head", "league_head"],
   "emitters": [
     {"path": "scripts/ui/league_table_head.gd", "kinds": ["head", "caption"],
@@ -9,7 +9,9 @@
     {"path": "scripts/ui/league_europe_table.gd", "kinds": ["eu_head"],
       "why": "Europe league-phase table"},
     {"path": "scripts/ui/league_conmebol_sheet.gd", "kinds": ["eu_head"],
-      "why": "CONMEBOL group-stage tables"}
+      "why": "CONMEBOL group-stage tables"},
+    {"path": "scripts/ui/league_rules_sheet.gd", "kinds": ["rules_head"],
+      "why": "rules projection column band, pinned while the outcome rows move"}
   ],
   "layouts": [
     {"name": "season TABLES", "head": "scripts/ui/league_table_head.gd",
@@ -20,7 +22,10 @@
       "row_kind": "eu_row"},
     {"name": "CONMEBOL group stage", "head": "scripts/ui/league_conmebol_sheet.gd",
       "head_kind": "eu_head", "rows": "scripts/ui/league_conmebol_sheet.gd",
-      "row_kind": "eu_row"}
+      "row_kind": "eu_row"},
+    {"name": "Rules projection", "head": "scripts/ui/league_rules_sheet.gd",
+      "head_kind": "rules_head", "rows": "scripts/ui/league_rules_sheet.gd",
+      "row_kind": "rules_row"}
   ],
   "body": {"path": "scripts/ui/league_body.gd",
     "markers": ["STICKY_KINDS", "\"sticky\"", "pinned.append(item)"]},
