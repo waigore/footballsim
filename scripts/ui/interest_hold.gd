@@ -63,14 +63,6 @@ func tick(delta: float) -> bool:
 
 
 func open(kind: String, entity_id: String, point: Vector2) -> bool:
-	var surface := "overlay:interest"
-	QueryMeter.begin(surface)
-	var opened := _open(kind, entity_id, point)
-	QueryMeter.end(surface)
-	return opened
-
-
-func _open(kind: String, entity_id: String, point: Vector2) -> bool:
 	var season = _season()
 	if season == null or entity_id == "" or season.record == null:
 		return false

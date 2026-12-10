@@ -19,14 +19,6 @@ var held: Dictionary = {}
 
 
 static func open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
-	var surface := "match:goal-replay"
-	QueryMeter.begin(surface)
-	var replay := _open(host_in, clip, done)
-	QueryMeter.end(surface)
-	return replay
-
-
-static func _open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
 	if clip.is_empty() or host_in == null:
 		return null
 	var replay := GoalReplay.new()
@@ -55,14 +47,6 @@ static func _open(host_in, clip: Dictionary, done := Callable()) -> GoalReplay:
 
 
 static func open_live(host_in: Object, clip: Dictionary, done := Callable()) -> GoalReplay:
-	var surface := "match:goal-replay"
-	QueryMeter.begin(surface)
-	var replay := _open_live(host_in, clip, done)
-	QueryMeter.end(surface)
-	return replay
-
-
-static func _open_live(host_in: Object, clip: Dictionary, done := Callable()) -> GoalReplay:
 	if clip.is_empty() or host_in == null or host_in.engine == null:
 		return null
 	var replay := GoalReplay.new()

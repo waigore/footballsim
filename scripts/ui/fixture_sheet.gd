@@ -26,13 +26,6 @@ func build() -> void:
 	game.sel_layer.visible = false
 
 func open(from_menu := false) -> void:
-	var surface := "match:fixture-picker"
-	QueryMeter.begin(surface)
-	_open(from_menu)
-	QueryMeter.end(surface)
-
-
-func _open(from_menu := false) -> void:
 	if game.selector == null:
 		return
 	game.select_from_menu = from_menu

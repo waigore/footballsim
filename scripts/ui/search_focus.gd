@@ -117,8 +117,5 @@ func settle() -> void:
 
 
 func refresh() -> void:
-	var surface := "overlay:search"
-	QueryMeter.begin(surface)
 	if on_refresh.is_valid():
 		on_refresh.call()
-	QueryMeter.end(surface)
