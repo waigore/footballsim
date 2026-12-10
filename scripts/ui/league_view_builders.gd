@@ -1,0 +1,76 @@
+class_name LeagueViewBuilders
+extends RefCounted
+
+
+static var BUILDERS := {
+	"hub": Callable(LeagueViewBuilders, "hub"),
+	"wizard": Callable(LeagueViewBuilders, "wizard"),
+	"load": Callable(LeagueViewBuilders, "load"),
+	"table": Callable(LeagueViewPageBuilders, "table"),
+	"calendar": Callable(LeagueViewPageBuilders, "calendar"),
+	"report": Callable(LeagueViewPageBuilders, "report"),
+	"podium": Callable(LeagueViewPageBuilders, "podium"),
+	"system": Callable(LeagueViewPageBuilders, "system"),
+	"stats": Callable(LeagueViewPageBuilders, "stats"),
+	"interest": Callable(LeagueViewPageBuilders, "interest"),
+	"player_interest": Callable(LeagueViewPageBuilders, "player_interest"),
+	"player_brief": Callable(LeagueViewPageBuilders, "player_brief"),
+	"cups": Callable(LeagueViewPageBuilders, "cups"),
+	"cup": Callable(LeagueViewPageBuilders, "cup"),
+	"cup_draw": Callable(LeagueViewPageBuilders, "cup_draw"),
+	"market_hub": Callable(LeagueViewClubBuilders, "market_hub"),
+	"market_deal": Callable(LeagueViewClubBuilders, "market_deal"),
+	"market_war": Callable(LeagueViewClubBuilders, "market_war"),
+	"market_news": Callable(LeagueViewClubBuilders, "market_news"),
+	"jobs": Callable(LeagueViewClubBuilders, "jobs"),
+	"job": Callable(LeagueViewClubBuilders, "job"),
+	"job_pick": Callable(LeagueViewClubBuilders, "job_pick"),
+	"europe_hub": Callable(LeagueViewClubBuilders, "europe_hub"),
+	"europe_stage": Callable(LeagueViewClubBuilders, "europe_stage"),
+	"europe_draw": Callable(LeagueViewClubBuilders, "europe_draw"),
+	"conmebol_hub": Callable(LeagueViewClubBuilders, "conmebol_hub"),
+	"conmebol_stage": Callable(LeagueViewClubBuilders, "conmebol_stage"),
+	"rules": Callable(LeagueViewBuilders, "rules"),
+}
+
+
+static func context(screen: Object) -> Dictionary:
+	var season: LeagueSeason = screen.season
+	var rules: Dictionary = season.rules if season != null else LeagueRules.defaults()
+	var state: Dictionary = season.state() if season != null else {"rules": rules}
+	return {"season": season, "rules": rules, "state": state}
+
+
+static func hub(screen: Object) -> Dictionary:
+	var ctx := context(screen)
+	var season: LeagueSeason = ctx["season"]
+	var state: Dictionary = ctx["state"]
+	var view: Dictionary = state.duplicate()
+	view["touch"] = bool(screen.touch)
+	if season != null:
+		view["plan"] = season.plan()
+		view["can_suggest"] = bool(view.get("can_suggest", false))
+		view["settling"] = season.finishing
+	else:
+		view["plan"] = []
+	LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
+	view["filters"] = screen.state.hub_filter
+	view["hub_scroll"] = float(screen.state.hub_scroll)
+	return view
+
+
+static func wizard(screen: Object) -> Dictionary:
+	var wiz: Dictionary = screen.state.wizard.duplicate()
+	wiz["focus"] = str(screen.focus.kind)
+	wiz["touch"] = bool(screen.touch)
+	wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
+	wiz["cups_on"] = LeagueWizardActions.cups_on(screen)
+	return wiz
+
+
+static func load(screen: Object) -> Dictionary:
+	return {"saves": screen.state.saves, "touch": bool(screen.touch)}
+
+
+static func rules(screen: Object) -> Dictionary:
+	return screen.sheets.rules.view(screen)
