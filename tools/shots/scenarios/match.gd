@@ -1153,8 +1153,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
-			"league-hub", "league-table", "league-calendar", "new-league", "load-league",
-			"match-report", "league-podium", "league-system", "league-stats",
+			"league-hub", "league-table", "league-rules", "league-calendar", "new-league",
+			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
 		]:
@@ -1186,6 +1186,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("league-table", func() -> void:
 			LeagueDoors.open_table(league.screen)
 			await _catalogue_shot("league-table"))
+		await _maybe("league-rules", func() -> void:
+			LeagueDoors.open_table(league.screen)
+			await _frames(2)
+			league.screen.click("rules:open")
+			await _catalogue_shot("league-rules"))
 		await _maybe("league-calendar", func() -> void:
 			LeagueDoors.open_calendar(league.screen)
 			await _catalogue_shot("league-calendar"))

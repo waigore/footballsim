@@ -100,6 +100,9 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var label := FixtureCalendar.day_label(date)
 	LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label), 0.0, true,
 		bool(view.get("touch", false)))
+	var touch := bool(view.get("touch", false))
+	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, 96.0, touch)
+	UiChrome.button(c, {}, rules_box, "RULES", fonts["bold"], false)
 	if date != "":
 		hints.add(DateHints.strip_right(fonts["bold"], label, vp.x - 24.0, 34.0, 10), date)
 	var spot := legend_rect(vp)

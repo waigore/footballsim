@@ -8364,3 +8364,32 @@ domain = "development"
 [[rules]]
 match = "tests/test_development_constraints.gd*"
 domain = "development"
+
+# Competition rules and qualification projection (#1490): the read-only sim service
+# and its formal predicates ride the projection suites plus the three domain suites
+# that prove the rollover it mirrors.
+[domains.competition_projection]
+suites = [
+  "test_competition_projection.gd",
+  "test_competition_projection_rollover.gd",
+  "test_league_rules_ui.gd",
+  "test_uefa_live_access.gd",
+  "test_sa_conmebol.gd",
+  "test_season_geometry_constraints.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/league/competition_projection*.gd*"
+domain = "competition_projection"
+
+[domains.rules_sheet]
+suites = [
+  "test_league_rules_ui.gd",
+  "test_league_sheets.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/ui/rules_board.gd*"
+domain = "rules_sheet"

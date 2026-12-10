@@ -68,6 +68,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "", "kind": "caption", "label": "TONIGHT",
 		"rect": Rect2(24.0, y, width, 16.0)})
 	y += CAPTION_H
+	items.append({"id": "rules:qualification", "kind": "chip", "label": "QUALIFICATION",
+		"rect": Rect2(24.0, y, minf(width, 320.0), chip_h(touch))})
+	y += chip_h(touch) + 8.0
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	var tonight: Array = view.get("tonight", [])
 	items.append_array(LeaguePlanSheet.layout(tonight, interest, 24.0, vp.x - 24.0, y, touch, vp))

@@ -25,7 +25,8 @@ class league_shots extends "res://tools/shots/scenario.gd":
 		league.open_wizard()
 		await _shot("league_wizard")
 		league.close()
-		var season := LeagueSeason.create("Evidence Season", "generated", "fixture_days", 2026)
+		var season := LeagueSeason.create("Evidence Season", "generated", "fixture_days", 2026,
+			["PL"], true, [], true)
 		if season == null:
 			print("EXIT could not create a season")
 			quit()
@@ -40,6 +41,13 @@ class league_shots extends "res://tools/shots/scenario.gd":
 		await _shot("league_hub")
 		league.screen.click("table")
 		await _shot("league_table")
+		league.screen.click("back")
+		LeagueBusy.tick(league.screen)
+		league.screen.click("rules:open")
+		await _shot("league_rules")
+		league.screen.click("rules:rank:up")
+		league.screen.click("rules:cup:FAC")
+		await _shot("league_rules_what_if")
 		league.screen.click("back")
 		LeagueBusy.tick(league.screen)
 		league.screen.click("calendar")

@@ -29,11 +29,22 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append_array(_tabs(vp, view, y, touch))
 	y += TAB_H + 8.0
 	var draw_round := str(view.get("draw_round", ""))
+	var comp := str(view.get("comp", ""))
+	var chip_y := y
+	var chipped := false
+	var chip_px: float = UiChrome.tap_h(CHIP_H, touch)
+	if comp != "":
+		items.append({"id": "rules:competition:" + comp, "kind": "chip",
+			"label": "QUALIFICATION", "rect": Rect2(24.0, chip_y, minf(168.0, width * 0.46),
+				chip_px)})
+		chipped = true
 	if draw_round != "":
 		items.append({"id": "europe:draw:%s:%s" % [str(view.get("comp", "")), draw_round],
 			"kind": "chip", "label": "DRAW", "selected": false,
-			"rect": Rect2(vp.x - 24.0 - 76.0, y, 76.0, UiChrome.tap_h(CHIP_H, touch))})
-		y += UiChrome.tap_h(CHIP_H, touch) + 6.0
+			"rect": Rect2(vp.x - 24.0 - 76.0, chip_y, 76.0, chip_px)})
+		chipped = true
+	if chipped:
+		y += chip_px + 6.0
 	var tab := str(view.get("tab", ""))
 	if tab == "table":
 		items.append_array(LeagueEuropeTable.layout(vp, view, y))
