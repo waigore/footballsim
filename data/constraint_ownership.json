@@ -221,6 +221,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DATA-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-CASH-01",
       "owner": "market",
       "cited_by": []
@@ -327,6 +332,11 @@
     },
     {
       "id": "C-CONM-07",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-08",
       "owner": "conmebol-access",
       "cited_by": []
     },
@@ -625,6 +635,11 @@
     },
     {
       "id": "C-GEOM-10",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-11",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1467,6 +1482,16 @@
       "cited_by": []
     },
     {
+      "id": "C-UEFA-11",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-UEFA-10",
+      "owner": "uefa-access",
+      "cited_by": []
+    },
+    {
       "id": "C-WAGE-01",
       "owner": "market",
       "cited_by": []
@@ -1514,6 +1539,21 @@
     {
       "id": "C-PINT-07",
       "owner": "player-interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-AVAIL-14",
+      "owner": "availability",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-08",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-09",
+      "owner": "substitutions",
       "cited_by": []
     }
   ]

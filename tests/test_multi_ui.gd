@@ -341,7 +341,7 @@ func test_the_league_view_builders_cover_their_edges() -> void:
 	var book := FakeBook.new()
 	book.table.league_tab = "XX"
 	var table_screen := FakeTableScreen.new()
-	table_screen.book = book
+	table_screen.sheets.book = book
 	table_screen.touch = true
 	var comps: Array = [{"id": "PL", "short": "PREMIER LEAGUE"}, {"id": "LL", "short": "LA LIGA"}]
 	var table_view := LeagueTableViewBuilder.build(table_screen,
@@ -409,8 +409,11 @@ class FakeTable:
 class FakeBook:
 	var table := FakeTable.new()
 
-class FakeTableScreen:
+class FakeSheets:
 	var book := FakeBook.new()
+
+class FakeTableScreen:
+	var sheets := FakeSheets.new()
 	var touch := false
 	var season = null
 

@@ -391,10 +391,12 @@ func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
 
 func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
 	var screen := LeagueScreen.new()
-	var pose: Array = LeagueView.sheets()[LeagueScreen.MODE_LOAD]
-	assert_eq(str(pose[0]), "load", "the load screen went back to borrowing the wizard sheet")
-	assert_false(screen.load_sheet == screen.start, "load and wizard share one sheet again")
-	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.load_sheet,
+	var pose: Dictionary = LeagueView.pose(LeagueScreen.MODE_LOAD)
+	assert_eq(str(pose.get("sheet", "")), "load_sheet",
+		"the load screen went back to borrowing the wizard sheet")
+	assert_false(screen.sheets.load_sheet == screen.sheets.start,
+		"load and wizard share one sheet again")
+	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.sheets.load_sheet,
 		"the load pose resolved the wrong sheet")
 	screen.free()
 

@@ -83,12 +83,13 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 
 
 func _hub_strip_scroll(delta: float, dx: float) -> bool:
-	if screen.mode != LeagueScreen.MODE_HUB or screen.hub == null:
+	if screen.mode != LeagueScreen.MODE_HUB:
 		return false
-	var max_scroll: float = screen.hub.filter_max
+	var hub: LeagueSheet = screen.sheets.hub
+	var max_scroll: float = hub.filter_max
 	if max_scroll <= 0.0:
 		return false
-	if not screen.hub.filter_band.has_point(screen.drag_from):
+	if not hub.filter_band.has_point(screen.drag_from):
 		return false
 	var step: float = dx if not is_zero_approx(dx) else delta
 	if is_zero_approx(step):

@@ -31,7 +31,7 @@ class FakeScreen extends RefCounted:
 	const MODE_PLAYER_INTEREST := LeagueScreen.MODE_PLAYER_INTEREST
 	const MODE_STATS := LeagueScreen.MODE_STATS
 	const MODE_REPORT := LeagueScreen.MODE_REPORT
-	var sheet_job_pick := LeagueJobPickSheet.new()
+	var sheets := LeagueSheets.new()
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_JOBS
 	var touch := false

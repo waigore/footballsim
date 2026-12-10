@@ -22,6 +22,56 @@ func _lines(text: String) -> Array:
 	return out
 
 
+func test_check_complete_enforces_domain_width_and_unique_suites() -> void:
+	var out: Array = []
+	var code := OS.execute("python3",
+		[ProjectSettings.globalize_path(SELECTOR), "--check-complete",
+			"--map", ProjectSettings.globalize_path("res://tests/impact_map.toml")],
+		out, false)
+	assert_eq(code, 0,
+		"the impact map failed --check-complete (unmapped path, more than 15 "
+		+ "suites in a domain, or duplicate suite names): %s" % "\n".join(out))
+
+
+func test_the_retired_league_catch_alls_stay_peeled() -> void:
+	var expectations := {
+		"scripts/sim/shared/fixture_calendar.gd": "tests/test_fixture_calendar.gd",
+		"scripts/sim/league/league_promotion.gd": "tests/test_league_rules.gd",
+		"scripts/sim/league/league_planner.gd": "tests/test_pre_match.gd",
+		"scripts/sim/market/market_seed.gd": "tests/test_market_finance.gd",
+		"scripts/data/market_currency.gd": "tests/test_market_finance.gd",
+		"scripts/data/market_rules.gd": "tests/test_market_finance.gd",
+		"scripts/ui/league_calendar.gd": "tests/test_ui_calendar_board.gd",
+		"scripts/ui/league_month.gd": "tests/test_ui_calendar_board.gd",
+		"scripts/ui/league_stats_actions.gd": "tests/test_ui_stats_board.gd",
+		"scripts/ui/league_text_field.gd": "tests/test_ui_system_board.gd",
+	}
+	for path in expectations:
+		var suites := _lines(_selection(path))
+		assert_true(suites.has(expectations[path]),
+			"%s lost its theme suite: %s" % [path, JSON.stringify(suites)])
+		assert_true(suites.size() <= 15,
+			"%s expanded to %d suites; a peeled league residual must stay <=15"
+			% [path, suites.size()])
+
+
+func test_entity_door_peels_keep_the_door_suite() -> void:
+	var expectations := {
+		"scripts/ui/cup_card.gd": "tests/test_entity_doors.gd",
+		"scripts/ui/league_europe_stage.gd": "tests/test_entity_doors.gd",
+		"ui/components/picker_card.gd": "tests/test_entity_doors.gd",
+		"scripts/ui/market_board_chrome.gd": "tests/test_entity_doors.gd",
+		"scripts/ui/table_row.gd": "tests/test_entity_doors.gd",
+	}
+	for path in expectations:
+		var suites := _lines(_selection(path))
+		assert_true(suites.has(expectations[path]),
+			"%s lost the door suite: %s" % [path, JSON.stringify(suites)])
+		assert_true(suites.size() <= 15,
+			"%s expanded to %d suites; a peeled door path must stay <=15"
+			% [path, suites.size()])
+
+
 func test_pl_db_close_reset_rides_save_not_the_whole_tree() -> void:
 	var suites := _lines(_selection("scripts/data/pl_db.gd"))
 	assert_true(suites.has("tests/test_league_save.gd"),
@@ -39,7 +89,7 @@ func test_a_shared_fixture_change_still_runs_the_full_tree() -> void:
 	assert_ne(_selection("tests/support/chrome_host.gd"), "ALL",
 		"a chrome_host edit rode the support catch-all")
 	var chrome_host := _lines(_selection("tests/support/chrome_host.gd"))
-	assert_eq(chrome_host, ["tests/test_chrome_density.gd"],
+	assert_eq(chrome_host, ["tests/test_ui_state.gd"],
 		"a chrome_host edit lost its narrow peel: %s" % JSON.stringify(chrome_host))
 
 
@@ -47,6 +97,25 @@ func test_a_suite_edit_runs_only_that_suite() -> void:
 	var suites := _lines(_selection("tests/test_league_save.gd"))
 	assert_eq(suites, ["tests/test_league_save.gd"],
 		"editing one suite pulled in more: %s" % JSON.stringify(suites))
+
+
+func test_a_family_shell_edit_stays_on_its_own_oracles() -> void:
+	var availability := _lines(_selection("scripts/sim/league/availability_constraints.gd"))
+	assert_true(availability.has("tests/test_availability_constraints.gd"),
+		"a family shell edit lost its own oracle: %s" % JSON.stringify(availability))
+	assert_true(availability.has("tests/test_conditions_constraints.gd"),
+		"a family shell edit lost the shared family count: %s" % JSON.stringify(availability))
+	assert_false(availability.has("tests/test_market_constraints.gd"),
+		"a family shell edit dragged another family: %s" % JSON.stringify(availability))
+	assert_true(availability.size() <= 4,
+		"a family shell edit expanded to %d suites" % availability.size())
+	var subs := _lines(_selection("scripts/sim/match_engine/substitutions_constraints.gd"))
+	assert_true(subs.has("tests/test_substitutions_constraints.gd"),
+		"a substitutions shell edit lost its own oracle: %s" % JSON.stringify(subs))
+	assert_false(subs.has("tests/test_market_constraints.gd"),
+		"a substitutions shell edit dragged another family: %s" % JSON.stringify(subs))
+	assert_true(subs.size() <= 6,
+		"a substitutions shell edit expanded to %d suites" % subs.size())
 
 
 func test_the_amortisation_module_stays_on_its_own_suite() -> void:
@@ -215,9 +284,9 @@ func test_hub_plan_controls_stay_off_the_league_catch_all() -> void:
 	var suites := _lines(_selection("scripts/ui/league_body.gd"))
 	assert_true(suites.has("tests/test_ui_plan_rows.gd"),
 		"a hub body edit lost the plan-row suite: %s" % JSON.stringify(suites))
-	assert_true(suites.size() <= 20,
+	assert_true(suites.size() <= 15,
 		"a hub body edit expanded to %d suites; plan Controls must stay on league_ui "
-		% suites.size() + "so tier 1 fits five minutes")
+		% suites.size() + "so tier 1 fits the budget")
 
 
 func test_the_body_parts_ride_the_body_domain() -> void:
@@ -227,9 +296,9 @@ func test_the_body_parts_ride_the_body_domain() -> void:
 			"%s lost the body-board suite: %s" % [path, JSON.stringify(suites)])
 		assert_true(suites.has("tests/test_league_sheets.gd"),
 			"%s lost the hub sheet suite: %s" % [path, JSON.stringify(suites)])
-		assert_true(suites.size() <= 20,
+		assert_true(suites.size() <= 15,
 			"%s expanded to %d suites; the body parts must stay on hub_filter "
-			% [path, suites.size()] + "so tier 1 fits five minutes")
+			% [path, suites.size()] + "so tier 1 fits the budget")
 
 
 func test_the_plan_strip_stays_on_its_own_thin_domain() -> void:
@@ -357,9 +426,9 @@ func test_fixture_name_bands_stay_on_the_list_surfaces() -> void:
 		"a band-placement edit lost the plan-row suite: %s" % JSON.stringify(rows))
 	assert_true(rows.has("tests/test_league_sheets.gd"),
 		"a band-placement edit lost the sheet suite: %s" % JSON.stringify(rows))
-	assert_true(rows.size() <= 17,
+	assert_true(rows.size() <= 15,
 		"a band-placement edit expanded to %d suites; the Results name bands must stay on "
-		% rows.size() + "the fixture-list surfaces so tier 1 fits five minutes")
+		% rows.size() + "the fixture-list surfaces so tier 1 fits the budget")
 	assert_false(rows.has("tests/test_league_season.gd"),
 		"a band-placement edit rode the season engine: %s" % JSON.stringify(rows))
 	var events := _lines(_selection("scripts/ui/result_event_list.gd"))
@@ -367,9 +436,9 @@ func test_fixture_name_bands_stay_on_the_list_surfaces() -> void:
 		"a result-line edit lost its own suite: %s" % JSON.stringify(events))
 	assert_true(events.has("tests/test_ui_calendar_board.gd"),
 		"a result-line edit lost the calendar suite: %s" % JSON.stringify(events))
-	assert_true(events.size() <= 17,
+	assert_true(events.size() <= 15,
 		"a result-line edit expanded to %d suites; the shared bands must stay on "
-		% events.size() + "the fixture-list surfaces so tier 1 fits five minutes")
+		% events.size() + "the fixture-list surfaces so tier 1 fits the budget")
 	assert_false(events.has("tests/test_market_ui.gd"),
 		"a result-line edit rode the market UI group: %s" % JSON.stringify(events))
 
@@ -421,11 +490,11 @@ func _is_branch_header(line: String) -> bool:
 
 func test_a_chrome_density_edit_reaches_the_scale_and_paint_suite() -> void:
 	var suites := _lines(_selection("scripts/ui/chrome_density.gd"))
-	assert_true(suites.has("tests/test_chrome_density.gd"),
+	assert_true(suites.has("tests/test_ui_state.gd"),
 		"a chrome-density edit lost the scale and paint suite: %s" % JSON.stringify(suites))
 
 
 func test_an_encyclopedia_edit_reaches_the_scale_and_paint_suite() -> void:
 	var suites := _lines(_selection("scripts/ui/wiki_host.gd"))
-	assert_true(suites.has("tests/test_chrome_density.gd"),
+	assert_true(suites.has("tests/test_ui_state.gd"),
 		"an encyclopedia edit lost the scale and paint suite: %s" % JSON.stringify(suites))

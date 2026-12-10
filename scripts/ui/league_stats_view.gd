@@ -18,7 +18,17 @@ static func _days(season: LeagueSeason, filters: Dictionary) -> Array:
 	var days: Array = []
 	if season == null:
 		return days
-	for date in season.record.fixtures.dates():
+	var dates := season.record.fixtures.dates()
+	var query := str(filters.get("team", ""))
+	var clubs := {}
+	if query.strip_edges() != "":
+		var ids: Array = []
+		for date in dates:
+			for fx in season.record.fixtures.on(date, str(filters.get("league", ""))):
+				ids.append(str(fx.get("home_club_id", "")))
+				ids.append(str(fx.get("away_club_id", "")))
+		clubs = PLRepository.shared().clubs_by_ids(ids)
+	for date in dates:
 		if str(filters.get("month", "")) != "" and not date.begins_with(str(filters["month"])):
 			continue
 		var rows: Array = season.record.fixtures.on(date, str(filters.get("league", "")))
@@ -27,7 +37,7 @@ static func _days(season: LeagueSeason, filters: Dictionary) -> Array:
 		for fx in rows:
 			if str(fx["status"]) != "played":
 				continue
-			if not _team_matches(fx, str(filters.get("team", ""))):
+			if not _team_matches(fx, query, clubs):
 				continue
 			done += 1
 			var cid := str(fx.get("competition_id", ""))
@@ -40,11 +50,11 @@ static func _days(season: LeagueSeason, filters: Dictionary) -> Array:
 	return days
 
 
-static func _team_matches(fx: Dictionary, query: String) -> bool:
+static func _team_matches(fx: Dictionary, query: String, clubs: Dictionary) -> bool:
 	if query.strip_edges() == "":
 		return true
 	for key in ["home_club_id", "away_club_id"]:
-		var club := PLRepository.shared().club(str(fx.get(key, "")))
+		var club: Dictionary = clubs.get(str(fx.get(key, "")), {})
 		if EntitySearch.matches([club.get("name", ""), club.get("abbr", ""),
 				club.get("short", "")], query):
 			return true
