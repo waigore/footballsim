@@ -5,17 +5,12 @@ suites = [
   "test_market_constraints.gd",
   "test_goal_highlights.gd",
   "test_league_season.gd",
-  "test_pl_stats.gd",
-  "test_match_stats.gd",
-  "test_wiki_entry.gd",
-  "test_league_europe.gd",
   "test_interest_constraints.gd",
 ]
 
 [[rules]]
 match = "scripts/data/league_save_boot.gd*"
 domain = "bridge_cuts"
-
 
 [[rules]]
 match = "scripts/sim/league/season_bootstrap.gd*"
@@ -25,7 +20,6 @@ domain = "bridge_cuts"
 match = "scripts/sim/league/league_season_boot.gd*"
 domain = "bridge_cuts"
 
-
 [[rules]]
 match = "scripts/sim/league/league_europe_ties.gd*"
 domain = "bridge_cuts"
@@ -33,9 +27,6 @@ domain = "bridge_cuts"
 [[rules]]
 match = "scripts/sim/shared/interest_set.gd*"
 domain = "bridge_cuts"
-
-
-
 
 # Domain → suite mapping for tier-1 PR CI (docs/testing.md).
 # Convention: path globs → domain; domains expand to suites. `full = true`
@@ -146,6 +137,7 @@ suites = [
   "test_league_rules.gd",
   "test_fixtures_constraints.gd",
   "test_interest_constraints.gd",
+  "test_multi_league.gd",
   "test_impact_map.gd",
 ]
 
@@ -441,6 +433,7 @@ domain = "season_rollover_loops"
 suites = [
   "test_league_europe_ui.gd",
   "test_ui_europe_hub.gd",
+  "test_league_sheets.gd",
   "test_impact_map.gd",
 ]
 
@@ -454,6 +447,7 @@ domain = "europe_draw"
 # minutes.
 [domains.sticky_heads]
 suites = [
+  "test_league_sheets.gd",
   "test_ui_table_board.gd",
   "test_league_ui.gd",
   "test_league_europe_ui.gd",
@@ -677,6 +671,7 @@ suites = [
   "test_dutch_pyramid.gd",
   "test_season_geometry_constraints.gd",
   "test_conditions_constraints.gd",
+  "test_league_sheets.gd",
   "test_league_season.gd",
   "test_league_rules.gd",
   "test_pl_seed.gd",
@@ -722,6 +717,8 @@ suites = [
   "test_league_season.gd",
   "test_league_rules.gd",
   "test_pl_seed.gd",
+  "test_multi_league.gd",
+  "test_league_sheets.gd",
 ]
 
 [domains.finishing]
@@ -778,6 +775,7 @@ suites = [
 
 [domains.hud_layout]
 suites = [
+  "test_hud_chrome.gd",
 ]
 
 # Match HUD fold / passes / dispossession (#1264): the chrome, toggle, stats and
@@ -785,18 +783,23 @@ suites = [
 # catch-alls so tier 1 stays inside five minutes.
 [domains.match_hud]
 suites = [
+  "test_hud_chrome.gd",
   "test_hud_toggle.gd",
   "test_match_stats.gd",
+  "test_match_input.gd",
+  "test_match_mode.gd",
   "test_touch_flow.gd",
 ]
 
 [domains.hud_chrome]
 suites = [
+  "test_hud_chrome.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
   "test_wiki_entry.gd",
   "test_ui_state.gd",
   "test_ui_theme.gd",
+  "test_match_mode.gd",
   "test_ui_menu_screen.gd",
   "test_match_engine_fuzz.gd",
   "test_pitch_geometry.gd",
@@ -864,6 +867,7 @@ suites = [
 # face — driven headlessly through the real main.gd.
 [domains.match_input]
 suites = [
+  "test_match_input.gd",
   "test_touch_flow.gd",
   "test_menu_nav.gd",
   "test_league_ui.gd",
@@ -874,6 +878,7 @@ suites = [
 # full match_input group so a one-line ctor change stays inside five minutes.
 [domains.main]
 suites = [
+  "test_match_input.gd",
 ]
 
 # The pre-match briefing: its model, its pitch and doors, and the availability
@@ -900,12 +905,14 @@ suites = [
   "test_ui_state.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
+  "test_hud_chrome.gd",
 ]
 
 # Chrome, select and menu reads against the live scene node. The port checks
 # ride the HUD chrome suite's boot so a port edit pays one process, not two.
 [domains.host_ports]
 suites = [
+  "test_hud_chrome.gd",
 ]
 
 # The league screen's one busy gate (#874): the door that claims it, the label
@@ -937,6 +944,7 @@ suites = [
 [domains.season_clock]
 suites = [
   "test_league_season.gd",
+  "test_multi_league.gd",
   "test_league_busy.gd",
   "test_league_advance_date.gd",
 ]
@@ -949,6 +957,7 @@ suites = [
 suites = [
   "test_ui_plan_rows.gd",
   "test_ui_body_board.gd",
+  "test_league_sheets.gd",
 ]
 
 # The Results name bands every side-by-side fixture list reads (#1034): the
@@ -964,6 +973,7 @@ suites = [
   "test_ui_report_board.gd",
   "test_ui_calendar_board.gd",
   "test_ui_body_board.gd",
+  "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
   "test_multi_ui.gd",
@@ -986,6 +996,7 @@ suites = [
   "test_ui_plan_rows.gd",
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
   "test_ui_league_drawer.gd",
+  "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
   "test_league_interest.gd",
@@ -999,6 +1010,7 @@ suites = [
   "test_interest_long_press.gd",
   "test_multi_ui.gd",
   "test_ui_menu_screen.gd",
+  "test_hud_chrome.gd",
 ]
 
 # The fixture picker's own Control tree (#514): its controller, view, cards and
@@ -1013,6 +1025,7 @@ suites = [
   "test_ui_chrome_doors.gd",
   "test_touch_flow.gd",
   "test_interest_long_press.gd",
+  "test_league_sheets.gd",
   "test_wiki_render.gd",
   "test_wiki_entry.gd",
   "test_ui_picker.gd",
@@ -1044,6 +1057,7 @@ suites = [
   "test_impact_map.gd",
   "test_league_cup_ui.gd",
   "test_engine_rules.gd",
+  "test_hud_chrome.gd",
   "test_pre_match.gd",
 ]
 
@@ -1068,6 +1082,7 @@ suites = [
 [domains.stats_ui]
 suites = [
   "test_ui_stats_board.gd",
+  "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_multi_ui.gd",
 ]
@@ -1083,6 +1098,7 @@ suites = [
   "test_ui_table_board.gd",
   "test_ui_system_board.gd",
   "test_league_busy.gd",
+  "test_league_sheets.gd",
   "test_ui_start_board.gd",
   "test_league_panel_ui.gd",
 ]
@@ -1094,6 +1110,7 @@ suites = [
 [domains.table_ui]
 suites = [
   "test_ui_table_board.gd",
+  "test_league_sheets.gd",
   "test_form_guide.gd",
   "test_league_interest.gd",
 ]
@@ -1104,6 +1121,7 @@ suites = [
 [domains.calendar_ui]
 suites = [
   "test_ui_calendar_board.gd",
+  "test_league_sheets.gd",
   "test_ui_result_lines.gd",
   "test_league_surface.gd",
   "test_multi_ui.gd",
@@ -1116,6 +1134,7 @@ suites = [
 [domains.interest_ui]
 suites = [
   "test_ui_interest_board.gd",
+  "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
   "test_multi_ui.gd",
@@ -1142,6 +1161,8 @@ suites = [
 suites = [
   "test_ui_report_board.gd",
   "test_ui_result_lines.gd",
+  "test_league_sheets.gd",
+  "test_multi_league.gd",
   "test_market_news.gd",
   "test_league_ui.gd",
 ]
@@ -1154,6 +1175,7 @@ suites = [
   "test_ui_start_board.gd",
   "test_ui_floor_controls.gd",
   "test_league_rules.gd",
+  "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_cup_ui.gd",
   "test_league_europe_ui.gd",
@@ -1170,6 +1192,7 @@ suites = [
 [domains.shell]
 suites = [
   "test_menu_nav.gd",
+  "test_hud_chrome.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
   "test_ui_state.gd",
@@ -1185,6 +1208,7 @@ suites = [
   # confirm (#805).
   "test_ui_menu_screen.gd",
   # The match view preference: the settings sheet and the broadcast's door.
+  "test_match_mode.gd",
 ]
 
 # Lightweight chrome_host fixture (#1300 / #1297): the scale and paint checks
@@ -1623,6 +1647,7 @@ suites = [
   "test_match_report_constraints.gd",
   "test_league_rules.gd",
   # Standings skip TIE-stage legs; the table-order suite pins that filter.
+  "test_league_sheets.gd",
   # Schema/migrate add the tie-leg columns; the save suite opens a fresh DB.
   "test_league_save.gd",
   # The tie model's seed, one-leg and aggregate readers (they share the
@@ -1762,6 +1787,7 @@ suites = [
   "test_market_news.gd",
   "test_market_move.gd",
   "test_league_ui.gd",
+  "test_league_sheets.gd",
   "test_league_surface.gd",
   "test_league_panel_ui.gd",
   # The nav drawer's Control tree (#514): its tab, rows and gold edge.
@@ -1810,6 +1836,7 @@ suites = [
   "test_market_windows.gd",
   "test_market_news.gd",
   "test_league_save.gd",
+  "test_league_sheets.gd",
   "test_lineup_constraints.gd",
   "test_wiki_screen.gd",
   "test_season_rollover.gd",
@@ -1998,6 +2025,7 @@ suites = [
   "test_attributes.gd",
   # The encyclopedia Control row, strip and chrome widgets (#514).
   "test_ui_wiki_body.gd",
+  "test_hud_chrome.gd",
   "test_touch_flow.gd",
 ]
 
@@ -2058,6 +2086,7 @@ suites = [
 # Lightest suite for tooling / project / addons / map edits.
 [domains.misc]
 suites = [
+  "test_hud_chrome.gd",
 ]
 
 [domains.coverage_headers]
@@ -2100,6 +2129,7 @@ suites = [
 [domains.roundup_lines]
 suites = [
   "test_ui_result_lines.gd",
+  "test_league_sheets.gd",
 ]
 
 # The market's league surfaces (#452/#453): their own sheets, the navigation
@@ -2114,6 +2144,7 @@ suites = [
   "test_league_season.gd",
   "test_goal_highlights.gd",
   "test_market_move.gd",
+  "test_multi_league.gd",
   "test_season_rollover.gd",
   "test_uefa_season.gd",
 ]
@@ -2161,6 +2192,7 @@ suites = [
 [domains.hub_filter]
 suites = [
   "test_ui_league_drawer.gd",
+  "test_league_sheets.gd",
   "test_ui_body_board.gd",
   "test_ui_plan_rows.gd",
   "test_multi_ui.gd",
@@ -2227,6 +2259,7 @@ suites = [
 suites = [
   "test_ui_body_board.gd",
   "test_ui_plan_rows.gd",
+  "test_league_sheets.gd",
   "test_league_ui.gd",
 ]
 
@@ -2258,6 +2291,7 @@ suites = [
   "test_ui_report_board.gd",
   "test_ui_result_lines.gd",
   "test_ui_plan_rows.gd",
+  "test_league_sheets.gd",
   "test_impact_map.gd",
 ]
 
@@ -3955,6 +3989,8 @@ domain = "goal_credit"
 suites = [
   "test_match_report_constraints.gd",
   "test_goal_highlights.gd",
+  "test_league_sheets.gd",
+  "test_hud_chrome.gd",
 ]
 
 [[rules]]
@@ -4030,6 +4066,7 @@ domain = "jobs_wiki"
 [domains.jobs_rail]
 suites = [
   "test_league_panel_ui.gd",
+  "test_league_sheets.gd",
   "test_ui_menu_screen.gd",
   "test_market_ui.gd",
   "test_jobs_ui.gd",
@@ -4275,6 +4312,7 @@ domain = "jobs"
 [domains.league_wiring]
 suites = [
   "test_league_ui.gd",
+  "test_league_sheets.gd",
   "test_league_panel_ui.gd",
   "test_ui_menu_screen.gd",
   "test_jobs_ui.gd",
@@ -5053,6 +5091,7 @@ domain = "market_ffp"
 suites = [
   "test_ui_state.gd",
   "test_jobs_ui.gd",
+  "test_league_sheets.gd",
   "test_market_news.gd",
   "test_market_permit_ui.gd",
   "test_market_ui.gd",
@@ -5076,6 +5115,7 @@ domain = "board_sheets"
 suites = [
   "test_ui_body_board.gd",
   "test_market_ui.gd",
+  "test_league_sheets.gd",
   "test_league_cup_ui.gd",
   "test_league_ui.gd",
 ]
@@ -7521,6 +7561,7 @@ domain = "pl_data"
 [domains.prefs]
 suites = [
   "test_hud_toggle.gd",
+  "test_match_mode.gd",
   "test_ui_settings_screen.gd",
   "test_ui_state.gd",
   "test_menu_nav.gd",
@@ -7530,6 +7571,7 @@ suites = [
 [domains.search]
 suites = [
   "test_entity_search.gd",
+  "test_league_sheets.gd",
   "test_league_ui.gd",
   "test_league_surface.gd",
   "test_wiki_screen.gd",
@@ -8575,6 +8617,7 @@ domain = "competition_projection"
 [domains.rules_sheet]
 suites = [
   "test_league_rules_ui.gd",
+  "test_league_sheets.gd",
   "test_impact_map.gd",
 ]
 
