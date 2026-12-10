@@ -155,6 +155,34 @@ domain = "market_write_loops"
 match = "scripts/sim/market/market_repair.gd*"
 domain = "market_write_loops"
 
+# Batch FFP / AI / cup-tied / youth loops (#1456). Amortisation keeps its own
+# pinned suite; the rest ride the market domain here.
+[domains.market_ffp_loops]
+suites = [
+  "test_market_ffp.gd",
+  "test_market_ai.gd",
+  "test_cup_tied.gd",
+  "test_youth_intake.gd",
+  "test_market_amortisation.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/sim/market/market_ffp_sanctions.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/market_ai.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/cup_tied.gd*"
+domain = "market_ffp_loops"
+
+[[rules]]
+match = "scripts/sim/market/youth_intake.gd*"
+domain = "market_ffp_loops"
+
 # The Europe draw action's header slot + chrome (#1412). The layout, chrome and
 # action press are mounted by the Europe suites; the shared header lane is
 # pinned by league_sheets.
