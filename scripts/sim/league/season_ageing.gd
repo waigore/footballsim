@@ -35,23 +35,9 @@ static func date_of(season: LeagueSeason) -> String:
 
 static func _club_ids(comps: Array) -> Array:
 	var out: Array = []
-	var wanted: Array = []
 	for cid in comps:
-		var competition_id := str(cid)
-		if not wanted.has(competition_id):
-			wanted.append(competition_id)
-	if wanted.is_empty():
-		return out
-	var by_comp: Dictionary = {}
-	for row in PLDatabase.select_in("SELECT id, competition_id FROM club WHERE",
-			"competition_id", wanted):
-		var key := str(row["competition_id"])
-		var bucket: Array = by_comp.get(key, [])
-		bucket.append(str(row["id"]))
-		by_comp[key] = bucket
-	for cid in comps:
-		for club_id in (by_comp.get(str(cid), []) as Array):
-			out.append(str(club_id))
+		for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ?;", [str(cid)]):
+			out.append(str(row["id"]))
 	return out
 
 
@@ -139,8 +125,8 @@ static func release(player_id: String, club_id: String, season_index: int, date:
 		"INSERT OR REPLACE INTO player_history (player_id, season_index, club_id, "
 		+ "competition_id, kind, from_date, to_date) VALUES (?, ?, ?, ?, 'retired', '', ?);",
 		[player_id, season_index, club_id, competition_id, date])
-	PLDatabase.execute("DELETE FROM league_absence WHERE player_id = ?;", [player_id])
-	PLDatabase.execute("DELETE FROM league_discipline WHERE player_id = ?;", [player_id])
+	for table in ["league_absence", "league_discipline"]:
+		PLDatabase.execute("DELETE FROM %s WHERE player_id = ?;" % table, [player_id])
 	PLDatabase.execute("DELETE FROM player_contract WHERE player_id = ?;", [player_id])
 	PLDatabase.execute("DELETE FROM player_registration WHERE player_id = ?;", [player_id])
 	PlayerForm.delete_player(player_id)

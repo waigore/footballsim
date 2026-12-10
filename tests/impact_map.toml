@@ -353,27 +353,15 @@ domain = "availability_loops"
 match = "scripts/sim/league/season_condition.gd*"
 domain = "availability_loops"
 
-# Batch season-misc loops (#1456): ageing, calendar, lineup, report checks and
-# cup geometry. Kept off the broad league domain.
+# Batch season-misc loops (#1456): lineup, report checks and cup geometry.
+# Ageing/calendar ride the rollover suites in their own change.
 [domains.season_misc_loops]
 suites = [
-  "test_player_form.gd",
-  "test_league_player_interest.gd",
-  "test_league_rules.gd",
-  "test_league_season.gd",
   "test_lineup_constraints.gd",
   "test_match_report_constraints.gd",
   "test_season_geometry_constraints.gd",
   "test_impact_map.gd",
 ]
-
-[[rules]]
-match = "scripts/sim/league/season_ageing.gd*"
-domain = "season_misc_loops"
-
-[[rules]]
-match = "scripts/sim/league/season_calendar.gd*"
-domain = "season_misc_loops"
 
 [[rules]]
 match = "scripts/sim/league/lineup_selection.gd*"
