@@ -790,7 +790,7 @@ suites = [
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
   "test_wiki_entry.gd",
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
   "test_ui_theme.gd",
   "test_match_mode.gd",
   "test_ui_menu_screen.gd",
@@ -1084,7 +1084,7 @@ suites = [
 # past tier 1. The rule above points here.
 [domains.chrome_rhythm]
 suites = [
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
   "test_ui_report_board.gd",
   "test_ui_table_board.gd",
   "test_ui_system_board.gd",
@@ -1186,7 +1186,7 @@ suites = [
   "test_hud_chrome.gd",
   "test_hud_toggle.gd",
   "test_touch_flow.gd",
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
   # Paint grammar of every door painted on a sheet (season, System, picker).
   "test_ui_chrome_doors.gd",
   # The reusable confirm widget the quit and delete questions share (#514).
@@ -1203,11 +1203,12 @@ suites = [
 ]
 
 # Lightweight chrome_host fixture (#1300 / #1297): the scale and paint checks
-# share one suite. Kept off shell so a host edit does not pull menu/HUD suites
-# under parallel seed lock contention on the tier-1 tests job.
+# ride the ui_state suite, which mounts the chrome host once. Kept off shell so
+# a host edit does not pull menu/HUD suites under parallel seed lock contention
+# on the tier-1 tests job.
 [domains.chrome_host]
 suites = [
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
 ]
 
 # Babysit #1354: painted chrome rows peel — settings prefs, start switches,
@@ -1854,7 +1855,7 @@ suites = [
   "test_wiki_screen.gd",
   "test_wiki_entry.gd",
   "test_wiki_model.gd",
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
 ]
 
 # Long-press star across player names (#1380): the shared hold/menu/zone
@@ -1865,7 +1866,7 @@ suites = [
 suites = [
   "test_interest_long_press.gd",
   "test_wiki_season.gd",
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
   "test_ui_interest_board.gd",
 ]
 
@@ -2109,7 +2110,7 @@ suites = [
   "test_wiki_render.gd",
   "test_ui_wiki_body.gd",
   "test_wiki_entry.gd",
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
 ]
 
 # The pointer grammar the league and encyclopedia sheets share: a change moves
@@ -5275,7 +5276,7 @@ domain = "market_ffp"
 # each suite that mounts one of those sheets.
 [domains.board_sheets]
 suites = [
-  "test_chrome_density.gd",
+  "test_ui_state.gd",
   "test_jobs_ui.gd",
   "test_league_sheets.gd",
   "test_market_news.gd",
