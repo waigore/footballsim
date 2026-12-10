@@ -209,6 +209,11 @@ func test_the_split_installs_from_the_locked_table() -> void:
 			seventh = str(int((locked[i] as Dictionary)["position"]))
 	assert_eq(sixth, "6", "the sixth-placed club is not position six")
 	assert_eq(seventh, "7", "the seventh-placed club is not position seven")
+	var divide := LeagueTableView._split_divider({"rules": {"split_after": 33}},
+		LeagueTableSort.new(), locked)
+	assert_true(bool(divide.get("locked", false)), "the locked divider does not read locked")
+	assert_eq(str(divide.get("label", "")), "TOP SIX / BOTTOM SIX",
+		"the locked divider lost its caption")
 	var clean := SeasonGeometryConstraints.scan("split")
 	assert_true(bool(clean.get("ok", false)), "the locked split scanned red")
 	var cross_home := str((lock["top"] as Array)[0])
