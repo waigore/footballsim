@@ -36,6 +36,8 @@ ALLOWED_GD_PREFIXES = (
 SIZE_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_size_allowlist.txt"
 SIM_PACKAGES_PATH = ROOT / "tools" / "arch" / "arch_sim_packages.toml"
 LAYER_DEBT_PATH = ROOT / "tools" / "arch" / "arch_layer_debt.toml"
+HUB_LIST_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
+MAX_HUB_SUITES = 15
 LAYER_DEBT_SECTIONS = {
     "sim->ui": "sim_to_ui",
     "data->ui": "data_to_ui",
@@ -700,6 +702,93 @@ def self_test_layer_graph() -> int:
         return 1
     print("arch-lint self-test OK (layer graph bans).")
     return 0
+
+
+def load_hub_list() -> dict[str, set[str]]:
+    if not HUB_LIST_PATH.is_file():
+        return {}
+    data = tomllib.loads(HUB_LIST_PATH.read_text(encoding="utf-8"))
+    return {
+        str(hub): {f"tests/{name}" for name in names}
+        for hub, names in (data.get("hubs") or {}).items()
+    }
+
+
+def load_hub_list_at_ref(base_ref: str) -> dict[str, set[str]] | None:
+    rel = HUB_LIST_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    return {
+        str(hub): {f"tests/{name}" for name in names}
+        for hub, names in (data.get("hubs") or {}).items()
+    }
+
+
+PUBLIC_FUNC_RE = re.compile(r"(?m)^(?:static\s+)?func\s+([A-Za-z]\w*)")
+
+
+def _public_methods(text: str) -> int:
+    return sum(1 for name in PUBLIC_FUNC_RE.findall(text) if not name.startswith("_"))
+
+
+def check_hub_allowlist(failures: list[str], base_ref: str, allowlist: dict) -> None:
+    """RUB-P3-01/02: hubs stay small, shrink-only, and never use size exceptions."""
+    rel = HUB_LIST_PATH.relative_to(ROOT).as_posix()
+    hubs = load_hub_list()
+    base_hubs = load_hub_list_at_ref(base_ref)
+    for hub, pinned in sorted(hubs.items()):
+        path = ROOT / hub
+        if not path.is_file():
+            failures.append(f"{rel}:1: hub {hub!r} names a missing file")
+            continue
+        if len(pinned) > MAX_HUB_SUITES:
+            failures.append(
+                f"{rel}:1: hub {hub} pins {len(pinned)} suites "
+                f"(max {MAX_HUB_SUITES})"
+            )
+        for suite in sorted(pinned):
+            if not (ROOT / suite).is_file():
+                failures.append(f"{rel}:1: hub {hub} pins a missing suite {suite}")
+        if hub in allowlist:
+            failures.append(
+                f"{rel}:1: hub {hub} must not use a size allowlist entry; "
+                f"split the file instead"
+            )
+        text = path.read_text(encoding="utf-8")
+        lines = len(text.splitlines())
+        methods = len(FUNC_RE.findall(text))
+        if lines > SOFT_MAX_LINES or methods > SOFT_MAX_METHODS:
+            failures.append(
+                f"{hub}:1: RUB-P3-01 allowlisted hub exceeds normal caps "
+                f"({lines} lines / {methods} methods; max "
+                f"{SOFT_MAX_LINES}/{SOFT_MAX_METHODS})"
+            )
+        if base_hubs is None:
+            continue
+        if hub not in base_hubs:
+            failures.append(
+                f"{rel}:1: hub allowlist grew ({hub!r} not at {base_ref}); "
+                f"the ratchet is shrink-only"
+            )
+            continue
+        for suite in sorted(pinned - base_hubs[hub]):
+            failures.append(
+                f"{rel}:1: hub {hub} pinned a new suite ({suite} not at "
+                f"{base_ref}); the ratchet is shrink-only"
+            )
+        base_text = _git_show_text(base_ref, hub)
+        if base_text is not None:
+            grew = _public_methods(text) - _public_methods(base_text)
+            if grew > 0:
+                failures.append(
+                    f"{hub}:1: RUB-P3-01 allowlisted hub grew {grew} public "
+                    f"method(s) vs {base_ref}; split the file instead"
+                )
 
 
 # RUB-P3-03: presentation scripts read through data doors, never SQLite.
@@ -1506,6 +1595,7 @@ def main(argv: list[str] | None = None) -> int:
     check_core_purity(failures)
     check_layer_imports(failures)
     check_layer_graph(failures, base_ref)
+    check_hub_allowlist(failures, base_ref, size_allowlist)
     check_ui_data_doors(failures, ui_sqlite_allowlist)
     check_ui_sqlite_allowlist_policy(failures, ui_sqlite_allowlist, base_ref)
     check_money_writers(failures)

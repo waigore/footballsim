@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
-"""Select tier-1 test suites from git changes via tests/impact_map.toml.
+"""Select tier-1 suites from the dependency graph (#1529).
 
-Strict: any in-scope changed path that matches no rule fails.
-Print suite paths (or ALL) for gd-tools / GitHub Actions.
+Rules:
+- An edited `tests/test_*.gd` (or `.gd.uid`) runs that suite only.
+- Non-graph files (`project.godot`, `gd-tools.toml`, `addons/**`, `tools/**`,
+  `playtests/**`) use a small static rules table.
+- Production `.gd` and `tests/support/*.gd` walk reverse graph edges outward,
+  stopping at allowlisted hubs, and take the first depth with at least one
+  suite. A 0-suite orphan with no hub, or more than 15 suites, fails closed.
+
+`--check-complete` enforces the same rules across every non-hub file, so a PR
+that creates a 16th test consumer fails immediately.
 """
 
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import os
 import subprocess
 import sys
@@ -20,8 +27,12 @@ except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[2]
-MAP_PATH = ROOT / "tests" / "impact_map.toml"
-MAX_DOMAIN_SUITES = 15
+sys.path.insert(0, str(ROOT / "tools" / "ci"))
+import dep_graph  # noqa: E402
+
+HUBS_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
+MAX_FILE_SUITES = 15
+
 IN_SCOPE_PREFIXES = (
     "scenes/",
     "scripts/",
@@ -37,20 +48,60 @@ IN_SCOPE_FILES = {
     "icon.svg",
     "gd-tools.toml",
     "tools/lint/lint_arch.py",
+    "tools/arch/arch_test_hubs.toml",
+    "tools/arch/arch_layer_debt.toml",
 }
+CI_PREFIX = "tools/ci/"
+
+MISC_SUITES = ("tests/test_hud_chrome.gd",)
+IMPACT_SUITES = ("tests/test_impact_map.gd",)
+POISSON_SUITES = ("tests/test_poisson_model.gd",)
+
+STATIC_FILES = {
+    "project.godot": MISC_SUITES,
+    "icon.png": MISC_SUITES,
+    "icon.svg": MISC_SUITES,
+    "gd-tools.toml": MISC_SUITES,
+    "tools/lint/lint_arch.py": MISC_SUITES,
+    "tools/arch/arch_layer_debt.toml": MISC_SUITES,
+    "tools/arch/arch_test_hubs.toml": IMPACT_SUITES,
+    "tests/check_poisson_agreement.gd": POISSON_SUITES,
+    "tests/impact_map.toml": IMPACT_SUITES,
+    "tests/check_poisson_agreement.gd.uid": POISSON_SUITES,
+}
+STATIC_PREFIXES = (
+    ("addons/", MISC_SUITES),
+    ("playtests/census/", POISSON_SUITES),
+)
 
 
-def load_map(path: Path = MAP_PATH) -> dict:
+def load_hubs(path: Path = HUBS_PATH) -> dict[str, set[str]]:
+    if not path.is_file():
+        raise SystemExit(f"{path}: missing hub allowlist")
     data = tomllib.loads(path.read_text(encoding="utf-8"))
-    domains = data.get("domains") or {}
-    rules = data.get("rules") or []
-    if not isinstance(domains, dict) or not isinstance(rules, list):
-        raise SystemExit(f"{path}: invalid domains/rules shape")
-    return {"domains": domains, "rules": rules}
+    raw = data.get("hubs") or {}
+    hubs: dict[str, set[str]] = {}
+    for hub, names in raw.items():
+        suites = {f"tests/{name}" for name in names}
+        if len(suites) > MAX_FILE_SUITES:
+            raise SystemExit(f"{path}: hub {hub} pins {len(suites)} suites (max {MAX_FILE_SUITES})")
+        hubs[str(hub)] = suites
+    return hubs
+
+
+def suite_files() -> set[str]:
+    return set(dep_graph.suite_files())
+
+
+def in_scope(path: str) -> bool:
+    if path in IN_SCOPE_FILES or path in STATIC_FILES:
+        return True
+    if path.startswith(CI_PREFIX) and path.endswith(".py"):
+        return True
+    return any(path.startswith(prefix) for prefix in IN_SCOPE_PREFIXES)
 
 
 def _is_near_identical_rename(status: str, min_score: int = 90) -> bool:
-    """True for high-similarity renames (package moves with tiny path edits)."""
     return (
         status.startswith("R")
         and status[1:].isdigit()
@@ -59,15 +110,6 @@ def _is_near_identical_rename(status: str, min_score: int = 90) -> bool:
 
 
 def _git_diff_names(base_ref: str) -> list[str]:
-    """Changed paths vs merge-base(base_ref, HEAD), plus working-tree dirt.
-
-    Include deletions (D): paths-filter treats removed tests/** as code
-    changes, and a deleted suite must still map to its theme domain.
-
-    Skip near-identical renames (R90+): a package-layout move with only
-    path/extends churn does not change behaviour, and expanding every
-    destination domain would blow the tier-1 8 min budget.
-    """
     paths: set[str] = set()
     try:
         out = subprocess.check_output(
@@ -100,188 +142,194 @@ def _git_diff_names(base_ref: str) -> list[str]:
     return sorted(paths)
 
 
-def in_scope(path: str) -> bool:
-    if path in IN_SCOPE_FILES:
-        return True
-    if path in ("tools/ci/select_impacted_tests.py", "tools/ci/dep_graph.py"):
-        return True
-    return any(path.startswith(prefix) for prefix in IN_SCOPE_PREFIXES)
+def _static_suites(path: str) -> tuple[bool, set[str]]:
+    if path in STATIC_FILES:
+        return True, set(STATIC_FILES[path])
+    if path.startswith(CI_PREFIX) and path.endswith(".py"):
+        return True, set(IMPACT_SUITES)
+    for prefix, suites in STATIC_PREFIXES:
+        if path.startswith(prefix):
+            return True, set(suites)
+    return False, set()
 
 
-def match_rule(path: str, rule: dict) -> bool:
-    pattern = rule.get("match")
-    if not isinstance(pattern, str) or not pattern:
-        return False
-    return fnmatch.fnmatchcase(path, pattern)
+def _suite_for(path: str) -> str | None:
+    base = path[: -len(".uid")] if path.endswith(".gd.uid") else path
+    if base.startswith("tests/test_") and base.endswith(".gd"):
+        return base if (ROOT / base).is_file() else None
+    return None
 
 
-def _domain_suites(domain: str, mapping: dict) -> set[str]:
-    """Existing suite paths for a domain (skip names removed from the tree)."""
-    suites = mapping["domains"][domain].get("suites") or []
-    return {
-        f"tests/{name}"
-        for name in suites
-        if (ROOT / "tests" / name).is_file()
-    }
+def _deleted_suite(path: str) -> bool:
+    base = path[: -len(".uid")] if path.endswith(".gd.uid") else path
+    return (
+        base.startswith("tests/test_")
+        and base.endswith(".gd")
+        and not (ROOT / base).is_file()
+    )
 
 
-def resolve_path(path: str, mapping: dict) -> tuple[str, set[str] | None]:
-    """Return ('full', None) | ('domain', suites) | ('unmapped', None)."""
-    # Suite edits select that suite only so adapting one test cannot pull a
-    # whole domain past the tier-1 8 min budget (docs/testing.md). Production
-    # paths still expand through domain rules below.
-    # .uid companions match the same tests/test_foo.gd* rules as the script;
-    # without this, a Godot-written .uid would expand the whole domain.
-    if path.startswith("tests/test_") and path.endswith(".gd.uid"):
-        companion = path[: -len(".uid")]
-        if (ROOT / companion).is_file():
-            return "domain", {companion}
-        return "domain", set()
-    if path.startswith("tests/test_") and path.endswith(".gd"):
-        if (ROOT / path).is_file():
-            return "domain", {path}
-        # Deleted suite: map via domain rules; never escalate to full=true
-        # (removing a duplicate suite should re-run its theme, not ALL).
-        return _resolve_deleted_suite(path, mapping)
-    domains: dict = mapping["domains"]
-    for rule in mapping["rules"]:
-        if not match_rule(path, rule):
-            continue
-        if rule.get("full"):
-            return "full", None
-        domain = rule.get("domain")
-        if not isinstance(domain, str) or domain not in domains:
-            return "unmapped", None
-        return "domain", _domain_suites(domain, mapping)
-    return "unmapped", None
+def resolve_path(
+    path: str,
+    graph: dict,
+    hubs: dict[str, set[str]],
+    suites: set[str],
+) -> tuple[set[str], str | None]:
+    """Return (suites, error) for one changed path."""
+    suite = _suite_for(path)
+    if suite is not None:
+        return {suite}, None
+    if _deleted_suite(path):
+        return set(IMPACT_SUITES), None
+
+    static, static_suites = _static_suites(path)
+    if static:
+        missing = sorted(s for s in static_suites if not (ROOT / s).is_file())
+        if missing:
+            return set(), f"static rule for {path} names a missing suite: {missing[0]}"
+        return static_suites, None
+
+    if path.endswith(".gd.uid"):
+        path = path[: -len(".uid")]
+
+    if path in hubs:
+        return set(hubs[path]), None
+
+    if (
+        not (ROOT / path).is_file()
+        and (path.endswith(".gd") or path.endswith(".tscn"))
+    ):
+        return set(IMPACT_SUITES), None
+
+    if path.endswith(".gd") or path.endswith(".tscn"):
+        if not path.startswith(("scripts/", "scenes/", "ui/", "autoload/", "tests/support/")):
+            return set(), f"{path}: no selector rule"
+        found, hit, depth = dep_graph.hub_stopped_bfs(
+            graph["reverse"], path, suites, hubs
+        )
+        if depth is None:
+            return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
+        if not found:
+            return set(), f"{path}: no suite reaches it and no hub guards it (untested code)"
+        if len(found) > MAX_FILE_SUITES:
+            hubs_label = ", ".join(sorted(hit)) if hit else "none"
+            return set(), (
+                f"{path}: selects {len(found)} suites (max {MAX_FILE_SUITES}); "
+                f"split the module or shrink its fan-in (hub: {hubs_label})"
+            )
+        return found, None
+
+    return set(), f"{path}: no selector rule"
 
 
-def _resolve_deleted_suite(path: str, mapping: dict) -> tuple[str, set[str] | None]:
-    """Map a removed tests/test_*.gd to its theme domain, or empty if none."""
-    domains: dict = mapping["domains"]
-    for rule in mapping["rules"]:
-        if not match_rule(path, rule):
-            continue
-        if rule.get("full"):
-            continue
-        domain = rule.get("domain")
-        if not isinstance(domain, str) or domain not in domains:
-            return "unmapped", None
-        return "domain", _domain_suites(domain, mapping)
-    return "domain", set()
-
-
-def select(paths: list[str], mapping: dict) -> tuple[bool, list[str], list[str]]:
-    """Return (full_run, suite_paths, unmapped)."""
-    scoped = [p for p in paths if in_scope(p)]
-    if not scoped:
-        return False, [], []
-    suites: set[str] = set()
-    unmapped: list[str] = []
-    full = False
+def select(
+    paths: list[str],
+    graph: dict,
+    hubs: dict[str, set[str]],
+) -> tuple[list[str], list[str]]:
+    """Return (sorted suite paths, errors)."""
+    suites = suite_files()
+    scoped = [path for path in paths if in_scope(path)]
+    selected: set[str] = set()
+    errors: list[str] = []
     for path in scoped:
-        kind, found = resolve_path(path, mapping)
-        if kind == "full":
-            full = True
-        elif kind == "domain" and found is not None:
-            suites.update(found)
-        else:
-            unmapped.append(path)
-    if unmapped:
-        return False, [], unmapped
-    if full:
-        return True, [], []
-    return False, sorted(suites), []
+        found, error = resolve_path(path, graph, hubs, suites)
+        if error is not None:
+            errors.append(error)
+            continue
+        selected.update(found)
+    return sorted(selected), errors
 
 
 def iter_production_gd() -> list[str]:
     files: list[str] = []
-    for base in ("scripts", "scenes", "ui", "autoload", "tests", "playtests"):
+    for base in ("scripts", "scenes", "ui", "autoload"):
         root = ROOT / base
         if not root.is_dir():
             continue
-        for path in sorted(root.rglob("*.gd")):
-            files.append(path.relative_to(ROOT).as_posix())
-    for name in IN_SCOPE_FILES:
-        if (ROOT / name).exists():
-            files.append(name)
+        files.extend(
+            path.relative_to(ROOT).as_posix() for path in sorted(root.rglob("*.gd"))
+        )
+    support = ROOT / "tests" / "support"
+    if support.is_dir():
+        files.extend(
+            path.relative_to(ROOT).as_posix() for path in sorted(support.rglob("*.gd"))
+        )
     return files
 
 
-def check_domain_width(mapping: dict) -> list[str]:
-    """Fail duplicate or oversized domain suite lists (issue #1514).
-
-    Domain width, not GDScript file size, drives tier-1 fan-out: a domain at
-    the cap leaves room for a PR to touch a theme without breaching the
-    8 min wall. `lint_pr_size.py` still owns the PR-union cap.
-    """
+def check_hubs(hubs: dict[str, set[str]]) -> list[str]:
     errors: list[str] = []
-    for domain, body in mapping["domains"].items():
-        names = list(body.get("suites") or [])
-        unique = sorted(set(names))
-        duplicates = sorted({name for name in names if names.count(name) > 1})
-        if duplicates:
-            errors.append(
-                f"duplicate suite entries in domain {domain}: "
-                + ", ".join(duplicates)
-            )
-        if len(unique) > MAX_DOMAIN_SUITES:
-            errors.append(
-                f"domain {domain} lists {len(unique)} unique suites "
-                f"(max {MAX_DOMAIN_SUITES})"
-            )
+    for hub, pinned in sorted(hubs.items()):
+        if not (ROOT / hub).is_file():
+            errors.append(f"{hub}: hub allowlist names a missing file")
+        if len(pinned) > MAX_FILE_SUITES:
+            errors.append(f"{hub}: hub pins {len(pinned)} suites (max {MAX_FILE_SUITES})")
+        for suite in sorted(pinned):
+            if not (ROOT / suite).is_file():
+                errors.append(f"{hub}: hub pins a missing suite {suite}")
     return errors
 
 
-def check_complete(mapping: dict) -> list[str]:
-    missing: list[str] = []
+def check_complete(graph: dict, hubs: dict[str, set[str]]) -> list[str]:
+    errors = check_hubs(hubs)
+    suites = suite_files()
     for path in iter_production_gd():
-        kind, _ = resolve_path(path, mapping)
-        if kind == "unmapped":
-            missing.append(path)
-    # Every declared suite file must exist.
-    for domain, body in mapping["domains"].items():
-        for name in body.get("suites") or []:
-            suite = ROOT / "tests" / name
-            if not suite.is_file():
-                missing.append(f"missing suite for domain {domain}: tests/{name}")
-    missing.extend(check_domain_width(mapping))
-    return missing
+        if path in hubs:
+            continue
+        _found, error = resolve_path(path, graph, hubs, suites)
+        if error is not None:
+            errors.append(error)
+    return errors
 
 
 def self_test() -> int:
-    """Prove the domain-width and duplicate gates without touching the map."""
-    def mapping(suites: list[str]) -> dict:
-        return {"domains": {"clean": {"suites": suites}}, "rules": []}
-
     failures: list[str] = []
-    at_cap = [f"test_{i}.gd" for i in range(MAX_DOMAIN_SUITES)]
-    if check_domain_width(mapping(at_cap)):
-        failures.append("a domain at the cap must pass")
-    over = [f"test_{i}.gd" for i in range(MAX_DOMAIN_SUITES + 1)]
-    if not check_domain_width(mapping(over)):
-        failures.append("a domain over the cap must fail")
-    dup = ["test_a.gd", "test_b.gd", "test_b.gd"]
-    if not check_domain_width(mapping(dup)):
-        failures.append("duplicate suite entries must fail")
+
+    def graph(reverse: dict[str, set[str]]) -> dict:
+        return {"reverse": reverse}
+
+    suites = {"tests/test_a.gd", "tests/test_b.gd"}
+    best, hit, depth = dep_graph.hub_stopped_bfs(
+        graph({"scripts/sim/x.gd": {"tests/test_a.gd", "tests/test_b.gd"}})["reverse"],
+        "scripts/sim/x.gd",
+        suites,
+        {},
+    )
+    if best != {"tests/test_a.gd", "tests/test_b.gd"} or hit or depth != 1:
+        failures.append("a leaf must take its direct suites")
+    hub = {"scripts/data/hub.gd": {"tests/test_a.gd"}}
+    best, hit, depth = dep_graph.hub_stopped_bfs(
+        graph({"scripts/data/internal.gd": {"scripts/data/hub.gd"}})["reverse"],
+        "scripts/data/internal.gd",
+        suites,
+        hub,
+    )
+    if best != {"tests/test_a.gd"} or hit != {"scripts/data/hub.gd"}:
+        failures.append("a hub internal must inherit the hub pin")
+    best, _hit, depth = dep_graph.hub_stopped_bfs(
+        graph({})["reverse"], "scripts/sim/orphan.gd", suites, {}
+    )
+    if best or depth is not None:
+        failures.append("a 0-suite orphan without a hub must fail closed")
+    static, found = _static_suites("project.godot")
+    if not static or found != set(MISC_SUITES):
+        failures.append("project.godot must use the static misc rule")
     if failures:
-        print("self-test failed:", file=sys.stderr)
+        print("impact selector self-test failed:", file=sys.stderr)
         for line in failures:
             print(f"  {line}", file=sys.stderr)
         return 1
-    print(
-        f"self-test passed (max {MAX_DOMAIN_SUITES} unique suites/domain, "
-        "duplicates rejected)"
-    )
+    print("impact selector self-test OK (BFS, hub inheritance, fail closed, static).")
     return 0
 
 
-def write_github_output(full: bool, suites: list[str]) -> None:
+def write_github_output(suites: list[str]) -> None:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if not gh_out:
         return
     with open(gh_out, "a", encoding="utf-8") as handle:
-        handle.write(f"full={'true' if full else 'false'}\n")
+        handle.write("full=false\n")
         handle.write("suites<<EOF\n")
         for suite in suites:
             handle.write(f"{suite}\n")
@@ -296,54 +344,34 @@ def main(argv: list[str] | None = None) -> int:
         help="Git ref for merge-base diff (default: origin/main or GITHUB_BASE_REF)",
     )
     parser.add_argument(
-        "--map",
-        type=Path,
-        default=MAP_PATH,
-        help="Path to impact_map.toml",
-    )
-    parser.add_argument(
         "--check-complete",
         action="store_true",
-        help=(
-            "Fail if any in-repo .gd path is unmapped, or a domain exceeds "
-            f"{MAX_DOMAIN_SUITES} unique suites, or lists duplicates"
-        ),
+        help="Fail if any non-hub file has 0 suites without a hub or more than 15",
     )
-    parser.add_argument(
-        "--self-test",
-        action="store_true",
-        help="Prove the domain-width and duplicate gates",
-    )
-    parser.add_argument(
-        "--github-output",
-        action="store_true",
-        help="Append full= / suites= to $GITHUB_OUTPUT",
-    )
-    parser.add_argument(
-        "--print-command",
-        action="store_true",
-        help="Print a gd-tools test argument line",
-    )
-    parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Optional explicit paths (skip git diff when given)",
-    )
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--github-output", action="store_true")
+    parser.add_argument("--print-command", action="store_true")
+    parser.add_argument("--explain", action="store_true")
+    parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
 
-    mapping = load_map(args.map)
+    hubs = load_hubs()
+    graph = dep_graph.build_graph()
 
     if args.check_complete:
-        missing = check_complete(mapping)
-        if missing:
-            print("Impact map errors (strict):", file=sys.stderr)
-            for path in missing:
-                print(f"  {path}", file=sys.stderr)
+        errors = check_complete(graph, hubs)
+        if errors:
+            print("Graph impact errors (strict):", file=sys.stderr)
+            for line in errors:
+                print(f"  {line}", file=sys.stderr)
             return 2
-        print(f"impact map complete ({len(iter_production_gd())} paths)")
+        print(
+            f"graph impact complete ({len(iter_production_gd())} .gd files, "
+            f"{len(hubs)} hubs)"
+        )
         return 0
 
     base = args.base.strip()
@@ -352,32 +380,20 @@ def main(argv: list[str] | None = None) -> int:
         base = f"origin/{env_base}" if env_base else "origin/main"
 
     paths = list(args.paths) if args.paths else _git_diff_names(base)
-    full, suites, unmapped = select(paths, mapping)
-    if unmapped:
-        print("Strict impact map: unmapped changed paths:", file=sys.stderr)
-        for path in unmapped:
-            print(f"  {path}", file=sys.stderr)
-        print(
-            "Add a rule in tests/impact_map.toml (domain or full=true).",
-            file=sys.stderr,
-        )
+    suites, errors = select(paths, graph, hubs)
+    if errors:
+        print("Strict graph impact: selection failed:", file=sys.stderr)
+        for line in errors:
+            print(f"  {line}", file=sys.stderr)
         return 2
 
     if args.github_output:
-        write_github_output(full, suites)
+        write_github_output(suites)
         out_dir = ROOT / ".gd-tools"
         out_dir.mkdir(parents=True, exist_ok=True)
-        list_path = out_dir / "impact-suites.txt"
-        if full:
-            list_path.write_text("ALL\n", encoding="utf-8")
-        else:
-            list_path.write_text("".join(f"{s}\n" for s in suites), encoding="utf-8")
-
-    if full:
-        print("ALL")
-        if args.print_command:
-            print("gd-tools test --coverage --parallel 4 --timeout 240")
-        return 0
+        (out_dir / "impact-suites.txt").write_text(
+            "".join(f"{s}\n" for s in suites), encoding="utf-8"
+        )
 
     if not suites:
         print("NONE")
