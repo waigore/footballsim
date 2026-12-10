@@ -8577,3 +8577,20 @@ suites = [
 [[rules]]
 match = "scripts/sim/league/competition_projection*.gd*"
 domain = "competition_projection"
+
+# The rules reading (#1490, #1492): its own sheet, doors and board ride a narrow
+# domain so a copy edit stays inside the tier-1 wall.
+[domains.rules_sheet]
+suites = [
+  "test_league_rules_ui.gd",
+  "test_league_sheets.gd",
+  "test_impact_map.gd",
+]
+
+[[rules]]
+match = "scripts/ui/league_rules_*.gd*"
+domain = "rules_sheet"
+
+[[rules]]
+match = "scripts/ui/rules_board.gd*"
+domain = "rules_sheet"

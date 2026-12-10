@@ -83,6 +83,9 @@ const MODES := {
 	LeagueScreen.MODE_JOB_PICK: {"sheet": "job_pick", "layout": "layout",
 		"family": "jobs", "chrome": "draw_chrome", "layer_fn": "body_board",
 		"reading": "jobs", "primary": false},
+	LeagueScreen.MODE_RULES: {"sheet": "rules", "layout": "layout", "family": "rules",
+		"chrome": "draw_chrome", "layer_fn": "rules_layer", "reading": "",
+		"primary": false, "cue": true},
 }
 
 
@@ -127,6 +130,8 @@ static func build(screen: Object) -> Dictionary:
 			return _europe(screen, mode)
 		"conmebol":
 			return _conmebol(screen, mode)
+		"rules":
+			return screen.sheets.rules.view(screen)
 		"stats":
 			return LeagueStatsView.build(screen, state)
 		"interest":
