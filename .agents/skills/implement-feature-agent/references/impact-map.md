@@ -35,10 +35,17 @@ gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 |------|-----|
 | Unmapped path / `--check-complete` | Add a narrow `[[rules]]` (+ suite list if needed) |
 | Selection prints `ALL` / `full` | Remap off `full`; split or tighten domains |
+| `lint_pr_size` over files/churn/suites | Split stacked PRs or remap; do not open |
 | Selected run **>5 min** wall | Too-wide domain — remap, split domain, or shrink suites; do not open PR |
 | Patch coverage under 80% | Add/adjust tests; do not weaken the gate |
 
-Do not ship a feature PR whose impacted set is known-wide.
+Before coding the full slice, estimate from the planned paths:
+
+```bash
+python tools/lint/lint_pr_size.py --base origin/main --estimate
+```
+
+Caps: **≤40** files, **≤1800** churn, **≤24** suites (`ALL` fails). Do not ship a feature PR whose impacted set is known-wide.
 
 ## Suite structuring
 

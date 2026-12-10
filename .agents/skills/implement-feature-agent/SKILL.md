@@ -50,7 +50,7 @@ Wiki: full clone `footballsim.wiki.git` (not `--depth 1`); push `master`. **DR i
 4. **Implement** — `feat/…` or `fix/…` from `main`. Match wiki + `AGENTS.md`. Full coherent slice, not a stub. Wiki with the change when write works; else **release-blocking** follow-up in the PR. No skill-tree edits in a code PR.
 5. **Test** — Follow [`references/impact-map.md`](references/impact-map.md): map every new `.gd` to the **narrowest required domain(s)** only; `--check-complete` + impacted run; **wide / `ALL` / over 5 min = fail** (remap/split before PR). Suite structuring: [`docs/testing.md`](../../../docs/testing.md). Extend smoke when the mini-flow can hit the path ([e2e-smoke.md](references/e2e-smoke.md)).
 6. **Score** — Decision record ([pr-body.md](references/pr-body.md)). Overall PASS (applicable ≥2, none 0) or fix.
-7. **PR + stop** — Why-focused commit; `gh` PR citing `REQ-*`/`RUB-*`/wiki. Stop at PR URL.
+7. **PR + stop** — Run `python tools/lint/lint_pr_size.py --base origin/main --estimate` first; over cap → split/remap, do not open. Why-focused commit; `gh` PR citing `REQ-*`/`RUB-*`/wiki. Stop at PR URL.
 
 ## Autonomy
 

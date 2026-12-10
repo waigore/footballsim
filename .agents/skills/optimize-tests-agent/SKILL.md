@@ -108,7 +108,7 @@ If budgets, commands, or speed rules changed, keep [`docs/testing.md`](../../../
 
 ### 6. Open PR and stop
 
-Commit with a why-focused message (time saved / budget enforced). Push and create the PR with `gh` (template: [`references/pr-body.md`](references/pr-body.md)). Include before/after timings in the body.
+Run `python tools/lint/lint_pr_size.py --base origin/main --estimate` first; over cap → split, do not shoehorn. Commit with a why-focused message (time saved / budget enforced). Push and create the PR with `gh` (template: [`references/pr-body.md`](references/pr-body.md)). Include before/after timings in the body.
 
 **Stop** after the PR URL exists. Do not auto-merge or babysit unless asked.
 

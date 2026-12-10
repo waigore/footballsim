@@ -33,6 +33,15 @@ jobs:
       - name: Enforce ≤15 main-PR workflow jobs
         run: python tools/lint/lint_pr_check_budget.py
 
+      - name: Prove the PR size / impact suite caps
+        run: python tools/lint/lint_pr_size.py --self-test
+
+      - name: Enforce PR size and impacted-suite caps
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
+
       - name: Lint docs word limit (≤500)
         run: python tools/lint/lint_docs_words.py
 
@@ -307,6 +316,7 @@ jobs:
             git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
             BASE="origin/${{ github.base_ref || 'main' }}"
             python tools/ci/select_impacted_tests.py --check-complete
+            python tools/lint/lint_pr_size.py --base "$BASE" --estimate
             python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
             LIST=".gd-tools/impact-suites.txt"
             if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
@@ -314,12 +324,12 @@ jobs:
               exit 1
             fi
             if grep -qx ALL "$LIST"; then
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
-            else
-              mapfile -t SUITES < <(sed '/^$/d' "$LIST")
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
-                "${SUITES[@]}"
+              echo "Impact selection ALL is banned on PRs (tier-1 ≤5 min)." >&2
+              exit 1
             fi
+            mapfile -t SUITES < <(sed '/^$/d' "$LIST")
+            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
+              "${SUITES[@]}"
             gd-tools coverage diff --patch --base "$BASE" \
               --patch-fail-under 80 --patch-annotations true
           else

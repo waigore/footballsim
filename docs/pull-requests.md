@@ -7,11 +7,21 @@ Base rules for opening and landing PRs (humans and agents).
 
 ## Principles
 
-1. **Small** — one concern; stack PRs over mixed work.
+1. **Small** — one concern; stack PRs; estimate size **before** `gh pr create`.
 2. **Use `gh`** — create, inspect, merge via CLI.
 3. **Respect checks** — never bypass or force-merge.
 4. **Prefer auto-merge** — squash `--auto` when ready.
-5. **No auto-close** — never put GitHub closing keywords (`Fixes`/`Closes`/`Resolves` + `#N`) in the PR **title or body**; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. No Development sidebar auto-close link.
+5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes.
+
+## PR size (hard gate)
+
+Tier-1 tests **≤5 min**. Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests`): **≤40** files, **≤1800** churn (add+del; skip `*.uid`), **≤24** impacted suites (`ALL` fails).
+
+```bash
+python tools/lint/lint_pr_size.py --base origin/main --estimate
+```
+
+Over cap → do not open: split stacked PRs or remap domains. Judge from the planned paths before coding the whole slice.
 
 ## Required checks (main)
 
@@ -19,19 +29,19 @@ Base rules for opening and landing PRs (humans and agents).
 
 | Check | Workflow | Meaning |
 |-------|----------|---------|
-| `static-lints` | [CI](../.github/workflows/ci.yml) | Docs/comments/tools/arch/data-ids/skills + closing keywords; ≤15 PR-check budget |
-| `constraints-lint` | [CI](../.github/workflows/ci.yml) | All domain constraint CLIs in parallel + cross-domain pass |
-| `tests` | [CI](../.github/workflows/ci.yml) | Tier 1 impacted + 80% patch; no-op without code; `main` push skips |
+| `static-lints` | [CI](../.github/workflows/ci.yml) | Docs/arch/PR-size/skills + closing keywords; ≤15 jobs |
+| `constraints-lint` | [CI](../.github/workflows/ci.yml) | Domain constraint CLIs + cross-domain |
+| `tests` | [CI](../.github/workflows/ci.yml) | Tier 1 impacted + 80% patch; size caps; `main` push skips |
 | `build` | [CI](../.github/workflows/ci.yml) | Headless import/compile; else no-op |
 | `e2e-smoke` | [CI](../.github/workflows/ci.yml) | Needs `build`; smoke when present; else no-op |
 | `ai-bench-report` | [CI](../.github/workflows/ci.yml) | PR AI paths: hills ≥ baseline; else no-op |
 | `ux-vlm` | [CI](../.github/workflows/ci.yml) | UI paths: completeness; live capture; Evidence SHA-256; VLM |
 
-**Budget:** main-targeted `pull_request` workflows may declare **≤15** top-level jobs total (incl. `automerge`). New constraint domains join `constraints-lint` — never a new PR job. Enforced by `tools/lint/lint_pr_check_budget.py`.
+**Budget:** ≤15 main-PR workflow jobs (incl. `automerge`); `tools/lint/lint_pr_check_budget.py`. New constraint domains join `constraints-lint`.
 
-Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e/e2e_smoke.gd`, `tools/e2e/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`. Docs-only / skills-only OK.
+Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `project.godot`, `icon.svg` (+ `tools/e2e/**`). Skills: `.agents/skills/`, `.cursor/skills/`, `.opencode/skill/`, `.grok/skills/`.
 
-**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` → fail (t1+t2). Evidence URL per screen (`screen_id` in path; ≠ `baseline_url`; SHA-256 = `shots/ux_vlm/<id>.png`):
+**UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` → fail. Evidence URL per screen (`screen_id` in path; SHA-256 = `shots/ux_vlm/<id>.png`):
 
 ```markdown
 ## UX screenshots
@@ -40,7 +50,7 @@ Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `pro
 | new-league | https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-prN-new-league.png |
 ```
 
-Upload CI `ux-vlm-shots` to wiki. Missing/hash/VLM fail → fail. [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics); `tools/ux_vlm/`.
+Upload CI `ux-vlm-shots` to wiki. [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics); `tools/ux_vlm/`.
 
 **Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **8h** — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
 
@@ -55,7 +65,7 @@ Budgets ([testing.md](testing.md)): tests ≤5 min; smoke ≤4 min; `ux-vlm` ≤
 
 ## Workflow with `gh`
 
-**Before:** up-to-date `main`; branch `feat/…` / `fix/…` / `docs/…`; lints; clean status.
+**Before:** up-to-date `main`; branch `feat/…` / `fix/…` / `docs/…`; `lint_pr_size --estimate` green; lints; clean status.
 
 **Create:**
 
@@ -86,7 +96,6 @@ Never merge to `main` outside a PR that satisfied the ruleset checks.
 
 ## Quick checklist
 
-- [ ] Maps to a pillar (`P1`–`P5`) or is docs/tooling-only
+- [ ] Pillar (`P1`–`P5`) or docs/tooling-only; under size caps or split
 - [ ] Opened with `gh`; no `Fixes`/`Closes`/`Resolves` + `#N`
-- [ ] Checks green (`static-lints`, `constraints-lint`, `ux-vlm` as needed)
-- [ ] Branch current; squash / `--auto` — no bypass
+- [ ] Checks green; branch current; squash / `--auto` — no bypass
