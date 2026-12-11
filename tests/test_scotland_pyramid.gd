@@ -269,3 +269,65 @@ func test_archive_clear_drops_the_split_lock() -> void:
 	SeasonArchive.clear_live(season)
 	assert_true(ScottishSplit.locked(season.save, "SPL").is_empty(),
 		"the archive kept the split lock")
+
+
+func test_the_split_geometry_catches_a_cross_half_fixture() -> void:
+	_install_schedule()
+	ScottishSplit.clear(season)
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'SPL' AND matchday <= 33;"):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+	assert_true(ScottishSplit.maybe_apply(season), "the split did not install")
+	var lock := ScottishSplit.locked(season.save, "SPL")
+	assert_false(lock.is_empty(), "the split did not lock")
+	var clean := SeasonGeometryConstraints.scan("split")
+	assert_true(bool(clean.get("ok", false)), "the locked split scanned red")
+	var cross_home := str((lock["top"] as Array)[0])
+	var cross_away := str((lock["bottom"] as Array)[0])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, "
+		+ "season_index) VALUES ('spl-cross', 'SPL', 34, '2027-04-10', '', ?, ?, 'pending', "
+		+ "0, 0, '', 0, ?);", [cross_home, cross_away, season.save.season_index()])
+	var breached := SeasonGeometryConstraints.scan("split")
+	assert_false(bool(breached.get("ok", true)), "a cross-half fixture scanned green")
+	var ids: Array = []
+	for item in breached.get("breaches", []):
+		ids.append(str((item as Dictionary).get("id", "")))
+	assert_true(ids.has(SeasonGeometryConstraints.ID_SPLIT),
+		"the cross-half fixture did not report C-GEOM-12")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'spl-cross';")
+
+
+func test_the_playoff_ladder_settles_and_swaps() -> void:
+	_install_schedule()
+	TestSeasonMint.mark_finished(season)
+	season.record.standings.recompute()
+	var bracket := LeaguePlayoffs.build(season, "SCH")
+	assert_false(bracket.is_empty(), "the Scottish play-off did not build")
+	var rounds: Array = bracket["rounds"]
+	assert_eq(rounds.size(), 3, "the ladder is not quarter-final, semi-final and final")
+	for round in rounds:
+		for tie in (round["ties"] as Array):
+			assert_eq((tie["legs"] as Array).size(), 2, "a ladder tie is not two legs")
+	var final: Dictionary = ((rounds[2] as Dictionary)["ties"] as Array)[0]
+	assert_true(str(final.get("decided_by", "")) != "", "the final carries no tie law")
+	season.save.reload()
+	var brackets := LeaguePlayoffs.build_all(season)
+	var movers := LeaguePyramid.movers(season, brackets)
+	var links: Array = movers.get("links", [])
+	assert_eq(links.size(), 1, "the Scottish pair is not one link")
+	var link: Dictionary = links[0]
+	assert_eq((link["to_top"] as Array).size(), (link["to_bottom"] as Array).size(),
+		"the Scottish swap is not equal")
+
+
+func test_the_geometry_scans_the_scottish_pair_clean() -> void:
+	_install_schedule()
+	var breaches := GeometryPyramidScopes.balance_breaches(season.save.actives)
+	assert_eq(breaches.size(), 0, "the Scottish pair scanned with a geometry breach")
