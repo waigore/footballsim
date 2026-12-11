@@ -209,13 +209,13 @@ func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):
 		stub = str(row["id"])
 	assert_true(stub != "", "the Coupe de France ships no stub")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl, fl2)[0], fl,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl, fl2)[0], fl,
 		"a one-division gap did not keep the first club drawn home")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl2, fl)[0], fl2,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl2, fl)[0], fl2,
 		"a one-division gap swapped the first club drawn away")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl, stub)[0], stub,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl, stub)[0], stub,
 		"a two-division gap did not move the tie to the lower club")
-	assert_eq(LeagueCup.host_order("CDF", "R8", stub, fl)[0], stub,
+	assert_eq(CupHosting.host_order("CDF", "R8", stub, fl)[0], stub,
 		"a two-division gap did not keep the first club drawn home")
 	assert_true(cdf != "", "the seed carries no cups")
 
