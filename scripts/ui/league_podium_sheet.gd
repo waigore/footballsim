@@ -8,6 +8,8 @@ const MEASURE_W := 960.0
 
 var hints := DateHints.new()
 
+var names: InterestNames = null
+
 var body := LeaguePodiumBody.new()
 
 
@@ -17,8 +19,21 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var continental: Array = view.get("continental", [])
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
-	var height := _build(summary, continental, maxf(vp.x - 48.0, 1.0))
+	var height := _build(summary, continental, maxf(vp.x - 48.0, 1.0),
+		view.get("player_interests", []))
+	if names != null:
+		names.clear()
+		for zone in body.player_zones:
+			var rect: Rect2 = zone["rect"]
+			names.add_player(Rect2(rect.position + Vector2(0.0, HEADER), rect.size),
+				str(zone["player_id"]))
 	items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, HEADER, vp.x - 48.0, height)})
+	var zones: Array = []
+	for zone in body.club_zones:
+		var rect: Rect2 = zone["rect"]
+		zones.append({"club_id": zone["club_id"],
+			"rect": Rect2(rect.position + Vector2(0.0, HEADER), rect.size)})
+	items.append_array(EntityLabel.club_doors(zones))
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
 		"rect": Rect2(24.0, vp.y - BAR_H + 6.0, 104.0, BAR_H - 14.0)})
@@ -37,18 +52,25 @@ func frame_height(view: Dictionary) -> float:
 	var summary: Dictionary = view.get("summary", {})
 	var continental: Array = view.get("continental", [])
 	var scratch := LeaguePodiumBody.new()
-	var height := _build_on(scratch, summary, continental, MEASURE_W)
+	var height := _build_on(scratch, summary, continental, MEASURE_W,
+		view.get("player_interests", []))
 	scratch.free()
 	return height
 
 
-func _build(summary: Dictionary, continental: Array, width: float) -> float:
-	return _build_on(body, summary, continental, width)
+func _build(summary: Dictionary, continental: Array, width: float,
+		stars: Array = []) -> float:
+	return _build_on(body, summary, continental, width, stars)
 
 
 func _build_on(target: LeaguePodiumBody, summary: Dictionary, continental: Array,
-		width: float) -> float:
-	return target.build(summary, sections(summary), LeaguePodiumModel.cups_lines(summary),
+		width: float, stars: Array = []) -> float:
+	var rows: Array = []
+	for section in sections(summary):
+		var copy: Dictionary = (section as Dictionary).duplicate()
+		copy["player_interests"] = stars
+		rows.append(copy)
+	return target.build(summary, rows, LeaguePodiumModel.cups_lines(summary),
 		continental, width)
 
 

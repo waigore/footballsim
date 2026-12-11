@@ -39,11 +39,17 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 		"card":
 			return C.card(rng, str(f.get("player", "")), str(f.get("card", "yellow")))
 		"goal":
+			if f.has("home_short"):
+				return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
+					bool(f.get("own_goal", false)), str(f.get("team_short", "")),
+					str(f.get("home_short", "")), str(f.get("away_short", "")),
+					int(f.get("home_goals", 0)), int(f.get("away_goals", 0)),
+					int(f.get("minute", 0)), bool(f.get("penalty", false)))
 			return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
 				bool(f.get("own_goal", false)), str(f.get("team_short", "")),
-				str(f.get("other_short", "")), int(f.get("before_for", 0)),
-				int(f.get("before_against", 0)), int(f.get("minute", 0)),
-				bool(f.get("penalty", false)))
+				str(f.get("team_short", "")), str(f.get("other_short", "")),
+				int(f.get("before_for", 0)) + 1, int(f.get("before_against", 0)),
+				int(f.get("minute", 0)), bool(f.get("penalty", false)))
 		"kickoff":
 			return R.kickoff(rng, str(f.get("team_name", "")))
 		"restart":
@@ -63,9 +69,10 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 		"substitution":
 			return B.substitution(rng, str(f.get("team_short", "")),
 				str(f.get("on_name", "")), str(f.get("off_name", "")),
-				str(f.get("manager", "")))
+				str(f.get("manager", "")), str(f.get("reason", "")))
 		"injury":
-			return B.injury(rng, str(f.get("player", "")), bool(f.get("continues", false)))
+			return B.injury(rng, str(f.get("player", "")), bool(f.get("continues", false)),
+				str(f.get("reason", "")), int(f.get("headcount", 0)))
 		"tactics":
 			return B.tactics(rng, str(f.get("manager", "")), str(f.get("team_short", "")),
 				f.get("changes", []))

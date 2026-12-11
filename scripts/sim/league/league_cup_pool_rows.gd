@@ -8,6 +8,8 @@ const PAIR := {
 	"SCI": {"league": "SA", "cup": "CI", "role": "F"},
 	"JCS": {"league": "ER", "cup": "KNVB", "role": "F"},
 	"TDC": {"league": "FL", "cup": "CDF", "role": "F"},
+	"SCO": {"league": "LP1", "cup": "TDP", "role": "F"},
+	"BSC": {"league": "JP", "cup": "CC", "role": "F"},
 }
 const UEFA := ["UCL", "UEL", "UECL"]
 
@@ -27,6 +29,10 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return _netherlands(played_index, winners, runners)
 		"France":
 			return _france(played_index, winners, runners)
+		"Portugal":
+			return _portugal(played_index, winners, runners)
+		"Belgium":
+			return _belgium(played_index, winners, runners)
 	return []
 
 
@@ -128,6 +134,83 @@ static func _france(played_index: int, winners: Dictionary, runners: Dictionary)
 	return rows
 
 
+static func _portugal(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
+	var rows: Array = []
+	for club_id in _stubs("TDP"):
+		rows.append(_row("TDP", club_id, "R1", "STUB SLOT"))
+	for club_id in _tier("LP2", played_index):
+		if PortugalBTeams.is_filial(club_id):
+			continue
+		rows.append(_row("TDP", club_id, "R2", "LIGA PORTUGAL 2"))
+	for club_id in _tier("LP1", played_index):
+		rows.append(_row("TDP", club_id, "R3", "LIGA PORTUGAL"))
+	rows.append_array(_taca_da_liga(played_index))
+	rows.append_array(_pair("SCO", played_index, winners, runners))
+	return rows
+
+
+static func _belgium(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
+	var rows: Array = []
+	for club_id in _stubs("CC"):
+		rows.append(_row("CC", club_id, "R1", "STUB SLOT"))
+	for club_id in _tier("CPL", played_index):
+		if ReserveBTeams.is_filial(club_id):
+			continue
+		rows.append(_row("CC", club_id, "R1", "CHALLENGER PRO LEAGUE"))
+	var jp := _tier("JP", played_index)
+	var early := _belgium_early(jp, played_index)
+	for club_id in early:
+		rows.append(_row("CC", club_id, "R1", "PRO LEAGUE"))
+	for club_id in jp:
+		if early.has(club_id):
+			continue
+		rows.append(_row("CC", club_id, "R2", "PRO LEAGUE"))
+	rows.append_array(_pair("BSC", played_index, winners, runners))
+	return rows
+
+
+static func _belgium_early(jp: Array, played_index: int) -> Array:
+	var early: Array = []
+	var prior_cpl := {}
+	for row in SeasonArchive.table(played_index, "CPL"):
+		prior_cpl[str(row["club_id"])] = true
+	for club_id in jp:
+		if early.size() >= 2:
+			break
+		if prior_cpl.has(str(club_id)):
+			early.append(str(club_id))
+	for i in range(jp.size() - 1, -1, -1):
+		if early.size() >= 2:
+			break
+		var club_id := str(jp[i])
+		if not early.has(club_id):
+			early.append(club_id)
+	return early
+
+
+static func _taca_da_liga(played_index: int) -> Array:
+	var lp1 := _tier("LP1", played_index)
+	var lp2 := _tier("LP2", played_index)
+	var field: Array = []
+	for i in range(mini(6, lp1.size())):
+		field.append(str(lp1[i]))
+	var eligible_lp2: Array = []
+	for club_id in lp2:
+		if PortugalBTeams.is_filial(club_id):
+			continue
+		eligible_lp2.append(club_id)
+	for i in range(mini(2, eligible_lp2.size())):
+		field.append(str(eligible_lp2[i]))
+	var cursor := 6
+	while field.size() < 8 and cursor < lp1.size():
+		field.append(str(lp1[cursor]))
+		cursor += 1
+	var rows: Array = []
+	for club_id in field:
+		rows.append(_row("TDL", str(club_id), "QF", "PRIOR PLACE"))
+	return rows
+
+
 static func _pair(competition_id: String, played_index: int, winners: Dictionary,
 		runners: Dictionary) -> Array:
 	var spec: Dictionary = PAIR.get(competition_id, {})
@@ -141,6 +224,11 @@ static func _pair(competition_id: String, played_index: int, winners: Dictionary
 	var winner := str(winners.get(cup, ""))
 	var source := "%s WINNER" % cup
 	var other := winner
+	if (other == "" or other == champion) and competition_id == "BSC":
+		var runner := str(runners.get(cup, ""))
+		if runner != "" and runner != champion:
+			other = runner
+			source = "DOUBLE · CC RUNNER-UP" if winner != "" else "CC OFF · CC RUNNER-UP"
 	if other == "" or other == champion:
 		other = str(table[1]) if table.size() > 1 else ""
 		if winner == "":
@@ -197,11 +285,18 @@ static func _carabao_bye(played_index: int) -> Dictionary:
 
 static func _europe_pl() -> Array:
 	var out: Array = []
+	var by_comp: Dictionary = {}
+	for row in PLDatabase.select_in(
+			"SELECT competition_id, member_id FROM competition_member WHERE",
+			"competition_id", UEFA,
+			" AND member_kind = 'club' AND role NOT LIKE 'drop:%';"):
+		var key := str(row["competition_id"])
+		var bucket: Array = by_comp.get(key, [])
+		bucket.append(str(row["member_id"]))
+		by_comp[key] = bucket
 	for cid in UEFA:
-		for row in PLDatabase.rows(
-				"SELECT member_id FROM competition_member WHERE competition_id = ? "
-				+ "AND member_kind = 'club' AND role NOT LIKE 'drop:%';", [cid]):
-			var club_id := str(row["member_id"])
+		for member_id in (by_comp.get(str(cid), []) as Array):
+			var club_id := str(member_id)
 			if LeagueUefa.association_of(club_id) != "ENG":
 				continue
 			if LeaguePyramid.competition_of(club_id) != "PL":

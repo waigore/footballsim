@@ -12,6 +12,9 @@ class Pitch extends Control:
 	var xi: Array = []
 	var captain := ""
 	var mirror := false
+	var followed: Dictionary = {}
+
+	var zones: Array = []
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,15 +25,19 @@ class Pitch extends Control:
 		xi = next_xi
 		captain = next_captain
 		mirror = next_mirror
+		zones = PreMatchPitch.zone_list(Rect2(Vector2.ZERO, size), team, xi, mirror)
 		queue_redraw()
 
 	func _draw() -> void:
-		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror)
+		zones.clear()
+		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror,
+			zones, followed)
 
 
 # gd-tools: no cover start
 static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
-		captain_id: String, fonts: Dictionary, mirror: bool) -> void:
+		captain_id: String, fonts: Dictionary, mirror: bool, zones: Array = [],
+		followed: Dictionary = {}) -> void:
 	if rect.size.x < 8.0 or rect.size.y < 8.0:
 		return
 	c.draw_rect(rect, GRASS)
@@ -43,11 +50,47 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 	var box_h := rect.size.y * 0.52
 	c.draw_rect(Rect2(rect.position.x, mid_y - box_h * 0.5, box_w, box_h), LINE, false, 1.0)
 	c.draw_rect(Rect2(rect.end.x - box_w, mid_y - box_h * 0.5, box_w, box_h), LINE, false, 1.0)
-	var radius := clampf(rect.size.y * 0.034, 4.0, 9.0)
 	var named := rect.size.x >= 300.0
 	var shirt: Color = team.get("color", UiChrome.C_GOLD)
 	var ink := Kits.ink(shirt)
 	var bold: Font = fonts["bold"]
+	for entry in _slots(rect, team, xi, mirror):
+		var p: Dictionary = entry["player"]
+		var at: Vector2 = entry["at"]
+		var planted: float = entry["radius"]
+		if str(p.get("id", "")) == captain_id:
+			c.draw_circle(at, planted + 2.5, UiChrome.C_GOLD)
+		c.draw_circle(at, planted, shirt)
+		c.draw_arc(at, planted, 0.0, TAU, 20, Color(0, 0, 0, 0.45), 1.0)
+		UiChrome.text_c(c, at.x, at.y + 3.5, str(int(p.get("number", 0))), 10, ink, bold)
+		if named:
+			var label := short_name(str(p.get("name", "")))
+			var ink_name: Color = UiChrome.C_GOLD if followed.has(str(p.get("id", ""))) \
+				else UiChrome.C_TEXT
+			UiChrome.text_c(c, at.x, at.y + planted + 11.0,
+				LeagueColumns.fit_name(label, bold, 10, float(entry["room"])), 10, ink_name, bold)
+			if str(p.get("id", "")) != "":
+				zones.append({"player_id": str(p.get("id", "")),
+					"rect": entry["zone"] as Rect2})
+
+# gd-tools: no cover end
+
+
+static func zone_list(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Array:
+	var out: Array = []
+	if rect.size.x < 300.0:
+		return out
+	for entry in _slots(rect, team, xi, mirror):
+		var p: Dictionary = entry["player"]
+		if str(p.get("id", "")) != "":
+			out.append({"player_id": str(p.get("id", "")),
+				"rect": entry["zone"] as Rect2})
+	return out
+
+
+static func _slots(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Array:
+	var out: Array = []
+	var radius := clampf(rect.size.y * 0.034, 4.0, 9.0)
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	for p in xi:
 		var index := int(p.get("shirt", 0))
@@ -57,18 +100,12 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 		var at := Vector2(rect.position.x + x * rect.size.x, rect.position.y + slot.y * rect.size.y)
 		at.x = clampf(at.x, rect.position.x + radius, rect.end.x - radius)
 		at.y = clampf(at.y, rect.position.y + radius, rect.end.y - radius)
-		if str(p.get("id", "")) == captain_id:
-			c.draw_circle(at, radius + 2.5, UiChrome.C_GOLD)
-		c.draw_circle(at, radius, shirt)
-		c.draw_arc(at, radius, 0.0, TAU, 20, Color(0, 0, 0, 0.45), 1.0)
-		UiChrome.text_c(c, at.x, at.y + 3.5, str(int(p.get("number", 0))), 10, ink, bold)
-		if named:
-			var label := short_name(str(p.get("name", "")))
-			var room := rect.size.x * 0.21
-			UiChrome.text_c(c, at.x, at.y + radius + 11.0,
-				LeagueColumns.fit_name(label, bold, 10, room), 10, UiChrome.C_TEXT, bold)
-
-# gd-tools: no cover end
+		var room := rect.size.x * 0.21
+		var zx := clampf(at.x - room * 0.5, rect.position.x,
+			maxf(rect.end.x - room, rect.position.x))
+		out.append({"player": p, "at": at, "radius": radius, "room": room,
+			"zone": Rect2(zx, at.y + radius, room, 14.0)})
+	return out
 
 
 static func short_name(name: String) -> String:

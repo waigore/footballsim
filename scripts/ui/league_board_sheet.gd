@@ -10,9 +10,12 @@ var hints := DateHints.new()
 
 var board := MarketBoard.new()
 
+var names := InterestNames.new()
+
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
+	names.clear()
 	var items: Array = [LeagueExtra.back_item(touch)]
 	var row_h: float = UiChrome.tap_h(ROW_H, touch)
 	_layout(items, vp, view, HEADER + 12.0, row_h, touch)
@@ -25,6 +28,19 @@ func settle(items: Array, vp: Vector2) -> void:
 
 func body_board() -> Control:
 	return board
+
+
+func name_lead(box: Rect2, name: String, player_id: String, size: int = 11) -> void:
+	if player_id == "" or name == "":
+		return
+	names.add_player(InterestNames.lead(box, UiTheme.bold(), name, size), player_id)
+
+
+func name_trail(box: Rect2, text: String, player_id: String, size: int = 9) -> void:
+	if player_id == "" or text == "":
+		return
+	names.add_player(InterestNames.trail(box, UiTheme.bold(), text, size,
+		ChromeRhythm.INSET_X), player_id)
 
 
 func _layout(_items: Array, _vp: Vector2, _view: Dictionary, _start: float,

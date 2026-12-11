@@ -1,8 +1,6 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_market_ffp_449")
-var CACHE_DIR := TestScratch.dir("cache_market_ffp_449")
 const SEED := 6449
 const DATE := "2026-08-20"
 
@@ -12,16 +10,8 @@ var open_ready := false
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_ffp_pristine", "generated", "fixture_days", SEED, ["PL"], false)
-	assert_not_null(built, "the FFP pristine was not created")
-	TestMarketFixture.fund_wage_room(built)
-	TestSeasonMint.snapshot(built, SAVE_DIR)
-	built.close()
+	TestMarketFixture.open("market_ffp", SEED)
+	assert_true(TestMarketFixture.ready(), "the FFP pristine was not created")
 	open_ready = true
 
 
@@ -31,21 +21,15 @@ func after_all() -> void:
 	opened.clear()
 	shared = null
 	open_ready = false
-	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 
 
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
-
-
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(open_ready, "the FFP pristine was never minted")
-	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	var season := TestSeasonMint.restore(LeagueSave.dir, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	shared = null
@@ -452,6 +436,7 @@ func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
 	assert_eq(str(MarketFFPSanctions.pending_for(club_id, 2).get("competition_id", "")),
 		competition_id, "the settle did not book against the club's league")
 	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [club_id])
+	PLRepository.shared().invalidate()
 	season.save.set_season(2, "2028-29")
 	MarketFFPSanctions.apply_all(season.save)
 	var row := PLDatabase.row(
@@ -461,6 +446,7 @@ func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
 		"the applied row did not follow the club into its new league")
 	assert_eq(int(row.get("applied", 0)), 1, "the moved row did not apply")
 	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;", [club_id])
+	PLRepository.shared().invalidate()
 	season.save.set_season(0, "2026-27")
 
 

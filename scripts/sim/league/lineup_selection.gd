@@ -102,14 +102,14 @@ static func write(club_id: String, formation: String, xi: Array) -> void:
 	var order := {}
 	for i in range(xi.size()):
 		order[str(xi[i]["id"])] = i + 1
-	var rows := PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [club_id])
+	var rows := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";", [club_id])
+	var binds: Array = []
 	for i in range(rows.size()):
 		var id := str(rows[i]["id"])
 		var starter := order.has(id)
-		PLDatabase.execute(
-			"UPDATE player SET squad = ?, ord = ? WHERE id = ?;",
-			["starters" if starter else "bench", int(order.get(id, 100 + i)), id],
-		)
+		binds.append(["starters" if starter else "bench", int(order.get(id, 100 + i)), id])
+	PLDatabase.update_many("UPDATE player SET squad = ?, ord = ? WHERE id = ?;", binds)
 
 static func apply_all() -> int:
 	var count := 0

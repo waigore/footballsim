@@ -6,19 +6,22 @@ machine view and ``data/<domain>_constraints.md`` its offline prose mirror.
 ``data/constraint_ownership.json`` names the single owner of each shared fact,
 so a domain cites a fact instead of restating it.
 
-This module is the source of the rules; ``check_<domain>_constraints.py`` are
-thin CLIs over :func:`main_for`, and ``check_constraints_all.py`` runs the
-cross-domain pass.
+This module is the source of the rules. ``tools/constraints/check.py`` is the one
+family CLI: ``--domain <slug>`` dispatches a domain here (:func:`main_for`) or to
+its bespoke module (:data:`CUSTOM_MODULES`), and ``--all``/``--fuzz`` cover the
+cross-domain pass and the Tier B gate. A domain is config, not a script.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import re
 import sys
 import tempfile
 import time
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +54,8 @@ DOMAINS = {
                      "oracle": "scripts/sim/league/match_report_constraints.gd"},
     "interest": {"slug": "interest", "family": "INT",
                  "oracle": "scripts/sim/league/interest_constraints.gd"},
+    "player-interest": {"slug": "player_interest", "family": "PINT",
+                        "oracle": "scripts/sim/league/player_interest_constraints.gd"},
     "knockout": {"slug": "knockout", "family": "KO",
                  "oracle": "scripts/sim/league/knockout_constraints.gd"},
     "match-phase": {"slug": "match_phase", "family": "PHASE",
@@ -79,13 +84,58 @@ DOMAINS = {
                        "oracle": "scripts/sim/league/season_advance_constraints.gd"},
     "match-shape": {"slug": "match_shape", "family": "SHAPE",
                     "oracle": "scripts/sim/match_engine/match_shape_constraints.gd"},
+    "marking": {"slug": "marking", "family": "MARK",
+                "oracle": "scripts/sim/shared/marking_constraints.gd"},
     "match-movement": {"slug": "match_movement", "family": "MOVE",
                        "oracle": "scripts/sim/match_engine/match_movement_constraints.gd"},
     "live-attrs": {"slug": "live_attrs", "family": "ATTR",
                    "oracle": "scripts/sim/match_engine/attr_live_constraints.gd"},
+    "development": {"slug": "development", "family": "DEV",
+                    "oracle": "scripts/sim/development/development_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
+
+CUSTOM_MODULES = {
+    "market": "domain_market",
+    "availability": "domain_availability",
+    "season-geometry": "domain_season_geometry",
+    "league-setup": "domain_league_setup",
+}
+
+
+def slug_index() -> dict[str, str]:
+    """Map every registry slug and domain key to its domain key."""
+    out: dict[str, str] = {}
+    for domain, meta in DOMAINS.items():
+        out[domain] = domain
+        out[meta["slug"]] = domain
+    return out
+
+
+def resolve_domain(identifier: str) -> str:
+    domain = slug_index().get(str(identifier))
+    if domain is None:
+        known = ", ".join(sorted(DOMAINS))
+        raise SystemExit(f"unknown domain {identifier!r}; choose one of {known}")
+    return domain
+
+
+def runner_for(domain: str):
+    """The callable that runs one domain: its bespoke module, else :func:`main_for`."""
+    module_name = CUSTOM_MODULES.get(domain)
+    if module_name is None:
+        return partial(main_for, domain)
+    module = importlib.import_module(module_name)
+    return module.main
+
+
+def run_domain(identifier: str, argv: list[str] | None = None, root: Path = ROOT) -> int:
+    domain = resolve_domain(identifier)
+    runner = runner_for(domain)
+    if domain in CUSTOM_MODULES:
+        return runner(argv)
+    return runner(argv, root)
 
 
 def domain_paths(domain: str, root: Path = ROOT) -> dict:
@@ -572,6 +622,18 @@ def check_cross_domain(ownership: dict, strict: bool = False,
         problems.extend(f"{raw_id}: citation is pending (owner registry has not landed)"
                         for raw_id in pending)
     return problems, pending, counts
+
+
+def orphan_registries(root: Path = ROOT) -> list[str]:
+    """Every ``data/<slug>_constraints.json`` must map to a registered domain."""
+    slugs = {meta["slug"] for meta in DOMAINS.values()}
+    problems: list[str] = []
+    for path in sorted((root / "data").glob("*_constraints.json")):
+        slug = path.name[: -len("_constraints.json")]
+        if slug not in slugs:
+            problems.append(
+                f"{path.name}: the registry has no domain (slug {slug!r} is not in DOMAINS)")
+    return problems
 
 
 def commit_lint(root: Path = ROOT) -> list[str]:

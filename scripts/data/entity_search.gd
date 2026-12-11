@@ -78,6 +78,14 @@ static func matches(haystacks: Array, query: String) -> bool:
 
 
 static func run(query: String, type_filter: String = ALL, cap: int = CAP) -> Array:
+	var surface := "overlay:search"
+	QueryMeter.begin(surface)
+	var out := _run(query, type_filter, cap)
+	QueryMeter.end(surface)
+	return out
+
+
+static func _run(query: String, type_filter: String, cap: int) -> Array:
 	ensure()
 	if cap <= 0:
 		return []
@@ -183,6 +191,19 @@ static func clubs(query: String, exclude: Array = [], cap: int = CAP) -> Array:
 		if exclude.has(club_id):
 			continue
 		out.append({"id": club_id, "name": str(hit["label"]), "abbr": str(hit["abbr"]),
+			"caption": str(hit["caption"])})
+		if out.size() >= cap:
+			break
+	return out
+
+
+static func players(query: String, exclude: Array = [], cap: int = CAP) -> Array:
+	var out: Array = []
+	for hit in run(query, PLAYER, cap):
+		var player_id := str(hit["id"])
+		if exclude.has(player_id):
+			continue
+		out.append({"id": player_id, "name": str(hit["label"]), "abbr": str(hit["abbr"]),
 			"caption": str(hit["caption"])})
 		if out.size() >= cap:
 			break

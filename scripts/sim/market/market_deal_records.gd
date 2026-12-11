@@ -73,7 +73,8 @@ static func free_agents(limit: int) -> Array:
 		"SELECT p.id, p.name, p.pos, p.ovr, p.club_id, "
 		+ "(SELECT c.club_id FROM player_contract c WHERE c.player_id = p.id "
 		+ "ORDER BY c.end_date DESC LIMIT 1) AS last_club FROM player p "
-		+ "WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		+ "WHERE 1" + PlayerRoster.senior()
+		+ " AND NOT EXISTS (SELECT 1 FROM player_contract c "
 		+ "WHERE c.player_id = p.id AND c.status = 'active') "
 		+ "ORDER BY p.ovr DESC, p.id LIMIT ?;", [maxi(limit, 1)])
 

@@ -57,22 +57,13 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, re
 	var ok: bool = m.e._bring_on(t, off, false, at_half_time, meta)
 	if ok:
 		m.last_sub[t] = m.e.clock
-		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")])
+		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")], reason)
 	return ok
+
 
 
 static func replace_injured(m: MatchManager, p: Variant) -> bool:
-	if p == null or p.sent_off:
+	if m == null or m.e == null or p == null or p.sent_off:
 		return false
-	var t: int = p.team
-	if int(m.e.teams[t]["subs_left"]) <= 0:
-		return false
-	var at_ht: bool = m.e.phase == "half_time"
-	if not m.e.sub_window_available(t, at_ht):
-		return false
-	m.e._emit("injury", m.e._narrate("injury", {"player": p.name, "continues": true}), t, p)
-	var ok: bool = m.e._bring_on(t, p, false, at_ht, {"reason": "injury", "manager": m.manager_name(t)})
-	if ok:
-		m.last_sub[t] = m.e.clock
-		m._record(t, "injury", "Injury change: %s" % p.name)
-	return ok
+	m.e._injure(p)
+	return bool(p.sent_off)

@@ -44,11 +44,11 @@ stay deferred, unfiled ([`deferred.md`](deferred.md) rank 4).
 ## Checker
 
 ```bash
-python tools/constraints/check_lineup_constraints.py --check --print-summary
-python tools/constraints/check_lineup_constraints.py --plants --print-summary
-python tools/constraints/check_lineup_constraints.py --alloy tools/formal/lineup/model.als
-python tools/constraints/check_lineup_constraints.py --oracle scripts/sim/league/lineup_constraints.gd
-python tools/constraints/check_lineup_constraints.py --self-test
+python tools/constraints/check.py --domain lineup --check --print-summary
+python tools/constraints/check.py --domain lineup --plants --print-summary
+python tools/constraints/check.py --domain lineup --alloy tools/formal/lineup/model.als
+python tools/constraints/check.py --domain lineup --oracle scripts/sim/league/lineup_constraints.gd
+python tools/constraints/check.py --domain lineup --self-test
 ```
 
 `--check` fails when an ID is on one side and not the other, an ID repeats, an
@@ -74,7 +74,7 @@ orphan variant, or a corpus with no control plant.
 
 `tools/formal/lineup/model.als` declares every tier-C ID and checks it at a
 finite scope. Each file under `broken/` removes one fact; CI requires a
-counterexample or the job fails. `tools/constraints/check_alloy.py --broken-from
+counterexample or the job fails. `tools/formal/alloy_check.py --broken-from
 data/lineup_plants.json` runs both proofs against a pinned jar on tier 2.
 
 ## Wiki

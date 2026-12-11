@@ -13,6 +13,8 @@ var request: Dictionary = {}
 var on_kick := Callable()
 var on_back := Callable()
 
+var _pending := ""
+
 
 static func mount(host) -> PreMatchHost:
 	var out := PreMatchHost.new()
@@ -37,6 +39,7 @@ func build() -> void:
 	layer.add_child(screen)
 	screen.kick_off.connect(_on_kick)
 	screen.cancelled.connect(_on_back)
+	screen.browse.connect(_on_browse)
 	layer.visible = false
 
 func is_open() -> bool:
@@ -44,6 +47,13 @@ func is_open() -> bool:
 
 
 func ask(req: Dictionary, kick: Callable, back: Callable) -> void:
+	var surface := "match:pre-match"
+	QueryMeter.begin(surface)
+	_ask(req, kick, back)
+	QueryMeter.end(surface)
+
+
+func _ask(req: Dictionary, kick: Callable, back: Callable) -> void:
 	if req.is_empty():
 		if kick.is_valid():
 			kick.call()
@@ -66,11 +76,18 @@ func close() -> void:
 		layer.visible = false
 	if screen != null:
 		screen.visible = false
+		screen.interest.close()
 		screen.view = {}
 		screen.buttons = []
+	_pending = ""
 	on_kick = Callable()
 	on_back = Callable()
 	request = {}
+
+func _on_browse(page: String, id: String) -> void:
+	if game != null and game.wiki_host != null:
+		game.wiki_host.open_page(page, id)
+
 
 func _on_kick() -> void:
 	var go := on_kick
@@ -98,14 +115,21 @@ func handle_input(event: InputEvent, design_point: Vector2) -> bool:
 		return false
 	if event is InputEventMouseMotion:
 		screen.mouse = design_point
+		screen.interest.move(design_point)
 		screen.set_mouse(design_point)
-		if not screen.touch:
+		if not screen.touch and not screen.interest.is_open():
 			Input.set_default_cursor_shape(
 				Input.CURSOR_POINTING_HAND if screen.button_at(design_point) != "" else Input.CURSOR_ARROW)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			var id: String = screen.button_at(design_point)
-			if id != "":
+			screen.set_mouse(design_point)
+			screen.interest.press_at(design_point)
+			_pending = screen.button_at(design_point)
+		else:
+			var consumed: bool = screen.interest.release_at(design_point)
+			var id := _pending
+			_pending = ""
+			if not consumed and id != "" and screen.button_at(design_point) == id:
 				screen.click(id)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		screen.key(event.keycode)

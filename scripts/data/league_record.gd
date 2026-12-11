@@ -9,6 +9,8 @@ var report: LeagueReport = null
 
 var interest: LeagueInterest = null
 
+var player_interest: LeaguePlayerInterest = null
+
 var clips: LeagueClips = null
 
 func _init(owner: LeagueSave) -> void:
@@ -17,4 +19,5 @@ func _init(owner: LeagueSave) -> void:
 	standings = LeagueStandings.new(owner)
 	report = LeagueReport.new(owner)
 	interest = LeagueInterest.new(owner)
+	player_interest = LeaguePlayerInterest.new(owner)
 	clips = report.clips

@@ -6,6 +6,8 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		pool: Array) -> Array:
 	var rule := LeagueCup.round_rule(competition_id, round_id)
 	var ids := unique(pool)
+	if bool(rule.get("seeded", false)):
+		return _seeded(season, competition_id, round_id, ids)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed(season, competition_id, round_id)
 	_shuffle(ids, rng)
@@ -35,6 +37,43 @@ static func unique(pool: Array) -> Array:
 			continue
 		seen[key] = true
 		out.append(key)
+	return out
+
+
+static func _seeded(season: LeagueSeason, competition_id: String, round_id: String,
+		ids: Array) -> Array:
+	var order := _seed_order(season, ids)
+	var pairs: Array = []
+	var i := 0
+	var j := order.size() - 1
+	while i < j:
+		var high := str(order[i])
+		var low := str(order[j])
+		var host := LeagueCup.host_order(competition_id, round_id, high, low)
+		pairs.append({"home": str(host[0]), "away": str(host[1])})
+		i += 1
+		j -= 1
+	return pairs
+
+
+static func _seed_order(season: LeagueSeason, ids: Array) -> Array:
+	var played := -1
+	if season != null and season.save != null:
+		played = season.save.season_index() - 1
+	var rank := {}
+	var pos := 0
+	for league_id in ["LP1", "LP2"]:
+		for row in SeasonArchive.table(played, league_id):
+			var club := str(row["club_id"])
+			if not rank.has(club):
+				rank[club] = pos
+				pos += 1
+	var out: Array = []
+	for club_id in ids:
+		out.append(str(club_id))
+	out.sort_custom(func(a, b):
+		return int(rank.get(a, 9999)) < int(rank.get(b, 9999))
+	)
 	return out
 
 

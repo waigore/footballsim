@@ -171,7 +171,32 @@ func layout(vp: Vector2) -> Dictionary:
 	)
 	_place_news(_geo)
 	_place_bar(vp)
+	_entity_doors()
 	return _geo
+
+
+func _entity_doors() -> void:
+	var doors := []
+	doors.append_array(_geo.get("buttons", []) as Array)
+	sheet.names.clear()
+	for i in range(_sides.size()):
+		var key := "home" if i == 0 else "away"
+		var team: Dictionary = sheet.view.get(key, {})
+		var pitch: Rect2 = _geo.get(key + "_pitch", Rect2())
+		var club := str(team.get("id", ""))
+		if club != "":
+			var door_h: float = UiChrome.tap_h(26.0, bool(sheet.touch))
+			doors.append({"id": EntityLabel.club_door(club),
+				"rect": Rect2(pitch.position.x + 4.0, pitch.position.y - door_h,
+					maxf(pitch.size.x - 8.0, 40.0), door_h)})
+		var side := _sides[i] as PreMatchSide
+		for zone in side.player_zones():
+			doors.append({"id": EntityLabel.player_door(str(zone["player_id"])),
+				"rect": zone["rect"]})
+			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
+		for zone in side.out_zones:
+			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
+	_geo["buttons"] = doors
 
 
 func _kicker() -> String:
@@ -201,22 +226,11 @@ func _place_header(vp: Vector2) -> void:
 
 
 func _place_doors(vp: Vector2) -> void:
-	var touch := bool(sheet.touch)
-	_place_door("back", LeagueExtra.back_rect(touch), "‹  BACK", PickerDoor.PLAIN, 13)
-	_place_door(
-		"kick",
-		LeagueExtra.primary_rect(vp, kick_width(vp), touch),
-		str(sheet.view.get("kick", "KICK OFF")),
-		PickerDoor.PRIMARY,
-		16
-	)
-	_place_door(
-		"skip",
-		Rect2(vp.x - GUTTER - 118.0, vp.y - 12.0 - BAR, 118.0, BAR),
-		"SKIP",
-		PickerDoor.PLAIN,
-		12
-	)
+	_place_door("back", LeagueExtra.back_rect(bool(sheet.touch)), "‹  BACK",
+		PickerDoor.PLAIN, 13)
+	_place_door("kick", rect_for("kick"), str(sheet.view.get("kick", "KICK OFF")),
+		PickerDoor.PRIMARY, 16)
+	_place_door("skip", rect_for("skip"), "SKIP", PickerDoor.PLAIN, 12)
 
 
 func _place_door(id: String, rect: Rect2, label: String, mode: String, px: int) -> void:
@@ -231,21 +245,16 @@ func _place_news(geo: Dictionary) -> void:
 	var rect: Rect2 = geo["news"]
 	_news.position = rect.position
 	_news.size = rect.size
-	var news: Dictionary = sheet.view.get("news", {})
-	_news_title.text = "◈ " + str(news.get("title", ""))
+	_news_title.text = "◈ " + str((sheet.view.get("news", {}) as Dictionary).get("title", ""))
 	LeafText.place(
 		_news_title,
 		Vector2(rect.position.x + 12.0, rect.position.y + 16.0),
 		10,
 		maxf(rect.size.x - 130.0, 0.0)
 	)
-	var notice := str(sheet.view.get("floor_notice", ""))
-	var body := str(news.get("line", ""))
-	if notice != "":
-		body = "%s  %s" % [notice, body]
-	var lines := wrap_text(body, rect.size.x - 190.0, NEWS_LINES, 11)
+	var lines := wrap_text(_news_body(), rect.size.x - 190.0, NEWS_LINES, 11)
 	for i in range(NEWS_LINES):
-		var line: Label = _news_lines[i]
+		var line := _news_lines[i] as Label
 		line.visible = i < lines.size()
 		if line.visible:
 			line.text = str(lines[i])
@@ -255,6 +264,13 @@ func _place_news(geo: Dictionary) -> void:
 				11,
 				maxf(rect.end.x - (rect.position.x + 118.0) - 12.0, 0.0)
 			)
+
+
+func _news_body() -> String:
+	var news: Dictionary = sheet.view.get("news", {})
+	var notice := str(sheet.view.get("floor_notice", ""))
+	var body := str(news.get("line", ""))
+	return "%s  %s" % [notice, body] if notice != "" else body
 
 
 func _place_bar(vp: Vector2) -> void:

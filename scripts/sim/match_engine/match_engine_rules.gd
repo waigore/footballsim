@@ -120,7 +120,8 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 		"penalty": penalty,
 		"team_short": teams[scoring_team]["data"]["short"],
 		"other_short": teams[conceding_team]["data"]["short"],
-		"before_for": score[scoring_team] - 1, "before_against": score[conceding_team],
+		"home_short": teams[0]["data"]["short"], "away_short": teams[1]["data"]["short"],
+		"home_goals": score[0], "away_goals": score[1],
 		"minute": minute_of(clock)}, 0 if own_goal else 1), scoring_team, scorer,
 		goal_extra)
 	flash = 1.0

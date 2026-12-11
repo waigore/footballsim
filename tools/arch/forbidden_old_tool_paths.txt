@@ -1,0 +1,43 @@
+# Forbidden old tool paths (#1394, part of #1389).
+#
+# One literal substring per line. `tools/lint/lint_tools_hygiene.py` fails when
+# any appears in a workflow, doc, or skill, so a one-cut move never regresses to
+# a path that no longer exists. The family cut is final: no shims, no wrappers.
+#
+# Remove a line only when the new surface deliberately retires it; never add one.
+tools/constraints/check_lineup_constraints.py
+tools/constraints/check_market_constraints.py
+tools/constraints/check_availability_constraints.py
+tools/constraints/check_jobs_constraints.py
+tools/constraints/check_rollover_constraints.py
+tools/constraints/check_fixtures_constraints.py
+tools/constraints/check_knockout_constraints.py
+tools/constraints/check_match_phase_constraints.py
+tools/constraints/check_match_clock_constraints.py
+tools/constraints/check_match_report_constraints.py
+tools/constraints/check_interest_constraints.py
+tools/constraints/check_substitutions_constraints.py
+tools/constraints/check_handball_constraints.py
+tools/constraints/check_fouls_constraints.py
+tools/constraints/check_added_time_constraints.py
+tools/constraints/check_stamina_constraints.py
+tools/constraints/check_uefa_access_constraints.py
+tools/constraints/check_conmebol_access_constraints.py
+tools/constraints/check_season_advance_constraints.py
+tools/constraints/check_constraints_all.py
+tools/constraints/check_market_fuzz.py
+tools/constraints/make_shims.py
+tools/constraints/check_alloy.py
+tools/setup_alloy.sh
+tools/profile_desktop.sh
+tools/profile_android.sh
+tools/league_busy_time.gd
+tools/clip_cost_time.gd
+tools/goal_clip_loop.gd
+tools/patience_clubs.gd
+tools/select_impacted_tests.py
+tools/merge_coverage_shards.py
+tools/check_ai_bench_report.py
+tools/market_sim.gd
+tools/market_sim.sh
+tools/smoke/

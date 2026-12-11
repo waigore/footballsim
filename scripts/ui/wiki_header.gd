@@ -67,6 +67,14 @@ static func body_for(screen: WikiScreen) -> Rect2:
 		not screen.strip.chips.is_empty())
 
 
+static func reading_left(vp: Vector2, back: Rect2) -> float:
+	var left: float = back.end.x + BAND_LEAD
+	var door: Rect2 = SearchBand.door_rect(vp)
+	if door.size.x > 0.0:
+		left = maxf(left, door.end.x + BAND_LEAD)
+	return left
+
+
 static func _door(screen: WikiScreen, id: String, r: Rect2) -> void:
 	screen.buttons.append({"id": id, "rect": r})
 
@@ -102,10 +110,11 @@ static func paint(screen: WikiScreen) -> void:
 	_door(screen, "back", back_rect)
 	view.button(close_rect, "✕", 13, close_rect.has_point(screen.mouse), false)
 	_door(screen, "close", close_rect)
-	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect, close_rect)
+	var follow := WikiInterest.door(screen.current(), LeagueSeason.active, vp, back_rect,
+		close_rect, is_phone)
 	if not follow.is_empty():
 		WikiInterest.show(view, follow["rect"], str(follow["text"]),
-			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse))
+			bool(follow["followed"]), (follow["rect"] as Rect2).has_point(screen.mouse), is_phone)
 		_door(screen, str(follow["id"]), follow["rect"])
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
@@ -117,7 +126,7 @@ static func paint(screen: WikiScreen) -> void:
 				band.size.x):
 			_door(screen, str(door["id"]), door["rect"])
 	else:
-		_reading(screen, view, back_rect.end.x + 12.0, reading_right,
+		_reading(screen, view, reading_left(vp, back_rect), reading_right,
 			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
 	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
 	view.line(Vector2(br.position.x, br.position.y - 6.0),
@@ -168,13 +177,23 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: 
 	var title_y: float = m["title_y"]
 	view.label(Vector2(x, title_y - float(m["eyebrow_gap"])),
 		str(screen.page_data.get("eyebrow", "")), 10, true, accent.lightened(0.35))
-	view.fill(Rect2(x, title_y - 28.0, 3, 28), accent)
+	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
+	var lead := 0.0
+	if tex != null:
+		var box := EntityLabel.flag_box(26.0)
+		view.flag(Rect2(x, title_y - box.y, box.x, box.y), tex)
+		lead = box.x + 8.0
+	view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), accent)
 	var title := str(screen.page_data.get("title", ""))
-	view.label(Vector2(x + 12, title_y), title, 34, true, WikiChrome.TEXT)
+	view.label(Vector2(x + lead + 12.0, title_y), title, 34, true, WikiChrome.TEXT)
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:
-		screen.names.add(InterestNames.strip(screen.f_bold, title, x + 12.0, title_y, 34),
+		screen.names.add(InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
 			str(screen.current().get("id", "")))
-	_subtitle(screen, view, x + 12.0, title_y + float(m["sub_gap"]))
+	elif str(screen.current().get("page", "")) == WikiModel.PLAYER:
+		screen.names.add_player(
+			InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
+			str(screen.current().get("id", "")))
+	_subtitle(screen, view, x + lead + 12.0, title_y + float(m["sub_gap"]))
 
 
 static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, y: float) -> void:

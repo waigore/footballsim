@@ -23,13 +23,13 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 		start = "2026-08-15"
 	var seed := int(str(save.meta.get("seed", "0")))
 	var clubs := PLDatabase.rows("SELECT id, competition_id, capacity FROM club ORDER BY id;")
+	var squads := _squads_by_club()
 	var count := 0
 	var filled := 0
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for club in clubs:
 		var club_id := str(club["id"])
-		var squad := PLDatabase.rows(
-			"SELECT id, ovr FROM player WHERE club_id = ? ORDER BY id;", [club_id])
+		var squad: Array = squads.get(club_id, [])
 		if squad.is_empty():
 			continue
 		var wages := MarketWages.allocate(squad, MarketWages.wage_budget(club))
@@ -39,16 +39,30 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 	PLDatabase.execute(
 		"UPDATE player SET homegrown_club_id = club_id WHERE homegrown_club_id = '' "
 		+ "AND club_id <> '';")
+	var registrations: Array = []
 	for cid in save.actives:
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
-			+ "kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id) "
-			+ "SELECT p.id, c.competition_id, p.club_id, 'permanent', 'registered', '', '', ?, "
-			+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
-			+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?;",
-			[save.season_index(), str(cid)])
+		registrations.append([save.season_index(), str(cid)])
+	PLDatabase.update_many(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, "
+		+ "kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id) "
+		+ "SELECT p.id, c.competition_id, p.club_id, 'permanent', 'registered', '', '', ?, "
+		+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
+		+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?"
+		+ PlayerRoster.senior() + ";", registrations)
 	MarketFinance.invalidate()
 	return {"ok": true, "skipped": false, "contracts": count, "clubs": filled, "start": start}
+
+
+static func _squads_by_club() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT id, ovr, club_id FROM player WHERE 1" + PlayerRoster.senior()
+			+ " ORDER BY club_id, id;"):
+		var club_id := str(row.get("club_id", ""))
+		if not out.has(club_id):
+			out[club_id] = []
+		(out[club_id] as Array).append(row)
+	return out
 
 
 static func review(save: LeagueSave, season_index: int, date: String) -> Dictionary:
@@ -114,7 +128,8 @@ static func free_agents(limit: int = 40) -> Array:
 		return []
 	return PLDatabase.rows(
 		"SELECT p.id, p.club_id, p.name, p.pos, p.ovr FROM player p "
-		+ "WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		+ "WHERE 1" + PlayerRoster.senior()
+		+ " AND NOT EXISTS (SELECT 1 FROM player_contract c "
 		+ "WHERE c.player_id = p.id AND c.status = 'active') ORDER BY p.ovr DESC LIMIT ?;",
 		[maxi(limit, 1)])
 
@@ -123,7 +138,8 @@ static func free_agent_count() -> int:
 	if not available():
 		return 0
 	return int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM player p WHERE NOT EXISTS (SELECT 1 FROM player_contract c "
+		"SELECT COUNT(*) AS n FROM player p WHERE 1" + PlayerRoster.senior()
+		+ " AND NOT EXISTS (SELECT 1 FROM player_contract c "
 		+ "WHERE c.player_id = p.id AND c.status = 'active');").get("n", 0))
 
 

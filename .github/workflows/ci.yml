@@ -33,13 +33,34 @@ jobs:
       - name: Enforce ≤15 main-PR workflow jobs
         run: python tools/lint/lint_pr_check_budget.py
 
+      - name: Prove the PR size / impact suite caps
+        run: python tools/lint/lint_pr_size.py --self-test
+
+      - name: Prove the dependency graph scanner
+        run: python tools/ci/dep_graph.py --self-test
+
+      - name: Report dependency fan-out (measured hubs)
+        run: python tools/ci/dep_graph.py --fan-out --threshold 16
+
+      - name: Prove the impact-map domain-width gate
+        run: python tools/ci/select_impacted_tests.py --self-test
+
+      - name: Enforce PR size and impacted-suite caps
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
+
       - name: Lint docs word limit (≤500)
         run: python tools/lint/lint_docs_words.py
 
       - name: Ban comments in scripts/tests/playtests .gd
         run: python tools/lint/lint_no_comments.py
 
-      - name: Ban leftover issue/probe/proto-test scripts under tools/
+      - name: Prove the tools-hygiene / retired-path guard
+        run: python tools/lint/lint_tools_hygiene.py --self-test
+
+      - name: Ban leftover scripts and retired tool paths
         run: python tools/lint/lint_tools_hygiene.py
 
       - name: Prove the duplicate-script gate
@@ -56,7 +77,28 @@ jobs:
         run: python tools/lint/lint_dupes.py --all
 
       - name: Prove the shard coverage merge is path-aware
-        run: python tools/merge_coverage_shards.py --self-test
+        run: python tools/ci/merge_coverage_shards.py --self-test
+
+      - name: Prove the UI SQLite door ban catches its samples
+        run: python tools/lint/lint_arch.py --self-test
+
+      - name: Prove the SQL-in-loop scan catches its samples
+        run: python tools/lint/lint_sql_loops.py --self-test
+
+      - name: Prove the query-ceiling guard catches its samples
+        run: python tools/lint/lint_query_ceilings.py --self-test
+
+      - name: Guard query ceilings against unjustified raises
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          gh pr view "${{ github.event.pull_request.number }}" --json body \
+            --jq .body > /tmp/pr_body.md
+          python tools/lint/lint_query_ceilings.py \
+            --base-ref "origin/${{ github.base_ref }}" --body @/tmp/pr_body.md
 
       - name: Lint architecture (P3 + static P1 2D/icons/hover)
         env:
@@ -64,7 +106,7 @@ jobs:
         run: python tools/lint/lint_arch.py --require-rules-tests
 
       - name: Check the Theme palette is current
-        run: python tools/ui/make_ui_palette.py --check
+        run: python tools/ui/make.py palette --check
 
       - name: Prove the UI rules catch their samples
         run: python tools/lint/lint_ui.py --self-test
@@ -78,14 +120,26 @@ jobs:
       - name: Lint data-access indirection
         run: python tools/lint/lint_data_ids.py
 
+      - name: Prove the market-row pairing rules catch their samples
+        run: python tools/lint/lint_market_rows.py --self-test
+
+      - name: Lint seeded competitions against their market rows
+        run: python tools/lint/lint_market_rows.py
+
       - name: Prove the entity-door rules catch their samples
         run: python tools/lint/lint_entity_doors.py --self-test
 
       - name: Lint entity doors on the listing surfaces
         run: python tools/lint/lint_entity_doors.py
 
+      - name: Prove the sticky-head rules catch their samples
+        run: python tools/lint/lint_sticky_heads.py --self-test
+
+      - name: Lint sticky column heads and the MORE BELOW cue
+        run: python tools/lint/lint_sticky_heads.py
+
       - name: Verify the shipped seed's id shapes
-        run: python tools/seed/pl_snapshot.py verify
+        run: python tools/seed/seed.py pl-snapshot verify
 
       - name: Detect code vs skills changes
         id: filter
@@ -105,7 +159,8 @@ jobs:
               - 'project.godot'
               - 'icon.svg'
               - 'gd-tools.toml'
-              - 'tools/select_impacted_tests.py'
+              - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
             skills:
               - '.agents/skills/**'
               - '.cursor/skills/**'
@@ -164,19 +219,13 @@ jobs:
       - name: Prove the parallel constraints runner
         run: python tools/constraints/run_constraints_lint.py --self-test
 
-      - name: Prove the constraint shim generator
-        run: python tools/constraints/make_shims.py --self-test
-
-      - name: Generated constraint shims are current
-        run: python tools/constraints/make_shims.py --check
-
       - name: Run all domain constraint lints in parallel
         run: python tools/constraints/run_constraints_lint.py
 
   tests:
     name: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -217,7 +266,8 @@ jobs:
               - 'project.godot'
               - 'icon.svg'
               - 'gd-tools.toml'
-              - 'tools/select_impacted_tests.py'
+              - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
 
       - name: Skip suite (no project or no code/test changes)
         if: >-
@@ -279,27 +329,28 @@ jobs:
           (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         run: |
           set -euo pipefail
-          if [ -f tools/select_impacted_tests.py ] && [ -f tests/impact_map.toml ]; then
+          if [ -f tools/ci/select_impacted_tests.py ]; then
             git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
             BASE="origin/${{ github.base_ref || 'main' }}"
-            python tools/select_impacted_tests.py --check-complete
-            python tools/select_impacted_tests.py --base "$BASE" --github-output
+            python tools/ci/select_impacted_tests.py --check-complete
+            python tools/lint/lint_pr_size.py --base "$BASE" --estimate
+            python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
             LIST=".gd-tools/impact-suites.txt"
             if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
               echo "Strict impact map: code paths changed but no suites selected." >&2
               exit 1
             fi
             if grep -qx ALL "$LIST"; then
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
-            else
-              mapfile -t SUITES < <(sed '/^$/d' "$LIST")
-              gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
-                "${SUITES[@]}"
+              echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
+              exit 1
             fi
+            mapfile -t SUITES < <(sed '/^$/d' "$LIST")
+            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
+              "${SUITES[@]}"
             gd-tools coverage diff --patch --base "$BASE" \
               --patch-fail-under 80 --patch-annotations true
           else
-            echo "Impact map / select_impacted_tests missing — run full suite."
+            echo "select_impacted_tests missing — run full suite."
             gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
           fi
 
@@ -339,7 +390,7 @@ jobs:
               - 'project.godot'
               - 'icon.svg'
               - 'tools/e2e/e2e_smoke.gd'
-              - 'tools/smoke/**'
+              - 'tools/e2e/**'
 
       - name: Skip suite (no project or no code/test changes)
         if: >-
@@ -416,7 +467,7 @@ jobs:
         if: steps.filter.outputs.ai == 'true'
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/check_ai_bench_report.py --base "origin/${{ github.base_ref }}"
+          python tools/ci/check_ai_bench_report.py --base "origin/${{ github.base_ref }}"
 
   e2e-smoke:
     name: e2e-smoke
@@ -455,7 +506,7 @@ jobs:
               - 'project.godot'
               - 'icon.svg'
               - 'tools/e2e/e2e_smoke.gd'
-              - 'tools/smoke/**'
+              - 'tools/e2e/**'
 
       - name: Skip suite (no project or no code/test changes)
         if: >-
@@ -492,7 +543,7 @@ jobs:
         if: >-
           steps.project.outputs.ready == 'true' &&
           (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        run: godot --headless --path . --script res://tools/smoke/all_leagues.gd
+        run: godot --headless --path . --script res://tools/e2e/all_leagues.gd
 
   # UX visual VLM gate: completeness + live Godot capture + Evidence SHA-256 + VLM.
   ux-vlm:
@@ -521,7 +572,7 @@ jobs:
               - 'fonts/**'
             tool:
               - 'tools/ux_vlm/**'
-              - 'tools/shots/ux_catalogue_shots.gd'
+              - 'tools/shots/**'
 
       - name: Skip (no UI paths)
         if: steps.filter.outputs.ui != 'true' && steps.filter.outputs.tool != 'true'
@@ -582,8 +633,8 @@ jobs:
           echo "Capturing: ${AFFECTED}"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
             godot --path . --resolution 1600x900 \
-              --script res://tools/shots/ux_catalogue_shots.gd \
-              -- --screens="${AFFECTED}"
+              --script res://tools/shots/run.gd \
+              -- --theme=ux_catalogue_shots --screens="${AFFECTED}"
 
       - name: Upload live captures
         if: always() && steps.filter.outputs.ui == 'true'

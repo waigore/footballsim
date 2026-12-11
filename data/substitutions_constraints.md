@@ -14,24 +14,28 @@ began.
 | C-SUB-01 | The named bench never exceeds the competition's named cap. | A |
 | C-SUB-02 | Changes never exceed the change limit and subs_left is never negative. | A |
 | C-SUB-03 | Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free. | A, C |
-| C-SUB-04 | An injury substitution spends one change and one window; with either exhausted the injured player leaves and the side plays short. | A |
+| C-SUB-04 | An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused; an injured keeper uses the window-exempt keeper cover path. | A |
 | C-SUB-05 | The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra. | A, C |
 | C-SUB-06 | At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal. | A, C |
 | C-SUB-07 | A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window. | A, C |
+| C-SUB-08 | A bench pick is the highest condition-adjusted unused body in the injured player's job group, or the highest-scoring unused outfield body when that group is empty; ties break by lower shirt number then earlier named-bench order; nobody who already appeared is selected again. | A, B, C |
+| C-SUB-09 | A fatigue injury rolls only in open play and never selects the keeper slot; a foul injury targets the fouled player. | A, B, C |
+
 
 ## Checker
 
 ```bash
-python tools/constraints/check_substitutions_constraints.py --check --print-summary
-python tools/constraints/check_substitutions_constraints.py --plants --print-summary
-python tools/constraints/check_substitutions_constraints.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
-python tools/constraints/check_substitutions_constraints.py --alloy tools/formal/substitutions/model.als
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --plants --print-summary
+python tools/constraints/check.py --oracle scripts/sim/match_engine/substitutions_constraints.gd
+python tools/constraints/check.py --alloy tools/formal/substitutions/model.als
 ```
 
 ## For agents
 
 - Registry: `data/substitutions_constraints.json`; mirror: this page.
 - Tier A: `SubstitutionsConstraints.audit(scope, state)` at kickoff, full time,
-  the extra-time grant and every keeper cover.
+  the extra-time grant, every keeper cover, every bench pick and every injury.
 - Tier C: `tools/formal/substitutions/`.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.
+

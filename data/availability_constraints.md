@@ -5,7 +5,7 @@ the season boundary and where a ban is served after a move. This page is the
 prose view. The machine view is
 `data/availability_constraints.json`, and this file is the wiki page's mirror,
 so both move in the same change. The checker
-`python tools/constraints/check_availability_constraints.py --check --print-summary` fails
+`python tools/constraints/domain_availability.py --check --print-summary` fails
 when an ID is on one side and not the other, when an ID repeats, when an entry
 has neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -16,7 +16,9 @@ through one function (`C-AVAIL-04`); and the season boundary is
 `C-AVAIL-05`, which cites the rollover order from `C-ROLL-02` rather than
 restating it. Every calendar advance heals each open injury by the elapsed days
 times its recovery rate, across the season boundary as well (`C-AVAIL-12`), and
-its return date always follows the live days left (`C-AVAIL-13`).
+its return date always follows the live days left (`C-AVAIL-13`), and one
+fixture stores at most one injury row per player, drawn inside its grade from the
+fixture seed (`C-AVAIL-14`).
 
 Tiers name the proof that owns the predicate:
 
@@ -41,6 +43,7 @@ Tiers name the proof that owns the predicate:
 | C-AVAIL-11 | An accumulation ban stays in its association; a red or second-yellow ban may cross one. | A, B, C |
 | C-AVAIL-12 | Every calendar advance heals each open injury by the elapsed days times its recovery rate, including a tick whose span crosses a season boundary, and deletes a row whose remaining days reach zero in that same tick. | A, B, C |
 | C-AVAIL-13 | An injury's live return date is the save date plus its remaining days, and the player is available again once a heal tick reaches that return date. | A, B, C |
+| C-AVAIL-14 | At most one injury row is stored per player per fixture, its drawn days sit inside the drawn grade's range, and the same fixture seed and player identity draw the same injury. | A, B, C |
 
 ## The house yellow table
 
@@ -94,7 +97,7 @@ control: its SQL touches no checked value, so it must never report its id.
 ## For agents
 
 - Registry: `data/availability_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_availability_constraints.py --check
+- Checker: `python tools/constraints/domain_availability.py --check
   --print-summary`, `--plants`, `--alloy tools/formal/availability/model.als`,
   `--oracle scripts/sim/league/availability_constraints.gd`.
 - Domain id `availability`; family token `AVAIL`. Owns the eleven `C-AVAIL-*`;

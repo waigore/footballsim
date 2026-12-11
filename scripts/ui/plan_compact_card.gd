@@ -43,13 +43,29 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0) -> void:
 	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold, lead, trail)
 	var base: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
 	_show_status(fx, base)
-	_home.text = str((place["home"] as Dictionary)["text"])
-	LeafText.place(_home, Vector2(float((place["home"] as Dictionary)["x"]), base), name_px,
-		float((place["home"] as Dictionary)["w"]))
+	var flag_h := EntityLabel.icon_size(size.y)
+	var home_place: Dictionary = place["home"]
+	var away_place: Dictionary = place["away"]
+	var home_x := float(home_place["x"])
+	var home_w := float(home_place["w"])
+	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
+		base - float(name_px) * 0.8), flag_h.y, home_place.get("flag", null) as Texture2D)
+	home_x += home_lead
+	home_w = maxf(home_w - home_lead, 24.0)
+	_home.text = LeagueColumns.fit_name(str(home_place["text"]), UiTheme.bold(), name_px,
+		home_w)
+	LeafText.place(_home, Vector2(home_x, base), name_px, home_w)
 	_home.visible = true
-	_away.text = str((place["away"] as Dictionary)["text"])
-	LeafText.place_right(_away, Vector2(float((place["away"] as Dictionary)["right"]), base),
-		name_px)
+	var away_w := float(away_place["w"])
+	var away_lead := flag_h.x + 5.0 if away_place.get("flag", null) != null else 0.0
+	_away.text = LeagueColumns.fit_name(str(away_place["text"]), UiTheme.bold(), name_px,
+		maxf(away_w - away_lead, 24.0))
+	LeafText.place_right(_away, Vector2(float(away_place["right"]), base), name_px)
+	var away_text_w: float = InterestNames.width(UiTheme.bold(), _away.text, name_px)
+	EntityLabel.flag_at(self, 1, Vector2(float(away_place["right"]) - away_text_w - flag_h.x
+		- 4.0, base - float(name_px) * 0.8), flag_h.y, away_place.get("flag", null) as Texture2D)
+	EntityLabel.settle_flags(self, 2 if away_place.get("flag", null) != null
+		else (1 if home_place.get("flag", null) != null else 0))
 	_away.visible = true
 	_score.text = str((place["score"] as Dictionary)["text"])
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,

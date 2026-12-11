@@ -151,7 +151,7 @@ static func _say(out: Dictionary, duration: int) -> void:
 static func _replay(seed_value: int, clubs: int, days: int, deals: int,
 		stop_at: int, plant: String, step: int) -> String:
 	var stop := step if stop_at < 0 else stop_at
-	var command := "tools/market_sim.sh fuzz --seed %d --clubs %d --days %d --deals %d" % [
+	var command := "tools/market_sim/run.sh fuzz --seed %d --clubs %d --days %d --deals %d" % [
 		seed_value, clubs, days, deals]
 	command += " --stop-at %d" % stop
 	if plant != "":
@@ -503,7 +503,8 @@ static func _terms(player: String, rng: RandomNumberGenerator, huge: bool) -> Di
 static func _pick_player(club_id: String, used: Dictionary,
 		rng: RandomNumberGenerator) -> String:
 	var pool: Array = []
-	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? ORDER BY id;",
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id;",
 			[club_id]):
 		var player_id := str(row.get("id", ""))
 		if player_id != "" and not used.has(player_id):

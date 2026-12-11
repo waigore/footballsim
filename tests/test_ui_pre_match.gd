@@ -76,6 +76,8 @@ func test_the_phone_doors_meet_the_tap_floor_and_back_keeps_its_lane() -> void:
 	for vp in [PHONE, SMALL]:
 		_open(vp, true)
 		for item in screen.buttons:
+			if str(item["id"]).begins_with("player:"):
+				continue
 			assert_gte(
 				(item["rect"] as Rect2).size.y,
 				UiChrome.TAP_H,

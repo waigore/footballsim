@@ -139,6 +139,57 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
 
 
+func test_a_save_row_carries_the_short_badge_and_its_last_play() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	var saves := [
+		{"slug": "a", "name": "First", "status": "in_progress", "current_date": "2026-09-05",
+			"competitions": "PL,CH,L1", "uefa": "off", "modified": now - 20,
+			"saved_at": Time.get_datetime_string_from_unix_time(now - 7200)},
+		{"slug": "b", "name": "Second", "status": "complete", "current_date": "2026-07-07",
+			"competitions": "PL", "uefa": "on", "modified": now - 30,
+			"saved_at": Time.get_datetime_string_from_unix_time(now - 10)}]
+	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false, "current": "b"})
+	var rows := _shown(load_sheet.board.controls("save_row"))
+	assert_eq(rows.size(), 2, "the load sheet lost a save row")
+	var first := (rows[0] as Control).get_node("Line") as Label
+	assert_true(first.text.contains("PL+CH+L1"), "the row lost its short league badge: " + first.text)
+	assert_true(first.text.contains("2H AGO"), "the row ignored the save stamp: " + first.text)
+	assert_false(first.text.contains("PREMIER LEAGUE"), "the row kept the full league name: " + first.text)
+	var second := (rows[1] as Control).get_node("Line") as Label
+	assert_true(second.text.contains("CURRENT"), "the open save carries no mark: " + second.text)
+	assert_true(second.text.contains("PL+UCL+UEL+UECL"),
+		"the uefa ids left the badge: " + second.text)
+
+func test_the_league_badge_names_the_active_set() -> void:
+	assert_eq(LeagueLoadSheet.league_badges("PL"), "PL", "a single league lost its badge")
+	assert_eq(LeagueLoadSheet.league_badges(""), "PL", "an empty badge lost its fallback")
+	assert_eq(LeagueLoadSheet.league_badges("PL,LL"), "PL+LL", "two leagues lost their join")
+	assert_eq(LeagueLoadSheet.league_badges("BL,BL2"), "BL+BL2", "the second tier lost its badge")
+	assert_eq(LeagueLoadSheet.league_badges("PL", "on"), "PL+UCL+UEL+UECL",
+		"the uefa toggle did not append its ids")
+	assert_eq(LeagueLoadSheet.league_badges("PL,CH,L1,L2,NL"), "PL+CH+L1+L2+NL",
+		"a pyramid lost its id list")
+
+
+func test_a_save_stamp_beats_the_file_clock() -> void:
+	var stamp := Time.get_datetime_string_from_unix_time(1800000000)
+	assert_eq(LeagueLoadSheet.stamp_epoch(stamp, 42), 1800000000,
+		"a save stamp did not parse back to its unix time")
+	assert_eq(LeagueLoadSheet.stamp_epoch("", 42), 42, "an empty stamp did not fall back")
+	assert_eq(LeagueLoadSheet.stamp_epoch("2026-12", 42), 42,
+		"a broken stamp did not fall back to the file clock")
+
+
+func test_the_last_played_label_counts_back_from_now() -> void:
+	var now := 1800000000
+	assert_eq(LeagueLoadSheet.ago_label(now - 10, now), "JUST NOW", "a fresh save lost its clock")
+	assert_eq(LeagueLoadSheet.ago_label(now - 300, now), "5M AGO", "minutes did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 7200, now), "2H AGO", "hours did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 90000, now), "1D AGO", "days did not count")
+	assert_eq(LeagueLoadSheet.ago_label(now - 900000, now), "", "a week-old save kept a clock")
+	assert_eq(LeagueLoadSheet.ago_label(0, now), "JUST NOW", "a save with no stamp lost its label")
+
+
 func test_an_empty_load_sheet_names_the_menu() -> void:
 	load_sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
 	var labels: Array = []
@@ -340,9 +391,34 @@ func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
 
 func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
 	var screen := LeagueScreen.new()
-	var pose: Array = LeagueView.sheets()[LeagueScreen.MODE_LOAD]
-	assert_eq(str(pose[0]), "load", "the load screen went back to borrowing the wizard sheet")
-	assert_false(screen.load_sheet == screen.start, "load and wizard share one sheet again")
-	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.load_sheet,
+	var pose: Dictionary = LeagueView.pose(LeagueScreen.MODE_LOAD)
+	assert_eq(str(pose.get("sheet", "")), "load_sheet",
+		"the load screen went back to borrowing the wizard sheet")
+	assert_false(screen.sheets.load_sheet == screen.sheets.start,
+		"load and wizard share one sheet again")
+	assert_is(LeagueScreenPages.new(screen).sheet(pose), screen.sheets.load_sheet,
 		"the load pose resolved the wrong sheet")
 	screen.free()
+
+
+func test_a_switch_ride_lands_as_a_control() -> void:
+	sheet.wizard_layout(DESKTOP, _wizard_view())
+	var board := sheet.wizard_board
+	var items: Array = [
+		{"kind": "switch", "rect": Rect2(0.0, 0.0, 240.0, 22.0), "label": "UEFA",
+			"selected": true},
+		{"kind": "switch", "rect": Rect2(0.0, 30.0, 240.0, 22.0), "label": "CUPS",
+			"selected": false},
+	]
+	board.settle(items, false)
+	var switches := _shown(board.controls("switch"))
+	assert_eq(switches.size(), items.size(), "a switch ride lost its Control")
+	for i in range(items.size()):
+		var rect: Rect2 = (items[i] as Dictionary)["rect"]
+		var panel := switches[i] as Control
+		assert_eq(panel.position, rect.position, "switch %d left its rect" % i)
+		assert_eq(panel.size, rect.size, "switch %d lost its size" % i)
+		assert_eq((panel.get_node("Text") as Label).text, str((items[i] as Dictionary)["label"]),
+			"switch %d lost its label" % i)
+	board.settle(items.slice(0, 1), false)
+	assert_eq(_shown(board.controls("switch")).size(), 1, "a retired switch ride stayed painted")

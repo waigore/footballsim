@@ -100,7 +100,7 @@ counterexample fails the job.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/market/model.als \
   --broken signed_after_commit=tools/formal/market/broken/signed_after_commit.als \
   --broken one_shot_amort=tools/formal/market/broken/one_shot_amort.als \
@@ -111,6 +111,6 @@ python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
 ```
 
 The drift gate is
-`python tools/constraints/check_market_constraints.py --check --alloy tools/formal/market/model.als`.
+`python tools/constraints/check.py --domain market --check --alloy tools/formal/market/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

@@ -15,13 +15,13 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	var out := FileAccess.open(save.path, FileAccess.WRITE)
 	if out == null or bytes.is_empty():
 		LeagueSave.last_error = "cannot write %s" % save.path
-		_discard(save.path)
+		discard(save.path)
 		return null
 	out.store_buffer(bytes)
 	out.close()
 	if not PLDatabase.open_path(save.path):
 		LeagueSave.last_error = "cannot open %s" % save.path
-		_discard(save.path)
+		discard(save.path)
 		return null
 	LeagueSaveSchema.migrate()
 	save.meta = {}
@@ -50,25 +50,10 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	var season := PLDatabase.row("SELECT value FROM metadata WHERE key = 'season_label';")
 	save.put_meta("season_label", str(season.get("value", "")))
 	PLRepository.shared().invalidate()
-	var contracts := MarketContracts.bootstrap(save, str(primary_rules.get("season_start", "")))
-	if not bool(contracts.get("ok", false)):
-		LeagueSave.last_error = "the contracts could not be written"
-		_discard(save.path)
-		return null
-	LeagueSave.current = save
-	var money := MarketFinance.bootstrap(save)
-	if not bool(money.get("ok", false)):
-		LeagueSave.last_error = "the club finances could not be written"
-		_discard(save.path)
-		return null
-	save.put_meta(MarketTick.AI_KEY, "on")
-	save.put_meta(JobTick.ENABLED_KEY, "on")
-	MarketConstraints.after_bootstrap()
-	JobBootstrap.ensure(save)
 	return save
 
 
-static func _discard(path: String) -> void:
+static func discard(path: String) -> void:
 	PLDatabase.reset()
 	if LeagueSave.current != null and LeagueSave.current.path == path:
 		LeagueSave.current = null
@@ -120,10 +105,10 @@ static func open(slug_or_path: String) -> LeagueSave:
 	save.rules = save.rules_by.get(str(save.actives[0]),
 		LeagueRules.read(str(save.actives[0])))
 	LeagueSaveSchema.ensure_schema(save)
+	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
+	LeaguePlayerInterest.sweep_orphans_static()
+	PlayerForm.scrub_retired()
 	LeagueSave.current = save
-	MarketTick.invalidate()
-	MarketShortlist.reset()
-	JobBootstrap.ensure(save)
 	return save
 
 

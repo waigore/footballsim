@@ -4,7 +4,7 @@ extends RefCounted
 
 const META := "uefa_entries"
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-	"FRA": "FL"}
+	"FRA": "FL", "POR": "LP1", "BEL": "JP"}
 const EXCLUDED := ["RUS"]
 const REBUILT_CAPTION := "TITLE HOLDER ALREADY QUALIFIED · PATH REBUILT"
 
@@ -158,16 +158,25 @@ static func title_holders(save: LeagueSave) -> Array:
 	var out: Array = []
 	if save == null or not save.ensure_open():
 		return out
+	var seasons: Array = []
 	var at := save.season_index() - 1
 	while at >= -5:
-		for row in PLDatabase.rows(
-				"SELECT winner_club_id FROM uefa_honours WHERE season_index = ? "
-				+ "AND competition_id IN ('UCL', 'UEL') AND winner_club_id <> '' "
-				+ "ORDER BY competition_id;", [at]):
-			out.append(str(row["winner_club_id"]))
+		seasons.append(at)
+		at -= 1
+	var by_season: Dictionary = {}
+	for row in PLDatabase.select_in(
+			"SELECT season_index, winner_club_id FROM uefa_honours WHERE", "season_index",
+			seasons, " AND competition_id IN ('UCL', 'UEL') AND winner_club_id <> '' "
+			+ "ORDER BY competition_id;"):
+		var index := int(row["season_index"])
+		var bucket: Array = by_season.get(index, [])
+		bucket.append(str(row["winner_club_id"]))
+		by_season[index] = bucket
+	for season in seasons:
+		for club_id in (by_season.get(season, []) as Array):
+			out.append(str(club_id))
 		if not out.is_empty():
 			break
-		at -= 1
 	return out
 
 
@@ -274,12 +283,11 @@ static func _write(iso: String, picks: Array) -> void:
 			continue
 		if LeagueUefa.association_of(str(row["member_id"])) == iso:
 			drop.append([cid, str(row["member_id"])])
-	for pair in drop:
-		PLDatabase.execute(
-			"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
-			+ "AND member_id = ?;", [str((pair as Array)[0]), str((pair as Array)[1])])
+	PLDatabase.update_many(
+		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
+		+ "AND member_id = ?;", drop)
+	var inserts: Array = []
 	for pick in picks:
-		PLDatabase.execute(
-			"INSERT OR IGNORE INTO competition_member (competition_id, member_kind, member_id, role) "
-			+ "VALUES (?, 'club', ?, ?);",
-			[str(pick["comp"]), str(pick["club"]), str(pick["round"])])
+		inserts.append([str(pick["comp"]), "club", str(pick["club"]), str(pick["round"])])
+	PLDatabase.insert_many("competition_member",
+		["competition_id", "member_kind", "member_id", "role"], inserts, "IGNORE")

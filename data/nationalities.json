@@ -622,6 +622,13 @@
    "home": false
   },
   {
+   "code": "HON",
+   "name": "Honduras",
+   "association": "HON",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "HUN",
    "name": "Hungary",
    "association": "HUN",
@@ -976,6 +983,13 @@
    "name": "Portugal",
    "association": "POR",
    "eu": true,
+   "home": false
+  },
+  {
+   "code": "PUR",
+   "name": "Puerto Rico",
+   "association": "PUR",
+   "eu": false,
    "home": false
   },
   {

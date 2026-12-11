@@ -13,6 +13,8 @@ const KV_H := 34.0
 const BAR_H := 24.0
 const SPARK_H := 96.0
 const SPARK_COMPACT_H := 78.0
+const CURVE_H := 128.0
+const CURVE_COMPACT_H := 104.0
 const CHIP_H := 34.0
 const HEADER_ROW := 22.0
 const GRID_HEAD := 20.0
@@ -90,6 +92,19 @@ static func build(blocks: Array, width: float, compact: bool = false,
 				"accent": str(block.get("accent", "")),
 			})
 			y += h
+		elif kind == "curve":
+			var h: float = CURVE_COMPACT_H if compact else CURVE_H
+			rows.append({
+				"k": "curve", "rect": Rect2(x, y, width, h),
+				"history": block.get("history", []), "projection": block.get("projection", []),
+				"y_min": int(block.get("y_min", 0)), "y_max": int(block.get("y_max", 100)),
+				"age_min": float(block.get("age_min", 16.0)),
+				"age_max": float(block.get("age_max", 38.0)),
+				"current": block.get("current", []), "peak": float(block.get("peak", 0.0)),
+				"label": str(block.get("label", "")),
+				"accent": str(block.get("accent", "")),
+			})
+			y += h
 		elif kind == "chips":
 			if bool(block.get("strip", false)) and compact:
 				continue
@@ -103,6 +118,7 @@ static func build(blocks: Array, width: float, compact: bool = false,
 				rows.append({
 					"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
 					"accent": str(chip.get("accent", "")), "target": chip.get("target", {}),
+					"flag": chip.get("flag", null),
 				})
 			y += CHIP_H * float(ceil(float(chips.size()) / float(per)))
 		elif kind == "table":
@@ -122,8 +138,10 @@ static func build(blocks: Array, width: float, compact: bool = false,
 					"k": "trow", "rect": Rect2(x, y, width, row_h), "cells": tr.get("cells", []),
 					"widths": widths, "cols": cols, "target": tr.get("target", {}),
 					"accent": str(tr.get("accent", "")), "index": i,
+					"club_cell": int(block.get("club_cell", -1)),
 					"text_cols": block.get("text_cols", [1]),
 					"dates": tr.get("dates", {}),
+					"action": tr.get("action", {}),
 				})
 				y += row_h
 			rows[head_index]["table_end"] = y
@@ -134,10 +152,14 @@ static func build(blocks: Array, width: float, compact: bool = false,
 
 static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var target: Dictionary = row.get("target", {})
-	if str(target.get("page", "")) != WikiModel.TEAM:
+	var page := str(target.get("page", ""))
+	var kind := InterestNames.CLUB
+	if page == WikiModel.PLAYER:
+		kind = InterestNames.PLAYER
+	elif page != WikiModel.TEAM:
 		return []
 	if str(row.get("k", "")) == "chip":
-		return [{"rect": rect, "id": str(target.get("id", ""))}]
+		return [{"rect": rect, "id": str(target.get("id", "")), "kind": kind}]
 	var idx := int(row.get("club_cell", -1))
 	var cells: Array = row.get("cells", [])
 	if idx < 0 or idx >= cells.size():
@@ -150,6 +172,7 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	return [{
 		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
 		"id": str(target["id"]),
+		"kind": kind,
 	}]
 
 

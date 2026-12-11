@@ -12,6 +12,11 @@ func delete_confirm_open() -> bool:
 	return screen.mode == LeagueScreen.MODE_LOAD and screen.delete.is_open()
 
 
+func overwrite_open() -> bool:
+	var flow = screen.get("overwrite")
+	return flow != null and flow.is_open()
+
+
 func market_confirm_open() -> bool:
 	var confirm = screen.get("market_confirm")
 	return confirm != null and confirm.is_open()
@@ -22,8 +27,8 @@ func menu_open() -> bool:
 
 
 func modal() -> bool:
-	return LeagueBusy.busy(screen) or delete_confirm_open() or market_confirm_open() \
-		or screen.interest.is_open()
+	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
+		or market_confirm_open() or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -31,6 +36,8 @@ func button_at(p: Vector2) -> String:
 		return LeagueBusy.stop_hit(screen, p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
+	if overwrite_open():
+		return screen.overwrite.hit(p)
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
 	if screen.interest.is_open():
@@ -41,6 +48,10 @@ func button_at(p: Vector2) -> String:
 	if screen.search_owns(p):
 		var found: String = screen.search_layer.button_at(p)
 		return found if found != "" else "search:outside"
+	if screen.search.door_shown() and screen.search_layer != null:
+		var door: String = screen.search_layer.button_at(p)
+		if door != "":
+			return door
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
@@ -54,7 +65,7 @@ func button_at(p: Vector2) -> String:
 func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if LeagueBusy.busy(screen):
 		return
-	if delete_confirm_open():
+	if delete_confirm_open() or overwrite_open():
 		return
 	if market_confirm_open():
 		return
@@ -72,12 +83,13 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 
 
 func _hub_strip_scroll(delta: float, dx: float) -> bool:
-	if screen.mode != LeagueScreen.MODE_HUB or screen.hub == null:
+	if screen.mode != LeagueScreen.MODE_HUB:
 		return false
-	var max_scroll: float = screen.hub.filter_max
+	var hub: LeagueSheet = screen.sheets.hub
+	var max_scroll: float = hub.filter_max
 	if max_scroll <= 0.0:
 		return false
-	if not screen.hub.filter_band.has_point(screen.drag_from):
+	if not hub.filter_band.has_point(screen.drag_from):
 		return false
 	var step: float = dx if not is_zero_approx(dx) else delta
 	if is_zero_approx(step):
@@ -106,6 +118,13 @@ func click(id: String) -> void:
 				screen.market_confirm.cancel(screen)
 			_:
 				LeagueDoors.press(screen, id)
+		return
+	if overwrite_open():
+		match id:
+			"overwrite_yes":
+				screen.overwrite.answer(screen)
+			"overwrite_no":
+				screen.overwrite.cancel(screen)
 		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
@@ -148,6 +167,14 @@ func key(code: int) -> bool:
 		_busy_key(code)
 		return true
 
+
+	if overwrite_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.overwrite.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.overwrite.cancel(screen)
+		return true
 
 	if delete_confirm_open():
 		match code:
@@ -196,6 +223,8 @@ func key(code: int) -> bool:
 func text_key(code: int, unicode: int) -> bool:
 	if LeagueBusy.busy(screen):
 		_busy_key(code)
+		return true
+	if overwrite_open():
 		return true
 	if delete_confirm_open() or screen.interest.is_open():
 		return false

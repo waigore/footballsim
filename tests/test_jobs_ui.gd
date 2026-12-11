@@ -28,9 +28,10 @@ class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueScreen.MODE_HUB
 	const MODE_SYSTEM := LeagueScreen.MODE_SYSTEM
 	const MODE_INTEREST := LeagueScreen.MODE_INTEREST
+	const MODE_PLAYER_INTEREST := LeagueScreen.MODE_PLAYER_INTEREST
 	const MODE_STATS := LeagueScreen.MODE_STATS
 	const MODE_REPORT := LeagueScreen.MODE_REPORT
-	var sheet_job_pick := LeagueJobPickSheet.new()
+	var sheets := LeagueSheets.new()
 	var season: LeagueSeason = null
 	var mode := LeagueScreen.MODE_JOBS
 	var touch := false
@@ -509,3 +510,13 @@ func _first_chip(page: Dictionary) -> Dictionary:
 			if str(target.get("page", "")) == WikiModel.MANAGER:
 				return chip
 	return {}
+
+
+func test_every_job_mode_builds_through_the_mode_table() -> void:
+	var fake := _fake(_fresh("jobs_builders"))
+	for mode in [LeagueScreen.MODE_JOBS, LeagueScreen.MODE_JOB,
+			LeagueScreen.MODE_JOB_PICK]:
+		fake.mode = mode
+		var view: Dictionary = LeagueView.build(fake)
+		assert_false(view.is_empty(), "%s built no view" % mode)
+		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)

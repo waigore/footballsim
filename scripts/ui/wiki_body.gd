@@ -13,6 +13,8 @@ const KV_H := WikiBodyLayout.KV_H
 const BAR_H := WikiBodyLayout.BAR_H
 const SPARK_H := WikiBodyLayout.SPARK_H
 const SPARK_COMPACT_H := WikiBodyLayout.SPARK_COMPACT_H
+const CURVE_H := WikiBodyLayout.CURVE_H
+const CURVE_COMPACT_H := WikiBodyLayout.CURVE_COMPACT_H
 const CHIP_H := WikiBodyLayout.CHIP_H
 const HEADER_ROW := WikiBodyLayout.HEADER_ROW
 const GRID_HEAD := WikiBodyLayout.GRID_HEAD
@@ -124,11 +126,30 @@ func button_id(p: Vector2) -> String:
 	if local.x < 0.0:
 		return ""
 	for row in _rows:
-		if str(row.get("k", "")) != "door":
+		var kind := str(row.get("k", ""))
+		if kind == "door":
+			if (row["rect"] as Rect2).has_point(local):
+				return str(row.get("id", ""))
 			continue
-		if (row["rect"] as Rect2).has_point(local):
-			return str(row.get("id", ""))
+		if kind != "trow":
+			continue
+		var action: Dictionary = row.get("action", {})
+		if action.is_empty() or not bool(action.get("enabled", false)):
+			continue
+		if (row["rect"] as Rect2).has_point(local) \
+				and _action_hit(row, local):
+			return str(action.get("id", ""))
 	return ""
+
+
+func _action_hit(row: Dictionary, local: Vector2) -> bool:
+	var widths: Array = row.get("widths", [])
+	if widths.is_empty():
+		return false
+	var rect: Rect2 = row["rect"]
+	var left := rect.position.x + (rect.size.x - 6.0) * float(widths[widths.size() - 1])
+	var right := rect.position.x + rect.size.x
+	return local.x >= left - 4.0 and local.x <= right
 
 
 func club_at(p: Vector2) -> String:
@@ -136,6 +157,13 @@ func club_at(p: Vector2) -> String:
 	if not Rect2(Vector2.ZERO, size).has_point(local):
 		return ""
 	return names.at(local)
+
+
+func entity_at(p: Vector2) -> Dictionary:
+	var local := p - position
+	if not Rect2(Vector2.ZERO, size).has_point(local):
+		return {}
+	return names.entity_at(local)
 
 func row_at(p: Vector2) -> int:
 	var local := _content_point(p)
@@ -210,7 +238,7 @@ func _sync() -> void:
 		var shifted := Rect2(rect.position.x, top, rect.size.x, rect.size.y)
 		_place(node, row, shifted, i == focus_row)
 		for zone in WikiBodyLayout.name_zones(row, shifted):
-			names.add(zone["rect"], zone["id"])
+			names.add_entity(zone["rect"], str(zone["id"]), str(zone.get("kind", InterestNames.CLUB)))
 		for zone in WikiBodyLayout.date_zones(row, top):
 			hints.add(zone["rect"], zone["date"])
 	_pool.hide_from(used)

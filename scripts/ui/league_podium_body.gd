@@ -10,6 +10,16 @@ const CUP_ROW_H := 18.0
 const HERO_H := 52.0
 const BOTTOM_PAD := 8.0
 
+var club_zones: Array = []
+
+var player_zones: Array = []
+
+var _tracked: Array = []
+
+var _player_tracked: Array = []
+
+var _width := 0.0
+
 
 func _init() -> void:
 	name = "PodiumBody"
@@ -21,6 +31,11 @@ func _init() -> void:
 func build(summary: Dictionary, sections: Array, cups: Array, continental: Array,
 		width: float) -> float:
 	_clear()
+	club_zones = []
+	player_zones = []
+	_tracked = []
+	_player_tracked = []
+	_width = width
 	if summary.is_empty() and continental.is_empty():
 		return 0.0
 	var stack := VBoxContainer.new()
@@ -40,6 +55,7 @@ func build(summary: Dictionary, sections: Array, cups: Array, continental: Array
 		height += (child as Control).custom_minimum_size.y
 	stack.size = Vector2(width, height)
 	size = Vector2(width + EDGE * 2.0, height + TOP_PAD)
+	_resolve(stack)
 	return height
 
 
@@ -102,6 +118,67 @@ static func _label(text: String, px: int, ink: Color, bold: bool, align: int, va
 	return out
 
 
+func track(node: Control, club_id: String, x: float, width: float) -> void:
+	if club_id == "":
+		return
+	_tracked.append({"node": node, "club_id": club_id, "x": x, "width": width})
+
+
+func track_player(node: Control, player_id: String, x: float, width: float) -> void:
+	if player_id == "":
+		return
+	_player_tracked.append({"node": node, "player_id": player_id, "x": x, "width": width})
+
+
+func _resolve(stack: VBoxContainer) -> void:
+	var y := TOP_PAD
+	for child in stack.get_children():
+		for entry in _tracked:
+			if entry["node"] != child:
+				continue
+			club_zones.append({"club_id": entry["club_id"],
+				"rect": Rect2(EDGE + float(entry["x"]), y, float(entry["width"]),
+					(child as Control).custom_minimum_size.y)})
+		for entry in _player_tracked:
+			if entry["node"] != child:
+				continue
+			player_zones.append({"player_id": entry["player_id"],
+				"rect": Rect2(EDGE + float(entry["x"]), y, float(entry["width"]),
+					(child as Control).custom_minimum_size.y)})
+		y += (child as Control).custom_minimum_size.y
+
+
+func club_flag(club_id: String) -> TextureRect:
+	var tex: Texture2D = EntityLabel.club_flag(club_id)
+	if tex == null:
+		return null
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.custom_minimum_size = EntityLabel.flag_box(11.0)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return icon
+
+
+func club_line(text: String, club_id: String, px: int, ink: Color, bold: bool,
+		height: float) -> Control:
+	var out := slot(height)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 7)
+	fill(out, line)
+	var icon := club_flag(club_id)
+	if icon != null:
+		line.add_child(icon)
+	var name := _label(text, px, ink, bold, HORIZONTAL_ALIGNMENT_LEFT,
+		VERTICAL_ALIGNMENT_CENTER, false)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(name)
+	track(out, club_id, 0.0, _width * 0.6)
+	return out
+
+
 func _clear() -> void:
 	for child in get_children():
 		remove_child(child)
@@ -131,11 +208,19 @@ func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER, false)
 	number.custom_minimum_size.x = 20.0
 	line.add_child(number)
+	var club_id := str(row.get("club_id", row.get("zone", "")))
+	var icon := club_flag(club_id)
+	if icon != null:
+		line.add_child(icon)
 	var club := _label(str(row.get("club_name", row.get("club", ""))), 11, ink, false,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_CENTER)
 	club.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(club)
+	var reason := str(row.get("reason", ""))
+	if reason != "":
+		line.add_child(right_label(reason, 9, UiChrome.C_DIM, true))
 	line.add_child(right_label(str(row.get("points", "")), 10, UiChrome.C_SOFT, true))
+	track(row_out, club_id, 26.0, _width - 120.0)
 
 
 func right_line(stack: VBoxContainer, text: String, px: int, ink: Color, bold: bool,
@@ -147,6 +232,12 @@ func right_line(stack: VBoxContainer, text: String, px: int, ink: Color, bold: b
 	fill(line_out, line)
 	line.add_child(gap())
 	line.add_child(right_label(text, px, ink, bold))
+
+
+func scorer_line(stack: VBoxContainer, player_id: String, text: String, px: int, ink: Color,
+		bold: bool, height: float) -> void:
+	right_line(stack, text, px, ink, bold, height)
+	track_player(stack.get_child(stack.get_child_count() - 1), player_id, 0.0, _width)
 
 
 func _tie(stack: VBoxContainer, summary: Dictionary) -> void:

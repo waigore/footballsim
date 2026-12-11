@@ -6,19 +6,10 @@ const CAPTION_SIZE := 10
 const FIELD_LABEL_SIZE := 10
 const FIELD_SIZE := 15
 const CHOICE_SIZE := 12
-const SWITCH_SIZE := 11
 const FIELD_LABEL_DROP := 8.0
 const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
 const FIELD_BASELINE := 25.0
-const STRIPE_W := 3.0
-const STRIPE_PAD := 6.0
-const SWITCH_INSET := 14.0
-const TRACK_W := 46.0
-const TRACK_H := 20.0
-const KNOB_R := 7.0
-const KNOB_LEFT := 13.0
-const KNOB_RIGHT := 32.0
 const CARET_W := 2.0
 const CARET_TOP := 9.0
 
@@ -29,6 +20,7 @@ var extras: Array = []
 var _pools := {}
 
 var _saves := StartSaveRows.new()
+var _switch_rows := StartSwitches.new()
 
 var _countries: Array = []
 var _country_rules: Array = []
@@ -47,11 +39,14 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_switches = _switch_rows.controls()
 
 
 func controls(kind: String) -> Array:
 	if StartSaveRows.owns(kind):
 		return _saves.controls(kind)
+	if kind == "switch":
+		return _switches
 	return _pool(kind)
 
 
@@ -65,7 +60,6 @@ func _publish() -> void:
 	_ticks = _pool("tick")
 	_continentals = _pool("continental")
 	_buttons = _pool("button")
-	_switches = _pool("switch")
 
 
 func settle(items: Array, live: bool) -> void:
@@ -73,11 +67,15 @@ func settle(items: Array, live: bool) -> void:
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
 		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "continental": 0}
 	var rows: Array = []
+	var switches: Array = []
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
 		if StartSaveRows.owns(kind):
 			rows.append(item)
+			continue
+		if kind == "switch":
+			switches.append(item)
 			continue
 		match kind:
 			"country":
@@ -98,12 +96,11 @@ func settle(items: Array, live: bool) -> void:
 				_continental_at(used["continental"], rect, item)
 			"button":
 				_button_at(used["button"], rect, item)
-			"switch":
-				_switch_at(used["switch"], rect, item)
 			_:
 				continue
 		used[kind] += 1
 	_saves.settle(rows, extras, self, hints)
+	_switch_rows.settle(self, switches)
 	for kind in used:
 		BoardPool.hide_tail(_pool(kind), used[kind])
 	_publish()
@@ -244,33 +241,6 @@ static func _floor_choice(item: Dictionary) -> int:
 	return 0
 
 
-func _switch_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var on := bool(item.get("selected", false))
-	var panel := BoardPool.at(BoardPool.pool(_pool("switch"), self, index, "Switch",
-		_build_switch), rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"border"))
-	var stripe := panel.get_node("Stripe") as ColorRect
-	stripe.position = Vector2(0.0, STRIPE_PAD)
-	stripe.size = Vector2(STRIPE_W, maxf(rect.size.y - STRIPE_PAD * 2.0, 0.0))
-	stripe.color = UiTheme.color(&"gold")
-	var label := panel.get_node("Text") as Label
-	WikiText.fill_color(label, UiTheme.color(&"text"))
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(SWITCH_INSET, ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), SWITCH_SIZE)),
-		maxf(rect.size.x - SWITCH_INSET - TRACK_W - 16.0, 0.0))
-	label.visible = true
-	var track := panel.get_node("Track") as Panel
-	track.position = Vector2(rect.size.x - TRACK_W - 16.0, rect.size.y * 0.5 - TRACK_H * 0.5)
-	track.size = Vector2(TRACK_W, TRACK_H)
-	WikiText.style_panel(track,
-		UiTheme.color(&"gold").darkened(0.1) if on else UiTheme.color(&"panel_light"), 9,
-		UiTheme.color(&"gold") if on else UiTheme.color(&"border"), 1)
-	var dot := panel.get_node("Dot") as Panel
-	dot.position = Vector2(KNOB_RIGHT if on else KNOB_LEFT, TRACK_H * 0.5) - Vector2(
-		KNOB_R, KNOB_R)
-	dot.size = Vector2(KNOB_R * 2.0, KNOB_R * 2.0)
-	WikiText.style_panel(dot, UiTheme.color(&"ink") if on else UiTheme.color(&"dim"), int(KNOB_R))
-
-
 func _pool(kind: String) -> Array:
 	if not _pools.has(kind):
 		_pools[kind] = []
@@ -284,17 +254,3 @@ func _build_field(panel: Panel) -> void:
 		UiTheme.color(&"text"))
 	WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
 		Vector2(CARET_W, 1.0)).visible = false
-
-
-func _build_switch(panel: Panel) -> void:
-	var stripe := ColorRect.new()
-	stripe.name = "Stripe"
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(stripe)
-	WikiText.label(panel, "Text", ChromeDensity.read_size(SWITCH_SIZE), true,
-		UiTheme.color(&"text"))
-	for part in ["Track", "Dot"]:
-		var node := Panel.new()
-		node.name = part
-		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(node)

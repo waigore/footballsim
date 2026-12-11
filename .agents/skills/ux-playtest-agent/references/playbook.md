@@ -20,8 +20,8 @@ fine when the window is small is caught:
 # Default window, then a fullscreen-sized one. The game reads --resolution.
 godot --path . --resolution 1600x900 -- --menu --shots=2.5 --quit=4
 godot --path . --resolution 2560x1440 -- --menu --shots=2.5 --quit=4
-# League / encyclopedia poses: tools/shots/league_shots.gd, or --wiki=team:MUN
-godot --path . --resolution 2560x1440 --script res://tools/shots/league_shots.gd
+# League / encyclopedia poses: run.gd --theme=league_shots, or --wiki=team:MUN
+godot --path . --resolution 2560x1440 --script res://tools/shots/run.gd -- --theme=league_shots
 ```
 
 Run both sizes for the same surface and compare the PNGs side by side. On a
@@ -73,9 +73,21 @@ clip (≤20s) with `ffmpeg` x11grab (or host equivalent), commit under
 `evidence/images/`, and link from the run page. Prefer stills when a frame shows
 the defect.
 
+## Checklist captures
+
+Surface list: [`checklist.md`](checklist.md). Name keepers with the catalogue id:
+
+```bash
+OUT=/tmp/ux-playtest-$(date +%Y%m%d)-league-hub-1600.png
+```
+
+Match overlays (`match-hud`, `match-hud-hidden`, `pre-match`) need one size;
+every other visited Tier A/B id needs default + large stills for Coverage.
+
 ## Do not
 
 - Rely only on headless `tools/sim/sim_round.gd` — that is not a UX playtest.
 - Use `--shots=` / DevCapture as the primary path (poses are fine as a supplement,
   not a substitute for interactive play).
+- Skip the Coverage table or Tier A ids — incomplete Evidence is a failed run.
 - Kill the game unless restarting for a stuck state or finishing the session.

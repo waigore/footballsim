@@ -24,8 +24,8 @@ Physical carriers (pass and shot spread, speed, keeper parry) live under
 ## Checker
 
 ```bash
-python tools/constraints/check_conditions_constraints.py --check --print-summary
-python tools/constraints/check_conditions_constraints.py --oracle scripts/sim/shared/conditions_constraints.gd
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --oracle scripts/sim/shared/conditions_constraints.gd
 ```
 
 Tier C here is the registry and prose lint run by `--check`; there is no Alloy

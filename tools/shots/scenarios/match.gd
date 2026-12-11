@@ -1,0 +1,1555 @@
+extends RefCounted
+
+## match shot scenarios: the former per-theme drivers, one inner class
+## each. `run.gd --theme <id>` instantiates `<id>` and awaits `_initialize`.
+
+
+class attr_view_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for the Simplified / Full attribute reading (#411).
+	##
+	## Opens the encyclopedia player page, the club squad table and an in-match
+	## player card, pressing every mode door, then shoots the desktop and the
+	## phone-landscape poses. Prints the grid geometry and the door rects beside the
+	## pixels so a reviewer can check the reading without counting pixels.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=attr_view_shots
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		scene.menus.close()
+		await _frames(2)
+		Prefs.save_attrs("SIMPLIFIED")
+		var host = scene.wiki_host
+		host.open_page(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+		await _frames(4)
+		_report("player_simplified", host.screen)
+		await _shot("attrs_player_simplified", 4)
+
+		host.screen.click("attrs:FULL")
+		await _frames(4)
+		_report("player_full", host.screen)
+		await _shot("attrs_player_full", 4)
+
+		host.open_page(WikiModel.TEAM, "ENG-MUN1")
+		await _frames(5)
+		_report("club_full", host.screen)
+		await _shot("attrs_club_full", 4)
+
+		await _phone(host)
+		_report("club_full_compact", host.screen)
+		await _shot("attrs_club_full_compact", 4)
+		await _desktop()
+
+		host.close()
+		await _frames(2)
+		scene._toggle_mode()
+		scene.focus_id = 5
+		scene.hud.slide = 1.0
+		await _frames(12)
+		_report_card("match_full_desktop")
+		await _shot("attrs_match_full", 4)
+
+		Prefs.save_attrs("SIMPLIFIED")
+		await _frames(4)
+		_report_card("match_simple_desktop")
+		await _shot("attrs_match_simplified", 4)
+
+		Prefs.save_attrs("SIMPLIFIED")
+		scene.paused = true
+		scene.hud.set_hud_visible(false, true)
+		await _frames(6)
+		await _shot("attrs_match_hud_hidden", 4)
+		scene.paused = false
+		scene.hud.set_hud_visible(true, true)
+		await _frames(6)
+
+		Prefs.save_attrs("FULL")
+		await _phone(host)
+		await _frames(8)
+		_report_card("match_full_phone")
+		await _shot("attrs_match_full_phone", 4)
+		host.open_page(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+		await _frames(6)
+		_report("player_full_phone", host.screen)
+		await _shot("attrs_player_full_phone", 4)
+		host.close()
+		await _frames(2)
+		await _desktop()
+		await _frames(6)
+		_report_card("match_full_back_on_desktop")
+		Prefs.save_attrs("SIMPLIFIED")
+		print("EXIT")
+		quit()
+
+	func _phone(host) -> void:
+		var vp: Vector2 = scene.get_viewport().get_visible_rect().size
+		scene.dev.ui_scale = maxf(vp.y / 411.0, 1.0)
+		scene._sync_overlay_scale()
+		await _frames(4)
+		if host.screen != null and host.screen.sync != null:
+			host.screen.sync.refresh()
+		await _frames(2)
+
+	func _desktop() -> void:
+		scene.dev.ui_scale = 1.0
+		scene._sync_overlay_scale()
+		await _frames(4)
+
+	func _rows_of(screen) -> Array:
+		var out: Array = []
+		for row in screen.body._rows:
+			var kind := str(row.get("k", ""))
+			if kind == "gridrow":
+				var groups: Array = row.get("groups", [])
+				out.append("grid %d groups/%d cols %.0fx%.0f" % [groups.size(),
+					int(row.get("cols", 0)), (row["rect"] as Rect2).size.x,
+					(row["rect"] as Rect2).size.y])
+			elif kind == "door":
+				out.append("door '%s' %s" % [str(row.get("text", "")), str(row["rect"])])
+			elif kind == "thead":
+				out.append("thead %s" % str(row.get("cols", [])))
+		return out
+
+	func _report(name: String, screen) -> void:
+		print("ATTRS %s pref=%s vp=%s scroll=%.0f/%s %s" % [name, Prefs.load_attrs(),
+			str(screen.design_vp()), screen.body.scroll, str(screen.body.max_scroll()),
+			str(_rows_of(screen))])
+
+	func _report_card(name: String) -> void:
+		var card = scene.hud.card
+		var vp: Vector2 = scene.hud.design_vp()
+		var p = card.player(scene.hud.engine, scene.hud.game)
+		var cells := 0
+		if p != null:
+			cells = AttrView.flat(str(p.role), card._subs(p)).size()
+		print("CARD %s mode=%s vp=%s rect=%s cells=%d door=%s" % [name, str(card.mode),
+			str(vp), str(card.rect_for(vp)), cells, str(card.attrs_rect(vp))])
+
+class goal_clip_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for per-goal report highlights (#89).
+	##
+	## Boots the real game scene, builds a season, settles a matchday so its reports
+	## carry clips, then shoots the report (commentary + ▶), a clip mid-flight and a
+	## clip at the goal. Run it on a display — a headless run has no frame to read
+	## back.
+	##
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=goal_clip_shots
+	##
+	## PNGs land in `res://shots/` (gitignored); copy the ones used as evidence into
+	## the wiki's `evidence/images/` tree.
+
+
+	const OUT := "res://shots"
+
+
+	func _initialize() -> void:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+		boot()
+		await _frames(3)
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("Clip Evidence", "generated", "fixture_days", 2026)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		season.advance()
+		league.show_season(season)
+		var fixture := ""
+		for fx in season.record.fixtures.all():
+			if season.record.clips.list(str(fx["id"])).size() > 1:
+				fixture = str(fx["id"])
+				break
+		if fixture == "":
+			print("EXIT no fixture with clips")
+			quit()
+			return
+		league.screen.pages.show_report(fixture)
+		var rows := season.record.clips.list(fixture)
+		print("REPORT fixture=", fixture, " goals=", rows.size(), " mode=", league.screen.mode)
+		for row in rows:
+			print("  goal ", row["goal_index"], " ", row["minute"], "' ", row["scorer_name"],
+				" · ", row["commentary"])
+		await _capture_draw("report_goals", 1)
+		var door := ""
+		for item in league.screen.buttons:
+			if str(item["id"]).begins_with("goal:"):
+				door = str(item["id"])
+				break
+		if door == "":
+			print("EXIT the report offers no play door")
+			quit()
+			return
+		league.screen.click(door)
+		print("CLIP started door=", door, " replay=", scene.replay != null,
+			" home=", scene.home_id, " away=", scene.away_id)
+		await _frames(60)
+		await _capture_draw("goal_clip_play", 1)
+		# Wait on the state, not a frame count: the shot has to be in the net.
+		# Wait on the state, not a frame count: the clip has to reach its shot. A
+		# windowed run has no vsync cap, so pace it by the clock and a wall deadline.
+		var deadline := Time.get_ticks_msec() + 25000
+		while scene.replay != null and int(scene.engine.score[0]) + int(scene.engine.score[1]) == 0 \
+				and Time.get_ticks_msec() < deadline:
+			await process_frame
+		print("CLIP clock=", scene.engine.display_clock(), " score=", scene.engine.score)
+		await _capture_draw("goal_clip_goal", 1)
+		scene._skip()
+		await _frames(6)
+		print("DONE back to report mode=", league.screen.mode, " layer=", league.layer.visible)
+		quit()
+
+class hud_toggle_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #158: the match HUD hides and shows its chrome with
+	## a short slide, keeps the score and the match cards, leaves one discreet door,
+	## and remembers the choice; a phone opens in follow.
+	##
+	## Boots the real game scene and shoots:
+	##
+	##   * the desktop broadcast with the chrome up (the pill sits above the ticker),
+	##   * the same frame with the chrome hidden: scoreboard, pill and pitch only,
+	##   * half time with the chrome hidden: the whistle card still reads over it,
+	##   * the settings sheet with the MATCH HUD row ON and OFF,
+	##   * the phone design space with the chrome up and hidden.
+	##
+	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
+	## Run it on a display; a headless run has no frame to read back.
+	##
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=hud_toggle_shots
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		scene.paused = true
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.hud.set_hud_visible(true, true)
+		scene.hud.queue_redraw()
+		await _shot("issue158_desktop_shown", 4)
+		_print_pill("desktop shown")
+		scene.hud.set_hud_visible(false)
+		scene.hud._process(1.0)
+		scene.hud.queue_redraw()
+		await _shot("issue158_desktop_hidden", 4)
+		_print_pill("desktop hidden")
+		# Half way through the glide, so the capture shows the bands travelling
+		# rather than a cut.
+		scene.hud.slide = 0.5
+		scene.hud.queue_redraw()
+		await _shot("issue158_desktop_midslide", 4)
+		scene.hud.slide = 0.0
+		scene.hud.queue_redraw()
+		# Half time: the whistle card is a match card, so it stays over the pitch
+		# while the bands are gone.
+		scene.engine.goal_sheet = [
+			{"team": 0, "minute": 23, "scorer": "B. Šeško", "own_goal": false},
+			{"team": 1, "minute": 41, "scorer": "E. Haaland", "own_goal": false},
+			{"team": 0, "minute": 77, "scorer": "B. Šeško", "own_goal": false},
+		]
+		scene.engine.phase = "half_time"
+		scene.hud.queue_redraw()
+		await _shot("issue158_desktop_hidden_halftime", 4)
+		# The settings sheet reads and writes the same pref as the pill and the key.
+		scene.engine.phase = "kickoff"
+		scene.hud.set_hud_visible(true)
+		scene.menus.open_settings()
+		await _shot("issue158_settings_on", 4)
+		scene.menus.shell.click(scene.menus.shell.settings.rect_for("hud").get_center())
+		await _shot("issue158_settings_off", 4)
+		scene.menus.shell.click(scene.menus.shell.settings.rect_for("hud").get_center())
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		# Phone design space: the same two poses at the overlay scale a handset gets.
+		scene.dev.ui_scale = 2.2
+		scene._sync_overlay_scale()
+		scene.hud.set_hud_visible(true, true)
+		scene.hud.queue_redraw()
+		await _shot("issue158_phone_shown", 4)
+		_print_pill("phone shown")
+		scene.hud.set_hud_visible(false)
+		scene.hud._process(1.0)
+		scene.hud.queue_redraw()
+		await _shot("issue158_phone_hidden", 4)
+		_print_pill("phone hidden")
+		# Leave the developer's own prefs as they were: the captures must not decide
+		# how the next launch opens.
+		scene.hud.set_hud_visible(true)
+		print("EXIT follow=", scene.camera_follow, " touch=", scene.touch, " scale=", scene.hud_scale)
+		quit()
+
+	func _print_pill(label: String) -> void:
+		var vp: Vector2 = scene.hud.design_vp()
+		var r: Rect2 = HudLayout.hud_toggle_rect(vp, scene.hud.touch)
+		print("%s: design vp=%s pill=%s shown=%s slide=%.2f" % [label, vp, r, scene.hud.hud_visible, scene.hud.slide])
+
+class keeper_stand_in_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for the stand-in keeper (#792): the club page's squad row
+	## and the pre-match briefing when a club has no fit keeper.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=keeper_stand_in_shots
+
+
+	const SEED := 7920
+	const OUT := "res://shots"
+
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = Vector2i(1600, 900)
+		boot()
+		await _frames(4)
+		scene.menus.close()
+		var season := LeagueSeason.create("Stand-in Keeper Evidence", "generated", "fixture_days",
+			SEED, ["PL"], false)
+		if season == null:
+			print("EXIT no season")
+			quit()
+			return
+		season.advance()
+		season.advance()
+		var fixture: Dictionary = {}
+		for fx in season.record.fixtures.pending_upto("2027-06-01"):
+			fixture = fx
+			break
+		if fixture.is_empty():
+			print("EXIT no pending fixture")
+			quit()
+			return
+		var club := str(fixture["home_club_id"])
+		var date := str(fixture["kickoff"])
+		var ruled := 0
+		for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [club]):
+			SeasonAvailability.injure(str(row.get("id", "")), club, date, "knock", 21, 1.0)
+			ruled += 1
+		PLRepository.shared().invalidate()
+		LineupSelection.apply(club)
+		PLRepository.shared().invalidate()
+		var team := TeamData.get_team(club)
+		var nominated: Variant = KeeperNomination.pick(team.get("starters", []))
+		print("STANDIN club=%s ruled=%d keeper=%s role=%s" % [club, ruled,
+			str((nominated as Dictionary).get("name", "")) if nominated is Dictionary else "",
+			str((nominated as Dictionary).get("role", "")) if nominated is Dictionary else ""])
+		await _pose_club(club)
+		await _pose_briefing(season, fixture)
+		print("EXIT done")
+		quit()
+
+	func _pose_club(club: String) -> void:
+		if scene.wiki_host == null:
+			print("SHOT club skipped (no wiki host)")
+			return
+		scene.dev.ui_scale = 0.0
+		scene.hud_scale = 1.0
+		scene.chrome_scale = 1.0
+		scene.touch = false
+		scene.wiki_host.screen.touch = false
+		scene.wiki_host.sync_scale()
+		await _frames(3)
+		scene.wiki_host.open_page(WikiModel.TEAM, club)
+		await _frames(4)
+		var screen = scene.wiki_host.screen
+		var at := -1.0
+		var rows := 0
+		for row in screen.body.rows():
+			if str(row.get("text", "")) == "SQUAD":
+				at = (row["rect"] as Rect2).position.y
+				rows += 1
+		if at >= 0.0:
+			screen.body.scroll_to(maxf(at - 24.0, 0.0))
+			await _frames(3)
+		print("CLUB squad_rows=%d at=%.1f scroll=%.1f" % [rows, at, screen.body.scroll])
+		await _shot_to("keeper_stand_in_club", OUT, 6)
+		scene.wiki_host.close()
+		await _frames(2)
+
+	func _pose_briefing(season: LeagueSeason, fixture: Dictionary) -> void:
+		scene.dev.ui_scale = 0.0
+		scene.hud_scale = 1.0
+		scene.chrome_scale = 1.0
+		scene.touch = false
+		scene._sync_overlay_scale()
+		await _frames(2)
+		var league: LeagueHost = scene.menus.league
+		season.save.set_date(str(fixture["kickoff"]))
+		season.save.set_matchday(int(fixture["matchday"]))
+		league.show_season(season)
+		await _frames(2)
+		season.set_watch(str(fixture["id"]), true)
+		league.screen.refresh()
+		league.screen.click("fixture:" + str(fixture["id"]))
+		await _frames(5)
+		scene.prematch.sync(Transform2D.IDENTITY, 1.0, false)
+		await _frames(3)
+		var shown := ""
+		if scene.prematch.screen != null:
+			shown = str(scene.prematch.screen.view.get("home_stand_in", ""))
+		print("BRIEFING open=%s stand_in_home=%s kick=%s" % [scene.prematch.is_open(), shown,
+			str(scene.prematch.screen.view.get("kick", "")) if scene.prematch.screen != null else ""])
+		await _shot_to("keeper_stand_in_prematch", OUT, 6)
+
+class injury_change_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for #919: the live dugout card and commentary carry the
+	## injury change, and an unreplaced knock states the real reason without
+	## spending a window.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=injury_change_shots
+
+
+	const OUT := "res://shots"
+	const PHONE := Vector2i(913, 411)
+
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = Vector2i(1600, 900)
+		boot()
+		await _frames(4)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene.fixture.start("ENG-MUN1", "ENG-MCI1")
+		await _frames(3)
+		scene.set_process(false)
+		var eng = scene.engine
+		eng.half = 2
+		eng.phase = "restart"
+		eng.clock = 63.0 * 60.0
+		eng.stoppage_seq += 1
+		var hurt = _outfield(eng, 0)
+		eng._injure(hurt)
+		_print_events(eng, "replaced")
+		scene.hud.manager_card.tick(0.016, eng, scene)
+		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
+		scene.hud.queue_redraw()
+		await _shot_to("injury_change_desktop", OUT, 6)
+		eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
+		eng.teams[0]["window_token"] = eng.stoppage_seq
+		var hurt2 = _outfield(eng, 0)
+		eng._injure(hurt2)
+		_print_events(eng, "no_window")
+		scene.hud.manager_card.tick(0.016, eng, scene)
+		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
+		scene.hud.queue_redraw()
+		await _shot_to("injury_no_window_desktop", OUT, 6)
+		_phone_window()
+		scene.touch = true
+		scene.hud.touch = true
+		scene.hud.queue_redraw()
+		await _shot_to("injury_change_phone", OUT, 6)
+		print("EXIT done")
+		quit()
+
+
+	func _phone_window() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = PHONE * 2
+		DisplayServer.window_set_size(PHONE * 2)
+		scene.hud_scale = 2.0
+		scene.hud.ui_scale = 2.0
+		scene.hud.touch = true
+		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
+		print("PHONE size=%s design=%s hud_scale=%.2f touch=%s" % [str(root.size),
+			str(root.get_visible_rect().size / 2.0), float(scene.hud_scale), str(scene.hud.touch)])
+
+
+	func _outfield(eng, t: int):
+		for p in eng.players:
+			if p.team == t and not p.is_gk and not p.sent_off and p.id < 200:
+				return p
+		return null
+
+
+	func _print_events(eng, label: String) -> void:
+		for e in eng.events:
+			var kind := str(e.get("type", ""))
+			if kind != "injury" and kind != "substitution":
+				continue
+			print("%s %s reason=%s headcount=%d text=%s" % [label, kind.to_upper(),
+				str(e.get("reason", "")), int(e.get("headcount", 0)), str(e.get("text", ""))])
+
+
+class match_mode_shots extends "res://tools/shots/scenario.gd":
+
+
+	## Evidence capture for issue #164 (sub-issues #165/#166): the third match view.
+	##
+	## Boots the real game scene and shoots:
+	##
+	##   * Highlights simming: the "next chance" chip, the status line, the bar door,
+	##   * Goals only simming: the "next goal" chip, `GOALS ONLY · SIMMING 24x`,
+	##   * Goals only live: a goal replay open, the status line reading `· LIVE`,
+	##   * Full Match: the speed on the status line and the door reading FULL MATCH,
+	##   * the Settings sheet with each of the three segments chosen,
+	##   * the phone design space: the match bar door and the Settings row.
+	##
+	## Writes a PNG per pose into `res://shots/` and prints the geometry it shot.
+	## Run it on a display; a headless run has no frame to read back.
+	##
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=match_mode_shots
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		# #157: the briefing comes before the sim, so kick it off.
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.screen.click("kick")
+			await _frames(2)
+		# The poses are stills: leave the loop un-paused so the status line reads the
+		# view, and stop the scene's tick so nothing moves between posing and capture.
+		scene.paused = false
+		scene.set_process(false)
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.match_time = 14.0
+		scene.hud.set_hud_visible(true, true)
+		# Highlights simming: the chip waits on the next chance.
+		scene.view.set_mode("highlights")
+		scene.fast_mode = true
+		scene.hud.queue_redraw()
+		await _shot("issue164_highlights_simming", 6)
+		_print_state("highlights simming")
+		# Goals only simming: the chip waits on the next goal.
+		scene.view.set_mode("goals")
+		scene.fast_mode = true
+		scene.hud.queue_redraw()
+		await _shot("issue164_goals_simming", 6)
+		_print_state("goals only simming")
+		# Goals only live: a goal replay is open, so the status line reads LIVE.
+		scene.in_highlight = true
+		scene.fast_mode = false
+		scene.highlight_until = scene.engine.clock + 12.0
+		scene.replay_banner = 2.2
+		scene.hud.queue_redraw()
+		await _shot("issue164_goals_live", 6)
+		_print_state("goals only live")
+		# Full match: the player's speed runs the match.
+		scene.view.set_mode("full")
+		scene.speed = 2.0
+		scene.replay_banner = 0.0
+		scene.hud.queue_redraw()
+		await _shot("issue164_full_match", 6)
+		_print_state("full match 2x")
+		# The Settings sheet: each segment chosen in turn.
+		scene.hud.set_hud_visible(true)
+		scene.menus.open_settings()
+		var shell = scene.menus.shell
+		var segs: Array = []
+		for mode in Prefs.MODES:
+			segs.append(shell.settings.rect_for("mode:" + mode))
+		for i in range(segs.size()):
+			shell.click((segs[i] as Rect2).get_center())
+			await _shot("issue164_settings_%s" % Prefs.MODES[i])
+			_print_settings(str(Prefs.MODES[i]))
+		shell.click((segs[1] as Rect2).get_center())
+		scene.menus.close()
+		# Phone design space: the same two surfaces at the handset scale.
+		scene.dev.ui_scale = 2.2
+		scene._sync_overlay_scale()
+		scene.hud_layer.visible = true
+		scene.view.set_mode("goals")
+		scene.fast_mode = true
+		scene.hud.queue_redraw()
+		await _shot("issue164_phone_goals_simming", 6)
+		_print_state("phone goals simming")
+		scene.menus.open_settings()
+		await _shot("issue164_phone_settings", 6)
+		_print_settings("phone goals")
+		scene.menus.close()
+		# A portrait design space: the card is narrower than the inline threshold, so
+		# the MATCH VIEW title stacks above its segments instead of sharing the line.
+		DisplayServer.window_set_size(Vector2i(1200, 1400))
+		await _frames(4)
+		scene.dev.ui_scale = 3.2
+		scene._sync_overlay_scale()
+		scene.menus.open_settings()
+		await _shot("issue164_portrait_settings", 6)
+		_print_settings("portrait goals")
+		scene.menus.close()
+		# Leave the developer's own prefs as they were: the captures must not decide
+		# how the next launch opens.
+		Prefs.save_mode(Prefs.DEFAULT_MODE)
+		scene.view.set_mode(Prefs.DEFAULT_MODE)
+		print("EXIT mode=", scene.mode, " touch=", scene.touch, " scale=", scene.hud_scale)
+		quit()
+
+	func _print_state(label: String) -> void:
+		var p := HudPaint.new(scene.hud.chrome, scene.hud.design_vp())
+		var specs: Array = scene.hud.controls_band.control_specs(p, scene, scene.touch)
+		var door := ""
+		for spec in specs:
+			if str(spec[0]) == "mode":
+				door = str(spec[1])
+		var label_line: String = scene.hud.roster_band.state_label(HudMatchContext.read_scene(scene), scene.hud.controls_band.speed_label(scene))
+		var chip := "" if scene.mode == "full" else HudTopBand.sim_chip_label(scene.mode)
+		print("%s: mode=%s door=%s chip=%s status=%s fast=%s" % [label, scene.mode, door,
+			chip, label_line, scene.fast_mode])
+
+	func _print_settings(label: String) -> void:
+		var sheet = scene.menus.shell.settings
+		var segs: Array = []
+		for mode in Prefs.MODES:
+			segs.append(sheet.rect_for("mode:" + mode))
+		print("%s: settings card=%s mode=%s segs=%s" % [label, sheet.rect_for("card"),
+			scene.menus.shell.match_mode, segs])
+
+class own_goal_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #936: an auto fixture marks its own goals.
+	##
+	## Settles a generated season, prints how many goals and own goals the save
+	## holds, and — for the first marked fixture — prints the report's `(OG)` line
+	## and the tagged defender's player match-by-match row. Also runs the
+	## match-report oracle over the settled save so the run proves the mark is
+	## lawful.
+	##
+	##   godot --headless --path . --script res://tools/shots/run.gd -- --theme=own_goal_shots
+
+
+	const SEED := 9001
+	const DAYS := 6
+
+
+	func _initialize() -> void:
+		MatchReportConstraints.assert_on_breach = false
+		var built := LeagueSeason.create("Own Goal Evidence", "generated", "fixture_days", SEED,
+			["PL"], false)
+		if built == null:
+			print("EXIT could not create a season")
+			quit(1)
+			return
+		for i in range(DAYS):
+			built.advance()
+		var goals := 0
+		var own := 0
+		var shown := ""
+		for fx in built.record.fixtures.all():
+			if str(fx.get("status", "")) != "played":
+				continue
+			for e in built.record.report.events(str(fx["id"])):
+				if str(e.get("kind", "")) != "goal":
+					continue
+				goals += 1
+				if int(e.get("own_goal", 0)) == 1:
+					own += 1
+					if shown == "":
+						shown = str(fx["id"])
+		print("EVIDENCE goals=%d own=%d" % [goals, own])
+		if shown != "":
+			_report(built, shown)
+		var report := MatchReportConstraints.scan("report")
+		var clips := MatchReportConstraints.scan("clips")
+		print("ORACLE report_ok=%s clips_ok=%s" % [str(report.get("ok", false)),
+			str(clips.get("ok", false))])
+		if not bool(report.get("ok", false)):
+			print("REPORT BREACHES ", JSON.stringify(report.get("breaches")))
+		if not bool(clips.get("ok", false)):
+			print("CLIP BREACHES ", JSON.stringify(clips.get("breaches")))
+		built.close()
+		quit(0)
+
+	func _report(season: LeagueSeason, fixture_id: String) -> void:
+		var report := season.report(fixture_id)
+		for row in LeagueRoundup.sides(report).values():
+			for e in row:
+				print("LINE %s" % LeagueRoundup.line(e))
+		for e in season.record.report.events(fixture_id):
+			if int(e.get("own_goal", 0)) != 1:
+				continue
+			var player_id := str(e.get("player_id", ""))
+			var player := PLRepository.shared().player(player_id)
+			var club_id := str(player.get("club_id", ""))
+			if club_id == "":
+				continue
+			print("PLAYER %s" % str(player.get("name", "")))
+			for fx in LeagueLedger.player_events(player_id, club_id, 10):
+				if str(fx["fixture_id"]) != fixture_id:
+					continue
+				print("PART %s" % WikiPlayerLog.parts(fx["events"]))
+				break
+			break
+
+class player_log_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for DR-20261127-10: a player page lists his season match by
+	## match. Boots the real game, builds a generated season, plays three rounds, opens
+	## the leading scorer's page over the season, and writes a desktop and a handheld
+	## pose into `res://shots/`. Run it on a display; a headless run has no frame.
+	##
+	##   godot --path . --script res://tools/shots/run.gd -- --theme=player_log_shots
+
+
+	const SEED := 2031
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("Player Log Evidence", "generated", "fixture_days", SEED)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		for i in range(3):
+			season.advance()
+		var scorer: Dictionary = season.record.report.top_scorers(1)[0]
+		league.show_season(season)
+		await _frames(2)
+		scene.wiki_host.open_page_over_league(WikiModel.PLAYER, str(scorer["player_id"]))
+		await _frames(2)
+		var body = scene.wiki_host.screen.body
+		body.scroll_to(100000.0)
+		var vp: Vector2 = scene.get_viewport_rect().size
+		await _shot_named("player_log", func(img: Image) -> String: return "%s_%s" % ["player_log", "desktop" if img.get_width() >= 1400 else "phone"], 6)
+		print("LOG player=", scorer["name"], " rows=", _log_rows(body).size(),
+			" window=", int(vp.x), "x", int(vp.y))
+		scene.dev.ui_scale = 0.0
+		scene._sync_overlay_scale()
+		print("EXIT season=", season.save.slug)
+		quit()
+
+	func _log_rows(body) -> Array:
+		var out: Array = []
+		var inside := false
+		for row in body.rows():
+			var kind := str(row.get("k", ""))
+			if kind == "thead":
+				inside = (row.get("cols", []) as Array).has("HIS PART")
+				continue
+			if inside and kind == "trow":
+				out.append(row)
+		return out
+
+class position_race_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for the club page's season position race (DR-20261128-10).
+	##
+	## Boots the real game scene, builds a generated season, plays ten matchdays,
+	## opens the league leader's club page and scrolls its body to the chart, then
+	## shoots the desktop size and the two handset poses. Each pose prints the
+	## chart's laid rect and the days it carries, so the pixels can be checked
+	## against the geometry. Writes `res://shots/position_race_<pose>.png`.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=position_race_shots
+
+
+	const SEED := 1128
+
+
+	var season: LeagueSeason = null
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		scene.menus.close()
+		await _frames(2)
+		season = LeagueSeason.create("Position Race Evidence", "generated", "fixture_days", SEED)
+		if season == null:
+			print("SKIP no season")
+			quit()
+			return
+		for i in range(10):
+			season.advance()
+		scene.menus.league.show_season(season)
+		await _frames(3)
+		var leader := str((LeagueLedger.table("PL")[0] as Dictionary)["club_id"])
+		scene.wiki_host.open_page_over_league(WikiModel.TEAM, leader)
+		await _frames(3)
+		print("CLUB %s" % leader)
+		await _pose("desktop_1600", 0.0)
+		await _pose("phone_411", maxf(scene.get_viewport().get_visible_rect().size.y / 411.0, 1.0))
+		await _pose("phone_360", maxf(scene.get_viewport().get_visible_rect().size.y / 360.0, 1.0))
+		scene.wiki_host.close()
+		season.close()
+		await _frames(2)
+		print("EXIT")
+		quit()
+
+	func _pose(name: String, ui_scale: float) -> void:
+		scene.dev.ui_scale = ui_scale
+		scene._sync_overlay_scale()
+		scene.wiki_host.sync_scale()
+		scene.wiki_host.screen.sync.refresh()
+		await _frames(3)
+		var screen = scene.wiki_host.screen
+		var spark := {}
+		for row in screen.body.rows():
+			if str(row["k"]) == "spark":
+				spark = row
+		if spark.is_empty():
+			print("RACE %s none" % name)
+			await _shot("position_race_" + name)
+			return
+		screen.body.scroll_to(maxf((spark["rect"] as Rect2).position.y - 120.0, 0.0))
+		await _frames(3)
+		print("RACE %s vp=%s compact=%s rect=%s scroll=%.1f" % [
+			name, str(screen.design_vp()), str(screen.is_compact()), str(spark["rect"]),
+			screen.body.scroll])
+		await _shot("position_race_" + name)
+
+class pre_match_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for the pre-match briefing and season availability (#155–#157).
+	##
+	## Boots the real game, builds a season, plays two rounds, rules a few players out
+	## on both sides, and writes the poses the feature shows: the league briefing on
+	## a desktop window, the same briefing at handheld scale, and a single-match
+	## briefing. Run it on a display — a headless run has no frame to read back.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=pre_match_shots
+
+
+	const SEED := 2031
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("Briefing Season", "generated", "fixture_days", SEED)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		# Two played rounds, so the briefing has form and a table place to read.
+		season.advance()
+		season.advance()
+		var fixture: Dictionary = {}
+		for fx in season.record.fixtures.pending_upto("2027-06-01"):
+			fixture = fx
+			break
+		if fixture.is_empty():
+			print("EXIT no pending fixture")
+			quit()
+			return
+		var home := str(fixture["home_club_id"])
+		var away := str(fixture["away_club_id"])
+		var date := str(fixture["kickoff"])
+		_rule_out(home, date, 0)
+		_rule_out(away, date, 1)
+		season.save.set_date(date)
+		season.save.set_matchday(int(fixture["matchday"]))
+		league.show_season(season)
+		await _frames(2)
+		# A watched fixture goes Continue → briefing, exactly as a player sees it.
+		season.set_watch(str(fixture["id"]), true)
+		league.screen.refresh()
+		league.screen.click("fixture:" + str(fixture["id"]))
+		await _frames(4)
+		print("BRIEFING open=", scene.prematch.is_open(), " fixture=", fixture["id"],
+			" date=", FixtureCalendar.day_label(date), " md=", int(fixture["matchday"]))
+		await _shot("prematch_desktop", 6)
+		# The same briefing at handheld scale: the phone layout, touch copy.
+		scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+		scene._sync_overlay_scale()
+		await _shot("prematch_phone", 6)
+		scene.prematch.close()
+		# A single-match kick-off: the friendly caption, KICK OFF and no absences.
+		scene.dev.ui_scale = 0.0
+		scene._sync_overlay_scale()
+		scene.prematch.ask(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null), Callable(), Callable())
+		await _shot("prematch_friendly", 6)
+		print("EXIT season=", season.save.slug, " date=", date)
+		quit()
+
+	## One side of the briefing, ruled out three ways: a knock, a long term and a ban.
+	func _rule_out(club: String, date: String, side: int) -> void:
+		var xi := LineupSelection.pick(TeamData.get_team(club))
+		if xi.size() < 3:
+			return
+		if side == 0:
+			SeasonAvailability.injure(str(xi[0]["id"]), club, date, "muscle", 21, 1.0)
+			SeasonAvailability.injure(str(xi[1]["id"]), club, date, "ligament", 60, 1.0)
+			SeasonAvailability.suspend(str(xi[2]["id"]), club, 2, "red", date)
+		else:
+			SeasonAvailability.injure(str(xi[0]["id"]), club, date, "knock", 6, 1.0)
+			SeasonAvailability.suspend(str(xi[1]["id"]), club, 1, "second_yellow", date)
+
+class report_event_lines_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #902: a played fixture's match report draws one
+	## score line and two columns of line-only event rows, not one full result card
+	## per event. Boots the real game, builds a generated season, settles a fixture
+	## day, opens the report of the day's widest played fixture, then walks the
+	## settled strip and prints what it laid out (score label, line rects, inks,
+	## commentary) beside the desktop and phone shots. Writes a PNG per pose into
+	## `res://shots/`; run it on a display (or under `xvfb-run`).
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=report_event_lines_shots
+
+
+	const SEED := 2026
+	const NAME := "Report Lines Evidence"
+
+
+	var league: LeagueHost = null
+	var held := ""
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		league = scene.menus.league
+		var season := LeagueSeason.create(NAME, "generated", "fixture_days", SEED)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		season.advance()
+		league.show_season(season)
+		await _frames(3)
+		held = _best_fixture(season)
+		if held == "":
+			print("EXIT no played fixture with two goals")
+			quit()
+			return
+		league.screen.pages.show_report(held)
+		await _frames(4)
+		var stored: Dictionary = season.report(held)
+		print("REPORT mode=", league.screen.mode, " fixture=", held,
+			" score=", str(stored.get("score", [])), " events=", (stored.get("events", []) as Array).size(),
+			" vp=", league.screen.design_vp())
+		await _shot_with("issue-902-report-desktop", func() -> void: _report("issue-902-report-desktop"), 6)
+		_scale_to(411.0)
+		league.screen.refresh()
+		await _frames(4)
+		print("PHONE vp=", league.screen.design_vp())
+		await _shot_with("issue-902-report-phone", func() -> void: _report("issue-902-report-phone"), 6)
+		print("EXIT ok")
+		quit()
+
+	func _best_fixture(season) -> String:
+		var best := ""
+		var best_score := -1
+		for fx in season.record.fixtures.all():
+			var id := str(fx.get("id", ""))
+			var report: Dictionary = season.report(id)
+			if not bool(report.get("played", false)):
+				continue
+			var home := 0
+			var away := 0
+			for e in report.get("events", []):
+				if not LeagueRoundup.is_goal(e):
+					continue
+				if str((e as Dictionary).get("club_id", "")) == str(fx.get("away_club_id", "")):
+					away += 1
+				else:
+					home += 1
+			if home + away < 2:
+				continue
+			var score := home + away
+			if home > 0 and away > 0:
+				score += 10
+			if score > best_score:
+				best_score = score
+				best = id
+		return best
+
+	func _buttons() -> String:
+		var out: Array = []
+		for item in league.screen.buttons:
+			out.append(str(item.get("id", "")))
+		return "[" + ", ".join(PackedStringArray(out)) + "]"
+
+	func _scale_to(design_h: float) -> void:
+		scene.dev.ui_scale = scene.get_viewport_rect().size.y / design_h
+		scene._sync_overlay_scale()
+
+	func _report(name: String) -> void:
+		var board: Control = league.screen.sheets.book.report_layer()
+		var strip := board.get_node("Results") as ResultEventList
+		var score := board.get_node("Score") as Label
+		var out: Array = ["vp=%s" % league.screen.design_vp()]
+		out.append("score=%s visible=%s" % [score.text, str(score.visible)])
+		var cards := 0
+		for card in strip._cards:
+			if (card as Control).visible:
+				cards += 1
+		out.append("result_cards=%d" % cards)
+		var lines_pool: Variant = strip.get("_lines")
+		var lines := 0
+		if lines_pool is Array:
+			for line in lines_pool:
+				if not (line as Control).visible:
+					continue
+				lines += 1
+				var node := line as ResultEventLine
+				out.append("line %s %s %s rect=%s ink=%s" % [node.minute.text, str(node.mark.kind),
+					node.detail.text, str((line as Control).get_rect()),
+					str(node.detail.get_theme_color("font_color"))])
+		out.append("lines=%d" % lines)
+		var comments: Array = []
+		var comment_pool: Variant = strip.get("_comments")
+		if comment_pool is Array:
+			for label in comment_pool:
+				if (label as Control).visible:
+					comments.append(str((label as Label).text))
+		out.append("comments=%s" % str(comments))
+		var kinds := {}
+		for item in league.screen.body.content:
+			var kind := str(item.get("kind", ""))
+			kinds[kind] = int(kinds.get(kind, 0)) + 1
+		out.append("kinds=%s" % str(kinds))
+		var rows: Array = []
+		for item in league.screen.body.content:
+			var kind := str(item.get("kind", ""))
+			if kind in ["event", "play"]:
+				rows.append("%s %s room=%s" % [kind, str(item.get("rect")), str(item.get("room", "-"))])
+		out.append("rows=%s" % str(rows))
+		out.append("doors=%s" % _buttons())
+		print("REPORT ", name, " ", " | ".join(PackedStringArray(out)))
+
+class restart_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for the dead-ball restart design (#904): the 9.15 m ring at
+	## a corner and a free kick, and the taker / wait / aim read out. Writes one PNG
+	## per pose into `res://shots/`.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=restart_shots
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(6)
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
+		scene.prematch._on_kick()
+		await _frames(10)
+		scene.set_process(false)
+		scene.actors.set_process(false)
+		var eng = scene.engine
+		eng.phase = "play"
+		eng.clock = 1200.0
+		_corner(eng)
+		await _frames(20)
+		await _shot_named("restart_904_corner", func(img: Image) -> String: return "restart_904_corner" + ("_phone" if scene.dev != null and float(scene.dev.ui_scale) > 1.5 else ""), 0)
+		_free_kick(eng)
+		await _frames(20)
+		await _shot_named("restart_904_free_kick", func(img: Image) -> String: return "restart_904_free_kick" + ("_phone" if scene.dev != null and float(scene.dev.ui_scale) > 1.5 else ""), 0)
+		quit()
+
+	func _corner(eng) -> void:
+		var spot: Vector2 = Vector2(eng.L, 0.0)
+		eng._start_restart("corner", 0, spot)
+		var taker = eng.by_id.get(int(eng.restart["taker"]), null)
+		print("CORNER taker=%s id=%s wait=%.1f base=%.1f" % [
+			taker.name if taker != null else "?", eng.restart["taker"],
+			float(eng.restart_timer), float(eng.restart["base_delay"])])
+		var close := 999.0
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off:
+				close = minf(close, q.pos.distance_to(spot))
+		print("CORNER nearest_opponent=%.2f m" % close)
+		print("CORNER routine=%s aim_y=%.2f" % [
+			eng.manager.tactics_for(0).corner_routine(), eng._corner_aim(0, spot)])
+		scene.cam.position = Vector2(98.0, 12.0)
+		scene.cam.zoom = Vector2(24.0, 24.0)
+
+	func _free_kick(eng) -> void:
+		var spot: Vector2 = Vector2(84.0, 34.0)
+		eng.phase = "play"
+		eng._start_restart("free_kick", 0, spot)
+		var taker = eng.by_id.get(int(eng.restart["taker"]), null)
+		print("FREEKICK taker=%s id=%s wait=%.1f base=%.1f" % [
+			taker.name if taker != null else "?", eng.restart["taker"],
+			float(eng.restart_timer), float(eng.restart["base_delay"])])
+		var close := 999.0
+		var on_line := 0
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off:
+				close = minf(close, q.pos.distance_to(spot))
+				if absf(q.pos.x - eng.own_goal_pos(1).x) < 0.01:
+					on_line += 1
+		print("FREEKICK nearest_opponent=%.2f m goal_line_stands=%d" % [close, on_line])
+		scene.cam.position = Vector2(88.0, 34.0)
+		scene.cam.zoom = Vector2(20.0, 20.0)
+
+class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
+
+	## UX VLM catalogue captures: one 1600x900 PNG per catalogue screen id under
+	## `shots/ux_vlm/<id>.png`. Pass `--screens=id,id` to shoot a subset (PR gate);
+	## omit it to shoot the full catalogue (tier-2).
+	##
+	##   xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+	##     godot --path . --resolution 1600x900 \
+	##       --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots --screens=new-league,league-hub
+
+
+	const SEED := 3370
+	const OUT_DIR := "res://shots/ux_vlm"
+
+
+	var league: LeagueHost = null
+	var want: Dictionary = {}
+
+	func _initialize() -> void:
+		_parse_want()
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+		boot()
+		await _frames(3)
+		scene.paused = true
+		if scene.actors != null:
+			scene.actors.time = 0.0
+			scene.actors.flash = 0.0
+			scene.actors.set_process(false)
+			scene.actors.queue_redraw()
+		await _await_pitch()
+		league = scene.menus.league
+		await _maybe("main-menu", _menu)
+		await _maybe("settings", _settings)
+		await _maybe("quit-confirm", _quit_confirm)
+		await _maybe("fixture-picker", _picker)
+		await _maybe("pre-match", _pre_match)
+		await _maybe("match-hud", _match_hud)
+		await _maybe("match-hud-hidden", _match_hud_hidden)
+		await _season_block()
+		await _maybe("encyclopedia", _wiki)
+		print("EXIT density=%s window=%s want=%d" % [
+			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
+		quit()
+
+	func _parse_want() -> void:
+		want.clear()
+		for arg in OS.get_cmdline_user_args():
+			if not str(arg).begins_with("--screens="):
+				continue
+			var raw := str(arg).substr(10).strip_edges()
+			if raw == "" or raw == "*":
+				return
+			for token in raw.split(","):
+				var id := str(token).strip_edges()
+				if id != "":
+					want[id] = true
+			return
+
+	func _needed(screen_id: String) -> bool:
+		return want.is_empty() or want.has(screen_id)
+
+	func _maybe(screen_id: String, fn: Callable) -> void:
+		if _needed(screen_id):
+			await fn.call()
+
+	func _menu() -> void:
+		scene.menus.close()
+		scene.menus.open_menu()
+		await _catalogue_shot("main-menu")
+
+	func _settings() -> void:
+		scene.menus.close()
+		scene.menus.open_settings()
+		await _catalogue_shot("settings")
+
+	func _quit_confirm() -> void:
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.ask_quit()
+		await _catalogue_shot("quit-confirm")
+
+	func _picker() -> void:
+		scene.menus.close()
+		scene.open_select(true)
+		await _catalogue_shot("fixture-picker")
+
+	func _pre_match() -> void:
+		scene.fixture.close()
+		scene.menus.close()
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
+		await _catalogue_shot("pre-match")
+
+	func _match_hud() -> void:
+		if scene.prematch == null or not scene.prematch.is_open():
+			scene.menus.close()
+			scene.fixture.close()
+			scene.seeded = SEED
+			scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+			await _frames(4)
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.screen.click("kick")
+			await _frames(2)
+		_freeze_match_pose()
+		scene.seeded = SEED
+		scene.new_match(SEED)
+		_freeze_match_pose()
+		if scene.engine != null:
+			scene.engine.clock = 63.0 * 60.0
+			scene.engine.half = 2
+			scene.engine.teams[0]["dir"] = -1
+			scene.engine.teams[1]["dir"] = 1
+			scene.engine.score[0] = 2
+			scene.engine.score[1] = 1
+			scene.engine.stats[0]["possession"] = 50.0
+			scene.engine.stats[1]["possession"] = 50.0
+			scene.engine.setup_kickoff(1, false)
+			for p in scene.engine.players:
+				p.celebrate = 0.0
+				p.vel = Vector2.ZERO
+		if scene.hud != null and scene.hud.ticker != null:
+			var t = scene.hud.ticker
+			t.label = "KICK OFF"
+			t.text = "Manchester City start the second half looking for a way back."
+			t.minute = 63
+			t.hold = 99.0
+			t.ev_id = 9001
+			t.last_clock = scene.engine.clock if scene.engine != null else 63.0 * 60.0
+		scene.hud.set_hud_visible(true, true)
+		scene.hud.queue_redraw()
+		await _catalogue_shot("match-hud")
+
+	func _match_hud_hidden() -> void:
+		_freeze_match_pose()
+		scene.hud.set_hud_visible(false, true)
+		scene.hud.queue_redraw()
+		await _catalogue_shot("match-hud-hidden")
+		scene.hud.set_hud_visible(true, true)
+		scene.hud.queue_redraw()
+
+	func _freeze_match_pose() -> void:
+		scene.paused = true
+		scene.match_time = 0.0
+		scene.set_process(false)
+		if scene.hud != null:
+			scene.hud.set_process(false)
+			scene.hud.slide = 1.0 if scene.hud.hud_visible else 0.0
+		if scene.actors != null:
+			scene.actors.time = 0.0
+			scene.actors.flash = 0.0
+			scene.actors.ball_trail.clear()
+			scene.actors.set_process(false)
+			scene.actors.queue_redraw()
+
+	func _season_block() -> void:
+		var need_season := false
+		for id in [
+			"league-hub", "league-table", "league-rules", "league-calendar", "new-league",
+			"load-league", "match-report", "league-podium", "league-system", "league-stats",
+			"league-interest", "league-europe", "league-conmebol", "league-cups",
+			"league-transfers", "league-jobs", "league-news", "league-player-interest",
+		]:
+			if _needed(id):
+				need_season = true
+				break
+		if not need_season:
+			return
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.close()
+		await _maybe("new-league", _new_league)
+		var comps: Array = ["PL"]
+		var want_conmebol := _needed("league-conmebol")
+		if want_conmebol:
+			comps = ["PL", "BSA"]
+		var season := LeagueSeason.create("Catalogue Season", "generated", "fixture_days", SEED,
+			comps, false, [], true, want_conmebol)
+		if season == null:
+			print("SKIP season sheets (no season)")
+			return
+		await _maybe("load-league", _load_league)
+		# Sheet shots grade the sheet. The match arena behind a transparent page
+		# reads as a live pitch and fails contrast on empty pages.
+		if scene.arena != null:
+			scene.arena.visible = false
+		league.show_season(season)
+		await _frames(3)
+		await _maybe("league-hub", func() -> void: await _catalogue_shot("league-hub"))
+		await _maybe("league-table", func() -> void:
+			LeagueDoors.open_table(league.screen)
+			await _catalogue_shot("league-table"))
+		await _maybe("league-rules", func() -> void:
+			LeagueDoors.open_table(league.screen)
+			await _frames(2)
+			league.screen.click("rules:open")
+			await _catalogue_shot("league-rules")
+			var state: Dictionary = league.screen.state.rules
+			league.screen.mode = LeagueScreen.MODE_RULES
+			await _frames(1)
+			var rows: Array = CompetitionProjection.project(league.screen.season, "PL").get(
+				"rows", [])
+			state["target"] = "PL"
+			state["cups"] = {"FAC": "focus"}
+			if rows.size() > 3:
+				state["club_id"] = str((rows[3] as Dictionary).get("club_id", ""))
+				state["rank"] = int((rows[3] as Dictionary).get("position", 4))
+				state["playoff"] = ""
+			league.screen.refresh()
+			await _frames(2)
+			await _shot("league_rules_what_if")
+			await _frames(1))
+		await _maybe("league-calendar", func() -> void:
+			LeagueDoors.open_calendar(league.screen)
+			await _catalogue_shot("league-calendar"))
+		await _maybe("match-report", _match_report.bind(season))
+		await _maybe("league-podium", func() -> void:
+			LeagueDoors.read_podium(league.screen)
+			await _catalogue_shot("league-podium"))
+		await _maybe("league-system", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "system")
+			await _catalogue_shot("league-system"))
+		await _maybe("league-stats", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "stats")
+			await _catalogue_shot("league-stats"))
+		await _maybe("league-interest", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "interest")
+			await _catalogue_shot("league-interest"))
+		await _maybe("league-player-interest", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "player_interest")
+			await _catalogue_shot("league-player-interest"))
+		await _maybe("league-europe", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "europe")
+			await _catalogue_shot("league-europe"))
+		await _maybe("league-conmebol", func() -> void:
+			if league.screen.season != null and league.screen.season.save != null:
+				league.screen.season.save.put_meta("conmebol", "on")
+				league.screen.panel.conmebol_on = true
+			LeagueConmebolActions.open(league.screen)
+			await _frames(3)
+			await _catalogue_shot("league-conmebol"))
+		await _maybe("league-cups", func() -> void:
+			LeagueDoors.go(league.screen, LeagueScreen.MODE_CUPS)
+			league.screen.refresh()
+			await _catalogue_shot("league-cups"))
+		await _maybe("league-transfers", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "transfers")
+			await _catalogue_shot("league-transfers"))
+		await _maybe("league-jobs", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "jobs")
+			var pick_club := ""
+			if league.screen.season != null:
+				var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
+				JobAppoint.sack(league.screen.season.save, club,
+					league.screen.season.save.current_date(), "performance")
+				pick_club = club
+				league.screen.refresh()
+			await _catalogue_shot("league-jobs")
+			if pick_club != "":
+				LeagueJobDoors.press(league.screen, "jpick:%s" % pick_club)
+				await _catalogue_shot("league-jobs-pick"))
+		await _maybe("league-news", func() -> void:
+			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
+			league.screen.refresh()
+			await _catalogue_shot("league-news"))
+		league.close()
+		await _frames(2)
+
+	func _new_league() -> void:
+		scene.menus.close()
+		if scene.arena != null:
+			scene.arena.visible = false
+		league.open_wizard()
+		await _frames(4)
+		if league.screen != null and league.screen.panel != null:
+			league.screen.panel.settle()
+		await _frames(2)
+		await _catalogue_shot("new-league")
+		league.close()
+		await _frames(2)
+
+	func _load_league() -> void:
+		scene.menus.close()
+		league.open_load()
+		await _frames(4)
+		await _catalogue_shot("load-league")
+		league.close()
+		await _frames(2)
+
+	func _match_report(season: LeagueSeason) -> void:
+		LeagueDoors.open_hub(league.screen)
+		await _frames(2)
+		var fx := ""
+		for row in season.record.fixtures.all():
+			fx = str((row as Dictionary).get("id", ""))
+			if fx != "":
+				break
+		if fx == "":
+			print("SKIP match-report (no fixture)")
+			return
+		league.screen.pages.show_report(fx)
+		await _frames(4)
+		await _catalogue_shot("match-report")
+
+	func _wiki() -> void:
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.close()
+			await _frames(3)
+		scene.menus.close()
+		scene.wiki_host.open_page(WikiModel.LEAGUE, "")
+		await _frames(4)
+		await _catalogue_shot("encyclopedia")
+		scene.wiki_host.close()
+		await _frames(2)
+
+	func _catalogue_shot(screen_id: String) -> void:
+		if not _needed(screen_id):
+			return
+		_freeze_match_pose()
+		_freeze_backdrop()
+		scene.view.sync_type_density()
+		await _frames(5)
+		_freeze_match_pose()
+		RenderingServer.force_draw(false)
+		var tex: ViewportTexture = scene.get_viewport().get_texture()
+		if tex == null:
+			print("SHOT %s skipped (no renderer)" % screen_id)
+			return
+		var img: Image = tex.get_image()
+		if img == null:
+			print("SHOT %s skipped (no image)" % screen_id)
+			return
+		var path := "%s/%s.png" % [OUT_DIR, screen_id]
+		img.save_png(path)
+		print("SHOT %-18s %s density=%.2f path=%s" % [
+			screen_id, str(img.get_size()), root.oversampling_override, path])
+
+	func _await_pitch() -> void:
+		var pitch: Node = scene.get("pitch")
+		if pitch == null:
+			return
+		var noise: NoiseTexture2D = pitch.get("grass_noise")
+		if noise == null:
+			return
+		while noise.get_image().is_empty():
+			await process_frame
+
+	func _freeze_backdrop() -> void:
+		var shell: AppShell = scene.menus.shell
+		if shell == null:
+			return
+		shell.set_process(false)
+		shell.motion = 0.0
+		scene.set_process(false)
+		if scene.actors != null:
+			scene.actors.set_process(false)
+		if shell.backdrop != null:
+			shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
+				shell.scrim, shell.design_vp())
+
+class ux_desktop_shots extends "res://tools/shots/scenario.gd":
+
+	## The desktop poses the ux-vlm gate asks for on this PR: one 1600x900 frame per
+	## screen these fixes touch — the match HUD (the speed door, #265), the fixture
+	## picker (the chips and heading, #266), the league hub (the drawer plate, #273)
+	## and the encyclopedia's league page (the row pitch, #274).
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=ux_desktop_shots
+
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		# ---- match-hud
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.screen.click("kick")
+			await _frames(2)
+		scene.paused = false
+		scene.set_process(false)
+		scene.engine.clock = 63.0 * 60.0
+		scene.engine.score[0] = 2
+		scene.engine.score[1] = 1
+		scene.match_time = 14.0
+		scene.view.set_mode("highlights")
+		scene.fast_mode = true
+		scene.hud.set_hud_visible(true, true)
+		scene.hud.queue_redraw()
+		await _shot("ux265_match_hud_desktop", 4)
+		# ---- fixture-picker
+		scene.open_select(true)
+		await _frames(2)
+		await _shot("ux266_fixture_picker_desktop", 4)
+		scene.fixture.close()
+		await _frames(2)
+		# ---- league-hub, with the season's drawer out
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("UX Desktop Evidence", "generated", "fixture_days", 2026)
+		if season != null:
+			league.show_season(season)
+			await _frames(2)
+			await _shot("ux273_league_hub_desktop", 4)
+			league.screen.panel.open()
+			league.screen.panel.settle()
+			league.screen.refresh()
+			await _frames(2)
+			await _shot("ux273_league_hub_drawer_desktop", 4)
+			league.detach_season()
+			league.close()
+			await _frames(2)
+		# ---- encyclopedia
+		scene.menus.close()
+		await _frames(2)
+		scene.wiki_host.open_page(WikiModel.LEAGUE, "")
+		await _frames(3)
+		await _shot("ux274_encyclopedia_desktop", 4)
+		scene.wiki_host.close()
+		await _frames(2)
+		print("EXIT vp=%s" % scene.get_viewport().get_visible_rect().size)
+		quit()
+
+
+class dugout_shots extends "res://tools/shots/scenario.gd":
+
+	const OUT := "res://shots"
+	const PHONE := Vector2i(913, 411)
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = Vector2i(1600, 900)
+		boot()
+		await _frames(4)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
+		await _frames(4)
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.screen.click("kick")
+			await _frames(3)
+		scene.set_process(false)
+		var eng = scene.engine
+		eng.phase = "play"
+		eng.half = 2
+		eng.clock = 63.0 * 60.0
+		eng.score[0] = 1
+		eng.score[1] = 1
+		MatchManagerTactics.apply(eng.manager, 0,
+			{"opposition": {"press": "high", "marking": "man"}, "line_delta": 0.05}, "chasing")
+		MatchManagerTactics.apply(eng.manager, 1,
+			{"opposition": {"press": "standard", "marking": "zonal"}, "press_delta": -0.05}, "fatigue")
+		scene.hud.open_dugout()
+		scene.hud.queue_redraw()
+		await _frames(6)
+		for t in range(2):
+			print("BOARD %d %s" % [t, str(HudDugout.board_lines(eng, t))])
+		print("FEED %s" % str(HudDugout.feed_rows(eng)))
+		print("GEOMETRY desktop window=%s controls=%s" % [
+			str(HudDugout.rect(scene.get_viewport_rect().size / scene.hud_scale, scene.hud.touch)),
+			str(HudControlsPage.rect(scene.get_viewport_rect().size / scene.hud_scale, scene.hud.touch))])
+		await _shot_to("dugout_desktop", OUT, 8)
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = PHONE * 2
+		DisplayServer.window_set_size(PHONE * 2)
+		scene.hud_scale = 2.0
+		scene.hud.ui_scale = 2.0
+		scene.hud.touch = true
+		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
+		scene.hud.queue_redraw()
+		await _frames(6)
+		print("GEOMETRY phone window=%s controls=%s" % [
+			str(HudDugout.rect(scene.get_viewport_rect().size / 2.0, true)),
+			str(HudControlsPage.rect(scene.get_viewport_rect().size / 2.0, true))])
+		await _shot_to("dugout_phone", OUT, 8)
+		print("EXIT")
+		quit()

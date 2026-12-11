@@ -102,8 +102,13 @@ func _review_squads() -> void:
 	trace.append("contracts")
 	var jobs := JobTick.rollover(season.save, played_index, start)
 	trace.append("jobs_review")
-	var youth := YouthIntake.apply(season.save, index, start)
+	var academy := AcademyPromotion.run_ai_rollover(season.save, start,
+		competitions if _scoped() else [])
+	trace.append("academy")
+	var youth := YouthIntake.apply(season.save, index, start,
+		competitions if _scoped() else [])
 	trace.append("youth")
+	DevelopmentBootstrap.ensure_new(season.save)
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
 	MarketFinanceFlows.season_end(season.save, played_index)
 	trace.append("finance_tick")
@@ -113,6 +118,12 @@ func _review_squads() -> void:
 	else:
 		SeasonHemisphereRollover.clear_fixtures(competitions)
 	trace.append("clear_live")
+	season.record.player_interest.sweep_orphans()
+	if not _scoped():
+		PlayerForm.clear_all()
+	else:
+		PlayerForm.clear_for(competitions)
+	trace.append("player_form")
 	_reset_wars()
 	trace.append("reset_wars")
 	outcome["aged"] = ageing
@@ -120,6 +131,7 @@ func _review_squads() -> void:
 	outcome["contracts"] = contracts
 	outcome["jobs"] = jobs
 	outcome["youth"] = youth
+	outcome["academy"] = academy
 
 
 func _bump_season() -> void:
@@ -229,7 +241,8 @@ func _outcome() -> Dictionary:
 		"archived": outcome.get("archived"), "aged": outcome.get("aged", {}),
 		"amortised": outcome.get("amortised", 0), "loans": outcome.get("loans"),
 		"contracts": outcome.get("contracts"), "jobs": outcome.get("jobs"),
-		"youth": outcome.get("youth"), "fixtures": outcome.get("fixtures", 0),
+		"youth": outcome.get("youth"), "academy": outcome.get("academy"),
+		"fixtures": outcome.get("fixtures", 0),
 		"entries": outcome.get("entries"), "pools": outcome.get("pools"),
 		"lists": outcome.get("lists"), "sanctions": outcome.get("sanctions"),
 		"applied": outcome.get("applied"), "coefficients": outcome.get("coefficients", 0),
@@ -313,8 +326,10 @@ static func maxi_date(a: String, b: String) -> String:
 
 
 func _reset_wars() -> void:
-	for table in ["market_war_event", "market_bid", "market_war", "market_war_block"]:
-		PLDatabase.execute("DELETE FROM %s;" % table)
+	PLDatabase.execute("DELETE FROM market_war_event;")
+	PLDatabase.execute("DELETE FROM market_bid;")
+	PLDatabase.execute("DELETE FROM market_war;")
+	PLDatabase.execute("DELETE FROM market_war_block;")
 
 
 func _reset_cup_pools() -> void:

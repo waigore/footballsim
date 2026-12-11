@@ -228,7 +228,8 @@ func test_a_sale_in_season_two_voids_the_buyers_schedule() -> void:
 	var seller := _club(1)
 	var reseller := _club(2)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [seller]).get(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC LIMIT 1;", [seller]).get(
 		"id", ""))
 	var bought := _deal_row("deal:buy:1", buyer, seller, player, 40_000_000, 4, 0)
 	var first := MarketDealCommit.run(bought, DATE, {"allow_all_list": true})
@@ -254,7 +255,8 @@ func test_a_deal_sealed_for_season_one_lands_in_season_one() -> void:
 	var buyer := _club(0)
 	var seller := _club(1)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [seller]).get(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC LIMIT 1;", [seller]).get(
 		"id", ""))
 	assert_eq(season.save.season_index(), 0, "the save did not open in season zero")
 	var row := _deal_row("deal:attr:1", buyer, seller, player, 30_000_000, 3, 1)
@@ -275,7 +277,8 @@ func test_a_three_year_loan_conversion_writes_three_schedule_rows() -> void:
 	var parent := _club(0)
 	var loanee := _club(1)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [parent]).get(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC LIMIT 1;", [parent]).get(
 		"id", ""))
 	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
 	var loan := MarketLoans.propose(season.save, parent, loanee, player, {
@@ -305,7 +308,8 @@ func test_a_retired_player_stops_charging_at_the_rollover() -> void:
 	var season := _fresh("Amort Retire")
 	var club_id := _club()
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr ASC LIMIT 1;", [club_id]).get(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr ASC LIMIT 1;", [club_id]).get(
 		"id", ""))
 	var contract := MarketDealRecords.active_contract(player)
 	var deal := {
@@ -350,7 +354,8 @@ func test_the_commit_and_the_finance_split_post_one_kind_of_amortisation() -> vo
 	var buyer := _club(0)
 	var seller := _club(1)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [seller]).get(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC LIMIT 1;", [seller]).get(
 		"id", ""))
 	var row := _deal_row("deal:commit:1", buyer, seller, player, 40_000_000, 4, 0)
 	var out := MarketDealCommit.run(row, DATE, {"allow_all_list": true})

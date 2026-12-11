@@ -28,6 +28,8 @@ const MODE_SYSTEM := "system"
 
 const MODE_STATS := "stats"
 const MODE_INTEREST := "interest"
+const MODE_PLAYER_INTEREST := "player_interest"
+const MODE_PLAYER_BRIEF := "player_brief"
 const MODE_EUROPE := "europe"
 const MODE_EUROPE_STAGE := "europe_stage"
 const MODE_EUROPE_DRAW := "europe_draw"
@@ -48,6 +50,8 @@ const MODE_NEWS := "news"
 const MODE_JOBS := "jobs"
 const MODE_JOB := "job"
 const MODE_JOB_PICK := "job_pick"
+
+const MODE_RULES := "rules"
 
 
 var ui_scale := 1.0
@@ -86,6 +90,8 @@ var mode: String:
 			bus.announce_screen("league" if value != "" else "")
 
 var delete := LeagueDelete.new()
+var overwrite := LeagueOverwrite.new()
+var overwrite_drop: Array = []
 var market_confirm := MarketGodConfirm.new()
 
 var buttons: Array:
@@ -99,37 +105,12 @@ var body: LeagueBody = null
 
 var chrome_view: LeagueChromeView = null
 var pinned: LeaguePinned = null
-var hub: LeagueSheet = LeagueSheet.new()
+var sheets := LeagueSheets.new()
 
-var start := LeagueStartSheet.new()
-var load_sheet := LeagueLoadSheet.new()
-var book: LeagueBook = LeagueBook.new()
-
-var system := LeagueSystemSheet.new()
-
-var sheet_stats := LeagueStatsSheet.new()
-var sheet_interest := LeagueInterestSheet.new()
-var sheet_europe := LeagueEuropeSheet.new()
-var sheet_europe_stage := LeagueEuropeStage.new()
-var sheet_europe_draw := LeagueEuropeDraw.new()
-var sheet_conmebol := LeagueConmebolSheet.new()
-
-var sheet_cups := LeagueCupsSheet.new()
-var sheet_cup := LeagueCupSheet.new()
-var sheet_bracket := LeagueCupBracket.new()
-var sheet_cup_draw := LeagueCupDrawSheet.new()
-
-var sheet_transfers := LeagueTransferSheet.new()
-var sheet_deal := LeagueDealSheet.new()
-var sheet_war := LeagueWarSheet.new()
-var sheet_news := LeagueNewsSheet.new()
 var deal_id := ""
 var war_id := ""
 var market_view := ""
 
-var sheet_jobs := LeagueJobsSheet.new()
-var sheet_job := LeagueJobSheet.new()
-var sheet_job_pick := LeagueJobPickSheet.new()
 var job_id := ""
 var job_pick_club := ""
 
@@ -177,6 +158,7 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
+	overwrite.sync()
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)
@@ -260,7 +242,7 @@ func has_search() -> bool:
 
 
 func search_right() -> float:
-	var pose: Array = LeagueView.pose(mode)
+	var pose := LeagueView.pose(mode)
 	if pose.is_empty():
 		return 0.0
 	if not LeagueView.header_primary(mode):

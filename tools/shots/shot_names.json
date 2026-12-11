@@ -1,0 +1,574 @@
+{
+ "comment": "Former SHOT name set per theme, captured from git before the family cut, plus later themes; test_shots_catalogue.gd proves every theme still resolves and emits these.",
+ "themes": {
+  "advance_stop_shots": [
+   "advance_1217_calendar_ready",
+   "advance_1217_phone_running",
+   "advance_1217_running",
+   "advance_1217_stopped",
+   "advance_1217_stopping"
+  ],
+  "aggression_sweep": [],
+  "android_fix_shots": [
+   "android265_full_match_door",
+   "android265_simming_door",
+   "android266_picker_header",
+   "android273_hub_drawer_out",
+   "android273_new_league_form",
+   "android274_wiki_rows"
+  ],
+  "attr_view_shots": [
+   "attrs_club_full",
+   "attrs_club_full_compact",
+   "attrs_match_full",
+   "attrs_match_full_phone",
+   "attrs_match_hud_hidden",
+   "attrs_match_simplified",
+   "attrs_player_full",
+   "attrs_player_full_phone",
+   "attrs_player_simplified"
+  ],
+  "calendar_chips_shots": [
+   "calendar_chips"
+  ],
+  "calendar_legend_shots": [
+   "calendar_legend_1600",
+   "calendar_legend_360",
+   "calendar_legend_411"
+  ],
+  "calendar_marks_shots": [
+   "calendar_marks"
+  ],
+  "club_name_shots": [
+   "issue407_calendar",
+   "issue407_encyclopedia",
+   "issue407_encyclopedia_phone",
+   "issue407_encyclopedia_results",
+   "issue407_hub",
+   "issue407_table_compact",
+   "issue407_table_full",
+   "issue407_table_phone"
+  ],
+  "competition_shots": [
+   "issue209_briefing_friendly",
+   "issue209_briefing_league",
+   "issue209_card_friendly",
+   "issue209_card_league"
+  ],
+  "cross_choice_sweep": [],
+  "cup_field_shots": [
+   "cup_field_cups",
+   "cup_field_shield",
+   "cup_field_shield_phone"
+  ],
+  "cup_hub_shots": [
+   "cup_bracket",
+   "cup_bracket_qf",
+   "cup_calendar",
+   "cup_draw",
+   "cup_draw_settled",
+   "cup_encyclopedia",
+   "cup_hub",
+   "cup_hub_settled",
+   "cup_panel",
+   "cup_podium",
+   "cup_revealed",
+   "cup_rounds",
+   "cup_wizard"
+  ],
+  "date_shots": [
+   "issue99_hub_hover",
+   "issue99_hub_phone_hover",
+   "issue99_hub_plain",
+   "issue99_hub_touch_hold",
+   "issue99_load_hover",
+   "issue99_report_hover",
+   "issue99_roundup_hover",
+   "issue99_table_hover",
+   "issue99_wiki_results",
+   "issue99_wiki_snapshot_hover"
+  ],
+  "deal_shots": [
+   "market_deals_%s"
+  ],
+  "english_pyramid_shots": [
+   "issue260_podium",
+   "issue260_table_championship",
+   "issue261_wizard_desktop",
+   "issue261_wizard_phone"
+  ],
+  "europe_hub_shots": [
+   "issue514_europe_hub_%s"
+  ],
+  "europe_shots": [
+   "issue437_bracket",
+   "issue437_calendar",
+   "issue437_draw",
+   "issue437_europe_hub",
+   "issue437_hub_phone",
+   "issue437_league_phase",
+   "issue437_podium",
+   "issue437_qualifying",
+   "issue437_table_phone"
+  ],
+  "ffp_sanctions_shots": [
+   "issue-775-league-hub",
+   "issue-775-team-finances"
+  ],
+  "ffp_shots": [
+   "market_ffp_%s"
+  ],
+  "finance_shots": [
+   "market_finances_%s"
+  ],
+  "formation_surfaces_shots": [
+   "formations_club_page",
+   "formations_manager_page",
+   "formations_strip_narrow"
+  ],
+  "goal_clip_shots": [
+   "goal_clip_goal",
+   "goal_clip_play",
+   "report_goals"
+  ],
+  "gutter_shots": [
+   "calendar-played-1600",
+   "europe",
+   "hub-pending-1600",
+   "hub-played-1600"
+  ],
+  "hud_toggle_shots": [
+   "issue158_desktop_hidden",
+   "issue158_desktop_hidden_halftime",
+   "issue158_desktop_midslide",
+   "issue158_desktop_shown",
+   "issue158_phone_hidden",
+   "issue158_phone_shown",
+   "issue158_settings_off",
+   "issue158_settings_on"
+  ],
+  "interest_board_shots": [
+   "ui514_interest_desk",
+   "ui514_interest_desk_focus",
+   "ui514_interest_hub",
+   "ui514_interest_phone"
+  ],
+  "interest_long_press_shots": [
+   "long_press_followed",
+   "long_press_hub",
+   "long_press_hud"
+  ],
+  "italian_pyramid_shots": [
+   "issue420_encyclopedia_club",
+   "issue420_encyclopedia_serie_a",
+   "issue420_hub",
+   "issue420_table_serie_b"
+  ],
+  "keeper_stand_in_shots": [
+   "keeper_stand_in_club",
+   "keeper_stand_in_prematch"
+  ],
+  "kicking_sweep": [],
+  "knockout_shots": [
+   "knockout_hub",
+   "knockout_report_pens"
+  ],
+  "league_busy_work_shots": [
+   "league_work_busy_continue",
+   "league_work_busy_create",
+   "league_work_hub_idle"
+  ],
+  "league_club_shots": [
+   "issue80_close_back_to_table",
+   "issue80_hub",
+   "issue80_hub_back",
+   "issue80_hub_row_team_page",
+   "issue80_table",
+   "issue80_table_back",
+   "issue80_table_row_team_page",
+   "issue80_team_page_squad"
+  ],
+  "league_compact_shots": [
+   "issue102_compact_desktop",
+   "issue102_compact_phone_landscape",
+   "issue102_compact_sorted_by_gf",
+   "issue102_hub_wide"
+  ],
+  "league_control_shots": [
+   "issue514_table_calendar_1600",
+   "issue514_table_compact_1600",
+   "issue514_table_encyclopedia_1600",
+   "issue514_table_full_1600",
+   "issue514_table_hub_1600"
+  ],
+  "league_fixture_shots": [
+   "calendar",
+   "hub",
+   "report",
+   "roundup",
+   "table"
+  ],
+  "league_form_shots": [
+   "league_form_1600",
+   "league_form_730"
+  ],
+  "league_interest_shots": [
+   "interest_hub",
+   "interest_table",
+   "interest_team_page"
+  ],
+  "league_panel_shots": [
+   "league_hub_marked",
+   "league_interest",
+   "league_interest_marked",
+   "league_interest_menu",
+   "league_interest_search",
+   "league_panel",
+   "league_panel_closed",
+   "league_panel_sliding",
+   "league_save",
+   "league_stats",
+   "league_stats_podium",
+   "league_system"
+  ],
+  "league_penalty_shots": [
+   "issue-171-clip-goal",
+   "issue-171-clip-net",
+   "issue-171-clip-setup",
+   "issue-171-clip-strike",
+   "issue-171-report-desktop",
+   "issue-171-report-phone",
+   "issue-171-roundup-desktop",
+   "issue-171-roundup-phone"
+  ],
+  "league_result_shots": [
+   "issue-124-full-time-card",
+   "issue-124-hub-result",
+   "issue-124-report",
+   "issue-124-viewer"
+  ],
+  "league_results_continue_shots": [
+   "issue-180-hub-desktop",
+   "issue-180-hub-narrow",
+   "issue-180-hub-phone",
+   "issue-180-results-desktop",
+   "issue-180-results-phone"
+  ],
+  "league_save_shots": [
+   "issue1340_load_rows",
+   "issue1340_save_as_question",
+   "issue1340_create_question"
+  ],
+  "league_scroll_shots": [
+   "issue69_hub_scrolled",
+   "issue69_hub_top",
+   "issue69_table_end",
+   "issue69_table_scrolled",
+   "issue69_table_top"
+  ],
+  "league_shots": [
+   "league_calendar",
+   "league_hub",
+   "league_podium",
+   "league_report",
+   "league_roundup",
+   "league_table",
+   "league_wizard"
+  ],
+  "league_system_shots": [
+   "issue109_hub_system_door",
+   "issue109_load_from_season",
+   "issue109_quick_saved",
+   "issue109_save_as",
+   "issue109_save_as_phone",
+   "issue109_system",
+   "issue109_system_phone"
+  ],
+  "league_table_shots": [
+   "issue72_compact_desktop",
+   "issue72_full_desktop",
+   "issue72_full_sorted_by_gf",
+   "issue72_hub",
+   "issue73_phone_landscape_full",
+   "issue73_phone_portrait_left",
+   "issue73_phone_portrait_panned"
+  ],
+  "league_touch_shots": [
+   "league_touch_drawer",
+   "league_touch_panel",
+   "league_touch_table",
+   "league_touch_table_full",
+   "league_touch_table_sorted"
+  ],
+  "league_watch_doors_shots": [
+   "issue-418-league-watch-desktop",
+   "issue-418-league-watch-phone",
+   "issue-418-match-hud-hidden",
+   "issue-418-single-match-desktop"
+  ],
+  "league_watch_shots": [
+   "issue-100-finishing",
+   "issue-100-hub-result",
+   "issue-100-hub-watch",
+   "issue-100-report",
+   "issue-100-viewer"
+  ],
+  "loan_shots": [
+   "market_loans_%s"
+  ],
+  "manager_card_shots": [
+   "issue1252_desktop_substitution",
+   "issue1252_desktop_tactics",
+   "issue1252_phone_substitution"
+  ],
+  "market_history_shots": [
+   "market_history_club_%s",
+   "market_history_history_%s",
+   "market_history_player_%s"
+  ],
+  "market_shots": [
+   "season_rollover_hub_%s",
+   "season_rollover_podium_%s"
+  ],
+  "market_terms_shots": [
+   "market_clearance_%s",
+   "market_terms_%s"
+  ],
+  "market_ui_shots": [
+   "market_deal_%s",
+   "market_hub_%s",
+   "market_league_hub_%s",
+   "market_news_%s",
+   "market_squad_%s"
+  ],
+  "market_value_shots": [
+   "market_value_%s"
+  ],
+  "marking_sweep": [],
+  "match_mode_shots": [
+   "issue164_full_match",
+   "issue164_goals_live",
+   "issue164_goals_simming",
+   "issue164_highlights_simming",
+   "issue164_phone_goals_simming",
+   "issue164_phone_settings",
+   "issue164_portrait_settings",
+   "issue164_settings_%s"
+  ],
+  "nav_door_shots": [
+   "nav_door_%s_%s"
+  ],
+  "negotiation_shots": [
+   "negotiation_confirm",
+   "negotiation_deal_menu",
+   "negotiation_desktop",
+   "negotiation_hub",
+   "negotiation_menu",
+   "negotiation_phone"
+  ],
+  "new_league_bar_shots": [
+   "n899_new_league_bottom",
+   "n899_new_league_phone",
+   "n899_new_league_phone_bottom",
+   "n899_new_league_scrolled",
+   "n899_new_league_top"
+  ],
+  "new_league_region_shots": [
+   "n1027_wizard_desktop",
+   "n1027_wizard_list_open",
+   "n1027_wizard_phone",
+   "n1027_wizard_phone_list"
+  ],
+  "new_league_shots": [
+   "n372_new_league_desktop",
+   "n372_new_league_phone",
+   "n372_new_league_phone_scrolled",
+   "n372_new_league_short"
+  ],
+  "own_goal_shots": [],
+  "own_goal_sweep": [],
+  "player_interest_shots": [
+   "ui1380_player_interest_brief",
+   "ui1380_player_interest_desk",
+   "ui1380_player_interest_focus",
+   "ui1380_player_interest_phone"
+  ],
+  "player_log_shots": [
+   "player_log"
+  ],
+  "position_race_shots": [
+   "position_race_"
+  ],
+  "pre_match_shots": [
+   "prematch_desktop",
+   "prematch_friendly",
+   "prematch_phone"
+  ],
+  "registration_shots": [
+   "market_registration_block_%s",
+   "market_registration_squad_%s"
+  ],
+  "report_event_lines_shots": [
+   "issue-902-report-desktop",
+   "issue-902-report-phone"
+  ],
+  "restart_shots": [
+   "restart_904_corner",
+   "restart_904_free_kick"
+  ],
+  "result_chips_shots": [
+   "result_chips_interest_desktop",
+   "result_chips_ll_desktop",
+   "result_chips_mixed_desktop",
+   "result_chips_mixed_phone",
+   "result_chips_scrolled_desktop"
+  ],
+  "results_score_shots": [
+   "issue-405-calendar-desktop",
+   "issue-405-calendar-phone",
+   "issue-405-hub-played-desktop",
+   "issue-405-hub-played-phone",
+   "issue-405-results-desktop",
+   "issue-405-results-phone",
+   "issue-680-results-mixed-desktop",
+   "issue-680-results-mixed-phone",
+   "issue-680-results-report-open"
+  ],
+  "sheet_chrome_shots": [
+   "issue163_calendar",
+   "issue163_hub",
+   "issue163_hub_phone",
+   "issue163_picker",
+   "issue163_picker_phone",
+   "issue163_podium",
+   "issue163_prematch",
+   "issue163_prematch_phone",
+   "issue163_report",
+   "issue163_roundup",
+   "issue163_settings",
+   "issue163_settings_phone",
+   "issue163_system",
+   "issue163_table",
+   "issue163_table_phone"
+  ],
+  "spain_lower_shots": [
+   "spain_lower_ll3_group_a_1600",
+   "spain_lower_ll3_group_b_1600",
+   "spain_lower_ll3_phone",
+   "spain_lower_ll4_group_a_1600"
+  ],
+  "spanish_pyramid_shots": [
+   "issue499_encyclopedia",
+   "issue499_hub",
+   "issue499_podium",
+   "issue499_table_ll2",
+   "issue499_wizard"
+  ],
+  "squad_list_shots": [
+   "issue448_ineligible",
+   "issue448_uefa_list",
+   "issue448_uefa_list_phone"
+  ],
+  "squad_quota_shots": [
+   "issue539_projection_%s",
+   "issue539_provisional_%s",
+   "issue539_repair_door_%s",
+   "issue539_unlisted_%s"
+  ],
+  "stats_board_shots": [
+   "issue514_stats_%s",
+   "issue514_stats_filtered_%s",
+   "issue514_stats_hub_%s"
+  ],
+  "tap_target_shots": [
+   "tap369_briefing_411",
+   "tap369_calendar_360",
+   "tap369_hub_360",
+   "tap369_hub_411",
+   "tap369_interest_360",
+   "tap369_picker_360",
+   "tap369_picker_411",
+   "tap369_stats_360",
+   "tap369_wiki_411",
+   "tap369_wizard_360"
+  ],
+  "theme_shots": [
+   "ui512_encyclopedia_desktop",
+   "ui512_fixture_picker_desktop",
+   "ui512_league_calendar_desktop",
+   "ui512_league_hub_desktop",
+   "ui512_league_table_desktop",
+   "ui512_main_menu_desktop",
+   "ui512_match_hud_desktop",
+   "ui512_match_hud_hidden_desktop",
+   "ui512_pre_match_desktop",
+   "ui512_quit_confirm_desktop",
+   "ui512_settings_desktop"
+  ],
+  "uefa_season_shots": [
+   "issue481_entrants",
+   "issue481_entrants_phone",
+   "issue481_europe_hub",
+   "issue481_hub_phone"
+  ],
+  "ux_catalogue_shots": [
+   "encyclopedia",
+   "fixture-picker",
+   "league-calendar",
+   "league-conmebol",
+   "league-cups",
+   "league-europe",
+   "league-hub",
+   "league-interest",
+   "league-jobs",
+   "league-jobs-pick",
+   "league-news",
+   "league-player-interest",
+   "league-podium",
+   "league-stats",
+   "league-system",
+   "league-table",
+   "league-transfers",
+   "load-league",
+   "main-menu",
+   "match-hud",
+   "match-hud-hidden",
+   "match-report",
+   "new-league",
+   "pre-match",
+   "quit-confirm",
+   "settings"
+  ],
+  "ux_desktop_shots": [
+   "ux265_match_hud_desktop",
+   "ux266_fixture_picker_desktop",
+   "ux273_league_hub_desktop",
+   "ux273_league_hub_drawer_desktop",
+   "ux274_encyclopedia_desktop"
+  ],
+  "wiki_control_shots": [
+   "issue514_wiki_club_1600",
+   "issue514_wiki_league_1600",
+   "issue514_wiki_league_phone"
+  ],
+  "wiki_footer_shots": [
+   "issue203_desktop_club_top",
+   "issue203_desktop_league",
+   "issue203_phone_club_squad",
+   "issue203_phone_club_top",
+   "issue203_phone_league"
+  ],
+  "wiki_phone_table_shots": [
+   "issue370_league_1600",
+   "issue370_league_360",
+   "issue370_league_411"
+  ],
+  "wizard_name_shots": [
+   "league_hub_desktop",
+   "wiz_name_hint_desktop",
+   "wiz_name_hint_phone",
+   "wiz_name_typed_desktop"
+  ]
+ },
+ "version": 1
+}

@@ -38,8 +38,8 @@ the same value. The engine's `_calibrate_finishing` multiplies each side's
 ## Checker
 
 ```bash
-python tools/constraints/check_conditions_constraints.py --check --print-summary
-python tools/constraints/check_conditions_constraints.py --oracle scripts/sim/shared/conditions_constraints.gd
+python tools/constraints/check.py --domain conditions --check --print-summary
+python tools/constraints/check.py --domain conditions --oracle scripts/sim/shared/conditions_constraints.gd
 ```
 
 ## For agents

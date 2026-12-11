@@ -13,6 +13,8 @@ const ROW_TOUCH_H := 44.0
 var hints := DateHints.new()
 var names := InterestNames.new()
 var body := LeagueEuropeBody.new()
+var stage_board := EuropeStageBoard.new()
+var stage_open := false
 
 
 static func card_h(touch: bool) -> float:
@@ -24,6 +26,7 @@ static func row_h(touch: bool) -> float:
 
 
 func hub_layout(vp: Vector2, view: Dictionary) -> Array:
+	stage_open = false
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var width := vp.x - 48.0
@@ -56,6 +59,7 @@ func hub_layout(vp: Vector2, view: Dictionary) -> Array:
 
 
 func stage_layout(vp: Vector2, view: Dictionary) -> Array:
+	stage_open = true
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var width := vp.x - 48.0
@@ -76,17 +80,28 @@ func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, y, width, 16.0)})
 		y += CAPTION_H
 		var rows: Array = group.get("rows", [])
+		var step: float = row_h(touch)
+		if not rows.is_empty():
+			items.append({"id": "", "kind": "eu_head", "sticky": true,
+				"table_end": y + 20.0 + float(rows.size()) * step,
+				"rect": Rect2(24.0, y, width, 18.0)})
+			y += 20.0
 		for row in rows:
-			items.append({"id": "club:" + str((row as Dictionary).get("club_id", "")),
+			items.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club_id", ""))),
 				"kind": "eu_row", "row": row,
-				"rect": Rect2(24.0, y, width, row_h(touch))})
-			y += row_h(touch)
+				"rect": Rect2(24.0, y, width, step)})
+			y += step
 		y += 8.0
 	if groups.is_empty():
 		items.append({"id": "", "kind": "note",
 			"label": "THE " + _upper(comp) + " GROUP STAGE IS NOT DRAWN YET",
 			"rect": Rect2(24.0, y, width, 18.0)})
 	items.append(LeagueExtra.back_item(touch))
+	stage_board.view = view
+	stage_board.names = names
+	names.clear()
+	stage_board.size = vp
+	stage_board.settle(items)
 	return items
 
 
@@ -95,11 +110,19 @@ func europe_layer() -> Control:
 
 
 func conmebol_layer() -> Control:
-	return body
+	return stage_board if stage_open else body
+
+
+func stage_layer() -> Control:
+	return stage_board
 
 
 func settle(items: Array, vp: Vector2) -> void:
 	names.clear()
+	if stage_open:
+		stage_board.size = Vector2(vp.x, maxf(vp.y, 1.0))
+		stage_board.settle(items)
+		return
 	body.size = Vector2(vp.x, maxf(vp.y, 1.0))
 	body.settle(items, vp)
 	for zone in body.name_zones():

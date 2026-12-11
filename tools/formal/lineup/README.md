@@ -60,12 +60,12 @@ tier 2, never the merge gate.
 ## Run
 
 ```bash
-python tools/constraints/check_alloy.py --jar /path/to/alloy.jar \
+python tools/formal/alloy_check.py --jar /path/to/alloy.jar \
   --model tools/formal/lineup/model.als \
   --broken-from data/lineup_plants.json
 ```
 
 The drift gate is
-`python tools/constraints/check_lineup_constraints.py --check --alloy tools/formal/lineup/model.als`.
+`python tools/constraints/check.py --domain lineup --check --alloy tools/formal/lineup/model.als`.
 It fails when a tier-C registry ID is missing from the model, when the model
 declares an ID the registry does not hold, or when a model assert carries no ID.

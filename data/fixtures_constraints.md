@@ -23,10 +23,10 @@ surface it, never move a fixed tie.
 ## Checker
 
 ```bash
-python tools/constraints/check_fixtures_constraints.py --check --print-summary
-python tools/constraints/check_fixtures_constraints.py --plants --print-summary
-python tools/constraints/check_fixtures_constraints.py --oracle scripts/sim/league/fixtures_constraints.gd
-python tools/constraints/check_fixtures_constraints.py --alloy tools/formal/fixtures/model.als
+python tools/constraints/check.py --check --print-summary
+python tools/constraints/check.py --plants --print-summary
+python tools/constraints/check.py --oracle scripts/sim/league/fixtures_constraints.gd
+python tools/constraints/check.py --alloy tools/formal/fixtures/model.als
 ```
 
 ## For agents
