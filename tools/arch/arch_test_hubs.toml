@@ -311,20 +311,3 @@
   "test_squad_quota.gd",
 ]
 
-"scripts/main.gd" = [
-  "test_ui_state.gd",
-  "test_ui_menu_screen.gd",
-  "test_menu_nav.gd",
-  "test_league_ui.gd",
-  "test_league_surface.gd",
-  "test_league_system.gd",
-  "test_match_mode.gd",
-  "test_match_input.gd",
-  "test_touch_flow.gd",
-  "test_hud_toggle.gd",
-  "test_league_panel_ui.gd",
-  "test_league_cup_ui.gd",
-  "test_interest_long_press.gd",
-  "test_wiki_entry.gd",
-  "test_wiki_render.gd",
-]

@@ -22,8 +22,7 @@ func before_all() -> void:
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	open_ready = true
-	game = Node2D.new()
-	game.set_script(load("res://scripts/main.gd"))
+	game = TestShellHost.new()
 	add_child(game)
 	game.menus.shell.prefs_path = PREFS
 	game.menus.open_menu()
