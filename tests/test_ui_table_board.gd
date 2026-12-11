@@ -69,6 +69,57 @@ func test_every_row_lands_on_its_layout_rect() -> void:
 			assert_eq(row.size, rect.size, "row %d lost its size at %s" % [i, vp])
 
 
+func test_the_split_divider_lands_between_the_sixth_and_seventh_rows() -> void:
+	var rows := _table(12)
+	view.mode = LeagueTableView.FULL
+	view.order.key = ""
+	view.board.size = DESKTOP
+	var items := view.layout(DESKTOP, {"table": rows, "rules": LeagueRules.template("SPL")})
+	var dividers := _of_kind(items, "divider")
+	assert_eq(dividers.size(), 1, "the split table emits no divider")
+	var shown := _shown(view.board._dividers)
+	assert_eq(shown.size(), 1, "the divider has no Control")
+	var rect: Rect2 = (dividers[0] as Dictionary)["rect"]
+	assert_eq((shown[0] as Control).position, rect.position, "the divider left its rect")
+	var table_rows := _of_kind(items, "table_row")
+	assert_true(rect.position.y > (table_rows[5] as Dictionary)["rect"].position.y,
+		"the divider is not after the sixth row")
+	assert_eq((table_rows[6] as Dictionary)["rect"].position.y, rect.position.y + rect.size.y,
+		"the seventh row did not move below the divider")
+
+
+func test_the_split_divider_reads_its_label_and_sort_gate() -> void:
+	var rows: Array = []
+	for i in range(12):
+		rows.append({"club_id": "T%d" % i, "position": i + 1, "played": 0, "won": 0,
+			"drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0, "club_name": "T%d" % i})
+	var view := {"rules": {"split_after": 33}}
+	var split := LeagueTableView._split_divider(view, LeagueTableSort.new(), rows)
+	assert_eq(int(split.get("after", -1)), 6, "the default sort lost its divider")
+	assert_eq(str(split.get("label", "")), "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
+		"the unlocked divider lost its caption")
+	var sorted := LeagueTableSort.new()
+	sorted.key = "points"
+	assert_true(LeagueTableView._split_divider(view, sorted, rows).is_empty(),
+		"a non-position sort kept the divider")
+
+
+func test_the_divider_card_reads_both_states() -> void:
+	var board := TableBoard.new()
+	add_child(board)
+	board.settle([
+		{"kind": "divider", "label": "TOP SIX / BOTTOM SIX", "locked": true,
+			"rect": Rect2(0.0, 0.0, 200.0, 18.0)},
+		{"kind": "divider", "label": "", "locked": false,
+			"rect": Rect2(0.0, 18.0, 200.0, 18.0)},
+	], LeagueTableLayout.COMPACT)
+	var shown := _shown(board._dividers)
+	assert_eq(shown.size(), 2, "a divider lost its Control")
+	assert_eq((shown[0] as Control).size, Vector2(200.0, 18.0), "the divider lost its size")
+	if is_instance_valid(board):
+		board.queue_free()
+
+
 func test_every_header_cell_and_group_caption_lands_on_its_rect() -> void:
 	for vp in VIEWPORTS:
 		var items := _open(vp)
