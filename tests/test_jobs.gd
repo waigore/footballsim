@@ -238,8 +238,8 @@ func test_the_daily_tick_eventually_appoints_a_search() -> void:
 		[club_id])
 	var seated := false
 	for i in range(60):
-		var day := FixtureCalendar.add_days(date, i + 1)
-		JobTick.advance(season.save, FixtureCalendar.add_days(date, i), day)
+		var day := CalendarArithmetic.add_days(date, i + 1)
+		JobTick.advance(season.save, CalendarArithmetic.add_days(date, i), day)
 		if str(JobSeat.row(club_id).get("state", "")) == JobSeat.SEATED:
 			seated = true
 			break
@@ -334,19 +334,19 @@ func test_trophies_follow_the_seated_man_and_land_once() -> void:
 
 func test_a_pressured_board_part_ways_with_the_manager() -> void:
 	var season := _fresh("pressure")
-	var date := FixtureCalendar.add_days(season.save.current_date(), 40)
+	var date := CalendarArithmetic.add_days(season.save.current_date(), 40)
 	var club_id := _club(season, 5)
 	var competition := str(season.save.actives[0])
 	PLDatabase.execute(
 		"UPDATE club_seat SET appointed_on = ? WHERE club_id = ?;",
-		[FixtureCalendar.add_days(date, -90), club_id])
+		[CalendarArithmetic.add_days(date, -90), club_id])
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_table (competition_id, club_id, played, won, drawn, lost, "
 		+ "gf, ga, points) VALUES (?, ?, 20, 0, 0, 20, 4, 60, 0);", [competition, club_id])
 	PLDatabase.execute("UPDATE club_seat SET board_patience = 0.0 WHERE club_id = ?;", [club_id])
 	var fired := false
 	for i in range(40):
-		var day := FixtureCalendar.add_days(date, i)
+		var day := CalendarArithmetic.add_days(date, i)
 		var out := JobExitLaw.after_fixture(season.save, club_id, day)
 		if not out.is_empty():
 			fired = true

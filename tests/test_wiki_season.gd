@@ -223,7 +223,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 	var current := _fresh("season_return", DAY1)
 	var today := WikiAbsence.season_day()
 	assert_ne(today, "", "the open season has no day")
-	var derived := FixtureCalendar.day_label(FixtureCalendar.add_days(today, 10))
+	var derived := FixtureCalendar.day_label(CalendarArithmetic.add_days(today, 10))
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 10}),
 		"BACK " + derived, "an injury without a due date has no return day")
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 0}), "",

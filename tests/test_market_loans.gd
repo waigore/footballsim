@@ -271,7 +271,7 @@ func test_a_loan_end_past_the_season_returns_at_the_season_end() -> void:
 	assert_true(bool(out.get("ok", false)), "the long loan did not seal")
 	var stop := MarketLoanObligations.season_end(season.save)
 	assert_true(stop != "", "the season has no end date")
-	var before := MarketLoans.review(season.save, FixtureCalendar.add_days(stop, -1))
+	var before := MarketLoans.review(season.save, CalendarArithmetic.add_days(stop, -1))
 	assert_eq(int(before.get("returned", 0)), 0, "the loan returned before the season end")
 	var on_stop := MarketLoans.review(season.save, stop)
 	assert_eq(int(on_stop.get("returned", 0)), 1, "the loan stayed past the season end")
@@ -589,7 +589,7 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 	default_terms["start_date"] = DATE
 	var defaulted := MarketLoanRules.validate(season.save, parent, loanee, player, default_terms, DATE)
 	assert_true(bool(defaulted.get("ok", false)), "the default term was refused")
-	assert_eq(str(defaulted.get("end_date", "")), FixtureCalendar.add_days(DATE, 180),
+	assert_eq(str(defaulted.get("end_date", "")), CalendarArithmetic.add_days(DATE, 180),
 		"the default term is not 180 days")
 	assert_true(MarketLoanRules._club("").is_empty(), "an empty club read a row")
 	assert_true(bool(MarketLoanRules.validate(null, parent, loanee, player, _terms(player), DATE)

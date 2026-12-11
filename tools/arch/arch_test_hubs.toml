@@ -347,24 +347,6 @@
   "test_squad_quota.gd",
 ]
 
-"scripts/sim/shared/fixture_calendar.gd" = [
-  "test_fixture_calendar.gd",
-  "test_fixture_scheduler.gd",
-  "test_season_rollover.gd",
-  "test_rollover_constraints.gd",
-  "test_league_busy.gd",
-  "test_league_advance_date.gd",
-  "test_market_contracts.gd",
-  "test_wiki_season.gd",
-  "test_league_ui.gd",
-  "test_market_ai.gd",
-  "test_market_loans.gd",
-  "test_development_tick.gd",
-  "test_jobs.gd",
-  "test_availability_constraints.gd",
-  "test_league_cups.gd",
-]
-
 "scripts/main.gd" = [
   "test_ui_state.gd",
   "test_ui_menu_screen.gd",
