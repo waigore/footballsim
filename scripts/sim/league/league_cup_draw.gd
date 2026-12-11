@@ -49,7 +49,7 @@ static func _seeded(season: LeagueSeason, competition_id: String, round_id: Stri
 	while i < j:
 		var high := str(order[i])
 		var low := str(order[j])
-		var host := LeagueCup.host_order(competition_id, round_id, high, low)
+		var host := CupHosting.host_order(competition_id, round_id, high, low)
 		pairs.append({"home": str(host[0]), "away": str(host[1])})
 		i += 1
 		j -= 1
@@ -109,7 +109,7 @@ static func _pair(competition_id: String, round_id: String, ids: Array) -> Array
 	while i + 1 < ids.size():
 		var a := str(ids[i])
 		var b := str(ids[i + 1])
-		var order := LeagueCup.host_order(competition_id, round_id, a, b)
+		var order := CupHosting.host_order(competition_id, round_id, a, b)
 		pairs.append({"home": str(order[0]), "away": str(order[1])})
 		i += 2
 	return pairs

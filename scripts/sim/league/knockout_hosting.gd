@@ -55,7 +55,7 @@ static func _draw_hosts() -> Array:
 		var tier_away := LeagueCup.tier_of(away)
 		if tier_home == tier_away:
 			continue
-		if str(LeagueCup.host_order(cid, round_id, home, away)[0]) != home:
+		if str(CupHosting.host_order(cid, round_id, home, away)[0]) != home:
 			found.append(_breach(ID_DRAW, "%s %s tie %d swapped the higher tier home"
 				% [cid, round_id, int(row.get("tie_index", 0))]))
 	return found

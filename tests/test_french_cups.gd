@@ -71,8 +71,8 @@ func test_the_rounds_host_two_divisions_down_and_the_final_is_neutral() -> void:
 	for rid in ["R8", "R64", "R32", "R16", "QF", "SF"]:
 		assert_eq(str(LeagueCup.round_rule("CDF", rid).get("host", "")), "lower_two",
 			"%s does not host the club two divisions lower" % rid)
-	assert_true(LeagueCup.is_neutral("CDF", "F"), "the final is not neutral")
-	assert_eq(LeagueCup.venue_of("CDF", "F"), "Stade de France",
+	assert_true(CupHosting.is_neutral("CDF", "F"), "the final is not neutral")
+	assert_eq(CupHosting.venue_of("CDF", "F"), "Stade de France",
 		"the final is not at the Stade de France")
 
 

@@ -363,11 +363,11 @@ func test_drawn_cup_rounds_keep_the_first_club_drawn_home() -> void:
 		var high := str(top[rng.randi_range(0, top.size() - 1)])
 		var under := str(low[rng.randi_range(0, low.size() - 1)])
 		for round_id in ["R1", "R5"]:
-			assert_eq(LeagueCup.host_order("FAC", str(round_id), high, under), [high, under],
+			assert_eq(CupHosting.host_order("FAC", str(round_id), high, under), [high, under],
 				"iteration %d: the FA Cup %s swapped the first club drawn" % [iteration, round_id])
-			assert_eq(LeagueCup.host_order("FAC", str(round_id), under, high), [under, high],
+			assert_eq(CupHosting.host_order("FAC", str(round_id), under, high), [under, high],
 				"iteration %d: the FA Cup %s moved the first club drawn" % [iteration, round_id])
-		assert_eq(LeagueCup.host_order("EFLC", "R1", high, under), [under, high],
+		assert_eq(CupHosting.host_order("EFLC", "R1", high, under), [under, high],
 			"iteration %d: the Carabao first round stopped hosting the lower club" % iteration)
 
 

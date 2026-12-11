@@ -131,27 +131,6 @@ static func abbr_of(club_id: String) -> String:
 	return str(PLRepository.shared().club(club_id).get("abbr", club_id))
 
 
-static func host_order(competition_id: String, round_id: String, a: String, b: String) -> Array:
-	var host := str(round_rule(competition_id, round_id).get("host", "draw"))
-	if host == "lower":
-		var tier_a := tier_of(a)
-		var tier_b := tier_of(b)
-		if tier_a != tier_b:
-			return [b, a] if tier_a < tier_b else [a, b]
-	if host == "lower_two":
-		if tier_of(b) - tier_of(a) >= 2:
-			return [b, a]
-	return [a, b]
-
-
-static func is_neutral(competition_id: String, round_id: String) -> bool:
-	return str(round_rule(competition_id, round_id).get("host", "draw")) == "neutral"
-
-
-static func venue_of(competition_id: String, round_id: String) -> String:
-	return str(round_rule(competition_id, round_id).get("venue", ""))
-
-
 static func stage_of(competition_id: String) -> String:
 	var open := ""
 	for row in rounds(competition_id):

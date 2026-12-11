@@ -275,24 +275,6 @@
   "test_substitutions_constraints.gd",
 ]
 
-"scripts/sim/league/league_cup.gd" = [
-  "test_league_cups.gd",
-  "test_cup_season.gd",
-  "test_knockout_constraints.gd",
-  "test_belgium_cups.gd",
-  "test_french_cups.gd",
-  "test_portugal_cups.gd",
-  "test_league_cup_ui.gd",
-  "test_fixture_scheduler.gd",
-  "test_competition_projection_rollover.gd",
-  "test_season_rollover_cups.gd",
-  "test_market_prize.gd",
-  "test_interest_constraints.gd",
-  "test_french_pyramid.gd",
-  "test_spanish_pyramid.gd",
-  "test_italian_pyramid.gd",
-]
-
 "scripts/sim/league/lineup_selection.gd" = [
   "test_lineup_constraints.gd",
   "test_pre_match.gd",

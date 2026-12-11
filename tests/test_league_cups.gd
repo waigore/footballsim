@@ -117,10 +117,10 @@ func test_the_fa_cup_early_rounds_keep_draw_order_not_the_lower_tier() -> void:
 		if LeagueCup.tier_of(home) == LeagueCup.tier_of(away):
 			continue
 		checked += 1
-		assert_eq(str(LeagueCup.host_order("FAC", "R1", home, away)[0]), home,
+		assert_eq(str(CupHosting.host_order("FAC", "R1", home, away)[0]), home,
 			"an FA Cup first-round tie swapped the lower tier to host")
 	assert_gte(checked, 1, "no FA Cup first-round tie met clubs from different tiers")
-	assert_eq(LeagueCup.host_order("CI", "R1", "ENG-MUN1", "ITA-CTA1"),
+	assert_eq(CupHosting.host_order("CI", "R1", "ENG-MUN1", "ITA-CTA1"),
 		["ITA-CTA1", "ENG-MUN1"],
 		"the Coppa Italia first round stopped hosting the lower tier")
 
@@ -203,11 +203,11 @@ func test_the_fa_cup_early_rounds_keep_the_first_club_drawn_home() -> void:
 	for rid in ["R1", "R2", "R3", "R4", "R5", "QF"]:
 		assert_eq(str(LeagueCup.round_rule("FAC", rid).get("host", "")), "draw",
 			"FA Cup %s does not hand the tie to the first club drawn" % rid)
-		assert_eq(LeagueCup.host_order("FAC", rid, top, low), [top, low],
+		assert_eq(CupHosting.host_order("FAC", rid, top, low), [top, low],
 			"FA Cup %s swapped a drawn tie for the lower club" % rid)
-		assert_eq(LeagueCup.host_order("FAC", rid, low, top), [low, top],
+		assert_eq(CupHosting.host_order("FAC", rid, low, top), [low, top],
 			"FA Cup %s moved the first club drawn away" % rid)
-	assert_eq(LeagueCup.host_order("EFLC", "R3", top, low), [low, top],
+	assert_eq(CupHosting.host_order("EFLC", "R3", top, low), [low, top],
 		"the Carabao third round stopped handing the tie to the lower club")
 
 

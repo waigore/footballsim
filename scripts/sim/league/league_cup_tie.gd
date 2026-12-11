@@ -150,7 +150,7 @@ static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Diction
 static func neutral_modifiers(competition_id: String, round_id: String) -> Dictionary:
 	if competition_id == "" or round_id == "":
 		return {}
-	if not LeagueCup.is_neutral(competition_id, round_id):
+	if not CupHosting.is_neutral(competition_id, round_id):
 		return {}
 	return {"home": neutral_factor("home"), "away": neutral_factor("away")}
 

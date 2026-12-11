@@ -64,7 +64,7 @@ static func _host_breaches() -> Array:
 			for probe in [[pair[0], pair[1]], [pair[1], pair[0]]]:
 				var first := str((probe as Array)[0])
 				var second := str((probe as Array)[1])
-				var order := LeagueCup.host_order(cid, rid, first, second)
+				var order := CupHosting.host_order(cid, rid, first, second)
 				var want := host_home(host, first, second)
 				if str(order[0]) != want:
 					found.append(SeasonGeometryConstraints.breach(
