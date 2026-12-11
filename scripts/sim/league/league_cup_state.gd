@@ -5,7 +5,7 @@ extends RefCounted
 static func start(season: LeagueSeason) -> void:
 	if season == null or season.save == null:
 		return
-	for cid in LeagueCup.active_ids(season.save):
+	for cid in LeagueCupActive.ids(season.save):
 		_resume(season, str(cid))
 
 

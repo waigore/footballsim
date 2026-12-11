@@ -275,7 +275,7 @@ static func cup_winners(season: LeagueSeason, overrides: Dictionary) -> Dictiona
 	var cups := {}
 	var modes: Variant = overrides.get("cups", {})
 	var focus := str(overrides.get("club_id", ""))
-	var active := LeagueCup.active_ids(save)
+	var active := LeagueCupActive.ids(save)
 	for iso in LeagueEuropePicks.CUP_BY_ASSOCIATION.keys():
 		var per_iso: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION[iso]
 		for competition_id in per_iso.keys():
@@ -323,7 +323,7 @@ static func outside_winner(season: LeagueSeason, iso: String, focus: String) -> 
 
 static func cups_provisional(season: LeagueSeason, overrides: Dictionary,
 		cups: Dictionary) -> bool:
-	var active := LeagueCup.active_ids(season.save)
+	var active := LeagueCupActive.ids(season.save)
 	var modes: Variant = overrides.get("cups", {})
 	for iso in LeagueEuropePicks.CUP_BY_ASSOCIATION.keys():
 		var per_iso: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION[iso]
@@ -342,7 +342,7 @@ static func cups_provisional(season: LeagueSeason, overrides: Dictionary,
 static func cup_notes(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
 		provisional: bool) -> Array:
 	var out: Array = []
-	var active := LeagueCup.active_ids(season.save)
+	var active := LeagueCupActive.ids(season.save)
 	var modes: Variant = overrides.get("cups", {})
 	for cup in LeagueEuropePicks.CUP_NAMES.keys():
 		var name := str(LeagueEuropePicks.CUP_NAMES[cup])
