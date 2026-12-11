@@ -25,7 +25,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("Doors Season", "generated", "", SEED)
 	assert_not_null(built, "the league surface pristine was not created")
 	slug = built.save.slug
@@ -57,7 +57,7 @@ func after_each() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.close()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func after_all() -> void:
 	if game != null:
@@ -81,7 +81,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR, TEXT_SAVE_DIR, TEXT_CACHE_DIR]:
@@ -672,14 +672,14 @@ func test_a_short_watch_opens_the_report_instead_of_a_match() -> void:
 		ids.append(str(row["id"]))
 	for i in range(ids.size() - 1, 5, -1):
 		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	LeagueSeasonDoors.press_fixture(screen, str(fx["id"]))
 	await _settle()
 	assert_eq(asked, [], "a short fixture opened a live match")
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a short fixture did not open its report")
 	for id in ids:
 		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	_reset_match_requested()
 	season.set_watch(str(fx["id"]), false)
 
@@ -1001,7 +1001,7 @@ func _mind() -> void:
 	TestScratch.clear(TEXT_SAVE_DIR)
 	TestScratch.clear(TEXT_CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	asked.clear()
 	hidden[0] = 0
 	keyboard_up[0] = false

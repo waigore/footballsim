@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Star Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared player interest season was not created")
 	slug = season.save.slug
@@ -37,7 +37,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
@@ -154,7 +154,7 @@ func test_an_orphan_is_swept() -> void:
 func test_retirement_drops_the_star_and_logs_a_notice() -> void:
 	var player_id := _a_player()
 	season.set_player_interest(player_id, true)
-	var name := PLRepository.shared().player_name(player_id)
+	var name := PLRepositoryDoors.shared().player_name(player_id)
 	SeasonAgeing.release(player_id, "ENG-MUN1", season.save.season_index(),
 		season.save.current_date())
 	assert_false(season.record.player_interest.is_starred(player_id),
@@ -242,7 +242,7 @@ func test_a_player_row_names_its_club_fixture_and_status() -> void:
 func test_a_free_agent_row_carries_the_free_agent_status() -> void:
 	var player_id := _a_player("ENG-MUN1")
 	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player_id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var row := LeaguePlayers.one(player_id, season)
 	assert_eq(str(row["club"]), "FREE AGENT", "a free agent lost its club label")
 	assert_eq(str(row["status"]), "FREE AGENT", "a free agent lost its status")
@@ -251,7 +251,7 @@ func test_a_free_agent_row_carries_the_free_agent_status() -> void:
 
 func test_player_search_returns_rows_and_skips_the_excluded() -> void:
 	var player_id := _a_player("ENG-MUN1")
-	var name := PLRepository.shared().player_name(player_id)
+	var name := PLRepositoryDoors.shared().player_name(player_id)
 	var rows := LeaguePlayers.search(name.left(4), [], season)
 	assert_false(rows.is_empty(), "the player search found nobody")
 	var first_id := str((rows[0] as Dictionary)["id"])

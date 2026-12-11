@@ -13,7 +13,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
@@ -23,7 +23,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _run(extra: Dictionary = {}) -> Dictionary:
@@ -36,7 +36,7 @@ func _run(extra: Dictionary = {}) -> Dictionary:
 func _setup() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_same_seed_produces_the_same_transcript() -> void:
