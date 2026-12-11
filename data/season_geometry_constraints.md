@@ -62,3 +62,4 @@ a `drop:` row in the competition below, so only non-drop rows count (`C-GEOM-02`
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.
 | C-GEOM-11 | Domestic projection for final standings matches `LeaguePyramid`, `LeagueDirectSwap`, `LeaguePromotion` and `LeagueSpainPyramid` automatic movers, filial skips and cohabitation drops with zero mutation. | A |
+| C-GEOM-12 | A split league partitions its locked table into two halves of six: every pre-split fixture has played, the halves are disjoint and exhaustive, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves. | A, B, C |
