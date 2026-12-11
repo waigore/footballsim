@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	_mint(String(SNAP_EUROPE), "Europe Cups", 77, ["PL", "LL", "BL", "BL2", "SA"])
 	_mint(String(SNAP_CUP_RUN), "Cup Run", 99, ["PL"])
 	_mint(String(SNAP_ITALIAN), "Italian Cups", 481, ["SA", "SB"])
@@ -31,7 +31,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _mint(snap: String, name: String, seed: int, comps: Array) -> void:
 	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps, true)
@@ -293,7 +293,7 @@ func _reset() -> void:
 		PLDatabase.execute(
 			"INSERT INTO league_table (club_id, competition_id, points) VALUES (?, ?, ?);",
 			[str(table_ids[i]), UCL, 24 - i])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _ko_ties(round_id: String) -> Array:
