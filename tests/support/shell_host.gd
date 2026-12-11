@@ -56,3 +56,11 @@ func _on_fixture_confirmed(home: String, away: String) -> void:
 
 func new_match(_seed: int, _sides: Dictionary = {}) -> void:
 	pass
+
+
+func _input(event: InputEvent) -> void:
+	if wiki_host != null and wiki_host.is_open():
+		wiki_host.handle_input(event)
+		return
+	if menus != null:
+		menus.handle_input(event, event.position if event is InputEventMouse else Vector2.ZERO)
