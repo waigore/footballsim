@@ -250,3 +250,22 @@ func test_a_simulated_result_can_install_the_split() -> void:
 	LeagueSeasonSim.fixture(season, last)
 	assert_true(ScottishSplit.post_installed(season),
 		"the last simulated fixture did not install the split")
+
+
+func test_archive_clear_drops_the_split_lock() -> void:
+	ScottishSplit.clear(season)
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'SPL' AND matchday > 33;")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'SPL' AND matchday <= 33;"):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+	assert_true(ScottishSplit.maybe_apply(season), "the split did not lock")
+	assert_false(ScottishSplit.locked(season.save, "SPL").is_empty(), "the lock is missing")
+	SeasonArchive.clear_live(season)
+	assert_true(ScottishSplit.locked(season.save, "SPL").is_empty(),
+		"the archive kept the split lock")
