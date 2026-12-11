@@ -121,6 +121,7 @@ func advance() -> Dictionary:
 	save.reload()
 	rules_by = save.rules_by
 	rules = save.rules
+	_split_step()
 	if save.status() == "complete" or record.fixtures.unplayed() == 0:
 		save.set_status("complete")
 		SeasonSettle.apply(self)
@@ -139,6 +140,7 @@ func advance() -> Dictionary:
 		else:
 			played.append(LeagueSeasonSim.fixture(self, fx))
 	PLDatabase.transaction("COMMIT;")
+	_split_step()
 	var held := FixtureScheduler.deferred(save, due)
 	if not held.is_empty():
 		FixtureScheduler.reschedule(save, held, date)
@@ -172,6 +174,11 @@ func roll_clock() -> void:
 		return
 	var crossed := save.current_date()
 	LeagueClock.move(self, crossed, next)
+
+func _split_step() -> void:
+	ScottishSplit.maybe_apply(self)
+	ScottishSplit.settle(self)
+
 
 func _next_date(date: String) -> String:
 	var d := FixtureCalendar.add_days(date, 1)

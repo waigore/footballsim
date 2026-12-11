@@ -270,7 +270,8 @@ func _install_fixtures() -> int:
 		var cid := str(season.save.actives[i])
 		var rules := season.save.rules_for(cid)
 		var mode := str(rules.get("calendar_mode", "generated"))
-		var built := FixtureCalendar.build(mode, rules, seed + index * 7919 + i * 97, cid)
+		var built := LeagueSeasonBoot.build_fixtures(mode, rules,
+			seed + index * 7919 + i * 97, cid)
 		if mode == "real":
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
