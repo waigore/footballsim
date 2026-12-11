@@ -26,8 +26,8 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Clip Season", "generated", "fixture_days", SEED)
-	home_xi = LineupSelection.pick(TeamData.get_team("ENG-MUN1"))
-	away_xi = LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
+	home_xi = LineupPick.pick(TeamData.get_team("ENG-MUN1"))
+	away_xi = LineupPick.pick(TeamData.get_team("ENG-MCI1"))
 
 func after_all() -> void:
 	if season != null:
@@ -559,8 +559,8 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var home_id := str(LineupSelection.pick(TeamData.get_team(home))[9]["id"])
-	var away_id := str(LineupSelection.pick(TeamData.get_team(away))[9]["id"])
+	var home_id := str(LineupPick.pick(TeamData.get_team(home))[9]["id"])
+	var away_id := str(LineupPick.pick(TeamData.get_team(away))[9]["id"])
 	season.record.report.add_events([
 		{"fixture_id": fx, "minute": 10, "kind": "goal", "player_id": home_id, "club_id": home, "detail": "A"},
 		{"fixture_id": fx, "minute": 55, "kind": "goal", "player_id": away_id, "club_id": away, "detail": "B"},
@@ -575,8 +575,8 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 		"seed": 909, "fixture_id": fx, "home": home, "away": away, "minute": 10,
 		"club_id": home, "scorer_id": home_id, "scorer_name": "Live Scorer",
 		"assist_id": "", "assist_name": "", "commentary": "", "score_after": [1, 0],
-		"sides": {"home": LineupSelection.pick(TeamData.get_team(home)),
-			"away": LineupSelection.pick(TeamData.get_team(away))},
+		"sides": {"home": LineupPick.pick(TeamData.get_team(home)),
+			"away": LineupPick.pick(TeamData.get_team(away))},
 	})
 	assert_eq(str(captured.get("commentary", "")), "", "the capture invented a line")
 	LeagueHighlights.store_watch(season.record, SEED, fx, [captured], home, away)
@@ -822,7 +822,7 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var scorer: Dictionary = LineupSelection.pick(TeamData.get_team(home))[9]
+	var scorer: Dictionary = LineupPick.pick(TeamData.get_team(home))[9]
 	season.record.clips.clear(fx)
 	LeagueHighlights.store_auto(season.record, SEED, fx, [{
 		"fixture_id": fx, "minute": 20, "kind": "goal", "club_id": home,
@@ -849,7 +849,7 @@ func test_a_stored_own_goal_clip_is_marked_and_credited_to_the_gaining_side() ->
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var defender: Dictionary = LineupSelection.pick(TeamData.get_team(away))[3]
+	var defender: Dictionary = LineupPick.pick(TeamData.get_team(away))[3]
 	season.record.clips.clear(fx)
 	LeagueHighlights.store_auto(season.record, SEED, fx, [{
 		"fixture_id": fx, "minute": 25, "kind": "goal", "club_id": home,
@@ -936,8 +936,8 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 		"score_after": score, "source": "auto", "commentary": str(row["commentary"]),
 		"penalty": int(row.get("penalty", 0)) == 1,
 	}
-	var sides := {"home": LineupSelection.pick(TeamData.get_team(home)),
-		"away": LineupSelection.pick(TeamData.get_team(away))}
+	var sides := {"home": LineupPick.pick(TeamData.get_team(home)),
+		"away": LineupPick.pick(TeamData.get_team(away))}
 	var eager := GoalHighlight.pack(
 		_clip(fields, sides, GoalHighlight.seed_for(SEED, fixture, index)))
 	var stored: PackedByteArray = PLDatabase.row(

@@ -257,24 +257,6 @@
   "test_substitutions_constraints.gd",
 ]
 
-"scripts/sim/league/lineup_selection.gd" = [
-  "test_lineup_constraints.gd",
-  "test_pre_match.gd",
-  "test_goal_highlights.gd",
-  "test_league_rules.gd",
-  "test_market_move.gd",
-  "test_market_registration.gd",
-  "test_match_floor.gd",
-  "test_match_report_constraints.gd",
-  "test_season_availability.gd",
-  "test_squad_list.gd",
-  "test_squad_quota.gd",
-  "test_stamina_law.gd",
-  "test_team_data.gd",
-  "test_wiki_model.gd",
-  "test_wiki_season.gd",
-]
-
 "scripts/sim/market/market_deals.gd" = [
   "test_market_deals.gd",
   "test_market_finance.gd",
