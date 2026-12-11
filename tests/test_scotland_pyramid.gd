@@ -19,6 +19,14 @@ func before_all() -> void:
 	PLRepository.shared().invalidate()
 	season = LeagueSeason.create("Scottish Pair", "generated", "fixture_days", SEED, SCOTTISH)
 	assert_not_null(season, "the Scottish pair season was not created")
+	_install_schedule()
+
+
+func _install_schedule() -> void:
+	for cid in SCOTTISH:
+		var rows := ScottishSchedule.build("generated", LeagueRules.template(cid), SEED, cid)
+		season.record.fixtures.install(rows, cid, false)
+	season.record.standings.recompute()
 
 
 func after_all() -> void:
