@@ -172,6 +172,8 @@ screens:
   - scripts/ui/league_scroll_cue.gd
   - scripts/ui/league_pinned.gd
   - scripts/ui/league_view.gd
+  - scripts/ui/league_pose.gd
+  - scripts/ui/league_poses.gd
   - scripts/ui/league_view_builders.gd
   - scripts/ui/league_view_club_builders.gd
   - scripts/ui/league_view_page_builders.gd

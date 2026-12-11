@@ -388,8 +388,10 @@ func test_the_season_rail_reaches_the_jobs_hub() -> void:
 		if str(item["id"]) == "nav:jobs":
 			found = true
 	assert_true(found, "the left panel has no JOBS row")
+	var screen := LeagueScreen.new()
 	for mode in [LeagueScreen.MODE_JOBS, LeagueScreen.MODE_JOB]:
-		assert_false(LeagueView.pose(mode).is_empty(), "the %s mode has no sheet" % mode)
+		assert_not_null(screen.poses.of(mode), "the %s mode has no sheet" % mode)
+	screen.free()
 	LeaguePanelDoors.nav(fake, "jobs")
 	assert_eq(fake.mode, LeagueScreen.MODE_JOBS, "the panel did not open the hub")
 	var club_id := _club(season, 6)
