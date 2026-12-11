@@ -43,9 +43,11 @@ func _clean() -> void:
 
 func test_the_seed_ships_the_scottish_pair() -> void:
 	for cid in SCOTTISH:
-		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
-	assert_eq(int(PLCompetitions.clubs("SPL")), 12, "the Premiership is not twelve clubs")
-	assert_eq(int(PLCompetitions.clubs("SCH")), 10, "the Championship is not ten clubs")
+		var row := PLDatabase.row(
+			"SELECT 1 AS n FROM competition WHERE id = ?;", [cid])
+		assert_false(row.is_empty(), "the seed carries no %s" % cid)
+	assert_eq(TeamData.team_ids("SPL").size(), 12, "the Premiership is not twelve clubs")
+	assert_eq(TeamData.team_ids("SCH").size(), 10, "the Championship is not ten clubs")
 	for cid in SCOTTISH:
 		for club_id in TeamData.team_ids(cid):
 			var team := TeamData.get_team(str(club_id))

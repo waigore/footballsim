@@ -82,8 +82,10 @@ func _entrants(competition_id: String, round_id: String) -> Array:
 
 
 func test_the_seed_ships_the_scottish_cups() -> void:
-	assert_true(PLCompetitions.exists("SCUP"), "the seed carries no Scottish Cup")
-	assert_true(PLCompetitions.exists("SLC"), "the seed carries no Scottish League Cup")
+	for competition_id in ["SCUP", "SLC"]:
+		var row := PLDatabase.row(
+			"SELECT 1 AS n FROM competition WHERE id = ?;", [competition_id])
+		assert_false(row.is_empty(), "the seed carries no %s" % competition_id)
 	assert_eq(PLRepository.shared().competition_kind("SCUP"), "cup",
 		"the Scottish Cup is not a cup")
 	assert_eq(PLRepository.shared().competition_kind("SLC"), "cup",
