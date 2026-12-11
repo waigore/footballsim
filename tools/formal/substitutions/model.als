@@ -55,6 +55,7 @@ sig Injury {
   cover: one Cover,
   same_group_empty: one Bool,
   unused_outfield: one Bool,
+  replace_available: one Bool,
   played_short: one Bool
 }
 
@@ -105,7 +106,8 @@ fact sub04injury {
     ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
     (i.keeper = True implies
       (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
-    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
+    ((i.same_group_empty = True and i.unused_outfield = True and i.replace_available = True)
+      implies i.played_short = False)
 }
 
 fact sub08pick {
@@ -149,7 +151,8 @@ assert C_SUB_04 {
     ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
     (i.keeper = True implies
       (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
-    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
+    ((i.same_group_empty = True and i.unused_outfield = True and i.replace_available = True)
+      implies i.played_short = False)
 }
 
 // C-SUB-05

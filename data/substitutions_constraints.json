@@ -24,7 +24,7 @@
     },
     {
       "id": "C-SUB-04",
-      "text": "An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused; an injured keeper uses the window-exempt keeper cover path.",
+      "text": "An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused and a change and a window or free break remain; an injured keeper uses the window-exempt keeper cover path.",
       "tiers": ["A"],
       "scope": "full_time",
       "owner": "substitutions"

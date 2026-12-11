@@ -14,7 +14,7 @@ began.
 | C-SUB-01 | The named bench never exceeds the competition's named cap. | A |
 | C-SUB-02 | Changes never exceed the change limit and subs_left is never negative. | A |
 | C-SUB-03 | Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free. | A, C |
-| C-SUB-04 | An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused; an injured keeper uses the window-exempt keeper cover path. | A |
+| C-SUB-04 | An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused and a change and a window or free break remain; an injured keeper uses the window-exempt keeper cover path. | A |
 | C-SUB-05 | The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra. | A, C |
 | C-SUB-06 | At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal. | A, C |
 | C-SUB-07 | A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window. | A, C |

@@ -187,6 +187,7 @@ func tick() -> void:
 		_move_players(DT)
 		_ball_physics(DT)
 		_update_trails(DT)
+		_tick_injuries(DT)
 		return
 
 
@@ -206,8 +207,7 @@ func tick() -> void:
 	_update_trails(DT)
 	if not directed:
 		_tick_substitutions()
-		if not out_of_play:
-			_tick_injuries(DT)
+		_tick_injuries(DT)
 
 func _tick_clock_end() -> void:
 	if half != 1 and half != 2:

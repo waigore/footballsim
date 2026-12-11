@@ -91,6 +91,10 @@
   "deal_shots": [
    "market_deals_%s"
   ],
+  "dugout_shots": [
+   "dugout_desktop",
+   "dugout_phone"
+  ],
   "english_pyramid_shots": [
    "issue260_podium",
    "issue260_table_championship",
@@ -146,6 +150,11 @@
    "issue158_phone_shown",
    "issue158_settings_off",
    "issue158_settings_on"
+  ],
+  "injury_change_shots": [
+   "injury_change_desktop",
+   "injury_no_window_desktop",
+   "injury_change_phone"
   ],
   "interest_board_shots": [
    "ui514_interest_desk",
