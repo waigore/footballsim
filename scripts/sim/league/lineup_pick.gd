@@ -3,13 +3,13 @@ extends RefCounted
 
 
 static func pick(team: Dictionary, competition_id: String = "", stage: String = "") -> Array:
-	LineupCondition.reset()
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	return pick_in(team, formation, competition_id, stage)
 
 
 static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
 		stage: String = "") -> Array:
+	LineupCondition.reset()
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))

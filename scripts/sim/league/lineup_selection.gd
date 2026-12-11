@@ -10,7 +10,6 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 	return LineupPick.pick_in(team, formation, competition_id, stage)
 
 static func choose(team: Dictionary, competition_id: String = "", stage: String = "") -> Dictionary:
-	LineupCondition.reset()
 	var profile := JobPersona.profile(str(team.get("id", "")))
 	var chosen_now := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	var preferred := str(profile.get("preferred_formation", ""))
