@@ -14,7 +14,7 @@ func after_all() -> void:
 	PLRepository.shared().invalidate()
 
 func _rules() -> Dictionary:
-	var r := LeagueRules.defaults()
+	var r := LeagueRulesTemplates.defaults()
 	r["season_start"] = "2026-08-15"
 	r["season_end"] = "2027-05-23"
 	return r
