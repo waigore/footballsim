@@ -16,6 +16,7 @@ func open_wizard() -> void:
 	screen.visible = true
 	screen.refresh()
 
+
 func open_load() -> void:
 	screen.mode = LeagueScreen.MODE_LOAD
 	screen.delete.clear()
@@ -90,11 +91,6 @@ static func has_cups(screen: LeagueScreen) -> bool:
 	return not LeagueCup.active_ids(screen.season.save).is_empty()
 
 
-func sheet(pose: Dictionary) -> RefCounted:
-	var found: RefCounted = screen.sheets.get_sheet(str(pose.get("sheet", "")))
-	return found if found != null else screen.sheets.hub
-
-
 func refresh() -> void:
 	var surface := "league:%s" % str(screen.mode)
 	QueryMeter.begin(surface)
@@ -103,17 +99,17 @@ func refresh() -> void:
 
 	if screen.mode != LeagueScreen.MODE_LOAD:
 		screen.delete.clear()
-	var pose := LeagueView.pose(screen.mode)
-	if screen.body == null or pose.is_empty():
+	var pose: LeaguePose = screen.poses.of(screen.mode)
+	if screen.body == null or pose == null:
 		QueryMeter.end(surface)
 		return
-	var owned: RefCounted = sheet(pose)
+	var owned: RefCounted = pose.sheet
 	screen.rows_hints = owned.hints
 	screen.rows_names = owned.get("names") if owned.get("names") is InterestNames else null
 	screen.interest.vp = vp
 	if screen.mode != screen._last_mode:
 		screen.interest.close()
-	var items: Array = Callable(owned, str(pose["layout"])).call(vp, view)
+	var items: Array = pose.layout_items(vp, view)
 	screen.sheets.start.create_list = items
 
 
@@ -123,10 +119,10 @@ func refresh() -> void:
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
 	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
-	screen.body.cue = LeagueView.scroll_cue(screen.mode)
+	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()
-	var layer := _layer(owned, pose)
+	var layer: Control = pose.layer_control()
 	if layer is PlanRowStrip:
 		(layer as PlanRowStrip).settle(content)
 	elif layer is CupList:
@@ -143,7 +139,7 @@ func refresh() -> void:
 		str(view.get("floor_open", "")) if screen.mode == LeagueScreen.MODE_WIZARD else "")
 	screen.body.scroll_locked = screen.pinned.list_open()
 	screen.body.frozen = screen.delete_confirm_open() or LeagueBusy.busy(screen)
-	screen.panel.active = LeagueView.panel_reading(screen.mode)
+	screen.panel.active = pose.reading()
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)
 	screen.panel.conmebol_on = LeagueConmebol.runs(save)
@@ -187,14 +183,6 @@ static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
 	screen.body.add_doors(EntityLabel.club_doors(zones))
 
 
-static func _layer(owned: RefCounted, pose: Dictionary) -> Control:
-	var layer_fn := str(pose.get("layer_fn", ""))
-	if layer_fn != "":
-		return Callable(owned, layer_fn).call() as Control
-	var strip: Variant = owned.get("strip")
-	return strip as Control if strip is Control else null
-
-
 func paint(vp: Vector2, view: Dictionary) -> void:
 	var chrome: LeagueChromeView = screen.chrome_view
 	if chrome == null or vp.x <= 1.0 or vp.y <= 1.0:
@@ -202,15 +190,14 @@ func paint(vp: Vector2, view: Dictionary) -> void:
 	chrome.size = vp
 	chrome.begin()
 	chrome.rect(Rect2(Vector2.ZERO, vp), Color(0.008, 0.014, 0.018, 0.94))
-	var pose := LeagueView.pose(screen.mode)
-	if pose.is_empty():
+	var pose: LeaguePose = screen.poses.of(screen.mode)
+	if pose == null:
 		chrome.end()
 		return
-	var owned: RefCounted = sheet(pose)
 	var fonts: Dictionary = UiChrome.fonts()
 	screen.hints.clear()
 	_reserve_search(screen)
-	Callable(owned, str(pose["chrome"])).call(chrome, vp, fonts, view, screen.hints)
+	pose.paint_chrome(chrome, vp, fonts, view, screen.hints)
 	LeagueExtra.release()
 	chrome.end()
 	screen.search.settle()
