@@ -6,13 +6,13 @@ var CACHE_DIR := TestScratch.dir("cache_test_repository_doors")
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _pl_clubs() -> Array:
@@ -46,7 +46,7 @@ func test_manager_name_cache_hits_without_a_query() -> void:
 func test_invalidate_clears_the_manager_cache() -> void:
 	var manager_id := _seed_manager()
 	PLRepository.shared().manager_name(manager_id)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	PLDatabase.query_count = 0
 	PLRepository.shared().manager_name(manager_id)
 	assert_gt(PLDatabase.query_count, 0, "invalidate left the manager cache warm")
@@ -67,7 +67,7 @@ func test_club_country_cache_hits_and_clears() -> void:
 	PLDatabase.query_count = 0
 	PLRepository.shared().club_country(club_id)
 	assert_eq(PLDatabase.query_count, 0, "a warm club country re-queried")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	PLDatabase.query_count = 0
 	PLRepository.shared().club_country(club_id)
 	assert_gt(PLDatabase.query_count, 0, "invalidate left the country cache warm")

@@ -6,14 +6,14 @@ var CACHE_DIR := TestScratch.dir("cache_test_stats")
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	PLSimStats.clear()
 
 func after_all() -> void:
 	PLSimStats.clear()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_rating_uses_the_player_card_weights() -> void:
 	var plain := PLSimStats.rating({})
@@ -26,16 +26,16 @@ func test_a_finished_match_updates_players_and_clubs() -> void:
 	PLSimStats.clear()
 	var ok := PLSimStats.record(_summary([TestSquad.id_of("ENG-MUN1", "B. Fernandes"), TestSquad.id_of("ENG-MUN1", "B. Mbeumo")], [2, 1]))
 	assert_true(ok, "the match was not recorded")
-	var fernandes := PLRepository.shared().sim_player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	var fernandes := PLRepositoryCatalogue.shared().sim_player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	assert_eq(int(fernandes["apps"]), 1, "the appearance did not land")
 	assert_eq(int(fernandes["goals"]), 2, "the goals did not land")
 	assert_eq(int(fernandes["passes_ok"]), 18, "the passing line did not land")
-	var home := PLRepository.shared().sim_club("ENG-MUN1")
+	var home := PLRepositoryCatalogue.shared().sim_club("ENG-MUN1")
 	assert_eq(int(home["played"]), 1, "the club record did not land")
 	assert_eq(int(home["won"]), 1, "a 2-1 win was not a win")
 	assert_eq(int(home["points"]), 3, "a win is worth three points")
 	assert_eq(int(home["gf"]), 2, "goals for did not land")
-	var away := PLRepository.shared().sim_club("ENG-MCI1")
+	var away := PLRepositoryCatalogue.shared().sim_club("ENG-MCI1")
 	assert_eq(int(away["lost"]), 1, "the away side did not take the loss")
 	assert_eq(int(away["points"]), 0, "the away side took a point it did not earn")
 
@@ -43,10 +43,10 @@ func test_a_second_match_accumulates() -> void:
 	PLSimStats.clear()
 	PLSimStats.record(_summary([TestSquad.id_of("ENG-MUN1", "B. Fernandes")], [1, 0]))
 	PLSimStats.record(_summary([TestSquad.id_of("ENG-MUN1", "B. Fernandes")], [1, 3]))
-	var p := PLRepository.shared().sim_player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	var p := PLRepositoryCatalogue.shared().sim_player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	assert_eq(int(p["apps"]), 2, "appearances do not accumulate")
 	assert_eq(int(p["goals"]), 2, "goals do not accumulate")
-	var club := PLRepository.shared().sim_club("ENG-MUN1")
+	var club := PLRepositoryCatalogue.shared().sim_club("ENG-MUN1")
 	assert_eq(int(club["played"]), 2, "the club record does not accumulate")
 	assert_eq(int(club["won"]), 1, "a win was lost in accumulation")
 	assert_eq(int(club["lost"]), 1, "a loss was lost in accumulation")
@@ -67,14 +67,14 @@ func test_the_dashboards_see_the_ledger() -> void:
 func test_a_seed_version_bump_drops_the_ledger() -> void:
 	PLSimStats.clear()
 	PLSimStats.record(_summary([TestSquad.id_of("ENG-MUN1", "B. Fernandes")], [1, 0]))
-	assert_eq(int(PLRepository.shared().sim_club("ENG-MUN1")["played"]), 1, "no ledger to flush")
+	assert_eq(int(PLRepositoryCatalogue.shared().sim_club("ENG-MUN1")["played"]), 1, "no ledger to flush")
 
 	var stale := CACHE_DIR.path_join("pl_seed_v%d.sqlite" % PLDatabase.seed_version())
 	assert_true(FileAccess.file_exists(stale), "the current cache copy is missing")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(stale))
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	assert_true(PLRepository.shared().sim_club("ENG-MUN1").is_empty(), "an old ledger survived a cache flush")
+	PLDatabase.invalidate_caches()
+	assert_true(PLRepositoryCatalogue.shared().sim_club("ENG-MUN1").is_empty(), "an old ledger survived a cache flush")
 
 func _summary(player_ids: Array, score: Array) -> Dictionary:
 	var lines: Array = []
@@ -227,7 +227,7 @@ func test_a_cup_reads_a_hub_with_a_bracket_not_a_table() -> void:
 
 
 func _index_size() -> int:
-	return PLCompetitions.all().size() + PLRepository.shared().cups().size()
+	return PLCompetitions.all().size() + PLRepositoryCatalogue.shared().cups().size()
 
 
 func _chips(page: Dictionary) -> Array:
