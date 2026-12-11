@@ -18,7 +18,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("Advance Date", "generated", "", SEED)
 	assert_not_null(built, "the advance-date pristine was not created")
 	pristine = "pristine.sqlite"
@@ -37,7 +37,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:

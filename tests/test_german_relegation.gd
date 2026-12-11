@@ -74,8 +74,8 @@ func test_the_tie_is_the_sixteenth_against_the_third() -> void:
 	assert_eq(current.record.fixtures.unplayed(), 0, "the season is not played out")
 	var tie := LeagueRelegation.build(current)
 	assert_false(tie.is_empty(), "a finished German pair has no Relegation")
-	assert_eq(str(PLRepository.shared().club(str(tie["top_club_id"]))["competition_id"]), "BL", "the tie is not the top-flight club")
-	assert_eq(str(PLRepository.shared().club(str(tie["second_club_id"]))["competition_id"]), "BL2",
+	assert_eq(str(PLRepositoryDoors.shared().club(str(tie["top_club_id"]))["competition_id"]), "BL", "the tie is not the top-flight club")
+	assert_eq(str(PLRepositoryDoors.shared().club(str(tie["second_club_id"]))["competition_id"]), "BL2",
 		"the tie is not the second-tier club")
 	assert_eq(int(tie["top_position"]), 16, "the Relegation is not the sixteenth place")
 	assert_eq(int(tie["second_position"]), 3, "the Relegation is not the third place")
@@ -117,10 +117,10 @@ func test_the_movers_are_two_up_and_three_down() -> void:
 	assert_gte(up.size(), 2, "fewer than two clubs go up")
 	assert_gte(down.size(), 2, "fewer than two clubs go down")
 	for club_id in up:
-		assert_eq(str(PLRepository.shared().club(str(club_id))["country"]), "GER",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(club_id))["country"]), "GER",
 			"%s is not a German club" % club_id)
 	for club_id in down:
-		assert_eq(str(PLRepository.shared().club(str(club_id))["country"]), "GER",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(club_id))["country"]), "GER",
 			"%s is not a German club" % club_id)
 	var table: Array = current.record.standings.table("BL2")
 	assert_true(up.has(str((table[0] as Dictionary)["club_id"])), "the 2.BL winner does not go up")
@@ -301,12 +301,12 @@ func test_continue_plays_a_german_matchday() -> void:
 func test_the_repository_reads_the_bound_german_season() -> void:
 	var season := _pair()
 	assert_not_null(season, "the German pair season was not created")
-	assert_true(PLRepository.shared().season_active(), "the season is not bound")
-	assert_eq(PLRepository.shared().table("BL").size(), 18, "the live Bundesliga table is short")
-	assert_eq(PLRepository.shared().table("LL").size(), 0, "a German save exposes La Liga")
-	assert_true(PLRepository.shared().fixtures("", 5, "BL") is Array, "bound fixtures failed")
-	assert_true(PLRepository.shared().upcoming("", 5, "BL") is Array, "bound upcoming failed")
+	assert_true(PLRepositoryDoors.shared().season_active(), "the season is not bound")
+	assert_eq(PLRepositoryDoors.shared().table("BL").size(), 18, "the live Bundesliga table is short")
+	assert_eq(PLRepositoryDoors.shared().table("LL").size(), 0, "a German save exposes La Liga")
+	assert_true(PLRepositoryDoors.shared().fixtures("", 5, "BL") is Array, "bound fixtures failed")
+	assert_true(PLRepositoryDoors.shared().upcoming("", 5, "BL") is Array, "bound upcoming failed")
 	var club_id := str(TeamData.team_ids("BL")[0])
-	assert_true(PLRepository.shared().sim_club(club_id) is Dictionary, "bound club record failed")
-	assert_true(PLRepository.shared().sim_leaders(3, "BL", "goals") is Array,
+	assert_true(PLRepositoryDoors.shared().sim_club(club_id) is Dictionary, "bound club record failed")
+	assert_true(PLRepositoryDoors.shared().sim_leaders(3, "BL", "goals") is Array,
 		"bound sim leaders failed")

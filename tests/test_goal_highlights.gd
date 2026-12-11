@@ -24,7 +24,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Clip Season", "generated", "fixture_days", SEED)
 	home_xi = LineupPick.pick(TeamData.get_team("ENG-MUN1"))
 	away_xi = LineupPick.pick(TeamData.get_team("ENG-MCI1"))
@@ -36,7 +36,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)

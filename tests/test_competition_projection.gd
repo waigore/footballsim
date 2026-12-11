@@ -15,7 +15,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	UefaAccessConstraints.assert_on_breach = false
 	season = LeagueSeason.create("_projection_1491", "generated", "fixture_days", SEED,
 		COMPS, true, [], true)
@@ -31,7 +31,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _rows(competition_id: String) -> Array:

@@ -16,7 +16,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var cups := LeagueSeason.create("_cup_ui_pristine", "generated", "fixture_days", SEED, ["PL"], true)
 	assert_not_null(cups, "the cups UI pristine was not created")
 	TestSeasonMint.snapshot(cups, SAVE_DIR, PRISTINE_CUPS)
@@ -49,7 +49,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func screen():
 	return game.menus.league.screen
@@ -254,7 +254,7 @@ func test_a_played_cup_tie_opens_its_report() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Community Shield has no fixture")
 	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	open_cups()
 	press_id("cup:CS")
 	var view: Dictionary = screen().current_view()
@@ -364,7 +364,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var played := WikiModel.page(WikiModel.CUP, "FAC")
 	assert_true(_has_section(played, "LATEST RESULTS"), "the played cup lost its results")
 	assert_false(_has_note(played, "NO CUP TIE HAS BEEN PLAYED YET"),
@@ -372,7 +372,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	var shield := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, shield)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var honour := WikiModel.page(WikiModel.CUP, "CS")
 	assert_true(str(honour["subtitle"]).contains("WINNER"), "a settled cup has no winner line")
 	assert_true(_fact(WikiCup.facts("CS", "F", LeagueCupState.honours("CS")), "RUNNER-UP") != "",
