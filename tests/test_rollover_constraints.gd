@@ -314,8 +314,8 @@ func test_real_calendar_fixtures_shift_with_the_season_index() -> void:
 	season.rules_by = season.save.rules_by
 	var built := FixtureCalendar.build("real", rules, 7, cid)
 	assert_gt(built.size(), 0, "the real calendar built nothing for %s" % cid)
-	assert_true(str(FixtureCalendar.add_years(str(built[0]["kickoff"]), 2))
-			.begins_with("2028") or str(FixtureCalendar.add_years(str(built[0]["kickoff"]), 2))
+	assert_true(str(CalendarArithmetic.add_years(str(built[0]["kickoff"]), 2))
+			.begins_with("2028") or str(CalendarArithmetic.add_years(str(built[0]["kickoff"]), 2))
 			.begins_with("2027"),
 		"add_years did not move a real kickoff")
 	var run := SeasonRolloverRun.new(season, {

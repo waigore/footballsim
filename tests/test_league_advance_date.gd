@@ -69,7 +69,7 @@ func _item(items: Array, id: String) -> Dictionary:
 
 func test_a_run_lands_on_the_target_and_leaves_that_day_unplayed() -> void:
 	var season := _fresh("land_on_target")
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 7)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 7)
 	var job := LeagueSeasonAdvance.to_date(season, target)
 	var result: Dictionary = job.run_to_end()
 	assert_eq(str(season.save.current_date()), target, "the run did not land on the target")
@@ -85,7 +85,7 @@ func test_a_run_lands_on_the_target_and_leaves_that_day_unplayed() -> void:
 
 func test_a_run_force_autos_a_watched_club_and_keeps_the_flag() -> void:
 	var season := _fresh("force_auto")
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 8)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 8)
 	var held := ""
 	for fx in season.record.fixtures.all():
 		if str(fx["kickoff"]) > str(season.save.current_date()) \
@@ -119,7 +119,7 @@ func test_can_advance_only_for_a_future_day_with_games_left() -> void:
 	screen.state.day = current
 	assert_false(LeagueCalendarView.can_advance(season.state(), str(screen.state.day), season),
 		"today offered Advance to date")
-	screen.state.day = FixtureCalendar.add_days(current, 3)
+	screen.state.day = CalendarArithmetic.add_days(current, 3)
 	assert_true(LeagueCalendarView.can_advance(season.state(), str(screen.state.day), season),
 		"a future day hid Advance to date")
 	var complete := {"status": "complete", "date": current, "played": 380, "total": 380}
@@ -159,7 +159,7 @@ func test_pressing_the_door_runs_chunked_and_shows_the_results() -> void:
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_CALENDAR
 	var settled := int(season.record.fixtures.played())
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 6)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 6)
 	screen.state.month = target.substr(0, 7)
 	LeagueCalendar.open(screen)
 	screen.state.day = target
@@ -212,7 +212,7 @@ func test_a_run_that_ends_the_season_opens_the_podium() -> void:
 func test_stopping_before_any_day_begins_lands_on_the_clock_date() -> void:
 	var season := _fresh("stop_early")
 	var current := str(season.save.current_date())
-	var target := FixtureCalendar.add_days(current, 9)
+	var target := CalendarArithmetic.add_days(current, 9)
 	var job := LeagueSeasonAdvance.to_date(season, target)
 	job.request_stop()
 	var result: Dictionary = job.run_to_end()
@@ -226,7 +226,7 @@ func test_stopping_before_any_day_begins_lands_on_the_clock_date() -> void:
 func test_stopping_during_a_day_settles_it_and_lands_on_the_next_date() -> void:
 	var season := _fresh("stop_midday")
 	var current := str(season.save.current_date())
-	var target := FixtureCalendar.add_days(current, 10)
+	var target := CalendarArithmetic.add_days(current, 10)
 	var job := LeagueSeasonAdvance.to_date(season, target)
 	var before := SeasonAdvanceConstraints.snapshot(season)
 	var guard := 0
@@ -239,7 +239,7 @@ func test_stopping_during_a_day_settles_it_and_lands_on_the_next_date() -> void:
 	assert_true(bool(result.get("stopped", false)), "a mid-run stop did not report stopped")
 	assert_true(landed > current, "a mid-run stop did not move past the start day")
 	assert_true(landed <= target, "a mid-run stop landed past the target")
-	assert_eq(int(season.record.fixtures.pending_upto(FixtureCalendar.add_days(landed, -1)).size()),
+	assert_eq(int(season.record.fixtures.pending_upto(CalendarArithmetic.add_days(landed, -1)).size()),
 		0, "a stopped run left an unplayed fixture before the clock")
 	var report := SeasonAdvanceConstraints.scan("to_date",
 		{"season": season, "target": target, "start": current, "stopped": true, "before": before})
@@ -255,7 +255,7 @@ func test_the_stop_door_reads_the_days_remaining_and_flips_to_stopping() -> void
 	screen.mode = LeagueScreen.MODE_CALENDAR
 	screen.touch = false
 	var current := str(season.save.current_date())
-	var target := FixtureCalendar.add_days(current, 5)
+	var target := CalendarArithmetic.add_days(current, 5)
 	screen.state.month = target.substr(0, 7)
 	LeagueCalendar.open(screen)
 	screen.state.day = target
@@ -316,7 +316,7 @@ func test_escape_stops_on_desktop_and_is_ignored_on_touch() -> void:
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_CALENDAR
 	var current := str(season.save.current_date())
-	var target := FixtureCalendar.add_days(current, 6)
+	var target := CalendarArithmetic.add_days(current, 6)
 	screen.state.month = target.substr(0, 7)
 	LeagueCalendar.open(screen)
 	screen.state.day = target
@@ -342,7 +342,7 @@ func test_an_android_back_press_stays_quiet_during_an_advance() -> void:
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_CALENDAR
 	var current := str(season.save.current_date())
-	var target := FixtureCalendar.add_days(current, 4)
+	var target := CalendarArithmetic.add_days(current, 4)
 	screen.state.month = target.substr(0, 7)
 	LeagueCalendar.open(screen)
 	screen.state.day = target
@@ -365,7 +365,7 @@ func _drain_except_today(season: LeagueSeason) -> String:
 		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 		+ "WHERE kickoff <> ?;", [current])
 	season.record.standings.recompute()
-	return FixtureCalendar.add_days(current, 3)
+	return CalendarArithmetic.add_days(current, 3)
 
 
 func _fake(season: LeagueSeason) -> FakeCalendarScreen:
@@ -447,7 +447,7 @@ func test_the_step_law_accepts_one_day_and_rejects_a_skip() -> void:
 func test_a_target_run_lands_and_keeps_its_bounds() -> void:
 	var season := _fresh("clean_target")
 	var before := SeasonAdvanceConstraints.snapshot(season)
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 7)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 7)
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	var report := SeasonAdvanceConstraints.scan("to_date",
 		{"season": season, "target": target, "before": before})
@@ -459,7 +459,7 @@ func test_a_target_run_lands_and_keeps_its_bounds() -> void:
 func test_a_played_target_day_trips_the_exclusive_law() -> void:
 	var season := _fresh("played_target")
 	var before := SeasonAdvanceConstraints.snapshot(season)
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 5)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 5)
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
@@ -473,7 +473,7 @@ func test_a_played_target_day_trips_the_exclusive_law() -> void:
 func test_an_unplayed_past_day_trips_the_drained_law() -> void:
 	var season := _fresh("drained")
 	var before := SeasonAdvanceConstraints.snapshot(season)
-	var target := FixtureCalendar.add_days(str(season.save.current_date()), 5)
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 5)
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'pending' WHERE id = (SELECT id FROM league_fixture "
@@ -490,7 +490,7 @@ func test_a_run_that_drains_the_season_still_passes_the_gate() -> void:
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 		+ "WHERE kickoff <> ?;", [current])
-	var target := FixtureCalendar.add_days(current, 3)
+	var target := CalendarArithmetic.add_days(current, 3)
 	var before := SeasonAdvanceConstraints.snapshot(season)
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	var report := SeasonAdvanceConstraints.scan("to_date",
@@ -513,7 +513,7 @@ func test_seeded_targets_keep_the_bounds() -> void:
 	for index in range(FUZZ_TARGETS):
 		var season := _fresh("fuzz_%d" % index)
 		var span := rng.randi_range(1, 10)
-		var target := FixtureCalendar.add_days(str(season.save.current_date()), span)
+		var target := CalendarArithmetic.add_days(str(season.save.current_date()), span)
 		var watch := rng.randi_range(0, 1) == 1
 		if watch:
 			for fx in season.record.fixtures.all():
@@ -541,7 +541,7 @@ func test_seeded_stops_land_on_a_settled_day_within_bounds() -> void:
 		var season := _fresh("fuzz_stop_%d" % index)
 		var start := str(season.save.current_date())
 		var span := rng.randi_range(2, 12)
-		var target := FixtureCalendar.add_days(start, span)
+		var target := CalendarArithmetic.add_days(start, span)
 		var cross := rng.randi_range(1, 4)
 		var before := SeasonAdvanceConstraints.snapshot(season)
 		var job := LeagueSeasonAdvance.to_date(season, target)

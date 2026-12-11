@@ -122,7 +122,7 @@ func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
 	assert_true(str(after["kickoff"]) > original,
 		"the league fixture did not yield to the cup tie")
 	assert_eq(int(after["matchday"]), matchday, "the postponed league game lost its matchday")
-	assert_true(FixtureCalendar.weekday_of(FixtureCalendar.days_from(str(after["kickoff"])))
+	assert_true(CalendarArithmetic.weekday_of(CalendarArithmetic.days_from(str(after["kickoff"])))
 		in FixtureScheduler.MIDWEEK, "the postponed game did not land on a midweek")
 	assert_eq(_clashes().size(), 0, "the cup draw double-booked a club")
 	assert_true(bool(FixturesConstraints.scan("fixtures").get("ok", false)),

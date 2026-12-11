@@ -107,7 +107,7 @@ func test_a_cross_association_move_pends_for_clearance() -> void:
 	var clears := str(agreed.get("clears_on", ""))
 	assert_true(clears > DATE, "the clearance carries no future date")
 	assert_eq(_club_of(player), from, "the player moved before clearance")
-	var days := FixtureCalendar.days_from(clears) - FixtureCalendar.days_from(DATE)
+	var days := CalendarArithmetic.days_from(clears) - CalendarArithmetic.days_from(DATE)
 	assert_between(days, 1, 5, "the clearance wait is off its band")
 	var registration := MarketDealRecords.registration(player, _competition(to))
 	assert_eq(str(registration.get("state", "")), "pending", "the pending registration is not pending")
