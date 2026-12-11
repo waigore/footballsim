@@ -6,7 +6,7 @@ var game = null
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_entry")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -21,7 +21,7 @@ func after_all() -> void:
 		game.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _tap(design_point: Vector2) -> void:
 	var ev := InputEventMouseButton.new()
@@ -101,13 +101,13 @@ func test_a_finished_match_is_written_to_the_seed_once() -> void:
 	game.engine.phase = "full_time"
 	game._process(0.016)
 	assert_true(game.result_recorded, "full time did not record the result")
-	var club := PLRepository.shared().sim_club("ENG-MUN1")
+	var club := PLRepositorySeason.shared().sim_club("ENG-MUN1")
 	assert_eq(int(club.get("played", 0)), 1, "the club record did not land")
 	var lines := 0
 	for p in game.engine.players:
-		if int(PLRepository.shared().sim_player(str(p.key)).get("apps", 0)) == 1:
+		if int(PLRepositorySeason.shared().sim_player(str(p.key)).get("apps", 0)) == 1:
 			lines += 1
 	assert_eq(lines, game.engine.players.size(), "not every player made the ledger")
 	game._process(0.016)
-	assert_eq(int(PLRepository.shared().sim_club("ENG-MUN1").get("played", 0)), 1, "full time recorded the match twice")
+	assert_eq(int(PLRepositorySeason.shared().sim_club("ENG-MUN1").get("played", 0)), 1, "full time recorded the match twice")
 	PLSimStats.clear()

@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Portuguese Cups", "generated", "fixture_days", SEED, PORTUGUESE,
 		true, ["Portugal"])
 	_seed_archive()
@@ -32,7 +32,7 @@ func _seed_archive() -> void:
 				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
 				+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
 				[played, cid, str(club_id),
-				 str(PLRepository.shared().club(str(club_id)).get("name", "")), pos,
+				 str(PLRepositoryDoors.shared().club(str(club_id)).get("name", "")), pos,
 				 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 
@@ -45,7 +45,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -136,7 +136,7 @@ func test_the_season_one_pool_matches_the_field() -> void:
 		assert_false(seen.has(str(club_id)), "%s enters the Taca de Portugal twice" % club_id)
 		seen[str(club_id)] = true
 	for club_id in r2:
-		assert_eq(str(PLRepository.shared().club(str(club_id)).get("reserve_of", "")), "",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(club_id)).get("reserve_of", "")), "",
 			"a reserve side entered the Taca de Portugal round two")
 	var tdl := LeagueCup.entrants("TDL", "QF")
 	assert_eq(tdl.size(), 8, "the Taca da Liga field is not eight clubs")

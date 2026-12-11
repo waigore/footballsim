@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_europe_pristine", "generated", "fixture_days", SEED, ["PL"],
 		false, [], true)
 	assert_not_null(built, "the Europe pristine was not created")
@@ -33,7 +33,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -241,7 +241,7 @@ func test_force_never_skips_the_list() -> void:
 	assert_eq(SquadList.state_of(rider, "UCL"), SquadList.INELIGIBLE,
 		"a forced signing past the list reads selectable")
 	var xi: Array = []
-	for picked in LineupPick.pick(PLRepository.shared().team(club), "UCL"):
+	for picked in LineupPick.pick(PLRepositoryPlayers.shared().team(club), "UCL"):
 		xi.append(str((picked as Dictionary).get("id", "")))
 	assert_false(xi.has(rider), "the XI picked a UEFA-ineligible player")
 	season.close()
@@ -372,7 +372,7 @@ func test_a_subsequent_signing_joins_the_list_and_the_fourth_name_is_ineligible(
 	season.save.set_date("2027-01-10")
 	_unlist_room(club, "UCL", 4, false)
 	_unlist_room(club, "PL", 4, true)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var riders := _spare_adults(seller, 4)
 	assert_eq(riders.size(), 4, "the seller had too few spare adults")
 	var first := str(riders[0])
