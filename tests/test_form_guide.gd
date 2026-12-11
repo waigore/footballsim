@@ -13,7 +13,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Form Guide", "generated", "", SEED)
 	if season != null:
 		var guard := 0
@@ -29,7 +29,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_fold_reads_each_result_and_keeps_the_newest_five() -> void:

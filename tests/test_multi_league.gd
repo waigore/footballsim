@@ -14,7 +14,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Two Leagues", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(season, "the multi-league season was not created")
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
@@ -30,7 +30,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_save_runs_both_competitions() -> void:
 	assert_not_null(season, "the multi-league season was not created")
@@ -300,7 +300,7 @@ func test_leaders_are_competition_correct() -> void:
 	for cid in ["PL", "LL"]:
 		var rows: Array = season.record.report.top_scorers(5, str(cid))
 		assert_gte(rows.size(), 1, "%s has no scorer" % cid)
-		var leaders: Array = PLRepository.shared().sim_leaders(5, str(cid))
+		var leaders: Array = PLRepositorySeason.shared().sim_leaders(5, str(cid))
 		assert_gte(leaders.size(), 1, "%s has no leader chart" % cid)
 		for row in leaders:
 			assert_eq(str(row["competition_id"]), str(cid), "the leader chart mixed competitions")
@@ -343,7 +343,7 @@ func test_a_pl_only_save_still_opens_as_pl_active() -> void:
 	var reopened := LeagueSeason.open(slug)
 	assert_not_null(reopened, "the PL-only save did not reopen")
 	assert_eq(reopened.save.competition_ids(), ["PL"], "an old save opened with the wrong actives")
-	assert_eq(PLRepository.shared().table("LL").size(), 0, "a PL-only save exposes La Liga")
+	assert_eq(PLRepositorySeason.shared().table("LL").size(), 0, "a PL-only save exposes La Liga")
 	reopened.close()
 
 func test_the_per_competition_rules_are_templates() -> void:

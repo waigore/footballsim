@@ -13,7 +13,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
@@ -25,7 +25,7 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _season() -> LeagueSeason:

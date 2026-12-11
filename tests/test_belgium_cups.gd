@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Belgian Cups", "generated", "fixture_days", SEED, BELGIAN,
 		true, ["Belgium"])
 	_seed_archive()
@@ -31,7 +31,7 @@ func _seed_archive() -> void:
 				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
 				+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
 				[0, cid, str(club_id),
-				 str(PLRepository.shared().club(str(club_id)).get("name", "")), pos,
+				 str(PLRepositoryDoors.shared().club(str(club_id)).get("name", "")), pos,
 				 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 
@@ -44,7 +44,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -116,7 +116,7 @@ func test_the_season_one_pool_matches_the_field_without_u23_sides() -> void:
 	for club_id in r1 + r2:
 		assert_false(seen.has(str(club_id)), "%s enters the Croky Cup twice" % club_id)
 		seen[str(club_id)] = true
-		assert_eq(str(PLRepository.shared().club(str(club_id)).get("reserve_of", "")), "",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(club_id)).get("reserve_of", "")), "",
 			"a U23 side entered the Croky Cup")
 	var final := LeagueCup.entrants("BSC", "F")
 	assert_eq(final.size(), 2, "the Belgian Super Cup prior is not a pair")
@@ -128,7 +128,7 @@ func test_the_second_season_pool_refills_without_u23_sides() -> void:
 	for row in rows:
 		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
 		roles[key] = int(roles.get(key, 0)) + 1
-		assert_eq(str(PLRepository.shared().club(str(row["club"])).get("reserve_of", "")), "",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(row["club"])).get("reserve_of", "")), "",
 			"a U23 side entered a Belgian cup pool")
 	assert_eq(int(roles.get("CC:R1", 0)), 32, "the refill's early round is not thirty-two")
 	assert_eq(int(roles.get("CC:R2", 0)), 16, "the refill's round of 32 is not sixteen")
