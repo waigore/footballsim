@@ -280,10 +280,7 @@ func _grouped(competition_id: String) -> bool:
 func _split_lock(competition_id: String) -> Dictionary:
 	if save == null or competition_id != "SPL":
 		return {}
-	var raw := str(save.meta.get("spl_split_lock", ""))
-	if raw == "":
-		return {}
-	var parsed: Variant = JSON.parse_string(raw)
+	var parsed: Variant = JSON.parse_string(str(save.meta.get("spl_split_lock", "{}")))
 	return parsed if parsed is Dictionary else {}
 
 
