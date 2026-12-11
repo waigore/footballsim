@@ -6,12 +6,12 @@ var CACHE_DIR := TestScratch.dir("cache_test_calendar_issue58")
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _rules() -> Dictionary:
 	var r := LeagueRulesTemplates.defaults()

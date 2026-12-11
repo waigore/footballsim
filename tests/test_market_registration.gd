@@ -16,7 +16,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
@@ -28,7 +28,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -318,7 +318,7 @@ func test_the_club_page_shows_slots_homegrown_and_permit_flags() -> void:
 		[club_id, weak])
 	MarketRegistrationGate.register(weak, club_id, _competition(club_id), "permanent", "",
 		season.save.season_index())
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var flagged := WikiRegistration.flags(club_id)
 	assert_eq(str(flagged.get(weak, "")), WikiRegistration.INELIGIBLE_TAG,
 		"the squad flags lost the ineligible signing")

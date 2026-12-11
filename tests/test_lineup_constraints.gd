@@ -23,7 +23,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_lineup_pristine", "generated", "fixture_days", SEED,
 		[COMP], false)
 	assert_not_null(built, "the lineup pristine season was not created")
@@ -41,7 +41,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -118,7 +118,7 @@ func test_the_clean_xi_is_green() -> void:
 	var season := _fresh("clean")
 	var club := _club()
 	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(bool(report.get("ok", false)),
 		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
@@ -143,7 +143,7 @@ func test_an_ineligible_player_is_never_fielded_when_short() -> void:
 			continue
 		_suspend(club, id)
 		PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var xi := LineupSelection.pick(TeamData.get_team(club), COMP)
 	assert_false(_has(xi, excluded),
 		"an ineligible player was fielded when fewer than eleven were fit")
@@ -155,7 +155,7 @@ func test_an_unavailable_player_is_fielded_only_when_short() -> void:
 	var team := TeamData.get_team(club)
 	var hurt := str(team["starters"][9]["id"])
 	SeasonAvailability.injure(hurt, club, "2026-08-15", "knock", 5, 1.0)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var full := LineupSelection.pick(TeamData.get_team(club), COMP)
 	assert_false(_has(full, hurt), "an injured player was fielded with eleven fit")
 	var forced: Array = full.duplicate()
@@ -170,7 +170,7 @@ func test_an_unavailable_player_is_fielded_only_when_short() -> void:
 		if str(p.get("id", "")) == hurt:
 			continue
 		_suspend(club, str(p.get("id", "")))
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var short := LineupConstraints.evaluate(TeamData.get_team(club), COMP, "", forced)
 	var short_ids: Array = []
 	for item in short:
@@ -204,7 +204,7 @@ func test_an_unavailable_keeper_does_not_count_as_the_one_keeper() -> void:
 		keepers.append(str(row.get("id", "")))
 	assert_gte(keepers.size(), 2, "the squad needs two keepers for this check")
 	_suspend(club, str(keepers[0]))
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var xi := LineupSelection.pick(TeamData.get_team(club), COMP)
 	var fielded := 0
 	for p in xi:
@@ -224,7 +224,7 @@ func test_the_saved_xi_is_the_xi_both_paths_field() -> void:
 	var season := _fresh("saved")
 	var club := _club()
 	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_true(LineupConstraints.saved_matches(club, COMP),
 		"the saved XI disagrees with the composed XI")
 	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
@@ -239,7 +239,7 @@ func test_a_saved_xi_drift_is_reported() -> void:
 		"SELECT id FROM player WHERE club_id = ? AND squad = 'starters' AND role <> 'GK' "
 		+ "ORDER BY ord DESC LIMIT 1;", [club]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [benched])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
 	assert_true(_report_ids(report).has("C-LINEUP-04"), "a drifted saved XI was not reported")
 
@@ -248,11 +248,11 @@ func test_an_off_catalogue_shape_is_reported_but_a_catalogue_one_is_not() -> voi
 	var season := _fresh("off_catalogue")
 	var club := _club()
 	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_false(_report_ids(LineupConstraints.scan("xi", club, COMP)).has("C-LINEUP-08"),
 		"a catalogue shape was reported off the catalogue")
 	PLDatabase.execute("UPDATE club SET formation = '9-9-9' WHERE id = ?;", [club])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(_report_ids(report).has("C-LINEUP-08"), "an off-catalogue shape was not reported")
 
@@ -263,7 +263,7 @@ func _probe(name: String) -> void:
 	var season := _fresh("probe_" + name)
 	var club := _club()
 	assert_true(LineupSelection.apply(club, COMP), "the probe XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var scope := TestPlants.scope(spec, "xi")
 	var overrides := TestPlants.overrides(spec)
 	var clean := LineupConstraints.scan(scope, club, COMP, "", overrides)
@@ -272,7 +272,7 @@ func _probe(name: String) -> void:
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
 	TestPlants.apply_sql(spec, {"club": club})
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var after := LineupConstraints.scan(scope, club, COMP, "", overrides)
 	var found := _report_ids(after)
 	for raw_id in expected:
@@ -351,7 +351,7 @@ func test_an_outfield_player_takes_the_slot_when_no_keeper_is_fit() -> void:
 	for row in PLDatabase.rows(
 			"SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [club]):
 		_suspend(club, str(row.get("id", "")))
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var team := TeamData.get_team(club)
 	var xi := LineupSelection.pick(team, COMP)
 	var keepers := 0
@@ -361,7 +361,7 @@ func test_an_outfield_player_takes_the_slot_when_no_keeper_is_fit() -> void:
 	assert_eq(keepers, 0, "a keeper was fielded with no keeper fit")
 	assert_true(xi.size() >= 11, "the XI did not fall back to eleven outfielders")
 	assert_true(LineupSelection.apply(club, COMP), "the keeperless XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_true(bool(LineupConstraints.scan("xi", club, COMP).get("ok", false)),
 		"an outfielder in goal reported a breach")
 
@@ -372,9 +372,9 @@ func test_the_saved_xi_names_the_stand_in_when_no_keeper_is_fit() -> void:
 	for row in PLDatabase.rows(
 			"SELECT id FROM player WHERE club_id = ? AND role = 'GK';", [club]):
 		_suspend(club, str(row.get("id", "")))
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_true(LineupSelection.apply(club, COMP), "the keeperless XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var claimed := LineupConstraints.saved_xi(TeamData.get_team(club))
 	assert_eq(claimed.size(), 11, "the saved XI is not eleven")
 	var named: Variant = KeeperNomination.pick(claimed)
@@ -399,7 +399,7 @@ func test_a_saved_xi_with_another_keeper_is_caught() -> void:
 	PLDatabase.execute("UPDATE player SET ord = 1000 WHERE id = ?;", [starters[0]])
 	PLDatabase.execute("UPDATE player SET ord = 1 WHERE id = ?;", [starters[2]])
 	PLDatabase.execute("UPDATE player SET ord = 3 WHERE id = ?;", [starters[0]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.scan("xi", club, COMP, "", {"check_saved": true})
 	var ids: Array = []
 	for item in report.get("breaches", []):
@@ -415,7 +415,7 @@ func test_the_audit_hook_checks_the_saved_xi_when_enabled() -> void:
 	assert_true(bool(idle.get("skipped", false)), "the idle audit did not skip")
 	LineupConstraints.audit_enabled = true
 	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.after_xi(TeamData.get_team(club), COMP, "", [])
 	assert_true(report.has("ok"), "the audit hook returned no report")
 	LineupConstraints.audit_enabled = false
@@ -443,7 +443,7 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 
 func _candidates() -> Array:
 	var out: Array = []
-	for row in PLRepository.shared().leagues():
+	for row in PLRepositoryCatalogue.shared().leagues():
 		var cid := str(row.get("id", ""))
 		for club_id in TeamData.team_ids(cid):
 			var team := TeamData.get_team(club_id)
@@ -578,7 +578,7 @@ func test_the_choice_is_written_into_the_save() -> void:
 		var xi := LineupSelection.pick(team)
 		assert_eq(str(xi[0]["id"]), str(team["starters"][0]["id"]),
 			"%s did not keep its chosen XI" % club_id)
-		var rows: Array = PLRepository.shared().squad(club_id)
+		var rows: Array = PLRepositoryCatalogue.shared().squad(club_id)
 		for i in range(rows.size()):
 			var row: Dictionary = rows[i]
 			var expected := "starters" if i < 11 else "bench"
@@ -677,7 +677,7 @@ func _draw(rng: RandomNumberGenerator, roster: Array) -> Dictionary:
 				"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, "
 				+ "grade, days_left, matches_left) VALUES (?, ?, ?, 'injury', 'knock', 5, 0);",
 				[id, COMP, _club()])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	return {"ineligible": ineligible, "unavailable": unavailable}
 
 
@@ -743,7 +743,7 @@ func _other_club(club_id: String) -> String:
 
 func _assert_saved_parity(season: LeagueSeason, club: String) -> void:
 	assert_true(LineupSelection.apply(club, COMP), "the fuzz XI was not saved")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var team := TeamData.get_team(club)
 	var saved := LineupConstraints.saved_xi(team)
 	var picked := LineupSelection.pick(team, COMP)
@@ -769,11 +769,11 @@ func test_the_fuzzed_saved_xi_matches_both_paths() -> void:
 	assert_true(saved.size() > 0, "the saved XI is empty")
 	var benched := str((saved[0] as Dictionary).get("id", ""))
 	PLDatabase.execute("UPDATE player SET squad = 'bench' WHERE id = ?;", [benched])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_false(LineupConstraints.saved_matches(club, COMP),
 		"a drifted saved XI passed the parity check")
 	assert_true(LineupSelection.apply(club, COMP), "the XI was not restored after the drift control")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_true(LineupConstraints.saved_matches(club, COMP),
 		"the restored saved XI still drifts")
 

@@ -21,7 +21,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_devconstraints_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the development pristine was not created")
@@ -39,7 +39,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	DevelopmentConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 
