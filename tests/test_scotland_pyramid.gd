@@ -49,6 +49,15 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
+func test_the_boot_builds_the_scottish_schedules() -> void:
+	var spl := LeagueSeasonBoot.build_fixtures("generated", LeagueRules.template("SPL"), SEED, "SPL")
+	assert_eq(spl.size(), 198, "the boot did not build the Premiership pre-split")
+	var sch := LeagueSeasonBoot.build_fixtures("generated", LeagueRules.template("SCH"), SEED, "SCH")
+	assert_eq(sch.size(), 180, "the boot did not build the Championship")
+	assert_eq(int((spl[0] as Dictionary).get("matchday", 0)), 1,
+		"the boot schedule has no first matchday")
+
+
 func test_the_seed_ships_the_scottish_pair() -> void:
 	for cid in SCOTTISH:
 		var row := PLDatabase.row(
