@@ -142,7 +142,7 @@ func test_the_door_sits_in_the_header_primary_slot_and_shifts_the_month_arrows()
 			"the door named another action at %s" % vp)
 		assert_eq(door["rect"], LeagueExtra.primary_rect(vp, 140.0, touch),
 			"the door left the header primary slot at %s" % vp)
-		assert_gte((door["rect"] as Rect2).size.y, UiChrome.TAP_H if touch else 0.0,
+		assert_gte((door["rect"] as Rect2).size.y, UiTokens.TAP_H if touch else 0.0,
 			"the door is under a finger at %s" % vp)
 		var next: Rect2 = _item(shown, "month:1")["rect"]
 		var plain_next: Rect2 = _item(plain, "month:1")["rect"]

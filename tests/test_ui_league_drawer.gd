@@ -430,7 +430,7 @@ func test_a_busy_day_scrolls_its_strip_instead_of_squishing_chips() -> void:
 		"a nine-competition phone day fit without a scroll, so the chips were squished")
 	for chip in _chips(built["items"]).values():
 		var rect: Rect2 = chip["rect"]
-		assert_gte(rect.size.y, UiChrome.TAP_H, "a strip chip is under a thumb")
+		assert_gte(rect.size.y, UiTokens.TAP_H, "a strip chip is under a thumb")
 		assert_gte(rect.size.x, LeagueHubFilters.CHIP_MIN_W, "a strip chip is too narrow to read")
 	assert_true(bool((_chips(built["items"])[LeagueHubFilters.ALL_CHIP] as Dictionary)
 		.get("in_band", false)), "a strip chip is not clipped to the pinned band")

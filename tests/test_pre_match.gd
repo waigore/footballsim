@@ -354,7 +354,7 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 		assert_eq(chips.size(), rows, "the phone chip row lost a competition at %s" % vp)
 		for i in range(chips.size()):
 			var r: Rect2 = chips[i]
-			assert_gte(r.size.y, UiChrome.TAP_H, "a phone chip is under a finger at %s" % vp)
+			assert_gte(r.size.y, UiTokens.TAP_H, "a phone chip is under a finger at %s" % vp)
 			if i > 0:
 				assert_gte(r.position.x, (chips[i - 1] as Rect2).end.x,
 					"two phone chips overlap at %s" % vp)
@@ -372,7 +372,7 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 		var card_bottom: float = card_top + minf(vp.y * 0.32, 250.0)
 		var pills: Array = LeagueChromePicker.winner_rects(vp, card_bottom, true)
 		for spec in pills:
-			assert_gte((spec["rect"] as Rect2).size.y, UiChrome.TAP_H,
+			assert_gte((spec["rect"] as Rect2).size.y, UiTokens.TAP_H,
 				"the %s pill is under a finger at %s" % [spec["id"], vp])
 		var doors: Array = LeagueChromePicker.picker_doors(vp, card_bottom, true)
 		for pill in pills:
@@ -381,7 +381,7 @@ func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
 					"the %s door sits on the %s pill at %s" % [door["id"], pill["id"], vp])
 		for door in doors:
 			var d: Rect2 = door["rect"]
-			assert_gte(d.size.y, UiChrome.TAP_H, "a picker door is under a finger at %s" % vp)
+			assert_gte(d.size.y, UiTokens.TAP_H, "a picker door is under a finger at %s" % vp)
 			assert_gte(d.position.y, LeagueChromePicker.winner_bottom(card_bottom, true),
 				"a picker door rose into the pills at %s" % vp)
 			assert_lte(d.end.y, vp.y, "a picker door runs off the sheet at %s" % vp)
