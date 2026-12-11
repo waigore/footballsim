@@ -31,7 +31,7 @@ func _player_at(club_id: String, index: int = 0) -> String:
 func _terms(player_id: String, fee: int) -> Dictionary:
 	var contract := MarketDealRecords.active_contract(player_id)
 	var current := int(contract.get("wage", 0))
-	var worth := MarketValuation.value(PLRepository.shared().player(player_id), contract, DATE)
+	var worth := MarketValuation.value(PLRepositoryPlayers.shared().player(player_id), contract, DATE)
 	return {"kind": MarketDeals.PERMANENT, "fee": fee,
 		"wage": maxi(current, MarketValuation.weekly_wage(worth, current)), "years": 3,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,
@@ -72,9 +72,9 @@ func test_the_open_board_names_the_player_seller_lead_and_bid_count() -> void:
 		if str(row.get("id", "")) == war_id:
 			found = row
 	assert_false(found.is_empty(), "the fresh war is missing from the board")
-	assert_eq(str(found.get("player_name", "")), PLRepository.shared().player_name(player),
+	assert_eq(str(found.get("player_name", "")), PLRepositoryPlayers.shared().player_name(player),
 		"the board lost the player name")
-	assert_eq(str(found.get("seller_name", "")), PLRepository.shared().club_name(seller),
+	assert_eq(str(found.get("seller_name", "")), PLRepositoryPlayers.shared().club_name(seller),
 		"the board lost the seller name")
 	assert_eq(int(found.get("bidders", 0)), 2, "the board lost a live bidder")
 	assert_eq(int(found.get("lead", 0)), 9_000_000, "the board lost the leading fee")
@@ -93,9 +93,9 @@ func test_the_recent_board_returns_a_closed_war_by_its_close_date() -> void:
 		if str(row.get("id", "")) == war_id:
 			found = row
 	assert_false(found.is_empty(), "the closed war is missing from the recent board")
-	assert_eq(str(found.get("player_name", "")), PLRepository.shared().player_name(player),
+	assert_eq(str(found.get("player_name", "")), PLRepositoryPlayers.shared().player_name(player),
 		"the recent board lost the player name")
-	assert_eq(str(found.get("seller_name", "")), PLRepository.shared().club_name(seller),
+	assert_eq(str(found.get("seller_name", "")), PLRepositoryPlayers.shared().club_name(seller),
 		"the recent board lost the seller name")
 
 
@@ -122,7 +122,7 @@ func test_the_board_readers_stay_empty_before_the_tables_exist() -> void:
 	assert_true(MarketDealRecords.free_agents(5).is_empty(),
 		"an empty board returned free agents")
 	assert_true(PLDatabase.open_path(save_path), "the market save did not reopen")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_open_wars_persist_across_a_restore() -> void:

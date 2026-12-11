@@ -14,7 +14,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	snapshot = PositionRace.series("ENG-MUN1")
 	season = LeagueSeason.create("Position Race", "generated", "fixture_days", SEED)
 
@@ -25,7 +25,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_snapshot_race_lands_on_the_shipped_table() -> void:
