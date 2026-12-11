@@ -185,24 +185,6 @@
   "test_ui_result_lines.gd",
 ]
 
-"scripts/data/league_rules.gd" = [
-  "test_league_rules.gd",
-  "test_league_save.gd",
-  "test_league_season.gd",
-  "test_multi_league.gd",
-  "test_pl_seed.gd",
-  "test_fixture_calendar.gd",
-  "test_fixture_scheduler.gd",
-  "test_form_guide.gd",
-  "test_belgium_pyramid.gd",
-  "test_english_pyramid.gd",
-  "test_spanish_pyramid.gd",
-  "test_italian_pyramid.gd",
-  "test_french_pyramid.gd",
-  "test_german_relegation.gd",
-  "test_dutch_pyramid.gd",
-]
-
 "scripts/ui/league_screen.gd" = [
   "test_league_sheets.gd",
   "test_league_ui.gd",
