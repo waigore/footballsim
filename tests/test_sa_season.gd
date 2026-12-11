@@ -18,7 +18,7 @@ func before_all() -> void:
 	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "fixture_days", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
@@ -56,7 +56,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:

@@ -4,12 +4,12 @@ extends GdToolsTest
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_wiki")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_league_page_has_every_agreed_section() -> void:
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
@@ -21,7 +21,7 @@ func test_the_league_page_has_every_agreed_section() -> void:
 	assert_gte(_rows_in(page, "LEAGUE TABLE"), 20, "the league table is short")
 	assert_gte(_rows_in(page, "TOP SCORERS  ·  SNAPSHOT"), 5, "no player leaders")
 	assert_gte(_rows_in(page, "LATEST RESULTS  ·  SNAPSHOT"), 5, "no recent results")
-	assert_eq(PLRepository.shared().table("PL").size(), 20, "the table behind the page changed size")
+	assert_eq(PLRepositoryCatalogue.shared().table("PL").size(), 20, "the table behind the page changed size")
 
 func test_the_league_table_names_every_club_in_full() -> void:
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
@@ -54,8 +54,8 @@ func test_every_club_column_on_the_league_page_reads_a_full_name() -> void:
 
 func _club_names(competition_id: String) -> Dictionary:
 	var out := {}
-	for club in PLRepository.shared().club_ids(competition_id):
-		out[str(PLRepository.shared().club(str(club))["name"])] = true
+	for club in PLRepositoryCatalogue.shared().club_ids(competition_id):
+		out[str(PLRepositoryCatalogue.shared().club(str(club))["name"])] = true
 	return out
 
 
@@ -120,7 +120,7 @@ func test_the_player_page_shows_ability_real_and_sim_numbers() -> void:
 
 
 func test_the_player_page_notes_read_as_player_copy() -> void:
-	for p in PLRepository.shared().squad("ENG-MUN1"):
+	for p in PLRepositoryCatalogue.shared().squad("ENG-MUN1"):
 		var text := _flatten(WikiModel.page(WikiModel.PLAYER, str(p["id"])))
 		for word in ["SNAPSHOT", "DATASET", "SEASON LINE", "BEST EFFORT", "LEDGER"]:
 			assert_false(text.contains(word), "%s still says %s" % [str(p["id"]), word])
