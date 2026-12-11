@@ -18,7 +18,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_geometry_pristine", "generated", "fixture_days", SEED,
 		COMPS, false)
 	assert_not_null(built, "the geometry pristine season was not created")
@@ -37,7 +37,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -97,7 +97,7 @@ func test_a_moved_league_member_trips_the_membership_count() -> void:
 	var season := _fresh("member_moved")
 	var club := _pl_club()
 	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [club])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := SeasonGeometryConstraints.scan("league")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_MEMBERSHIP),
 		"a moved league member was not reported")
@@ -109,7 +109,7 @@ func test_a_second_live_european_entry_is_reported() -> void:
 		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
 		+ "SELECT 'UEL', 'club', member_id, 'LP' FROM competition_member "
 		+ "WHERE competition_id = 'UCL' AND member_kind = 'club' AND role = 'LP' LIMIT 1;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := SeasonGeometryConstraints.scan("europe")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_EUROPE),
 		"a second live European entry was not reported")
@@ -118,7 +118,7 @@ func test_a_second_live_european_entry_is_reported() -> void:
 func test_a_club_outside_the_pyramid_is_reported() -> void:
 	var season := _fresh("outside")
 	PLDatabase.execute("UPDATE club SET competition_id = 'ZZ' WHERE id = ?;", [_pl_club()])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := SeasonGeometryConstraints.scan("league")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_DEEPEST),
 		"a club outside every league tier was not reported")
@@ -140,7 +140,7 @@ func test_a_cup_double_entry_is_reported() -> void:
 		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
 		+ "SELECT 'FAC', 'club', member_id, 'R3' FROM competition_member "
 		+ "WHERE competition_id = 'FAC' AND member_kind = 'club' AND role = 'R1' LIMIT 1;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := SeasonGeometryConstraints.scan("cup")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_CUP),
 		"a cup double entry was not reported")
@@ -156,7 +156,7 @@ func _probe(name: String) -> void:
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
 	TestPlants.apply_sql(spec)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var after := _ids(SeasonGeometryConstraints.scan(scope))
 	for raw_id in expected:
 		if TestPlants.miss(spec):
@@ -312,7 +312,7 @@ func test_a_settled_multi_tier_season_keeps_the_membership_invariants() -> void:
 	var season := _fresh("settled")
 	TestSeasonMint.mark_finished(season)
 	SeasonSettle.apply(season)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	for scope in ["league", "europe", "pyramid"]:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
@@ -338,7 +338,7 @@ func _swap(up: String, down: String) -> void:
 	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [up])
 	PLDatabase.execute("UPDATE club SET competition_id = 'PL' WHERE id = ?;", [down])
 	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_balanced_swaps_keep_the_membership_invariants() -> void:
@@ -377,7 +377,7 @@ func test_a_lopsided_move_is_caught() -> void:
 	rng.seed = SEED
 	var club := _pick("PL", rng)
 	PLDatabase.execute("UPDATE club SET competition_id = 'CH' WHERE id = ?;", [club])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := SeasonGeometryConstraints.scan("league")
 	assert_true(_ids(report).has(SeasonGeometryConstraints.ID_MEMBERSHIP),
 		"a lopsided move was not reported")
