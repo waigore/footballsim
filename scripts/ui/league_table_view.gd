@@ -78,7 +78,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w))
+	var split := _split_divider(view, order, rows)
+	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w,
+		int(split.get("after", -1)), float(split.get("height", 0.0)),
+		str(split.get("label", "")), bool(split.get("locked", false))))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
@@ -86,6 +89,20 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
 	board.settle(items, reading)
 	return items
+
+
+static func _split_divider(view: Dictionary, order: LeagueTableSort, rows: Array) -> Dictionary:
+	if order.key != "" or rows.size() != 12:
+		return {}
+	var rules: Dictionary = view.get("rules", {})
+	if int(rules.get("split_after", 0)) <= 0:
+		return {}
+	var lock := ScottishSplit.locked(LeagueSave.current, "SPL")
+	var locked := not lock.is_empty()
+	return {
+		"after": 6, "height": 18.0, "locked": locked,
+		"label": "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
+	}
 
 
 static func group_ids(rows: Array) -> Array:
