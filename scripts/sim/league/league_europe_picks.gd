@@ -6,7 +6,7 @@ const CUP_NAMES := {
 	"FAC": "FA CUP", "EFLC": "LEAGUE CUP", "CDR": "COPA DEL REY",
 	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
 	"CDF": "COUPE DE FRANCE", "TDP": "TACA DE PORTUGAL",
-	"CC": "CROKY CUP",
+	"CC": "CROKY CUP", "SCUP": "SCOTTISH CUP",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -17,9 +17,10 @@ const CUP_BY_ASSOCIATION := {
 	"FRA": {"UEL": "CDF"},
 	"POR": {"UEL": "TDP"},
 	"BEL": {"UEL": "CC"},
+	"SCO": {"UEL": "SCUP"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-	"FRA": "FL", "POR": "LP1", "BEL": "JP"}
+	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
@@ -79,12 +80,11 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 	var label := ""
 	var kind := "place"
 	if club == "":
-		if iso in ASSOCIATION_LEAGUE:
-			club = carried(iso, taken)
-			label = "CARRIED OVER"
-			kind = "fallback"
+		club = carried(iso, taken)
 		if club == "":
 			return {}
+		label = "CARRIED OVER" if iso in ASSOCIATION_LEAGUE else "STUB SLOT"
+		kind = "fallback"
 	elif iso in ASSOCIATION_LEAGUE:
 		label = "%s %s" % [league, ordinal(place_index(places, club) + 1)]
 		kind = "place"
