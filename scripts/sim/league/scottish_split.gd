@@ -23,7 +23,7 @@ static func clear(season: LeagueSeason) -> void:
 	if season == null or season.save == null:
 		return
 	if str(season.save.meta.get(META, "")) != "":
-		season.save.put_meta(META, "")
+		season.save.put_meta(META, "{}")
 
 
 static func pre_split_complete(season: LeagueSeason) -> bool:
