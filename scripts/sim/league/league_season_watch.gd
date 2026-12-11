@@ -108,6 +108,8 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		LeagueCupState.after_played(season, fx)
 	elif uefa:
 		LeagueUefaState.after_played(season, fx)
+	ScottishSplit.maybe_apply(season)
+	ScottishSplit.settle(season)
 
 	PLRepository.shared().invalidate()
 

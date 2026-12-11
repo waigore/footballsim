@@ -12,7 +12,10 @@ const ROUNDS := 5
 static func locked(save: LeagueSave, competition_id: String) -> Dictionary:
 	if save == null or competition_id != SPL:
 		return {}
-	var parsed: Variant = JSON.parse_string(str(save.meta.get(META, "{}")))
+	var raw := str(save.meta.get(META, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
 	return parsed if parsed is Dictionary else {}
 
 
@@ -20,7 +23,7 @@ static func clear(season: LeagueSeason) -> void:
 	if season == null or season.save == null:
 		return
 	if str(season.save.meta.get(META, "")) != "":
-		season.save.put_meta(META, "")
+		season.save.put_meta(META, "{}")
 
 
 static func pre_split_complete(season: LeagueSeason) -> bool:
