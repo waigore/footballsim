@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_chrome_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the chrome pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -40,7 +40,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func screen():
 	return game.menus.league.screen
