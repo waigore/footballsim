@@ -203,24 +203,6 @@
   "test_league_europe_ui.gd",
 ]
 
-"scripts/ui/ui_chrome.gd" = [
-  "test_ui_state.gd",
-  "test_ui_theme.gd",
-  "test_hud_chrome.gd",
-  "test_league_sheets.gd",
-  "test_menu_nav.gd",
-  "test_touch_flow.gd",
-  "test_ui_menu_screen.gd",
-  "test_ui_league_drawer.gd",
-  "test_ui_picker.gd",
-  "test_ui_plan_rows.gd",
-  "test_ui_pre_match.gd",
-  "test_ui_system_board.gd",
-  "test_ui_calendar_board.gd",
-  "test_wiki_screen.gd",
-  "test_league_surface.gd",
-]
-
 "scripts/sim/market/market_deal_records.gd" = [
   "test_market_deals.gd",
   "test_market_finance.gd",
