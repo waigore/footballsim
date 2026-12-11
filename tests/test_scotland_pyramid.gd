@@ -228,3 +228,19 @@ func test_the_split_installs_from_the_locked_table() -> void:
 			seventh = str(int((locked[i] as Dictionary)["position"]))
 	assert_eq(sixth, "6", "the sixth-placed club is not position six")
 	assert_eq(seventh, "7", "the seventh-placed club is not position seven")
+
+
+func test_advance_installs_the_split() -> void:
+	ScottishSplit.clear(season)
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'SPL' AND matchday > 33;")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'SPL' AND matchday <= 33;"):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	season.record.standings.recompute()
+	season.advance()
+	assert_true(ScottishSplit.post_installed(season), "advance did not install the split")
