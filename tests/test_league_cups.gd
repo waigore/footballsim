@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
 	shared_slug = season.save.slug
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
@@ -35,7 +35,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _settle_first_rounds() -> void:
 	var guard := 0
@@ -49,7 +49,7 @@ func _settle_first_rounds() -> void:
 	for fx in rows:
 		LeagueSeasonSim.fixture(season, fx)
 	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _restore(snap: String, name: String) -> LeagueSeason:
 	var other := TestSeasonMint.restore(SAVE_DIR, name, snap, season)
@@ -224,7 +224,7 @@ func test_the_draw_is_deterministic() -> void:
 	other.close()
 	season = LeagueSeason.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_eq(second.size(), first.size(), "the same seed drew a different number of ties")
 	for i in range(first.size()):
 		assert_eq(str(second[i]), str(first[i]), "the same seed drew a different first-round tie")
@@ -247,7 +247,7 @@ func test_a_serie_a_save_runs_italys_cups() -> void:
 	italian.close()
 	season = LeagueSeason.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_shield_settles_on_its_day() -> void:
 	_restore(String(SNAP_BARE), "Cup Season Shield")
@@ -336,7 +336,7 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	_back_to_pristine()
 	var run := TestSeasonMint.restore(SAVE_DIR, "Watched Cup", PRISTINE)
 	assert_not_null(run, "the watched-cup season could not be restored")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status = 'pending' LIMIT 1;")

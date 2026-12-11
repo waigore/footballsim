@@ -19,7 +19,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_wiki_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the wiki pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -49,7 +49,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeason:
@@ -136,7 +136,7 @@ func test_a_player_who_has_not_played_says_so() -> void:
 func test_closing_the_season_returns_the_snapshot_pages() -> void:
 	var current := _fresh("season_close", DAY1)
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var text := _flatten(WikiModel.page(WikiModel.LEAGUE, ""))
 	assert_true(text.contains("LATEST RESULTS  ·  SNAPSHOT"), "the league page did not fall back to the snapshot")
 	assert_false(text.contains("LATEST RESULTS  ·  SEASON"), "the league page kept the closed season's ledger")
@@ -314,7 +314,7 @@ func test_each_fixture_ahead_opens_the_opponent() -> void:
 func test_without_a_season_the_page_reads_the_snapshot_ahead() -> void:
 	var current := _fresh("upcoming_snapshot", DAY1)
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiModel.page(WikiModel.TEAM, "ENG-MUN1")
 	var text := _flatten(page)
 	assert_true(text.contains("NEXT FIXTURES  ·  SNAPSHOT"), "the snapshot has no schedule ahead")
@@ -589,7 +589,7 @@ func test_without_a_season_the_page_keeps_no_log() -> void:
 	var current := _fresh("log_closed", DAY2)
 	var scorer: Dictionary = current.record.report.top_scorers(1)[0]
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var text := _flatten(WikiModel.page(WikiModel.PLAYER, str(scorer["player_id"])))
 	assert_false(text.contains("MATCH BY MATCH"), "a closed season still lists its matches")
 	season = LeagueSeason.open(LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)

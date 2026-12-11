@@ -14,7 +14,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	EntitySearch.invalidate()
 
 
@@ -27,7 +27,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	EntitySearch.invalidate()
 	TestScratch.clear(CACHE_DIR)
 	TestScratch.clear(SAVE_DIR)
