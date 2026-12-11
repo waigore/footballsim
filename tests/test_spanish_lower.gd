@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Spanish Lower", SEED, CHAIN)
 	assert_not_null(season, "the four-tier Spanish season was not created")
 	slug = season.save.slug
@@ -32,7 +32,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -117,14 +117,14 @@ func test_the_seed_ships_the_two_new_tiers() -> void:
 func test_the_major_filiales_are_present_and_named() -> void:
 	var wanted := {}
 	for club_id in TeamData.team_ids("LL3"):
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepositoryDoors.shared().club(str(club_id))
 		wanted[str(club.get("name", ""))] = club
 	for name in ["Bilbao Athletic", "Real Madrid Castilla", "Villarreal B",
 			"Atlético Madrileño", "Deportivo Fabril"]:
 		assert_true(wanted.has(name), "%s is missing from Primera Federación" % name)
 	var ll4 := {}
 	for club_id in TeamData.team_ids("LL4"):
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepositoryDoors.shared().club(str(club_id))
 		ll4[str(club.get("name", ""))] = club
 	for name in ["Barcelona Atlètic", "Valencia Mestalla", "Castellón B", "Sevilla Atlético"]:
 		assert_true(ll4.has(name), "%s is missing from Segunda Federación" % name)
@@ -134,12 +134,12 @@ func test_every_filial_names_a_senior_in_the_seed() -> void:
 	var found := 0
 	for cid in ["LL3", "LL4"]:
 		for club_id in TeamData.team_ids(str(cid)):
-			var club := PLRepository.shared().club(str(club_id))
+			var club := PLRepositoryDoors.shared().club(str(club_id))
 			var senior := str(club.get("reserve_of", ""))
 			if senior == "":
 				continue
 			found += 1
-			var senior_club := PLRepository.shared().club(senior)
+			var senior_club := PLRepositoryDoors.shared().club(senior)
 			assert_false(senior_club.is_empty(), "%s names a senior not in the seed" % club_id)
 			assert_true(str(senior_club.get("competition_id", "")) in ["LL", "LL2"],
 				"%s's senior is not in the top two tiers" % club_id)

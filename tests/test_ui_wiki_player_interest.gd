@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var script: Script = load("res://tools/market_sim/ui_fixture.gd")
 	var built: Dictionary = script.run({"out": FIXTURE, "seed": str(SEED), "deals": "1"})
 	assert_true(bool(built.get("ok", false)), "the wiki star fixture could not be written")
@@ -46,7 +46,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
